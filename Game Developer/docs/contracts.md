@@ -41,6 +41,9 @@ The starter's own `Fight Foes Foe Arrows Bag Aim Idea Goal Edge` go away: Neil t
 
 **Who asks whom.** Neil's `Combat.use("m_fireball")` asks `Rules.numbers` (cost, cast, harm), plays the hero's movement, calls `Fx.play("m_fireball_cast")`, `Snd.play("m_fireball_cast")`, reckons in `Combat.harm`, tells `Bus.hit`. Glenn draws the number from `Bus.hit`; Dale counts the kill from `Bus.felled`; Norm's sheet takes xp and loot from `Bus.felled`.
 
+**Mobs and the fight** (Curt and Neil, 2026-12-30). Mobs strike by `Combat.harm(mob, Combat.hero, amount, {"id", "school"})`, before armour; `Combat` lowers hp, sets `dead`, counts down everybody's auras, tells `Bus`. Aura kinds: slow root stun silence dot fear frog. `Combat.shove(unit, to, secs, up)` carries somebody. `Mobs.corpse(at, reach)`, `Mobs.take(unit)`, `Mobs.under(from, dir)`. What minds need: `data/minds.json` (Curt's), by the same ids as `mobs.json`. Coins at once, things lie on the body until taken; xp from `Bus.felled` by the sheet.
+**Marks**: a line begins at `at` and goes `long` along `yaw`, `wide` broad; a cone's `wide` is its whole angle. An effect's handle: `stop move turn reach(from, to)`.
+
 **Test handles** (`play=` in `src/shot.gd`, Roland, GD): `cls warrior|magician`, `lvl 40`, `gear 40 epic`, `learn all`, `use <ability>`, `target <mob>`, `mob <id> <metres> [level]`, `boss <id>`, `zone <id>`, `hub <id>`, `area <id>`, `hour 21`, `board <name>`, with the starter's own `secs`, `snap`, `tp`, `go`, `look`, `side`. Each owner gives the static function it needs.
 
 ## 4. Data

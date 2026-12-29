@@ -2,11 +2,11 @@ class_name UiCells
 extends Control
 ## Places for things, side by side: a bag, a shop, what he wears, a row of powers. It draws them, tells what the pointer is on (the thing's card comes by itself), and things are drawn from one place to another.
 ##
-##     var c := cells(8, 40, func(i): return Bag.at(i))        # columns, how many, what lies in each: {} or a thing's row (card.gd), with "n" how many, "on" lit, "dim" out of reach, "left" and "of" its waiting time
+##     var c := cells(8, 40, func(i): return Sheet.bag[i])        # columns, how many, what lies in each: {} or a thing's row (card.gd), with "n" how many, "on" lit, "dim" out of reach, "left" and "of" its waiting time
 ##     c.press = func(i): ...                                  # the left button, or a finger
 ##     c.use = func(i): ...                                    # the right button, a double press
 ##     c.carry = "bag"                                         # its things can be drawn away; what is given with them: {"from": "bag", "i": 3, "q": row}
-##     c.take = func(i, d): Bag.move(d.i, i)                   # a thing is let go here; c.takes = func(i, d) -> bool says whether it may
+##     c.take = func(i, d): move(d.i, i)                   # a thing is let go here; c.takes = func(i, d) -> bool says whether it may
 ##     c.acts = func(i): return [["Wear", func(): ...]]        # on a phone: the buttons under its card
 ## empty: the pictures of what goes there, drawn faintly. labels: a small word in each corner (keys).
 

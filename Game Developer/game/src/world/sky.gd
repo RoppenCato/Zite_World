@@ -252,6 +252,23 @@ func _shine(jump: bool) -> void:
 	Shade.put("uSea", now.sea)
 	Shade.put("uWind", now.blow)
 	Shade.put("uCs", now.drift)
+	var S: Vector3 = now.sun / PI
+	var U: Vector3 = now.hs / PI
+	var G: Vector3 = (now.hg + now.bounce) / PI
+	Shade.put("w_time", time)
+	Shade.put("w_eye", World.eye)
+	if World.walkers.size(): Shade.put("w_hero", World.walkers[0])
+	Shade.put("w_sun_dir", now.d)
+	Shade.put("w_sun", Vector4(S.x, S.y, S.z, now.night))
+	Shade.put("w_up", U)
+	Shade.put("w_side", U.lerp(G, 0.4))
+	Shade.put("w_down", G)
+	Shade.put("w_fog", Vector4(now.fogC.x, now.fogC.y, now.fogC.z, now.fogD * 0.7))
+	Shade.put("w_fog_sun", Vector4(now.glow.x, now.glow.y, now.glow.z, now.gk))
+	Shade.put("w_fog_far", now.belt)
+	var most := maxf(0.001, maxf(S.x, maxf(S.y, S.z)))
+	sun.light_color = Color(S.x / most, S.y / most, S.z / most).linear_to_srgb()
+	sun.light_energy = most
 	_turn_sun(jump)
 	for p in [["uMoonP", "moonP"], ["uMoonF", "moonF"], ["uStar", "star"]]: sky_mat.set_shader_parameter(p[0], now[p[1]])
 	Clouds.give("uGlint", now.glint)   # the sky, the sea, the lakes

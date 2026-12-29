@@ -3,16 +3,8 @@ extends Bot
 
 func play() -> void:
 	Save.began = true
-	for q: Array in [["sword", {}], ["ring", {}], ["necklace", {}], ["helm", {}], ["cloak", {}], ["axe", {}], ["meat", {"n": 7}], ["pelt", {"n": 3}], ["gem", {"n": 2}], ["roast", {"n": 4}], ["sword", {"name": "Sword of the wolf", "icon": "long_sword", "rare": "rare", "level": 4, "sums": {"blow": 6, "armour": 1}, "lines": [["Burns for 4 more", "good"]], "price": 180}]]:
-		Bag.give(({"it": q[0]} as Dictionary).merged(q[1], true), 1, false)
-	Bag.coins = 340
-	Ui.level = 4
-	Ui.bar("mana", 38, 60)
-	Ui.bar("xp", 130, 400)
-	Ui.mark("quest", hero().at + Vector3(20, 0, 14), "quest", "Edda")
 	Ui.plate("edda", {"at": hero().at + Vector3(sin(hero().yaw) * 5.0 + 1.5, 0, cos(hero().yaw) * 5.0), "name": "Edda", "words": "Smith", "mark": "!"})
 	var talk := {"who": "Edda", "words": "Smith", "text": "You there. If you go up to the old mine, take a torch and somebody you trust. The last two who went without came back as one.", "choices": [["Show me what you have", func() -> void: pass], ["What is in the mine?", func() -> Dictionary: return {"who": "Edda", "text": "Ask me when you have been.", "choices": [["Farewell"]]}], ["Farewell"]]}
-	var stall := {"title": "Edda's smithy", "sells": [{"it": "sword"}, {"it": "axe"}, {"it": "helm"}, {"it": "potion_red", "n": 5}, {"it": "potion_green", "n": 0}, {"it": "necklace"}]}
 	var L := {
 		"hud": func() -> void: _much(),
 		"title": func() -> void: Ui.open("title"),
@@ -22,7 +14,6 @@ func play() -> void:
 		"settings": func() -> void: Ui.open("settings"),
 		"saves": func() -> void: Ui.open("saves", "read"),
 		"talk": func() -> void: Ui.talk(talk),
-		"shop": func() -> void: Ui.shop(stall),
 		"ask": func() -> void: Ui.ask("Sell the ring of the red stone?", "Sell", func() -> void: pass),
 		"over": func() -> void: Ui.open("over", {"fell": true}),
 		"reports": func() -> void: Ui.open("reports")}
@@ -36,7 +27,7 @@ func play() -> void:
 		await secs(1.6)
 		if n != "hud": want(Ui.panel == n, "%s is open (%s)" % [n, Ui.panel])
 		for p: String in Ui.shown: _whole(p)
-		if n == "bag": mouse(_cell("bag", 1, 10))
+		if n == "bag": mouse(_cell("bag", 0, 10))
 		await secs(0.2)
 		await pic(n)
 		if n == "settings":

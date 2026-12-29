@@ -2,7 +2,7 @@ class_name UiCard
 extends PanelContainer
 ## The card of a thing, by the pointer. What it reads (any may be left out):
 ##     {"name": "Iron sword", "rare": "rare", "level": 4, "sort": "One-handed sword", "sums": {"blow": 12, "armour": 0}, "lines": [["Burns for 4", "good"]], "words": "Found in the old mine.", "price": 24, "foot": "Right button: wear"}
-## rare: common fine rare great, the colour of its name. sums: beside each stands how it differs from what he wears (Bag.worn_like). On a phone it stays, with a button for each thing one can do.
+## rare: common fine rare great, the colour of its name. sums: beside each stands how it differs from what he wears. On a phone it stays, with a button for each thing one can do.
 
 const WIDE := 290.0
 const SUMS := {"blow": "Blow", "armour": "Armour", "hp": "Health", "breath": "Breath", "mana": "Mana", "heal": "Heals", "run": "Speed"}
@@ -39,11 +39,11 @@ func lay(q: Dictionary, acts: Array = [], by := Rect2()) -> void:
 		_box.remove_child(c)
 		c.queue_free()
 	_line(str(q.get("name", "")), UiLook.on_page(str(q.get("rare", "common"))) if q.get("rare", "common") != "common" else UiLook.hue("ink"), UiLook.strong, UiLook.size + 2)
-	var under := Bag.sort_words(q)
+	var under := str(q.get("sort", ""))
 	if q.has("level"): under += ("%slevel %d" % [", " if under else "", int(q.level)])
 	if under: _line(under.left(1).to_upper() + under.substr(1), UiLook.hue("ink_soft"), UiLook.soft, UiLook.size - 2)
 	var S: Dictionary = q.get("sums", {})
-	var W: Dictionary = Bag.worn_like(q).get("sums", {}) if not S.is_empty() else {}
+	var W: Dictionary = {}
 	var all := S.keys()
 	for k: String in W: if not k in all: all.append(k)
 	for k: String in all:

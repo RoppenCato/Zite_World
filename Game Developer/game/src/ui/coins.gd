@@ -13,4 +13,4 @@ func _process(_dt: float) -> void: if is_visible_in_tree(): queue_redraw()
 
 func _draw() -> void:
 	UiLook.draw_icon(self, "coin", Vector2(17, size.y * 0.5), 34.0)
-	UiLook.write(self, str(Bag.coins if n < 0 else n), Vector2(38, size.y * 0.5 + 7.0), UiLook.size + 2, UiLook.hue("text"), UiLook.strong)
+	UiLook.write(self, str(Sheet.coins if n < 0 else n), Vector2(38, size.y * 0.5 + 7.0), UiLook.size + 2, UiLook.hue("text"), UiLook.strong)

@@ -4,8 +4,11 @@ extends Node3D
 ##   var f := Fx.play("m_fireball_cast", {"unit": hero})                    stays with a unit until f.stop()
 ##   Fx.play("m_fireball_fly", {"from": a, "to": unit, "t": 0.4})           flies; the one who sent it says when it lands
 ##   Fx.play("m_fireball_hit", {"at": p, "crit": true})
-##   Fx.mark("circle", {"at": p, "r": 5.0, "t": 1.8})                       a red shape on the ground that fills until t: circle, ring ("r0"), cone ("yaw", "wide" in radians, "r"), line ("yaw", "long", "wide"); follows {"unit": u}
+##   Fx.mark("circle", {"at": p, "r": 5.0, "t": 1.8})                       a red shape on the ground that fills until t; follows {"unit": u}
+##       circle  r          ring  r, r0 (its hole)          cone  r, yaw, wide (its whole angle, radians)          line  begins at `at`, `long` along yaw, `wide` broad
 ## In `o`: at, from, to (Vector3 or Unit), unit, r, t, yaw, school, level (1 to 60: greater ranks look greater), crit, scale, tint.
+## Ids of the mobs (Curt): <mob>_<special> as it lands, _cast {unit} while it is told, _fly {from, to, t}, _lie {at, r, t} what stays on the ground, _beam {from, to}.
+## For all of them: mob_spawn mob_die loot_glow {at, colour} elite_aura rare_aura boss_enter boss_act enrage mob_heal mob_shield
 
 static var it: Fx
 
@@ -15,6 +18,11 @@ class Handle:
 		if is_instance_valid(node): node.queue_free()
 	func move(to: Vector3) -> void:
 		if is_instance_valid(node): node.global_position = to
+	## Turns a mark, a cone of breath, a beam that sweeps: it looks along (sin yaw, cos yaw).
+	func turn(yaw: float) -> void:
+		if is_instance_valid(node): node.rotation.y = yaw
+	## A beam from here to there, each frame anew.
+	func reach(from: Vector3, _to: Vector3) -> void: move(from)
 
 static func play(_id: String, _o := {}) -> Handle: return Handle.new()
 static func mark(_shape: String, _o := {}) -> Handle: return Handle.new()

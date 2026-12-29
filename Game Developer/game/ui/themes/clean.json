@@ -1,0 +1,22 @@
+{
+"name": "Clean and light",
+"fonts": {"text": ["nunito.ttf", 600], "strong": ["nunito.ttf", 800], "title": ["nunito.ttf", 900], "soft": ["nunito.ttf", 500]},
+"size": 18, "title_gap": 0.0, "title_caps": false,
+"colours": {
+	"board": "#f6f7f9", "frame": "#dfe4ea", "metal": "#2f7de1", "page": "#ffffff", "button": "#ffffff", "chosen": "#2f7de1", "well": "#e8ecf1",
+	"text": "#1f2a37", "dim": "#64707f", "head": "#16202b", "ink": "#1f2a37", "ink_soft": "#64707f", "accent": "#2467c4", "edge": "#17202b",
+	"hud": "#ffffff", "health": "#ea4a4a", "breath": "#f0b429", "mana": "#3d8bfd", "xp": "#9566f2", "good": "#2f9e58", "bad": "#d63a3a",
+	"hit": "#ffffff", "crit": "#ffd24a", "hurt": "#ff6b5e", "heal": "#7be08a", "coin": "#ffcf4a", "miss": "#d3d9e0",
+	"common": "#94a1b0", "fine": "#33a85c", "rare": "#2f7de1", "great": "#9650e8", "epic": "#9650e8", "named": "#d98a10",
+	"map_land": "#cfe3c0", "map_high": "#f1e6cf", "map_water": "#a6d3ee", "map_ink": "#4a5a6a"},
+"boxes": {
+	"board": [{"shadow": 0.55}, {"flat": "board", "r": 16}],
+	"page": [{"flat": "page", "r": 10, "line": "frame", "wide": 1}],
+	"well": [{"flat": "well", "r": 10}],
+	"button": [{"flat": "button", "r": 10, "line": "frame", "wide": 2}], "button_over": [{"flat": "button", "r": 10, "line": "metal", "wide": 2}], "button_down": [{"flat": "well", "r": 10, "line": "metal", "wide": 2}],
+	"chip": [{"flat": "well", "r": 9}], "chip_over": [{"flat": "frame", "r": 9}], "chip_on": [{"flat": "chosen", "r": 9}],
+	"cell": [{"flat": "well", "r": 9, "line": "frame", "wide": 1}], "cell_on": [{"flat": "chosen", "a": 0.14, "r": 9, "line": "metal", "wide": 2}],
+	"plate": [{"flat": "edge", "a": 0.55, "r": 10}], "tip": [{"shadow": 0.4}, {"flat": "page", "r": 10, "line": "frame", "wide": 1}],
+	"field": [{"flat": "page", "r": 8, "line": "frame", "wide": 2}]},
+"hud": {"bars": "corner", "flat": true}
+}

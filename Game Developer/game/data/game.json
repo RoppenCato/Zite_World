@@ -1,0 +1,15 @@
+{
+	"name": "Zite World",
+	"line": "A wanderer with a sword and a shield, a meadow, and the beasts that live in it.",
+	"starter": "godot-3d",
+	"view": "behind",
+	"world": {"kind": "meadow", "hour": 10, "day_minutes": 20},
+	"hero": {"name": "Wanderer", "weapon": "sword", "shield": true, "hp": 100, "run": 4.4},
+	"foes": [
+		{"name": "Boar", "body": "boar", "count": 2, "again": 40, "at": "round"},
+		{"name": "Deer", "body": "deer", "count": 2, "again": 60, "at": "round"},
+		{"name": "Wolf", "body": "wolf", "count": 3, "again": 60, "at": "far"},
+		{"name": "Raider", "body": "swordsman", "count": 2, "again": 60, "at": "far"}
+	],
+	"goal": {"kind": "none"}
+}

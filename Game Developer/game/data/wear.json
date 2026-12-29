@@ -1,0 +1,6 @@
+{
+	"_": "What he can have on (Hero.dress). on: the meshes shown (of models/hero.glb, or any file in Fig.CLOTHES); off: the meshes of his bare skin and shirt it hides; tint: its dye; sleeve: how much thicker his arm is, in metres.",
+	"tunic": {"on": ["tunic"], "off": ["shirt", "bare"]},
+	"trousers": {"on": ["trousers"], "off": ["shorts", "legs"]},
+	"shoes": {"on": ["shoes"], "off": ["feet"]}
+}

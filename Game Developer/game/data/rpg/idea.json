@@ -1,0 +1,12 @@
+{
+  "_": "The role-playing kit's own small game: data/game.json of a new game of this kind begins as a copy of this. How such a file is written: concepts/examples/README.md.",
+  "name": "The Long Meadow",
+  "line": "A town, four fields, a board that pays, and a sword that is a little better every evening.",
+  "starter": "godot-3d",
+  "view": "behind",
+  "kit": "rpg",
+  "world": {"kind": "vale", "hour": 10, "day_minutes": 30},
+  "hero": {"weapon": "sword", "shield": true},
+  "can": ["strike", "shoot", "guard", "jump", "dodge", "sprint", "use", "skills"],
+  "sound": {"music": "calm", "place": "meadow"}
+}

@@ -1,0 +1,6 @@
+game/.godot/
+engine/
+export/
+reports/
+*.tmp
+__pycache__/

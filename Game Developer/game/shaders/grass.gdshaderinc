@@ -1,0 +1,20 @@
+/* The grass: tufts on a square that travels with the eye, each standing on the ground and taking its colour. SPAN (the square's side), SEED, THINS and GONE: between so and so many metres off it thins out, a blade over WAY metres.
+   Nothing in it may go with him (Robin, 2026-12-28: "an invisible circle around my character a few meters away that moves the grass evenly as i walk. That looks weird"): the tufts sank and rose by their distance, all at one
+   distance, and a coarser kind rose where the fine one sank. Now every blade has a distance of its own at which it is there, it comes by growing broad where it stands, never by rising, and what stands far off still stands
+   there when he comes to it; only more of them join. bot=grass measures it */
+#include "res://shaders/common.gdshaderinc"
+#include "res://shaders/land.gdshaderinc"
+#include "res://shaders/seed.gdshaderinc"
+uniform vec4 uWalk[8]; uniform int uWalks=0; /* who goes through it: place, how wide */
+varying vec3 vCol; varying vec3 vW; varying float vTip;
+void vertex(){ vec4 seed=seedOf(INSTANCE_ID,SEED); float tip=UV.x; vec2 c0=uEye.xz, gp=mod(seed.xy*SPAN-c0+SPAN*.5,SPAN)-SPAN*.5+c0; vec2 hc=hAt(gp); float dist=length(gp-c0); vec3 t=vec3(0.,-900.,0.); vCol=vec3(0.); vec3 pos=VERTEX;
+  /* so broad this blade is (UV2: its edges from its own middle line; UV.y which of the tuft's) */ float own=mix(THINS,GONE,fract(seed.z*61.+seed.w*17.))-UV.y*3., thin=1.-smoothstep(own-WAY,own,dist);
+  if(thin>.01&&inView(gp,hc.r,VIEW_MATRIX,PROJECTION_MATRIX)){ vec2 hx=vec2(hAt(gp+vec2(.5,0.)).r-hc.r,hAt(gp+vec2(0.,.5)).r-hc.r); float up=1./sqrt(1.+dot(hx,hx)*4.); Ground g; vec3 base=groundCol(gp,hc.r,hc.g,up,g); float gw=g.grass, wide=mix(1.3,2.4,smoothstep(9.,38.,dist));
+    vec4 a4=aoAt(gp); float lush=smoothstep(.30,.68,nz(gp*.03+.11)*.65+nz(gp*.12)*.35); gw*=1.-a4.g; float sz=(.55+.45*smoothstep(.45,.9,gw))*smoothstep(.26,.50,gw+(fract(seed.x*37.)-.5)*.3)*(1.+.45*smoothstep(.10,.45,a4.r))*smoothstep(.7,1.9,distance(vec3(gp.x,hc.r+.2,gp.y),uEye) /* right before the eye there is none */)*(.42+.75*lush+.35*seed.z)*.35*(1.-.60*uWx.y)*(1.-.28*uSpring)*uPal[28].y*(1.-.35*uWinter);
+    if(sz>=.02){
+      float a=seed.w*6.283, ca=cos(a), sa=sin(a); vec3 q=pos; q.xz=mat2(vec2(ca,sa),vec2(-sa,ca))*((q.xz-UV2)*1.4+UV2*thin*wide); t=vec3(gp.x+q.x*min(1.,sz*3.),hc.r+dot(q.xz,hx)*2.+q.y*sz-.02,gp.y+q.z*min(1.,sz*3.));
+      float t2=tip*tip, gu=gustAt(gp)*(.72+.56*nz(gp*.031+uCs*.05)), gust=.42+.80*gu; /* neighbours swing nearly together, slowly, at one pace always: the pace went by the gust once, times the clock, and after a while of play the blades trembled (Robin, 2026-12-28: "kinda flickering") */ t.xz+=uWind*t2*sz*(gust*.62+(.030+.050*gu)*sin(uTime*1.7+gp.x*.62+gp.y*.47+seed.z*1.4)); t.y-=t2*sz*.20*gu*min(1.2,length(uWind)); /* whoever goes there pushes them aside, no further than half a metre */ for(int i=0;i<uWalks;i++){ vec4 w=uWalk[i]; vec2 aw=gp-w.xz; float al=length(aw)/w.w; if(al<.52){ float hi=1.-smoothstep(.3,.9,w.y-hc.r); t.xz+=aw/max(al*w.w,.05)*(1.-smoothstep(.12,.52,al))*.26*w.w*tip*hi; t.y-=(1.-smoothstep(.08,.50,al))*sz*.45*tip*hi; } }
+      base=mix(g.C,base,.25+.75*gw); vCol=mix(base*.82,base*1.28+vec3(.035,.045,.004),tip); vCol*=.92+.2*seed.z; /* far off a blade is hardly another colour than the ground it stands on, so that no line shows where the grass ends */ vCol=mix(vCol,base,.75*smoothstep(20.,50.,dist)); /* a gust turns the blades' pale side up */ vCol*=1.+.13*gu*t2*min(1.3,length(uWind)); vCol*=1.-.20*uWx.x; vCol=mix(vCol,vec3(.82,.85,.88),uWx.y*(.42+.52*tip)*smoothstep(.12,.45,fract(seed.x*37.)+.25)); } }
+  VERTEX=t; vW=t; vTip=tip; }
+void fragment(){ vec3 up=vec3(0.,1.,0.); NORMAL=(VIEW_MATRIX*vec4(up,0.)).xyz; ALBEDO=vCol; ROUGHNESS=0.; EMISSION=skyLight(vCol,up)*nearNight(vW)+uHor*uWx.x*vTip*vTip*.035; FOG=fogAt(vW,CAMERA_POSITION_WORLD); }
+void light(){ if(!LIGHT_IS_DIRECTIONAL){ DIFFUSE_LIGHT+=lampAt(LIGHT_COLOR,ATTENUATION,dot(NORMAL,LIGHT)); } else { vec3 so, s=sunIn(vW,ATTENUATION,so); DIFFUSE_LIGHT+=s*toon(dot(NORMAL,LIGHT))/PI+so/PI; } }

@@ -1,0 +1,17 @@
+# How each system stands
+
+One file for each system, made the day it first runs, true today: what it does, its numbers and why, whose decision, how it is tested, what is not tried. Read before a change, mended after (the skill `system-state`). Under 200 lines each.
+
+| File | What |
+| --- | --- |
+| _`movement.md`_ | _run, jump, water, slopes; the eye_ |
+| _`fighting.md`_ | _blows, guard, foes and what they do_ |
+| _`world.md`_ | _land, places, light, weather; how it is made anew_ |
+| _`play.md`_ | _what he has, makes, buys, learns; quests; levels_ |
+| _`save.md`_ | _what is kept, versions, settings_ |
+| _`boards.md`_ | _menus, map, words on the screen; keys_ |
+| _`art.md`, `sound.md`_ | _what is in, where it lies, how it is shown or played, the budgets_ |
+| _`server.md`_ | _only when there is one: who decides what, messages with names and fields, the store_ |
+| _`tools.md`_ | _scripts, tests, pages for trying things, each with its command_ |
+
+Take only those the game has.

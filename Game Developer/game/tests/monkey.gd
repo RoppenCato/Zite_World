@@ -1,0 +1,98 @@
+extends Bot
+## ALL somebody who presses everything: runs about, fights, opens boards and presses what is on them, for minutes=10 of play. seed=3 is another round. Looks after every second for what must never be
+
+const SKIP := ["Quit", "Throw away", "To the start screen", "New game", "Open a game", "Open", "Stop", "Hear it", "The whole screen", "A window"]      ## what ends the run, or is for a person
+
+var was := {}
+var pressed := {}
+
+func play() -> void:
+	Save.began = true
+	seed(int(Main.args.get("seed", "1")))
+	var end := float(Main.args.get("minutes", "10")) * 60.0
+	var from := Time.get_ticks_msec()
+	while played < end:
+		await one()
+		look()
+		if hero().down:
+			await until(func() -> bool: return Ui.panel == "over", 6.0)
+			await press_on("Rise again")
+			await secs(0.5)
+	say("pressed: %s" % ", ".join(pressed.keys()).left(400))
+	say("%.0f minutes of play in %.0f s; %d nodes, %d things" % [played / 60.0, (Time.get_ticks_msec() - from) / 1000.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT)])
+
+func one() -> void:
+	match randi() % 14:
+		0, 1, 2: await go(hero().at.x + randf_range(-30, 30), hero().at.z + randf_range(-30, 30), 2.0, 8.0)
+		3, 4:
+			for i in randi() % 6 + 1:
+				if Fight.near and is_instance_valid(Fight.near): look_at_(Fight.near.at.x, Fight.near.at.z)
+				act("strike")
+				await secs(randf() * 0.6)
+		5:
+			hold("guard")
+			await secs(randf() * 2.0)
+			let("guard")
+		6: for n: String in ["jump", "dodge", "use", "sneak", "walk", "away"]:
+			if randf() < 0.4:
+				act(n)
+				await secs(randf() * 0.4)
+		7: Foes.add(Data.table("foes").keys().filter(func(k: String) -> bool: return not k.begins_with("_")).pick_random(), hero().at + Vector3(randf_range(-8, 8), 0, randf_range(-8, 8))) if Foes.list.size() < 8 else null
+		8: act("belt_%d" % (randi() % 10))
+		9: Bag.give({"it": Data.table("items").keys().filter(func(k: String) -> bool: return not k.begins_with("_")).pick_random()}, 1)
+		10, 11, 12: await boards()
+		13:      # keys held together, let go in another order
+			var L := ["forward", "left", "right", "back", "sprint"]
+			for n: String in L: if randf() < 0.5: hold(n)
+			await secs(randf() * 2.0)
+			L.shuffle()
+			for n: String in L: let(n)
+	await step(randi() % 10)
+
+func boards() -> void:
+	var all: Array = Ui.it.boards.keys().filter(func(n: String) -> bool: return not n in ["title", "ask", "over", "talk", "shop"])
+	var n: String = all.pick_random()
+	if randf() < 0.15: Ui.shop({"title": "A stall", "sells": [{"it": "sword"}, {"it": "potion_red", "n": 2}]})
+	elif randf() < 0.15: Ui.talk({"who": "Somebody", "text": "Yes?", "choices": [["A shop", func() -> void: Ui.shop({"title": "A stall", "sells": [{"it": "axe"}]})], ["Farewell"]]})
+	else: Ui.open(n)
+	await secs(0.2)
+	for i in randi() % 8:
+		if Ui.panel == "": break
+		await get_tree().process_frame
+		var L := []
+		for p: String in Ui.shown: L.append_array(Ui.get_panel(p).find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree() and not b.text in SKIP))
+		if randf() < 0.45 or L.is_empty():      # a press anywhere, now and then a thing drawn from place to place
+			var a := Vector2(randf(), randf()) * Ui.size()
+			for p: String in Ui.shown:
+				for c in Ui.get_panel(p).find_children("*", "UiCells", true, false): if randf() < 0.5: a = c.get_global_rect().position + Vector2(randf(), randf()) * c.size
+			var ends := false
+			for p: String in Ui.shown:
+				for b in Ui.get_panel(p).find_children("*", "Button", true, false): if b.is_visible_in_tree() and b.text in SKIP and b.get_global_rect().grow(4.0).has_point(a): ends = true
+			if ends: continue
+			if randf() < 0.4: await drag(a, a + Vector2(randf_range(-200, 200), randf_range(-60, 60)))
+			else: click(a, [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT].pick_random())
+		else:
+			var b: Button = L.pick_random()
+			pressed[b.text if b.text else "a key"] = 1
+			b.pressed.emit()
+		await step(randi() % 8)
+	for i in 6: if Ui.panel and Ui.panel != "over": act("menu")
+	await step(2)
+
+## What must never be.
+func look() -> void:
+	var h := hero()
+	var p := h.at
+	if not is_finite(p.x + p.y + p.z): return say("!! he is nowhere")
+	if p.y < World.height(p.x, p.z) - 0.6 and World.water(p.x, p.z) < World.height(p.x, p.z): once("under", "!! he is %.1f m under the ground at %.0f, %.0f" % [World.height(p.x, p.z) - p.y, p.x, p.z])
+	if p.x < Land.x0 or p.x > Land.x1 or p.z < Land.x0 or p.z > Land.x1: once("out", "!! he has left the world: %s" % p)
+	if h.hp > h.hp_max + 0.01 or h.hp < 0.0: once("hp", "!! his health is %.1f of %.0f" % [h.hp, h.hp_max])
+	if Bag.coins < 0: once("coins", "!! he owes %d coins" % Bag.coins)
+	for f: Foe in Foes.list:
+		if not is_finite(f.at.x + f.at.y + f.at.z): once("foe", "!! a %s is nowhere" % f.kind)
+	if Performance.get_monitor(Performance.OBJECT_NODE_COUNT) > 60000: once("nodes", "!! %d nodes" % Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+
+func once(k: String, t: String) -> void:
+	if was.has(k): return
+	was[k] = 1
+	say(t)

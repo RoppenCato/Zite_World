@@ -1,0 +1,22 @@
+{
+"name": "Wood and parchment",
+"fonts": {"text": ["alegreya-latin.woff2", 500], "strong": ["alegreya-latin.woff2", 760], "title": ["alegreya-latin.woff2", 800], "soft": ["alegreya-italic-latin.woff2", 500]},
+"size": 20, "title_gap": 0.5, "title_caps": false,
+"colours": {
+	"board": "#84552f", "frame": "#b0763f", "metal": "#f0c86e", "page": "#ecdcb6", "button": "#a4683a", "chosen": "#c04a30", "well": "#5a3a22",
+	"text": "#f6ead0", "dim": "#d2b88c", "head": "#f7d98c", "ink": "#38271b", "ink_soft": "#735a3f", "accent": "#a8361f", "edge": "#1c110a",
+	"hud": "#fbf2dc", "health": "#d23a2c", "breath": "#e0a93c", "mana": "#4a7ed6", "xp": "#b98be0", "good": "#93c76a", "bad": "#ef6a50",
+	"hit": "#fff6e2", "crit": "#ffd257", "hurt": "#ff6a50", "heal": "#9ae07c", "coin": "#f4c94e", "miss": "#c8c0b0",
+	"common": "#c9b48a", "fine": "#8fc765", "rare": "#69a5ea", "great": "#c98bf0", "epic": "#c98bf0", "named": "#ffb84a",
+	"map_land": "#cdbd8c", "map_high": "#a98f62", "map_water": "#8fb0a8", "map_ink": "#54402b"},
+"boxes": {
+	"board": [{"shadow": 0.9}, {"tile": "wood", "c": "board", "in": 5}, {"nine": "carved", "c": "frame", "t": "metal"}],
+	"page": [{"tile": "paper", "c": "page", "in": 1}, {"nine": "thin", "c": "frame", "t": "frame"}],
+	"well": [{"flat": "well", "a": 0.55, "r": 5}, {"nine": "thin", "c": "frame", "t": "frame"}],
+	"button": [{"nine": "button", "c": "button", "t": "metal"}], "button_over": [{"nine": "button", "c": "button", "t": "metal", "more": 1.22}], "button_down": [{"nine": "button_in", "c": "button", "t": "metal"}],
+	"chip": [{"nine": "button", "c": "well", "t": "frame"}], "chip_over": [{"nine": "button", "c": "button", "t": "frame"}], "chip_on": [{"nine": "button", "c": "chosen", "t": "metal"}],
+	"cell": [{"nine": "cell", "c": "frame", "t": "frame"}], "cell_on": [{"nine": "cell_on", "c": "metal"}],
+	"plate": [{"flat": "edge", "a": 0.62, "r": 7}], "tip": [{"shadow": 0.6}, {"tile": "paper", "c": "page", "in": 1}, {"nine": "thin", "c": "frame", "t": "frame"}],
+	"field": [{"flat": "page", "r": 5, "line": "frame", "wide": 2}]},
+"hud": {"bars": "corner", "bar_tint": "frame", "ring": "frame", "round": "button"}
+}

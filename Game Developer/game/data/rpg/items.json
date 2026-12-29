@@ -1,0 +1,211 @@
+{
+  "about": "A piece = a tier (its level and metal) + a kind + a rarity + that many affixes + a plus from the forge. The rows below make 221 base pieces and need no list of their own; named pieces come from bosses. All rolls: base + range x (0 to 1).",
+  "slots": [
+    "weapon",
+    "off",
+    "body",
+    "head",
+    "hands",
+    "feet",
+    "ring",
+    "amulet"
+  ],
+  "rarities": {
+    "common": {
+      "weight": 70,
+      "stat": 1,
+      "affixes": 0,
+      "price": 1,
+      "colour": "#d8d2c4"
+    },
+    "fine": {
+      "weight": 22,
+      "stat": 1.05,
+      "affixes": 1,
+      "price": 2,
+      "colour": "#6fc36a"
+    },
+    "rare": {
+      "weight": 7,
+      "stat": 1.1,
+      "affixes": 2,
+      "price": 5,
+      "colour": "#5a9be8"
+    },
+    "epic": {
+      "weight": 1,
+      "stat": 1.16,
+      "affixes": 3,
+      "price": 14,
+      "colour": "#b574e6"
+    },
+    "named": {
+      "weight": 0,
+      "stat": 1.2,
+      "affixes": 2,
+      "price": 25,
+      "colour": "#ffb640"
+    }
+  },
+  "drops": {
+    "piece": 0.055,
+    "for_his_class": 0.6,
+    "level_below": 6,
+    "level_above": 3,
+    "potion": 0.05,
+    "stone": 0.04,
+    "gem": 0.006,
+    "none_in_a_row": 28,
+    "says": "after 28 beasts without a piece the next one has one; rarity is counted up as well: every kill without a rare adds a little"
+  },
+  "asks": {
+    "level": "the tier's",
+    "stat": "2 x level + 6 of the class's main stat for a weapon, 1 x level + 5 vigour for mail; his own points always reach it when he spends as the class suggests"
+  },
+  "weight": {
+    "weapon": 6,
+    "off": 5,
+    "body": 12,
+    "head": 4,
+    "hands": 2,
+    "feet": 3,
+    "ring": 0,
+    "amulet": 0,
+    "potion": 0.3,
+    "stone": 0.5,
+    "carries": "60 + 2 x might",
+    "light": "under half: +6 % running speed. Over the whole: nothing more is picked up by hand, but his beast of burden sells it on the spot for half the shop's price. He is never slowed."
+  },
+  "forge": {
+    "plus": 10,
+    "adds": 0.045,
+    "chance": [
+      1,
+      1,
+      1,
+      0.9,
+      0.8,
+      0.65,
+      0.5,
+      0.4,
+      0.3,
+      0.22
+    ],
+    "warmth": 0.12,
+    "stones": [
+      1,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      5,
+      6
+    ],
+    "price_kills": [5, 7, 10, 14, 20, 28, 40, 55, 75, 100],
+    "says": "A miss costs the stones and the price, never the piece and never a plus. Each miss on a piece leaves it warm: +12 % for its next try, until it takes. The bold blow (his choice, from +3 on): half the chance, two plusses at once."
+  },
+  "mix": {
+    "same": 3,
+    "makes": "one of the next step",
+    "chance_of_two": 0.1,
+    "price_kills": 3,
+    "says": "three gems, stones or potions of one kind make one better; one time in ten, two. Never nothing."
+  },
+  "sockets": {
+    "common": 0,
+    "fine": 1,
+    "rare": 1,
+    "epic": 2,
+    "named": 2
+  },
+  "potions": {
+    "health": {
+      "heals": 0.35,
+      "over": 3,
+      "wait": 9,
+      "price_kills": 1.2
+    },
+    "mana": {
+      "fills": 0.4,
+      "over": 3,
+      "wait": 9,
+      "price_kills": 0.9
+    },
+    "recall": {
+      "price_kills": 4
+    },
+    "carry": 40,
+    "belt": 4
+  },
+  "tiers": [
+    {"level":1,"name":"Worn","colour":"#8a7a64"},
+    {"level":5,"name":"Copper","colour":"#b87848"},
+    {"level":10,"name":"Bronze","colour":"#b8924a"},
+    {"level":15,"name":"Iron","colour":"#7d8288"},
+    {"level":20,"name":"Steel","colour":"#a9b2bb"},
+    {"level":25,"name":"Silvered","colour":"#d6dbe2"},
+    {"level":30,"name":"Black Iron","colour":"#454a55"},
+    {"level":35,"name":"Red Gold","colour":"#d08a5a"},
+    {"level":40,"name":"Rime","colour":"#9fd0e6"},
+    {"level":45,"name":"Ember","colour":"#e8743a"},
+    {"level":50,"name":"Glass","colour":"#a8e6d8"},
+    {"level":55,"name":"Sky Silver","colour":"#c2d4ff"},
+    {"level":60,"name":"Crown","colour":"#ffe08a"}
+  ],
+  "kinds": [
+    {"id":"sword","slot":"weapon","name":"Sword","class":["warden"]},
+    {"id":"axe","slot":"weapon","name":"Great Axe","class":["reaver"]},
+    {"id":"spear","slot":"weapon","name":"Spear","class":["lancer"]},
+    {"id":"bow","slot":"weapon","name":"Bow","class":["strider"]},
+    {"id":"staff","slot":"weapon","name":"Staff","class":["kindler"]},
+    {"id":"mace","slot":"weapon","name":"Mace","class":["mender"]},
+    {"id":"shield","slot":"off","name":"Shield","class":["warden","mender"],"armour":0.22},
+    {"id":"quiver","slot":"off","name":"Quiver","class":["strider"],"armour":0.06,"attack":0.05},
+    {"id":"charm","slot":"off","name":"Charm","class":["reaver","lancer","kindler"],"armour":0.08,"attack":0.04},
+    {"id":"mail","slot":"body","name":"Mail","class":["warden","reaver","lancer"],"armour":0.4},
+    {"id":"jerkin","slot":"body","name":"Jerkin","class":["strider","mender"],"armour":0.34},
+    {"id":"robe","slot":"body","name":"Robe","class":["kindler","mender"],"armour":0.28,"mana":0.1},
+    {"id":"helm","slot":"head","name":"Helm","armour":0.18},
+    {"id":"gloves","slot":"hands","name":"Gloves","armour":0.12},
+    {"id":"boots","slot":"feet","name":"Boots","armour":0.12},
+    {"id":"ring","slot":"ring","name":"Ring"},
+    {"id":"amulet","slot":"amulet","name":"Amulet"}
+  ],
+  "affixes": [
+    {"id":"keen","name":"Keen","on":["weapon","off","hands","ring"],"gives":"attack","base":0.03,"range":0.02},
+    {"id":"of_the_eye","name":"of the Eye","on":["weapon","head","ring","amulet"],"gives":"crit","base":0.015,"range":0.015},
+    {"id":"stout","name":"Stout","on":["body","head","off","feet"],"gives":"armour","base":0.05,"range":0.04},
+    {"id":"of_the_oak","name":"of the Oak","on":["body","head","ring","amulet"],"gives":"hp","base":0.03,"range":0.025},
+    {"id":"swift","name":"Swift","on":["weapon","hands","feet"],"gives":"haste","base":0.02,"range":0.015},
+    {"id":"of_the_well","name":"of the Well","on":["amulet","head","off","body"],"gives":"mana","base":0.06,"range":0.05},
+    {"id":"thirsty","name":"Thirsty","on":["weapon","hands","ring"],"gives":"leech","base":0.004,"range":0.004},
+    {"id":"of_the_magpie","name":"of the Magpie","on":["ring","amulet","feet"],"gives":"gold","base":0.06,"range":0.06}
+  ],
+  "gems": [
+    {"id":"gem_attack","name":"Red stone","gives":"attack","steps":[0.01,0.015,0.02,0.03,0.04,0.055]},
+    {"id":"gem_crit","name":"Yellow stone","gives":"crit","steps":[0.006,0.009,0.012,0.018,0.024,0.033]},
+    {"id":"gem_hp","name":"Green stone","gives":"hp","steps":[0.01,0.015,0.02,0.03,0.04,0.055]},
+    {"id":"gem_armour","name":"Blue stone","gives":"armour","steps":[0.01,0.015,0.02,0.03,0.04,0.055]},
+    {"id":"gem_haste","name":"White stone","gives":"haste","steps":[0.01,0.015,0.02,0.03,0.04,0.055]},
+    {"id":"gem_gold","name":"Amber stone","gives":"gold","steps":[0.02,0.03,0.04,0.06,0.08,0.11]}
+  ],
+  "named": [
+    {"id":"grubsnouts_tusk","name":"Grubsnout's Tusk","slot":"weapon","level":6,"from":"grubsnout","power":"every fifth blow throws the foe on its back"},
+    {"id":"briar_crown","name":"The Briar Crown","slot":"head","level":11,"from":"briar_mother","power":"who strikes you is pricked for a tenth of it"},
+    {"id":"foremans_gloves","name":"The Foreman's Gloves","slot":"hands","level":16,"from":"foreman_grist","power":"a sure critical on anything heavier than you"},
+    {"id":"kings_puddle","name":"The King's Puddle","slot":"ring","level":21,"from":"mud_king","power":"fallen foes leave a pool that slows the rest"},
+    {"id":"grave_lantern","name":"The Grave Lantern","slot":"off","level":22,"from":"sexton","power":"one in ten of the fallen fights for you for eight seconds"},
+    {"id":"brines_boots","name":"Brine's Boots","slot":"feet","level":27,"from":"captain_brine","power":"the dodge goes half as far again and leaves a wave"},
+    {"id":"megs_button","name":"Meg's Button","slot":"amulet","level":32,"from":"tall_meg","power":"standing still for two seconds makes the next blow twice as heavy"},
+    {"id":"the_clapper","name":"The Clapper","slot":"weapon","level":34,"from":"bell_keeper","power":"every tenth blow rings: all within 6 m stand dazed for a second"},
+    {"id":"second_opinion","name":"The Second Opinion","slot":"head","level":38,"from":"two_heads","power":"one skill in five costs nothing"},
+    {"id":"winters_hide","name":"Winter's Hide","slot":"body","level":45,"from":"winter_bull","power":"running straight for two seconds, the first blow is a charge"},
+    {"id":"cinder_heart","name":"The Cinder Heart","slot":"amulet","level":51,"from":"mother_of_cinders","power":"a kill makes the next three seconds a quarter faster"},
+    {"id":"her_reflection","name":"Her Reflection","slot":"ring","level":53,"from":"glass_queen","power":"a parry throws the blow back whole"},
+    {"id":"no_crown","name":"No Crown","slot":"head","level":57,"from":"crownless","power":"all rare pieces you wear count as epic"},
+    {"id":"what_was_below","name":"What Was Below","slot":"weapon","level":60,"from":"one_below","power":"each blow in a row lands 3 % harder, up to thirty in a row"}
+  ]
+}

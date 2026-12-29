@@ -1,0 +1,22 @@
+{
+"name": "Dark stone and gold",
+"fonts": {"text": ["nunito.ttf", 640], "strong": ["nunito.ttf", 820], "title": ["alegreya-latin.woff2", 800], "soft": ["nunito.ttf", 560]},
+"size": 18, "title_gap": 2.0, "title_caps": true,
+"colours": {
+	"board": "#454856", "frame": "#7d8192", "metal": "#f2c96a", "page": "#2b2d38", "button": "#5b5f70", "chosen": "#9c3f34", "well": "#17181f",
+	"text": "#ece6d6", "dim": "#a9a79f", "head": "#f6d68a", "ink": "#ece6d6", "ink_soft": "#a9a79f", "accent": "#f2c96a", "edge": "#0a0a0f",
+	"hud": "#f7f3e8", "health": "#d02c2a", "breath": "#d9a52e", "mana": "#3568d8", "xp": "#9b72e8", "good": "#7ecb6a", "bad": "#f0604e",
+	"hit": "#ffffff", "crit": "#ffcf4a", "hurt": "#ff5c4a", "heal": "#84e57c", "coin": "#f4c94e", "miss": "#b9bac4",
+	"common": "#b9bac4", "fine": "#71cf6a", "rare": "#5aa2f4", "great": "#c67cf4", "epic": "#c67cf4", "named": "#ffb640",
+	"map_land": "#5d6353", "map_high": "#8b8672", "map_water": "#27384c", "map_ink": "#d9cda8"},
+"boxes": {
+	"board": [{"shadow": 1.0}, {"tile": "stone", "c": "board", "in": 4}, {"nine": "chisel", "c": "frame", "t": "metal"}],
+	"page": [{"tile": "cloth", "c": "page", "in": 1}, {"nine": "thin", "c": "frame", "t": "metal", "ta": 0.55}],
+	"well": [{"flat": "well", "a": 0.72, "r": 2}, {"nine": "thin", "c": "frame", "t": "frame"}],
+	"button": [{"nine": "slab", "c": "button", "t": "metal"}], "button_over": [{"nine": "slab", "c": "button", "t": "metal", "more": 1.28}], "button_down": [{"nine": "slab_in", "c": "button", "t": "metal"}],
+	"chip": [{"nine": "slab_in", "c": "board", "t": "frame"}], "chip_over": [{"nine": "slab", "c": "button", "t": "frame"}], "chip_on": [{"nine": "slab", "c": "chosen", "t": "metal"}],
+	"cell": [{"nine": "socket", "c": "frame", "t": "frame"}], "cell_on": [{"nine": "socket_on", "c": "metal"}],
+	"plate": [{"flat": "edge", "a": 0.62, "r": 3}], "tip": [{"shadow": 0.8}, {"flat": "well", "a": 0.97, "r": 0}, {"nine": "thin", "c": "frame", "t": "metal"}],
+	"field": [{"flat": "well", "r": 2, "line": "metal", "wide": 1}]},
+"hud": {"bars": "belt", "bar_tint": "frame", "ring": "frame", "round": "button"}
+}

@@ -1,0 +1,31 @@
+{
+  "about": "Six classes, one weapon kind each. Build three first (warden, strider, kindler): one near, one far, one with magic. All names are ours; change them to fit the game.",
+  "stats": {
+    "might": "+0.5 % damage with sword and axe; carries 2 kg more",
+    "grace": "+0.5 % damage with spear and bow; +0.05 % critical",
+    "mind": "+0.5 % damage with staff and mace; +0.5 % mana",
+    "vigour": "+0.5 % health, +0.2 % armour"
+  },
+  "points": { "stat_per_level": 4, "skill_per_level": 1, "skill_extra_every": 10, "auto_until_level": 10, "reset_free_until_level": 20 },
+  "weapons": {
+    "sword": { "swing": 0.60, "lands": 0.14, "reach": 1.6, "targets": 2, "damage": 0.88, "off": "shield" },
+    "axe": { "swing": 0.95, "lands": 0.32, "reach": 1.9, "targets": 3, "damage": 1.24, "off": null },
+    "spear": { "swing": 0.72, "lands": 0.20, "reach": 2.4, "targets": 1, "damage": 1.10, "off": null },
+    "bow": { "swing": 0.80, "lands": 0.30, "reach": 24, "targets": 1, "damage": 0.94, "off": "quiver" },
+    "staff": { "swing": 0.85, "lands": 0.28, "reach": 20, "targets": 1, "damage": 0.92, "off": null },
+    "mace": { "swing": 0.70, "lands": 0.18, "reach": 1.6, "targets": 2, "damage": 0.92, "off": "shield" }
+  },
+  "classes": [
+    { "id": "warden", "name": "Warden", "weapon": "sword", "main": "might", "hp": 130, "hp_level": 29, "mana": 40, "mana_level": 4.0, "start": { "might": 14, "grace": 10, "mind": 6, "vigour": 14 }, "spend": { "might": 0.6, "vigour": 0.4 }, "dodge": 0.46, "feel": "Stands in the middle of them. The shield stops everything from the front; a parry opens the foe.", "branches": ["edge", "bulwark", "banner"] },
+    { "id": "reaver", "name": "Reaver", "weapon": "axe", "main": "might", "hp": 135, "hp_level": 30, "mana": 35, "mana_level": 3.6, "start": { "might": 17, "grace": 8, "mind": 5, "vigour": 14 }, "spend": { "might": 0.65, "vigour": 0.35 }, "dodge": 0.36, "feel": "Slow, wide, heavy blows; drinks back what he deals. Never waits.", "branches": ["weight", "fury", "blood"] },
+    { "id": "lancer", "name": "Lancer", "weapon": "spear", "main": "grace", "hp": 118, "hp_level": 26, "mana": 45, "mana_level": 4.2, "start": { "might": 10, "grace": 16, "mind": 7, "vigour": 11 }, "spend": { "grace": 0.65, "vigour": 0.35 }, "dodge": 0.46, "feel": "Keeps them at a spear's length and is never where the blow lands.", "branches": ["thrust", "sweep", "step"] },
+    { "id": "strider", "name": "Strider", "weapon": "bow", "main": "grace", "hp": 104, "hp_level": 23, "mana": 50, "mana_level": 4.4, "start": { "might": 8, "grace": 18, "mind": 8, "vigour": 10 }, "spend": { "grace": 0.7, "vigour": 0.3 }, "dodge": 0.42, "feel": "Shoots first, with a hound at his side. Alone and caught he has to run.", "branches": ["aim", "volley", "wild"] },
+    { "id": "kindler", "name": "Kindler", "weapon": "staff", "main": "mind", "hp": 100, "hp_level": 23, "mana": 70, "mana_level": 4.6, "start": { "might": 5, "grace": 8, "mind": 20, "vigour": 11 }, "spend": { "mind": 0.7, "vigour": 0.3 }, "dodge": 0.38, "feel": "Gathers a whole camp and burns it at once. The mana is the leash.", "branches": ["flame", "frost", "spark"] },
+    { "id": "mender", "name": "Mender", "weapon": "mace", "main": "mind", "hp": 114, "hp_level": 25, "mana": 58, "mana_level": 4.2, "start": { "might": 8, "grace": 7, "mind": 17, "vigour": 12 }, "spend": { "mind": 0.62, "vigour": 0.38 }, "dodge": 0.38, "feel": "Never falls. Heals himself and his helper, and brings the light down on the rest.", "branches": ["reckoning", "mercy", "hearth"] }
+  ],
+  "deeds": [
+    { "level": 20, "name": "The first oath", "asks": "any 2 of the bosses of level 6 to 22, counted whenever they fell", "gives": "the third row of skills, a title, a cloak in the colour of the branch chosen, a companion's place" },
+    { "level": 40, "name": "The second oath", "asks": "any 4 of the bosses of level 27 to 45", "gives": "the fourth row; the basic blow of the branch chosen changes its shape" },
+    { "level": 60, "name": "The last oath", "asks": "the last boss, alone or with a companion", "gives": "a light on the weapon, and mastery levels: each +1 % of one's choice, no end" }
+  ]
+}

@@ -1,0 +1,189 @@
+/* Everything that stands on the land: trees, plants, stones, wood, houses. The colours are in the corners (CUSTOM0: sRGB, and in its alpha how much the corner sways). Switches, set where the material is made (src/world/things.gd):
+   LEAF lets light through; SWAY how far it moves in the wind; FADE thins out right before the eye and between the eye and the hero; THIN the same for trees, wider; TWIG, SPRING leaves that fall in winter (trees, bushes);
+   NEEDLE a spruce's needles are cut out of cards; LADEN with snow modelled on it; ROCK stone with moss and sheets of detail; GRAIN how much the colour varies; INK how much of the drawn line it takes;
+   MULTI one of many in a MultiMesh; SHADOWS only throws a shadow; LOW the picture for weak cards */
+#include "res://shaders/common.gdshaderinc"
+#ifndef NOLAND
+#include "res://shaders/land.gdshaderinc"
+#endif
+#ifdef ROCK
+#include "res://shaders/lays.gdshaderinc"
+varying vec4 vFoot;
+#endif
+#ifndef MULTI
+instance uniform vec4 tint = vec4(1.);
+/* What stands on a slope follows it with its foot: x how high up the bending reaches (0: a thing that moves, not bent), y the ground's height where it stands, z 1: only drawn down to the ground, never lifted (stones), w how much of it. */
+instance uniform vec4 foot = vec4(0.);
+/* one shape melts into the next while he goes, none leaps out or in: x how far off it comes, y over how many metres, z how far off it goes, w over how many (things.gd, _add) */
+instance uniform vec4 melt = vec4(0.);
+instance uniform vec3 heart = vec3(0.); /* where that is measured to, if not to its foot (a house's middle) */
+#ifndef SHADOWS
+varying flat vec2 vMelt;
+#endif
+/* a plant bent aside: xy how far it leans for each metre up, z how far it is parted, w along what way */
+instance uniform vec4 push = vec4(0.);
+global uniform vec2 uDrag;
+#ifdef SHADOWS
+#define LEAF_MID VERTEX
+#else
+#define LEAF_MID CUSTOM1.xyz
+#endif
+float footAt(vec3 q,vec3 at){ float h=q.y-at.y; if(foot.x<=0.||h>foot.x) return 0.; vec2 u=(q.xz-NB.xy)/NB.zw; if(u.x<=.001||u.y<=.001||u.x>=.999||u.y>=.999) return 0.; float d=hAt(q.xz).r-foot.y; if(foot.z>.5) d=min(d,0.); return clamp(d,-1.6,1.6)*foot.w*(1.-smoothstep(foot.x*.12,foot.x,h)); }
+/* a move in the world, turned back into the thing's own measure */
+vec3 inOwn(vec3 d,mat3 m){ return vec3(dot(m[0],d)/dot(m[0],m[0]),dot(m[1],d)/dot(m[1],m[1]),dot(m[2],d)/dot(m[2],m[2])); }
+#endif
+/* TWIG: CUSTOM1 is a leaf's way to the twig it hangs on (tools/export/twigs.gd): in winter it is off, in spring it unfolds */
+#ifdef NEEDLE
+varying vec2 vNd; /* along a spruce twig's card (0: no such card) and across it */
+#endif
+uniform vec4 uLeafC=vec4(0.); /* the kind of world may colour its leaves: rgb, how much */
+varying vec3 vW; varying vec3 vC; varying vec3 vWN; varying flat float vLf;
+#ifdef MULTI
+varying float vBare; /* a crown far off without its leaves: ragged, a haze of twigs */
+#endif
+#ifdef SPRING
+varying float vTw; /* a bush's bare twig: how much of the wood shows through the snow */
+#endif
+void vertex(){ float sway=CUSTOM0.a;
+#if !defined(MULTI) && !defined(SHADOWS)
+  vMelt=vec2(0.,1.); if(melt.y+melt.w>0.){ float d=distance(uEye,(MODEL_MATRIX*vec4(heart,1.)).xyz); if(melt.y>0.) vMelt.x=1.-clamp((d-melt.x)/melt.y+.5,0.,1.); if(melt.w>0.) vMelt.y=1.-clamp((d-melt.z)/melt.w+.5,0.,1.); }
+#endif
+#ifdef NEEDLE
+  vNd=CUSTOM1.xy;
+#endif
+#ifdef TWIG
+  float bare=0.; if(CUSTOM1.w>0.){ float o=CUSTOM1.w>1.?0.:CUSTOM1.w*.7; bare=smoothstep(o,o+.3,uWinter); VERTEX+=CUSTOM1.xyz*max(bare,uSpring*(CUSTOM1.w>1.?1.:.15+.45*CUSTOM1.w)); sway*=1.-.65*bare; }
+#endif
+#ifdef SPRING
+  /* no berries in winter (gather.gd, NO_WINTER) */ if(uWinter>.5&&CUSTOM0.r>.2&&CUSTOM0.r>max(CUSTOM0.g,CUSTOM0.b)*2.3) VERTEX=vec3(0.);
+  /* a bush's leaves go to their twigs as a tree's do; what has none (fern, heather) keeps its leaves */ float bare=0.; if(dot(CUSTOM2.xyz,CUSTOM2.xyz)>0.){ float o=min(CUSTOM2.w,1.)*.7; bare=smoothstep(o,o+.3,uWinter); VERTEX+=CUSTOM2.xyz*max(bare,uSpring*(.10+.40*min(CUSTOM2.w,1.))); sway*=1.-.6*bare; }
+#endif
+  vec3 q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+#ifndef MULTI
+  { float fd=footAt(q,MODEL_MATRIX[3].xyz); if(fd!=0.){ VERTEX+=inOwn(vec3(0.,fd,0.),mat3(MODEL_MATRIX)); q.y+=fd; } }
+#endif
+#ifdef SWAY
+  { float gu=gustAt(q.xz), ph=uTime*1.5+q.x*.23+q.z*.19, g=.42+1.15*gu, k=sway*SWAY*g; vec3 t=vec3((sin(ph)+.5*sin(ph*2.3+VERTEX.y*3.)+.6)*k*uWind.x,sin(ph*1.7+VERTEX.x*3.)*k*.35,(cos(ph*.8)+.4*sin(ph*2.9+VERTEX.x*4.))*k*uWind.y);
+#ifdef SPRING
+    /* a plant he goes through leans from its foot, and parts to both sides of the way he went: each leaf moves whole, measured at its middle (src/brush.gd) */ if(push.z>.001||dot(push.xy,push.xy)>.00001){ mat3 im=mat3(MODEL_MATRIX); vec3 o=im*LEAF_MID; float h=max(o.y,0.), hk=h*h/(h+.22); vec2 n=vec2(-sin(push.w),cos(push.w)); float sd=dot(o.xz,n); vec2 d=push.xy*hk+n*(sd/(abs(sd)+.14))*push.z*.34*hk*exp(-abs(sd)*1.1); t+=inOwn(vec3(d.x,-.5*dot(d,d)/max(h,.15),d.y),im); }
+#elif !defined(MULTI)
+    /* the low branches of a tree are drawn along a little way by him */ vec3 hv=q-uHero; float hk=smoothstep(.06,.5,sway)*exp(-dot(hv.xz,hv.xz)*1.3)*(1.-smoothstep(1.5,2.4,hv.y))*step(-.4,hv.y); if(hk>.01) t+=inOwn(vec3(uDrag.x,-.35*length(uDrag),uDrag.y)*hk,mat3(MODEL_MATRIX));
+#endif
+    VERTEX+=t; q=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
+#endif
+  vW=q; vWN=normalize(MODEL_NORMAL_MATRIX*NORMAL+vec3(0.,.0001,0.)); { float own=0.;
+#if (defined(LEAF) || defined(MULTI)) && !defined(NOLAND)
+  own=zoneAt(MODEL_MATRIX[3].xz).a; /* a zone in autumn */
+#endif
+  vec3 c0=lin(CUSTOM0.rgb); vC=turned(c0,MODEL_MATRIX[3].xz,own); vC=mix(vC,uLeafC.rgb*(c0.g*3.4+.22),uLeafC.a*smoothstep(.0,.025,c0.g-max(c0.r,c0.b)*1.02)); }
+#ifdef TWIG
+  vC=mix(vC,vec3(.105,.070,.062)*(.7+.6*fract(vC.g*91.)),smoothstep(.5,1.,bare));
+#elif defined(SPRING)
+  vC=mix(vC,vec3(.135,.082,.052)*(.7+.6*fract(vC.g*91.)),smoothstep(.5,1.,bare));
+#endif
+#ifdef SPRING
+  vTw=bare*.76;
+#endif
+#ifdef MULTI
+  { vec3 c0=lin(CUSTOM0.rgb); vBare=uWinter*smoothstep(.012,.05,c0.g-max(c0.r,c0.b)*1.02)*smoothstep(3.9,4.5,c0.g/max(c0.b,.001)); vC=mix(vC,vec3(.235,.190,.185),vBare); }
+  vC*=INSTANCE_CUSTOM.rgb;
+#else
+  vC*=tint.rgb;
+#endif
+  vLf=0.;
+#if defined(LEAF) && defined(FADE) && !defined(SHADOWS)
+  if(sway>.12){ vLf=1.; vec3 fp=q-uEye, ch=uHero+vec3(0.,1.35,0.)-uEye; if(dot(fp,fp)<90.){ float cl=length(ch), al=dot(fp,ch)/cl;
+#ifdef THIN
+    float keep=clamp((length(fp)-2.7)/1.9,0.,1.); keep=max(keep,smoothstep(cl-.9,cl-.25,al)*smoothstep(.5,1.1,length(fp)));
+#else
+    float keep=clamp((length(fp)-.8)/.9,0.,1.);
+#endif
+#ifndef SPRING
+    /* an opening as large as he is, from the eye to just past him, so that no spray hides him */ vec3 hw=uHero+vec3(0.,1.05,0.)-uEye; float hl=length(hw), ha=dot(fp,hw)/hl; vec3 hd=fp-hw*(ha/hl); hd.y*=.80; keep=min(keep,max(clamp((length(hd)-.95)/.95,0.,1.),max(smoothstep(hl-.05,hl+.65,ha),1.-smoothstep(-.5,0.,ha))));
+#endif
+    /* one spray after another melts away, none at a blow */ vLf=2.-clamp((keep*1.16-fract(sin(dot(floor(VERTEX*1.7),vec3(12.99,78.23,37.71)))*43758.5))/.16,0.,1.); } }
+#endif
+#ifdef ROCK
+  vFoot=vec4(0.,0.,0.,9.); { vec2 fu=(q.xz-NB.xy)/NB.zw; if(fu.x>0.&&fu.y>0.&&fu.x<1.&&fu.y<1.){ vec2 fh=hAt(q.xz); vFoot.w=q.y-fh.r; if(vFoot.w<.7){ Ground fg; vFoot.rgb=groundCol(q.xz,fh.r,fh.g,1.,fg); } } }
+#endif
+}
+void fragment(){
+#if defined(SHADOWS)
+  ALBEDO=vec3(0.);
+#else
+#ifndef MULTI
+  /* what the one leaves out the other fills: the same pattern for both */ if(!IN_SHADOW_PASS&&(vMelt.x>0.||vMelt.y<1.)){ float mt=dither(FRAGCOORD.xy); if(mt<vMelt.x||mt>=vMelt.y) discard; }
+#endif
+#ifdef NEEDLE
+  /* the needles of a spruce twig cut out of its card: thirteen a side, slanting forward, no two as long, in tufts; further off they close, and the tufts and the point are left.
+     nA is how much of the pixel they fill: the edges are smoothed as all others are (alpha_to_coverage), or they would twinkle as he walks past */
+  float nA=1., nx=abs(vNd.y*2.-1.), ns=vNd.x*13.-nx*2.6, nw=fwidth(vNd.y)*2.+.0001, nf=fwidth(vNd.x)*13.+nw*2.6; if(vNd.x>.004){ float sd=step(.5,vNd.y), h=fract(sin(floor(ns)*12.99+sd*78.23+floor(vC.g*900.)*3.7)*43758.5), tu=abs(fract(vNd.x*3.6-nx*1.3+sd*.45)-.5)*2.;
+    float e=max((1.-.60*tu*tu)*mix(.72+.28*h,.74,smoothstep(.5,1.2,nf))*min(1.,(1.05-vNd.x)*2.1),.05);
+    nA=min((e-nx)/min(nw,.4)+.5,max(mix((max(.66*(1.-.72*nx/e),0.)-abs(fract(ns)-.5)*2.)/(nf*2.)+.5,1.,smoothstep(.25,.8,nf)),(.055-nx)/nw+.5)); if(nA<.05) discard; nA=min(nA,1.); }
+#endif
+#ifdef FADE
+  if(vLf>.5){ if(vLf>1.01&&dither(FRAGCOORD.xy)<vLf-1.) discard; } else { vec3 fp=vW-uEye, ch=uHero+vec3(0.,1.35,0.)-uEye; if(dot(fp,fp)<90.){ float cl=length(ch), al=dot(fp,ch)/cl;
+#ifdef THIN
+    float keep=clamp((length(fp)-3.0)/.9,0.,1.); keep=max(keep,smoothstep(cl-.9,cl-.25,al)*smoothstep(.5,1.1,length(fp)));
+#else
+#ifdef ROCK
+    float keep=clamp((length(fp)-1.1)/1.5,0.,1.);
+#else
+    float keep=clamp((length(fp)-.42)/.55,0.,1.);     // no more than this: indoors the eye stands by a wall, and a wider hole showed the meadow through it
+#endif
+#endif
+    float hid=0.;     // what hides him goes; but a face hides him only if he stands behind it: a wall that runs beside them both stood open to the street
+#ifndef LEAF
+    { vec3 no=normalize(vWN); hid=smoothstep(.10,.28,dot(no.xz,uHero.xz-vW.xz)/max(length(no.xz),.25)); }     // level only: a log is round, and its upper side had a hole in it over his head
+#endif
+    if(al>0.&&al<cl-.35) keep=min(keep,max(hid,clamp((length(fp-ch*(al/cl))-.48)/.60,0.,1.)+.10)); float dt=dither(FRAGCOORD.xy); if(dt>keep) discard; } }
+#endif
+#ifdef MULTI
+  if(vBare>.01){ float tw=texture(uN,vec2(vW.x+vW.z,vW.y*.55)*.37).r*.55+texture(uN,vec2(vW.x-vW.z,vW.y*.6)*1.3).r*.45; if(tw<vBare*.6) discard; }
+#endif
+  vec3 c=vC, wn=normalize(vWN+vec3(0.,.0001,0.));
+#ifndef LEAF
+  if(!FRONT_FACING) wn=-wn;
+#endif
+#if defined(GRAIN)
+  { float q=texture(uN,vec2(vW.x+vW.z*.6,vW.y*1.3+vW.z*.3)*.21).r*.6+texture(uN,vec2(vW.z-vW.x*.4,vW.y*.5)*.9).r*.4; c*=1.+(q-.5)*GRAIN; }
+#endif
+#ifdef ROCK
+  { /* the stone of this land */ c=c*1.08+vec3(.030,.032,.038)*(1.-smoothstep(.0,.16,c.g)); c=mix(c,mix(uPal[12],uPal[13],clamp(dot(c,vec3(1.1)),0.,1.)),uPal[31].x); if(-VERTEX.z>=60.) c=mix(c,uPal[14],smoothstep(.55,.95,wn.y)*.6*min(uPal[30].x,1.)); }
+  if(-VERTEX.z<60.){ vec3 le=vec3(0.); float nq=texture(uN,vW.xz*.31+vW.y*.17).r, n2=texture(uN,(vW.xz+vW.yx)*1.3).b; stoneLay(c,le,vW,wn,.56,1.,uPal[14],uPal[13]*vec3(1.35,1.32,.92));
+    float mo=smoothstep(.62,.74,wn.y+(nq-.5)*.75+(n2-.5)*.22)*uPal[30].x; vec3 mc=mix(uPal[14]*.62,uPal[14]*1.25,smoothstep(.36,.64,n2*.6+nq*.4)); mc*=.86+.28*step(.5,texture(uN,vW.xz*3.7+vW.y).b); c=mix(c,mc,mo*.88); le*=1.-mo*.7;
+    float ft=1.-smoothstep(.02,.15+.34*nq,vFoot.w); ft*=1.-.75*smoothstep(.40,.80,wn.y); c=mix(c,vFoot.rgb*.80,ft*.82); wn=normalize(wn+le*.60*(1.-smoothstep(28.,60.,-VERTEX.z))); }
+#endif
+#ifdef LEAF
+#ifdef SPRING
+  vec3 wood=c;
+#endif
+#ifdef LADEN
+  /* its snow is modelled, pads on the boughs: the needles under them stay dark */ float op=weatherOn(c,vW,wn,.13,.16), sh=.12;
+#else
+  float op=weatherOn(c,vW,wn,.13,.90), sh=.12;
+#endif
+#ifdef SPRING
+  c=mix(c,wood,vTw);
+#endif
+#else
+  float op=weatherOn(c,vW,wn,.30,.90), sh=1.;
+#endif
+  NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz); ALBEDO=c; ROUGHNESS=INK; EMISSION=skyAt(c,vW,wn); if(op>0.) EMISSION+=wetShine(VIEW,NORMAL,wn.y,sh*op);
+#if defined(LOW) && defined(LEAF)
+  { vec3 ls; vec3 sn=sunIn(vW,1.,ls)/PI; float bk=max(dot(normalize(vW-CAMERA_POSITION_WORLD),uSunD),0.), lo=min(vC.r,min(vC.g,vC.b)), hi=max(vC.r,max(vC.g,vC.b)); EMISSION+=c*(1.-smoothstep(.45,.70,lo/max(hi,.001)))*sn*vec3(1.15,1.12,.42)*(.10+.75*bk*bk*bk); }
+#endif
+  FOG=fogAt(vW,CAMERA_POSITION_WORLD);
+#ifdef NEEDLE
+  /* the engine makes its own edge of ALPHA, (ALPHA-.5)/max(its change over a pixel, .0001)+.5: so small a number gives back nA itself */ ALPHA=.5+(nA-.5)*.0001; ALPHA_SCISSOR_THRESHOLD=.4; ALPHA_ANTIALIASING_EDGE=.1; ALPHA_TEXTURE_COORDINATE=vec2(0.);
+#endif
+#endif
+}
+#if !defined(SHADOWS)
+void light(){ if(!LIGHT_IS_DIRECTIONAL){ DIFFUSE_LIGHT+=lampAt(LIGHT_COLOR,ATTENUATION,dot(NORMAL,LIGHT)); }
+  else { vec3 so, s=sunIn(vW,ATTENUATION,so)/PI; DIFFUSE_LIGHT+=s*toon(dot(NORMAL,LIGHT))+so/PI;
+#ifdef LEAF
+  { /* the sun behind a leaf shines through it; through snow it does not */ float bk=max(dot(-VIEW,LIGHT),0.), lo=min(vC.r,min(vC.g,vC.b)), hi=max(vC.r,max(vC.g,vC.b)); DIFFUSE_LIGHT+=(1.-smoothstep(.45,.70,lo/max(hi,.001)))*s*vec3(1.15,1.12,.42)*(.10+.75*bk*bk*bk); }
+#endif
+  } }
+#endif

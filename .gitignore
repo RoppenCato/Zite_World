@@ -1,0 +1,37 @@
+# The game's repo: code, docs, the studios' deliveries. Nothing heavy, nothing that can be rebuilt.
+node_modules/
+dist/
+build/
+dev-dist/
+*.tsbuildinfo
+.vite/
+
+# The studios' scratch and sources that are rebuilt or too big
+*/work/
+*/Inspiration/
+Art Director/out/**/*.blend
+Art Director/out/**/frames/
+Sound Director/out/**/*.wav
+Sound Director/work/
+
+# Mixamo's files as downloaded are big; the clips a game uses lie in its own .glb files
+**/mixamo/*.fbx
+**/mixamo/*.dae
+
+# Local only
+.env
+*.log
+Thumbs.db
+.DS_Store
+
+# Godot: what it makes anew by itself, and the program
+.godot/
+**/engine/
+*.tmp
+
+# What Robin says to the game stays on his computer
+reports/
+
+# Robin's concept pictures: other people's art, for the feeling only. They stay on his computer, never in this public repo
+/Concept*.*
+/concept*.*

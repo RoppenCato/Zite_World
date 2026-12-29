@@ -1,0 +1,25 @@
+{
+  "about": "The folk of a town: where each stands (a place of World.spots), name, calling, what they say (one of `lines`, another each time), and the board their first answer opens. wear: meshes of models/people.glb. walkers: those who only go from door to door.",
+  "folk": [
+    {"id": "smith", "at": "smith", "name": "Marten", "words": "Smith", "wear": ["head_m2", "head_m2_hair", "tunicA", "tunicA_trim", "arms", "trousers", "boots", "apron", "apron_trim"], "tint": {"tunicA": "6a4a36", "apron": "4a3a2e"}, "mark": "smith",
+     "lines": ["Steel does not lie. Try one.", "New ones on the rack. Look, then haggle.", "That one of yours has seen a few beasts."], "does": [["Show me your blades", "stall", "smith"], ["Buy what I will not use", "junk"]]},
+    {"id": "tailor", "at": "tailor", "name": "Lisbet", "words": "Tailor", "wear": ["head_f1", "head_f1_hair", "dress", "dress_trim", "dress_shift", "armsF", "boots"], "tint": {"dress": "3f6a72"}, 
+     "lines": ["Turn round. Yes. I have just the thing.", "Mail, robe or jerkin, it must sit well.", "You wear holes faster than I sew."], "does": [["Show me what you have", "stall", "tailor"], ["Buy what I will not use", "junk"]]},
+    {"id": "herbs", "at": "herbs", "name": "Old Wenna", "words": "Herbs and flasks", "wear": ["head_f3", "head_f3_hair", "dress", "dress_trim", "dress_shift", "armsF", "boots", "cloak", "cloak_trim"], "tint": {"dress": "6a5a3a", "cloak": "4a5a3a"}, "mark": "shop",
+     "lines": ["Red for the blood, blue for the head.", "Drink before you need it, not after.", "Smell that? No? Good."], "does": [["Flasks, please", "herbs"]]},
+    {"id": "warehouse", "at": "warehouse", "name": "Toller", "words": "Warehouse", "wear": ["head_m3", "head_m3_hair", "tunicB", "tunicB_trim", "arms", "trousers", "boots"], "tint": {"tunicB": "5a5a72"},
+     "lines": ["Nothing is lost here. Some of it I cannot find.", "Leave it. It will be here.", "I count twice. Then once more."], "does": [["Open my room", "store"]]},
+    {"id": "forge", "at": "forge", "name": "Pim", "words": "Forge", "wear": ["head_m1", "head_m1_hair", "tunicA", "tunicA_trim", "arms", "trousers", "boots", "apron", "apron_trim"], "tint": {"tunicA": "8a5a3a", "apron": "3a2e26"},
+     "lines": ["Three strikes. The third one counts.", "A miss warms the steel. Never breaks it.", "Stones first, then gold, then hope."], "does": [["To the anvil", "forge"]]},
+    {"id": "gate", "at": "gate", "name": "Hale", "words": "Gate", "wear": ["head_m4", "helm", "mail", "mail_trim", "mail_under", "arms", "trousers", "boots"], "tint": {"mail_under": "7a3a34"}, "arms": {"R": "spear"},
+     "lines": ["Where to?", "Quiet night. I did not like it.", "The road is shorter from here."], "does": [["Send me on", "gate"]]},
+    {"id": "guide", "at": "@square", "name": "Ilse", "words": "Wayfarer", "wear": ["head_f2", "head_f2_hair", "tunicB", "tunicB_trim", "armsF", "trousers", "boots", "cloak", "cloak_trim"], "tint": {"tunicB": "8a6a3a", "cloak": "6a2f2a"},
+     "lines": ["Begin in the meadow. They only bite back.", "The board pays for what you fell anyway.", "See a colour in the grass? Walk over it."], "does": [["What does the board ask?", "quests"]]}
+  ],
+  "walkers": [
+    {"wear": ["head_f1", "head_f1_hair", "dress", "dress_trim", "dress_shift", "armsF", "boots"], "tint": {"dress": "7a4a5a"}},
+    {"wear": ["head_m1", "head_m1_hair", "tunicB", "tunicB_trim", "arms", "trousers", "boots"], "tint": {"tunicB": "4f6a4a"}},
+    {"wear": ["head_f2", "head_f2_hair", "dress", "dress_trim", "dress_shift", "armsF", "boots", "apron", "apron_trim"], "tint": {"dress": "4a5f7a"}},
+    {"wear": ["head_m3", "head_m3_hair", "tunicA", "tunicA_trim", "arms", "trousers", "boots"], "tint": {"tunicA": "8a7a4a"}}
+  ]
+}

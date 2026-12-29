@@ -1,0 +1,6 @@
+@echo off
+rem Starts the game. The Godot program lies in engine\ (godotengine.org, 4.8 or later), here or in the folder above.
+cd /d "%~dp0"
+for %%d in (engine ..\engine ..\..\engine C:\dev\Baldr\engine) do for %%g in (%%d\Godot_v4*_win64.exe) do ( start "" "%%~fg" --path game -- full & exit /b )
+echo No Godot found: lay Godot_v4.8-stable_win64.exe in the folder engine\ (it is free, from godotengine.org).
+pause

@@ -1,0 +1,13 @@
+{
+  "about": "How a piece looks in his hand: for each kind of weapon its shapes from the plainest to the finest (data/rpg/shapes/<name>.res, or one of game/shapes/). A piece takes the step of its level (one for every twelve) and its rarity (steps), so that a better piece is also seen to be better. row: the weapon of data/weapons.json it is held and swung as; set: what is otherwise in that row. A new shape: library/tools/sculpt/to_shape.gd in Baldr makes one out of any weapon of library/models/arms/.",
+  "steps": {"common": 0, "fine": 1, "rare": 2, "epic": 3, "named": 4},
+  "arms": {
+    "sword": {"row": "sword", "shapes": ["sword_iron", "sword", "sword_fine", "sword_patterned", "sword_long"]},
+    "axe": {"row": "axe", "shapes": ["axe", "axe_bearded"]},
+    "spear": {"row": "spear", "shapes": ["spear", "spear_raid", "spear_broad"]},
+    "bow": {"row": "bow", "shapes": ["bow", "bow_elm", "bow_horn"]},
+    "staff": {"row": "staff", "set": {"hand": "sword", "sheath": "", "both": false}, "shapes": ["staff", "staff_fine"]},
+    "mace": {"row": "club", "shapes": ["club", "mace", "morning_star"]},
+    "shield": {"shapes": ["shield_plain", "shield_painted", "shield", "shield_b"]}
+  }
+}

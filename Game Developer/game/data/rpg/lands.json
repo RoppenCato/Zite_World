@@ -1,0 +1,9 @@
+{
+  "about": "Which field of zones.json lies where in the lands there are (data/worlds.json): land -> {the land's own zone: the zone here}. A land that is not named takes the fields by level; one without zones is one field round the place he begins. level: what a gate says of it.",
+  "vale": {"town": "brackenford", "clover": "millfield", "ashwood": "briar_wood", "amber": "old_quarry", "barrows": "reed_fen"},
+  "desert": {"*": "red_gorge"},
+  "dark_forest": {"*": "undercroft"},
+  "snow": {"*": "windbare_moor"},
+  "coast": {"*": "long_strand"},
+  "meadow": {"*": "millfield"}
+}

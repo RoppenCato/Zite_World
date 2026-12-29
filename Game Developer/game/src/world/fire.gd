@@ -1,0 +1,86 @@
+class_name Fire
+extends MeshInstance3D
+## Fire as it is seen: a flame of a size, and the smoke of one. The light it throws is lamps.gd's: Lamps.add makes both.
+
+const PUFFS := 46
+
+static var _fire_mesh: ArrayMesh
+static var _smoke_mesh: ArrayMesh
+static var _fire_mat: ShaderMaterial
+static var _smoke_mat: ShaderMaterial
+
+static func fresh() -> void:
+	_fire_mesh = null
+	_smoke_mesh = null
+
+## A flame some size metres high, its foot where it is set.
+static func make(size := 1.0) -> MeshInstance3D:
+	if _fire_mesh == null: _fire_made()
+	var m := _instance(_fire_mesh, _fire_mat)
+	m.set_instance_shader_parameter("size", size)
+	m.set_instance_shader_parameter("turn", randf())
+	m.custom_aabb = AABB(Vector3(-1.4, -0.2, -1.4) * size, Vector3(2.8, 4.2, 2.8) * size)
+	return m
+
+## The smoke that goes up from a fire or out of a roof; much: how thick.
+static func smoke(much := 1.0, over_fire := false) -> MeshInstance3D:
+	if _smoke_mesh == null: _smoke_made()
+	var m := _instance(_smoke_mesh, _smoke_mat)
+	m.set_instance_shader_parameter("much", much)
+	m.set_instance_shader_parameter("over_fire", 1.0 if over_fire else 0.0)
+	m.set_instance_shader_parameter("turn", randf())
+	m.custom_aabb = AABB(Vector3(-16, -1, -16), Vector3(32, 32, 32))
+	return m
+
+static func _instance(mesh: Mesh, mat: Material) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+static func _material(name_: String, order: int) -> ShaderMaterial:
+	var m := Shade.file("res://shaders/%s.gdshader" % name_)
+	m.render_priority = order
+	return m
+
+static func _fire_made() -> void:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 5
+	var own: Array[Color] = []
+	own.append(Color(0, 0, 0.3, 4.0))          # the coals, under all of it
+	own.append(Color(0, 0, 0.6, 5.0))          # its light in the air
+	for i in 9:                                # three that stand high in the middle, the low ones round them, among the sticks
+		var a := i * 2.4
+		var r := 0.05 if i < 3 else 0.15 + 0.06 * rnd.randf()
+		own.append(Color(cos(a) * r, sin(a) * r, i / 9.0 + rnd.randf() * 0.08, 1.10 - i * 0.16 if i < 3 else 0.34 + rnd.randf() * 0.30))
+	for i in 12: own.append(Color(0, 0, i / 12.0, 3.0))
+	_fire_mesh = cards(own, -0.5, 0.5, 0.0, 1.0)
+	_fire_mat = _material("flame", 7)
+
+static func _smoke_made() -> void:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 8
+	var own: Array[Color] = []
+	for i in PUFFS: own.append(Color(float(i) / PUFFS, rnd.randf(), rnd.randf(), rnd.randf()))
+	_smoke_mesh = cards(own, -1.0, 1.0, -1.0, 1.0)
+	_smoke_mat = _material("smoke", 6)
+
+## A mesh of square cards, each with four numbers of its own in CUSTOM0.
+static func cards(own: Array[Color], x0: float, x1: float, y0: float, y1: float) -> ArrayMesh:
+	var at := PackedVector3Array()
+	var custom := PackedFloat32Array()
+	var ix := PackedInt32Array()
+	for c in own:
+		var n := at.size()
+		at.append_array([Vector3(x0, y0, 0), Vector3(x1, y0, 0), Vector3(x1, y1, 0), Vector3(x0, y1, 0)])
+		for i in 4: custom.append_array([c.r, c.g, c.b, c.a])
+		ix.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = at
+	a[Mesh.ARRAY_CUSTOM0] = custom
+	a[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return m

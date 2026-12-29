@@ -1,0 +1,53 @@
+{
+  "about": "Prices are told in kills: how many ordinary beasts of the level it takes to earn it (gold_kill in levels.json). So a price stays right when the money is changed.",
+  "buy": 0.1,
+  "buy_says": "a shop gives a tenth of a piece's price: enough to be glad of junk, not enough to live on",
+  "piece_price_kills": {
+    "weapon": 42,
+    "off": 24,
+    "body": 34,
+    "head": 20,
+    "hands": 16,
+    "feet": 16,
+    "ring": 26,
+    "amulet": 30
+  },
+  "stall": {
+    "pieces": 6,
+    "again_minutes": 15,
+    "fine": 0.35,
+    "rare": 0.05,
+    "says": "few pieces, his class, his level; new ones while he is away"
+  },
+  "market": {
+    "stalls": 8,
+    "moves": 0.35,
+    "says": "the folk who train beside him sell here: prices swing 35 % both ways, some are sold out, one a day is a bargain and says so"
+  },
+  "shops": [
+    {"id":"smith","name":"The smith","sells":["weapon","off"],"says":"a stall"},
+    {"id":"tailor","name":"The tailor","sells":["body","head","hands","feet"],"says":"a stall"},
+    {"id":"jeweller","name":"The jeweller","sells":["ring","amulet","gem"],"says":"a stall; mixes gems"},
+    {"id":"herbs","name":"The herb woman","sells":["health","mana","recall"],"says":"always everything"},
+    {"id":"forge","name":"The forge","does":["plus","bold","socket","melt"],"says":"melts a fine piece or better into stones"},
+    {"id":"warehouse","name":"The warehouse","does":["keep"],"rows_free":4,"says":"shared by all his figures"},
+    {"id":"gate","name":"The gate","does":["travel"],"says":"to every gate he has stood at"},
+    {"id":"board","name":"The board","does":["quests"],"says":"the zone's counted quests, and three small ones a day that never end"},
+    {"id":"stable","name":"The stable","sells":["mount"],"from_level":20},
+    {"id":"hirelings","name":"The Four Benches","does":["hire"],"from_level":20,"says":"companions; see helpers.json"},
+    {"id":"market","name":"The market","does":["trade"],"from_level":20}
+  ],
+  "wishes": [
+    {"level":5,"name":"a second bag","price_kills":60},
+    {"level":10,"name":"a fifth place on the belt","price_kills":120},
+    {"level":15,"name":"warehouse rows","price_kills":200},
+    {"level":20,"name":"the grey horse: 40 % faster on the roads","price_kills":500},
+    {"level":25,"name":"a companion's own gear","price_kills":400},
+    {"level":30,"name":"a room above the harbour: a rested bonus, a wall for trophies","price_kills":900},
+    {"level":35,"name":"a third bag","price_kills":700},
+    {"level":40,"name":"the white horse","price_kills":1400},
+    {"level":45,"name":"a second companion","price_kills":1500},
+    {"level":50,"name":"the house on the stairs","price_kills":2600},
+    {"level":55,"name":"a cloak nobody else has","price_kills":2400}
+  ]
+}

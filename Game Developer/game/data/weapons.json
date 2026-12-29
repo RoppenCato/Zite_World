@@ -1,0 +1,11 @@
+{
+	"_": "What a weapon is and does. d: how hard a blow bites; reach: metres past his arm; k: how hard it throws; cost: breath a blow; arc: how wide it finds them, radians to each side; bal: how much sooner it puts them out of balance. hand: how it is held and swung (sword, axe, club, spear, bow, fist: src/body/stance.gd, STROKES in src/fight.gd). shape: game/shapes/<shape>.res, the hand at 0, the point up y. sheath: what it hangs in at his belt. both: no shield beside it. meets: so far apart two men stand as its end reaches the other's chest. like: everything not said here is as in that row.",
+	"sword": {"name": "Sword", "shape": "sword", "hand": "sword", "sheath": "scabbard", "d": 15.0, "reach": 1.5, "k": 1.0, "cost": 5.0, "meets": 1.42},
+	"woodSword": {"like": "sword", "name": "Wooden sword", "shape": "woodSword", "sheath": "beltRing", "d": 9.0},
+	"axe": {"name": "Axe", "shape": "axe", "hand": "axe", "sheath": "beltRing", "d": 13.0, "reach": 1.4, "k": 1.1, "cost": 5.0, "meets": 1.18},
+	"club": {"name": "Club", "shape": "club", "hand": "club", "sheath": "beltRing", "d": 10.0, "reach": 1.35, "k": 1.3, "cost": 6.0, "bal": 1.4, "meets": 1.30, "sound": "club"},
+	"spear": {"name": "Spear", "shape": "spear", "hand": "spear", "d": 13.5, "reach": 2.25, "k": 0.8, "cost": 5.0, "arc": 0.5, "meets": 2.16},
+	"staff": {"like": "spear", "name": "Staff", "shape": "staff", "both": true, "d": 8.0, "k": 1.2, "bal": 1.3, "sound": "club"},
+	"bow": {"name": "Bow", "shape": "bow", "hand": "bow", "d": 30.0, "reach": 1.2, "cost": 0.0, "draw": 1.5, "speed": 66.0, "drop": 4.0, "sure": 45.0},
+	"fists": {"name": "Fists", "shape": "", "hand": "fist", "d": 4.0, "reach": 1.1, "k": 0.7, "cost": 3.0, "meets": 1.05}
+}

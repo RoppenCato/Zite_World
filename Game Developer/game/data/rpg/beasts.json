@@ -1,0 +1,197 @@
+{
+  "about": "One row a kind. Health, blow, xp and gold are the level's own (levels.json) times the way's numbers here, times the rank's. body: the nearest figure in Baldr's library to stand in until it has its own.",
+  "book": {
+    "steps": [10, 40, 120],
+    "gives": ["its picture, what it drops and how often", "+5 % damage to its kind", "+0.2 % attack or health for good, his choice"],
+    "says": "a page for every kind and every boss: the reason to go back to an old field"
+  },
+  "ways": {
+    "plain": {
+      "hp": 1,
+      "hit": 1,
+      "xp": 1,
+      "gold": 1,
+      "run": 4.6,
+      "every": 2.4,
+      "told": 0.55,
+      "reach": 1.5,
+      "says": "walks up and strikes"
+    },
+    "quick": {
+      "hp": 0.75,
+      "hit": 0.8,
+      "xp": 0.9,
+      "gold": 0.9,
+      "run": 6.4,
+      "every": 1.9,
+      "told": 0.4,
+      "reach": 1.3,
+      "says": "fast, light, in twos and threes"
+    },
+    "slow": {
+      "hp": 1.35,
+      "hit": 1,
+      "xp": 1.2,
+      "gold": 1.1,
+      "run": 2.6,
+      "every": 2.8,
+      "told": 0.75,
+      "reach": 1.4,
+      "says": "soft and slow: a rest between two others"
+    },
+    "heavy": {
+      "hp": 1.8,
+      "hit": 1.6,
+      "xp": 1.8,
+      "gold": 1.7,
+      "run": 3.6,
+      "every": 3.2,
+      "told": 0.9,
+      "reach": 2.2,
+      "says": "one great blow, told long before"
+    },
+    "charger": {
+      "hp": 1.1,
+      "hit": 1.4,
+      "xp": 1.15,
+      "gold": 1,
+      "run": 4.4,
+      "every": 3.4,
+      "told": 0.9,
+      "reach": 1.6,
+      "says": "runs in a straight line: a step aside and it is open"
+    },
+    "thrower": {
+      "hp": 0.8,
+      "hit": 0.85,
+      "xp": 1.05,
+      "gold": 1.1,
+      "run": 3.8,
+      "every": 2.8,
+      "told": 0.8,
+      "reach": 14,
+      "says": "stands off and throws: go to it first"
+    },
+    "caller": {
+      "hp": 1,
+      "hit": 1,
+      "xp": 1,
+      "gold": 1,
+      "run": 3.4,
+      "every": 3,
+      "told": 0.8,
+      "reach": 2.4,
+      "says": "bosses only: calls small ones at three quarters, a half and a quarter of its health"
+    }
+  },
+  "ranks": {
+    "common": {
+      "hp": 1,
+      "hit": 1,
+      "xp": 1,
+      "gold": 1,
+      "drop": 1
+    },
+    "champion": {
+      "hp": 4,
+      "hit": 1.4,
+      "xp": 7,
+      "gold": 8,
+      "drop": 12,
+      "size": 1.25,
+      "chance": 0.02,
+      "says": "an ordinary beast with a name of its own, bigger, in another colour; one camp in ten holds one"
+    },
+    "rare": {
+      "hp": 7,
+      "hit": 1.6,
+      "xp": 16,
+      "gold": 20,
+      "drop": 40,
+      "size": 1.4,
+      "back_minutes": [
+        20,
+        40
+      ],
+      "says": "one to a zone, walks a round, always drops a rare piece or better"
+    },
+    "boss": {
+      "hp": 34,
+      "hit": 1.7,
+      "xp": 25,
+      "gold": 60,
+      "drop": 100,
+      "back_minutes": [
+        15,
+        15
+      ],
+      "says": "alone it takes 75 to 100 seconds; two pieces, one of them for his class"
+    },
+    "last": {
+      "hp": 95,
+      "hit": 1.8,
+      "xp": 60,
+      "gold": 200,
+      "drop": 100,
+      "back_minutes": [
+        15,
+        15
+      ],
+      "says": "the last one: four to five minutes"
+    }
+  },
+  "beasts": [
+    {"id":"bristle_piglet","name":"Bristle Piglet","level":1,"zone":"millfield","way":"plain","body":"boar","size":0.6},
+    {"id":"puffcap","name":"Puffcap","level":2,"zone":"millfield","way":"slow","body":"round"},
+    {"id":"hedge_imp","name":"Hedge Imp","level":4,"zone":"millfield","way":"quick","body":"small man"},
+    {"id":"grubsnout","name":"Old Grubsnout","level":6,"zone":"millfield","way":"charger","body":"boar","size":1.7,"boss":true},
+    {"id":"thorn_hare","name":"Thorn Hare","level":6,"zone":"briar_wood","way":"quick","body":"deer","size":0.5},
+    {"id":"barkling","name":"Barkling","level":8,"zone":"briar_wood","way":"slow","body":"man"},
+    {"id":"twig_goblin","name":"Twig Goblin","level":10,"zone":"briar_wood","way":"thrower","body":"small man"},
+    {"id":"briar_mother","name":"The Briar Mother","level":11,"zone":"briar_wood","way":"caller","body":"troll","size":1.3,"boss":true},
+    {"id":"stone_tick","name":"Stone Tick","level":11,"zone":"old_quarry","way":"plain","body":"round"},
+    {"id":"pick_kobold","name":"Pick Kobold","level":13,"zone":"old_quarry","way":"plain","body":"small man"},
+    {"id":"rubble_man","name":"Rubble Man","level":15,"zone":"old_quarry","way":"heavy","body":"troll","size":0.9},
+    {"id":"foreman_grist","name":"Foreman Grist","level":16,"zone":"old_quarry","way":"heavy","body":"troll","size":1.4,"boss":true},
+    {"id":"bog_croaker","name":"Bog Croaker","level":16,"zone":"reed_fen","way":"plain","body":"round"},
+    {"id":"mire_wisp","name":"Mire Wisp","level":18,"zone":"reed_fen","way":"thrower","body":"light"},
+    {"id":"fen_crone","name":"Fen Crone","level":20,"zone":"reed_fen","way":"thrower","body":"man"},
+    {"id":"mud_king","name":"The Mud King","level":21,"zone":"reed_fen","way":"caller","body":"round","size":3,"boss":true},
+    {"id":"bone_footman","name":"Bone Footman","level":19,"zone":"undercroft","way":"plain","body":"man"},
+    {"id":"crypt_candle","name":"Crypt Candle","level":21,"zone":"undercroft","way":"thrower","body":"light"},
+    {"id":"sexton","name":"The Sexton","level":22,"zone":"undercroft","way":"caller","body":"man","size":1.4,"boss":true},
+    {"id":"shell_knight","name":"Shell Knight","level":22,"zone":"long_strand","way":"heavy","body":"man"},
+    {"id":"gull_hag","name":"Gull Hag","level":24,"zone":"long_strand","way":"quick","body":"bird"},
+    {"id":"drowned_sailor","name":"Drowned Sailor","level":26,"zone":"long_strand","way":"plain","body":"man"},
+    {"id":"captain_brine","name":"Captain Brine","level":27,"zone":"long_strand","way":"charger","body":"man","size":1.4,"boss":true},
+    {"id":"moor_wolf","name":"Moor Wolf","level":27,"zone":"windbare_moor","way":"quick","body":"wolf"},
+    {"id":"kite_spirit","name":"Kite Spirit","level":29,"zone":"windbare_moor","way":"thrower","body":"light"},
+    {"id":"horned_raider","name":"Horned Raider","level":31,"zone":"windbare_moor","way":"plain","body":"man"},
+    {"id":"tall_meg","name":"Tall Meg","level":32,"zone":"windbare_moor","way":"heavy","body":"troll","size":1.9,"boss":true},
+    {"id":"silent_monk","name":"Silent Monk","level":31,"zone":"drowned_chapel","way":"plain","body":"man"},
+    {"id":"font_ooze","name":"Font Ooze","level":33,"zone":"drowned_chapel","way":"slow","body":"round"},
+    {"id":"bell_keeper","name":"The Bell Keeper","level":34,"zone":"drowned_chapel","way":"heavy","body":"man","size":1.7,"boss":true},
+    {"id":"ridge_lizard","name":"Ridge Lizard","level":33,"zone":"red_gorge","way":"quick","body":"wolf"},
+    {"id":"clay_archer","name":"Clay Archer","level":35,"zone":"red_gorge","way":"thrower","body":"man"},
+    {"id":"dust_ogre","name":"Dust Ogre","level":37,"zone":"red_gorge","way":"heavy","body":"troll","size":1.1},
+    {"id":"two_heads","name":"The Two Heads","level":38,"zone":"red_gorge","way":"charger","body":"troll","size":1.8,"boss":true},
+    {"id":"ice_goat","name":"Ice Goat","level":39,"zone":"frost_pass","way":"charger","body":"deer"},
+    {"id":"snow_stalker","name":"Snow Stalker","level":42,"zone":"frost_pass","way":"quick","body":"wolf","size":1.3},
+    {"id":"rime_giant","name":"Rime Giant","level":44,"zone":"frost_pass","way":"heavy","body":"troll","size":1.4},
+    {"id":"winter_bull","name":"The Winter Bull","level":45,"zone":"frost_pass","way":"charger","body":"boar","size":3,"boss":true},
+    {"id":"cinder_imp","name":"Cinder Imp","level":45,"zone":"ember_waste","way":"quick","body":"small man"},
+    {"id":"ash_hound","name":"Ash Hound","level":48,"zone":"ember_waste","way":"quick","body":"wolf"},
+    {"id":"slag_brute","name":"Slag Brute","level":50,"zone":"ember_waste","way":"heavy","body":"troll"},
+    {"id":"mother_of_cinders","name":"The Mother of Cinders","level":51,"zone":"ember_waste","way":"caller","body":"troll","size":2,"boss":true},
+    {"id":"shard_spider","name":"Shard Spider","level":49,"zone":"glass_mines","way":"quick","body":"round"},
+    {"id":"mirror_guard","name":"Mirror Guard","level":52,"zone":"glass_mines","way":"plain","body":"man"},
+    {"id":"glass_queen","name":"The Glass Queen","level":53,"zone":"glass_mines","way":"thrower","body":"man","size":1.8,"boss":true},
+    {"id":"cloud_ram","name":"Cloud Ram","level":52,"zone":"pale_crown","way":"charger","body":"deer","size":1.2},
+    {"id":"pale_knight","name":"Pale Knight","level":54,"zone":"pale_crown","way":"plain","body":"man","size":1.1},
+    {"id":"star_moth","name":"Star Moth","level":56,"zone":"pale_crown","way":"thrower","body":"bird"},
+    {"id":"crownless","name":"The Crownless","level":57,"zone":"pale_crown","way":"heavy","body":"man","size":2,"boss":true},
+    {"id":"stair_sentinel","name":"Stair Sentinel","level":57,"zone":"last_stair","way":"heavy","body":"man","size":1.2},
+    {"id":"hollow_priest","name":"Hollow Priest","level":59,"zone":"last_stair","way":"thrower","body":"man"},
+    {"id":"one_below","name":"The One Below","level":60,"zone":"last_stair","way":"caller","body":"troll","size":3,"boss":true}
+  ]
+}

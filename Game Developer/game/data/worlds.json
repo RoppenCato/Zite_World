@@ -1,0 +1,165 @@
+{
+"_": "Kinds of world. How a row is written: starters/godot-3d/WORLD.md. A row that is 'like' another takes from it all that it does not say itself.",
+
+"meadow": {
+	"say": "Green Meadows", "size": 640, "seed": 7, "season": "summer",
+	"land": {"base": 6, "high": 9, "wide": 170, "rough": 0.35, "edge": "hills", "rim": 26, "rim_wide": 64, "margin": 74, "back": 70},
+	"ground": {"bare": 0.02},
+	"woods": {"wide": 78, "much": 0.40, "rim": 0.72, "reach": 0.75, "far": {"oak_1": 1, "birch_1": 1, "pine_1": 2, "pine_3": 1}, "far_every": 10},
+	"colours": {
+		"grass": ["#647f45", "#829954", "#9fa868", "#577446"], "earth": ["#8d7255", "#a48969", "#b2997a"], "gravel": ["#958e84", "#b4ada2"], "sand": ["#d1b893", "#e3cda8", "#9b866c"],
+		"stone": ["#7d7d7f", "#a3a09a", "#798650"], "heath": ["#7a7f51", "#998c60", "#8c746c"], "laid": ["#8c8882", "#b3afa7"], "litter": ["#766449", "#8c7856"], "snow": ["#dde7f4", "#f2f5f8"],
+		"flowers": ["#f6f3ef", "#f7da45", "#adaae7", "#e7adc5"]},
+	"grass": {"much": 1.0, "high": 1.0, "flowers": 0.45},
+	"lakes": [{"at": [-104, 66], "r": 36, "deep": 3.6, "turn": 0.8}],
+	"roads": [{"from": [36, 226], "to": [40, -226], "by": [[2, 40]], "wide": 2.6, "kind": "earth"}],
+	"pieces": [{"what": "camp", "at": [22, 62], "turn": 200, "name": "camp"}],
+	"start": [6, 84], "start_turn": 190,
+	"weather": {"summer": [["clear", 0.72], ["shower", 0.16], ["overcast", 0.06], ["mist", 0.06]], "autumn": [["clear", 0.45], ["overcast", 0.15], ["rain", 0.2], ["storm", 0.05], ["mist", 0.15]]},
+	"sow": [
+		{"what": {"oak_1": 2, "birch_1": 3, "pine_1": 3, "pine_3": 2}, "every": 6.4, "where": "wood", "size": [0.78, 1.22]},
+		{"what": {"birch_1": 3, "oak_1": 1}, "every": 15, "where": "edge", "size": [0.6, 1.05]},
+		{"what": {"oak_1": 1}, "every": 74, "where": "open", "share": 0.55, "size": [1.05, 1.4]},
+		{"what": {"boulder_1": 2, "boulder_2": 2, "boulder_3": 2, "rockFormation_1": 1, "rockFormation_2": 1, "rockFormation_3": 1}, "every": 36, "share": 0.5, "size": [0.8, 1.9], "steep": 0.6},
+		{"what": {"bush_1": 2, "bush_2": 2, "juniper_1": 1}, "every": 8, "where": "edge", "size": [0.8, 1.25]},
+		{"what": {"fern_1": 1, "fern_2": 1}, "every": 5.5, "where": "wood", "clump": 0.45, "size": [0.8, 1.3]},
+		{"what": {"tallGrass_1": 3, "heather_1": 1}, "every": 8, "where": "open", "clump": 0.55, "size": [0.8, 1.2]},
+		{"what": {"rock_1": 1, "rock_2": 1, "rock_3": 1}, "every": 15, "share": 0.7, "size": [0.6, 1.5], "steep": 0.6},
+		{"what": {"stump_oak": 1, "fallenTree_1": 1}, "every": 40, "where": "wood", "share": 0.6},
+		{"what": {"mushrooms_1": 1}, "every": 16, "where": "wood", "share": 0.6},
+		{"what": {"reeds_1": 1}, "every": 1.9, "where": "water", "clump": 0.35, "size": [0.8, 1.2], "steep": 0.3},
+		{"what": {"lilyPads_1": 1}, "every": 5, "where": "lake", "clump": 0.4, "steep": 0.3}]
+},
+
+"vale": {
+	"like": "meadow", "say": "The Vale", "size": 768, "seed": 12,
+	"_": "A town with fields of beasts round it, roads between them and gates to other lands: the shape of an old role-playing game.",
+	"zones": [
+		{"name": "town", "say": "Hollin", "kind": "town", "at": [0, 20], "r": 62, "square": 14, "town": {"houses": 24, "rings": [20, 37], "stalls": 4, "lamps": 7, "wall": "palisade", "wall_at": 60}},
+		{"name": "clover", "say": "Clover Field", "at": [60, 172], "r": 78, "level": [1, 4], "look": {"trees": 0.35, "tint": [1.04, 1.03, 0.92]}},
+		{"name": "ashwood", "say": "The Ashwood", "at": [-196, 120], "r": 84, "level": [4, 8], "look": {"trees": 1.9, "autumn": 0.0, "light": {"air": 1.5, "shafts": 1.5}}},
+		{"name": "amber", "say": "Amber Rise", "at": [198, -22], "r": 84, "level": [8, 12], "look": {"trees": 1.15, "autumn": 1.0, "tint": [1.10, 0.98, 0.80], "light": {"sun": [1.06, 0.98, 0.86], "leaves": 0.35}}},
+		{"name": "barrows", "say": "The Barrows", "at": [-52, -186], "r": 88, "level": [12, 18], "look": {"trees": 0.3, "heath": 0.75, "bare": 0.18, "tint": [0.94, 0.95, 0.92], "light": {"mist": 0.16, "air": 1.5, "sky": [0.94, 0.97, 1.05]}}}],
+	"lakes": [{"at": [-108, -34], "r": 34, "deep": 3.6, "turn": 0.4}, {"at": [150, 128], "r": 22, "deep": 2.6, "turn": 2.0}],
+	"gates": [
+		{"name": "sand gate", "say": "To the Dunes", "at": [306, 16], "to": "desert", "spot": "vale gate", "colour": "#ffcf8a"},
+		{"name": "wood gate", "say": "To the Dark Wood", "at": [-304, 60], "to": "dark_forest", "spot": "vale gate", "colour": "#9fe0b0"},
+		{"name": "snow gate", "say": "To the White Pass", "at": [-20, -306], "to": "snow", "spot": "vale gate", "colour": "#bfe0ff"}],
+	"roads": [
+		{"from": "town", "to": "clover", "wide": 3.4, "kind": "gravel"},
+		{"from": "town", "to": "sand gate", "by": ["amber"], "wide": 3.0, "kind": "earth"},
+		{"from": "town", "to": "wood gate", "by": ["ashwood"], "wide": 3.0, "kind": "earth"},
+		{"from": "town", "to": "snow gate", "by": ["barrows"], "wide": 3.0, "kind": "earth"}],
+	"pieces": [{"what": "camp", "at": [84, 128], "turn": 30, "name": "camp"}],
+	"start": [2, 29], "start_turn": 180
+},
+
+"coast": {
+	"like": "meadow", "say": "The Shore", "size": 512, "seed": 4,
+	"land": {"base": 5, "high": 7, "edge": "sea", "margin": 84, "back": 30},
+	"woods": {"much": 0.36},
+	"lakes": [], "roads": [{"from": [-150, 10], "to": [150, -20], "wide": 2.4, "kind": "earth"}],
+	"pieces": [{"what": "camp", "at": [-6, 122], "turn": 20, "name": "camp"}],
+	"start": [-20, 138], "start_turn": -30
+},
+
+"autumn": {"like": "meadow", "say": "The Copper Woods", "seed": 9, "season": "autumn", "woods": {"much": 0.52}, "light": {"sun": [1.05, 0.97, 0.88]}},
+
+"desert": {
+	"say": "The Dunes", "size": 640, "seed": 5, "season": "summer", "beach": false, "sun_high": 1.12,
+	"land": {"base": 5, "high": 6, "wide": 190, "rough": 0.12, "dunes": 7.5, "dunes_wide": 86, "edge": "hills", "rim": 40, "rim_wide": 46, "margin": 70, "back": 80},
+	"ground": {"sand": 1.0},
+	"woods": {"wide": 90, "much": 0.34, "rim": 0.1},
+	"colours": {
+		"grass": ["#a89a5a", "#b9a968", "#c9b87c", "#93884e"], "earth": ["#b98a5e", "#cca174", "#d8b588"], "gravel": ["#b89674", "#ceb090"], "sand": ["#d8ad78", "#ecca94", "#b98d60"],
+		"stone": ["#99614a", "#c98d66", "#b98464"], "heath": ["#a89a62", "#b8a670", "#a88a6a"], "laid": ["#b99a78", "#d2b795"], "litter": ["#a2865e", "#b59a70"], "snow": ["#dde7f4", "#f2f5f8"],
+		"flowers": ["#f6e9d0", "#f2b64a", "#e58a9a", "#f0d8a0"]},
+	"grass": {"much": 0.45, "high": 0.85, "flowers": 0.15},
+	"stone": {"own": 0.85, "sandy": 0.9, "moss": 0.0},
+	"light": {"sun": [1.05, 0.98, 0.88], "top": [1.10, 0.98, 0.94], "hor": [1.08, 0.98, 0.86], "fog": [1.12, 0.98, 0.82], "sky": [1.04, 0.96, 0.86], "ground": [1.25, 0.98, 0.78], "clouds": 0.35, "back": 1.25, "wind": 0.8},
+	"water": {"colour": "#1f7f78", "much": 0.55},
+	"zones": [{"name": "oasis", "say": "The Green Well", "at": [-70, 40], "r": 46, "level": [0, 0], "look": {"sand": 0.12, "tint": [0.80, 0.98, 0.72]}},
+		{"name": "dunes", "say": "The Long Dunes", "at": [110, 90], "r": 90, "level": [12, 16]}, {"name": "bones", "say": "The Red Stones", "at": [60, -130], "r": 90, "level": [16, 22]}],
+	"lakes": [{"at": [-70, 40], "r": 19, "deep": 2.4, "turn": 1.0}],
+	"gates": [{"name": "vale gate", "say": "To the Vale", "at": [-248, 30], "to": "vale", "spot": "sand gate", "colour": "#a8e08a"}],
+	"roads": [{"from": "vale gate", "to": [214, -60], "by": [[-70, 78]], "wide": 3.0, "kind": "earth"}],
+	"pieces": [{"what": "camp", "at": [-34, 74], "turn": 250, "name": "camp"}],
+	"start": [-22, 92], "start_turn": 215,
+	"weather": [["clear", 0.86], ["dust", 0.14]],
+	"sow": [
+		{"what": {"palm_1": 1, "palm_2": 1, "palm_3": 1}, "every": 5.5, "where": "shore", "share": 0.75, "size": [0.85, 1.25], "tint": 0.06},
+		{"what": {"cactus_1": 1, "cactus_2": 1, "cactus_3": 1, "cactus_4": 1}, "every": 15, "where": "wood", "share": 0.75, "size": [0.75, 1.3]},
+		{"what": {"cactus_1": 1, "cactus_3": 1, "dead_1": 1, "dead_2": 1}, "every": 52, "where": "open", "share": 0.6, "size": [0.8, 1.25]},
+		{"what": {"boulder_1": 2, "boulder_2": 2, "boulder_3": 2, "rockFormation_1": 2, "rockFormation_2": 2, "rockFormation_3": 2}, "every": 26, "share": 0.5, "size": [0.9, 3.4], "steep": 0.5},
+		{"what": {"agave_1": 1, "agave_2": 1, "ball_1": 1, "ball_2": 1, "ball_3": 1}, "every": 9, "where": "wood", "size": [0.8, 1.5]},
+		{"what": {"dry_1": 1, "dry_2": 1, "dry_3": 1, "dry_4": 1}, "every": 7, "clump": 0.5, "size": [0.7, 1.4]},
+		{"what": {"rock_1": 1, "rock_2": 1, "rock_3": 1}, "every": 11, "clump": 0.4, "size": [0.5, 1.7], "steep": 0.5},
+		{"what": {"reeds_1": 1}, "every": 2.0, "where": "water", "clump": 0.4, "steep": 0.3}]
+},
+
+"snow": {
+	"like": "meadow", "say": "The White Pass", "size": 640, "seed": 11, "season": "winter", "sun_high": 0.62,
+	"land": {"base": 9, "high": 14, "wide": 150, "rough": 0.25, "rim": 46, "rim_wide": 70, "back": 150},
+	"ground": {"snow": 1.0},
+	"woods": {"much": 0.42, "rim": 0.55, "far": {"pine_snow1": 1}, "far_every": 11},
+	"grass": {"much": 0.14, "flowers": 0},
+	"stone": {"moss": 0.0},
+	"light": {"lie": 1.0, "ground": [1.2, 1.15, 2.1], "sun": [1.02, 0.97, 0.94], "sky": [0.94, 0.98, 1.08], "clouds": 0.7, "back": 1.1},
+	"water": {"colour": "#0f3a4c", "much": 0.6},
+	"zones": [{"name": "pass", "say": "The White Pass", "at": [0, 0], "r": 120, "level": [18, 24]}, {"name": "hollow", "say": "Frost Hollow", "at": [130, -110], "r": 84, "level": [24, 30], "look": {"trees": 1.6, "light": {"mist": 0.12}}}],
+	"lakes": [{"at": [-92, 70], "r": 30, "deep": 3.0, "turn": 0.3}],
+	"gates": [{"name": "vale gate", "say": "To the Vale", "at": [16, 246], "to": "vale", "spot": "snow gate", "colour": "#a8e08a"}],
+	"roads": [{"from": "vale gate", "to": [30, -226], "by": [[10, 20]], "wide": 2.8, "kind": "earth"}],
+	"pieces": [{"what": "camp", "at": [20, 70], "turn": 200, "name": "camp"}],
+	"start": [8, 96], "start_turn": 185,
+	"weather": [["clear", 0.52], ["snow", 0.34], ["heavySnow", 0.10], ["blizzard", 0.04]],
+	"sow": [
+		{"what": {"pine_snow1": 1}, "every": 6.6, "where": "wood", "size": [0.62, 1.25], "tint": 0.04},
+		{"what": {"birch_1": 1}, "every": 17, "where": "edge", "share": 0.7, "size": [0.7, 1.05]},
+		{"what": {"boulder_1": 2, "boulder_2": 2, "boulder_3": 2, "rockFormation_1": 1, "rockFormation_2": 1, "rockFormation_3": 1}, "every": 30, "share": 0.5, "size": [0.8, 2.4], "steep": 0.6},
+		{"what": {"rock_1": 1, "rock_2": 1, "rock_3": 1}, "every": 17, "share": 0.6, "size": [0.6, 1.5], "steep": 0.6},
+		{"what": {"stump_oak": 1, "fallenTree_1": 1}, "every": 44, "where": "wood", "share": 0.6},
+		{"what": {"reeds_1": 1}, "every": 2.6, "where": "water", "clump": 0.4, "steep": 0.3}]
+},
+
+"dark_forest": {
+	"like": "meadow", "say": "The Dark Wood", "size": 640, "seed": 23, "season": "summer", "sun_high": 0.85,
+	"land": {"base": 7, "high": 11, "wide": 120, "rough": 0.5, "rim": 30},
+	"ground": {"heath": 0.15, "bare": 0.14},
+	"woods": {"wide": 64, "much": 0.78, "rim": 0.95, "reach": 0.55, "far": {"pine_1": 2, "pine_3": 2, "oak_1": 1}, "far_every": 9},
+	"colours": {"grass": ["#4c6640", "#5f7a49", "#72834f", "#42583e"], "earth": ["#6b5846", "#7f6b55", "#8f7a61"], "stone": ["#66696d", "#878a88", "#5f7a45"], "heath": ["#5d6a48", "#6f6a50", "#6c5a66"], "litter": ["#5d4f3c", "#716048"],
+		"flowers": ["#e9e6f4", "#c9b2ee", "#9fb4ee", "#e2a0c8"]},
+	"grass": {"much": 0.75, "high": 1.0, "flowers": 0.12},
+	"stone": {"moss": 1.6},
+	"leaf": {"colour": "#46663a", "much": 0.45},
+	"light": {"sun": [0.88, 0.92, 0.82], "top": [0.78, 0.92, 0.96], "hor": [0.74, 0.88, 0.88], "fog": [0.58, 0.76, 0.74], "sky": [0.74, 0.90, 0.92], "ground": [0.80, 0.95, 0.80], "air": 3.2, "mist": 0.30, "shafts": 2.4, "clouds": 1.0, "back": 0.7},
+	"water": {"colour": "#10312c", "much": 0.6},
+	"zones": [{"name": "moss", "say": "Mossway", "at": [0, 60], "r": 110, "level": [8, 14]}, {"name": "old", "say": "The Old Trees", "at": [-60, -120], "r": 90, "level": [14, 20], "look": {"trees": 1.25, "light": {"mist": 0.5, "air": 4.2}}}],
+	"lakes": [{"at": [96, -20], "r": 28, "deep": 2.6, "turn": 1.7}],
+	"gates": [{"name": "vale gate", "say": "To the Vale", "at": [246, 34], "to": "vale", "spot": "wood gate", "colour": "#c8f08a"}],
+	"roads": [{"from": "vale gate", "to": [-214, -40], "by": [[20, 40]], "wide": 2.4, "kind": "earth"}],
+	"pieces": [{"what": "camp", "at": [44, 66], "turn": 190, "name": "camp"}],
+	"start": [30, 58], "start_turn": 250,
+	"weather": [["clear", 0.45], ["mist", 0.25], ["overcast", 0.12], ["rain", 0.14], ["storm", 0.04]],
+	"sow": [
+		{"what": {"pine_1": 4, "pine_3": 4, "oak_1": 2, "birch_1": 1}, "every": 6.8, "where": "wood", "size": [1.0, 1.65]},
+		{"what": {"dead_1": 1, "dead_2": 1, "dead_3": 1}, "every": 24, "where": "any", "share": 0.4, "size": [0.9, 1.5]},
+		{"what": {"boulder_1": 2, "boulder_2": 2, "boulder_3": 2, "rockFormation_1": 2, "rockFormation_2": 2, "rockFormation_3": 2}, "every": 24, "share": 0.5, "size": [0.8, 2.2], "steep": 0.6},
+		{"what": {"fern_1": 1, "fern_2": 1}, "every": 4.6, "where": "wood", "clump": 0.7, "size": [0.9, 1.6]},
+		{"what": {"bush_1": 1, "bush_2": 1}, "every": 11, "where": "edge", "size": [0.8, 1.2]},
+		{"what": {"stump_oak": 1, "fallenTree_1": 2}, "every": 22, "where": "wood", "share": 0.7},
+		{"what": {"mushrooms_1": 1}, "every": 8, "where": "wood", "share": 0.7, "size": [1.0, 2.2]},
+		{"what": {"rock_1": 1, "rock_2": 1, "rock_3": 1}, "every": 13, "share": 0.7, "size": [0.6, 1.6], "steep": 0.6},
+		{"what": {"reeds_1": 1}, "every": 1.9, "where": "water", "clump": 0.4, "steep": 0.3}]
+},
+
+"flat": {
+	"like": "meadow", "say": "The Test Ground", "size": 256, "seed": 1,
+	"land": {"base": 3, "high": 0, "rough": 0, "edge": ""},
+	"ground": {"bare": 0.0}, "woods": {"much": 0, "far": {}},
+	"grass": {"much": 0.6, "high": 0.7, "flowers": 0.1},
+	"lakes": [], "roads": [], "zones": [], "gates": [], "pieces": [], "sow": [],
+	"weather": [["clear", 1.0]],
+	"start": [0, 0], "start_turn": 180
+}
+}

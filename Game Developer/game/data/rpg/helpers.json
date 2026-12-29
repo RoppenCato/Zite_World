@@ -1,0 +1,21 @@
+{
+  "about": "What stands in for other players: hired companions, pets, and the folk who train in the same fields. deals: times one plain blow of the hero, a second. bears: the share of the blows that go to the companion. heals: a share of the hero's health, a second. wage: a share of the gold found.",
+  "hired": [
+    {"id":"bram","name":"Bram","role":"stands in front","deals":0.45,"bears":0.45,"heals":0,"wage":0.1,"from_level":20,"line":"I go first. It is the only thing I am good at."},
+    {"id":"sunniva","name":"Sunniva","role":"heals","deals":0.25,"bears":0.05,"heals":0.012,"wage":0.12,"from_level":20,"line":"Try to be hit a little less, would you?"},
+    {"id":"corin","name":"Corin","role":"shoots","deals":0.9,"bears":0.05,"heals":0,"wage":0.12,"from_level":24,"line":"Yours or mine? Mine."},
+    {"id":"odessa","name":"Odessa","role":"burns","deals":1.0,"bears":0.02,"heals":0,"wage":0.15,"from_level":32,"line":"Stand a little to the left. More. More."}
+  ],
+  "pets": [
+    {"id":"magpie","name":"a magpie","does":"brings gold and small things from 12 m round","from_level":8},
+    {"id":"mule","name":"a small mule","does":"carries 60 more and sells junk on the way","from_level":14},
+    {"id":"lantern_fly","name":"a lantern fly","does":"light in the dungeons; drinks a potion for him at 35 % health","from_level":22},
+    {"id":"fox","name":"a fox","does":"finds the rare beast of a zone and the hidden chest","from_level":30}
+  ],
+  "folk": [
+    {"does":"trains","share":0.55,"says":"fells beasts in a field of its level, moves on when it has outgrown it, sits down when hurt"},
+    {"does":"trades","share":0.2,"says":"keeps a stall in the market with what it found"},
+    {"does":"hangs about","share":0.25,"says":"sits by the fountain, shows off a new weapon, asks what dropped"}
+  ],
+  "folk_rules": {"near":14,"of":120,"says":"only those near him are drawn and move; the others are a line in a table that gains a level now and then. They never take a beast he has struck, never stand in his camp unasked, and never beat him to a boss."}
+}

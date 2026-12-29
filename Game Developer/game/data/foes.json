@@ -1,0 +1,34 @@
+{
+	"_": "Every kind of foe and beast. A new kind is a row here, nothing more, as long as its body is a figure the starter has. body: wolf, boar, deer (models/<body>.glb) or man (dressed out of models/people.glb). What a row does not say comes from the row it is `like`, else from PLAIN in src/foes.gd.",
+	"_row": "name; hp; blow: how hard it strikes; mind: hunter (comes round him, and in when it is his turn), charger (stands its ground, warns, runs at him), shy (flees). see: how far off it notices him (0: it fights only when struck); run, trot: m/s; r: how thick, len: how long, tall: in metres; pace: the speeds its walk, run and trot were made for; ring: how near it waits; wait: seconds between its turns; block: how often its shield goes up at a blow; spring: how often it leaps back when cut; firm: a light blow does not stop it; boss; fears: a held torch keeps it off; wades: how deep it goes into water; roam: how far it wanders from home; leash: how far it follows; size; tint; a man: arms (rows of weapons.json; arm: his shield's shape), coat, coats (its colours), head, over. level, xp and whatever else you write is kept in foe.K for others to read.",
+	"_blows": "stroke (a man: cut1 cut2 over stab bash shot) or n and w (a beast: its movements of striking and of drawing back; at: the part of it where it bites). wind: seconds of drawing back; dur: of the blow; hit: the part of it when it lands; from, least: how near it begins; reach, arc: whom it finds; go: how fast it carries it; rest: how long it stands open after; d: how hard, times `blow`; then: the number of the blow that may follow; link: only ever follows; heavy; ring: a slam that shakes the ground round it, in metres.",
+
+	"wolf": {"name": "Wolf", "body": "wolf", "mind": "hunter", "hp": 64, "blow": 21, "see": 15, "run": 7.6, "trot": 4.3, "r": 0.46, "len": 0.74, "tall": 0.93, "pace": [0.9, 7.3, 2.45], "ring": 4.6, "wait": [0.8, 2.0], "voice": "wolf", "spring": 0.65, "wades": 0.45, "xp": 12, "blows": [
+		{"at": 0.53, "wind": 0.50, "dur": 0.46, "hit": 0.42, "from": 4.4, "reach": 1.21, "go": 9.5, "rest": 0.85},
+		{"at": 0.53, "wind": 0.34, "dur": 0.36, "hit": 0.45, "from": 1.7, "reach": 1.11, "go": 3.2, "rest": 0.6, "d": 0.8}]},
+	"boar": {"name": "Boar", "body": "boar", "mind": "charger", "hp": 58, "blow": 14, "see": 9.5, "run": 8.0, "trot": 2.6, "r": 0.55, "len": 0.75, "tall": 0.95, "pace": [0.59, 3.8, 2.0], "voice": "boar", "wades": 0.35, "leash": 42, "xp": 10},
+	"deer": {"name": "Deer", "body": "deer", "mind": "shy", "hp": 30, "blow": 0, "see": 0, "run": 8.4, "trot": 2.6, "r": 0.5, "len": 0.8, "tall": 1.45, "pace": [0.79, 6.8, 2.6], "voice": "deer", "wades": 0.5, "xp": 4},
+
+	"swordsman": {"name": "Swordsman", "body": "man", "mind": "hunter", "hp": 80, "blow": 14, "block": 0.65, "wait": [0.4, 1.2], "arms": {"R": "sword", "arm": "shield"}, "coats": ["7c3a34", "3f5a68"], "xp": 20, "blows": [
+		{"stroke": "cut1", "wind": 0.42, "dur": 0.38, "hit": 0.34, "from": 2.2, "reach": 1.45, "go": 2.6, "rest": 0.6, "then": 1},
+		{"stroke": "cut2", "wind": 0.24, "dur": 0.40, "hit": 0.36, "from": 2.6, "reach": 1.45, "go": 2.8, "rest": 0.85, "link": true}]},
+	"axeman": {"like": "swordsman", "name": "Axeman", "hp": 70, "blow": 16, "block": 0.55, "wait": [0.5, 1.6], "arms": {"R": "axe", "arm": "shield"}, "coats": ["7a4a36", "5a6a58"], "blows": [
+		{"stroke": "cut1", "wind": 0.50, "dur": 0.42, "hit": 0.34, "from": 2.1, "reach": 1.35, "go": 2.4, "rest": 0.75},
+		{"stroke": "over", "wind": 0.78, "dur": 0.52, "hit": 0.35, "from": 2.3, "reach": 1.45, "go": 2.8, "rest": 1.0, "d": 1.5, "heavy": true}]},
+	"spearman": {"like": "swordsman", "name": "Spearman", "hp": 62, "blow": 14, "ring": 4.4, "block": 0.4, "wait": [0.5, 1.6], "arms": {"R": "spear", "arm": "shield"}, "coats": ["4f6a7c", "7a6a40"], "blows": [
+		{"stroke": "stab", "wind": 0.52, "dur": 0.40, "hit": 0.35, "from": 3.3, "reach": 2.55, "arc": 0.5, "go": 2.2, "rest": 0.8},
+		{"stroke": "stab", "wind": 0.40, "dur": 0.60, "hit": 0.55, "from": 5.4, "least": 3.6, "reach": 2.4, "arc": 0.5, "go": 9.5, "rest": 1.1, "d": 1.2}]},
+	"clubman": {"like": "swordsman", "name": "Clubman", "hp": 45, "blow": 9, "ring": 4.2, "block": 0, "wait": [1.0, 2.4], "arms": {"R": "club"}, "coat": "tunicA", "coats": ["8a7a5a", "9a8458"], "xp": 10, "blows": [
+		{"stroke": "over", "wind": 0.70, "dur": 0.50, "hit": 0.35, "from": 2.0, "reach": 1.25, "go": 1.5, "rest": 1.1}]},
+	"berserker": {"like": "swordsman", "name": "Berserker", "hp": 95, "blow": 18, "run": 5.4, "ring": 2.8, "block": 0, "wait": [0.1, 0.5], "firm": true, "size": 1.05, "arms": {"R": "axe"}, "coats": ["5a4a3e", "4a4038"], "xp": 30, "blows": [
+		{"stroke": "cut1", "wind": 0.36, "dur": 0.36, "hit": 0.36, "from": 2.6, "reach": 1.35, "go": 4.4, "rest": 0.4, "then": 1},
+		{"stroke": "cut2", "wind": 0.20, "dur": 0.36, "hit": 0.36, "from": 3.0, "reach": 1.35, "go": 3.6, "rest": 0.4, "link": true, "then": 2},
+		{"stroke": "over", "wind": 0.34, "dur": 0.50, "hit": 0.36, "from": 3.0, "reach": 1.45, "go": 3.6, "rest": 1.35, "link": true, "d": 1.4, "heavy": true}]},
+	"captain": {"like": "swordsman", "name": "Captain", "hp": 170, "blow": 19, "block": 0.7, "firm": true, "boss": true, "size": 1.06, "wait": [0.3, 1.0], "head": "head_m4", "coats": ["8c2f2a"], "over": ["cloak", "cloak_trim"], "xp": 90, "blows": [
+		{"stroke": "cut1", "wind": 0.46, "dur": 0.38, "hit": 0.34, "from": 2.3, "reach": 1.5, "go": 2.8, "rest": 0.6, "then": 1},
+		{"stroke": "cut2", "wind": 0.24, "dur": 0.38, "hit": 0.36, "from": 3.0, "reach": 1.5, "go": 2.8, "rest": 0.6, "link": true, "then": 2},
+		{"stroke": "over", "wind": 0.46, "dur": 0.52, "hit": 0.35, "from": 3.0, "reach": 1.6, "go": 3.2, "rest": 1.2, "link": true, "d": 1.5, "heavy": true},
+		{"stroke": "bash", "wind": 0.30, "dur": 0.34, "hit": 0.35, "from": 1.5, "reach": 1.0, "go": 4.0, "rest": 0.5, "d": 0.45}]},
+	"archer": {"like": "swordsman", "name": "Archer", "hp": 45, "blow": 13, "ring": 13, "block": 0, "wait": [0.6, 1.4], "shoots": true, "arms": {"L": "bow"}, "coat": "tunicA", "coats": ["5d7048", "6a6a4a"], "blows": [
+		{"stroke": "shot", "wind": 1.15, "dur": 0.35, "hit": 0.10, "from": 26.0, "reach": 0.0, "go": 0.0, "rest": 0.9}]}
+}

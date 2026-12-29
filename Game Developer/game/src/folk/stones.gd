@@ -1,0 +1,285 @@
+class_name Stones
+extends RefCounted
+## Waystones, the Homeward Charm, and what becomes of him when he falls. Owner: Dale; called through Folk.
+## One waystone in every hub. He touches it once; from then on he may go from any to any he knows: TRAVEL seconds of light. The charm brings him to the hub he bound himself to. Fallen, he rises at the nearest stone he knows, whole.
+
+const TRAVEL := 1.5
+const CHARM := 600.0                 ## seconds between two uses
+const CAST := 5.0
+const LIES := 8.0                    ## he rises by himself after so long
+const HUE := Color("5ff0e0")
+const MAKE := 150.0
+
+static var known := {}
+static var bound := "hearthglade"
+static var placed := {}              ## hub: {"x", "z"} from world/places
+static var _wait := 0.0
+static var _root: Node3D
+static var _nodes := {}              ## hub: {"node", "core", "shaft", "motes", "t"}
+static var _go := {}                 ## under way: {"to", "t", "light", "set"}
+static var _lies := -1.0
+static var _hears := false
+static var _at := {}
+
+static func start(root: Node3D) -> void:
+	_root = root
+	_nodes = {}
+	_go = {}
+	_at = {}
+	_lies = -1.0
+	_fresh()
+	Save.keep("folk", _give, _take, 1)
+	if _hears: return
+	_hears = true
+	Bus.it.felled.connect(func(u: Unit, _by: Unit) -> void: if u != null and u == Combat.hero: _fall())
+
+static func _fresh() -> void:
+	known = {"hearthglade": true}
+	bound = "hearthglade"
+	_wait = 0.0
+
+static func _give() -> Dictionary: return {"known": known.duplicate(), "bound": bound, "wait": _wait, "mounts": Mounts.owned.duplicate(), "finds": Finds.give()}
+static func _take(d: Dictionary) -> void:
+	_fresh()
+	known.merge(d.get("known", {}), true)
+	bound = str(d.get("bound", "hearthglade"))
+	_wait = float(d.get("wait", 0.0))
+	Mounts.owned = (d.get("mounts", {}) as Dictionary).duplicate()
+	Mounts.off()
+	Finds.take(d.get("finds", {}))
+	_lies = -1.0
+	if _go: _arrive()
+
+# ---- where they stand ----
+
+static func spot(hub: String) -> Vector3:
+	if not _at.has(hub):
+		var q: Dictionary = placed.get(hub, Data.table("npcs").waystones.get(hub, {}))
+		if q.is_empty():
+			var h := Zones.one(hub)
+			q = {"x": float(h.get("x", 0)) + 10.0, "z": float(h.get("z", 0)) + 14.0}
+		if not placed.has(hub): for s: Dictionary in Finds.spots(): if s.kind == "waystone" and s.id == hub: q = s
+		_at[hub] = Vector3(q.x, 0, q.z)
+	var p: Vector3 = _at[hub]
+	return Vector3(p.x, World.floor_at(p.x, p.z, World.height(p.x, p.z) + 0.5), p.z)
+
+## Before the stone, on the side of the hub's middle.
+static func before(hub: String) -> Vector3:
+	var s := spot(hub)
+	var h := Zones.one(hub)
+	var way := Vector3(float(h.x) - s.x, 0, float(h.z) - s.z).normalized()
+	return s + way * 2.6
+
+static func all() -> Array:
+	return Zones.hubs().map(func(h: Dictionary) -> Dictionary: return {"id": h.id, "name": h.name, "at": spot(h.id), "known": known.has(h.id), "levels": Zones.one(h.zone).get("levels", [1, 60]), "bound": bound == h.id})
+
+static func near(at: Vector3) -> Array:
+	var o := []
+	for id: String in _nodes:
+		var n: Node3D = _nodes[id].node
+		if Vector2(n.position.x - at.x, n.position.z - at.z).length() < 5.0:
+			var name_: String = "Waystone of %s" % Zones.one(id).name
+			o.append({"id": "stone " + id, "kind": "waystone", "name": name_, "do": "Travel" if known.has(id) and known.size() > 1 else "Touch the waystone", "at": n.position})
+	return o
+
+static func touch(hub: String) -> void:
+	if not known.has(hub):
+		known[hub] = true
+		if _nodes.has(hub): _nodes[hub].t = 1.0
+		Fx.play("waystone_touch", {"at": spot(hub)})
+		Bus.it.waystone.emit(hub)
+		Ui.say("The waystone of %s knows you now" % Zones.one(hub).name)
+		return
+	if known.size() < 2:
+		Ui.say("It knows no other place yet. Touch the waystones you find")
+		return
+	if Ui.it.boards.has("map") and Ui.get_panel("map").has_method("travels"): Ui.open("map", {"travel": true, "from": hub})
+	else: _ask(hub)
+
+## Until the map can be asked: a list.
+static func _ask(hub: String) -> void:
+	var c := []
+	for s: Dictionary in all(): if s.known and s.id != hub: c.append(["%s  (%d to %d)" % [s.name, int(s.levels[0]), int(s.levels[1])], travel.bind(s.id), "travel"])
+	c.append(["Stay here", Ui.shut, "bye"])
+	Ui.talk({"who": "Waystone", "words": Zones.one(hub).name, "text": "It hums, and somewhere far off another one answers.", "choices": c})
+
+# ---- travelling ----
+
+static func travel(id: String) -> void:
+	if not known.has(id) or _go or Hero.it.down: return
+	if Combat.hero and Combat.hero.in_fight:
+		Bus.it.refused.emit("Not while you are fighting")
+		return
+	Mounts.off()
+	if Ui.panel != "": Ui.shut()
+	var h := Hero.it
+	var light := Node3D.new()
+	_root.add_child(light)
+	light.position = h.at
+	light.add_child(Glow.shaft(HUE, 7.0, 0.9))
+	light.add_child(Glow.motes(HUE, 0.9, 3.0, 26))
+	light.add_child(Glow.ring(HUE, 1.7))
+	light.get_child(2).position.y = 0.06
+	Fx.play("waystone_go", {"at": h.at, "unit": Combat.hero})
+	Snd.play("waystone_travel")
+	h.fixed = {"x": h.at.x, "y": h.at.y, "z": h.at.z, "yaw": h.yaw, "clip": "idle"}
+	_go = {"to": id, "t": 0.0, "light": light, "set": false}
+
+static func _travels(dt: float) -> void:
+	if _go.is_empty(): return
+	_go.t += dt
+	var u: float = _go.t / TRAVEL
+	var k := smoothstep(0.0, 0.42, u) * (1.0 - smoothstep(0.62, 1.0, u))
+	if is_instance_valid(_go.light):
+		for n: Node3D in _go.light.get_children(): Glow.much(n, k * 1.4)
+	Ui.it.curtain.color.a = smoothstep(0.34, 0.48, u) * (1.0 - smoothstep(0.55, 0.72, u))
+	if u >= 0.5 and not _go.set: _arrive()
+	if u >= 1.0:
+		_go.light.queue_free()
+		_go = {}
+		Ui.it.curtain.color.a = 0.0
+
+static func _arrive() -> void:
+	_go.set = true
+	var h := Hero.it
+	h.fixed = null
+	var to := before(_go.to)
+	var s := spot(_go.to)
+	h.place(to, atan2(to.x - s.x, to.z - s.z))
+	Main.it.view.yaw = h.yaw
+	if is_instance_valid(_go.light): _go.light.position = h.at
+	Fx.play("waystone_come", {"at": h.at, "unit": Combat.hero})
+
+# ---- the charm ----
+
+static func charm() -> Dictionary: return {"left": _wait, "of": CHARM, "hub": bound, "name": Zones.one(bound).get("name", "")}
+
+static func bind(hub: String) -> void:
+	bound = hub
+	Ui.say("The Homeward Charm now leads to %s" % Zones.one(hub).name)
+
+static func home() -> void:
+	if _wait > 0.0:
+		Bus.it.refused.emit("The charm sleeps for %d more minutes" % ceili(_wait / 60.0) if _wait > 60.0 else "The charm sleeps for %d more seconds" % ceili(_wait))
+		return
+	if Combat.hero and Combat.hero.in_fight:
+		Bus.it.refused.emit("Not while you are fighting")
+		return
+	Mounts.off()
+	if Casting.begin("home", "Homeward Charm", CAST, func() -> void: _homeward(), true): Fx.play("home_cast", {"unit": Combat.hero, "t": CAST})
+
+static func _homeward() -> void:
+	_wait = CHARM
+	known[bound] = true
+	travel(bound)
+
+# ---- falling ----
+
+static func _fall() -> void:
+	if _lies >= 0.0: return
+	Mounts.off()
+	_lies = LIES
+
+## Where he would rise: the nearest stone he knows.
+static func nearest(at: Vector3) -> String:
+	var best := "hearthglade"
+	var least := INF
+	for id: String in known:
+		var s := spot(id)
+		var d := Vector2(s.x - at.x, s.z - at.z).length()
+		if d < least:
+			least = d
+			best = id
+	return best
+
+static func rises() -> Dictionary:
+	if _lies < 0.0: return {}
+	var id := nearest(Hero.it.at)
+	return {"id": id, "name": Zones.one(id).name, "in": _lies}
+
+static func rise() -> void:
+	if _lies < 0.0: return
+	_lies = -1.0
+	var id := nearest(Hero.it.at)
+	var u := Combat.hero
+	if u:
+		u.dead = false
+		u.hp = u.hp_max
+		u.power = u.power_max if u.power_kind == "mana" else 0.0
+		u.auras.clear()
+		u.in_fight = false
+	Hero.it.rise(before(id))
+	Main.it.view.yaw = Hero.it.yaw
+	Fx.play("waystone_come", {"at": Hero.it.at, "unit": u})
+	Bus.it.rose.emit()
+
+# ---- once a frame ----
+
+static func tick(dt: float) -> void:
+	_wait = maxf(0.0, _wait - dt)
+	_travels(dt)
+	if _lies >= 0.0:
+		if not Hero.it.down: _lies = -1.0      # somebody has raised him (a phoenix)
+		else:
+			_lies = maxf(0.0, _lies - dt)
+			if _lies == 0.0: rise()
+	var e := Hero.it.at
+	for h: Dictionary in Zones.hubs():
+		var d := Vector2(float(h.x) - e.x, float(h.z) - e.z).length()
+		if _nodes.has(h.id):
+			if d > MAKE + 260.0:
+				World.gone(_nodes[h.id].wall)
+				_nodes[h.id].node.queue_free()
+				_nodes.erase(h.id)
+			else: _shine(_nodes[h.id], h.id, dt, e)
+		elif d < MAKE + 210.0: _make(h.id)
+
+static func _make(hub: String) -> void:
+	var n := Node3D.new()
+	_root.add_child(n)
+	n.position = spot(hub)
+	var core: Node3D
+	if Models.has("props/waystone"):
+		var m := Models.make("props/waystone")
+		n.add_child(m)
+		core = m.find_child("core", true, false)
+	else:
+		n.add_child(Glow.turned([[2.3, -0.6, "8a86a8"], [2.3, 0.10, "a9a6c4"], [2.0, 0.24, "c9c6de"], [1.5, 0.26, "bdb9d6"], [1.45, 0.42, "a9a6c4"], [1.2, 0.5, "d6d3e6"], [0.0, 0.5, "d6d3e6"]], 10))
+		core = Node3D.new()
+		core.add_child(Glow.turned([[0.0, 0.75, "3a62e0", 0.9], [0.34, 1.35, "4a8cf0", 0.8], [0.50, 2.35, "58d8ec", 0.75], [0.30, 3.05, "8ff6ec", 0.85], [0.0, 3.75, "e8fffa", 1.0]], 6, true, "crystal"))
+		n.add_child(core)
+		for i in 5:
+			var a := TAU * i / 5.0
+			var s := Glow.turned([[0.24, 0.0, "8a86a8"], [0.20, 0.75, "b4b0cc"], [0.0, 1.0, "d6d3e6"]], 5)
+			n.add_child(s)
+			s.position = Vector3(sin(a), 0.0, cos(a)) * 1.85
+			s.rotation = Vector3(-cos(a) * 0.12, a, sin(a) * 0.12)
+			var r := Glow.turned([[0.0, 0.32, "8ff6ec", 1.0], [0.05, 0.45, "8ff6ec", 1.0], [0.0, 0.6, "8ff6ec", 1.0]], 4, true, "crystal")
+			s.add_child(r)
+			r.position = Vector3(0, 0, -0.19)
+	var shaft := Glow.shaft(HUE, 9.0, 0.7)
+	n.add_child(shaft)
+	shaft.position.y = 0.5
+	var motes := Glow.motes(HUE, 1.6, 2.6, 18)
+	n.add_child(motes)
+	var ring := Glow.ring(HUE, 2.6)
+	n.add_child(ring)
+	ring.position.y = 0.30
+	var lamp := OmniLight3D.new()
+	lamp.light_color = HUE
+	lamp.omni_range = 9.0
+	lamp.position.y = 2.4
+	n.add_child(lamp)
+	_nodes[hub] = {"node": n, "core": core, "shaft": shaft, "motes": motes, "ring": ring, "lamp": lamp, "t": 0.0, "wall": World.wall(n.position, 0.9, 3.0), "k": 1.0 if known.has(hub) else 0.0}
+
+static func _shine(q: Dictionary, hub: String, dt: float, e: Vector3) -> void:
+	q.t = maxf(0.0, q.t - dt * 0.7)
+	q.k = move_toward(q.k, 1.0 if known.has(hub) else 0.0, dt * 0.8)
+	var near_: float = 1.0 - smoothstep(4.0, 16.0, Vector2(q.node.position.x - e.x, q.node.position.z - e.z).length())
+	if q.core:
+		q.core.rotation.y += dt * (0.35 + 1.2 * q.t)
+		q.core.position.y = 0.12 * sin(Main.it.clock * 1.1) + 0.1
+	Glow.much(q.shaft, 0.16 + 0.26 * q.k + 0.25 * near_ * q.k + 1.6 * q.t)
+	Glow.much(q.motes, 0.25 + 0.75 * q.k + q.t)
+	Glow.much(q.ring, 0.15 + 0.5 * q.k + 0.4 * near_ + 2.0 * q.t)
+	q.lamp.light_energy = 0.5 + 0.9 * q.k + 2.0 * q.t

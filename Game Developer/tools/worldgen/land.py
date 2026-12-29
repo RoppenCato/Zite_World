@@ -1,0 +1,326 @@
+"""The shape of the land: zones and their borders, roads and trails, the floor they lie on, hills and mountains by each zone's own way, rain, the coast, rivers and lakes. Owner: Ross.
+How it is thought: every place and way has a height (plan.py). The smoothest land through all of them is the floor. Whatever stands above it grows with the distance from where one walks, so that ways and places are always free
+and mountains always frame them. build() gives a Land with all fields; paint.py, plants.py, spots.py and picture.py read it."""
+import numpy as np
+from nz import *
+from plan import *
+
+
+class Land: pass
+
+
+def warp(a, x, z, seed, most):
+    return look(a, x + noise(x, z, 60, seed) * most, z + noise(x, z, 60, seed + 1) * most)
+
+
+def zones(L):
+    wx = X + noise(X, Z, 310, 11) * 52 + noise(X, Z, 90, 12) * 15; wz = Z + noise(X, Z, 310, 13) * 52 + noise(X, Z, 90, 14) * 15
+    q = []
+    for z in DATA["zones"]:
+        dx = np.abs(wx - z["x"]) / (z["w"] / 2); dz = np.abs(wz - z["z"]) / (z["h"] / 2)
+        s = np.sqrt(dx * dx + dz * dz) if z["id"] == "crownlands" else (dx ** 4 + dz ** 4) ** 0.25
+        for a in list(AREAS.values()) + list(HUBS.values()):
+            d = np.hypot(X - a["x"], Z - a["z"]) / (a["r"] + 35.0)
+            if a["zone"] == z["id"]: s = s - 0.9 * ss(1.25, 0.9, d)
+        q.append(s)
+    q = np.stack(q); L.zone = np.argmin(q, 0).astype(np.uint8)
+    L.w = []
+    for i in range(len(ZONES)): L.w.append(blur((L.zone == i).astype(f32), 26))
+    t = sum(L.w)
+    L.w = [w / t for w in L.w]
+    e = np.zeros((N, N), bool)
+    e[:, 1:] |= L.zone[:, 1:] != L.zone[:, :-1]; e[1:] |= L.zone[1:] != L.zone[:-1]
+    L.edge = away(e[::2, ::2], 255, 4); L.edge = up(L.edge, 2, (N, N))
+
+
+def z_(L, **k):
+    """A field from one number a zone: z_(L, dragonspine=1, frostfang=.5), else 0 (or `other`)."""
+    o = k.pop("other", 0.0); out = np.zeros((N, N), f32)
+    for i, n in enumerate(ZONES): out += L.w[i] * f32(k.get(n, o))
+    return out
+
+
+def discs(ids, grow=0.0, ragged=0.0):
+    """Metres outside the nearest of these places (under nought: inside), and its height."""
+    d = np.full((N, N), f32(400), f32); h = np.zeros((N, N), f32)
+    rx = X + noise(X, Z, 70, 21) * ragged; rz = Z + noise(X, Z, 70, 22) * ragged
+    for i in ids:
+        x, z = spot(i); q = np.hypot(rx - x, rz - z) - (PLACE[i]["r"] + grow); m = q < d
+        d[m] = q[m]; h[m] = HIGH[i]
+    return d, h
+
+
+def even(h, s, steep, pins):
+    """A way's heights: soft, and nowhere steeper than `steep` where that can be."""
+    keep = ~np.isnan(pins); h = np.where(keep, pins, h)
+    k = np.flatnonzero(keep); lo = np.interp(s, s[k], pins[k]) if len(k) else h
+    for r in range(900):
+        m = h.copy(); m[1:-1] = (h[:-2] + h[2:]) * 0.5
+        h = h + (m - h) * 0.8
+        if r < 500: h[keep] = pins[keep]
+        else: h[0] = pins[0] if keep[0] else h[0]; h[-1] = pins[-1] if keep[-1] else h[-1]
+        if r % 40 == 39:                 # what is too steep leans towards the even way between the pins
+            g = np.abs(np.diff(h)) / np.maximum(np.diff(s), .1); bad = np.zeros(len(h)); bad[1:] = g > steep; bad = np.convolve(bad, np.ones(41) / 20, "same").clip(0, 1)
+            h = h + (lo - h) * bad * 0.35
+            if r < 500: h[keep] = pins[keep]
+    return h
+
+
+def ways(L, F0):
+    """Roads, then trails, then rivers: lines of x, z, height (and half width, face)."""
+    L.roads = []; L.trails = []; L.rivers = []
+    rng = np.random.default_rng(3)
+
+    def wiggle(p, much):
+        s = length(p); n = np.stack([np.gradient(p[:, 1]), -np.gradient(p[:, 0])], 1); n /= np.linalg.norm(n, axis=1)[:, None] + 1e-6
+        a = noise(s[None].repeat(2, 0).astype(f32), np.full((2, len(s)), rng.random() * 900, f32), 42, 31)[0] * much * ss(0, 30, np.minimum(s, s[-1] - s))
+        p = p.copy(); p[:, :2] += n * a[:, None]; return p
+
+    for r in RIVERS:
+        name, deep, pts = r; p = np.array([(q[0], q[1], q[2], q[3] if len(q) > 3 else np.nan) for q in pts], float)
+        c = curve(p[:, :3], 4.0); c = wiggle(c, 5.0); s = length(c)
+        k = np.flatnonzero(~np.isnan(p[:, 3])); at_ = [np.argmin(np.hypot(c[:, 0] - p[i, 0], c[:, 1] - p[i, 1])) for i in k]
+        f = np.interp(s, s[at_], p[k, 3]); f = np.minimum.accumulate(f)
+        g = f.copy()
+        for _ in range(60): g[1:-1] = (g[:-2] + g[1:-1] * 2 + g[2:]) * .25
+        L.rivers.append(dict(name=name, deep=deep, p=np.column_stack([c[:, 0], c[:, 1], np.maximum(c[:, 2], 1.2), np.minimum.accumulate(g)])))
+
+    L.bridges = []
+
+    def cross(p, wide, name):
+        """Where a way goes over a river: the way comes to the water's face and the river grows narrow."""
+        s = length(p); out = []
+        for r in L.rivers:
+            q = r["p"]
+            for i in range(0, len(p) - 1):
+                a, b = p[i, :2], p[i + 1, :2]; d = np.hypot(q[:, 0] - a[0], q[:, 1] - a[1])
+                j = int(np.argmin(d))
+                if d[j] > 9: continue
+                for j2 in (j - 1, j):
+                    if j2 < 0 or j2 + 1 >= len(q): continue
+                    c, e = q[j2, :2], q[j2 + 1, :2]; m = np.array([b - a, c - e]).T
+                    if abs(np.linalg.det(m)) < 1e-6: continue
+                    t = np.linalg.solve(m, c - a)
+                    if 0 <= t[0] < 1 and 0 <= t[1] < 1:
+                        out.append((i, r["name"], j2, float(q[j2, 3]), a + (b - a) * t[0], float(np.degrees(np.arctan2(*(b - a))))))
+        return out
+
+    def way(name, pts, wide, much, steep, road):
+        p0 = points(pts); c = wiggle(curve(p0[:, :2], 3.0), much); s = length(c)
+        h = look(F0, c[:, 0], c[:, 1]).astype(float); pins = np.full(len(c), np.nan)
+        for i, q in enumerate(p0):
+            j = int(np.argmin(np.hypot(c[:, 0] - q[0], c[:, 1] - q[1])))
+            if not np.isnan(q[2]):                      # a place: level all over its middle
+                r = PLACE[pts[i]]["r"] * (0.55 if "boss" not in PLACE[pts[i]] else 0.75) if isinstance(pts[i], str) else 1
+                m = np.hypot(c[:, 0] - q[0], c[:, 1] - q[1]) < r; pins[m] = q[2]; pins[j] = q[2]
+            elif i in (0, len(p0) - 1) and L._lines:     # it leaves another way: at its height
+                best = min(((np.hypot(l[:, 0] - q[0], l[:, 1] - q[1]).min(), k) for k, l in enumerate(L._lines))); l = L._lines[best[1]]
+                if best[0] < 26:
+                    k = int(np.argmin(np.hypot(l[:, 0] - q[0], l[:, 1] - q[1]))); c[j, :2] = l[k, :2]; pins[j] = l[k, 2]
+        for hub in HUBS.values():
+            if hub["id"] == "aurenhal": continue
+            m = np.hypot(c[:, 0] - hub["x"], c[:, 1] - hub["z"]) < hub["r"] * 0.8; pins[m] = HIGH[hub["id"]]
+        m = np.hypot(c[:, 0], c[:, 1]) < 278; pins[m] = LAKE + 2.6
+        for i, rn, j, f, at_, yaw in cross(c, wide, name):
+            deep = rn == "troll_water" and at_[0] < -1000
+            m = np.abs(s - s[i]) < (12 if not deep else 5)
+            if deep: pass
+            else: pins[m] = f + (1.5 if road else 0.35)
+            L.bridges.append(dict(id="%s_%d" % (name, len(L.bridges)), way=name, river=rn, x=float(at_[0]), z=float(at_[1]), yaw=yaw % 180, face=f, road=road, gorge=deep, j=j))
+        h = even(h, s, steep, pins)
+        g = np.abs(np.diff(h)) / np.maximum(np.diff(s), .1)
+        if g.max() > steep * 1.7: L.faults.append("way %s is steep: %.0f %% near %d, %d" % (name, g.max() * 100, c[g.argmax(), 0], c[g.argmax(), 1]))
+        l = np.column_stack([c, h]); L._lines.append(l)
+        return dict(name=name, wide=wide, p=l)
+
+    L._lines = []
+    for (a, b), mid in ROADS.items():
+        A = [a] + list(mid) + [b]
+        if a == "aurenhal": A = A[1:]
+        if b == "aurenhal": A = A[:-1]
+        L.roads.append(way(a + "-" + b, A, 4.2, 3.5, 0.12, True))
+    for name, wide, pts in TRAILS: L.trails.append(way(name, pts, wide, 3.0, 0.24, False))
+    for b in L.bridges:                                    # the river is narrow under its bridge
+        r = next(r for r in L.rivers if r["name"] == b["river"])["p"]; s = length(r); d = np.abs(s - s[b["j"]])
+        want = 4.4 if b["road"] else 3.0
+        r[:, 2] = np.minimum(r[:, 2], want + np.maximum(0, d - 8) * 0.22) if b["road"] else r[:, 2]
+        b["half"] = float(r[b["j"], 2])
+
+
+def build(quick=False, say=print):
+    L = Land(); L.faults = []
+    zones(L); say("  zones")
+    base = z_(L, sunblossom=27, moonwhisper=46, dragonspine=125, crownlands=46, goldsands=36, mistveil=1.2, frostfang=140, stormcoast=18, evernight=74)
+    # the coast, first as a line
+    wx = X + noise(X, Z, 130, 41) * 16 + noise(X, Z, 34, 42) * 6; wz = Z + noise(X, Z, 130, 43) * 16 + noise(X, Z, 34, 44) * 6
+    land = inside(COAST, wx, wz)
+    for x, z, r, g in ISLES: land |= np.hypot(X - x, Z - z) < r * (1 + noise(X, Z, r * 1.1, 45) * g * 1.6 + noise(X, Z, r * .4, 46) * g * .5)
+    for x, z, r, g in SOUNDS: land &= ~(np.hypot(X - x, Z - z) < r * (1 + noise(X, Z, r * 1.1, 47) * g * 1.6))
+    C = signed(land[::2, ::2], 190, ) if False else up(signed(land[::2, ::2], 190) * 2, 2, (N, N)) if False else signed(land, 190)
+    L.coast = C
+    base = np.where(C < 60, mix(np.minimum(base, 4), base, ss(-10, 60, C)), base).astype(f32)
+
+    # the floor: once through the places, then through the ways as well
+    da, ha = discs(FIELDS, 0, 26); dl, hl = discs(LAIRS); dh, hh = discs(HUBS)
+    val = np.zeros((N, N), f32); wei = np.zeros((N, N), f32)
+
+    def pin(d, h, w): m = w > wei; val[m] = h[m]; wei[m] = w[m]
+    pin(da, ha, ss(-8, -34, da)); pin(dl, hl, ss(8, -4, dl)); pin(dh, hh, ss(12, -6, dh))
+    v8 = lambda: (down(val * wei, 4) / (down(wei, 4) + 1e-6), np.clip(down(wei, 4) * 1.6, 0, 1) * (down(wei, 4) > .02))
+    v, w = v8(); b8 = down(base, 4)
+    F0 = up(floor_through(v, w, b8, 1 / 210 ** 2, 8.0), 4, (N, N)); say("  floor, places")
+    ways(L, F0); say("  ways: %d roads, %d trails, %d crossings" % (len(L.roads), len(L.trails), len(L.bridges)))
+    dr, hr = near_line([r["p"] for r in L.roads], 210); dt, ht = near_line([r["p"] for r in L.trails], 210)
+    dv, vw, vf, vd = near_line([np.column_stack([r["p"], np.full(len(r["p"]), r["deep"])]) for r in L.rivers], 210, 3)
+    L.dr, L.dt, L.dv, L.da, L.dl, L.dh = dr, dt, dv, da, dl, dh
+    pin(dr, hr, ss(20, 6, dr)); pin(dt, ht, ss(16, 5, dt)); pin(dv, vf + 1.4, ss(vw + 12, vw + 2, dv) * 0.98)
+    v, w = v8(); F = up(floor_through(v, w, b8, 1 / 230 ** 2, 8.0), 4, (N, N)); F = blur(F, 9); L.floor = F; say("  floor, ways")
+
+    # how far from where one walks
+    d_way = np.minimum(dr - 15, dt - 10); d_way = np.minimum(d_way, dv - vw - 7)
+    W = np.minimum(np.minimum(d_way, da + 2), np.minimum(dl - 6, dh - 12)); W = np.minimum(W, 200)
+    a_ = np.clip(W * .5, 0, 24); W2 = look(np.maximum(W, 0), X + noise(X, Z, 75, 51) * a_ * 1.5, Z + noise(X, Z, 75, 52) * a_ * 1.5); W2 = np.where(W < 2, np.maximum(W, 0), W2); L.walk = W
+    free = ss(0, 30, np.minimum(np.minimum(dr - 5, dt - 4), np.minimum(dl - 2, dh)))            # nought on ways, at lairs and hubs
+    inn = ss(8, -20, da)                                                                              # in an area
+    calm = free * (1 - 0.5 * inn)
+
+    # masses between and round the zones
+    A = np.zeros((N, N), f32)
+    bx = X + noise(X, Z, 160, 53) * 34; bz = Z + noise(X, Z, 160, 54) * 34
+    for x, z, rx, rz, t, h in MASSIF:
+        if h <= 0: continue
+        c, s = np.cos(np.radians(t)), np.sin(np.radians(t)); u = ((bx - x) * c + (bz - z) * s) / rx; q = (-(bx - x) * s + (bz - z) * c) / rz
+        A += (ss(1.25, .25, np.sqrt(u * u + q * q)) * h) ** 3
+    sw = np.interp(AX, *np.array(RIM_WEST).T).astype(f32)[:, None]; sn = np.interp(AX, *np.array(RIM_NORTH).T).astype(f32)[None]
+    A += (ss(230, 30, X + HALF) * sw * 250) ** 3 + (ss(200, 30, Z + HALF) * sn * 230) ** 3
+    A = np.cbrt(A); rug = z_(L, dragonspine=1, frostfang=1, evernight=.75, stormcoast=.6, crownlands=.25, moonwhisper=.3, goldsands=.35)
+    A *= ss(-5, 50, C)
+    A += z_(L, dragonspine=70, frostfang=52) * ss(20, 80, W2)                                 # in the mountains whatever is no way is a mountain
+    R = ridged(X + noise(X, Z, 120, 55) * 24, Z + noise(X, Z, 120, 56) * 24, 270, 5, 57); R2 = ridged(X, Z, 95, 4, 63)
+    steep = mix(0.42, 1.5, rug); lift = A * (1 - np.exp(-W2 * steep / np.maximum(A, 6)))
+    M = lift * mix(0.85 + 0.35 * fbm(X, Z, 150, 3, 58), 0.42 + 0.72 * R + 0.22 * R2, np.clip(rug * 1.3, 0, 1))
+    sand = L.w[ZI["goldsands"]]
+    # mesas: flat tops, walls in layers
+    mn = fbm(X, Z, 210, 3, 59) * .8 + noise(X, Z, 48, 60) * .12; top = ss(0, 1, np.clip((mn + ss(12, 70, W2) * .55 + A / 160 - .42) / .16, 0, 1)) * ss(8, 26, W2)
+    lay = top * 3.0; k = np.floor(lay); lay = (k + ss(.12, .62, lay - k)) / 3.0
+    mesa = lay * (20 + 30 * ss(-.3, .6, noise(X, Z, 330, 61)) + A * .35)
+    M = mix(M * .5, mesa, np.clip(sand * 1.5 - .3, 0, 1)) * np.clip(sand * 3, 0, 1) + M * (1 - np.clip(sand * 3, 0, 1))
+    say("  masses")
+
+    # each zone's own unevenness
+    H = F.copy(); w = L.w
+    g = lambda i: w[ZI[i]]
+    H += g("sunblossom") * calm * (fbm(X, Z, 270, 3, 71) * 15 + noise(X, Z, 85, 74) * 3.2)
+    hollow = noise(X, Z, 95, 75); H += g("moonwhisper") * calm * (fbm(X, Z, 210, 3, 76) * 13 - ss(.1, .75, hollow) * 6.5 + ss(.15, .7, -hollow) * 3.5)
+    H += g("crownlands") * calm * fbm(X, Z, 230, 3, 80) * 9
+    H += (g("dragonspine") + g("frostfang")) * calm * (fbm(X, Z, 170, 3, 83) * 12)
+    H += g("stormcoast") * calm * (fbm(X, Z, 160, 3, 86) * 11) * ss(0, 60, C)
+    H += g("evernight") * calm * (fbm(X, Z, 200, 3, 89) * 15 + noise(X, Z, 60, 92) * 2)
+    # dunes: long, one side soft, one steep, their crests broken
+    ph = (X * .82 + Z * .57 + noise(X, Z, 260, 94) * 95 + noise(X, Z, 70, 95) * 10) / 118; s = ph - np.floor(ph)
+    dune = np.where(s < .74, ss(0, .74, s), 1 - ss(.74, 1.0, s) ** .9); big = np.clip(.62 + fbm(X, Z, 230, 2, 96) * 1.1, .1, 1.2)
+    ph2 = (X * .7 + Z * .71 + noise(X, Z, 120, 97) * 40) / 41; s2 = ph2 - np.floor(ph2); d2 = np.where(s2 < .7, ss(0, .7, s2), 1 - ss(.7, 1, s2))
+    H += g("goldsands") * (dune * big * 10.5 + d2 * 1.5 - 3) * calm * ss(60, 5, M)
+    # the marsh: humps and pools at the sea's own height
+    mar = g("mistveil"); wet = fbm(X, Z, 62, 3, 98, .55) * 5.2 + noise(X, Z, 170, 101) * 1.0; keep = np.clip(1 - free * .97, 0, 1)
+    marsh = F + (wet - .35 + inn * .55) * free
+    H = mix(H, marsh, ss(.35, .8, mar))
+    say("  each zone's own")
+
+    H += M
+    # terraces of ice and broken cliffs: the slope drawn together into steps along bent lines, never on a way
+    for zone, tall, much, sd in (("frostfang", 15.0, .8, 110), ("evernight", 11.0, .62, 113), ("dragonspine", 17.0, .45, 116)):
+        q = (H + noise(X, Z, 130, sd) * 9 + noise(X, Z, 24, sd + 1) * 1.6) / tall; k = np.floor(q); st = (k + ss(.36, .66, q - k)) * tall - (H + (q * tall - H)) + 0
+        amount = g(zone) * much * free * (1 - inn * .55) * ss(-.25, .25, noise(X, Z, 240, sd + 2)) * ss(120, 40, M)
+        H += st * amount
+    L.mount = M
+
+    # rain on the mountains
+    big = ss(4, 26, M); where = np.clip(big * (.45 + .55 * rug) * (1 - np.clip(sand * 2, 0, 1) * .8), 0, 1) * ss(-4, 14, C)
+    H = slide(H, where, 1.7, 12)
+    if not quick:
+        H = rain(H, where, 1500000, 52, 75000); say("  rain")
+    H = slide(H, where, 1.9, 8)
+    # small things of the ground, everywhere but on ways
+    H += (fbm(X, Z, 24, 3, 120) * 1.1 + noise(X, Z, 7, 123) * .12) * free * mix(1, 1.8, np.clip(big, 0, 1)) * mix(1, .35, np.maximum(mar, sand)) * ss(-3, 10, C)
+
+    # the coast: here a beach, there a cliff
+    cl = ss(-.12, .3, noise(X, Z, 210, 130) + z_(L, moonwhisper=.3, evernight=.6, goldsands=.45, stormcoast=.1, sunblossom=-.12, mistveil=-1))
+    for x, z, r, a in ((840, -1090, 150, 1), (1452, -962, 80, 1), (660, -900, 130, -1), (880, -880, 90, -1), (1090, -900, 150, -1), (1270, -1060, 130, -.6), (1080, -1196, 130, -.5), (1206, -1376, 90, -1), (1350, -800, 150, -1), (560, 1440, 140, -1), (-60, 1450, 90, -1)):
+        cl = np.clip(cl + a * ss(r * 1.2, r * .6, np.hypot(X - x, Z - z)), 0, 1)
+    c = np.maximum(C, 0); low = .25 + c * .06 + (c / 42) ** 2.6 * 6; high = .4 + np.minimum(c, 6) * .25 + np.maximum(c - 4, 0) * 1.7
+    cap = mix(low, high, cl); m = cap < H + 3
+    L.cliff = cl; k = np.clip(.5 + .5 * (H - cap) / 3, 0, 1); H = np.where(C < 188, mix(H, cap, k) - 3 * k * (1 - k) * ss(0, 6, c), H)
+    sea = -.3 + np.minimum(C, 0) * mix(.075, .2, cl) + noise(X, Z, 55, 131) * .8 * ss(0, -30, C); sea = np.maximum(sea, -26 + noise(X, Z, 90, 132) * 3)
+    H = np.where(C < 0, sea, H).astype(f32); say("  coast")
+
+    # chasms and the gorge
+    for pts, hw, deep in CHASMS:
+        d, = near_line([curve(np.array(pts, float), 4)], 60, 0); e = hw * (1 + noise(X, Z, 26, 140) * .55) - ss(16, 5, np.minimum(np.minimum(dr, dt), dl + 8)) * 40
+        L.chasm = np.minimum(getattr(L, "chasm", np.full((N, N), f32(60), f32)), d - e)
+        H -= ss(1.5, -hw * .75, d - e) * deep
+    for pts, hw, deep in GORGES:
+        d, = near_line([curve(np.array(pts, float), 4)], 60, 0); e = hw * (1 + noise(X, Z, 34, 141) * .3); L.gorge = d - e
+
+    # level ground: hubs, lairs, areas a little, ways
+    small = noise(X, Z, 19, 142) * .10
+    inner = blur(H, 14); H = mix(H, inner, inn * .45 * (1 - np.clip(mar * 1.4, 0, 1)))
+    if True:
+        q = np.hypot(X, Z); a = np.arctan2(Z, X); q = q * (1 + (noise(np.cos(a) * 100, np.sin(a) * 100, 70, 150) * .05) * ss(20, 60, q)); L.city = q
+        # the city's hill: three rises, and along the four avenues ways up
+        av = np.minimum(np.abs(X), np.abs(Z)); on = ss(15, 8, av)
+        rise = lambda r: mix(ss(r + 3.0, r - 3.0, q), ss(r + 15, r - 13, q), on)
+        T = 44.0 + 4 * rise(128) + 4 * rise(84) + 4 * rise(46); H = np.where(q < 216, T, H)
+        # the round lake with four tongues of land for the bridges
+        ro = 332 + noise(X, Z, 120, 151) * 26 + noise(X, Z, 40, 152) * 6; ri = 217.0
+        tong = ss(26, 15, av + noise(X, Z, 30, 153) * 4) * ss(258, 266, q)
+        ds = np.minimum(q - ri, ro - q); ds = np.where(tong > 0, np.minimum(ds, -tong * 9 + (1 - tong) * 26), ds); L.lake = ds
+        bed = LAKE - .1 - np.minimum(ss(0, 46, ds) * 7.5, 7.5); bank = LAKE + .05 + np.minimum(np.maximum(-ds, 0) * .16, 2.6)
+        H = np.where(ds > 0, bed, np.where((q >= 216), mix(bank, H, ss(6, 46, -ds) * (1 - ss(20, 12, av) * ss(330, 300, q))), H))
+        ford = ss(8, 4.5, av) * (ds > 0); H = np.where(ds > 0, np.maximum(H, mix(-99, LAKE - .85, ford > .5) - (1 - ford) * 3 * (ford > .5)), H)
+    m = ss(24, 0, dh) * (np.hypot(X, Z) > 420); m = m * np.where(np.hypot(X - 880, Z - 940) < 90, 0, 1); H = mix(H, hh + small, m)
+    x, z = spot("stiltmere"); q = np.hypot(X - x, Z - z) + noise(X, Z, 30, 143) * 9        # Stiltmere stands in the water: an islet in the middle
+    H = mix(H, np.where(q < 60, mix(-.75, 1.5, ss(30, 20, q)), H), ss(74, 58, q))
+    m = ss(12, -6, dl); H = mix(H, hl + small * .6, m)
+    m = ss(11, 0, dt - 2.6) * (dl > -6); H = mix(H, np.maximum(ht, .75) + small, m * .96)
+    m = ss(15, 0, dr - 3.6) * (np.hypot(X, Z) > 268); H = mix(H, np.maximum(hr, 1.0) + small, m * .97)
+    if hasattr(L, "gorge"):
+        k = ss(3, -11, L.gorge) * ss(-1, 8, dl); H = H - k * GORGES[0][2]
+    say("  level ground")
+
+    # rivers and lakes
+    face = np.full((N, N), f32(-1000), f32)
+    dg = L.gorge < 26
+    e = dv - vw; near = e < 60
+    bank = vf + .35 + np.maximum(e - 1, 0) * mix(.16, .5, ss(20, 60, M)); up_ = np.where(H > bank, mix(np.minimum(H, bank), H, ss(4, 46, e)), H)
+    up_ = np.where(up_ < vf + .3, mix(vf + .3 + np.minimum(np.maximum(e, 0), 6) * .03, up_, ss(8, 26, e)), up_)
+    up_ = np.where(dg, np.maximum(np.where(e < 3, vf + .3, H), vf + .3), up_)
+    bed = vf - .08 - vd * np.clip(1 - (dv / np.maximum(vw, .5)) ** 2, 0, 1) ** .7; bed = np.where(e < 0, bed, mix(vf - .08, up_, ss(0, 2.6, e)))
+    H = np.where(near & (C > -25), bed, H); H = np.where(near & (C <= -25) & (e < 0), np.minimum(H, bed), H)
+    face = np.where((e < 7) & near, vf, face)
+    face = np.where(L.lake > -8, LAKE, face); L.river = e
+    for name, x, z, r, f, deep, rag in LAKES:
+        q = np.hypot(X - x, Z - z) / (r * (1 + noise(X, Z, r * 1.3, 160) * rag * 1.5 + noise(X, Z, r * .5, 161) * rag * .5)); o = (q - 1) * r
+        m = o < 26
+        b = np.where(q < 1, f - .05 - deep * (1 - q * q), mix(f + .02 + np.maximum(o, 0) * .11, H, ss(3, 24, o)))
+        H = np.where(m, b, H); face = np.where(o < 6, f, face)
+    x, z = spot("mirror_lake"); q = np.hypot(X - x, Z - z) + noise(X, Z, 60, 162) * 22 + noise(X, Z, 17, 163) * 4; L.ice = ss(100, 94, q)    # the frozen lake: level ground of ice
+    H = mix(H, np.where(q < 100, HIGH["mirror_lake"] + noise(X, Z, 30, 164) * .05, HIGH["mirror_lake"] + .4 + (q - 100) * .1), ss(124, 101, q) * ss(0, 4, np.minimum(dr, dl)))
+    # fords and what stands under a bridge
+    for b in L.bridges:
+        d = np.hypot(X - b["x"], Z - b["z"]); a = np.radians(b["yaw"]); along = (X - b["x"]) * np.sin(a) + (Z - b["z"]) * np.cos(a); side = np.abs((X - b["x"]) * np.cos(a) - (Z - b["z"]) * np.sin(a))
+        if b["gorge"]: continue
+        m = ss(7.5, 4, side) * ss(b["half"] + 12, b["half"] + 5, np.abs(along)); H = mix(H, np.maximum(H, b["face"] - (.55 if b["road"] else .3)), m)
+    # the sea lies wherever the land is under it by the coast or in the marsh
+    s0 = (H < 0) & ((C < 40) | (mar > .3)); s0 = away(s0, 10) < 7; face = np.where(s0 & (face < -900), 0, face)
+    H = np.where((H < .12) & (face < -900) & (C > 0), .12, H)
+    wet_ = face > H; near6 = away(wet_, 12) <= 6.01; L.face = np.where(near6, face, f32(-1000)); L.water = wet_
+    # points by the shore that the face does not reach yet take it from beside them
+    miss = near6 & (L.face < -900)
+    for _ in range(4):
+        if not miss.any(): break
+        p = np.pad(L.face, 1, constant_values=-1000); n_ = np.maximum.reduce([p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:]]); L.face = np.where(miss, n_, L.face); miss = near6 & (L.face < -900)
+    L.h = np.round(H.astype(f32) * 256) / 256; L.face = np.round(L.face * 256) / 256; L.F = F; L.free = free; L.inn = inn; L.mesa = mesa * np.clip(sand * 2, 0, 1); L.rug = rug
+    L.vf = vf; L.vw = vw; L.hr = hr
+    say("  water")
+    return L

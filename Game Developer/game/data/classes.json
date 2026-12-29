@@ -1,0 +1,34 @@
+{
+	"_": "The two classes (src/rules/sheet.gd; owner Norm). base: [at level 1, times this each level]. One point of the main stat is 0.1 power (harm a second), one of Stamina `hp_each` health, one of Intellect `mana_each` mana.",
+	"power_each": 0.1,
+	"hp_each": 5,
+	"mana_each": 4,
+	"crit": 5,
+	"crit_mult": 2.0,
+	"shared": 1.3,
+	"shared_least": 0.9,
+	"warrior": {
+		"name": "Warrior", "icon": "cls_warrior", "power": "rage", "main": "strength", "colour": "e08a4a",
+		"text": "Runs in and does not come out again until it is quiet. Swords, axes and maces, rage that grows with every blow given and taken.",
+		"base": {"strength": [20, 1.06], "stamina": [20, 1.06], "intellect": [6, 1.045]},
+		"hp": [20, 1.06],
+		"rage": {"max": 100, "swing": 3.7, "crit": 1.3, "taken": 55, "ebb": 1.6, "ebb_after": 4},
+		"_rage": "a landed swing gives `swing` for every second of the weapon's speed, a critical one times `crit`; harm taken gives `taken` for his whole health; out of battle `ebb` a second goes after `ebb_after` seconds",
+		"regen": {"fight": 0.0, "calm": 0.05, "calm_after": 4},
+		"kinds": ["sword", "axe", "mace", "greatsword", "greataxe", "greatmace", "shield"],
+		"trees": ["warlord", "berserker", "guardian"],
+		"first": {"wear": ["sword_00", "shield_00", "warrior_chest_00", "warrior_legs_00", "warrior_feet_00"], "bag": {"potion_health_1": 3, "food_1": 5}, "coins": 10, "bar": ["w_attack", "w_crushing_blow"]}
+	},
+	"magician": {
+		"name": "Magician", "icon": "cls_magician", "power": "mana", "main": "intellect", "colour": "6aa8ff",
+		"text": "Fire that burns on, frost that holds them, thunder that leaps. Stands far off, and wants it to stay that way.",
+		"base": {"intellect": [20, 1.06], "stamina": [16, 1.06], "strength": [5, 1.045]},
+		"hp": [16, 1.06],
+		"mana": [70, 1.06],
+		"regen": {"fight": 0.0, "calm": 0.05, "calm_after": 4, "mana_fight": 0.008, "mana_calm": 0.05},
+		"_regen": "shares of the whole, a second; mana_fight while the fight goes on",
+		"kinds": ["staff", "wand", "orb"],
+		"trees": ["pyromancer", "cryomancer", "stormweaver"],
+		"first": {"wear": ["staff_00", "magician_chest_00", "magician_legs_00", "magician_feet_00"], "bag": {"potion_health_1": 2, "potion_mana_1": 2, "food_1": 3, "drink_1": 5}, "coins": 10, "bar": ["m_wand", "m_fireball"]}
+	}
+}

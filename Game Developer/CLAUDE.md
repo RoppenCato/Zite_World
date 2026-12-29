@@ -8,8 +8,9 @@ How the studios and Robin work together is in `..\CLAUDE.md`; read it with this 
 ## The game now
 
 - Made from the starter `godot-3d`, played on a computer, a Godot 4.8 program. Its engine and traps: `C:\dev\Baldr\engines\godot.md`; its device, sizes and publishing: `C:\dev\Baldr\platforms\computer.md`. Commands and where things lie: `README.md` here.
-- _Where it stands: the chapter, what runs, what is next. Two lines, kept current._
-- _What touches what: the few things a change in one place reaches in another._
+- **The design:** `docs/design.md` (every name, id, place, number). **Who owns which file and what they promise:** `docs/contracts.md`. Read both.
+- Where it stands: chapter 1 being built by eight helpers and the two studios at once (`docs/plan-chapter-1.md`).
+- What touches what: `docs/contracts.md`, 3. Everything that happens is told once through `Bus`.
 
 ## What is yours
 

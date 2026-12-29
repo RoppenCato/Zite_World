@@ -17,7 +17,7 @@ var view: View
 var goal: Goal
 var aim := Aim.new()
 var clock := 0.0                   ## seconds the game has stood, real ones
-var rpg: Node                      ## the role-playing kit, if data/game.json asks for it ("kit": "rpg") and src/rpg/kit.gd is there
+var fx := Fx.new()
 
 func _ready() -> void:
 	it = self
@@ -43,10 +43,10 @@ func _ready() -> void:
 	add_child(aim)
 	_window()
 	goal = Goal.new(idea)
-	var kit := Idea.kit(idea)
-	if kit:
-		rpg = kit.new()
-		add_child(rpg)
+	add_child(_add(fx))
+	Combat.start(self)
+	Mobs.start(self)
+	Folk.start(self)
 	Idea.people(idea)
 	World.on_built.append(_landed)
 	Save.keep("hero", func() -> Dictionary: return {"at": hero.at, "yaw": hero.yaw, "hp": hero.hp}, _stand)
@@ -119,7 +119,10 @@ func step(real: float) -> void:
 		Bits.it.tick(dt)
 		Idea.tick(dt)
 		goal.tick(dt)
-		if rpg: rpg.step(dt)
+		Combat.tick(dt)
+		Mobs.tick(dt)
+		Folk.tick(dt)
+		fx.tick(dt)
 	World.walkers = _walkers()
 	World.step(dt, view.cam.global_position)
 	view.tick(0.0 if stands else real, hero, Fight.near)

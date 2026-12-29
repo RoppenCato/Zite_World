@@ -4,15 +4,15 @@ For a long session while Robin is away (the skill `long-session`). Items come fr
 
 ## The list, in order
 
-- `[ ]` _what; how it is tried; its files_
+The whole game: `plan-chapter-1.md`, then `chapters.md`. Robin (2026-12-30): "Keep working til you are done, without asking questions".
 
 ## Can run beside it, by helpers
 
-- `[ ]` _a tester, a reader, a set of models_
+See `contracts.md`: eight builders with worktrees, two studios.
 
 ## Never alone here
 
-_What he said is his in the brief: numbers he named, the look, the songs. Always: installs, costs, publishing, deleting, his saves._
+Installs, downloads, costs, publishing anywhere but the repo he gave, deleting, his saves. The look, the numbers and the songs he has left to us this time; mark them "mine".
 
 ## Where I am
 

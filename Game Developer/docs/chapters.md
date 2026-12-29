@@ -1,22 +1,16 @@
 # Chapters
 
-A chapter is a piece of the game that matters (move and fight, build a home, the second land) and ends in something playable. One is finished before the next is spread out; art and sound may run one ahead. The checklist: `plan-chapter-N.md`.
-How far apart, how large, in what order: the page of this kind of game in `C:\dev\Baldr\genres\`.
+Robin (2026-12-30): "I want you to finish as much as possible ... Keep working til you are done". So the systems and the land are built for the whole game at once, and the chapters say in what order it is made good. The checklist of the first: `plan-chapter-1.md`. The whole design: `design.md`.
 
-## Chapter 1: _name_, the smallest loop worth playing twice
+## Chapter 1: the first valley and the first wood (levels 1 to 15)
+One makes a warrior or a magician, wakes in Hearthglade, fells, loots, learns, puts talents, wears better things, rides nothing yet, goes over Millbrook to Lanternroot. Five bosses. All systems are in: fighting, spellbook, bar, talents, bags, quests, trainers, sellers, waystones, map, saves.
+**Done when** a bot of each class plays from level 1 to 15 without a fault, every board has been looked at at both sizes, no stand-in is seen in the two zones, and there is music and sound for all of it.
 
-(Robin, 2026-12-30): _the loop in his words._
+## Chapter 2: the city, the mountains and the desert (16 to 31)
+Aurenhal with everything in it, the mount, Dragonspine, Golden Sands, five bosses, the great skills of 20 and 30.
 
-- **He does:** _the verbs, in the order he meets them_
-- **He sees, holds, makes:** _the first place, the first things_
-- **Meets:** _the first foe or trouble_
-- **Learns, and how it is told:** _…_
-- **Art:** _…_ **Sound:** _…_
+## Chapter 3: marsh, ice, coast and night (32 to 60)
+Four zones, nine bosses, the great skills of 40, 50 and 60, King Zithrael.
 
-**Done when** a new player on Robin's device opens it, plays the loop with its real art and sound, sees no stand-in, meets no fault, and Robin is happy with how it feels.
-
-## Chapter 2: _headline_
-
-_What it adds, in two lines. Planned when chapter 1 closes._
-
-## Later: _headlines_
+## Chapter 4: made good
+Balance over all sixty levels, frame rate, every mob and boss fought and looked at, the pieces of the night: what Robin says after playing.

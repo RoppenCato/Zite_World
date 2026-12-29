@@ -14,7 +14,7 @@ sh tools/all.sh C:/folder                                   every test, played b
 
 Godot itself lies in `engine/` of Baldr or is named by `GODOT=`. `world=snow clock=20 file=C:/idea.json` after any of these: another land, hour, idea. More: `TESTING.md`.
 
-**Read next only what you need:** the land `WORLD.md`, the role-playing kit `RPG.md`, how a thing should feel `craft/` in Baldr (`fighting.md`, `foes.md`, `animation.md`, `camera.md`, `movement-and-physics.md`), Godot's traps `engines/godot-traps.md`. Every script begins with what it does, how it is called and which numbers to turn.
+**Read next only what you need:** the land `WORLD.md`, how a thing should feel `craft/` in Baldr (`fighting.md`, `foes.md`, `animation.md`, `camera.md`, `movement-and-physics.md`), Godot's traps `engines/godot-traps.md`. Every script begins with what it does, how it is called and which numbers to turn.
 
 ## The idea file
 
@@ -32,7 +32,6 @@ Godot itself lies in `engine/` of Baldr or is named by `GODOT=`. `world=snow clo
 | `goal` | `fell`, `gather`, `reach`, `last` or `none`; `count`, `what`, `seconds`, `say`, `won`, `lost`: `src/goal.gd` |
 | `sound` | `music`, `place`: names in `game/sounds/index.json` and `src/snd.gd` |
 | `bag`, `theme`, `names` | what he begins with; the look of the boards (`src/ui/look.gd`); names a voice report should spell right |
-| `kit` | `"rpg"`: levels, skills, loot, a town, quests |
 
 ## Keys
 
@@ -54,7 +53,6 @@ WASD run, Shift sprint, Space jump, Q dodge, C sneak, X walk, left mouse strike 
 | `src/body/` | `fig.gd` skin, bones, movements mixed; `body.gd` feet, back, head and hands laid over them; `strokes.gd` and `stance.gd` his poses; `man.gd` and `ways.gd` other people; `paws.gd` beasts; `fall.gd` dying; `hang.gd` hair and cape |
 | `src/world/`, `shaders/` | `WORLD.md` |
 | `src/ui/`, `bag.gd`, `snd.gd`, `save.gd`, `report.gd` | boards and glass, what he has, sound, saves, voice reports |
-| `src/rpg/`, `data/rpg/` | `RPG.md` |
 | `src/shot.gd`, `aside.gd`, `parse.gd`, `tests/` | pictures from the command line, windows out of sight, the check, the tests |
 | `data/` | `foes weapons wear items worlds` and `game.json`: numbers, no code |
 | `models/`, `shapes/`, `sounds/` | figures (`.glb`), weapons (`.res`), sound with its `CREDITS.md` |
@@ -79,7 +77,6 @@ WASD run, Shift sprint, Space jump, Q dodge, C sneak, X walk, left mouse strike 
 
 **A system of your own:** a folder in `src/` with a `kit.gd` that extends Node and has `step(dt)`; `"kit": "<folder>"` loads it, its `const IDEA := {"hero": ["class"]}` names the words of the idea file that it reads. It hears of the fight by signals and `Fight.his`, `Fight.theirs`; it changes nothing in the scripts above.
 
-**Without the role-playing kit** (tried: the rest parses, plays and passes its tests): delete `game/src/rpg`, `game/data/rpg`, `game/tests/rpg_*` and `RPG.md`; nothing else names them but the last row in `TESTING.md`. Left in and not asked for, it is never loaded.
 
 ## Making another game of it
 

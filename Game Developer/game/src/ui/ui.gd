@@ -9,8 +9,8 @@ extends CanvasLayer
 ##   Ui.number(at, "24", "crit")                        a number that rises from a place in the world: hit crit hurt heal xp coin miss
 ##   Ui.prompt("Talk to Edda")                          what E does here;  "" takes it away
 ##   Ui.bar("mana", 40, 60)                             a bar beside health and breath, which are always there; {"hue": "mana"} its colour;  most 0 takes it away.   Ui.bar("xp", 120, 400) is the thin line under the belt
-##   Ui.level = 4                                       shown by his bars and compared with a foe's (Foe.K.level); 0: none is shown
-##   Ui.plate("edda", {"at": func(): return edda.position, "name": "Edda", "words": "Smith", "mark": "!"})      a name over a head;  Ui.plate("edda", {}) takes it away.   Foes have theirs from Foe.K.name by themselves
+##   Ui.level = 4                                       shown by his bars and compared with a foe's; 0: none is shown
+##   Ui.plate("edda", {"at": func(): return edda.position, "name": "Edda", "words": "Smith", "mark": "!"})      a name over a head;  Ui.plate("edda", {}) takes it away.
 ##   Ui.mark("cave", at, "cave", "The old mine")        a mark on both maps: quest done shop smith cave home foe star;  Ui.mark("cave") takes it away.   at may be a Callable, for what moves
 ##   Ui.goal("Fell the wolves", 3, 10)                  the line of what there is to do;  Ui.over(true, "The valley is safe") the board at the end
 ##
@@ -32,8 +32,8 @@ static var it: Ui
 static var panel := ""                     ## the board that is open, "" when none
 static var shown: Array[String] = []       ## and all that stand beside it
 static var level := 0
-static var belt := func(i: int) -> Dictionary: return Bag.on_belt(i)
-static var belt_use := func(i: int) -> void: Bag.use(i)
+static var belt := func(i: int) -> Dictionary: return {} if i >= Sheet.bar.size() or str(Sheet.bar[i]) == "" else {"icon": str(Sheet.bar[i])}
+static var belt_use := func(i: int) -> void: if i < Sheet.bar.size() and str(Sheet.bar[i]): Combat.use(str(Sheet.bar[i]))
 static var lines: Array[Callable] = []
 static var bars := {}                      ## name -> [value, most, hue]
 static var plates := {}
@@ -85,7 +85,6 @@ func _start(main: Main) -> void:
 	for i in 10: _action("belt_%d" % ((i + 1) % 10), KEY_0 + (i + 1) % 10, "Belt %d" % ((i + 1) % 10))
 	boards.bag.key = "bag"
 	boards.map.key = "map"
-	Bag.start()
 	fit()
 	UiLook.start(theme_name())
 	hud = _full(UiHud.new())

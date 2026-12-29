@@ -159,8 +159,8 @@ func draw_small(c: CanvasItem, at: Vector2, r: float) -> void:
 		var s := Vector2(d.dot(right), -d.dot(fwd)) * k
 		if s.length() < r - 8.0: return at + s
 		return at + s.normalized() * (r - 7.0) if to_rim else null
-	for f: Foe in Foes.list:
-		if f.dead or f.d > REACH: continue
+	for f in Mobs.list:
+		if f.dead or f.at.distance_to(h.at) > REACH: continue
 		var q: Variant = on.call(f.at, false)
 		if q != null: draw_sign(c, "foe", q, 0.75 if big else 0.6)
 	for m in marks():

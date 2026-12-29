@@ -1,0 +1,2 @@
+/* What the weather leaves on a thing: darker and richer when wet, white on what faces up when snow lies. Needs light.gdshaderinc before it. */
+void weather_on(inout vec3 c,vec3 p,vec3 n,float much){ if(w_wet.x+w_wet.y<.002) return; c*=1.-.38*w_wet.x*much; if(w_wet.y>.002){ float ns=textureLod(w_noise,p.xz*.23,0.).r*.6+textureLod(w_noise,p.xz*.9+p.y*.3,0.).g*.4, s=smoothstep(.95-w_wet.y*.8,1.18-w_wet.y*.8,n.y*.78+(ns-.5)*.55+.12); c=mix(c,vec3(.80,.85,.93),s*much); } }

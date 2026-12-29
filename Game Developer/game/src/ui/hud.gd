@@ -17,7 +17,7 @@ var _numbers: Array = []
 var _head := {}
 var _slow := {}                     ## bar -> what it still shows of what was lost
 var _press := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-var _near: Foe
+var _near: Unit
 var _near_t := 0.0
 var _belt_at: Array[Rect2] = []
 var _ask_a := 0.0
@@ -62,8 +62,8 @@ func tick(dt: float) -> void:
 		_head.t += dt
 		if _head.t > 4.2: _head = {}
 	for i in 10: _press[i] = maxf(0.0, _press[i] - dt * 5.0)
-	var n: Foe = Fight.near
-	if n != null and not n.dead and n.d < 26.0:
+	var n := Combat.target
+	if n != null and not n.dead:
 		if n != _near: _slow.erase("target")
 		_near = n
 		_near_t = 1.2
@@ -191,7 +191,7 @@ func belt_under(p: Vector2) -> int:
 
 # ---------------------------------------------------------------- the one he fights, and names over heads
 
-static func foe_name(f: Foe) -> String: return f.name_
+static func foe_name(f: Variant) -> String: return str(f.name_) if f is Object and "name_" in f else str(f.name)
 
 ## The colour a foe's level has beside his own.
 static func danger(l: int) -> Color:
@@ -205,7 +205,7 @@ func _target(g: Vector2, small: bool) -> void:
 	var x := g.x * 0.5
 	var y := 34.0 if not small else 100.0 if g.x < g.y else 26.0
 	var s := 21 if not small else 17
-	var l := int(_near.K.get("level", 0)) if Ui.level else 0      # a game without levels shows none
+	var l := _near.level if Ui.level else 0      # a game without levels shows none
 	var n := foe_name(_near)
 	UiLook.write(self, n, Vector2(x, y), s, UiLook.hue("hud", a), UiLook.strong, 0.5, 3.0)
 	if l: UiLook.write(self, str(l), Vector2(x - UiLook.wide(n, s, UiLook.strong) * 0.5 - 12.0, y), s - 2, danger(l), UiLook.strong, 1.0, 3.0)
@@ -218,15 +218,16 @@ func _on_glass(p: Vector3) -> Variant:
 	return q if Rect2(Vector2.ZERO, size).grow(60.0).has_point(q) else null
 
 func _heads() -> void:
-	for f: Foe in Foes.list:
+	for f in Mobs.list:
+		var d := f.at.distance_to(Main.it.hero.at)
 		var hurt := f.hp < f.hp_max - 0.5
-		var boss: bool = f.K.boss      # a name to be read from afar
+		var boss := f.rank == "boss"      # a name to be read from afar
 		var far := 42.0 if boss else 24.0
-		if f.dead or f.d > far or f.d > 14.0 and not hurt and not boss and f != _near: continue
-		var p: Variant = _on_glass(f.at + Vector3(0, float(f.K.get("tall", 1.8)) + 0.35, 0))
+		if f.dead or d > far or d > 14.0 and not hurt and not boss and f != _near: continue
+		var p: Variant = _on_glass(f.at + Vector3(0, f.tall + 0.35, 0))
 		if p == null: continue
-		var a := clampf((far - f.d) / 4.0, 0.0, 1.0)
-		var l := int(f.K.get("level", 0)) if Ui.level else 0
+		var a := clampf((far - d) / 4.0, 0.0, 1.0)
+		var l := f.level if Ui.level else 0
 		UiLook.write(self, ("%d  " % l if l else "") + foe_name(f), p - Vector2(0, 8), 25 if boss else 15, Color(danger(l) if l else UiLook.hue("hud"), a), UiLook.strong, 0.5, 2.5)
 		if not hurt and f != _near: continue
 		var r := Rect2(p.x - 32.0, p.y - 3.0, 64.0, 6.0)

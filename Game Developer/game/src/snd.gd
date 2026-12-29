@@ -85,6 +85,10 @@ static func around(what: Dictionary) -> void:
 
 static func music(n: String) -> void:
 	if here(): it.wish = n
+static func has_music(n: String) -> bool: return here() and (it.index.music.has(n) or it.index.music.has("music_" + n))
+static func beds_of(begins: String) -> Array: return it.beds.keys().filter(func(n: String) -> bool: return n.begins_with(begins)) if here() else []
+static var fighting := false                ## he fights: no new piece begins (Score sets it), but a boss's own
+static var fires: Array[Vector3] = []       ## where fires burn: whoever lights one adds it here, and takes it out again
 
 static func volume(kind: String, v: float) -> void:
 	levels()[kind] = clampf(v, 0.0, 1.0)
@@ -310,18 +314,12 @@ func _look() -> void:
 	var N := World.now
 	for k: String in ["rain", "snow"]: if not _given.has(k): env[k] = clampf(float(N.get(k, 0.0)), 0.0, 1.0)
 	if not _given.has("wind"): env.wind = clampf(0.42 * float(N.get("wind", 1.0)), 0.0, 1.0)      # 1 is an ordinary day, 2.4 a snowstorm
-	if not _given.has("trees"):
-		var w := Land.wood(p.x, p.z) * 2.0
-		for i in 4: w += Land.wood(p.x + 18.0 * sin(i * PI / 2.0), p.z + 18.0 * cos(i * PI / 2.0))
-		env.trees = clampf(0.15 + w / 6.0, 0.0, 1.0) * (0.1 if World.kind == "desert" else 1.0)
-	if not _given.has("dry"): env.dry = 1.0 if World.kind == "desert" else 0.0
 	if not _given.has("fire"):
-		var f: Variant = Lamps.fire_near(p, 14.0)
+		var f: Variant = null
+		for q in fires: if p.distance_to(q) < 14.0 and (f == null or p.distance_to(q) < p.distance_to(f)): f = q
 		env.fire = clampf(1.15 - p.distance_to(f) / 12.0, 0.0, 1.0) if f is Vector3 else 0.0
 		env.fire_at = f if f is Vector3 else null
-	var houses := 0
-	for q: Dictionary in World.spots("house"): if p.distance_to(q.at) < 45.0: houses += 1
-	_town = houses >= 3
+	_town = not Zones.hub_at(p.x, p.z).is_empty()
 	if not _given.has("crowd"):      # as many voices as there are people about
 		var folk := 0
 		for id: String in Ui.plates:
@@ -392,19 +390,21 @@ var _leaving: Array = []
 var _of := ""
 
 func _music(dt: float) -> void:
-	var p := wish if wish else "night" if env.night > 0.6 else "village" if _town else World.kind if index.music.has(World.kind) else "day"
-	if Foes.list.any(func(b: Foe) -> bool: return b.alive and b.d < 40.0 and not b.calm() and b.K.mind != "shy"): rest = maxf(rest, clock + randf_range(10.0, 25.0))      # what plays goes on, nothing new begins in a fight or soon after
+	var p := wish if wish else "night" if env.night > 0.6 else "village" if _town else "day"
+	if index.music.has("music_" + p): p = "music_" + p
+	var great := p.contains("boss") or p.ends_with("title")      # these begin at once and go round
+	if fighting and not great: rest = maxf(rest, clock + randf_range(6.0, 14.0))      # what plays goes on, nothing new begins in a fight or soon after
 	if p != "" and not index.music.has(p): p = "day" if wish != "none" else ""
 	if p != _of:       # he has come to another place: soon there may be a piece, and at the start screen at once
 		_of = p
-		rest = minf(rest, clock + (0.3 if p == "title" else randf_range(4.0, 12.0)))
-		if now and (now.of in ["title", "cave"] or p in ["title", "cave", ""] or wish): _let_go()       # else the piece that has begun is played to its end
+		rest = minf(rest, clock + (0.2 if great else randf_range(1.5, 5.0)))
+		if now and (great or now.great or p == "" or wish): _let_go()
 	if now:
 		if not now.a.playing:
 			now.a.queue_free()
 			now = {}
-			var r: Array = index.music.get(p, {}).get("rest", [60, 160])
-			rest = clock + (randf_range(3.0, 8.0) if p == "title" else randf_range(r[0], r[1]))
+			var r: Array = index.music.get(p, {}).get("rest", [25, 70])
+			rest = clock + (0.0 if great else randf_range(r[0], r[1]))
 		else:
 			now.v = move_toward(now.v, 1.0, dt / 0.6)
 			now.a.volume_db = _db(now.v * now.g)
@@ -418,9 +418,9 @@ func _music(dt: float) -> void:
 			a.volume_db = -80.0
 			add_child(a)
 			a.play()
-			now = {"a": a, "of": p, "v": 0.7, "g": float(e.g)}
+			now = {"a": a, "of": p, "v": 0.7, "g": float(e.g), "great": great}
 	for q: Dictionary in _leaving.duplicate():
-		q.v -= dt / 5.0
+		q.v -= dt / (1.6 if now and now.great else 4.0)
 		q.a.volume_db = _db(maxf(0.0, q.v) * q.g)
 		if q.v <= 0.0:
 			q.a.queue_free()

@@ -6,12 +6,13 @@ func play() -> void:
 		out = ""
 		get_window().size = Vector2i(int(OS.get_environment("W")) if OS.get_environment("W") else 1600, int(OS.get_environment("H")) if OS.get_environment("H") else 900)
 		Ui.it.fit()
-	var only: PackedStringArray = Main.args.get("only", "near,crowd,boss,level,together,fallen,rising").split(",", false)
+	var only: PackedStringArray = Main.args.get("only", "near,taught,crowd,boss,level,together,fallen,rising").split(",", false)
 	Ui.close()
 	Save.began = true
 	Camps.on = false         # nobody but whom the test sets out
 	Mobs.lawless = true      # they fight in the camp too, where the boars are set out
 	if "near" in only: await _near()
+	if "taught" in only: await _taught()
 	if "crowd" in only: await _crowd()
 	if "boss" in only:
 		for id: String in Main.args.get("of", "king_gloop,vexweave,nyxaroth").split(",", false):
@@ -69,6 +70,57 @@ func _near() -> void:
 		Ui.close()
 	Quests.log = []
 	Mobs.clear()
+
+## The first steps, one at a time, each until he has done it: strike, the next foe, the dodge, running on.
+func _taught() -> void:
+	var H: UiHud = Ui.it.hud
+	Mobs.clear()
+	Sheet.make("Robin", "warrior", {})
+	await tp(-150, 1240)
+	H.hush()
+	await secs(5.0)
+	Does.attacking = false
+	Combat.aim_at(null)
+	want(H._lesson().is_empty(), "nobody near: nothing is taught (%s)" % [H._lesson()])
+	var a := Trial.mob("wild_boar", 9.0, 1)
+	var b := Trial.mob("wild_boar", 10.0, 1)
+	await secs(0.3)
+	want(H._lesson() == ["", "Hold the left mouse button to strike"], "a foe near: how to strike (%s)" % [H._lesson()])
+	await pic("taught_strike")
+	Combat.aim_at(a)
+	Does.attacking = true
+	await secs(0.3)
+	Combat.aim_at(null)
+	Does.attacking = false
+	await secs(0.2)
+	want(H._lesson().size() == 2 and H._lesson()[0] == Ui.key_of("next"), "and then the next one (%s)" % [H._lesson()])
+	await pic("taught_next")
+	tap(KEY_TAB)
+	await step(3)
+	want(H._did.has("next") and H._lesson().is_empty(), "known now (%s)" % [H._lesson()])
+	Mobs.clear()
+	var m := Trial.mob("goblin_miner" if Data.table("mobs").has("goblin_miner") else "wild_boar", 4.0, 2)
+	m.hp_max *= 20.0
+	m.hp = m.hp_max
+	Combat.aim_at(m)
+	_turn(m)
+	var saw := false
+	var t := 0.0
+	while t < 40.0 and not saw:
+		Combat.hero.hp = Combat.hero.hp_max
+		await secs(0.1)
+		t += 0.1
+		saw = H._lesson().size() == 2 and H._lesson()[0] == Ui.key_of("dodge")
+	want(saw, "the first told blow: how to dodge it (after %.1f s)" % t)
+	await pic("taught_dodge")
+	main.hands.dodge = true
+	await step(3)
+	want(H._did.has("dodge") and hero().dash_wait > 0.0, "he dodged, and it is known")
+	await pic("dodge_wait")
+	Mobs.clear()
+	Combat.hero.in_fight = false
+	H._ran = 6.0
+	want(H._lesson().size() == 2 and H._lesson()[1] == "keeps you running", "he runs and runs: the button for it (%s)" % [H._lesson()])
 
 func _apart(when: String, u: Unit) -> void:
 	var H: UiHud = Ui.it.hud

@@ -20,6 +20,7 @@ var _got: Array = []                ## {name, icon, n, kind, t}
 var _head := {}
 const LOW := 0.785                 ## where a key is told: under his feet, over the bar; not across him
 var _did := {}                      ## the first steps he has taken already (see _lesson)
+var _ran := 0.0                      ## so long he has run on without a rest
 var _sub := {}
 var _story := {}
 var _told := {}                     ## what a boss says: {name, text, t, for}
@@ -138,6 +139,7 @@ func tick(dt: float) -> void:
 	visible = on or _said.size() > 0
 	for c: Control in [plates, numbers, track, mini, vitals, frames, bars, fan]: c.visible = on
 	if not still: _tells(dt)
+	_learns(dt)
 	if ask != "": _ask_was = ask
 	_ask_a = move_toward(_ask_a, 1.0 if ask != "" and Ui.panel == "" else 0.0, dt * 9.0)
 	if on:
@@ -257,25 +259,43 @@ func _loot(s: Rect2) -> void:
 		UiLook.write(self, words, Vector2(r.position.x + 48.0, y + 26.0), 17, Color(c, a), UiLook.strong, 0.0, 1.5)
 		y -= 45.0
 
-## Nobody has told him yet how to choose a foe and how to strike it: each stands there until he has done it once, up to level 2. [key, words]
+## What nobody has told him yet, one at a time, each only until he has done it once (Robin's keys of 2026-12-30): to strike, to choose the next, to dodge what is told on the ground, to run by himself. [key or "", words]
 func _lesson() -> Array:
-	if Sheet.level > 2 or Ui.panel != "" or ask != "" or Combat.hero == null or Combat.hero.dead or Combat.hero.cast: return []
-	var t := Combat.target
-	if t and t.foe: _did.choose = true
-	if t and t.foe and Does.attacking: _did.strike = true
-	if not _did.has("choose"): return [Ui.key_of("next"), "or a click: choose a foe"] if Combat.nearest(14.0) else []
-	if not _did.has("strike") and t and t.foe and not t.dead: return ["Right click", "or %s: strike it" % Ui.key_of("bar_1")]
+	if Sheet.level > 3 or Ui.panel != "" or ask != "" or Combat.hero == null or Combat.hero.dead or Combat.hero.cast: return []
+	if not _did.has("dodge") and Main.it.hero.dash_wait <= 0.0 and _told_blow(): return [Ui.key_of("dodge"), "dodge out of the red"]
+	var foe := Combat.nearest(14.0)
+	if foe and not _did.has("strike"): return ["", "Hold the left mouse button to strike"]
+	if foe and not _did.has("next") and (Combat.target == null or Combat.target.dead or Combat.hero.in_fight and _near(14.0) > 1): return [Ui.key_of("next"), "chooses the next foe"]
+	if not _did.has("autorun") and _ran > 5.0 and not Combat.hero.in_fight and Sheet.level < 3: return [_button_of("autorun"), "keeps you running"]
 	return []
+
+static func _near(r: float) -> int: return Mobs.list.filter(func(u: Unit) -> bool: return u.foe and not u.dead and u.at.distance_to(Combat.hero.at) < r).size()
+## A red shape lies on the ground near him.
+static func _told_blow() -> bool: return Mobs.list.any(func(u: Unit) -> bool: return u is Mob and (u as Mob).move and (u as Mob).d < 9.0 and (u as Mob).move._ends.any(func(h: Fx.Handle) -> bool: return h and h.one and h.one.id.begins_with("mark_")))
+## The button of the mouse that does it, before any key.
+static func _button_of(n: String) -> String:
+	for e in InputMap.action_get_events(n): if e is InputEventMouseButton: return "Mouse%d" % (e.button_index if e.button_index < 8 else e.button_index - 4)
+	return Ui.key_of(n)
+
+## What he has done by himself needs no telling.
+func _learns(dt: float) -> void:
+	if Combat.hero == null or Main.it.hero == null: return
+	var I := Main.it.hands
+	if Does.attacking and Combat.target and Combat.target.foe: _did.strike = true
+	if I.next or Input.is_action_just_pressed("next"): _did.next = true
+	if Main.it.hero.dash_wait > 0.0: _did.dodge = true
+	if I.autorun: _did.autorun = true
+	_ran = _ran + dt if I.run.y > 0.8 and not I.autorun else 0.0
 
 func _teach(mid: float, s: Rect2) -> void:
 	if _ask_a > 0.01: return
 	var l := _lesson()
-	if l.is_empty() or str(l[0]) == "": return
-	var kw := UiLook.key(self, l[0], Vector2.ZERO, 1.0, true) + 10.0
+	if l.is_empty(): return
+	var kw := UiLook.key(self, l[0], Vector2.ZERO, 1.0, true) + 10.0 if l[0] else 0.0
 	var w := UiLook.wide(l[1], 18, UiLook.strong) + kw + 32.0
 	var r := Rect2(roundf(mid - w * 0.5), roundf(s.size.y * LOW - 20.0), w, 40.0)
 	UiLook.lay(self, "plate", r)
-	UiLook.key(self, l[0], Vector2(r.position.x + 16.0 + (kw - 10.0) * 0.5, r.get_center().y))
+	if l[0]: UiLook.key(self, l[0], Vector2(r.position.x + 16.0 + (kw - 10.0) * 0.5, r.get_center().y))
 	UiLook.write(self, l[1], Vector2(r.position.x + 16.0 + kw, r.get_center().y + 6.0), 18, UiLook.hue("hud"), UiLook.strong)
 
 ## What E does, over the thing itself when somebody says where it is, else low over the middle.

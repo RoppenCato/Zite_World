@@ -169,6 +169,10 @@ func _somebody(f: Dictionary, eye: Vector3, much := 1.0) -> void:
 	if p == null: return
 	if a > 0.0 and f.get("name", ""):
 		UiLook.write(self, f.name, p, 16, Color(UiLook.hue("good").lightened(0.25), a), UiLook.strong, 0.5, 2.5)
+		var by := Folk.near()      # who hears him now: the key stands beside his name, and a ring of gold under him (Stan)
+		if by and by.id == f.get("id", "") and Ui.key_of("use") and not Ui.shown:
+			var kw := UiLook.key(self, Ui.key_of("use"), Vector2.ZERO, 1.0, true)
+			UiLook.key(self, Ui.key_of("use"), p + Vector2(-UiLook.wide(f.name, 16, UiLook.strong) * 0.5 - kw * 0.5 - 7.0, -5.0), a)
 		if f.get("line", ""): _speech(p, str(f.line), a)
 		elif f.get("words", ""): UiLook.write(self, f.words, p + Vector2(0, 16), 13, UiLook.hue("hud", a * 0.9), UiLook.soft, 0.5, 2.0)
 	if mark: draw_mark(self, mark + ("-" if f.get("dim", false) else ""), p - Vector2(0, (32.0 if a > 0.3 else 14.0) + (0.0 if not f.get("line", "") else 24.0 + 19.0 * UiLook.broken(str(f.line), 260.0, 15, UiLook.text).size()) + sin(_t * 2.6) * 2.5), clampf(1.25 - d / 60.0, 0.5, 1.0), clampf((MARK - d) / 8.0, 0.0, 1.0))

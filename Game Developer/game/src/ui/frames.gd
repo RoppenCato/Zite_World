@@ -145,6 +145,9 @@ func _frame(u: Unit) -> void:
 	var w := WIDE - FACE - 6.0
 	var rank: String = {"boss": "Boss", "elite": "Elite", "rare": "Rare"}.get(u.rank, "")
 	var rw := UiLook.wide(rank, 13, UiLook.soft) + 8.0 if rank else 0.0
+	if u.rank != "rare" and UiLook.wide(name_, 17, UiLook.strong) > w - rw - 4.0:      # a long name has the whole line: the crown says the rest
+		rank = ""
+		rw = 0.0
 	if rank: UiLook.write(self, rank, Vector2(x + w - 2.0, at.y + 16.0), 13, UiLook.hue("legendary" if u.rank == "boss" else "crit" if u.rank == "elite" else "rare").lightened(0.25), UiLook.soft, 1.0, 2.0)
 	UiLook.write_in(self, name_, Vector2(x + 3.0, at.y + 16.0), w - rw - 4.0, 17, UiHud.danger(u.level).lightened(0.12) if u.foe else UiLook.hue("good"), UiLook.strong, 0.0, 2.5)
 	var r := Rect2(x, at.y + 23.0, w, 22.0)

@@ -128,8 +128,8 @@ func _draw() -> void:
 	if u.dead: UiLook.write(self, "Fallen", _at + Vector2(-_r - 12.0, 0), 16, UiLook.hue("bad"), UiLook.strong, 1.0, 3.0)
 	var h := Main.it.hero
 	if h.dash_wait > 0.05:      # his dodge is not ready: a small mark that fills, and is gone
-		var at := f + Vector2(26.0 + UiLook.wide(UiLook.num(floorf(u.power)), 14, UiLook.strong) + (0.0 if u.power_max > 0.0 else -20.0), 15.0)
+		var at := f + Vector2(33.0 + UiLook.wide(UiLook.num(floorf(u.power)), 14, UiLook.strong) + (0.0 if u.power_max > 0.0 else -20.0), 15.0)
 		var of := maxf(0.1, Hero.DASH_WAIT * Extras.dodge_wait())
 		draw_circle(at, 11.0, Color(0.05, 0.07, 0.24, 0.85), true, -1.0, true)
 		draw_arc(at, 10.5, -PI * 0.5, -PI * 0.5 + TAU * clampf(1.0 - h.dash_wait / of, 0.0, 1.0), 28, UiLook.hue("crystal"), 2.4, true)
-		Icons.draw_sign(self, "step", at, 15.0, UiLook.hue("hud", 0.75))
+		for x: float in [-3.6, 1.4]: draw_polyline(PackedVector2Array([at + Vector2(x, -4.2), at + Vector2(x + 3.6, 0), at + Vector2(x, 4.2)]), UiLook.hue("hud", 0.9), 2.0, true)

@@ -8,7 +8,7 @@ instance uniform vec4 G = vec4(0.,0.,1.,0.);      // its own number; brought so 
 varying vec2 q; varying flat float u; varying flat float vB;
 void vertex(){
 	u=part01(); vB=0.; if(dead()) VERTEX=vec3(0.,0.,9.);
-	else { float k=length(MODEL_MATRIX[0].xyz), e=1.-pow(1.-clamp(u,0.,1.),3.), s=(when.y>0.?mix(F.y,F.z,e):F.y*mix(.4,1.,coming(.25))*(1.+.05*sin(age()*5.3+G.x*9.)))*k; vec3 v=(MODELVIEW_MATRIX*vec4(0.,0.,0.,1.)).xyz; v+=normalize(-v)*min(G.y,-v.z*.5); q=vec2(UV.x*2.-1.,1.-UV.y*2.); v.xy+=q*vec2(1.,G.z)*s; VERTEX=v; if(when.y>0.) vB=max(way(MODEL_MATRIX[3].xyz,s*.4,INV_VIEW_MATRIX[3].xyz),fills(s,-v.z))*smoothstep(.7,1.6,s); }
+	else { float k=length(MODEL_MATRIX[0].xyz), e=1.-pow(1.-clamp(u,0.,1.),3.), s=(when.y>0.?mix(F.y,F.z,e):F.y*mix(.4,1.,coming(.25))*(1.+.05*sin(age()*5.3+G.x*9.)))*k; vec3 v=(MODELVIEW_MATRIX*vec4(0.,0.,0.,1.)).xyz; v+=normalize(-v)*min(G.y,-v.z*.5); q=vec2(UV.x*2.-1.,1.-UV.y*2.); v.xy+=q*vec2(1.,G.z)*s; VERTEX=v; vB=(when.y>0.?.7:.92)*max(way(MODEL_MATRIX[3].xyz,s*.4,INV_VIEW_MATRIX[3].xyz),fills(s,-v.z))*smoothstep(.7,1.6,s); }
 }
 void fragment(){
 	float r=length(q), a=atan(q.y,q.x), T=age(), d=0., v=0., fade=when.y>0.?1.-smoothstep(.35,1.,u):1.; int K=int(F.x+.5);
@@ -21,6 +21,6 @@ void fragment(){
 	else if(K==5){ float n=max(G.w,3.), w=a*n+r*9.-T*7.; float arm=smoothstep(.15,1.,sin(w)*.5+.5)*texture(noise,vec2(pa*2.,r*.5+T*.6)).r*1.5; d=arm*smoothstep(1.,.55,r)*smoothstep(.05,.25,r); v=d*(1.1-r); d+=exp(-r*r*30.); v+=exp(-r*r*40.); fade=when.y>0.?smoothstep(0.,.15,u)*(1.-smoothstep(.6,1.,u)):1.; }
 	else if(K==6){ float o=length(p-vec2(.26,0.)); d=smoothstep(.86,.80,r)*smoothstep(.68,.80,o); v=d*(.45+.6*smoothstep(.4,.86,r)); }
 	else { float n=texture(noise,p*.22+vec2(T*.10,T*.16)+G.x).r-.5, ed=.74+n*.18; d=smoothstep(ed,ed-.05,r); float rim=smoothstep(ed-.30,ed-.02,r); v=.22+.45*rim+.9*exp(-dot(q-vec2(-.24,.30),q-vec2(-.24,.30))*40.)+.25*texture(noise,p*.4-vec2(0.,T*.2)).b; d*=.80+.2*rim; }
-	d*=fade*going()*coming(.2)*soft(SCREEN_UV,VERTEX.z,INV_PROJECTION_MATRIX,.35)*near(VERTEX.z); d=clamp(d,0.,1.)*(1.-.7*vB);
+	d*=fade*going()*coming(.2)*soft(SCREEN_UV,VERTEX.z,INV_PROJECTION_MATRIX,.35)*near(VERTEX.z); d=clamp(d,0.,1.)*(1.-vB);
 	PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(clamp(v,0.,1.))*d*c2.a; ALPHA=d*c2.a*(1.-lit())*(K==0?.12:K==1?.4:K==4?.6:1.);
 }

@@ -12,6 +12,8 @@ Owner: Stan. `game/src/fx/`, `game/data/fx.json` (368 rows), `game/shaders/`. Ev
 
 - **The foe is read through it.** Of wards, pillars, whirling wind and standing fire the half between the eye and whoever stands inside is thin (mine and Stan's).
 - **Nothing solid stands between the eye and her, or whom she has chosen.** Crystals and tongues of fire there grow to a third or half their height and are thin; smoke and bursts thin out too, and so does whatever is so large and near that it would fill the glass. The shaders do it by themselves (`way` and `fills` in `fx.gdshaderinc`; `fx.gd` tells them whom she has chosen). A recipe says `"round": true` for ice that grows about somebody.
+- **What a boss lays over the ground never hides what is painted on it, nor him** (Ross's find 38). Smoke, dust, pollen, mist and breath are thin near the eye, thin under knee height, and give way before him and whom he fights; warnings are drawn above them. One place says so for all: `shaders/fx/seen.gdshaderinc` (`way`, `fills`, `low`), and whatever is new and cloudy asks it too, the motes left behind in the air as well: those of Queen Honeymaw's sting had never been told, and were the find.
+- **A blade's blow on a small foe is small, and beside him** (the half of find 12 that is mine). Less than half the size and at the side the blow comes from, for whoever is under 1.4 m; as large as ever from 1.8 m on, and between the two it grows. Not 1.3 m sharp: goblins are 1.30 to 1.35 m tall, and two of a camp would have been struck in two ways.
 - **Ice is glass** (`glass.gdshader`): seen through, bright at its rim and edges. What has a paint of its own, steel and earth stay solid (`ice.gdshader`).
 - **What a blow leaves standing is gone within a second.** A light in the middle of a body burns it white: it hangs at the feet, small.
 - **A boss's entrance** lies on the ground: rings outward from his feet, sparks below his knee, an arc of light behind him; over in 1.2 seconds.
@@ -36,6 +38,7 @@ At 3440x1440 with 60 effects alive: 0.5 to 0.6 ms on the card spread before the 
 
 - `sh tools/play.sh fx C:/folder only=m_meteor_hit,enrage` (pictures, evening and day), `cost=1` or `cost=near` with `W=3440 H=1440`.
 - Every spell from her own eye, three foes round her: `cls=magician play="lvl 60; gear 60 epic; learn all; dummy 1.2 2.9 60; dummy 1 -2.9 60; target dummy 3.6; use m_meteor target; secs 1.2; strip meteor 12,6"`; `act nearer` six times: the eye close behind her.
+- What bosses lay over the ground, and a blow on a small foe: `sh tools/play.sh clouds C:/folder [who=queen_honeymaw,mawgrim|blows] [clock=0]`, then `python tools/fx/clouds.py C:/folder [C:/older] sheet.jpg`: how much is seen of the ground, of a mark's rim, of what lies there, of him and of the foe, with the clouds beside without. `!!` stands where less than a third of the ground, half of him or of the foe, or six tenths of a rim is left. Not faults: beams that are themselves the danger (Morvane's six hands, the lines of frost), and a rim that is just going out.
 - In the game: `play="secs 2; fx m_meteor_hit 9; secs 0.3; snap a"`; the signs too (`mark_circle`, `mark_ring`).
 
 ## Weak, and not looked at

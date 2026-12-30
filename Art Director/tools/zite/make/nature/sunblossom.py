@@ -251,9 +251,9 @@ def comb(cx, cz, w, h, t, r=.30, seed=0, full=.45, drips=4, rot_=0):      # a sl
             y = sd * t / 2 * (1 - .28 * min(1, e)); c = V(cx + x, y, cz + z); P = lambda k, d: np.stack([c[0] + o[:, 0] * r * k, np.full(6, y + d * -sd), c[2] + o[:, 1] * r * k], 1); f = g.rand() < full; wv = tone(wax, g.uniform(.92, 1.06), 1, g.uniform(-8, 8))
             if f: s = loft([P(1.0, 0), P(.80, -.03), P(.70, .02)], wv, (None, tuple(c + [0, sd * .10, 0]))); s.c = np.array([dusky(wv, .3)] * 6 + [sunny(wv, .5)] * 6 + [hon] * 6 + [sunny(hon, 1)]); s.a = np.array([1.0] * 12 + [.35] * 6 + [.22])
             else: s = loft([P(1.0, 0), P(.80, -.03), P(.62, .20)], wv, (None, True)); s.c = np.array([dusky(wv, .3)] * 6 + [sunny(wv, .5)] * 6 + [deep] * 6 + [dusky(deep, .5)]); s.a = np.array([1.0] * 12 + [.75] * 7)
-            if sd < 0: s.f = s.f[:, ::-1]
+            e = s.p[s.f]; s.f = s.f if np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0])[:, 1].sum() * sd > 0 else s.f[:, ::-1]      # its cells look outwards
             L.append(s)
-    b = loft([np.stack([cx + np.cos(q) * w / 2 * k * np.abs(np.cos(q)) ** -.0, 0 * q + y, cz + np.sin(q) * h / 2 * k], 1) for q in [np.arange(14) / 14 * TAU] for y, k in ((-t * .30, .99), (0, 1.09), (t * .30, .99))], dusky(wax, .15), (None, None)); b.f = b.f[:, ::-1]; L.append(b); lowest = {}
+    b = loft([np.stack([cx + np.cos(q) * w / 2 * k * np.abs(np.cos(q)) ** -.0, 0 * q + y, cz + np.sin(q) * h / 2 * k], 1) for q in [np.arange(14) / 14 * TAU] for y, k in ((-t * .30, .99), (0, 1.09), (t * .30, .99))], dusky(wax, .15), (None, None)); e = b.p[b.f]; b.f = b.f if (np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]) * (e.mean(1) - V(cx, 0, cz))).sum() > 0 else b.f[:, ::-1]; L.append(b); lowest = {}
     for x, z, e in cells: lowest[round(x, 3)] = min(lowest.get(round(x, 3), 9), z)
     for i in range(drips): x = sorted(lowest)[int((i + .5) / drips * len(lowest))]; z = lowest[x] - r * .5 + (0 if i % 2 else r); l = g.uniform(.35, .8); s = pipe([(cx + x, -t * .42, cz + z), (cx + x, -t * .50, cz + z - l * .55), (cx + x, -t * .50, cz + z - l)], [.10, .055, .10], 5, 4, hon, ends=('round', 'round')); glow(s, None, .30); L.append(s)
     return fuse(L)

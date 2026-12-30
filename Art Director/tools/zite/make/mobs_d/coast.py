@@ -125,3 +125,13 @@ def hold_at(m, p, b, at_, way, top=(0, 0, 1), space='Spine2', hands=((-1, 0.0), 
     for x, l in hands: _arm_(m, p, x, g + w * l * m.S, unit(w + t * tilt), M @ np.asarray(poles.get(x, (.75 * x, .35, -.75)), float), G, P)
     return g, w
 from night import _arm as _arm_
+# ---------------------------------------------------------------- those who are no men: whole poses as lists of numbers
+def acting(m, poise, G0):
+    """gives do(name, secs, keys, loop=False): poses [(u, {what changes})] glided through; poise(p, d, u, s, n) sets one (n rounds in the clip if it goes round, else None and s the seconds)"""
+    def do(name, secs, K, loop=False, also=None):
+        last, KK = {}, []
+        for u, d in K: last = {**last, **d}; KK.append((u, last))
+        def f(u, p):
+            d = {n: glide(u, *[(a, np.asarray(q.get(n, G0[n]), float)) for a, q in KK]) for n in G0}; poise(p, d, u, u * secs, 1 if loop else None); also and also(u, p, d)
+        m.clip(name, secs, f, loop)
+    return do

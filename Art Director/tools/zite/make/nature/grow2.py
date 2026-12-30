@@ -156,10 +156,11 @@ def vault(w, z0, t, d, n, col, seed=0, point=.0, skip=(), light=None, moss=None,
             a = (i + .5) / h * a1; m = r + t / 2; p = V(c + sd * math.cos(a) * m, y, z0 + math.sin(a) * m); l = a1 / h * (r + t * .55); L.append(brick(p, (t, d, l * .97), (0, -sd * math.degrees(a), 0), seed + j, col, light, moss, much, bevel=t * .09, wob=t * .035))
     return fuse(L)
 # ================================================================ small life
-def frog(k=1.0, col='#7fc84a', belly='#f2f0a0', eye_='#ffcf4a'):
-    """sitting at the nought, looking to -y, about .3 long at k 1"""
-    b = ball((0, .03, .10), (.115, .15, .09), col, 8, 5); hd = ball((0, -.09, .145), (.11, .095, .072), col, 8, 5); s = fuse([b, hd]); s.normals(); dye(s, belly, ss(-.05, -.5, s.n[:, 2]) + ss(.12, .09, s.p[:, 2]) * ss(-.12, -.17, s.p[:, 1])); L = [s]
-    for x in (1, -1): L += [ball((x * .065, -.105, .215), .042, eye_, 6, 4), ball((x * .072, -.138, .222), (.018, .014, .024), 'ink', 5, 3), ball((x * .125, .09, .07), (.05, .105, .062), dusky(C(col), .15), 6, 4), pipe([(x * .08, -.05, .10), (x * .12, -.09, .05), (x * .11, -.13, .01)], [.028, .022, .024], 4, 2, col, ends=(None, None)), kites([(x * .11, -.12, .015)] * 2, [(x * .5, -1, 0), (-x * .2, -1, 0)], [(0, 0, 1)] * 2, .035, .06, col, sunny(C(col), .6)), kites([(x * .13, .05, .015)] * 2, [(x * 1, -.8, 0), (x * .3, -1, 0)], [(0, 0, 1)] * 2, .05, .10, col, sunny(C(col), .6))]
+def frog(k=1.0, col='#7fc84a', belly='#f2f0a0', eye_='#ffcf4a', few=False):
+    """sitting at the nought, looking to -y, about .3 long at k 1; few: some 220 faces instead of 360"""
+    N = ((7, 4), (5, 3), (4, 2), (5, 3), 3) if few else ((8, 5), (6, 4), (5, 3), (6, 4), 4)
+    b = ball((0, .03, .10), (.115, .15, .09), col, *N[0]); hd = ball((0, -.09, .145), (.11, .095, .072), col, *N[0]); s = fuse([b, hd]); s.normals(); dye(s, belly, ss(-.05, -.5, s.n[:, 2]) + ss(.12, .09, s.p[:, 2]) * ss(-.12, -.17, s.p[:, 1])); L = [s]
+    for x in (1, -1): L += [ball((x * .065, -.105, .215), .042, eye_, *N[1]), ball((x * .072, -.138, .222), (.018, .014, .024), 'ink', *N[2]), ball((x * .125, .09, .07), (.05, .105, .062), dusky(C(col), .15), *N[3]), pipe([(x * .08, -.05, .10), (x * .12, -.09, .05), (x * .11, -.13, .01)], [.028, .022, .024], N[4], 2, col, ends=(None, None)), kites([(x * .11, -.12, .015)] * 2, [(x * .5, -1, 0), (-x * .2, -1, 0)], [(0, 0, 1)] * 2, .035, .06, col, sunny(C(col), .6)), kites([(x * .13, .05, .015)] * 2, [(x * 1, -.8, 0), (x * .3, -1, 0)], [(0, 0, 1)] * 2, .05, .10, col, sunny(C(col), .6))]
     s = at(fuse(L), k=k); s.w[:] = 0; return s
 def crow(k=1.0, col='#45408c', beak='#d8b04a', eye_='#ffd24a'):
     s = bird(k, col, tone(C(col), 1.25), beak); e = [ball((x * k, -.118 * k, .226 * k), .021 * k, eye_, 5, 4) for x in (.038, -.038)]; [glow(q, eye_, .10) for q in e]; o = fuse([s] + e); o.w[:] = 0; return o

@@ -88,6 +88,7 @@ def beat(p, u, k=1.0, up=6, fwd=0, tw=0, half=0.0, both=None):
         a = S_(u); dn = S_(u, .25); rise = max(0, dn); p.rot('wing' + s, tw - 10 * k * dn); p.lift('wing' + s, up + 40 * k * a + 26 * half); p.swing('wing' + s, fwd - 16 * k * dn - 34 * half); p.lift('fore' + s, 6 + 24 * k * S_(u, -.11) - 12 * half); p.swing('fore' + s, 10 - 22 * k * rise - 0 * half + 40 * half * -1); p.lift('hand' + s, 4 + 20 * k * S_(u, -.20)); p.swing('hand' + s, -26 * k * rise - 46 * half); p.lift('tipw' + s, 14 * k * S_(u, -.28))
 def legs(p, th=0, sh=0, ft=0, toe=0, s='LR', out=0):
     for q in s: p.rot('th' + q, th); p.rot('sh' + q, sh); p.rot('ft' + q, ft); p.rot('toe' + q, -toe); p.rot('bk' + q, toe); p.lift('th' + q, out)
+    if 'R' in s: p.rot('mirror', -24)      # held clear of the ground
 def lids(p, a=0): p.rot('lidL', 74 * a); p.rot('lidR', 74 * a)
 def tail(p, up=0, spread=0, u=0, k=3): p.rot('tail', -up + k * S_(u, -.1)); p.rot('tailT', -up * .5 + k * 1.4 * S_(u, -.25)); p.rot('tlL', 0, spread); p.rot('tlR', 0, -spread)
 def neck(p, pitch=0, yaw=0, roll=0): p.rot('neck1', pitch * .35, yaw * .3, roll * .3); p.rot('neck2', pitch * .3, yaw * .3, roll * .3); p.rot('head', pitch * .35, yaw * .4, roll * .4)

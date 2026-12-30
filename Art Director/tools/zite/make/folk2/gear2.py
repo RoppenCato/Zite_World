@@ -456,7 +456,7 @@ def fur_line(N, idx, r=.020, n=44, ln=.062, wd=.044, col='#f0dcc0', tip='#fff6ea
     """thick fur along a line of a net's corners [(row, column)]"""
     P = np.array([N.P[i, k] for i, k in idx]); f = pipe(P, r, 6, len(P) - 1, col, ends=(None, None)); W = np.stack([N.W[:, i, k] for i, k in idx], 1)[:, np.clip(np.arange(len(f.p)) // 6, 0, len(P) - 1)]; return [(f, W), furry((f, W), n, ln, wd, col, tip, flow, lift=lift, seed=seed)]
 ROLL = [(.0, .0), (.10, .52), (.32, .94), (.62, 1.0), (.86, .74), (1.0, .06)]
-def padded(p, rolls, H=None, gap=17, n=23, col='#c4552e', band='#e8a53a', out=.036, k=9):
+def padded(p, rolls, H=None, gap=17, n=23, col='#c4552e', band='#e8a53a', out=.036, k=9, fur=('#f0dcc0', '#fff6ea')):
     """a padded coat open before: rolls [(from, to, how thick)], flat cloth of another colour between them, fur along each roll's foot and up both fronts. H: the Hang it follows; None: the ribs"""
     th = np.linspace(gap, 360 - gap, n); P, lab, foot = [], [], []; st = 1 - .16 * np.abs(np.cos(rad(th * k / 2))) ** 5
     def row(z, d):
@@ -467,9 +467,9 @@ def padded(p, rolls, H=None, gap=17, n=23, col='#c4552e', band='#e8a53a', out=.0
         foot.append(len(P) - 1); lab[-1] = 1
     P = np.array(P); Zs = P[..., 2]; W = H.W(np.broadcast_to(th, Zs.shape), Zs) if H is not None else p.c.wear(P - np.stack([np.sin(rad(th)), -np.cos(rad(th)), th * 0], 1)[None] * out)
     N = Net(P, W, False, False, th); N.up = bool((N.N * (P - V(0, .012, 0)) * [1, 1, 0]).sum() < 0); N._n = None; N.fold = np.repeat([-.7 if j % 6 in (0, 5) else .25 for j in range(len(P))], n).reshape(len(P), n) * 1.0; q = N.skin(col, np.repeat(np.array(lab[:-1])[:, None], n - 1, 1), [col, band], fold=.6); o = [*(q if isinstance(q, list) else [q])]
-    for j, i in enumerate(foot): o += fur_line(N, [(i, c) for c in range(n)], .017, 40, seed=j)
-    for c in (0, n - 1): o += fur_line(N, [(i, c) for i in range(len(P))], .022, 9 * len(rolls), .052, .040, seed=9 + c)
+    for j, i in enumerate(foot): o += fur_line(N, [(i, c) for c in range(n)], .017, 40, seed=j, col=fur[0], tip=fur[1])
+    for c in (0, n - 1): o += fur_line(N, [(i, c) for i in range(len(P))], .022, 9 * len(rolls), .052, .040, seed=9 + c, col=fur[0], tip=fur[1])
     return o, N
-def padded_sleeves(p, col='#c4552e', band='#e8a53a', n=11):
+def padded_sleeves(p, col='#c4552e', band='#e8a53a', fur='#f0dcc0', n=11):
     """two unequal rolls down each arm, a strip of the other cloth between them, fur at the wrist"""
-    pr = [(.205, .014, .016), (.225, .038, .044), (.290, .054, .066), (.370, .054, .068), (.425, .038, .046), (.445, .016, .020), (.480, .016, .020), (.500, .038, .046), (.560, .048, .060), (.620, .046, .058), (.665, .030, .036), (.685, .014, .018)]; N = sleeve(p.c, pr, n, len(pr), 38, 0, 4, .0, 1, rows=np.array([(q[0] - .205) / .480 for q in pr])); lab = np.zeros((len(pr) - 1, n), int); lab[5] = 1; o = N.skin(col, lab, [col, band], fold=0); return pair(o) + pair(each_part(cuff(p.c, .655, .735, .030, .040, n=10, m=3).skin('#f0dcc0', hem=.012, fold=0)))
+    pr = [(.205, .014, .016), (.225, .038, .044), (.290, .054, .066), (.370, .054, .068), (.425, .038, .046), (.445, .016, .020), (.480, .016, .020), (.500, .038, .046), (.560, .048, .060), (.620, .046, .058), (.665, .030, .036), (.685, .014, .018)]; N = sleeve(p.c, pr, n, len(pr), 38, 0, 4, .0, 1, rows=np.array([(q[0] - .205) / .480 for q in pr])); lab = np.zeros((len(pr) - 1, n), int); lab[5] = 1; o = N.skin(col, lab, [col, band], fold=0); return pair(o) + pair(each_part(cuff(p.c, .655, .735, .030, .040, n=10, m=3).skin(fur, hem=.012, fold=0)))

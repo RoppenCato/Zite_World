@@ -196,8 +196,8 @@ def _(): return done(boards(2.6, 2.6, 1.2, .11, .44, 9, 'x', rough=0) + [board([
 @make('deck')
 def _():
     """8 x 8, its top at 1.2, edges flush so that many make a square"""
-    L = boards(8.04, 8.0, 1.2, .13, .50, 4, 'y', rough=0); g = rng(6); L += [bx((.46, 1.5, .03), (x, y, 1.205), tone(C(c), .98)) for x, y, c in ((-2.26, 1.4, AMB[1]), (1.75, -2.2, PLUM[2]))] + [board([(x, -4.0, .98), (x, 4.0, .98)], .20, .22, PILE, (0, 0, 1), 1, 2, 0) for x in (-3.4, 0, 3.4)] + [pile(x, y, 1.05, .17, 3, n=6, cap=False, wet=-1) for x in (-3.4, 0, 3.4) for y in (-3.4, 0, 3.4)]
-    f = np.array([(math.cos(a) * .62 * (1 - .35 * (math.cos(a) > .3)), math.sin(a) * .34) for a in np.arange(12) / 12 * TAU]); fish = np.concatenate([f[1:-1] if 0 else f, []]) if 0 else f; L += [crisp(at(ringed([(1.195, fish), (1.212, fish * .95)], '#e0a050', (False, True)), (.4, 2.3, 0), (0, 0, 24)), 40), at(ringed([(1.195, np.array([(0, 0), (.42, -.30), (.34, 0), (.42, .30)])), (1.212, np.array([(0, 0), (.42, -.30), (.34, 0), (.42, .30)]) * .95)], '#e0a050', (False, True)), (.4 + .52 * math.cos(math.radians(24)), 2.3 + .52 * math.sin(math.radians(24)), 0), (0, 0, 24))]; return done(L, ground=None, reach=.5, rays=10)
+    L = boards(8.04, 8.0, 1.2, .13, .50, 4, 'y', rough=0); g = rng(6); L += [board([(x, -4.0, .98), (x, 4.0, .98)], .20, .22, PILE, (0, 0, 1), 1, 2, 0) for x in (-3.4, 0, 3.4)] + [pile(x, y, 1.05, .17, 3, n=6, cap=False, wet=-1) for x in (-3.4, 0, 3.4) for y in (-3.4, 0, 3.4)]
+    return done(L, ground=None, reach=.5, rays=10)
 @make('jetty')
 def _():
     """2.4 wide, 6 m along its way (to the front), its top at .6; a ladder, a coil of rope, a frog on a post"""

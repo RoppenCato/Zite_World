@@ -7,8 +7,8 @@ S_ = lambda u, a=0: math.sin(TAU * (u + a))
 def slerp(A, B, k):
     M = A.T @ B; return A @ _pt(M, k)
 def _pt(M, k): c = (np.trace(M) - 1) / 2; a = math.degrees(math.acos(float(np.clip(c, -1, 1)))); ax = np.array([M[2, 1] - M[1, 2], M[0, 2] - M[2, 0], M[1, 0] - M[0, 1]]); return np.eye(3) if a < 1e-3 or np.linalg.norm(ax) < 1e-6 else about(ax, a * k)
-def apart(m, name, secs, start, lie, order=None, wait=.10, seed=3, spread=.55, also=None):
-    """start(p, s): the pose before (s seconds); lie: {bone: (delay seconds, (x, y) where it comes to lie or None: as it falls)}; pieces are measured by their corners"""
+def apart(m, name, secs, start, lie, order=None, wait=.10, seed=3, spread=.55, also=None, flat=None):
+    """start(p, s): the pose before (s seconds); lie: {bone: (delay seconds, (x, y) where it comes to lie or None: as it falls)}; pieces are measured by their corners; flat: {bone: which of its own axes lies upright in the end}"""
     P_ = np.concatenate([k.p for _, k, _ in m.parts]); W_ = np.concatenate([w for _, _, w in m.parts], 1); own = W_.argmax(0); n = int(round(secs * 30)) + 1; Q, T = np.zeros((n, len(m.order), 3, 3)), np.zeros((n, len(m.order), 3)); g = rng(seed); info = {}
     for b, (t0, xy) in lie.items():
         c = P_[own == m.ix(b)]
@@ -22,7 +22,7 @@ def apart(m, name, secs, start, lie, order=None, wait=.10, seed=3, spread=.55, a
             if b not in first: first[b] = (G0[b].copy(), P0[b].copy())
             A, H = first[b]; M0 = A @ (mid - m.head[b]) + H
             if b not in ends:      # it comes to lie on the side that is nearest to being down, a little turned
-                D = A.T @ V(0, 0, -1); ax = int(np.abs(D).argmax()); d = np.eye(3)[ax] * np.sign(D[ax]); E = rz(26 * r3[0]) @ least(A @ d, V(0, 0, -1)) @ A; low = ((c - mid) @ E.T)[:, 2].min(); q = V(*(xy if xy is not None else M0[:2] * (1 + spread * .4) + r3[:2] * spread * .35), -low); ends[b] = (E, q, math.sqrt(2 * max(.02, M0[2] - q[2]) / 9.8))
+                D = A.T @ V(0, 0, -1); ax = (flat or {}).get(b, int(np.abs(D).argmax())); d = np.eye(3)[ax] * np.sign(D[ax]); E = rz(26 * r3[0]) @ least(A @ d, V(0, 0, -1)) @ A; low = ((c - mid) @ E.T)[:, 2].min(); q = V(*(xy if xy is not None else M0[:2] * (1 + spread * .4) + r3[:2] * spread * .35), -low); ends[b] = (E, q, math.sqrt(2 * max(.02, M0[2] - q[2]) / 9.8))
             E, q, tf = ends[b]; t = s - t0; k = min(1, t / max(tf, .12)); z = M0[2] - 4.9 * t * t if t < tf else q[2] + max(0, .16 * tf * math.sin(math.pi * (t - tf) / (.30 * tf + .08)) if t - tf < .30 * tf + .08 else 0); pos = V(*lerp(M0[:2], q[:2], min(1, k * .85 + .15 * ss(tf, tf + .25, t))), max(z, q[2])); R_ = slerp(A, E, float(k) ** 1.4); G[b] = R_; P[b] = pos - R_ @ (mid - m.head[b])
         for i, b in enumerate(m.order):
             par = m.bones[b][0]

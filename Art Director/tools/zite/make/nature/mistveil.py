@@ -71,13 +71,13 @@ def reeds_b():      # broken over by the wind, small violet lights on their bowe
     g = rng(533); L = [blades(scatter(8, .40, 533), 17, 1.55, .11, ('#33527a', '#8cc47a'), .55, 533, .12, 3, .9)]; L[0].p[:, 2] -= .25 * (L[0].p[:, 2] < .01)
     for i, p in enumerate(scatter(5, .32, 534)):
         a = 30 + g.uniform(-60, 60) + 180 * (i % 3 == 2); h = g.uniform(1.5, 1.95); k = g.rand(); d = pol(a); q = [p - V(0, 0, .3), p + d * .03 + V(0, 0, h * .55), p + d * .18 + V(0, 0, h), p + d * .55 + V(0, 0, h * .80)]; L.append(ribbon(q, [.036, .032, .026], '#2f5a66', '#8ab47a', pol(a + 90), (0, .9), k, False, 5))
-        for j, u in enumerate((1.0, .92, .84)): s = ball(along(q, u) - V(0, 0, .07 + .03 * j), (.045 - .006 * j,) * 2 + (.075 - .01 * j,), VIOLET if (i + j) % 3 else GREEN, 4, 3); s.a[:] = .08; s.w[:] = .9; s.k[:] = k; L.append(s)
+        for j, u in enumerate((1.0, .92, .84)): s = ball(along(q, u) - V(0, 0, .07 + .03 * j), (.052 - .006 * j,) * 2 + (.088 - .01 * j,), VIOLET if (i + j) % 3 else GREEN, 4, 2); s.a[:] = .08; s.w[:] = .9; s.k[:] = k; L.append(s)
     return fuse(L), BLOOM
 MAKE['reeds_b'] = reeds_b
 def cattail():
-    g = rng(535); L = [blades(scatter(6, .28, 535), 13, 1.5, .095, ('#2c6458', '#a8cc58'), .24, 535, .10, 3, .8)]; L[0].p[:, 2] -= .25 * (L[0].p[:, 2] < .01)
+    g = rng(535); L = [blades(scatter(6, .28, 535), 11, 1.5, .095, ('#2c6458', '#a8cc58'), .24, 535, .10, 3, .8)]; L[0].p[:, 2] -= .25 * (L[0].p[:, 2] < .01)
     for i, p in enumerate(scatter(5, .30, 536)):
-        a = g.uniform(0, 360); e = p + pol(a, 0, .14) + V(0, 0, (1.72, 1.45, 1.58, 1.28, 1.80)[i]); k = g.rand(); L.append(ribbon([p - V(0, 0, .3), p + V(0, 0, .8), e], .034, '#3c6a56', '#a8b860', pol(a + 90), (0, .8), k, False)); s = pipe([e - V(0, 0, .36), e - V(0, 0, .02)], [.058, .068, .05], 6, 2, '#a8623c', ends=('round', 'tip')); dye(s, '#6a3a5c', ss(e[2] - .1, e[2] - .36, s.p[:, 2]) * .8); dye(s, '#e8a45c', ss(.2, 1, -s.p[:, 0] + p[0]) * .3); s.w[:] = .8; s.k[:] = k; L.append(s)
+        a = g.uniform(0, 360); e = p + pol(a, 0, .14) + V(0, 0, (1.72, 1.45, 1.58, 1.28, 1.80)[i]); k = g.rand(); L.append(ribbon([p - V(0, 0, .3), p + V(0, 0, .8), e], .034, '#3c6a56', '#a8b860', pol(a + 90), (0, .8), k, False)); s = at(turn([(0, -.40), (.060, -.34), (.068, -.08), (0, 0)], 5, '#a8623c'), e); dye(s, '#6a3a5c', ss(e[2] - .1, e[2] - .36, s.p[:, 2]) * .8); dye(s, '#e8a45c', ss(.2, 1, -s.p[:, 0] + p[0]) * .3); s.w[:] = .8; s.k[:] = k; L.append(s)
         if i == 4: L.append(at(dragonfly(1.15), e + V(0, 0, .06), (0, 0, 50))); L[-1].k[:] = k
     return fuse(L), BLOOM
 MAKE['cattail_a'] = cattail
@@ -99,9 +99,9 @@ def glowmoss():
     P = np.array([pol(i * 51.4, 0, .40) - V(0, 0, .02) for i in range(7)]); L.append(kites(P, [pol(i * 51.4 + 20, 24) for i in range(7)], [(0, 0, 1)] * 7, .16, .20, '#3f8a4c', '#c0e05a', .5, .1, .3, 0, g.rand(7))); return fuse(L), dict(BLOOM, ao=.3)
 MAKE['glowmoss_a'] = glowmoss
 def litbrim(s, u): s.a = s.a * (1 - .65 * ss(.45, .08, np.linalg.norm(s.c - C(u), axis=1))); return s      # the brim shines at night
-def shrooms(L, seed, blades_=6): return fuse([at(litbrim(cap(h, r, c, st, None, u, n, (lx, ly), seed + i, t, 1.0, .07, droop=dr, seg=3), u), (x, y, 0)) for i, (x, y, h, r, c, u, lx, ly, t, st, n, dr) in enumerate(L)] + [blades((0, 0, 0), blades_, .24, .05, TUFT, seed=seed, spread=.45)])
-MAKE['mushrooms_a'] = lambda: (shrooms([(0, .04, .62, .135, '#8a5ad0', GREEN, .06, .02, 1.35, '#d8d0ea', 7, .20), (-.20, -.02, .46, .115, '#a070e0', GREEN, -.12, 0, 1.35, '#d8d0ea', 7, .20), (.20, -.12, .36, .10, '#7a50c4', GREEN, .14, -.1, 1.35, '#d8d0ea', 6, .20), (-.05, -.25, .22, .075, '#b48af0', GREEN, -.05, -.15, 1.35, '#d8d0ea', 6, .20)], 551), dict(BLOOM, ao=.5))
-MAKE['mushrooms_b'] = lambda: (shrooms([(0, .03, .56, .30, '#e8a83c', '#ffd87a', .08, 0, .34, '#e8dcc8', 8, .05), (.10, -.05, .34, .22, '#d88a34', '#ffd87a', .30, -.16, .34, '#e8dcc8', 7, .05), (-.24, -.08, .28, .19, '#f0bc4c', '#ffd87a', -.24, -.05, .34, '#e8dcc8', 7, .05), (.02, -.28, .15, .11, '#f0bc4c', '#ffd87a', 0, -.1, .4, '#e8dcc8', 6, .05)], 556), dict(BLOOM, ao=.5))
+def shrooms(L, seed, blades_=6): return fuse([at(litbrim(cap(h, r, c, st, None, u, n, (lx, ly), seed + i, t, 1.0, .07, droop=dr, seg=2 if i < 2 else 1), u), (x, y, 0)) for i, (x, y, h, r, c, u, lx, ly, t, st, n, dr) in enumerate(L)] + [blades((0, 0, 0), blades_, .24, .05, TUFT, seed=seed, spread=.45)])
+MAKE['mushrooms_a'] = lambda: (shrooms([(0, .04, .62, .135, '#8a5ad0', GREEN, .06, .02, 1.35, '#d8d0ea', 6, .20), (-.20, -.02, .46, .115, '#a070e0', GREEN, -.12, 0, 1.35, '#d8d0ea', 6, .20), (.20, -.12, .36, .10, '#7a50c4', GREEN, .14, -.1, 1.35, '#d8d0ea', 5, .20), (-.05, -.25, .22, .075, '#b48af0', GREEN, -.05, -.15, 1.35, '#d8d0ea', 5, .20)], 551), dict(BLOOM, ao=.5))
+MAKE['mushrooms_b'] = lambda: (shrooms([(0, .03, .56, .30, '#e8a83c', '#ffd87a', .08, 0, .34, '#e8dcc8', 6, .05), (.10, -.05, .34, .22, '#d88a34', '#ffd87a', .30, -.16, .34, '#e8dcc8', 6, .05), (-.24, -.08, .28, .19, '#f0bc4c', '#ffd87a', -.24, -.05, .34, '#e8dcc8', 5, .05), (.02, -.28, .15, .11, '#f0bc4c', '#ffd87a', 0, -.1, .4, '#e8dcc8', 5, .05)], 556), dict(BLOOM, ao=.5))
 def rimpad(r, seed, col='#2f7a5c', rim_='#b8cc54', up=.12, n=11):
     """a giant's lily leaf with its edge turned up, like a dish"""
     g = rng(seed); A = np.arange(n) / n * TAU + g.uniform(0, 6); q = r * g.uniform(.95, 1.04, n); ring = lambda k, z: np.stack([np.cos(A) * q * k, np.sin(A) * q * k, A * 0 + z], 1); p = np.concatenate([[[0, 0, .02]], ring(.55, .03), ring(.95, .035), ring(1.04, .035 + up * r)]); f = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
@@ -110,7 +110,7 @@ def rimpad(r, seed, col='#2f7a5c', rim_='#b8cc54', up=.12, n=11):
 def lily_a(): return fuse([at(rimpad(.52, 1), (-.22, .14, 0)), at(rimpad(.36, 2, '#3c8a58'), (.50, .30, .01)), at(rimpad(.28, 3, '#3a7a68'), (.40, -.36, 0)), at(pad(.18, 4, '#3c8a58', '#b8cc54'), (-.28, -.52, .0)), at(waterlily(.30, '#ffe88a', '#fff6c8', 4, .42, .08), (.02, -.20, .04)), at(waterlily(.15, '#fff0b0', '#fff6c8', 5, .42, .08), (-.62, -.30, .02))]), dict(ao=.4, low=.1, sun=.25, edge=.15)
 MAKE['lily_a'] = lily_a
 def lily_b():      # somebody sits here
-    b = turn([(.02, -.05), (.07, .03), (.085, .12), (.05, .22), (0, .28)], 6, '#c07af0'); b.a = 1 - .7 * ss(.02, .22, b.p[:, 2]); b.w[:] = .2; return fuse([at(rimpad(.46, 5, '#3a7a6c', '#a8c860'), (.16, .10, 0)), at(pad(.30, 6, '#3c8a58', '#b8cc54'), (-.45, .20, .01)), at(pad(.24, 7, '#2f7a5c', '#a8c860'), (-.20, -.42, 0)), at(frog(1.05), (.14, .10, .04), (0, 0, -25)), at(b, (-.36, .22, .05)), at(waterlily(.19, '#d89cff', '#fff0b0', 6, .42, .08), (.48, -.34, .02))]), dict(ao=.4, low=.1, sun=.25, edge=.15)
+    b = turn([(.02, -.05), (.07, .03), (.085, .12), (.05, .22), (0, .28)], 5, '#c07af0'); b.a = 1 - .7 * ss(.02, .22, b.p[:, 2]); b.w[:] = .2; return fuse([at(rimpad(.46, 5, '#3a7a6c', '#a8c860', n=9), (.16, .10, 0)), at(pad(.30, 6, '#3c8a58', '#b8cc54'), (-.45, .20, .01)), at(pad(.24, 7, '#2f7a5c', '#a8c860'), (-.20, -.42, 0)), at(frog(1.05, few=True), (.14, .10, .04), (0, 0, -25)), at(b, (-.36, .22, .05)), at(waterlily(.19, '#d89cff', '#fff0b0', 6, .42, .08), (.48, -.34, .02))]), dict(ao=.4, low=.1, sun=.25, edge=.15)
 MAKE['lily_b'] = lily_b
 MAKE['fern_a'] = lambda: (fern(8, 1.15, .46, 561, ('#2a6260', '#7ca844', '#eee886'), (60, 78), (.55, .75), 6, 2, curlcol='#c8d85a', ca=.4), BLOOM)
 # ---------------------------------------------------------------- stones, wood
@@ -155,10 +155,10 @@ def arc_(cx, cz, r, a0, a1, n): return [(cx + math.cos(math.radians(a)) * r, cz 
 def grave_a(): b = slabbed([(-.42, -.6), (.42, -.6), (.44, .72)] + arc_(0, .72, .44, 12, 168, 7) + [(-.44, .72)], .22, 591, lean=(-9, 5, 6)); return fuse([b, runes(b, [(-.02, .80)], .38, GREEN, .08, .15, seed=41), rock_step((0, -.12, 0), 5), small(.48, -.36, .24, .085, 0), skirt(b, 6, 1, .30, TUFT, [head('star', .10, '#e8d8ff', 'amber', 1, n=5)], 3, (180, 380))])
 def rock_step(p, seed): return at(rock((1.15, .62, .26), seed, STONE, 110, 7, .06, MOSS, .5, .4, light=SLIGHT), p)
 MAKE['grave_a'] = grave_a
-def grave_b():      # a wheel and four arms, a wreath hung on it
-    A = []; r0, r1 = .20, .36
-    b = slabbed([(-.17, -.6), (.17, -.6), (.13, .56), (.42, .60), (.42, .86), (.13, .88), (.15, 1.20), (-.15, 1.20), (-.13, .88), (-.42, .86), (-.42, .60), (-.13, .56)], .20, 593, .035, 1, (5, -7, -8)); t = np.arange(12) / 12 * TAU; ring = lambda r, y: np.stack([np.cos(t) * r, t * 0 + y, .73 + np.sin(t) * r], 1); w = loft([ring(.27, -.07), ring(.36, -.07), ring(.36, .07), ring(.27, .07), ring(.27, -.07)], STONE, (None, None)); w = crisp(at(w, (0, 0, 0), (5, -7, -8)), 35); dye(w, MOSS, ss(.2, .8, w.n[:, 2]) * .8); c = at(ball((0, -.12, .73), (.085, .05, .085), VIOLET, 6, 4), (0, 0, 0), (5, -7, -8)); c.a[:] = .08; L = [b, w, c, rock_step((0, -.05, 0), 6)]; g = rng(4)
-    for i in range(13): a = i / 13 * TAU; p = at(Skin(np.array([[math.cos(a) * .24 - .02, -.17, .52 + math.sin(a) * .22]]), np.zeros((0, 3), int)), (0, 0, 0), (5, -7, -8)).p[0]; L.append(kites([p], [V(-math.sin(a) + .5 * math.cos(a) * (-1) ** i, -.25, math.cos(a) + .5 * math.sin(a) * (-1) ** i)], [(0, -1, .4)], .13, .19, '#2f7a56', '#a8cc58', .5, .15, .1)); L += [at(head('star', .075, ('#f0dcff', '#ffe08a')[i % 2], 'amber', i, n=5), p + V(0, -.04, 0), (80, 0, 0))] if i % 4 == 1 else []
+def grave_b():      # a tall stone that carries the moon: her two horns nearly close, and a leaf of light grows in the bowl
+    M, m = (0, .98), (.055, 1.065); o = [(-.20, -.6), (.20, -.6), (.17, 0), (.135, .60)] + arc_(*M, .40, -68, 46, 8) + arc_(*m, .285, 44, -262, 16)[1:-1] + arc_(*M, .40, 92, 248, 11) + [(-.135, .60), (-.17, 0)]; T = (4, -6, -7)
+    b = slabbed(o, .21, 593, .03, 1, T); e = at(rune(3, .40, .10, VIOLET, .10, .04), (.02, 0, .775)); L = [b, at(e, (0, 0, 0), T), rock_step((0, -.05, 0), 6)]; g = rng(4)
+    for i in range(12): a = i / 12 * TAU; p = at(Skin(np.array([[math.cos(a) * .20, -.17, .36 + math.sin(a) * .19]]), np.zeros((0, 3), int)), (0, 0, 0), T).p[0]; L.append(kites([p], [V(-math.sin(a) + .5 * math.cos(a) * (-1) ** i, -.25, math.cos(a) + .5 * math.sin(a) * (-1) ** i)], [(0, -1, .4)], .13, .18, '#2f7a56', '#a8cc58', .5, .15, .1)); L += [at(head('star', .075, ('#f0dcff', '#ffe08a')[i % 2], 'amber', i, n=5), p + V(0, -.04, 0), (80, 0, 0))] if i % 4 == 1 or i == 7 else []
     return fuse(L + [skirt(b, 5, 2, .30, TUFT)])
 MAKE['grave_b'] = grave_b
 def grave_c():      # broken; its head has slipped down and leans on its own foot

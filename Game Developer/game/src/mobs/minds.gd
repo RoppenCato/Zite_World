@@ -36,6 +36,7 @@ static func _calm(m: Mob, dt: float) -> void:
 	var from := m.flat(m.home)
 	if m._said <= 0.0:
 		m._said = m.rng.randf_range(2.5, 7.5)
+		if m.d < 22.0 and m.rng.randf() < 0.3: m.sound("idle", 0.55, m.rng.randf_range(0.95, 1.06))
 		if m.rng.randf() < 0.55 or from > m.roam:
 			var a := m.rng.randf() * TAU
 			var q := m.home + Vector3(sin(a), 0, cos(a)) * m.roam * sqrt(m.rng.randf())
@@ -246,6 +247,10 @@ static func _from_afar(m: Mob, h: Unit, dt: float) -> void:
 		m.lost = m.lost + dt if m.stuck > 0.1 or not sees and m.vel.length() < 0.5 else maxf(0.0, m.lost - dt)
 		return
 	m.lost = maxf(0.0, m.lost - dt * 2.0)
+	for q: Dictionary in m.specials:      # its wail, its ring of ice does not carry so far: it comes nearer for it
+		if m.cd[q.id] <= 0.0 and m.pause <= 0.0 and float(q.get("from", [0.0, 14.0])[1]) < m.d and float(q.from[1]) < 13.0:
+			m.goto(h.at, m.K.run, dt)
+			return
 	if m._back_t > 0.0:
 		m._back_t -= dt
 		var a := m.yaw_to(h.at) + PI + m._way_side * 0.5

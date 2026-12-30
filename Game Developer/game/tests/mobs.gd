@@ -21,7 +21,7 @@ func play() -> void:
 			harm_ += n
 			var k := str(how.get("id", "?"))
 			used[k] = int(used.get(k, 0)) + 1)
-	var who: Array = str(Main.args.who).split(",") if Main.args.has("who") else Array(Data.table("minds").keys()).filter(func(k: String) -> bool: return k != "_" and not Mobs.is_boss(k) and not Mobs.kind(k).post)
+	var who: Array = str(Main.args.who).split(",") if Main.args.has("who") else Array(Data.table("minds").keys()).filter(func(k: String) -> bool: return not k.begins_with("_") and not Mobs.is_boss(k) and not Mobs.kind(k).post)
 	for id: String in who: await one(id, at)
 
 func one(id: String, at: Vector3) -> void:
@@ -95,5 +95,6 @@ func one(id: String, at: Vector3) -> void:
 			var c := Mobs.corpse(m.at, 3.0)
 			if c != m: say("!! %s: its loot is not found" % id)
 			else: Mobs.take(m)
+			m.gift = {}      # his bags are full after a while
 		await secs(12.0)
 		if m in Mobs.list: say("!! %s still lies there" % id)

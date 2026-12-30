@@ -59,6 +59,7 @@ class Rush extends MobMove:
 	var left := 1
 	var from := Vector3.ZERO
 	var locks := 0.3
+	var far := 15.0
 	func begin() -> void:
 		left = int(o.get("passes", 1))
 		_ready(told())
@@ -69,12 +70,13 @@ class Rush extends MobMove:
 		went = 0.0
 		from = m.at
 		yaw = m.yaw_to(him().at)
+		far = minf(float(o.get("long", 15.0)), m.room(m.at, yaw))
 		line = mark("line", {"at": m.at, "yaw": yaw, "long": long(), "wide": wide(), "t": secs})
 		light("_cast", {"t": secs})
 		m.fig.one(str(o.get("windup", "windup")), secs, true)
 		sound("tell")
 		after(secs, _go)
-	func long() -> float: return float(o.get("long", 15.0))
+	func long() -> float: return far
 	func wide() -> float: return float(o.get("wide", 1.8))
 	func _go() -> void:
 		runs = true
@@ -119,10 +121,8 @@ class Rush extends MobMove:
 				_ready(float(o.get("again", 0.8)))
 			else: done()
 	func _dazed() -> void:
-		Snd.at("thud", m.at, 1.2, 0.8)
-		Fx.play("mob_dazed", {"unit": m, "t": 2.0})
 		done()
-		Combat.lay(m, {"id": "dazed", "name": "Dazed", "icon": "dazed", "of": 2.0, "stun": true, "takes": 0.25, "bad": true, "text": "It ran into something."})
+		m.ran_into(m.ahead(m.r))
 
 class Leap extends MobMove:
 	var to := Vector3.ZERO

@@ -9,7 +9,7 @@ extends Node3D
 ## A name it does not have goes to the nearest it has: LIKE.
 
 const LIKE := {"attack2": ["attack"], "windup": ["warn", "attack"], "warn": ["call", "roar", "howl", "alert", "attack"], "cast": ["cast_loop", "idle"], "cast_go": ["cast_throw", "attack"], "skin": ["cast", "idle"],
-	"run": ["trot", "walk"], "walk": ["run", "idle"], "hit": [], "death": [], "idle": ["walk"]}
+	"run": ["trot", "walk"], "walk": ["float_go", "fly", "run", "idle"], "hit": [], "death": [], "idle": ["float_idle", "fly", "walk"], "fly": ["float_go", "run", "walk"]}
 
 var K := {}
 var dazed := false
@@ -127,7 +127,7 @@ class Glb extends MobFig:
 	var sk: Skeleton3D
 	var spots := {}
 	var _was := [-1.0, -1.0, Color.WHITE]
-	const ROUND := ["idle", "walk", "run", "trot", "cast", "fly", "dazed", "hang", "swim"]
+	const ROUND := ["idle", "walk", "run", "trot", "cast", "fly", "float_idle", "float_go", "dazed", "hang", "swim"]      ## these go round (their last pose passes into the first); so does whatever keep() is asked for
 	const BONES := {"hand_r": ["hand_r", "HandR", "RightHand", "hand.R", "claw_r", "arm_r"], "hand_l": ["hand_l", "HandL", "LeftHand", "hand.L", "claw_l", "arm_l"], "mouth": ["mouth", "jaw", "Jaw", "head", "Head"], "weapon": ["tip", "weapon", "hand_r", "RightHand", "HandR"], "chest": ["chest", "Spine2", "spine2", "body"]}
 	func _init(id: String) -> void:
 		var n := Models.make(id, "figure")
@@ -140,6 +140,9 @@ class Glb extends MobFig:
 			ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 			for a in ap.get_animation_list():
 				if a in ROUND or a.ends_with("_loop"): ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	func keep(n: String, rate := 1.0) -> void:
+		super.keep(n, rate)
+		if _kept != "": ap.get_animation(_kept).loop_mode = Animation.LOOP_LINEAR
 	func _has(c: String) -> bool: return ap != null and ap.has_animation(c)
 	func _span(c: String) -> float: return maxf(0.05, ap.get_animation(c).length) if _has(c) else 1.0
 	func _pose(n: String, u: float, fade: float, dt: float) -> void:
@@ -149,7 +152,7 @@ class Glb extends MobFig:
 			ap.play(n, fade)
 			now = n
 		var l := _span(n)
-		var to := clampf(u * l, 0.0, l - 0.01)
+		var to := u * l if ap.get_animation(n).loop_mode == Animation.LOOP_LINEAR else clampf(u * l, 0.0, l - 0.01)
 		ap.seek(maxf(0.0, to - dt), false)
 		ap.advance(dt)
 	func look(flash: float, fade: float, tint: Color) -> void:

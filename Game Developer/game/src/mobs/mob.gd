@@ -57,7 +57,7 @@ var out := false:            ## cannot be seen or struck just now
 	set(v):
 		if v == out: return
 		out = v
-		if v: auras.append({"id": "out", "name": "", "icon": "", "of": 0.0, "left": 0.0, "stacks": 1, "bad": false, "school": "shadow", "text": "", "gone": true, "hidden": true})
+		if v: auras.append({"id": "out", "name": "", "icon": "", "of": 0.0, "left": 0.0, "stacks": 1, "bad": false, "school": "shadow", "text": "", "gone": true, "sealed": true, "hidden": true})
 		else: auras = auras.filter(func(a: Dictionary) -> bool: return a.id != "out")
 var gift := {}               ## what lies on it: {items: []}
 
@@ -276,7 +276,7 @@ func _goes(dt: float) -> void:
 		at.y = maxf(y, at.y - fall_v * dt)
 	else: at.y = y
 	if at.y <= y + 0.01: fall_v = 0.0
-	if not move and K.hops <= 0.0: air = move_toward(air, hover, dt * 4.0)
+	if not move and K.hops <= 0.0: air = move_toward(air, hover, dt * (4.0 if rank != "boss" else 11.0))
 	var e := angle_difference(yaw, face)
 	if not is_("stun") and st != "down": yaw = wrapf(yaw + clampf(e * minf(1.0, dt * 14.0), -turn * dt, turn * dt), -PI, PI)
 
@@ -464,11 +464,25 @@ func stop_move(broken: bool) -> void:
 	move = null
 	m.end(broken)
 	cast = {}
-	air = hover
+	if rank != "boss": air = hover
 	out = false
 	pause = maxf(pause, float(m.o.get("rest", 0.7)))
 	if st == "move": set_st("fight")
 	if broken: held = maxf(held, 0.25)
+
+## So many metres there are that way before it (a boss: to the edge of its lair).
+func room(_from: Vector3, _yaw: float) -> float: return 99.0
+## Its run has ended at a stone or a wall.
+func ran_into(_p: Vector3) -> void: dazes(2.0)
+## It stands dazed for a while, and every blow tells. (Laid straight on it: a boss's own fault holds a boss too.)
+func dazes(secs: float, takes := 0.25) -> void:
+	stop_move(false)
+	blow = {}
+	var a := {"id": "dazed", "name": "Dazed", "icon": "dazed", "of": secs, "left": secs, "stacks": 1, "stun": true, "takes": takes, "bad": true, "school": "physical", "text": "It ran into something. Strike!"}
+	auras.append(a)
+	Bus.it.aura_on.emit(self, a)
+	Fx.play("mob_dazed", {"unit": self, "t": secs})
+	Snd.at("thud", at, 1.2, 0.8)
 
 func fall(by: Unit) -> void:
 	if st == "dead": return

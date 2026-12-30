@@ -88,13 +88,13 @@ static func _gear(id: String, kind: String, tier: int, rarity: String, seed_: in
 	else: o.name = str(K.names[tier])
 	if K.has("dps"):
 		o.speed = float(K.speed)
-		o.dps = float(K.dps) * grown
+		o.dps = float(K.dps) * grown * Rules.his_harm()
 		o.dmg = [maxi(1, roundi(o.dps * o.speed * 0.8)), maxi(2, roundi(o.dps * o.speed * 1.2))]
 		o.hands = int(K.hands)
 		if element:      # "The Flaming Long Dawn": the article stays in front
 			var the := "The " if str(o.name).begins_with("The ") else ""
 			o.name = "%s%s %s" % [the, G.elements[element].name, str(o.name).trim_prefix("The ")]
-	if K.has("spell"): o.spell = float(K.spell) * grown
+	if K.has("spell"): o.spell = float(K.spell) * grown * Rules.his_harm()
 	o.worth = maxi(1, roundi(Rules.coins(o.level) * float(G.slots[slot].price) * float(R.worth) * (0.6 if K.get("hands", 0) == 1 and slot == "weapon" else 1.0)))
 	return o
 
@@ -264,9 +264,9 @@ static func score(item: Dictionary) -> float:
 	if item.is_empty() or item.slot == "": return 0.0
 	var s := 0.0
 	var W := {"main": 0.1, "strength": 0.1, "intellect": 0.1, "stamina": 0.05, "armour": 0.02}
-	var p := Rules.curve("par_power", float(item.level))
+	var p := Rules.curve("par_power", float(item.level)) / Rules.his_harm()
 	for k: String in item.stats: s += float(item.stats[k]) * (float(W[k]) if W.has(k) else p * (0.01 if k != "crit_harm" else 0.002))
-	return s + float(item.get("dps", 0.0)) + float(item.get("spell", 0.0))
+	return s + (float(item.get("dps", 0.0)) + float(item.get("spell", 0.0))) / Rules.his_harm()
 
 # ---------------------------------------------------------------- made by hands
 
@@ -342,7 +342,7 @@ static func _gives(kind: String, strength: String, item: Dictionary) -> float:
 	if str(K.adds) in ["crit", "haste"]: return x
 	x *= pow(float(_g().growth), int(item.tier))
 	match str(K.adds):
-		"dps": x *= float(_g().kinds[item.kind].dps) * float(item.speed)
+		"dps": x *= float(_g().kinds[item.kind].dps) * float(item.speed) * Rules.his_harm()
 		"armour": x *= float(_g().armour[item.cls])
 	return maxf(float(H.least), roundf(x))
 

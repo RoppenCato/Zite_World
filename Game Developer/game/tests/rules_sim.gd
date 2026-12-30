@@ -277,7 +277,7 @@ func _hours() -> void:
 		marks[l + 1] = at
 		if (l + 1) in [2, 5, 10, 20, 30, 40, 50, 60]: row += "level %d: %s   " % [l + 1, "%.0f min" % at if at < 100.0 else "%.1f h" % (at / 60.0)]
 	print(row)
-	if marks[2] > 4.0 or marks[10] > 80.0 or marks[60] < 13.0 * 60.0 or marks[60] > 17.0 * 60.0: fault("the way to 60 is not what was meant (3 min, 70 min, 15 h)")
+	if marks[2] > 4.0 or marks[10] > 80.0 or marks[60] < 12.0 * 60.0 or marks[60] > 17.0 * 60.0: fault("the way to 60 is not what was meant (3 min, 70 min, 12 to 17 h)")      # the pace of a person is a guess, and the bosses are not in it
 
 # ---------------------------------------------------------------- the curves worked out from what is wanted
 

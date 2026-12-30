@@ -203,3 +203,17 @@ KNOLLS = {"goblin_tors": (9, 7, 13, 4, 8.5, 1), "feather_crags": (9, 8, 15, 7, 1
           "giants_steading": (4, 9, 14, 5, 9, 1), "ashen_march": (5, 9, 16, 4, 8, 1), "screaming_cliffs": (4, 8, 13, 4, 8, 1), "trollbridge": (4, 9, 14, 6, 11, 1), "wyvern_roost": (6, 9, 15, 7, 15, 1), "honeycomb_cliffs": (0, 0, 0, 0, 0, 1), "caravan_wreck": (3, 8, 13, 4, 7, 1)}
 # How much of an area is kept free of mountains, when it is not all of it (a gorge, a canyon): metres from its middle
 NARROW = {"stinger_canyon": 40, "crystal_hollow": 92, "feather_crags": 108, "yeti_terraces": 108, "screaming_cliffs": 100}
+
+# The borders: how far they wander, metres (waves of 430, 165, 52 and 19 m)
+BORDER = (330, 130, 34, 9)
+# Rivers that are a border: which, from this x to that one, who lies on its left hand as it flows, who on its right
+TONGUES = [("stormcoast", 650, -1230, 130, 420), ("goldsands", 1000, -640, 130, 150), ("stormcoast", 760, -440, 140, 170), ("evernight", 170, -440, 115, 160), ("crownlands", -120, -590, 85, 130), ("stormcoast", 445, -790, 100, 130), ("crownlands", 590, -290, 110, 160), ("goldsands", 425, 130, 95, 140), ("sunblossom", 640, 560, 120, 60), ("frostfang", -400, -560, 90, 90)]      # who, where, how wide, how far he pushes there
+BORDER_RIVERS = [("troll_water", -800, -520, ["dragonspine", "crownlands"], ["moonwhisper"]), ("sun_river", -519, -400, ["crownlands", "sunblossom"], ["moonwhisper"]), ("sun_river", 440, 570, ["mistveil"], ["sunblossom"])]
+
+# The rise about a lair's floor: how high, and whether it is rock (1), bank (0) or something between
+RIMS = dict(sunblossom=(4.2, .5), moonwhisper=(4.6, .25), dragonspine=(7.5, 1), goldsands=(5.5, .9), mistveil=(2.4, .2), frostfang=(7.0, .9), stormcoast=(4.6, .9), evernight=(6.5, .9))
+FLOOR = 29.0            # so far from its middle a lair is level and clear (a fight reaches 26); behind the throne a little further
+# More crags, for the coast (number, radius from, to, height from, to, hard), as KNOLLS; apart, so that what was there before stays
+CRAGS = {"wreckers_beach": (4, 5, 9, 3, 6, 1), "tidepools": (5, 4, 7, 1.6, 3.4, 1), "siren_skerries": (5, 6, 10, 4, 9, 1), "serpent_sound": (4, 5, 9, 3, 7, 1), "blackwake_cove": (4, 5, 9, 3, 6, 1), "screaming_cliffs": (3, 6, 9, 4, 7, 1)}
+import json as _j, os as _o
+KEPT = _j.load(open(_o.path.join(_o.path.dirname(_o.path.abspath(__file__)), "kept.json")))      # where camps, herbs, chests, views and waystones stand: they stay there as long as the ground is good (delete a line to have it sought anew)

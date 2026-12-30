@@ -2,7 +2,7 @@ extends Bot
 ## Lives a whole life by itself: fells what is of his level where it lives, takes what it leaves, wears what is better, learns, puts his talents, and goes on to the next place; says for each level how long it took, how
 ## near he came to falling and what he wears. Owner: Norm. Not one of tools/all.sh: it takes minutes.
 ##     T=900 MOST=880 sh tools/play.sh life C:/folder class=warrior to=15        class=warrior|magician  from=1  to=60  tree=warlord ...  quests=0.72 (what quests give beside each kill)  boss=1 (the bosses of his level too)
-##     taste=10 by=2: he does not live from level to level: he is set to each second level in uncommon things of it (dress=rare: others) and fights ten times; kinds=1: each kind of mob by itself, and what struck him
+##     taste=10: he does not live from level to level: he goes from area to area (those of the levels from= to=, or area=moonpool,silkwood), is set to its level in uncommon things of it (dress=rare: others) and fights ten times; kinds=1: each kind of mob by itself, and what struck him
 ## He is carried between areas; the way is reckoned at a run (5.4 m/s). What he cannot tell: whether it is fun.
 
 const LATE := {"w_second_wind": 0.5, "w_iron_skin": 0.5, "w_aegis": 0.45}      ## what he keeps until he has no more health than that
@@ -17,6 +17,7 @@ var worn := {}
 var found := {}
 var places := {}
 var kinds := {}          ## of each kind: [fights, seconds, share of his health struck off him, most foes at once, falls, {what struck him: share}]
+var only := {}           ## taste: he stays in this area
 var now := []            ## the row of kinds that is being filled,
 var many := 1            ## and how many were at him at once
 var sums := [0, 0.0, 0.0, 0]   ## of the level: fights, seconds, share struck off him, falls
@@ -81,15 +82,20 @@ func _kinds() -> void:
 		by.sort_custom(func(a: String, b: String) -> bool: return K[5][a] > K[5][b])
 		say("      %-22s %2d fights, %4.1f s, costs %3.0f %%, %3.1f at once, %d falls   (%s)" % [k, K[0], K[1] / K[0], K[2] / K[0] * 100.0, float(K[3]) / K[0], K[4], ", ".join(by.slice(0, 5).map(func(b: String) -> String: return "%s %.0f" % [b, K[5][b] / K[0] * 100.0]))])
 
-## Level by level a few fights each, in things of the level.
+## Area by area, each at its own level, a few fights in things of that level.
 func _taste(from: int, to: int) -> void:
 	var n := int(Main.args.taste)
-	for level in range(from, to + 1, int(Main.args.get("by", "1"))):
+	var all := Zones.areas().filter(func(a: Dictionary) -> bool: return not a.get("mobs", []).is_empty() and _level_of(a) >= from and _level_of(a) <= to and (not Main.args.has("area") or a.id in str(Main.args.area).split(",")))
+	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _level_of(a) < _level_of(b))
+	for a: Dictionary in all:
+		only = a
+		var level := _level_of(a)
 		Sheet.set_level(level)
 		Sheet.outfit(level, str(Main.args.get("dress", "uncommon")), Main.args.get("hands", "2") == "2")
 		Sheet.learn_all()
 		_grow()
-		Sheet.give(Items.make(Loot.potion(level)), 5 - mini(5, Sheet.count(Loot.potion(level))))
+		var p := Loot.potion(level)
+		if Sheet.count(p) < 5: Sheet.give(Items.make(p), 5 - Sheet.count(p))
 		kinds.clear()
 		sums = [0, 0.0, 0.0, 0]
 		var guard := 0
@@ -98,9 +104,18 @@ func _taste(from: int, to: int) -> void:
 			Sheet.xp = 0
 			await _hunt()
 			if Sheet.level != level: Sheet.set_level(level)
-		say("level %2d: %4.1f s, %3.0f %% a fight, %d falls in %d" % [level, sums[1] / maxf(1.0, sums[0]), sums[2] / maxf(1.0, sums[0]) * 100.0, sums[3], sums[0]])
+		say("level %2d: %4.1f s, %3.0f %% a fight, %d falls in %d, %s" % [level, sums[1] / maxf(1.0, sums[0]), sums[2] / maxf(1.0, sums[0]) * 100.0, sums[3], sums[0], a.id])
 		now = []
 		if Main.args.has("kinds"): _kinds()
+
+## The middle of the levels of those who live there.
+func _level_of(a: Dictionary) -> int:
+	var lo := 99
+	var hi := 1
+	for m: Dictionary in a.mobs:
+		lo = mini(lo, int(m.levels[0]))
+		hi = maxi(hi, int(m.levels[1]))
+	return clampi(roundi((lo + hi) * 0.5), 1, 60)
 
 ## The things the quests of a level give (their xp is in quests=): of what he may choose the better one. Those of bosses only with boss=1.
 func _quests(level: int) -> void:
@@ -133,6 +148,7 @@ func _where() -> String: return "at %.0f, %.0f in %s" % [hero().at.x, hero().at.
 
 ## The area whose mobs suit him: of his level, or one lower.
 func _area() -> Dictionary:
+	if only: return only
 	var best := {}
 	var least_ := INF
 	for a: Dictionary in Zones.areas():

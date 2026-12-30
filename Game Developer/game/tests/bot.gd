@@ -49,6 +49,9 @@ func _ready() -> void:
 	out = Main.args.get("out", "")
 	if out: DirAccess.make_dir_recursive_absolute(out)
 	Main.by_hand = true
+	if DisplayServer.get_name() == "headless":      # its window is a few dots wide, and the mouse would find nothing (Dale)
+		var z := str(Main.args.get("size", "1600x900")).split("x")
+		get_window().size = Vector2i(int(z[0]), int(z[1]))
 	seed(int(Main.args.get("seed", "7")))
 	if ear == null:
 		ear = Ear.new()
@@ -343,7 +346,7 @@ func _aside() -> void:
 	Fig.look_from(View.cam.global_transform)
 
 func pic(name_: String, half := false) -> void:
-	if out == "": return
+	if out == "" or DisplayServer.get_name() == "headless": return      # without a screen there is never a picture: it would wait for ever
 	for i in 8:
 		await get_tree().process_frame
 		Ui.step(0.0)      # the boards take their size once they have been laid

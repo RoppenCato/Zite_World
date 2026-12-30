@@ -199,11 +199,11 @@ func _page() -> void:
 	end()
 	into = body
 
-## One thing it needs. What he lacks can be pressed: the Book of Beasts opens at who drops it.
+## One thing it needs. It can be pressed: the Book of Beasts opens at who drops it; what he lacks has the book beside it.
 func _need(w: Dictionary) -> void:
 	var it := Items.make(w.id)
 	var ok: bool = int(w.have) >= int(w.n)
-	var book: bool = not ok and Ui.it.boards.has("beasts")
+	var book: bool = Ui.it.boards.has("beasts")
 	var b := button("", func() -> void: if book: Ui.open("beasts", {"item": w.id}, "craft"), "Row", "page" if book else "")
 	b.custom_minimum_size = Vector2(0, 46)
 	b.set_meta("words", str(it.name))

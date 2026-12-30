@@ -122,7 +122,7 @@ static func _good(id: String) -> Dictionary:
 	if g.has("levels"): l = roundi((float(g.levels[0]) + float(g.levels[1])) / 2.0)
 	var junk: bool = g.kind == "material"
 	var pay := Rules.coins(l) * float(g.get("price", 0.0)) * (1.0 if junk else 0.25)
-	var o := {"id": id, "kind": g.kind, "slot": "", "tier": tier_of(l), "level": 1 if junk or g.kind == "bag" else l, "rarity": g.get("rarity", "common"), "element": "", "name": g.name, "icon": g.get("icon", id), "model": "", "cls": g.get("cls", ""), "stats": {}, "worth": maxi(1, roundi(pay)) if float(g.get("price", 0.0)) > 0.0 else 0, "seed": 0, "text": g.get("text", ""), "bound": false, "stack": int(g.get("stack", 1)), "use": g.has("use") or g.kind == "mount"}
+	var o := {"id": id, "kind": g.kind, "slot": "", "tier": tier_of(l), "level": 1 if junk or g.kind == "bag" else l, "rarity": g.get("rarity", "common"), "element": "", "name": g.name, "icon": picture(g, id), "model": "", "cls": g.get("cls", ""), "stats": {}, "worth": maxi(1, roundi(pay)) if float(g.get("price", 0.0)) > 0.0 else 0, "seed": 0, "text": g.get("text", ""), "bound": false, "stack": int(g.get("stack", 1)), "use": g.has("use") or g.kind == "mount"}
 	if g.has("places"): o.places = int(g.places)
 	if g.has("upto"): o.upto = int(g.upto)
 	return o
@@ -327,9 +327,11 @@ static func _scroll(id: String) -> Dictionary:
 	return o
 
 ## The picture of a kind of scroll: the one meant for it as soon as that file is there, until then the other ("or").
-static func _picture(kind: String) -> String:
-	var K: Dictionary = _sc().kinds[kind]
-	var n: String = K.icon.get(Sheet.cls, "") if K.get("icon") is Dictionary else str(K.get("icon", "scroll_" + kind))
+static func _picture(kind: String) -> String: return picture(_sc().kinds[kind], "scroll_" + kind)
+
+## The same for any row that has an "icon": one name, or one for each class.
+static func picture(K: Dictionary, id: String) -> String:
+	var n: String = K.icon.get(Sheet.cls, "") if K.get("icon") is Dictionary else str(K.get("icon", id))
 	return n if not K.has("or") or ResourceLoader.exists("res://ui/icons/%s.png" % n) else str(K["or"])
 
 ## What one scroll gives that piece: reckoned from the piece's own tier, so that a large scroll on a small piece is no trick. Whole points, never fewer than its `least`; on a weapon so many harm a blow; critical chance and haste in percent.

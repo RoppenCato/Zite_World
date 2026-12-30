@@ -84,9 +84,11 @@ static func light(dt: float, M: Dictionary, jump: bool) -> void:
 		a += Moods.lin(q[0]) * k
 		b += Moods.lin(q[1]) * k
 		murk += float(q[2]) * k
-	b = b.lerp(a, 0.22)
-	if is_instance_valid(it): it._hue = a
 	var L := Vector3(0.27, 0.62, 0.11)
+	a *= maxf(1.0, 0.13 / maxf(a.dot(L), 0.001))      # black water, seen from within, is only dark: the marsh has its chests too
+	b = b.lerp(a, 0.22)
+	b *= maxf(1.0, 0.055 / maxf(b.dot(L), 0.001))
+	if is_instance_valid(it): it._hue = a
 	var fall := exp(-depth * 0.085)
 	var sky: float = (M.up as Vector3).dot(L)
 	var sun: float = (M.sun as Vector3).dot(L)

@@ -18,6 +18,11 @@ func start() -> void:
 	below.shader = load("res://shaders/water_below.gdshader")
 	below.set_shader_parameter("pal", Moods.water())
 	below.set_shader_parameter("reach", Terrain.it.reach)
+	var o := MeshInstance3D.new()      # never seen: with it the card has this face ready before the first dive
+	o.mesh = Terrain.it.square()
+	o.material_override = below
+	o.visible = false
+	add_child(o)
 
 ## Whether there is water anywhere in a square.
 static func in_square(x: float, z: float, size: float) -> bool:

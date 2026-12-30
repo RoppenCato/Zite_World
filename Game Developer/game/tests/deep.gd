@@ -65,6 +65,13 @@ func see(z: String, x: float, zz: float, deep: float) -> void:
 		await secs(0.4)
 		await shot(n + "_above")
 		put(at, at + way * 10.0 + Vector3(0, -1.2, 0))
+		var long := 0.0
+		for i in 20:
+			var t := Time.get_ticks_usec()
+			await step(1)
+			await get_tree().process_frame
+			long = maxf(long, (Time.get_ticks_usec() - t) / 1000.0)
+		say("%s: the longest frame while he goes under: %.1f ms" % [n, long])
 		await secs(1.2)
 		want(Deep.under > 0.99, "%s: the eye is under it" % n)
 		var fish := 0

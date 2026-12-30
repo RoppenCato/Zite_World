@@ -1,11 +1,14 @@
 extends Bot
 ## ALL the people of Hearthglade and the first quests by the keys a player has: talk, take, gather, fell, hand in, wear, learn; then waystone, inn, charm, a mount, falling and rising, a save in the middle. Owner: Dale.
-## sh tools/play.sh people C:/folder [cls=magician]
+## sh tools/play.sh people C:/folder [cls=magician]      or: see=aurenhal (a picture of a hub, of each of its people, and what a frame of them costs)
 ## Where the land does not reach Hearthglade yet, all places are moved so that the hub lies on it (_bring_here). Mobs that are not there are felled by word (_fell).
 
 func play() -> void:
 	Save.began = true
 	Sheet.make("Testling", str(Main.args.get("cls", "warrior")), {})
+	if Main.args.has("see"):
+		await _see(str(Main.args.see))
+		return
 	Folk.to("hearthglade")
 	await step(4)
 	if dist(Zones.one("hearthglade").x, Zones.one("hearthglade").z) > 20.0: _bring_here("hearthglade", Vector2(60, 40))
@@ -16,6 +19,35 @@ func play() -> void:
 	want(Folk.people["maela"].mark == "!", "Maela has something to say")
 	await pic("hub")
 	await _first_quests()
+
+func _see(hub: String) -> void:
+	var h := Zones.one(hub)
+	Folk.to(hub)
+	await step(4)
+	if dist(h.x, h.z) > 20.0: _bring_here(hub, Vector2(60, 40))
+	Sheet.set_level(int(Main.args.get("lvl", "20")))
+	Folk.to(hub)
+	await secs(4.0)
+	var t := Time.get_ticks_usec()
+	for i in 60: Folk.tick(F)
+	say("%d of them near; a frame of Folk: %.2f ms" % [Folk.list.size(), (Time.get_ticks_usec() - t) / 60000.0])
+	await pic(hub)
+	var all: Array[Image] = []
+	var who: Array = Folk.people.values().filter(func(p: Person) -> bool: return p.row.hub == hub)
+	var from := int(Main.args.get("from", "0"))
+	for p: Person in who.slice(from, from + 20):
+		p.set_home(p.at, p.home_yaw)
+		await tp(p.at.x + sin(p.yaw) * 3.0, p.at.z + cos(p.yaw) * 3.0, p.at.x, p.at.z)
+		main.view.want = 0.9
+		main.view.far = 0.9
+		hero().visible = false
+		await secs(1.4)
+		await RenderingServer.frame_post_draw
+		var im := get_viewport().get_texture().get_image()
+		all.append(im.get_region(Rect2i(300, 60, 360, 400)))
+	var s := Image.create_empty(360 * 5, 400 * ceili(all.size() / 5.0), false, all[0].get_format())
+	for i in all.size(): s.blit_rect(all[i], Rect2i(0, 0, 360, 400), Vector2i(i % 5 * 360, i / 5 * 400))
+	s.save_png(out.path_join("people_%s_%d.png" % [hub, from]))
 
 func _bring_here(hub: String, to: Vector2) -> void:
 	var h := Zones.one(hub)

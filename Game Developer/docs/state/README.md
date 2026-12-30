@@ -6,6 +6,7 @@ One file for each system, made the day it first runs, true today: what it does, 
 | --- | --- |
 | _`movement.md`_ | _run, jump, water, slopes; the eye_ |
 | `combat.md` | the fight and the hero in the hand (Neil) |
+| `folk.md` | people, quests, stalls, waystones, riding, falling and rising (Dale) |
 | _`world.md`_ | _land, places, light, weather; how it is made anew_ |
 | _`play.md`_ | _what he has, makes, buys, learns; quests; levels_ |
 | _`save.md`_ | _what is kept, versions, settings_ |

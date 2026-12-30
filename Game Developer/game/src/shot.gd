@@ -5,6 +5,7 @@ extends Bot
 ## In play= : tp x,z | go x,z | look degrees | hold act | let act | act act | key K | secs s | open board (or: board name) | shut | say words | snap name | strip name pictures,frames between | side 1.6,0.3,3.6 (the pictures are taken from beside him: Bot.side; side off) | tell | hud off | give thing n | hub hearthglade (or somebody's id: he stands before him) | quest sb_drops [ready, done, or the number of a task]
 ##   who he is: cls magician | lvl 40 | gear 40 epic [one] [flaming] (one: one hand and a shield, or a wand and an orb) | learn all | talent name points
 ##   the fight: dummy metres [metres to his left] [level] | target boar 6 (a mob so far before him, or `target dummy 6`, or `target near`, `target none`) | use w_cyclone [here|target] | attack | fight secs | rage n | mobs (what each is about) | clear
+##   who lives here: mob wild_boar 8 [level] [elite] | boss skarn [metres] (he stands at the edge of its lair; with metres: it comes before him where he is) | area dewdrop_glade (he is there) (Curt)
 ## W= and H= the size, hud=0 nothing on the glass, theme= and clock= as ever.
 
 func play() -> void:
@@ -86,6 +87,12 @@ func do(q: String) -> void:
 			Mobs.clear()
 			for u in Combat.others.duplicate(): if u.has_method("gone"): u.call("gone")
 		"side": side = [] if x == "off" else Array(x.split_floats(","))
+		"mob":      # mob <id> <metres> [level] [elite]; boss <id> [metres]; area <id>: he stands among them (Curt)
+			if Trial.mob(x, float(w[2]) if w.size() > 2 else 8.0, int(w[3]) if w.size() > 3 else 0, w[4] if w.size() > 4 else "") == null: say("!! no mob '%s'" % x)
+		"boss": if Trial.boss(x, float(w[2]) if w.size() > 2 else 0.0) == null: say("!! no boss '%s'" % x)
+		"area":
+			if not Trial.area(x): say("!! no area '%s'" % x)
+			await secs(1.0)
 		"tell":
 			var h := hero()
 			say("%s: at %.2f, %.2f, %.2f, %.2f m/s, doing %s, health %.0f, %s %.0f, the eye %.2f off" % [Sheet.about(), h.at.x, h.at.y, h.at.z, Vector2(h.v.x, h.v.z).length(), h.one.get("deed", h.one.get("name", h.clip)), h.hp, Combat.hero.power_kind, Combat.hero.power, main.view.got])

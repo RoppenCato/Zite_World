@@ -19,7 +19,9 @@ Owner: Norm. Code `game/src/rules/`, tables `game/data/` (`abilities classes cur
 | a talent or trinket Combat plays itself | `Rules.hook(id)`: `{}` when he has it not |
 | quests, trainers, prices | `Rules.quest_xp(level, size)`, `quest_coins`, `Sheet.can_learn`, `Sheet.learn`, `Items.price(item)`, `Sheet.buy`, `Sheet.sell(place)`, `Sheet.sell_junk` |
 
-**Quest things** (Dale): write them in `quests.json` under `_things`: `{"id": {"name", "icon", "text"}}`; `Items.make(id)` finds them, 99 to a place.
+**Quest things** (Dale): `quests.json`, `things`: `Items.make(id)` finds them (name, icon, text), though they never go into the bag.
+**Prices**: a stall asks `Items.price(item)`, four times what it pays (`worth`); at the first levels the rounding makes it a little less or more.
+**Trinkets**: nineteen from the bosses, nine from quests (`from`). One he left lying at a quest may fall to him by chance from ten levels after it.
 **For the play words** (Roland, GD): `Sheet.make(name, cls, look)`, `Sheet.set_level(l)`, `Sheet.outfit(level, rarity, two_hands, element)`, `Sheet.learn_all()`.
 **Sheet begins by itself** when anybody first asks for it, connects to `Bus.felled` and keeps itself under "sheet". Xp comes from `Bus.felled`; coins and pieces from whoever calls `Loot.roll` once for each fallen one.
 
@@ -92,3 +94,24 @@ Auras out of it are whole: hand them to `Combat.lay`. Their fields: `of`, `tick`
 | `volley` | `shots` shots, one each `every` s, `dmg` (fire) within `r` of the target |
 | `sprite_dust` | `rage`, or `mana_pct` % |
 | `jarls_horn`, `thunder_drum`, `frozen_tear` | lay `own` |
+
+## The tests and the balance bot
+
+`sh tools/rules.sh`: some 46,000 small checks in a few seconds (tables, giving, wearing, full bag, limits, learning, talents, save and load, every thing and every word). `sh tools/rules.sh sim`: the bot, 3 minutes; words after it: `quick mobs trees bosses boss=skarn only=warlord level=30 spell`. A line with `!!` is out of its bounds and the run ends with 1.
+It is a fight in sums (`tests/rules_fight.gd`): the same `Rules` as the game, tenths of a second, distances as a number, a sensible order of skills for each tree, ordinary things (white, green, a blue one). No figure moves in it, so it knows nothing of lag, sight, corners or a hand that is slow.
+**After a change of abilities, talents or things**: `sim fit`, `sim fitmobs`, `sim fit`, `sim fitboss` work out `mob_hp` and `mob_dps` (curves.json), and each mob's and boss's `hp` and `dmg`, and write them; then look at the tables.
+
+**2026-12-30, no fault:**
+
+| Tree | A mob of his level | Health it takes | Fell in 840 | Zithrael |
+| --- | --- | --- | --- | --- |
+| Warlord | 6.1 s | 22 % | 1 | 182 s |
+| Berserker | 6.9 s | 25 % | 2 | 165 s |
+| Guardian | 8.5 s | 21 % | 0 | 264 s |
+| Pyromancer | 9.7 s | 22 % | 1 | 235 s |
+| Cryomancer | 8.2 s | 5 % | 0 | 271 s |
+| Stormweaver | 8.1 s | 15 % | 1 | 299 s |
+
+Level 2 in 3 minutes, 10 in 64, 20 in 3.2 hours, 40 in 8.4, 60 in 14.6 (a person is reckoned to fell 58 % of what the bot does, 42 % at the very first).
+
+**Known, and let be:** the cryomancer is hardly touched by a single mob (he slows it and walks), the magicians are far better than warriors against five at once, warriors quicker against one. One mob five levels over him is beaten about half the time by a bot that never errs. A mob five levels under him takes a warrior 4 to 6 blows, a magician 2 to 3. Zithrael is easiest for the guardian (even a careless one wins 8 of 8) and the berserker (6 of 8), hardest for the stormweaver (a sensible one wins 2 of 8, a good one all).

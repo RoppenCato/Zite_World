@@ -1,0 +1,466 @@
+extends SceneTree
+## The balance bot: every tree of both classes from 1 to 60 against mobs of its level in ordinary things, against packs, five levels under and over it, and every boss. Prints tables, and a line with !! for what is out of its bounds; ends with 1 if there is one.
+##   sh tools/rules.sh sim            words after --: quick (every fifth level), only=warlord, mobs, trees, bosses, boss=skarn, level=30, spell (what each skill does)
+## After changes to abilities, talents or things: fit (the curves of mobs), fitmobs (each kind of mob), fit, fitboss: they WRITE curves.json, mobs.json, bosses.json; then look at the tables. Trinkets are not weighed: most of them live in Combat.
+
+const Bout := preload("res://tests/rules_fight.gd")
+const TREES := ["warlord", "berserker", "guardian", "pyromancer", "cryomancer", "stormweaver"]
+const SECOND := {"warlord": "berserker", "berserker": "warlord", "guardian": "berserker", "pyromancer": "cryomancer", "cryomancer": "pyromancer", "stormweaver": "pyromancer"}
+
+var args := {}
+var faults := 0
+func fault(s: String) -> void:
+	faults += 1
+	print("!! ", s)
+
+func _init() -> void:
+	for a in OS.get_cmdline_user_args(): args[a.get_slice("=", 0)] = a.get_slice("=", 1) if "=" in a else "1"
+	var all: bool = not (args.has("bosses") or args.has("trees") or args.has("mobs") or args.has("fit") or args.has("fitmobs") or args.has("fitboss"))
+	var began := Time.get_ticks_msec()
+	if args.has("fit"): _fit()
+	if args.has("fitmobs"): _fit_mobs()
+	if all or args.has("mobs"): _mobs()
+	if all or args.has("trees"): _trees()
+	if all or args.has("bosses"): _bosses()
+	if args.has("fitboss"): _fit_bosses()
+	print("BALANCE: %d faults, %.0f s" % [faults, (Time.get_ticks_msec() - began) / 1000.0])
+	quit(1 if faults else 0)
+
+func trees() -> Array: return [args.only] if args.has("only") else TREES
+
+# ---------------------------------------------------------------- who he is
+
+## The hero of a level as he is on the way: things of the tier he has mostly got together (each place lags a little behind), white and green with a blue one here and there. good: as he goes to a boss, green and blue, all of the tier.
+func stand(tree: String, level: int, good := false) -> void:
+	var cls: String = Data.table("talents")[tree].cls
+	Sheet.make("Bot", cls, {})
+	Sheet.level = level
+	var two := tree != "guardian"
+	var L := ["weapon", "chest", "legs", "head", "shoulders", "hands", "feet", "offhand"]
+	Sheet.gear = {}
+	for i in L.size():
+		var s: String = L[i]
+		if s == "offhand" and two: continue
+		var lag: float = 0.0 if good else [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 2.0][i]
+		var tier := Items.tier_of(maxi(1, floori(level - lag)))
+		var r: String = (["rare", "uncommon", "rare", "uncommon", "uncommon", "rare", "uncommon", "uncommon"] if good else ["uncommon", "common", "uncommon", "common", "uncommon", "common", "rare", "common"])[i]
+		if level < 4 and not good:
+			if s in ["head", "shoulders", "hands"]: continue
+			r = "common"
+		var id: String = "%s_%s_%02d" % [cls, s, tier]
+		if s == "weapon": id = "%s_%02d" % [("greatsword" if two else "sword") if cls == "warrior" else "staff", tier]
+		if s == "offhand": id = "%s_%02d" % ["shield" if cls == "warrior" else "orb", tier]
+		Sheet.gear[s] = Items.make(id, r)
+	if level >= 20: Sheet.gear.trinket1 = Items.make("trk_old_medal")
+	if level >= 46: Sheet.gear.trinket1 = Items.make("trk_giants_belt_buckle")
+	spend(tree)
+	Sheet.learn_all()
+	Sheet.stale()
+
+## Points as a sensible player sets them: down his tree as deep as it lets him, then what is left of it, then the second tree.
+func spend(tree: String) -> void:
+	for tr: String in [tree, SECOND[tree]]:
+		var again := true
+		while again and Sheet.points_free() > 0:
+			again = false
+			var L: Array = Data.table("talents")[tr].talents.duplicate()
+			L.reverse()
+			var by_row := {}
+			for q: Dictionary in Data.table("talents")[tr].talents: by_row.get_or_add(int(q.row), []).append(q)
+			for r in range(6, -1, -1):
+				for q: Dictionary in by_row.get(r, []):
+					if Sheet.put_talent(q.id) == "":
+						again = true
+						break
+				if again: break
+
+func mob_for(level: int, i: int) -> String:
+	var can: Array[String] = []
+	for a: Dictionary in Data.table("zones").areas:
+		for m: Dictionary in a.get("mobs", []): if level >= int(m.levels[0]) and level <= int(m.levels[1]) and Data.table("mobs")[m.id].get("rank", "") == "" and not m.id in can: can.append(m.id)
+	if can.is_empty(): return "wild_boar"
+	return can[i % can.size()]
+
+func fight_one(F: Bout, id: String, level: int) -> Dictionary:
+	F.foes.clear()
+	for i in int(Data.table("mobs")[id].get("pack", 1)): F.foe(id, level, "", 24.0 + i)
+	return F.run()
+
+# ---------------------------------------------------------------- mobs
+
+var pace := {}
+func _mobs() -> void:
+	print("\n-- mobs of his level, one camp after the other: seconds to fell one, percent of his health it takes, percent of the time he rests, felled a minute")
+	print("level  " + "  ".join(trees().map(func(s: String) -> String: return s.left(11).rpad(18))))
+	var step := 5 if args.has("quick") else 1
+	var levels: Array[int] = []
+	for l in range(1, 61): if l == 1 or l % step == 0 or l == 3 or l == 8: levels.append(l)
+	if args.has("level"): levels = [int(args.level)]
+	var sums := {}
+	for l in levels:
+		var row := "%5d  " % l
+		pace[l] = []
+		for tr: String in trees():
+			stand(tr, l)
+			var F := Bout.new(l * 100 + tr.length())
+			F.tree = tr
+			var secs := 0.0
+			var lost := 0.0
+			var rest := 0.0
+			var n := 0
+			var died := 0
+			for i in 14:
+				var r := fight_one(F, mob_for(l, i), l)
+				secs += r.t
+				lost += r.lost
+				n += 1
+				if not r.won:
+					died += 1
+					F.fresh()
+				rest += F.between()
+			var kpm := n / (secs + rest) * 60.0
+			pace[l].append(kpm)
+			row += "%4.1fs %3.0f%% %3.0f%% %3.1f  " % [secs / n, lost / n * 100.0, (rest - n * 7.0) / (secs + rest) * 100.0, kpm]
+			var q: Array = sums.get_or_add(tr, [0.0, 0.0, 0, 0])
+			q[0] += secs / n
+			q[1] += lost / n
+			q[2] += 1
+			q[3] += died
+			if secs / n < 4.0 and l > 4 or secs / n > 12.0: fault("level %d %s: a mob takes %.1f s" % [l, tr, secs / n])
+			if lost / n > 0.6 and l > 4: fault("level %d %s: a mob takes %.0f %% of his health" % [l, tr, lost / n * 100.0])
+			if died > 1: fault("level %d %s fell %d times in 14 fights" % [l, tr, died])
+		print(row)
+	for tr: String in sums:
+		var q: Array = sums[tr]
+		var s: float = float(q[0]) / q[2]
+		var lo: float = float(q[1]) / q[2]
+		print("  %-12s mean %.1f s, %.0f %% health, fell %d times" % [tr, s, lo * 100.0, q[3]])
+		if s < 6.0 or s > 10.0: fault("%s: %.1f s on the mean, wanted 6 to 10" % [tr, s])
+		if lo < 0.05 or lo > 0.45: fault("%s: %.0f %% health on the mean" % [tr, lo * 100.0])
+	_others()
+	_hours()
+
+## Five under him, five over him, packs.
+func _others() -> void:
+	print("\n-- others: blows and seconds for one 5 levels under him | one 5 levels over him: won of 12, health it takes | a pack of two: won of 12, health | three, with all he has: won, health | five, with all he has: won")
+	var sums := {}
+	for l: int in [10, 20, 30, 40, 50, 60]:
+		if args.has("level") and l != int(args.level): continue
+		var row := "%5d  " % l
+		for tr: String in trees():
+			var o := [0.0, 0.0, 0, 0.0, 0, 0.0, 0, 0.0, 0]
+			for i in 12:
+				stand(tr, l)
+				var F := Bout.new(l * 77 + i)
+				F.tree = tr
+				F.foe(mob_for(l - 5, i), l - 5)
+				var r := F.run()
+				o[0] += float(r.blows) / 12.0
+				o[1] += r.t / 12.0
+				var id := mob_for(l, i)
+				var alone: int = Data.table("mobs")[id].pack
+				for w: Array in [[2, 1, 5, false], [4, 2, 0, false], [6, 3, 0, true], [8, 5, 0, true]]:
+					F.foes.clear()
+					F.fresh()
+					F.potions = 1
+					F.potion_at = 0.0
+					F.potion = "potion_health_%d" % Loot.size(l)
+					F.all_out = w[3]
+					for k in int(w[1]) * alone: F.foe(id, l + int(w[2]), "", 21.0 + k)
+					r = F.run()
+					o[w[0]] += 1 if r.won else 0
+					if w[0] < 8: o[int(w[0]) + 1] += r.lost / 12.0
+			row += "%-6s %3.1f %3.1fs |%2d %3.0f%% |%2d %3.0f%% |%2d %3.0f%% |%2d   " % [tr.left(6), o[0], o[1], o[2], o[3] * 100.0, o[4], o[5] * 100.0, o[6], o[7] * 100.0, o[8]]
+			var q: Array = sums.get_or_add(tr, [0.0, 0, 0, 0, 0])
+			q[0] += o[0]
+			for k in 4: q[k + 1] += o[[2, 4, 6, 8][k]]
+			if o[4] < 6: fault("level %d %s: a pack of two is won %d times of 12" % [l, tr, o[4]])
+		print(row)
+	for tr: String in sums:
+		var q: Array = sums[tr]
+		if not args.has("level"):
+			print("  %-12s %.1f blows for one five under him; won of 72: one five over him %d, two %d, three %d, five %d" % [tr, float(q[0]) / 6.0, q[1], q[2], q[3], q[4]])
+			if float(q[0]) / 6.0 > 6.0: fault("%s needs %.1f blows for a mob five levels under him" % [tr, float(q[0]) / 6.0])
+			if q[1] > (60 if tr == "guardian" else 45): fault("%s fells one five levels over him %d times of 72" % [tr, q[1]])
+
+## The levels in minutes: what the bot fells a minute, a person less, ways and quests besides.
+const PERSON := 0.58
+func _hours() -> void:
+	if args.has("only") or args.has("level"): return
+	print("\n-- how long: a person is reckoned to fell %.0f %% of what the bot does (less while he learns), ways, quests and looking about in it; quests give %.0f %% of the experience" % [PERSON * 100.0, float(Data.table("curves").quest_share) * 100.0])
+	var at := 0.0
+	var row := ""
+	var marks := {}
+	for l in range(1, 60):
+		var near := 1
+		for k: int in pace: if k <= l: near = k
+		var kpm := 0.0
+		for x: float in pace[near]: kpm += x / pace[near].size()
+		var kills := Rules.xp_to(l) * (1.0 - float(Data.table("curves").quest_share)) / Rules.curve("mob_xp", l)
+		at += kills / (kpm * lerpf(0.42, PERSON, clampf((l - 1) / 9.0, 0.0, 1.0)))
+		marks[l + 1] = at
+		if (l + 1) in [2, 5, 10, 20, 30, 40, 50, 60]: row += "level %d: %s   " % [l + 1, "%.0f min" % at if at < 100.0 else "%.1f h" % (at / 60.0)]
+	print(row)
+	if marks[2] > 4.0 or marks[10] > 80.0 or marks[60] < 13.0 * 60.0 or marks[60] > 17.0 * 60.0: fault("the way to 60 is not what was meant (3 min, 70 min, 15 h)")
+
+# ---------------------------------------------------------------- the curves worked out from what is wanted
+
+## `fit`: works out mob_hp and mob_dps of curves.json so that a mob of his level lasts and hurts as WANT says, on the mean of all trees, and writes them there. Run it after abilities, talents or things have changed; then look at the tables.
+const WANT := [[1, 5.5, 0.08], [3, 6.8, 0.14], [6, 7.6, 0.18], [10, 8.0, 0.2], [15, 8.0, 0.21], [20, 8.0, 0.21], [25, 8.0, 0.21], [30, 8.0, 0.21], [35, 8.0, 0.21], [40, 8.0, 0.21], [45, 8.0, 0.21], [50, 8.0, 0.21], [55, 8.0, 0.21], [60, 8.2, 0.22]]
+func _fit() -> void:
+	var C := Data.table("curves")
+	var hp := []
+	var dps := []
+	for w: Array in WANT:
+		hp.append([w[0], Rules.curve("mob_hp", w[0])])
+		dps.append([w[0], Rules.curve("mob_dps", w[0])])
+	for again in 5:
+		C.mob_hp = hp + [[66, hp[-1][1] * 1.45]]
+		C.mob_dps = dps + [[66, dps[-1][1] * 1.45]]
+		Rules.forget()
+		var row := ""
+		for i in WANT.size():
+			var l: int = WANT[i][0]
+			var secs := 0.0
+			var lost := 0.0
+			var n := 0
+			for tr: String in TREES:
+				for k: int in ([0, 1] if l == 1 else [-1, 0, 1] if l < 60 else [-1, 0]):
+					stand(tr, l + k)
+					var F := Bout.new(l * 100 + tr.length() + again)
+					F.tree = tr
+					for j in 10:
+						var r := fight_one(F, mob_for(l + k, j), l + k)
+						secs += r.t
+						lost += r.lost
+						n += 1
+						F.fresh()
+			hp[i][1] *= pow(float(WANT[i][1]) / (secs / n), 0.9)
+			dps[i][1] *= pow(float(WANT[i][2]) / maxf(0.01, lost / n), 0.8)
+			row += "%d: %.1fs %.0f%%  " % [l, secs / n, lost / n * 100.0]
+		print(row)
+	for again in 6:      # smooth: no bump from one kind of mob; what is left of it is taken out of the mobs (fitmobs)
+		for L: Array in [hp, dps]:
+			var was: Array = L.map(func(q: Array) -> float: return log(q[1]))
+			for i in range(1, L.size() - 1):
+				var w := float(L[i][0] - L[i - 1][0]) / float(L[i + 1][0] - L[i - 1][0])
+				L[i][1] = exp(lerpf(was[i], lerpf(was[i - 1], was[i + 1], w), 0.6))
+	hp.append([66, hp[-1][1] * 1.45])
+	dps.append([66, dps[-1][1] * 1.45])
+	C.mob_hp = hp
+	C.mob_dps = dps
+	Rules.forget()
+	var f := "res://data/curves.json"
+	var out := PackedStringArray()
+	for line: String in FileAccess.get_file_as_string(f).split("\n"):
+		if line.begins_with("\t\"mob_hp\""): line = "\t\"mob_hp\": [%s]," % ", ".join(hp.map(func(q: Array) -> String: return "[%d, %d]" % [q[0], roundi(q[1])]))
+		if line.begins_with("\t\"mob_dps\""): line = "\t\"mob_dps\": [%s]," % ", ".join(dps.map(func(q: Array) -> String: return "[%d, %s]" % [q[0], str(snappedf(q[1], 0.1))]))
+		out.append(line)
+	var w := FileAccess.open(f, FileAccess.WRITE)
+	w.store_string("\n".join(out))
+
+## `fitmobs`: then every kind of mob at the middle of its levels: its hp and dmg in mobs.json so that it lasts and hurts as its first numbers meant (FIRST: heavy ones longer and harder, never out of the bounds).
+func _fit_mobs() -> void:
+	var M := Data.table("mobs")
+	var at := {}
+	for a: Dictionary in Data.table("zones").areas:
+		for m: Dictionary in a.get("mobs", []): at.get_or_add(m.id, []).append_array([int(m.levels[0]), int(m.levels[1])])
+	var got := {}
+	for id: String in M:
+		if id.begins_with("_") or M[id].has("rank") or not at.has(id): continue
+		var lo: int = at[id].min()
+		var hi: int = at[id].max()
+		var heavy := {"treant": 1.2, "mountain_troll": 1.2, "stone_golem": 1.2, "bog_troll": 1.15, "yeti": 1.15, "frost_giant": 1.25, "fallen_guardian": 1.25, "dark_knight": 1.12, "sea_serpent": 1.15, "mummy": 1.1, "young_wyvern": 1.08, "giant_scorpion": 1.08, "green_slime": 0.85, "giant_bee": 0.9}.get(id, 1.0) as float
+		var n := 0
+		for again in 6:
+			Rules.forget()
+			var secs := 0.0
+			var lost := 0.0
+			n = 0
+			for tr: String in TREES:
+				for l: int in [lo, hi]:
+					stand(tr, l)
+					var F := Bout.new(l * 100 + tr.length() + again)
+					F.tree = tr
+					for j in 4:
+						var r := fight_one(F, id, l)
+						secs += r.t
+						lost += r.lost
+						n += 1
+						F.fresh()
+			var easy := clampf(lo / 8.0, 0.0, 1.0)      # the first levels are gentler
+			var want_t := lerpf(5.6, 8.0, easy) * heavy
+			var want_l := lerpf(0.09, 0.2, easy) * heavy
+			M[id].hp = clampf(float(M[id].hp) * pow(want_t / (secs / n), 0.8), 0.2, 2.5)
+			M[id].dmg = clampf(float(M[id].dmg) * pow(want_l / maxf(0.01, lost / n), 0.7), 0.2, 2.5)
+			if again == 5: print("  %-18s %2d-%2d  %.1f s  %2.0f %%   hp %.2f  dmg %.2f" % [id, lo, hi, secs / n, lost / n * 100.0, M[id].hp, M[id].dmg])
+		got[id] = [snappedf(M[id].hp, 0.01), snappedf(M[id].dmg, 0.01)]
+	for id: String in M: if M[id] is Dictionary and M[id].has("like"): got[id] = [snappedf(float(got[M[id].like][0]) * float(M[M[id].like].pack), 0.01), snappedf(float(got[M[id].like][1]) * float(M[M[id].like].pack), 0.01)]
+	_write_rows("res://data/mobs.json", got)
+
+func _write_rows(f: String, got: Dictionary) -> void:
+	var out := PackedStringArray()
+	for line: String in FileAccess.get_file_as_string(f).split("\n"):
+		for b: String in got:
+			if line.begins_with("\t\"%s\"" % b):
+				var i := line.find("\"hp\":")
+				line = line.left(i) + "\"hp\": %s, \"dmg\": %s" % [got[b][0], got[b][1]] + line.substr(line.find(", \"armour\""))
+		out.append(line)
+	FileAccess.open(f, FileAccess.WRITE).store_string("\n".join(out))
+
+## `fitboss`: health and blows of each boss so that a sensible hand needs the wanted time and wins with a third of its health left, on the mean of the trees.
+func _fit_bosses() -> void:
+	var B := Data.table("bosses")
+	var got := {}
+	for b: String in B:
+		if b.begins_with("_"): continue
+		var l := int(B[b].level)
+		var want_t := 235.0 if b == "zithrael" else lerpf(68.0, 95.0, clampf((l - 6) / 45.0, 0.0, 1.0))
+		for again in 7:
+			Rules.forget()
+			var secs := 0.0
+			var took := 0.0
+			var back := 0.0
+			var n := 0
+			for tr: String in TREES:
+				for i in 4:
+					stand(tr, l, true)
+					var F := _at_boss(b, l, tr, l * 13 + i * 7 + again, 0.7)
+					F.sure = true
+					var r := F.run(600.0)
+					secs += r.t
+					took += F.taken / F.hero.hp_max
+					back += F.healed / F.hero.hp_max
+					n += 1
+			var t := secs / n
+			var h := took / n
+			var end := (took - back) / n
+			B[b].hp = clampf(float(B[b].hp) * pow(want_t / t, 0.95), 0.1, 12.0)
+			B[b].dmg = clampf(float(B[b].dmg) * pow((0.7 + back / n) / maxf(0.05, h), 0.8), 0.1, 4.0)
+			if again == 6: print("%-16s %2d  %.0f s, takes %.2f times his health, %.2f of it for good; hp %.2f dmg %.2f" % [b, l, t, h, end, B[b].hp, B[b].dmg])
+		got[b] = [snappedf(B[b].hp, 0.01), snappedf(B[b].dmg, 0.01)]
+	_write_rows("res://data/bosses.json", got)
+
+func _at_boss(b: String, l: int, tr: String, seed_: int, hand: float) -> Bout:
+	var F := Bout.new(seed_)
+	F.tree = tr
+	F.boss = true
+	F.hand = hand
+	F.potions = 3
+	F.potion = "potion_health_%d" % Loot.size(l)
+	F.foe(b, l, "boss", 20.0)
+	return F
+
+# ---------------------------------------------------------------- the trees beside each other
+
+func _trees() -> void:
+	print("\n-- the trees: harm a second in seconds of his power (so that levels can be laid side by side): one foe for two minutes, all he has; three foes and five for 25 s; how long he would stand before three of his level (his health against what comes through)")
+	print("level  " + "  ".join(trees().map(func(s: String) -> String: return s.left(11).rpad(24))))
+	for l: int in [15, 25, 35, 45, 60]:
+		if args.has("level") and l != int(args.level): continue
+		var row := "%5d  " % l
+		var one := {}
+		var many := {}
+		for tr: String in trees():
+			stand(tr, l, true)
+			var P: float = Sheet.stats().power
+			var a := _dps(tr, l, 1, 120.0) / P
+			var b := _dps(tr, l, 3, 25.0) / P
+			var c := _dps(tr, l, 5, 25.0) / P
+			one[tr] = a * P
+			many[tr] = (b + c) * P
+			row += "%4.2f %5.2f %5.2f %4.0fs   " % [a, b, c, _stands(l)]
+		print(row)
+		if args.has("only"): continue
+		for cls: Array in [["warlord", "berserker"], ["pyromancer", "cryomancer", "stormweaver"]]:
+			var best := 0.0
+			var bestm := 0.0
+			for tr: String in cls:
+				best = maxf(best, one[tr])
+				bestm = maxf(bestm, many[tr])
+			for tr: String in cls:
+				if one[tr] < best * 0.85 and many[tr] < bestm * 0.85: fault("level %d %s: %.0f %% of the best on one, %.0f %% on many" % [l, tr, one[tr] / best * 100.0, many[tr] / bestm * 100.0])
+				elif one[tr] < best * 0.75: fault("level %d %s: only %.0f %% of the best on one foe" % [l, tr, one[tr] / best * 100.0])
+
+func _dps(tr: String, l: int, n: int, secs: float) -> float:
+	var sum := 0.0
+	var K := 3
+	for k in K:
+		var F := Bout.new(l * 31 + k)
+		F.tree = tr
+		F.all_out = true
+		F.boss = n == 1
+		F.hand = 1.0
+		for i in n:
+			F.foe("green_slime", l, "", 3.0)
+			var f := F.foes[i]
+			f.m = f.m.duplicate()
+			f.m.dmg = 0.0001 if n == 1 else float(f.m.dmg) * 0.0001
+			f.told.clear()
+			f.u.hp_max = 1e9
+			f.u.hp = 1e9
+		# he is struck for nothing, but gets the rage of it
+		while F.t < secs:
+			F.step()
+			if Sheet.cls == "warrior": F.hero.power = minf(100.0, F.hero.power + 2.6 * Bout.DT * minf(2.5, n))
+			F.hero.hp = F.hero.hp_max
+			if secs > 60.0: for f in F.foes: f.u.hp = 1e9 * (0.9 if F.t < secs * 0.75 else 0.2)
+		sum += F.dealt / secs
+		if args.has("spell") and k == 0:
+			var s := ""
+			var ids: Array = F.by_skill.keys()
+			ids.sort_custom(func(x: String, y: String) -> bool: return F.by_skill[x] > F.by_skill[y])
+			for q: String in ids: s += "%s %.0f%%  " % [q, F.by_skill[q] / F.dealt * 100.0]
+			print("      %s %d x%d: %s| mana left %.0f %%" % [tr, l, n, s, F.hero.power / F.hero.power_max * 100.0])
+	return sum / K
+
+func _stands(l: int) -> float:
+	var S := Sheet.stats()
+	var m := Rules.mob("wild_boar", l)
+	var u := Unit.new()
+	u.id = "wild_boar"
+	u.level = l
+	var me := Unit.new()
+	me.id = "hero"
+	me.level = l
+	Combat.hero = me
+	var x: float = Rules.against(m.dmg, {"school": "physical", "near": 3}, u, me).amount * (1.0 - S.block.chance / 100.0 * S.block.share)
+	return S.hp / (x / float(m.swing) * 3.0)
+
+# ---------------------------------------------------------------- bosses
+
+func _bosses() -> void:
+	print("\n-- bosses at their level, green and blue things, three potions: won of 8 by a careless hand (steps out of 4 in 10), a sensible one (7 in 10), a good one (9 in 10); seconds; potions")
+	var B := Data.table("bosses")
+	for b: String in B:
+		if b.begins_with("_") or args.has("boss") and args.boss != b: continue
+		var l := int(B[b].level)
+		var row := "%-16s %2d  " % [b, l]
+		var means: Array[float] = []
+		for tr: String in trees():
+			var w := [0, 0, 0]
+			var secs := 0.0
+			var ends := 0
+			var dr := 0
+			for h in 3:
+				for i in 8:
+					stand(tr, l, true)
+					var F := _at_boss(b, l, tr, l * 13 + i * 7 + h, [0.4, 0.7, 0.9][h])
+					var r := F.run(500.0)
+					if r.won:
+						w[h] += 1
+						if h == 2 and w[1] == 0 or h == 1:      # a sensible hand's time; a good one's where no sensible one wins
+							secs += r.t
+							ends += 1
+					if h == 1: dr += r.drunk
+			row += "%s %d %d %d %4.0fs %.1f  " % [tr.left(5), w[0], w[1], w[2], secs / maxi(1, ends), dr / 8.0]
+			var s := secs / maxi(1, ends)
+			if w[2] < 6: fault("%s: a good hand (%s) wins %d of 8" % [b, tr, w[2]])
+			if ends and b != "zithrael" and (s < 50.0 or s > 135.0): fault("%s: %s takes %.0f s" % [b, tr, s])
+			if ends: means.append(s)
+			if ends and b == "zithrael" and (s < 160.0 or s > 320.0): fault("%s: %s takes %.0f s, wanted within 160 to 320" % [b, tr, s])
+		if b == "zithrael" and means.size() == 6:
+			var mean: float = means.reduce(func(x: float, y: float) -> float: return x + y, 0.0) / 6.0
+			row += " mean %.0f s" % mean
+			if mean < 210.0 or mean > 270.0: fault("zithrael takes %.0f s on the mean, wanted about four minutes" % mean)
+		print(row)

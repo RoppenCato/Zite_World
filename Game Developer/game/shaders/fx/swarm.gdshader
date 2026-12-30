@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
+render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
 /* Many small shapes round one place: a burst, a gathering, an orbit, a rain, embers that rise. One mesh of loose cards (CUSTOM0: four numbers by lot); where each is follows from its age. */
 #include "res://shaders/fx/fx.gdshaderinc"
 #include "res://shaders/fx/sprite.gdshaderinc"
@@ -11,7 +11,7 @@ instance uniform vec4 J = vec4(0.,1.,0.,0.);        // the way they are thrown, 
 vec3 where(vec3 r,float u,float life){
 	float z=r.x*2.-1., a=r.y*PI2; vec3 d=vec3(sqrt(max(1.-z*z,0.))*vec2(cos(a),sin(a)),z).xzy; d.y*=D.z; d=normalize(d+vec3(1e-4)); if(D.z<.01) d=vec3(cos(a),0.,sin(a));
 	if(J.w>0.) d=normalize(mix(d,normalize(J.xyz),J.w));
-	float e=B.z>0.?1.-pow(1.-u,B.z):pow(u,-B.z), k=.45+.75*r.z; if(B.z<0.) k=.7+.5*r.z;
+	float e=B.z>0.?1.-pow(max(1.-u,0.),B.z):pow(max(u,0.),-B.z), k=.45+.75*r.z; if(B.z<0.) k=.7+.5*r.z;
 	vec3 p=d*(B.z>0.?A.x+(A.y-A.x)*e*k:mix(A.x*k,A.y,e)); p.y+=A.z*u*(.6+.8*r.y)+(r.x-.5)*B.y;
 	p.xz=rot(B.x*u*(.7+.6*r.z))*p.xz;
 	p+=B.w*u*vec3(sin(u*9.+r.x*40.),sin(u*7.+r.y*40.)*.6,cos(u*8.+r.z*40.));

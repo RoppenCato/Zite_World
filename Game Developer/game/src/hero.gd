@@ -132,27 +132,39 @@ var _shown := Body.Pose.new()    ## the pose of a stroke, or of the air
 
 func start(where: Vector3, way := 0.0) -> void:
 	it = self
-	fig = Fig.person({"file": "hero"})
-	fig.split()
-	add_child(fig)
-	fig.top_level = true
-	for n: String in fig.S.meshes: fig.put_on(n, fig.S)
-	for n: String in ["R", "L", "arm"]: fig.place(n)
-	body = Body.new(fig)
-	fig.body = body
-	fig.over = true
-	hang = Hang.new(fig)
-	_out_of_the_movements()
+	_figure(_file())
 	Moves.start()
 	dress_sheet()
 	place(where, way)
 	if not Bus.it.worn.is_connected(_wears): Bus.it.worn.connect(_wears)
 	if not Bus.it.made.is_connected(dress_sheet): Bus.it.made.connect(dress_sheet)
 
+## Percy's hero, him or her; until they are there the starter's.
+static func _file() -> String:
+	var f := "hero/hero_" + Heard.sex()
+	return f if Fig.has(f) else "hero"
+
+func _figure(file: String) -> void:
+	if fig: fig.queue_free()
+	in_hand = {}
+	held = {}
+	fig = Fig.person({"file": file})
+	fig.split()
+	add_child(fig)
+	fig.top_level = true
+	if file == "hero": for n: String in fig.S.meshes: fig.put_on(n, fig.S)
+	for n: String in ["R", "L", "arm"]: fig.place(n)
+	body = Body.new(fig)
+	fig.body = body
+	fig.over = true
+	hang = Hang.new(fig)
+	fig.position = at
+	_out_of_the_movements()
+
 func _out_of_the_movements() -> void:
 	# the movement of being struck staggers off two metres on its own: the shove carries him, not the movement
-	var c: Fig.Clip = fig.S.clips.hit
-	if not c.has_meta("calm"):
+	var c: Fig.Clip = fig.S.clips.get("hit")
+	if c and not c.has_meta("calm"):
 		c.set_meta("calm", true)
 		for i in c.p.size(): c.p[i] = c.p[0].lerp(c.p[i], 0.12)
 
@@ -323,13 +335,73 @@ func _wears(_slot: String, _item: Dictionary) -> void: dress_sheet()
 
 ## What Sheet.gear holds, on him and in his hands. Until there is a sheet: a sword and a shield, or a staff.
 func dress_sheet() -> void:
-	dress(["tunic", "trousers", "shoes"], {"tunic": Color("c98d6a") if Sheet.cls == "warrior" else Color("7f8fd8")})
+	if fig.S.name != _file(): _figure(_file())
+	if fig.S.name == "hero": dress(["tunic", "trousers", "shoes"], {"tunic": Color("c98d6a") if Sheet.cls == "warrior" else Color("7f8fd8")})
+	else: _clothe()
 	var W: Dictionary = Sheet.gear.get("weapon", {})
 	var O: Dictionary = Sheet.gear.get("offhand", {})
 	if W.is_empty() and not Sheet.made:
 		W = {"kind": "sword"} if Sheet.cls == "warrior" else {"kind": "staff"}
 		if Sheet.cls == "warrior": O = {"kind": "shield"}
 	wield(W, O)
+
+const WORN := ["head", "shoulders", "chest", "hands", "legs", "feet"]
+static var _heads := {}                ## models/armor/heads.json: which hats and helmets hide his hair or his beard
+
+## Percy's hero: his own face, hair and beard in their colours, and of every piece of armour the mesh made for his body or hers (armor/warrior_04.glb: chest_m, chest_f ..). A piece that is not made yet: the nearest lower tier's.
+func _clothe() -> void:
+	var L := Sheet.look
+	var x := Heard.sex()
+	var D := _dyes()
+	var skin: Color = D.SKIN[int(L.get("skin", 1)) % D.SKIN.size()]
+	var hue: Color = D.HAIR[int(L.get("hair_colour", 1)) % D.HAIR.size()]
+	var face := "_%d" % (int(L.get("face", 0)) + 1)
+	var on := {"body": skin, "face" + face: skin, "eyes" + face: Color.WHITE, "iris" + face: D.EYES[int(L.get("eyes", 2)) % D.EYES.size()], "brows" + face: hue.darkened(0.15)}
+	if _heads.is_empty():
+		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://models/armor/heads.json")) if FileAccess.file_exists("res://models/armor/heads.json") else null
+		_heads = j if j is Dictionary else {"": {}}
+	var bare := {"head": true, "chest": true, "legs": true}
+	var hides := {}
+	for slot: String in WORN:
+		var q: Dictionary = Sheet.gear.get(slot, {})
+		if q.is_empty(): continue
+		var f := _piece(str(q.get("model", "")), "%s_%s" % [slot, x])
+		if f == "": continue
+		var n := f.get_file() + " " + slot
+		if not fig.parts.has(n):
+			var from := Fig.src(f)
+			var m := MeshInstance3D.new()
+			m.name = n
+			m.mesh = from.meshes["%s_%s" % [slot, x]]
+			m.skin = Fig.bound(from, fig.S)
+			m.material_override = Fig.material()
+			fig.sk.add_child(m)
+			m.skeleton = NodePath("..")
+			fig.parts[n] = m
+		on[n] = Color.WHITE
+		bare.erase(slot)
+		if slot == "head": hides = _heads.get(f.get_file(), {})
+	if bare.has("chest") or bare.has("legs"): on["under"] = Color.WHITE
+	if not hides.get("hides_hair", false): on["hair_%d" % (int(L.get("hair", 0)) + 1)] = hue
+	if x == "m" and int(L.get("beard", 0)) > 0 and not hides.get("hides_beard", false): on["beard_%d" % int(L.beard)] = hue
+	for n: String in on:
+		if not fig.parts.has(n): fig.put_on(n, fig.S)
+		fig.tint(n, on[n])
+	for n: String in fig.parts: fig.parts[n].visible = on.has(n)
+
+## The file a piece is in, or "": models/armor/<class>_<tier>.
+static func _piece(model: String, mesh: String) -> String:
+	var k := model.rfind("_")
+	if k < 0: return ""
+	for t in range(int(model.substr(k + 1)), -1, -1):
+		var f := "armor/%s_%02d" % [model.left(k), t]
+		if Fig.has(f) and Fig.src(f).meshes.has(mesh): return f
+	return ""
+
+## The colours of skin, hair and eyes stand where he is made (Glenn, src/ui/looks.gd).
+static func _dyes() -> Dictionary:
+	if ResourceLoader.exists("res://src/ui/looks.gd"): return (load("res://src/ui/looks.gd") as GDScript).get_script_constant_map()
+	return {"SKIN": [Color("f7d9c4"), Color("eebf9b"), Color("d99f74"), Color("b87a4f"), Color("8a5636"), Color("5d3925")], "HAIR": [Color("2a2326"), Color("5a3a26"), Color("8e5a30"), Color("c4833c"), Color("eac46a")], "EYES": [Color("6b4a2e"), Color("4d8a4a"), Color("4a86d0")]}
 
 const GRIPS := {"sword": "1h", "axe": "1h", "mace": "1h", "greatsword": "2h", "greataxe": "2h", "greatmace": "2h", "staff": "staff", "wand": "wand"}
 ## The starter's shapes stand in for the weapons Percy, AD has not made yet: [shape, how large].

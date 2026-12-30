@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
+render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
 /* Fire that stands: cards with a tongue on each, eaten from above by the air that rises through it (after the starter's flame, which was made with care). CUSTOM0: where the card stands (x, z), its own number, how high it is. */
 #include "res://shaders/fx/fx.gdshaderinc"
 instance uniform vec4 F = vec4(1.,1.,.0,.0);      // how wide it stands, how tall; bent by the way it goes (world x, z: m)

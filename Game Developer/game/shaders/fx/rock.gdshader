@@ -13,4 +13,4 @@ void vertex(){
 		else { mat2 a=rot(R.x*t), b=rot(R.y*t); p.yz=a*p.yz; n.yz=a*n.yz; p.xz=b*p.xz; n.xz=b*n.xz; }
 		VERTEX=p; NORMAL=n; }
 }
-void fragment(){ float n=texture(noise,vP.xy*.42+vP.z*.31).b, g=texture(noise,vP.xz*.35+vP.y*.4).g; float hot=S.x*smoothstep(.35,.95,n*1.1+(1.-g)*.35); ALBEDO=S.yzw*(.55+.8*g); ROUGHNESS=1.; EMISSION=ramp(clamp(hot,0.,1.))*hot*1.3+S.yzw*.10; }
+void fragment(){ float n=texture(noise,vP.xy*.42+vP.z*.31).b, g=texture(noise,vP.xz*.35+vP.y*.4).g; float hot=S.x*smoothstep(.45,1.05,n*1.1+(1.-g)*.35); ALBEDO=S.yzw*(.55+.8*g); ROUGHNESS=1.; vec3 wn=(INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz; IRRADIANCE=vec4(mix(mix(w_down,w_side,smoothstep(-1.,.1,wn.y)),w_up,smoothstep(0.,1.,wn.y)),1.); EMISSION=ramp(clamp(hot,0.,1.))*hot*1.1; }

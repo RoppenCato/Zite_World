@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_always, cull_back, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_always, cull_back, shadows_disabled;
 /* Somebody made of light: a called ancestor, a false image, a ghost crew (material_override, Fx.ghost). Thin at the feet, drifting, bright at the rim. */
 global uniform float fxT; uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec4 k0 = vec4(.9,1.,1.,1.6); uniform vec4 k1 = vec4(.25,.65,1.,.7); uniform vec4 k2 = vec4(.04,.12,.5,.9); uniform float born = 0.; uniform float over = 1e9; uniform float foot = 0.; varying vec3 vW;

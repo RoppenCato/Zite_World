@@ -197,7 +197,7 @@ class Friend extends Thing:
 		if goes:
 			var n := at + u.normalized() * minf(far, runs * dt * (0.5 if bird and _stoop >= 0.0 else 1.0))
 			at = World.push(n, 0.3) if not bird else n
-		at.y = lerpf(at.y, World.floor_at(at.x, at.z, at.y + 1.0), 1.0 - exp(-12.0 * dt))
+		at.y = lerpf(at.y, maxf(World.floor_at(at.x, at.z, at.y + 1.0), World.water(at.x, at.z)), 1.0 - exp(-12.0 * dt))      # they are of light: water bears them
 		var look := _to.at - at if _to and not (goes and far > 2.5) else u if goes else Vector3(sin(h.yaw), 0, cos(h.yaw))
 		if Vector2(look.x, look.z).length() > 0.05: yaw = lerp_angle(yaw, atan2(look.x, look.z), 1.0 - exp(-10.0 * dt))
 		if _stoop >= 0.0:

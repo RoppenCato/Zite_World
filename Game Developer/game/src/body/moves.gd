@@ -93,7 +93,7 @@ static func carry(h: Hero, dt: float) -> void:
 	h.hold = {}
 	h.reach = {"R": null, "L": null}
 	h.body.swings = -1.0 if h.one.has("kick") else 0.0
-	if h.fixed != null or h.down or h.swim: return
+	if h.fixed != null or h.down or h.swim and not h.wields(): return
 	var o := h.one
 	var g := kind()
 	var free: bool = not h.is_("root") and not h.is_("hurt")

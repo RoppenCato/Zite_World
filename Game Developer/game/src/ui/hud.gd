@@ -321,8 +321,22 @@ func _lines(mid: float, s: Rect2) -> void:
 ## What a boss says: a narrow band under the hero's feet and over his bars, never between the eye and the boss.
 func words_band(s: Rect2) -> Rect2:
 	var l := UiLook.broken(_told.text, minf(920.0, s.size.x - 40.0), 20, UiLook.strong).size() if _told else 1
-	var foot := bars.rect(12).position.y - (86.0 if Sheet.cls == "magician" else 38.0)      # over her cast and charges; the warrior has neither
+	var foot := bars.rect(12).position.y - (86.0 if Sheet.cls == "magician" else lerpf(38.0, 86.0, _ask_a))      # over her cast and charges; for the warrior only over what E does here
 	return Rect2(s.get_center().x - 470.0, foot - 26.0 * l - 4.0, 940.0, 26.0 * l + 8.0)
+
+## Where they stand now; no size: nobody speaks. A name of what lies on the ground keeps off it (Drops).
+func words_now() -> Rect2: return words_band(Ui.stage()) if _told else Rect2()
+
+## All that stands fast on the glass while he plays, by name: a number that rises keeps off it. His boss's bar and the lines that are told are not here, the numbers begin lower for those (UiNumbers._top).
+func fast() -> Dictionary:
+	var o := {}
+	if not bars.visible or unseen: return o
+	if track.area().has_area(): o.quests = track.area()
+	if mini.area().has_area(): o.map = mini.area()
+	for r in bars.areas(): o["bars %d" % o.size()] = r
+	for i in frames._spots.size(): o["frame %d" % i] = frames._spots[i][0]
+	if _told: o.words = words_now()
+	return o
 
 func _boss_words(mid: float, s: Rect2) -> void:
 	if _told.is_empty(): return

@@ -391,7 +391,7 @@ static func use_of(id: String) -> Dictionary:
 
 ## What an elixir lays on him, whole as Combat.lay wants it. "good": out of which bottle; "keeps": it stays through a save.
 static func _brew(id: String, g: Dictionary, u: Dictionary) -> Dictionary:
-	var a := {"name": g.name, "icon": g.get("icon", id), "school": "nature", "bad": false, "stacks": 1, "most": 1, "of": float(u.lasts), "good": id}
+	var a := {"name": g.name, "icon": Items.picture(g, id), "school": "nature", "bad": false, "stacks": 1, "most": 1, "of": float(u.lasts), "good": id}
 	a.merge(u.aura, true)
 	if a.has("stats") and a.stats.has("main_pct"):
 		var st: Dictionary = a.stats.duplicate()

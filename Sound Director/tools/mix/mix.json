@@ -29,6 +29,11 @@
    "rare now (gap), so it should be heard over the blow"
   ],
   [
+   "air_stormcoast.*",
+   -1.5,
+   "with a storm over it the song of Gull's Rest stood only 2 dB clear"
+  ],
+  [
    "air_evernight",
    -1.5,
    "two or three over all other airs"
@@ -101,7 +106,7 @@
    "g": 3.8354
   },
   "wave": {
-   "g": 0.229
+   "g": 0.162
   }
  },
  "gap": [

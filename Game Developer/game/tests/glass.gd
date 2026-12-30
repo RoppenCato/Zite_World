@@ -6,7 +6,7 @@ func play() -> void:
 		out = ""
 		get_window().size = Vector2i(int(OS.get_environment("W")) if OS.get_environment("W") else 1600, int(OS.get_environment("H")) if OS.get_environment("H") else 900)
 		Ui.it.fit()
-	var only: PackedStringArray = Main.args.get("only", "crowd,boss,level,together").split(",", false)
+	var only: PackedStringArray = Main.args.get("only", "crowd,boss,level,together,fallen,rising").split(",", false)
 	Ui.close()
 	Save.began = true
 	Camps.on = false         # nobody but whom the test sets out
@@ -17,6 +17,8 @@ func play() -> void:
 			for cls: String in Main.args.get("cls", "warrior,magician").split(",", false): await _boss(id, cls)
 	if "level" in only: await _level()
 	if "together" in only: await _together()
+	if "fallen" in only: await _fallen()
+	if "rising" in only: await _rising()
 
 ## In the middle of a town full of people no name lies over another, and whoever has something for him keeps his.
 func _crowd() -> void:
@@ -33,7 +35,7 @@ func _crowd() -> void:
 			P.queue_redraw()
 			if DisplayServer.get_name() == "headless": await get_tree().process_frame
 			else: await RenderingServer.frame_post_draw
-			var L := P.boxes.duplicate()
+			var L: Array = P.boxes.filter(func(r: Rect2) -> bool: return r.size.x > 8.0 and r.size.y > 8.0)      # a name that is not written now has no room
 			most = maxi(most, L.size())
 			for a in L.size():
 				for b in a:
@@ -42,6 +44,84 @@ func _crowd() -> void:
 						over += 1
 						if over == 1: await pic("crowd_%s" % hub)
 		want(looked > 40 and over <= looked / 100, "%s: names keep off each other (%d pairs looked at, %d over each other, %d names at the most)" % [hub, looked, over, most])
+
+## What lies round his feet while a boss speaks: no name under the words, and none on another.
+func _fallen() -> void:
+	var H: UiHud = Ui.it.hud
+	for cls: String in ["warrior", "magician"]:
+		Sheet.make("Robin", cls, {})
+		Sheet.set_level(40)
+		H.hush()
+		await tp(-150, 1240)
+		Drops.clear()
+		for k in 8: Drops.lay(hero().at + Vector3(sin(TAU * k / 8.0), 0, cos(TAU * k / 8.0)) * (2.6 if k % 2 else 3.8), Drops.some(["uncommon", "rare", "epic"][k % 3], 1))
+		await until(func() -> bool: return Drops.list.all(func(q: Drops.Piece) -> bool: return q.lain > 0.7), 9.0)
+		H._told = {"name": "King Gloop", "text": "King Gloop: Kneel. All kneel for the crown, and whoever does not kneel shall be shown how it is done.", "t": 0.5, "for": 90.0}
+		var would := 0
+		var on := 0
+		var most := 0
+		for i in 36:
+			main.view.yaw = TAU * i / 36.0
+			await secs(0.12)
+			var b := H.words_now()
+			var R: Array = Drops._tag_at.values()
+			most = maxi(most, R.size())
+			for q: Drops.Piece in Drops.list:
+				var p: Variant = UiHud.on_glass(q.node.position + Vector3(0, q.half.y + 0.24, 0))
+				if p != null and b.has_point(p): would += 1
+			for x in R.size():
+				if (R[x] as Rect2).intersects(b) and (H._ask_a < 0.02 or H._ask_a > 0.98): on += 1      # while the key's words come his words move up: the names follow a frame later
+				for y in x: if (R[x] as Rect2).intersects(R[y]): on += 1
+			if i in [0, 12, 24]: await pic("fallen_%s_%d" % [cls, i])
+		want(would > 0 and on == 0, "%s: the names of what lies there keep off a boss's words (%d would have lain there, %d do, %d names at the most)" % [cls, would, on, most])
+		H._told = {}
+		Drops.clear()
+
+## Numbers rise all over the glass while his quests, the small map, the frames, the bars and a boss's words stand there: none on any of them.
+func _rising() -> void:
+	var H: UiHud = Ui.it.hud
+	Sheet.make("Robin", "warrior", {})
+	Sheet.set_level(40)
+	H.hush()
+	await tp(-150, 1240)
+	Quests.log = []
+	for id: String in ["sb_gloves", "gs_sparks", "sb_tusks"]: Quests.log.append({"id": id, "counts": Quests.row(id).tasks.map(func(_t: Dictionary) -> int: return 0), "ready": false, "tracked": true, "dry": Quests.row(id).tasks.map(func(_t: Dictionary) -> int: return 0)})
+	H._told = {"name": "King Gloop", "text": "King Gloop: Kneel. All kneel for the crown.", "t": 0.5, "for": 90.0}
+	await until(func() -> bool: return H.track.area().has_area(), 6.0)
+	Ui.open("bag")      # what changes under an open bag is there when it is shut
+	await until(func() -> bool: return not H.track.area().has_area(), 3.0)
+	Quests.log[0].counts[0] = 1
+	await secs(2.0)
+	Ui.close()
+	await until(func() -> bool: return H.track.area().has_area(), 3.0)
+	want(["quests", "map", "words", "frame 0"].all(func(n: String) -> bool: return H.fast().has(n)), "his quests, the small map, his frame and the words stand there (%s; %s, boards %s)" % [H.fast().keys(), H.track._rows.map(func(q: Dictionary) -> String: return q.name), Ui.shown])
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7
+	var s := Ui.size()
+	var pushed := {}
+	var on := {}
+	var jump := 0.0
+	var looked := 0
+	for i in 240:
+		if i % 4 == 0:
+			var at := Vector2(dice.randf_range(0.0, s.x), dice.randf_range(0.0, s.y))
+			if i % 8 == 0: at = Vector2(H.track.area().position.x + dice.randf_range(-30.0, 260.0), H.track.area().end.y + dice.randf_range(-120.0, 80.0))      # half of them where Vera saw one: under his quests
+			H.numbers.put(View.cam.project_position(at, 12.0), "%d" % dice.randi_range(20, 900), "crit" if i % 12 == 0 else "hit")
+		await step(2)
+		if DisplayServer.get_name() == "headless": await get_tree().process_frame
+		else: await RenderingServer.frame_post_draw
+		var F := H.fast()
+		for q: Dictionary in H.numbers._all:
+			for n: String in q.get("ways", {}): pushed[n] = int(pushed.get(n, 0)) + 1
+		for r in H.numbers.boxes:
+			looked += 1
+			for n: String in F: if r.grow(-1.0).intersects(F[n]):
+				on[n] = int(on.get(n, 0)) + 1
+				if on[n] < 4: say("   %s lies on %s %s: %s" % [r, n, F[n], H.numbers._all.map(func(q: Dictionary) -> String: return "%s t %.2f %s %s" % [q.text, q.t, q.get("ways", {}), q.get("off", 0)])])
+		if i in [60, 150, 220]: await pic("rising_%d" % i)
+	want(pushed.has("quests") and pushed.size() >= 4 and on.is_empty(), "no number lies on what stands fast (%d looked at, kept off %s, lying on %s)" % [looked, pushed, on])
+	H._told = {}
+	Quests.log = []
 
 func _turn(u: Unit) -> void: main.view.yaw = atan2(u.at.x - hero().at.x, u.at.z - hero().at.z)
 

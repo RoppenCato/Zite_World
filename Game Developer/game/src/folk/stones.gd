@@ -20,6 +20,7 @@ static var _nodes := {}              ## hub: {"node", "core", "shaft", "motes", 
 static var _go := {}                 ## under way: {"to", "t", "light", "set"}
 static var _lies := -1.0
 static var _was_down := false
+static var _calm: Array[Vector3] = []      ## the last quiet places he passed on his own feet, the newest last
 static var _at := {}
 static var _stood := {}
 
@@ -39,6 +40,7 @@ static func _fresh() -> void:
 	been = {}
 	bound = "hearthglade"
 	_wait = 0.0
+	_calm.clear()
 
 static func _give() -> Dictionary: return {"known": known.duplicate(), "been": been.duplicate(), "bound": bound, "wait": _wait, "mounts": Mounts.owned.duplicate(), "finds": Finds.give()}
 static func _take(d: Dictionary) -> void:
@@ -228,18 +230,62 @@ static func nearest(at: Vector3) -> String:
 			best = id
 	return best
 
+## The lair he lies in or just outside of: its boss's id, or "".
+static func _lair(at: Vector3, more := 40.0) -> String:
+	for id: String in Camps.lairs:
+		var L: Dictionary = Camps.lairs[id]
+		if Vector2(L.at.x - at.x, L.at.z - at.z).length() < float(L.r) + more: return id
+	return ""
+
+## A quiet place outside the lair he fell at, the nearest he has walked over himself (so there is a way) with nobody near it now; INF: none.
+static func _outside() -> Vector3:
+	var id := _lair(Hero.it.at)
+	var best := Vector3.INF
+	if id == "": return best
+	var c: Vector3 = Camps.lairs[id].at
+	var least := float(Camps.lairs[id].r) + 90.0
+	for p in _calm:
+		var d := Vector2(p.x - c.x, p.z - c.z).length()
+		if d < least and _quiet(p):
+			least = d
+			best = p
+	return best
+
+static func _quiet(p: Vector3) -> bool:
+	for m in Mobs.list: if not m.dead and Vector2(m.at.x - p.x, m.at.z - p.z).length() < 20.0: return false
+	return true
+
+## A step every 7 m is kept, the last 24: on firm dry ground, out of a fight, outside every lair, nobody near.
+static func _walks() -> void:
+	var h := Hero.it
+	if h.down or not h.ground or h.fixed != null or Combat.hero == null or Combat.hero.in_fight: return
+	if _calm.size() and _calm[-1].distance_to(h.at) < 7.0: return
+	if World.water(h.at.x, h.at.z) > h.at.y or World.normal(h.at.x, h.at.z).y < 0.85 or _lair(h.at, 12.0) != "" or not _quiet(h.at): return
+	_calm.append(h.at)
+	if _calm.size() > 24: _calm.pop_front()
+
+## {"id", "name": the town, "in": seconds, "near": the lair he may rise outside of, or ""}
 static func rises() -> Dictionary:
 	if _lies < 0.0: return {}
 	var id := nearest(Hero.it.at)
-	return {"id": id, "name": Zones.one(id).name, "in": _lies}
+	var near := "" if _outside() == Vector3.INF else str(Zones.one(str(Camps.lairs[_lair(Hero.it.at)].row.id)).name)
+	return {"id": id, "name": Zones.one(id).name, "in": _lies, "near": near}
 
-static func rise() -> void:
+## At a lair he rises outside it and need not walk the whole way again (mine, 2026-12-30: up to three minutes each time); else, or if he will, at the town's stone.
+static func rise(town := false) -> void:
 	if _lies < 0.0: return
 	_lies = -1.0
-	var id := nearest(Hero.it.at)
-	Folk.expect(id)
-	Combat.rise(before(id))      # it tells Bus.rose
-	Hero.it.place(Hero.it.at, stand(id).yaw)
+	var at := Vector3.INF if town else _outside()
+	Mobs.let_go()
+	if at != Vector3.INF:
+		var c: Vector3 = Camps.lairs[_lair(Hero.it.at)].at
+		Combat.rise(at)      # it tells Bus.rose
+		Hero.it.place(Hero.it.at, atan2(c.x - at.x, c.z - at.z))
+	else:
+		var id := nearest(Hero.it.at)
+		Folk.expect(id)
+		Combat.rise(before(id))
+		Hero.it.place(Hero.it.at, stand(id).yaw)
 	Main.it.view.yaw = Hero.it.yaw
 	Fx.play("waystone_come", {"at": Hero.it.at, "unit": Combat.hero})
 
@@ -248,6 +294,7 @@ static func rise() -> void:
 static func tick(dt: float) -> void:
 	_wait = maxf(0.0, _wait - dt)
 	_travels(dt)
+	_walks()
 	if _lies < 0.0:
 		if Hero.it.down and not _was_down: _fall()
 	else:

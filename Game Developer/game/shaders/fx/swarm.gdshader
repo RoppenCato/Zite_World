@@ -31,7 +31,7 @@ void vertex(){
 		 vec2 c=UV*2.-1.; c.y=-c.y;
 		if(C.z>0.){ vec2 d=w.xy-v.xy; float l=length(d); d=l>1e-5?d/l:vec2(0.,1.); c=vec2(c.x,c.y*(1.+C.z*min(l/(.02*L)*.12,3.))); c=vec2(d.y,-d.x)*c.x+d*c.y; }
 		else c=rot(q.x*PI2*step(.001,abs(C.w))+C.w*t*(q.y-.3))*c;
-		v.xy+=c*s; VERTEX=v; vA=smoothstep(0.,.10,u)*(1.-smoothstep(.62,1.,u)); if(when.y>0.&&D.w<.01) vA=1.-smoothstep(.55,1.,u);
+		v.xy+=c*s; VERTEX=v; float b=s>.25?way(p,s*.6,INV_VIEW_MATRIX[3].xyz)*smoothstep(.25,.6,s):0.; vA=smoothstep(0.,.10,u)*(1.-smoothstep(.62,1.,u)); if(when.y>0.&&D.w<.01) vA=1.-smoothstep(.55,1.,u); vA*=1.-.8*b;
 	}
 	vU=UV; vS=D.x+floor(q.y*D.y*.999); vK=u; vN=q.z;
 }

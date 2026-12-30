@@ -1,20 +1,14 @@
-/* The grass: tufts on a square that travels with the eye, each standing on the ground and taking its colour. SPAN (the square's side), SEED, THINS and GONE: between so and so many metres off it thins out, a blade over WAY metres.
-   Nothing in it may go with him (Robin, 2026-12-28: "an invisible circle around my character a few meters away that moves the grass evenly as i walk. That looks weird"): the tufts sank and rose by their distance, all at one
-   distance, and a coarser kind rose where the fine one sank. Now every blade has a distance of its own at which it is there, it comes by growing broad where it stands, never by rising, and what stands far off still stands
-   there when he comes to it; only more of them join. bot=grass measures it */
-#include "res://shaders/common.gdshaderinc"
-#include "res://shaders/land.gdshaderinc"
-#include "res://shaders/seed.gdshaderinc"
-uniform vec4 uWalk[8]; uniform int uWalks=0; /* who goes through it: place, how wide */
-varying vec3 vCol; varying vec3 vW; varying float vTip;
-void vertex(){ vec4 seed=seedOf(INSTANCE_ID,SEED); float tip=UV.x; vec2 c0=uEye.xz, gp=mod(seed.xy*SPAN-c0+SPAN*.5,SPAN)-SPAN*.5+c0; vec2 hc=hAt(gp); float dist=length(gp-c0); vec3 t=vec3(0.,-900.,0.); vCol=vec3(0.); vec3 pos=VERTEX;
-  /* so broad this blade is (UV2: its edges from its own middle line; UV.y which of the tuft's) */ float own=mix(THINS,GONE,fract(seed.z*61.+seed.w*17.))-UV.y*3., thin=1.-smoothstep(own-WAY,own,dist);
-  if(thin>.01&&inView(gp,hc.r,VIEW_MATRIX,PROJECTION_MATRIX)){ vec2 hx=vec2(hAt(gp+vec2(.5,0.)).r-hc.r,hAt(gp+vec2(0.,.5)).r-hc.r); float up=1./sqrt(1.+dot(hx,hx)*4.); Ground g; vec3 base=groundCol(gp,hc.r,hc.g,up,g); float gw=g.grass, wide=mix(1.3,2.4,smoothstep(9.,38.,dist));
-    vec4 a4=aoAt(gp); float lush=smoothstep(.30,.68,nz(gp*.03+.11)*.65+nz(gp*.12)*.35); gw*=1.-a4.g; float sz=(.55+.45*smoothstep(.45,.9,gw))*smoothstep(.26,.50,gw+(fract(seed.x*37.)-.5)*.3)*(1.+.45*smoothstep(.10,.45,a4.r))*smoothstep(.7,1.9,distance(vec3(gp.x,hc.r+.2,gp.y),uEye) /* right before the eye there is none */)*(.42+.75*lush+.35*seed.z)*.35*(1.-.60*uWx.y)*(1.-.28*uSpring)*uPal[28].y*(1.-.35*uWinter);
-    if(sz>=.02){
-      float a=seed.w*6.283, ca=cos(a), sa=sin(a); vec3 q=pos; q.xz=mat2(vec2(ca,sa),vec2(-sa,ca))*((q.xz-UV2)*1.4+UV2*thin*wide); t=vec3(gp.x+q.x*min(1.,sz*3.),hc.r+dot(q.xz,hx)*2.+q.y*sz-.02,gp.y+q.z*min(1.,sz*3.));
-      float t2=tip*tip, gu=gustAt(gp)*(.72+.56*nz(gp*.031+uCs*.05)), gust=.42+.80*gu; /* neighbours swing nearly together, slowly, at one pace always: the pace went by the gust once, times the clock, and after a while of play the blades trembled (Robin, 2026-12-28: "kinda flickering") */ t.xz+=uWind*t2*sz*(gust*.62+(.030+.050*gu)*sin(uTime*1.7+gp.x*.62+gp.y*.47+seed.z*1.4)); t.y-=t2*sz*.20*gu*min(1.2,length(uWind)); /* whoever goes there pushes them aside, no further than half a metre */ for(int i=0;i<uWalks;i++){ vec4 w=uWalk[i]; vec2 aw=gp-w.xz; float al=length(aw)/w.w; if(al<.52){ float hi=1.-smoothstep(.3,.9,w.y-hc.r); t.xz+=aw/max(al*w.w,.05)*(1.-smoothstep(.12,.52,al))*.26*w.w*tip*hi; t.y-=(1.-smoothstep(.08,.50,al))*sz*.45*tip*hi; } }
-      base=mix(g.C,base,.25+.75*gw); vCol=mix(base*.82,base*1.28+vec3(.035,.045,.004),tip); vCol*=.92+.2*seed.z; /* far off a blade is hardly another colour than the ground it stands on, so that no line shows where the grass ends */ vCol=mix(vCol,base,.75*smoothstep(20.,50.,dist)); /* a gust turns the blades' pale side up */ vCol*=1.+.13*gu*t2*min(1.3,length(uWind)); vCol*=1.-.20*uWx.x; vCol=mix(vCol,vec3(.82,.85,.88),uWx.y*(.42+.52*tip)*smoothstep(.12,.45,fract(seed.x*37.)+.25)); } }
-  VERTEX=t; vW=t; vTip=tip; }
-void fragment(){ vec3 up=vec3(0.,1.,0.); NORMAL=(VIEW_MATRIX*vec4(up,0.)).xyz; ALBEDO=vCol; ROUGHNESS=0.; EMISSION=skyLight(vCol,up)*nearNight(vW)+uHor*uWx.x*vTip*vTip*.035; FOG=fogAt(vW,CAMERA_POSITION_WORLD); }
-void light(){ if(!LIGHT_IS_DIRECTIONAL){ DIFFUSE_LIGHT+=lampAt(LIGHT_COLOR,ATTENUATION,dot(NORMAL,LIGHT)); } else { vec3 so, s=sunIn(vW,ATTENUATION,so); DIFFUSE_LIGHT+=s*toon(dot(NORMAL,LIGHT))/PI+so/PI; } }
+/* What grass and flowers share: where a blade stands, whether it stands at all, how wind and feet bend it. Needs light and land before it. src/world/grass.gd lays the squares out.
+   In the meshes: VERTEX.xz the corner of its tile of 8 m in the square, UV2 its root in the tile (0 to 1), CUSTOM0 four numbers of its own (r: its rank; the higher, the sooner it goes with distance), UV: x across, y along. */
+uniform vec4 ring = vec4(-2.,-1.,30.,34.);   // comes between x and y metres from the eye, goes between z and w
+uniform float even = 10.;                    // up to there all of them stand; past it fewer and fewer, each wider
+uniform float thin = 1.33;
+uniform vec4 feet[8];
+uniform vec3 tips[9]; uniform vec4 forms[9]; // of each zone (data/moods.json): the tip's colour; the root against the ground's colour, how much of the tip, how high, how it glows by night
+vec2 root_of(vec2 corner,vec2 u){ vec2 t=floor(corner/8.+.01); return (t+fract(u+lots(t)))*8.; }
+float left(float d){ return min(1.,pow(even/max(d,.01),thin)); }
+float stands(float rank,float d){ return smoothstep(rank*.92,rank*1.18+.015,left(d))*smoothstep(ring.x,ring.y,d)*(1.-smoothstep(ring.z,ring.w,d+rank*2.)); }
+/* what bends it at its tip, in metres for each metre of height; z: how hard the gust is here */
+vec3 bent(vec2 root,vec4 own,float soft){ float g=gust(root); vec2 d=normalize(w_wind.xy+vec2(1e-5)); float s=min(w_wind.z,2.4); vec2 b=d*(.10+.62*g)*s*soft; b+=vec2(-d.y,d.x)*sin(w_time*(2.1+own.y*1.7)+own.z*6.28)*.07*s*soft+d*sin(w_time*(3.3+own.z*2.)+own.y*6.28)*.05*s*(.4+g)*soft; return vec3(b,g); }
+/* feet lay it down: xz aside, y how much of its height is left */
+vec3 trodden(vec2 root,float y){ vec3 o=vec3(0.,1.,0.); for(int i=0;i<8;i++){ if(feet[i].w<=0.) break; if(abs(feet[i].y-y)>1.2) continue; vec2 q=root-feet[i].xz; float r=length(q), w=feet[i].w; if(r<w*1.7){ float k=1.-smoothstep(w*.45,w*1.7,r); o.xz+=q/max(r,.03)*k*.85; o.y*=1.-.62*k; } } return o; }

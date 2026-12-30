@@ -19,7 +19,9 @@ def names():
     for q in re.findall(r'^\| `([\w/]+)`', t, re.M): o.setdefault(q, 1)
     f = os.path.join(GD, 'folk-ids.md')
     if os.path.exists(f):
-        for q in re.findall(r'^\| `([\w/]+)`', rd(f), re.M): o.setdefault(q if '/' in q else 'folk/' + q, 1)
+        t = rd(f); t = t[t.index('## 1.'):t.index('## 2.')]
+        for l in re.findall(r'^\| \d\. [^|]+\|([^|]+)\|', t, re.M): [o.setdefault('folk/' + q, 1) for c in re.findall(r'`([^`]+)`', l) for q in c.split()]
+        for q in 'herb_1 herb_2 herb_3 notice_board'.split() + re.findall(r'quest/\w+', t): o.setdefault('props/' + q, 1)
     d = rd(os.path.join(GD, 'design.md')); m = d[d.index('## 3. Mobs'):d.index('### Bosses')]; b = d[d.index('### Bosses'):d.index('## 4.')]
     for q in re.findall(r'^\| `(\w+)`', m, re.M): o['mobs/' + q] = 1
     for q in re.findall(r'`(rare_\w+)`', m): o['mobs/' + q] = 1

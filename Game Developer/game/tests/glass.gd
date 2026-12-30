@@ -55,14 +55,23 @@ func _fallen() -> void:
 		await tp(-150, 1240)
 		Drops.clear()
 		for k in 8: Drops.lay(hero().at + Vector3(sin(TAU * k / 8.0), 0, cos(TAU * k / 8.0)) * (2.6 if k % 2 else 3.8), Drops.some(["uncommon", "rare", "epic"][k % 3], 1))
-		await until(func() -> bool: return Drops.list.all(func(q: Drops.Piece) -> bool: return q.lain > 0.7), 9.0)
 		H._told = {"name": "King Gloop", "text": "King Gloop: Kneel. All kneel for the crown, and whoever does not kneel shall be shown how it is done.", "t": 0.5, "for": 90.0}
+		main.view.yaw = 0.0
+		await secs(1.0)
+		for k in 3:      # and three where the words themselves stand, at whatever size
+			var on_it := H.words_now().position + H.words_now().size * Vector2(0.25 + 0.25 * k, 1.3)
+			var from := View.cam.project_ray_origin(on_it)
+			var ray := View.cam.project_ray_normal(on_it)
+			if ray.y < -0.05: Drops.lay(from + ray * ((from.y - hero().at.y) / -ray.y), Drops.some("rare", 1))
+		await until(func() -> bool: return Drops.list.all(func(q: Drops.Piece) -> bool: return q.lain > 0.7), 9.0)
 		var would := 0
 		var on := 0
 		var most := 0
 		for i in 36:
 			main.view.yaw = TAU * i / 36.0
 			await secs(0.12)
+			if DisplayServer.get_name() == "headless": await get_tree().process_frame
+			else: await RenderingServer.frame_post_draw
 			var b := H.words_now()
 			var R: Array = Drops._tag_at.values()
 			most = maxi(most, R.size())
@@ -70,10 +79,10 @@ func _fallen() -> void:
 				var p: Variant = UiHud.on_glass(q.node.position + Vector3(0, q.half.y + 0.24, 0))
 				if p != null and b.has_point(p): would += 1
 			for x in R.size():
-				if (R[x] as Rect2).intersects(b) and (H._ask_a < 0.02 or H._ask_a > 0.98): on += 1      # while the key's words come his words move up: the names follow a frame later
+				if (R[x] as Rect2).intersects(b): on += 1
 				for y in x: if (R[x] as Rect2).intersects(R[y]): on += 1
 			if i in [0, 12, 24]: await pic("fallen_%s_%d" % [cls, i])
-		want(would > 0 and on == 0, "%s: the names of what lies there keep off a boss's words (%d would have lain there, %d do, %d names at the most)" % [cls, would, on, most])
+		want(would > 0 and most > 3 and on == 0, "%s: the names of what lies there keep off a boss's words (%d would have lain there, %d do, %d names at the most)" % [cls, would, on, most])
 		H._told = {}
 		Drops.clear()
 

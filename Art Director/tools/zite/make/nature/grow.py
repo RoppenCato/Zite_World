@@ -266,3 +266,19 @@ def bird(k=1.0, col='sky', belly='cream', beak='amber'):
     b = ball((0, 0, .11), (.085, .11, .10), col, 8, 6); dye(b, belly, ss(0, -.06, b.p[:, 1]) * ss(.16, .08, b.p[:, 2])); h = ball((0, -.07, .205), .068, col, 8, 6); t = kites([(0, .08, .12)], [(0, 1, .25)], [(0, -.2, 1)], .08, .17, col, dusky(C(col), .5)); n = horn([(0, -.13, .20), (0, -.185, .192)], .02, 4, beak, 1); e = [ball((x, -.112, .222), .014, 'ink', 5, 4) for x in (.035, -.035)]; w = [kites([(x * .075, -.02, .14)], [(x * .15, 1, -.25)], [(x, 0, .3)], .09, .17, dusky(C(col), .25), dusky(C(col), .5)) for x in (1, -1)]; s = at(fuse([b, h, t, n] + e + w), (0, 0, 0), (0, 0, 0), k); s.w[:] = 0; return s
 def butterfly(k=1.0, col='pink', spot='cream'):
     o = [kites([(0, 0, 0)], [(x, -.45, .7)], [(0, -1, .3)], .16, .2, col, spot, .6) for x in (1, -1)] + [kites([(0, 0, 0)], [(x, .3, .1)], [(0, -1, .5)], .11, .14, tone(C(col), .9), col, .6) for x in (1, -1)]; s = at(fuse(o), (0, 0, 0), (0, 0, 0), k); s.w[:] = .8; return s
+def signs(s, places, which, h=.8, col='cyan', a=.08, thick=.125, deep=.02):
+    """chosen signs of our alphabet (zw.SIGNS, by number), large, lying on a stone as its face goes: places as in runes, which a number for each, h one height or one each. Few and large"""
+    from zw import SIGNS, WIDE
+    hit = onto(s); L = []
+    for k, (q, i) in enumerate(zip(places, which)):
+        H = h if np.isscalar(h) else h[k]; wd = WIDE[i % 10]; o, d = (V(q[0], -30, q[1]), V(0, 1, 0)) if len(q) == 2 and np.isscalar(q[0]) else q; z = hit(o, d)
+        if z is None: print('signs: nothing under', q); continue
+        c, n = z; e = [hit(V(*o) + V(x * H * .3, 0, y * H * .4), d) for x in (-1, 0, 1) for y in (-1, 0, 1)] if len(q) == 2 and np.isscalar(q[0]) else [z]; n = unit(sum(np.asarray(w[1]) for w in e if w is not None)); M = facing(n)
+        for P in SIGNS[i % 10]:
+            pts = [V(*P[0])[:2] if len(P[0]) > 2 else np.array(P[0], float)]
+            for b in P[1:]: b = np.array(b, float); m = max(1, int(np.ceil(np.linalg.norm(b - pts[-1]) / .28))); u = pts[-1]; pts += [u + (b - u) * (j + 1) / m for j in range(m)]
+            t = pipe([(x * H * wd, 0, (y - .5) * H) for x, y in pts], H * thick * .42, 4, len(pts) - 1, col); t.p[:, 1] *= deep / (H * thick * .42); p = []
+            for v in t.p:
+                w = hit(c + M @ V(v[0], -.7, v[2]), M @ V(0, 1, 0)); f = c + M @ V(v[0], 0, v[2]); w = w[0] if w is not None and np.linalg.norm(w[0] - f) < .22 * H else f; p.append(w + M @ V(0, v[1] - deep * .35, 0))
+            t.p = np.array(p); t.normals(); L.append(t)
+    return glow(fuse(L), col, a) if L else None

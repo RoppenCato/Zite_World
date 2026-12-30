@@ -88,6 +88,7 @@ def beat(p, u, k=1.0, up=6, fwd=0, tw=0, half=0.0, both=None):
         a = S_(u); dn = S_(u, .25); rise = max(0, dn); p.rot('wing' + s, tw - 10 * k * dn); p.lift('wing' + s, up + 40 * k * a + 26 * half); p.swing('wing' + s, fwd - 16 * k * dn - 34 * half); p.lift('fore' + s, 6 + 24 * k * S_(u, -.11) - 12 * half); p.swing('fore' + s, 10 - 22 * k * rise - 0 * half + 40 * half * -1); p.lift('hand' + s, 4 + 20 * k * S_(u, -.20)); p.swing('hand' + s, -26 * k * rise - 46 * half); p.lift('tipw' + s, 14 * k * S_(u, -.28))
 def legs(p, th=0, sh=0, ft=0, toe=0, s='LR', out=0):
     for q in s: p.rot('th' + q, th); p.rot('sh' + q, sh); p.rot('ft' + q, ft); p.rot('toe' + q, -toe); p.rot('bk' + q, toe); p.lift('th' + q, out)
+    if 'R' in s: p.rot('mirror', -24)      # held clear of the ground
 def lids(p, a=0): p.rot('lidL', 74 * a); p.rot('lidR', 74 * a)
 def tail(p, up=0, spread=0, u=0, k=3): p.rot('tail', -up + k * S_(u, -.1)); p.rot('tailT', -up * .5 + k * 1.4 * S_(u, -.25)); p.rot('tlL', 0, spread); p.rot('tlR', 0, -spread)
 def neck(p, pitch=0, yaw=0, roll=0): p.rot('neck1', pitch * .35, yaw * .3, roll * .3); p.rot('neck2', pitch * .3, yaw * .3, roll * .3); p.rot('head', pitch * .35, yaw * .4, roll * .4)
@@ -124,4 +125,4 @@ def death(u, p):
     """a wing fails her, she turns over once like a thrown shawl and lies on her breast with her wings about her; the mirror last"""
     a = key(u, (0, 0), (.16, 1), (.34, .5), (.60, 0), (1, 0)); d = key(u, (0, 0), (.14, 0), (.62, 1), (.70, .95), (.78, 1), (1, 1)); beat(p, u * 2, .5 * (1 - d), 10 + 30 * a - 8 * d, 4 * d, 26 * d); p.rot('body', -14 * a + 82 * d, 24 * a, 34 * bump(u, .12, .34, .60)); p.move('body', 0, .10 * a, -.62 * d + .10 * a); neck(p, -16 * a - 26 * d, 30 * d, 16 * d); p.rot('jaw', 26 * a + 8 * d); p.rot('crest', 26 * d); tail(p, 24 * d, 8 * d, 0, 0); legs(p, 34 * d - 20 * a, 20 * d + 20 * a, 40 * d, -24 * d); [(p.lift('fore' + s, -4 * d), p.swing('hand' + s, -20 * d)) for s in 'LR']; lids(p, d)
     p.lift('wingL', -10 * bump(u, .1, .3, .6)); p.rot('mirror', 20 * d)
-r.clip('death', 1.7, death, False); r.ground('death', 'body', .006, only=lambda u: u > .58); r.save(OUT)
+r.clip('death', 1.7, death, False); r.ground('death', 'body', .006, only=lambda u: u > .58); beats(r, attack=.46, attack2=.52, swoop=.79); r.save(OUT)

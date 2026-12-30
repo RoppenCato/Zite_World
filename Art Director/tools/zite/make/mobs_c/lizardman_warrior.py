@@ -78,4 +78,7 @@ def dash(u, s):
     if u < .30: A = at_time(m, 'thrust', .17 * ss(0, .9, u / .30)); return (*A, lo)
     legs = at_time(m, 'sprint', (s - .3) * 1.05, True); arm = at_time(m, 'thrust', key(u, (.30, .17), (.38, .33), (.78, .36), (1, .87))); A = above(legs, arm); k = ss(.78, .92, u); A = blend(A, at_time(m, 'thrust', .87), k) if k else A; k = ss(.38, .30, u); return (*(blend(A, at_time(m, 'thrust', .17), k) if k else A), lo)
 compose(m, 'dash', 1.2, dash, also=lambda u, p, s: ([p.rot(n, -10 * bump(u, .25, .5, .95), 14 * S_(s * 3, -.12 * i)) for i, n in enumerate(TN)], over(p, TN), point(p, 'Right', V(0, -1, -.05), ss(.25, .36, u) * ss(1, .85, u)), p.rot('jaw', 4 + 26 * bump(u, .25, .4, .9))))
+at45(m, 'attack2', .48); SP = len(m._src('sprint', False)[0]) / 30
+retime(m, 'dash', [(0, 0), (1, .27)], .7, 'windup'); LOW = dict(crouch=.12, lean={'Spine1': 21, 'Spine2': 18, 'Neck': -18, 'Head': -12})
+compose(m, 'spear_dash', SP / 1.05, lambda u, s: (*above(at_time(m, 'sprint', u * SP, True), at_time(m, 'thrust', .345 + .012 * S_(u * 2))), LOW), loop=True, also=lambda u, p, s: ([p.rot(n, -10, 14 * S_(u, -.12 * i)) for i, n in enumerate(TN)], over(p, TN), point(p, 'Right', V(0, -1, -.05), 1), p.rot('jaw', 26 + 4 * S_(u * 2)))); print('    windup is held, spear_dash goes round')
 whole(m); m.save(OUT)

@@ -7,10 +7,11 @@ render_mode cull_back;
 #include "res://shaders/weather.gdshaderinc"
 uniform sampler2DArray detail : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec3 pal[81];          // nine of each zone (data/moods.json, "ground"): rock in light, rock in its bands, sand, path, snow, mud, paving, special, how much special and crystal glow
+uniform float shadows = 190.;  // how far real shadows are drawn
 uniform float reach = 256.;    // how far the finest squares go
 varying vec3 vW; varying vec3 vN;
 varying vec3 pRa; varying vec3 pRb; varying vec3 pSa; varying vec3 pPa; varying vec3 pSn; varying vec3 pMu; varying vec3 pPv; varying vec3 pSp; varying vec3 pGl;
-varying float vCold; varying vec4 vKind;            // from fragment to light: glitter, what light passes, wet, -
+varying float vSun; varying float vCold; varying vec4 vKind;            // from fragment to light: glitter, what light passes, wet, -
 
 void vertex(){
   float s=length(MODEL_MATRIX[0].xyz); vec2 o=MODEL_MATRIX[3].xz, g=VERTEX.xz, p=o+g*s; float h=land_height(p), R=reach*s/w_land.y;
@@ -58,13 +59,15 @@ void fragment(){
   c=washed(c,p.xz);
   /* wet by the water */
   float lv=here?texelFetch(w_water,ivec2(land_uv(p.xz)*w_land.z),0).r:0.; float wet=lv>-900.?1.-smoothstep(.02,.45,p.y-lv+(ns.g-.5)*.3):0.; c*=1.-wet*.42;
+  vec2 cr=crown_at(p.xz); vSun=crown_sun(p.xz,d,shadows);
+  if(cr.y>.02&&d<70.){ vec2 pq=p.xz*7.; vec2 pk=lots(floor(pq)); vec2 pf=(fract(pq)-.3-.4*pk.yx)*mat2(vec2(cos(pk.x*6.3),sin(pk.x*6.3)),vec2(-sin(pk.x*6.3),cos(pk.x*6.3))); float pt=smoothstep(.20,.12,length(pf*vec2(1.,1.7)))*step(pk.y,cr.y*.75)*(1.-smoothstep(14.,40.,d)); c=mix(c,mix(vec3(.80,.30,.47),vec3(.92,.62,.70),pk.x),max(pt,cr.y*.16*smoothstep(.45,.62,ns.g))); }   /* fallen petals */
   weather_on(c,p,n,1.);
   /* near by, the brushwork has a relief */
   vec3 vn=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
   float glit=0.; float own=hi[3]*.8+hi[4]*1.; if(own>.05&&d<34.){ vec2 gq=p.xz*17.; vec2 k=lots(floor(gq)); float grain=smoothstep(.34,.06,length(fract(gq)-.3-.4*k.yx)); vec3 r=normalize(vec3(k.x*2.-1.,1.3,k.y*2.-1.)); vec3 v=normalize(CAMERA_POSITION_WORLD-p); glit=grain*own*smoothstep(.980,.998,dot(r,normalize(v+w_sun_dir)))*(1.-smoothstep(12.,34.,d)); }
   vKind=vec4(glit,hi[0]*.45+hi[4]*.35,max(wet,w_wet.x*.6),hi[4]);
-  NORMAL=vn; ALBEDO=c; ROUGHNESS=1.; SPECULAR=0.; IRRADIANCE=vec4(shade(n),1.);
+  NORMAL=vn; ALBEDO=c; ROUGHNESS=1.; SPECULAR=0.; IRRADIANCE=vec4(shade(n)*under(cr.x),1.);
   float gl=hi[7]*pGl.x; if(gl>.01){ float cr=smoothstep(.70,.96,texture(w_noise,p.xz*.043+(ns.rg-.5)*.05).a)*smoothstep(.50,.74,textureLod(w_noise,p.xz*.0137+w_time*.0015,0.).r)*(.45+.55*smoothstep(.3,.7,ns.g)); EMISSION=pSp*cr*gl*2.4; }
   FOG=air_from(p,CAMERA_POSITION_WORLD); }
-void light(){ float a=ATTENUATION; if(LIGHT_IS_DIRECTIONAL) a*=cloud_shadow(vW.xz); DIFFUSE_LIGHT+=lit(NORMAL,LIGHT,LIGHT_COLOR,a,LIGHT_IS_DIRECTIONAL);
+void light(){ float a=ATTENUATION; if(LIGHT_IS_DIRECTIONAL) a*=cloud_shadow(vW.xz)*vSun; DIFFUSE_LIGHT+=lit(NORMAL,LIGHT,LIGHT_COLOR,a,LIGHT_IS_DIRECTIONAL);
   if(LIGHT_IS_DIRECTIONAL){ SPECULAR_LIGHT+=LIGHT_COLOR*a*vKind.x*2.6/PI; float h=max(dot(NORMAL,normalize(VIEW+LIGHT)),0.); SPECULAR_LIGHT+=LIGHT_COLOR*a*(smoothstep(.93,.995,h)*vKind.z*.35+smoothstep(.7,1.,h)*vKind.w*.05)/PI; } }

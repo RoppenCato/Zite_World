@@ -260,7 +260,7 @@ func _others() -> void:
 			if q[1] > (60 if tr == "guardian" else 45): fault("%s fells one five levels over him %d times of 72" % [tr, q[1]])
 
 ## The levels in minutes: what the bot fells a minute, a person less, ways and quests besides.
-const PERSON := 0.4      ## the bot of the real game fells half of what this one does (tests/life.gd: 2.3 a minute with ways and rest); a person three quarters of that: a guess
+const PERSON := 0.58
 func _hours() -> void:
 	if args.has("only") or args.has("level"): return
 	print("\n-- how long: a person is reckoned to fell %.0f %% of what the bot does (less while he learns), ways, quests and looking about in it; quests give %.0f %% of the experience" % [PERSON * 100.0, float(Data.table("curves").quest_share) * 100.0])

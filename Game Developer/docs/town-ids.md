@@ -147,4 +147,5 @@ Stand-ins in `tools/places/dawn.py`. The crystals are made; the others would be 
 | `ruins/goldsands/dawn_lamp` | 0.7 x 0.7 x 1.9 | a bowl on a pillar, a splinter of light in it |
 | `ruins/goldsands/dawn_shrine` | 4.4 x 1.7 x 3.5 | a niche with a small sun over a bowl of water, a seat at each side; its back to the rock |
 | `ruins/goldsands/dawn_gate` | 7.7 x 1.5 x 8.6 | two slender stones, the rising sun between them; way through 4.8 wide, 5.4 high |
+| `ruins/goldsands/dawn_needle` | 1.9 x 1.9 x 12 | two of them where one comes up to the top: slender, a gold point that shines by night; what one sees from the road |
 | `ruins/goldsands/dawn_floor` | 21 across, flat | rings of pale stone and lapis, a sun whose rays go to where the crystals stand |

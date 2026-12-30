@@ -55,9 +55,16 @@ def _(m, i):
     m.on(); m.light(0, 6.9, .8, "glow", "ffcf7a", 14, 1.1)
 
 
+@K(G + "needle", 3200)
+def _(m, i):
+    """Two of them stand where one comes up: 12 m, slender, a point of gold that shines by night. From the road they are what one asks about."""
+    m.box(0, -1.2, 0, 1.9, 1.7, 1.9, SAND, bev=.08); m.box(0, .5, 0, 1.2, 9.6, 1.2, PALE, taper=.34, bev=.05); m.box(0, 1.5, 0, 1.3, .26, 1.3, LAPIS, bev=.03); m.box(0, 5.4, 0, 1.12, .26, 1.12, LAPIS, bev=.03); m.box(0, 9.7, 0, .96, .5, .96, GOLD, bev=.04)
+    m.lathe(0, 10.2, 0, [(.62, 0, GOLD), (.02, 1.9, "fff0b0")], 4); m.light(0, 11.2, 0, "glow", "ffcf7a", 26, 1.4); sb(m, 0, 0, .95, .95, -1.2, .5); sb(m, 0, 0, .6, .6, .5, 10)
+
+
 @K(G + "floor", 900)
 def _(m, i):
-    """The top's own floor, 21 m across and as good as flat: rings of pale stone and lapis, a sun whose rays go to where the crystals stand."""
+    """The top's own floor, 21 m across and as good as flat: rings of pale stone and lapis, a sun whose long rays go to fire, frost and the great one, and to where one comes up."""
     n = 48
     def ring(r0, r1, y, c, c2=None, k=1):
         for j in range(n): a, b = 2 * math.pi * j / n, 2 * math.pi * (j + 1) / n; q = c2 if c2 and (j // k) % 2 else c; m.raw([(math.sin(a) * r0, y, math.cos(a) * r0), (math.sin(a) * r1, y, math.cos(a) * r1), (math.sin(b) * r1, y, math.cos(b) * r1), (math.sin(b) * r0, y, math.cos(b) * r0)], [(0, 1, 2), (0, 2, 3)], q)

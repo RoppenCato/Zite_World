@@ -16,6 +16,7 @@ func play() -> void:
 		for j in 20:
 			m.at = hero().at + Vector3(sin(q[3]), 0, cos(q[3])).rotated(Vector3.UP, -0.9) * 1.3
 			await step(1)
+		m.in_fight = true      # else a click beside a stall's keeper means the keeper (Folk.rather)
 		var got := 0
 		for k in 6: if Does.under(View.cam.unproject_position(m.at + Vector3(0, m.tall * (0.2 + 0.13 * k), 0))) == m: got += 1
 		Combat.aim_at(null)

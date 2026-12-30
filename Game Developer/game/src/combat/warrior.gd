@@ -14,7 +14,7 @@ static func him() -> Hero: return Hero.it
 static func swing(W: Dictionary, to: Unit) -> void:
 	var quick := clampf(2.4 / maxf(0.6, Does.swing_of), 0.85, 1.7) if Hero.it.grip != "2h" else clampf(3.2 / maxf(0.8, Does.swing_of), 0.85, 1.6)
 	Moves.play("swing", {"to": to, "quick": quick, "on": func() -> void: if to: _swung(W, to)})
-	Heard.swing(0.7)
+	Heard.swing(0.7 if to else 0.5)
 	if to: _close(to)
 
 static func _swung(W: Dictionary, to: Unit) -> void:

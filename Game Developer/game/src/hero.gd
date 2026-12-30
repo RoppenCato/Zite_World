@@ -17,7 +17,8 @@ const MOVE := {"dash": 11.5, "run": 5.4, "walk": 1.6, "back": 3.9, "swim": 3.2, 
 const RUNS := 3.6                ## from this on he runs, and is heard running
 const SPRINTS := 6.6             ## and from this on he goes with a long stride, his body forward: something makes him quicker
 const DASH_T := 0.34             ## how long the dodge carries him
-const DASH_WAIT := 6.0           ## and how long until the next
+const DASH_WAIT := 3.0           ## and how long until the next (Robin, 2026-12-30)
+const EVADES := 0.35             ## so long from its first moment no blow and no spell meets him (Roland, GD)
 const STEEP := 1.35              ## steeper than this he does not get up: a slope over his whole next PACE; a ledge within it he steps up on
 const SLIDES := 1.30             ## and where the land is steeper than this (52 degrees) he finds no foothold: he slides down, and has one low jump, not another till he has stood on something level
 const PACE := 0.8
@@ -66,6 +67,8 @@ var fixed: Variant = null        ## he sits, lies or rides: {x, y, z, yaw, clip,
 var one := {}                    ## the act under way (`act`)
 var dash := {}
 var dash_wait := 0.0             ## seconds until he may dodge again
+var _evades := 0.0
+var _keen := 0.0                 ## a press on it a little too early, in the air or before the wait is over, is kept so long
 var rush := {}                   ## he runs at somebody by himself: {to, speed, t, on, r}
 var flight := {}                 ## he is carried through the air or over the ground: {t, of, v, y0, y1, high, on, his}
 var whirls := 0.0                ## seconds he still spins
@@ -254,6 +257,12 @@ func way() -> float: return yaw if Main.it.hands.steer or not moves() else atan2
 func turn(to: Vector3) -> void: if Vector2(to.x - at.x, to.z - at.z).length() > 0.1: face_to = atan2(to.x - at.x, to.z - at.z)
 
 ## The act under way gives way to another; what it was for is done all the same, if it was so far that it would have been.
+## Seconds until he may dodge again, 0: now (for the bars).
+static func dodge_left() -> float: return it.dash_wait if it else 0.0
+
+## In the first moment of a dodge whatever a foe does to him goes by (Combat.harm, lay, shove). What burns or bleeds already goes on.
+func evades() -> bool: return _evades > 0.0
+
 func finish() -> void:
 	var o := one
 	if o.is_empty(): return
@@ -535,6 +544,7 @@ func tick(dt: float) -> void:
 	var U := Combat.hero
 	real = dt / 0.03 if dt < 0.0016 else dt    # a blow that lands holds his time an instant (Feel.flow)
 	dash_wait = maxf(0.0, dash_wait - dt)
+	_evades = maxf(0.0, _evades - dt)
 	alert = U.in_fight
 	var size := U.times("size")
 	if _swells != grows or build != size:
@@ -581,17 +591,23 @@ func tick(dt: float) -> void:
 	w *= sp
 	var meant := w
 	# the dodge: a third of a second the way the keys point, or back from what he faces
-	if I.dodge and may and ground and not sea and dash.is_empty() and flight.is_empty() and rush.is_empty() and not mount:
-		if dash_wait > 0.0: Does.no("Not ready yet")
+	if I.dodge: _keen = 0.25
+	if _keen > 0.0 and may and ground and not sea and dash.is_empty() and flight.is_empty() and rush.is_empty() and not mount:
+		if dash_wait > 0.0:
+			if I.dodge and dash_wait > _keen: Does.no("Not ready yet")
 		else:
+			_keen = 0.0
+			_evades = EVADES
 			var a := atan2(w.x, w.z) if sp > 0.0 else yaw + PI
 			dash = {"t": 0.0, "x": sin(a), "z": cos(a), "back": sp == 0.0, "hop": sp == 0.0 or face and cos(a - yaw) < 0.4}
 			dash_wait = DASH_WAIT * Extras.dodge_wait()
 			finish()
 			Does.broken("moved")
 			Extras.dodged()
-			Heard.play("dodge", null, 1.0, 1.0, "dash")
+			Heard.play("dodge_roll_plate" if Sheet.cls == "warrior" else "dodge_roll", null, 1.0, 1.0, "dodge")
+			Fx.play("dodge", {"unit": U, "way": Vector3(dash.x, 0, dash.z), "far": MOVE.dash * DASH_T * 0.69, "t": DASH_T})
 			Bits.cloud(at, 0.7)
+	_keen = maxf(0.0, _keen - dt)
 	I.dodge = false
 	if not dash.is_empty():
 		dash.t += dt
@@ -606,7 +622,7 @@ func tick(dt: float) -> void:
 	if flies: w = flight.v
 	_turn(dt, face, w, sp, eye)
 	if rush.is_empty() and not flies: w = _slides(dt, w, dry or sea or swim)
-	if ground or swim or flies:
+	if ground or swim or flies or not rush.is_empty():      # a charge goes on through the air (Robin, 2026-12-30)
 		v.x = w.x
 		v.z = w.z
 	elif still:      # a jump keeps the way it began; a jump on the spot may be nudged
@@ -656,6 +672,9 @@ func _rushes(dt: float) -> Vector3:
 	var d := Vector3(to.at.x - at.x, 0, to.at.z - at.z)
 	var left := d.length() - to.r - 0.35 - float(rush.r)
 	var u := d.normalized()
+	if not ground and not swim:      # out of a jump or over an edge he comes down on whom he charges, and strikes him when he is as low
+		v.y = minf(v.y, -1.5)
+		if left <= 0.05 and at.y - to.at.y > 1.5 and not to.dead and rush.t < 2.5: return Vector3.ZERO
 	var n := at + u * 0.8
 	var blocked: bool = World.water(n.x, n.z) - World.height(n.x, n.z) > 1.1 and World.floor_at(n.x, n.z, at.y) < World.water(n.x, n.z) - 0.6
 	if dt > 0.004: rush.stuck = float(rush.stuck) + dt if got < float(rush.speed) * 0.3 and rush.t > 0.12 else 0.0

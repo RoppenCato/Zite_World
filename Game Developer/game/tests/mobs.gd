@@ -1,6 +1,6 @@
 extends Bot
 ## One after the other every kind of mob fights a man of straw who gives plain blows (a warrior near, then a magician from afar): does it come, strike, use its special, stay on the ground, fall, melt away?
-## sh tools/play.sh mobs C:/folder [who=green_slime,wild_boar] [secs=20] [pics=1] [on=old_bristleback] [stones=1] [many=5]      Owner: Curt.
+## sh tools/play.sh mobs C:/folder [who=green_slime,wild_boar] [secs=20] [pics=1] [on=old_bristleback] [stones=1] [many=5] [heels=1: the rare ones, pics=1]      Owner: Curt.
 
 var blows := 0
 var harm_ := 0.0
@@ -23,6 +23,9 @@ func play() -> void:
 			used[k] = int(used.get(k, 0)) + 1)
 	if Main.args.has("stones"):
 		await stones()
+		return
+	if Main.args.has("heels"):
+		await heels()
 		return
 	if Main.args.has("tea"):
 		await tea(at)
@@ -79,6 +82,50 @@ func many(at: Vector3) -> void:
 				pics += 1
 				await pic("%s_many%d" % [id, pics])
 		say("%s%d of %s about him for 40 s: at most %d aimed at once, %d with a red shape; each aimed so often: %s" % ["!! " if most > Minds.AIM_AT_ONCE or reds > 1 or turns.min() == 0 else "", L.size(), id, most, reds, turns])
+
+## heels=1: who stands at the heels of a rare one and only strikes: does its great blow come, is it told, does it meet him, and does it stand open afterwards? (Robin felled Dewdrop so at level 1: she needed two metres for her leap, and he gave her none.)
+func heels() -> void:
+	for id: String in (str(Main.args.who).split(",") if Main.args.has("who") else Data.table("minds").keys().filter(func(k: String) -> bool: return k.begins_with("rare_"))):
+		Mobs.clear()
+		var level := Trial.level_of(id)
+		warrior(level)
+		var h := Combat.hero
+		h.auras.clear()
+		Combat.lay(h, {"id": "straw", "undying": true, "hidden": true})
+		await tp(World.spot("start").x, World.spot("start").z)
+		if Main.args.has("pics"):
+			main.view.yaw += 0.9
+			main.view.pitch = 0.4
+		var m := Trial.mob(id, 2.0) as Mob
+		Minds.roused(m, h)
+		var great: Array = m.specials.filter(func(q: Dictionary) -> bool: return q.has("open")).map(func(q: Dictionary) -> String: return q.id)
+		if not want(not great.is_empty(), "%s has a great blow after which it stands open" % id): continue
+		used.clear()
+		var came := []
+		var open_ := 0.0
+		var was: MobMove = null
+		var n := {}
+		var t := 0.0
+		while t < 40.0:
+			await step()
+			t += F
+			h.hp = h.hp_max
+			if m.move == null and not m.out and m.d > 0.5: main.hero.place(main.hero.at.move_toward(m.at + (main.hero.at - m.at).normalized() * (m.r + 0.8), 0.25), main.hero.yaw)
+			if m.move != was and m.move and m.move.o.id in great:
+				came.append(snappedf(t, 0.1))
+				if Main.args.has("pics") and came.size() == 1:
+					for k: float in [0.7, 0.75, 0.6, 0.6]:
+						await secs(k)
+						t += k
+						n.pic = int(n.get("pic", 0)) + 1
+						real = true
+						await step()
+						await pic("%s_%d" % [id, n.pic])
+						real = false
+			was = m.move
+			if m.is_("stun"): open_ += F
+		var hits: int = great.reduce(func(x: int, k: String) -> int: return x + int(used.get("%s_%s" % [id, k], 0)), 0)
+		want(came.size() >= 3 and came[0] < 11.0 and hits >= came.size() - 2 and open_ > 1.2 * (came.size() - 1), "%s: its great blow came at %s, met him who stood %d times, and it stood open for %.1f s in all" % [id, came, hits, open_])
 
 ## stones=1: in the ring of stones round the well of the Dewdrop Glade a stone lies between it and him: does it find its way round, and how soon? (Ross's find 27)
 func stones() -> void:

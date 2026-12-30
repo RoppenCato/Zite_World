@@ -1099,10 +1099,6 @@ func _fights(first: Unit) -> void:
 		var go_ := Vector3.ZERO
 		if danger and heeds and reacts > 0.2: go_ = Trial.step(_inside(boss_, to.at + (h.at - to.at).normalized() * (reach + to.r)))
 		elif to.far(h) > reach or not Combat.sees(h, to): go_ = (to.at - h.at).normalized()
-		if hero().swim:      # a swimmer neither strikes nor casts (does.gd, _swing): out of the water with him, and there he turns round
-			if not _told.has("wet %d" % int(began)): note("a fight in the water with %s at %.0f, %.0f: he swims ashore" % [to.name, h.at.x, h.at.z])
-			_told["wet %d" % int(began)] = true
-			go_ = _ashore(h.at)
 		_keys(go_)
 		# what lands in half a second he rolls away from, as anybody does who has found the key
 		if danger and heeds and reacts > 0.2 and go_ != Vector3.ZERO and hero().dash_wait <= 0.0 and Trial.reds.any(func(r: Dictionary) -> bool: return not r.misses and r.until - Mobs.clock < 0.5): act("dodge")
@@ -1138,13 +1134,6 @@ func _fights(first: Unit) -> void:
 	elif played - began > 25.0: note("a fight of %.0f s with %s, he has %.0f%% left" % [played - began, to.name if to else "?", h.share() * 100.0])
 
 func _strikes(on: bool) -> void: if Input.is_action_pressed("attack") != on: hold("attack", on)
-
-## The way to the nearest place where he can stand.
-func _ashore(p: Vector3) -> Vector3:
-	for r in range(2, 60, 2): for i in 16:
-		var q := p + Vector3(sin(i * TAU / 16.0), 0, cos(i * TAU / 16.0)) * r
-		if World.water(q.x, q.z) < World.height(q.x, q.z) + 0.5: return (q - p).normalized()
-	return Vector3.ZERO
 
 ## In a lair he stays in the lair: once outside, the boss goes home and is whole again.
 func _inside(b: Boss, p: Vector3) -> Vector3:

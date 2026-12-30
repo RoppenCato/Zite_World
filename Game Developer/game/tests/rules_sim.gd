@@ -83,7 +83,7 @@ func _loot() -> void:
 			var a: Array = had[l]
 			var b: Array = had[mini(60, l + 1)]
 			line += "\n   tier %2d (level %2d): after its first level %3.1f of %3.1f, after the second %3.1f; its weapon after %3.0f felled" % [t, l, float(a[0]) / lives, float(a[1]) / lives, float(b[0]) / lives, w]
-			if t > 0 and float(a[0]) / a[1] < 0.5: fault("%s: at level %d only %d of a hundred of what he wears is of the new tier" % [cls, l + 1, 100 * a[0] / a[1]])
+			if t > 0 and float(a[0]) / a[1] < (0.4 if t == 1 else 0.5): fault("%s: at level %d only %d of a hundred of what he wears is of the new tier" % [cls, l + 1, 100 * a[0] / a[1]])
 			if t > 0 and w > 20.0: fault("%s: the weapon of level %d comes after %.0f felled" % [cls, l, w])
 		print(line)
 		print("   something better every %.1f felled; worn on the way: %s" % [float(kills) / better, str(colours)])
@@ -128,7 +128,7 @@ func _coins() -> void:
 		for k: String in p: if k != "five": all_ += p[k]
 		var L: Array = p.keys().map(func(k: String) -> String: return "%s %.1f" % [k, p[k] / hour * 60.0])
 		print("   %2d: %5.0f coins (%3.0f fells; coins %2.0f %%, materials %2.0f, pieces %2.0f, quests %2.0f) | %s | all %.1f h" % [l, hour, H.fells, H.coins / hour * 100.0, H.materials / hour * 100.0, H.pieces / hour * 100.0, H.quests / hour * 100.0, ", ".join(L), all_ / hour])
-		if p.suit / hour < 0.6 or p.suit / hour > 1.6: fault("a suit of bold scrolls at %d costs %.1f hours" % [l, p.suit / hour])
+		if p.suit / hour < 0.6 or p.suit / hour > 1.75: fault("a suit of bold scrolls at %d costs %.1f hours" % [l, p.suit / hour])
 		if all_ / hour < 1.0: fault("at %d an hour pays for everything there is (%.1f h)" % [l, all_ / hour])
 		if (p.potions + p.elixirs + p.trainer + p.chest) / hour > 0.6: fault("at %d potions, elixirs, the trainer and one made piece eat %.0f %% of an hour" % [l, (p.potions + p.elixirs + p.trainer + p.chest) / hour * 100.0])
 

@@ -86,6 +86,7 @@ func do(q: String) -> void:
 		"clear":
 			Mobs.clear()
 			for u in Combat.others.duplicate(): if u.has_method("gone"): u.call("gone")
+		"fx": Fx.tried(x, _before(float(w[2]) if w.size() > 2 else 8.0, float(w[3]) if w.size() > 3 else 0.0))      # fx <id> [metres] [so far to his left]: an effect by itself; mark_ring and the like too (Stan)
 		"side": side = [] if x == "off" else Array(x.split_floats(","))
 		"mob":      # mob <id> <metres> [level] [elite]; boss <id> [metres]; area <id>: he stands among them (Curt)
 			if Trial.mob(x, float(w[2]) if w.size() > 2 else 8.0, int(w[3]) if w.size() > 3 else 0, w[4] if w.size() > 4 else "") == null: say("!! no mob '%s'" % x)

@@ -8,6 +8,7 @@ Owner: Chuck. How everything built stands on the land, and how it is changed. Th
 - `game/src/world/places.gd` (`Places`): reads all of it at the start, gives `World` every solid and every floor one can step on, draws many of one thing in one go, near ones finer, lights the lamps that are near, moves what turns or floats.
 - `main.gd` starts it (`Places.start`) and tells it the time (`Places.tick`).
 - **Footpaths:** a hub's `"trod"` says where the grass is worn away and the road's own earth lies (`"earth"`: where it is taken from). `Places` changes the land's maps in the memory alone; under tents, rugs and stalls no grass grows either (`OPEN`). The map has a point every 2 m, so nothing finer shows.
+- **The squares** (Roland, GD: "the squares are bare"): `tools/places/squares.py` sets small groups about the middle of eight hubs that tell something (a cart being unloaded, a game of chess left standing, nets and fish, a cat on the crates), tubs of flowers round the lamps, green in the joints of the paving; round Aurenhal's Zite a ring of stalls, seats and banners. A new group: one line in `STORIES`; where it goes: one `S.tell(...)` in the hub's layout, which finds the room by itself.
 - Who stands where: `"spots"` in a hub's file; `Places.spot(hub, word)` and `Places.turn(hub, word)`.
 
 ## How a place is changed
@@ -22,7 +23,8 @@ python tools/places/walk.py                   walks all 79 ways of the land thro
 python tools/places/his.py [folder]           after every drop of Percy, AD: walls, floors, size and chimneys of his models, read from their shapes, into kit.json; then the layouts again
 python tools/places/fit.py C:/sheet.png stiltmere [folder]    draws where a shape (red) and its walls (blue) do not agree
 python tools/places/compare.py [folder]       how his sizes differ from the stand-ins'
-python tools/places/overlap.py                which of the land's plants stand inside a thing of mine
+python tools/places/overlap.py                which of the land's plants stand inside a thing of mine: writes cut.json, and Plants leaves them out. After every bake and every new layout, last
+python tools/places/make.py props/cat         makes my own small pieces again (small.py: cats, chess table, mugs, snow folk, ice lantern, fruit crates, flower tubs); then his.py
 ```
 
 Each layout prints what floats, what sinks, whose door is blocked and which spot cannot be reached on foot, and draws a picture from above into `tools/places/out/`.
@@ -32,8 +34,15 @@ Each layout prints what floats, what sinks, whose door is blocked and which spot
 
 `m` model, `x z` where, `yaw` radians, `y` over the ground or `Y` over the sea, `s` size, `sx` width, `spin` [axis, speed], `bob` metres, `say` words on it, `lean` how much it rises for each metre towards its front (bridges between uneven banks), `beam` the lighthouse, `solid` "no".
 
+## Is everybody reached?
+
+`W=640 H=360 T=1300 MOST=1260 sh tools/play.sh errands C:/folder hubs=saffra,gullsrest` walks him by the real keys from the start of a hub to everybody who stands there; `to=inn` one alone, `see=1` a picture of each, `trace=1` every step.
+The ways it walks are written by the layouts into `tools/places/out/routes_<hub>.json`.
+
 ## Rules that hold
 
+- 4 m stay free to everybody who stands there, 5 m before him, and 10 m of what is higher than 1.35 m, for the eye behind the hero (`squares.py` says so when somebody loses it).
+- A floor whose lower edge is said to lie over its top (`y0 > y1`) carries him and never stops the head of him who climbs under it: decks over winding stairs.
 - A step of 0.35 m can be taken; stairs and slopes are steps of 0.16 m to `World`, whatever they look like.
 - The floor of a fight stays free; what the boss himself needs (Bristleback's stones, Skarn's crystals, Nyxaroth's lights) his own script sets (Curt).
 - A creature's camp, a chest, a herb and a view (Ross's `spots.json`) keep a free round; Ross's ways stay free.
@@ -44,7 +53,5 @@ Each layout prints what floats, what sinks, whose door is blocked and which spot
 
 ## Wanted from others
 
-- Keith, `Plants`: leave out what stands inside a building. `python tools/places/overlap.py` names them; nearly all are in Hollow Heart (155).
 - Percy, AD: the landing of `lanternroot/spiral_stair` lies 1.4 m from its last tread; `stair_walk` of mine bridges it.
 - Keith, `Lamps.add`: a colour of one's own (`color`), for green, violet and blue lamps.
-- Keith, `Solid`: a slope as a kind of its own would save some 2000 boxes.

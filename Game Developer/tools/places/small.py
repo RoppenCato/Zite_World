@@ -7,13 +7,15 @@ WOOD, DARKW = "b9804a", "7a5238"
 @K(["props/cat_a", "props/cat_b", "props/cat_c"], 70)
 def _(m, i):
     """Asleep, curled, its tail before its nose."""
-    c, belly, dark = [("e8934a", "fbe6c8", "b8622c"), ("8e8ca6", "e8e6f2", "5f5c7c"), ("f4ead8", "ffffff", "e0a060")][V(i)]
+    c, belly, dark = [("f0943c", "fff0d8", "b4541e"), ("4a4468", "ffffff", "2e2946"), ("fff4e0", "ffffff", "e88a3a")][V(i)]
     m.ball(0, .15, 0, .25, c, 12, sy=.62, sx=1.15, sz=.95, low=shade(c, -.12)); m.ball(-.12, .17, -.04, .19, shade(c, .04), 10, sy=.8)
-    for k in (-1, 0, 1): m.tube([(-.04 + k * .1, .17, .2), (-.05 + k * .1, .30, .06), (-.06 + k * .1, .28, -.12)], .017, dark, 5)
-    m.ball(.22, .15, .13, .125, c, 11, sy=.88); m.ball(.275, .115, .215, .05, belly, 8, sy=.7)
-    for s in (-1, 1): m.lathe(.22 + s * .068, .225, .115, [(.045, 0, c), (.004, .10, shade(c, -.1))], 5); m.box(.265 + s * .045, .158, .232, .035, .008, .01, dark)
-    m.ball(.285, .128, .258, .013, "e07a8a", 5)
-    m.tube([(-.24, .08, -.02), (-.25, .06, .17), (-.08, .05, .28), (.10, .05, .30)], .048, c, 7, .03); m.ball(.12, .055, .30, .04, dark, 7)
+    if V(i) == 2: m.ball(-.10, .21, .03, .15, dark, 9, sy=.72); m.ball(.06, .23, -.08, .11, "6a4a3a", 8, sy=.6)      # three colours: patches in place of stripes
+    else:
+        for k in range(-1, 3): m.tube([(-.10 + k * .085, .15, .215), (-.11 + k * .085, .315, .06), (-.12 + k * .085, .29, -.13)], .024, dark if V(i) == 0 else belly if k == 2 else dark, 5)
+    m.ball(.22, .175, .13, .152, c, 11, sy=.88); m.ball(.285, .13, .235, .066, belly, 8, sy=.7)
+    for s in (-1, 1): m.lathe(.22 + s * .085, .262, .115, [(.058, 0, c if V(i) < 2 or s > 0 else dark), (.004, .13, shade(c, -.1))], 5); m.lathe(.225 + s * .085, .265, .135, [(.034, 0, "f2a0a8"), (.003, .09, "f2a0a8")], 4); m.box(.272 + s * .055, .185, .258, .045, .010, .01, "2a2030")
+    m.ball(.30, .15, .292, .017, "e86a7e", 5)
+    m.tube([(-.24, .08, -.02), (-.25, .06, .17), (-.08, .05, .28), (.10, .05, .31)], .05, c, 7, .034); m.ball(.13, .06, .31, .052, belly if V(i) else dark, 7)
 
 
 @K("props/chess_table", 90)

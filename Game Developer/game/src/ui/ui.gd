@@ -12,18 +12,20 @@ extends CanvasLayer
 ##   Ui.mark("cave", at, "cave", "The old mine")        a mark on both maps: quest done area shop train inn way home boss star;  Ui.mark("cave") takes it away. at may be a Callable. (Quests.marks and Folk.waystones are on them by themselves.)
 ##   Ui.plate("edda", {"at": func(): return p, "name": "Edda", "words": "Smith", "mark": "!"})      a name over a head;  Ui.plate("edda", {}) takes it away. (Mobs.list and Folk.list have theirs by themselves.)
 ##
-## **Boards**  Ui.open("bag")  Ui.shut()  Ui.toggle("bag")  Ui.fresh("bag") when what it shows has changed.  title make menu settings saves reports ask | character book talents bag quests map | talk quest shop trainer waystone over
+## **Boards**  Ui.open("bag")  Ui.shut()  Ui.toggle("bag")  Ui.fresh("bag") when what it shows has changed.  title make menu settings saves reports ask | character book talents bag quests beasts map | talk quest shop trainer waystone over
 ##   Ui.talk({"who": "Edda", "words": "Smith", "text": "...", "choices": [["Show me your wares", func(): Ui.shop({...}), "coin"], ["Farewell"]]})      a choice: words, deed, sign (an icon's name; may be left out). A deed may give back the next talk
 ##   Ui.quest("q_slimes", "offer")                      the page of a quest: "offer" (take it or not), "ready" (hand it in, with a pick of pieces), "taken" (only read)
 ##   Ui.shop({"title": "Edda's smithy", "sells": [{"item": Items.make(...), "cost": 12, "n": 5}, {"id": "food_1", "cost": 3}], "buys": 1.0})      n left out: without end. Beside it stand his bags; what he sold can be bought back
 ##   Ui.train({"who": "Bram", "level": 8})              what he can learn there: Sheet.can_learn(level)
+##   Ui.open("beasts", {"mob": "green_slime"})  {"item": "warrior_hands_04"}  {"find": "gloves 20"}      the Book of Beasts at one creature, at whoever drops a thing, at what is searched (Vera)
+##   Ui.open("map", {"mob": "green_slime"})             the map with the grounds of a creature ringed
 ##   Ui.ask("Throw it away?", "Throw away", func(): ...)
 ## **A board of one's own**: a script that extends UiPanel (src/ui/panel.gd says how), then  Ui.add("fishing", preload("..."), KEY_K, "Fishing")      opened and shut by its key
 
 const NAMES := {"title": "title", "try": "try_board", "make": "make", "menu": "menu", "settings": "settings", "saves": "saves", "reports": "reports", "ask": "ask", "over": "over",
-	"character": "character", "book": "book", "talents": "talent_board", "bag": "bag_board", "quests": "quest_log", "map": "map_board", "talk": "talk", "quest": "quest_page", "shop": "shop", "trainer": "trainer", "waystone": "waystone"}
+	"character": "character", "book": "book", "talents": "talent_board", "bag": "bag_board", "quests": "quest_log", "map": "map_board", "beasts": "beasts", "talk": "talk", "quest": "quest_page", "shop": "shop", "trainer": "trainer", "waystone": "waystone"}
 ## board -> [key, words]
-const KEYS := {"character": [KEY_C, "Character"], "book": [KEY_P, "Spellbook"], "talents": [KEY_N, "Talents"], "bag": [KEY_B, "Bags"], "quests": [KEY_L, "Quests"], "map": [KEY_M, "Map"]}
+const KEYS := {"character": [KEY_C, "Character"], "book": [KEY_P, "Spellbook"], "talents": [KEY_N, "Talents"], "bag": [KEY_B, "Bags"], "quests": [KEY_L, "Quests"], "beasts": [KEY_J, "Book of Beasts"], "map": [KEY_M, "Map"]}
 const BAR := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_MINUS, KEY_EQUAL]
 const STAGE := 1700.0                      ## on a wide screen all stands in the middle so many units
 
@@ -97,11 +99,12 @@ func _start(main: Main) -> void:
 	hold.theme = UiLook.theme
 	over_.theme = UiLook.theme
 	Report.start(main)
+	UiBeastLore.start()
 	keys_from_settings()
 	Save.about = _about
 	var B := Bus.it
 	for q: Array in [["bag", [B.got, B.lost, B.worn, B.coins, B.made]], ["character", [B.worn, B.stats_changed, B.level_up, B.made]], ["book", [B.learned, B.level_up, B.talents_changed, B.made, B.bar_changed]], ["talents", [B.talents_changed, B.level_up, B.made]],
-			["trainer", [B.learned, B.coins, B.level_up]], ["shop", [B.coins, B.got, B.lost]], ["quests", [B.quest, B.made]], ["quest", [B.quest]]]:
+			["trainer", [B.learned, B.coins, B.level_up]], ["shop", [B.coins, B.got, B.lost]], ["quests", [B.quest, B.made]], ["beasts", [B.felled, B.made]], ["quest", [B.quest]]]:
 		var n: String = q[0]
 		for s: Signal in q[1]: s.connect(func(_a: Variant = null, _b: Variant = null, _c: Variant = null) -> void: _later(n))
 	B.felled.connect(func(u: Unit, _by: Unit) -> void: if u and u.id == "hero": _fell = 0.0)

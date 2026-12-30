@@ -33,6 +33,8 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `hands` | dragging with the mouse, press to letting go, through Godot's own drag (`FLAGS=--headless`) | 30 s |
 | `glass` | the glass in a fight with real foes: a boss that wakes is to be seen, a new level in the middle of it | 1 min |
 | `faces` | the faces in the rings: every creature, boss and hat on sheets | 1 min |
+| `beasts` | the Book of Beasts: key and button, every land and creature, felled and not, the first joy, search, map, the save. A creature without a picture, a line or a home is a fault. `T=300 MOST=280` | 3 min |
+| `beast_pics` | takes the pictures for that book, after every drop of creatures; then `python tools/ui/beasts.py`. `T=800 MOST=780` | 8 min |
 | `afar` | whoever shoots or casts harms one who stands at its full reach | 1 min |
 | `sh tools/run.sh bot=rules_saved` | a hero with everything on him goes through a real save and comes back the same | 20 s |
 | `ways` | walks every road and trail on his own legs: where he sticks, swims or falls | 5 min |

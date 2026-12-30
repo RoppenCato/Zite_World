@@ -84,6 +84,21 @@ About as hard as two and a half of their cousins (Roland, GD), by `feet_hp feet_
 
 Dewdrop was made a little gentler still after the warrior fought it.
 
+## Common ones alone and in company
+
+The rule (Roland, GD): one of his own level costs 15 to 35 % of his health, two together 50 to 80 %, no told blow of a common creature over 25 %. Norm's rows stay; `feet_*` in `minds.json` turn it. Measured after Ross's finds B5 to B7 (`bosses how=real n=5 hand=0.7 potions=0 under=1`): uncommon things, **his talent points put**, he one level below them, for on the level at which a new tier opens (35, 10) he is stronger than anywhere. Every one of these fights was won.
+
+| Who | Warrior | Magician |
+| --- | --- | --- |
+| `drowned_dead` | 0.20, 15 s | 0.24, 15 s |
+| `bone_archer` | 0.13, 11 s | 0.10, 9 s |
+| `drowned_dead+bone_archer` | 0.61, 23 s | 0.55, 19 s |
+| `goblin_hunter` | 0.12, 14 s | 0.13, 9 s |
+| `goblin_hunter+goblin_hunter` | 0.23, 17 s | 0.35, 18 s |
+| `yeti` | 0.14, 10 s | 0.03, 7 s |
+
+The hunters are under the rule and were left so: two of them felled Ross's magician of 9, for they stood so near each other that she got none alone. Three levels below them a warrior still falls to the marsh pair (0 of 5). Ross's own player after the change: the hunters' task done without a fall, five yetis without a fall, in the marsh six foes one after the other before the seventh, an archer of 36, felled him.
+
 ## A new kind, a new special
 
 A row in `mobs.json` (Norm) and one in `minds.json` (`"like": "meadow_wolf"` takes all of another's). A special is a row in `specials`: `id kind first told` and the kind's own fields; `part` is the share of Norm's `x` that one of its blows is worth. A boss's move of kind `own` is `do_<id>(v)` in its script; `act`: only from that act on.

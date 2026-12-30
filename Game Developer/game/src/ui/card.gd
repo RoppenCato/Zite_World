@@ -118,22 +118,11 @@ static func words(title: String, text := "", foot := "") -> Dictionary: return {
 static func item(i: Dictionary, foot := "", worth := -1) -> Dictionary:
 	if i.is_empty(): return {}
 	var q := Items.card(i).duplicate()
-	if q.is_empty(): q = _plain(i)
 	if not q.get("colour") is Color: q.colour = Items.colour(i)
 	q.colour = UiLook.legible(q.colour, false)
 	q.foot = foot
-	q.worth = int(i.get("worth", 0)) if worth < 0 else worth
+	q.worth = maxi(0, worth)      # Items.card says itself what it sells for
 	return q
-
-const STATS := {"strength": "Strength", "intellect": "Intellect", "stamina": "Stamina", "crit": "Critical", "haste": "Haste", "armour": "Armour"}
-
-## Until Items gives a card of its own.
-static func _plain(i: Dictionary) -> Dictionary:
-	var l := []
-	if i.has("dmg"): l.append({"l": "%d to %d harm" % [i.dmg[0], i.dmg[1]], "r": "Speed %.1f" % float(i.get("speed", 0))})
-	for k: String in i.get("stats", {}): l.append({"l": "+%s %s" % [num(float(i.stats[k])), STATS.get(k, k.capitalize())], "colour": "good"})
-	if int(i.get("level", 0)) > 1: l.append({"l": "Needs level %d" % int(i.level), "colour": "text" if Sheet.level >= int(i.level) else "bad"})
-	return {"title": i.get("name", ""), "sub": str(i.get("slot", "")).capitalize(), "right": str(i.get("kind", "")).capitalize(), "lines": l, "text": i.get("text", "")}
 
 ## rank 0: the one he has, or the first.
 static func ability(id: String, rank := 0, foot := "") -> Dictionary:
@@ -173,14 +162,7 @@ static func aura(a: Dictionary) -> Dictionary:
 static func talent(t: Dictionary, tree: Dictionary, why := "") -> Dictionary:
 	var has := Sheet.talent(t.id)
 	var most := int(t.get("max", 1))
-	var q := {"title": t.get("name", ""), "colour": UiLook.legible(Color(str(tree.get("colour", "ffffff"))), false), "sub": "%d of %d" % [has, most], "text": talent_words(t, maxi(1, has)), "lines": [], "foot": "Left puts a point in, right takes one back" if has or why == "" else ""}
-	if has and has < most: q.next = {"title": "Next point", "text": talent_words(t, has + 1)}
+	var q := {"title": t.get("name", ""), "colour": UiLook.legible(Color(str(tree.get("colour", "ffffff"))), false), "sub": "%d of %d" % [has, most], "text": Talents.words(t.id, maxi(1, has)), "lines": [], "foot": "Left puts a point in, right takes one back" if has or why == "" else ""}
+	if has and has < most: q.next = {"title": "Next point", "text": Talents.words(t.id, has + 1)}
 	if why and has < most: q.lines.append({"l": why, "colour": "bad"})
 	return q
-
-static func talent_words(t: Dictionary, points: int) -> String:
-	var w: Variant = Ui.maybe(Talents, "words", [t.id, points])
-	if w: return str(w)
-	var each: Array = t.get("each", [])
-	var v: Variant = each[clampi(points - 1, 0, each.size() - 1)] if each else ""
-	return str(t.get("text", "")).replace("{v}", num(float(v)) if v is float or v is int else str(v))

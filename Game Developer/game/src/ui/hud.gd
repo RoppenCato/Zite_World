@@ -39,11 +39,21 @@ func start() -> void:
 	B.xp.connect(func(n: int, _why: String) -> void:
 		if n > 0 and Combat.hero: numbers.put(Combat.hero.head() + Vector3(0, 0.3, 0), "+%s xp" % UiLook.num(n), "xp"))
 	B.learned.connect(func(id: String, rank: int) -> void:
-		var a := Rules.ability(id)
-		say("Learnt: %s%s" % [a.get("name", id), ", rank %d" % rank if a.get("ranks", []).size() > 1 else ""], "good")
-		Ui.sound("learn", 0.5))
+		_learnt(str(Rules.ability(id).get("name", id)) + (" %d" % rank if rank > 1 else "")))
 	B.quest.connect(_quest)
 	B.waystone.connect(func(id: String) -> void: say("The waystone of %s knows you now" % Zones.one(id).get("name", id), "news"))
+
+## Many at once are one line: "Learnt: Charge, Open Wounds and 5 more".
+func _learnt(n: String) -> void:
+	for q: Dictionary in _said:
+		if q.has("learnt") and q.t < 0.6:
+			q.learnt.append(n)
+			var l: Array = q.learnt
+			q.text = "Learnt: " + (", ".join(l) if l.size() < 4 else "%s, %s and %d more" % [l[0], l[1], l.size() - 2])
+			return
+	Ui.sound("learn", 0.5)
+	say("Learnt: " + n, "good")
+	_said[-1].learnt = [n]
 
 func _part(c: Control) -> Control:
 	add_child(c)
@@ -167,8 +177,9 @@ func _places(mid: float, s: Rect2) -> void:
 	if _story and not Ui.pauses():
 		var t: float = _story.t
 		var a := clampf(t * 1.6, 0.0, 1.0) * clampf((float(_story.for) - t) * 1.2, 0.0, 1.0)
-		var l := UiLook.broken(_story.text, 680.0, 24, UiLook.title)
-		var y := s.size.y * 0.62
+		var whole := UiLook.wide(_story.text, 24, UiLook.title)
+		var l := UiLook.broken(_story.text, 780.0 if whole <= 780.0 else maxf(whole / ceilf(whole / 780.0) + 40.0, 300.0), 24, UiLook.title)      # its lines about as long as each other
+		var y := s.size.y * 0.585
 		draw_texture_rect(UiLook.pic("strip"), Rect2(mid - 520.0, y - 62.0, 1040.0, 90.0 + l.size() * 34.0), false, Color(1, 1, 1, 0.8 * a))
 		for q2 in l:
 			UiLook.write(self, q2, Vector2(mid, y), 24, UiLook.hue("head", a), UiLook.title, 0.5, 3.0)
@@ -208,7 +219,7 @@ func _prompt(mid: float, s: Rect2) -> void:
 	UiLook.write(self, _ask_was, Vector2(r.position.x + 16.0 + kw, r.get_center().y + 6.0), 18, UiLook.hue("hud", _ask_a), UiLook.strong)
 
 func _lines(mid: float, s: Rect2) -> void:
-	var y := s.size.y * 0.345
+	var y := s.size.y * (0.425 if fan.busy() else 0.345)
 	for q: Dictionary in _said:
 		var a := clampf(q.t * 9.0, 0.0, 1.0) * clampf((3.2 - q.t) * 1.8, 0.0, 1.0)
 		for l in UiLook.broken(q.text, 640.0, 20, UiLook.strong):

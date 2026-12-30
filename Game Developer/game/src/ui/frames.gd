@@ -108,7 +108,7 @@ func _frame(at: Vector2, u: Unit, face: UiPortrait, turned: bool) -> void:
 	if u.rank in ["boss", "elite", "rare"]: Icons.draw_sign(self, "crown" if u.rank != "rare" else "star", f - Vector2(0, FACE * 0.53), 30.0 if u.rank == "boss" else 24.0, UiLook.hue("metal") if u.rank != "rare" else Color("cfe4ff"))
 	var b := f + Vector2(FACE * 0.34 * (1.0 if turned else -1.0), FACE * 0.34)
 	UiLook.put(self, "badge", b, 34.0)
-	UiLook.write(self, str(u.level), b + Vector2(0, 5.5), 15, UiHud.danger(u.level) if turned and u.foe else UiLook.hue("head"), UiLook.strong, 0.5, 2.0)
+	UiLook.write(self, str(u.level if turned else Sheet.level), b + Vector2(0, 5.5), 15, UiHud.danger(u.level) if turned and u.foe else UiLook.hue("head"), UiLook.strong, 0.5, 2.0)
 	var name_ := u.name if u.name else u.id.capitalize()
 	if not turned: name_ = Sheet.name
 	UiLook.write_in(self, name_, Vector2(x + 6.0 if not turned else x + W - 10.0, at.y + 23.0), W - 12.0, 17, UiLook.hue("head") if not turned else UiHud.danger(u.level) if u.foe else UiLook.hue("good"), UiLook.strong, 0.0 if not turned else 1.0, 2.0)

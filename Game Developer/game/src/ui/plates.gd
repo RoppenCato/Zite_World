@@ -14,7 +14,7 @@ func tick(dt: float) -> void:
 
 func _draw() -> void:
 	if Ui.shown.has("map") or Ui.shown.has("talents") or Ui.pauses(): return
-	var eye := Combat.hero.at if Combat.hero else Vector3.ZERO
+	var eye := Main.it.hero.at
 	var L: Array = []
 	for u in Mobs.list:
 		if u == Combat.hero or u.dead: continue

@@ -84,7 +84,7 @@ func _class_side() -> void:
 	var v: VBoxContainer = _left.get_child(0)
 	for c in v.get_children(): c.queue_free()
 	into = v
-	title("Class")
+	title("Class").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var r := begin_row(10)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	for id: String in ["warrior", "magician"]:
@@ -106,7 +106,7 @@ func _class_side() -> void:
 			_class_side.call_deferred())
 		r.add_child(b)
 	end()
-	note(str(UiSaveTools.class_of(cls).text))
+	note(str(UiSaveTools.class_of(cls).get("text", "")))
 	gap(2)
 	note("Three ways of fighting, free to change", "Small")
 	for w: Array in WAYS[cls]:
@@ -127,7 +127,7 @@ func _look_side() -> void:
 	var v: VBoxContainer = _right.get_child(0)
 	for c in v.get_children(): c.queue_free()
 	into = v
-	title("Name")
+	title("Name").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_field = LineEdit.new()
 	_field.text = name_
 	_field.placeholder_text = "What are you called?"

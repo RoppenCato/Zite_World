@@ -46,9 +46,7 @@ func fresh() -> void:
 	_free.queue_redraw()
 
 static func _ids() -> Array:
-	var T := Data.table("talents") if FileAccess.file_exists("res://data/talents.json") else {}
-	var o: Array = Ui.maybe(Talents, "ids", [Sheet.cls], [])
-	return o if o else T.keys().filter(func(k: String) -> bool: return T[k] is Dictionary and T[k].get("cls", "") == Sheet.cls)
+	return Talents.ids(Sheet.cls)
 
 class Tree_ extends Control:
 	var id := ""
@@ -82,10 +80,7 @@ class Tree_ extends Control:
 		queue_redraw()
 		if _on: _tell()
 	func _why(q: String) -> String:
-		var w: Variant = Ui.maybe(Talents, "why_not", [q])
-		if w is String: return w
-		if Sheet.talent(q) >= int(by[q].max): return "It is full"
-		return "No points left" if Sheet.points_free() <= 0 else ""
+		return Talents.why_not(q)
 	func _rect(q: Dictionary) -> Rect2:
 		var x := size.x * 0.5 + (int(q.col) - (_cols - 1) * 0.5) * DX * (1.18 if _cols < 4 else 1.0)
 		return Rect2(roundf(x - PX * 0.5), 62.0 + int(q.row) * DY, PX, PX)

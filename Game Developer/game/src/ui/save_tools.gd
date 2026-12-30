@@ -13,12 +13,7 @@ static func heroes() -> Array:
 		if not e.newer: o.append(e)
 	return o
 
-static func class_of(id: String) -> Dictionary:
-	return Data.table("classes").get(id, CLASSES[id]) if FileAccess.file_exists("res://data/classes.json") else CLASSES.get(id, {})
-
-const CLASSES := {
-	"warrior": {"name": "Warrior", "icon": "cls_warrior", "colour": "e08a4a", "text": "Runs in and does not come out again until it is quiet. Rage that grows with every blow given and taken."},
-	"magician": {"name": "Magician", "icon": "cls_magician", "colour": "6aa8ff", "text": "Fire that burns on, frost that holds them, thunder that leaps. Stands far off."}}
+static func class_of(id: String) -> Dictionary: return Data.table("classes").get(id, {})
 
 ## The first free place, 0 when all five are taken.
 static func room() -> int:

@@ -22,7 +22,7 @@ func put(at: Vector3, text: String, kind := "hit") -> void: _add({"at": at, "tex
 func _hit(src: Unit, dst: Unit, amount: float, how: Dictionary) -> void:
 	if dst == null or not Save.settings.numbers: return
 	var mine := dst == Combat.hero
-	if not mine and src != Combat.hero and dst.at.distance_to(Combat.hero.at) > 30.0: return
+	if not mine and src != Combat.hero and dst.at.distance_to(Main.it.hero.at) > 30.0: return
 	var miss := bool(how.get("miss", false))
 	var soaked := float(how.get("absorbed", 0.0)) + float(how.get("blocked", 0.0))
 	var text := UiLook.num(maxf(1.0, amount))
@@ -48,7 +48,7 @@ func _hit(src: Unit, dst: Unit, amount: float, how: Dictionary) -> void:
 
 func _healed(_src: Unit, dst: Unit, amount: float, how: Dictionary) -> void:
 	if dst == null or not Save.settings.numbers or amount < 1.0: return
-	if dst != Combat.hero and dst.at.distance_to(Combat.hero.at) > 30.0: return
+	if dst != Combat.hero and dst.at.distance_to(Main.it.hero.at) > 30.0: return
 	_add({"unit": dst, "text": "+" + UiLook.num(amount), "n": amount, "kind": "heal_big" if how.get("crit", false) else "heal", "hue": UiLook.hue("heal"), "who": dst.get_instance_id(), "key": "heal" + str(how.get("id", "")), "mine": false})
 
 func _add(q: Dictionary) -> void:
@@ -86,7 +86,7 @@ func _draw() -> void:
 			var p: Variant
 			if q.has("unit"):
 				var u: Unit = q.unit
-				p = UiHud.on_glass((u.at + Vector3(0, u.tall * 0.62, 0)) if q.mine else u.head() + Vector3(0, 0.1, 0))
+				p = UiHud.on_glass((Main.it.hero.at + Vector3(0, u.tall * 0.62, 0)) if q.mine else u.head() + Vector3(0, 0.1, 0))
 				q.at = p if p != null else q.get("at", null)
 				if q.at is Vector2: p = q.at
 			else: p = UiHud.on_glass(q.at)

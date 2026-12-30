@@ -29,6 +29,8 @@ func found(i: Dictionary) -> void:
 	var kind := str(i.get("rarity", "epic"))
 	_next.append({"kind": kind, "title": i.get("name", ""), "words": ["Legendary" if great else "Epic"], "icon": UiBagTools.icon(i), "colour": Items.COLOURS.get(kind, Color.WHITE), "t": 0.0, "for": 6.0 if great else 3.6})
 
+func busy() -> bool: return not _now.is_empty()
+
 func tick(dt: float) -> void:
 	if _now:
 		_now.t += dt

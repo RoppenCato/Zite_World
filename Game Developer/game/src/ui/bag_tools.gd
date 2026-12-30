@@ -7,9 +7,7 @@ static func at(i: int) -> Dictionary:
 	return p if p is Dictionary else {}
 static func item(i: int) -> Dictionary: return at(i).get("item", {})
 static func room() -> int:
-	var c := 0
-	for i in Sheet.BAG: if at(i).is_empty(): c += 1
-	return c
+	return Sheet.bag_free()
 
 static func cell(i: int) -> Dictionary:
 	var p := at(i)
@@ -27,18 +25,13 @@ static func icon(it: Dictionary) -> String: return str(it.get("icon", "")) if it
 
 ## Why he may not wear or use it; "" when he may.
 static func why_not(it: Dictionary) -> String:
-	var w: Variant = Ui.maybe(Sheet, "why_not", [it])
-	if w is String: return w
-	if it.get("cls", "") and it.cls != Sheet.cls: return "Not for your class"
-	return "Needs level %d" % int(it.level) if int(it.get("level", 0)) > Sheet.level else ""
+	return Sheet.why_not(it) if it.has("cls") else ""
 
 ## It is better than what he wears in its place: a small green arrow.
 static func better(it: Dictionary) -> bool:
 	var slot := str(it.get("slot", ""))
 	if slot == "" or why_not(it): return false
-	var mine: float = Ui.maybe(Items, "score", [it], 0.0)
-	if slot == "trinket": return false
-	return mine > float(Ui.maybe(Items, "score", [Sheet.gear.get(slot, {})], 0.0)) * 1.005 + 0.01 if mine > 0.0 else false
+	return slot != "trinket" and Items.score(it) > Items.score(Sheet.gear.get(slot, {})) * 1.005 + 0.01
 
 ## What it is called on the bar, or "" when it has no use there.
 static func bar_id(it: Dictionary) -> String:
@@ -84,18 +77,10 @@ static func sell(i: int, n := -1) -> void:
 
 static func move(from: int, to: int) -> void:
 	if from == to: return
-	if Ui.can(Sheet, "move"): Ui.maybe(Sheet, "move", [from, to])
-	else:
-		var a: Variant = Sheet.bag[from]
-		Sheet.bag[from] = Sheet.bag[to]
-		Sheet.bag[to] = a
+	Sheet.move(from, to)
 	Ui.fresh("bag")
 
 ## Pieces first by slot, then what is used, then the rest.
 static func sort() -> void:
-	if Ui.can(Sheet, "sort_bag"): Ui.maybe(Sheet, "sort_bag")
-	else:
-		var L := range(Sheet.BAG).map(func(i: int) -> Dictionary: return at(i)).filter(func(p: Dictionary) -> bool: return not p.is_empty())
-		L.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.item.get("slot", "zz")) + a.item.id < str(b.item.get("slot", "zz")) + b.item.id)
-		for i in Sheet.BAG: Sheet.bag[i] = L[i] if i < L.size() else {}
+	Sheet.sort_bag()
 	Ui.fresh("bag")

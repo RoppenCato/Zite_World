@@ -45,7 +45,7 @@ func _card(i: int) -> Dictionary:
 	if "shop" in Ui.shown: foot_ = "Right click sells it" if int(it.get("worth", 0)) > 0 else "Nobody buys that"
 	elif it.get("slot", ""): foot_ = "Right click wears it"
 	elif UiBagTools.bar_id(it): foot_ = "Right click uses it; draw it to a bar"
-	return UiCard.item(it, foot_, int(it.get("worth", 0)) * n)
+	return UiCard.item(it, foot_, int(it.get("worth", 0)) * n if n > 1 else 0)
 
 ## A small green arrow on what is better than what he wears.
 func _ups() -> void:

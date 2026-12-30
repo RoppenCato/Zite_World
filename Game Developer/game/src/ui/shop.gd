@@ -7,7 +7,7 @@ var _mine: Array = []           ## sold at a stall that is not Trade's: [{"item"
 var _rows: Array[Button] = []
 
 func make() -> void:
-	wide = 560.0
+	wide = 640.0
 	tall = 400.0
 	place = "left"
 	pauses = false
@@ -49,6 +49,7 @@ func _row(i: int, w: Dictionary) -> void:
 	var n := int(w.get("n", 1))
 	var why := str(w.get("why", ""))
 	if why == "": why = UiBagTools.why_not(w.item)
+	if why.begins_with("Only a"): why = "Not for you"
 	var b := button("", _buy.bind(i), "Row", "")
 	b.custom_minimum_size = Vector2(238, 58)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -58,7 +59,7 @@ func _row(i: int, w: Dictionary) -> void:
 		var q := UiBagTools.cell_of(w.item, n)
 		if why: q.tint = Color(1.0, 0.42, 0.38)
 		UiCells.draw_place(b, Rect2(5, 5, 48, 48), q)
-		UiLook.write_in(b, str(w.item.get("name", "")), Vector2(62, 25), b.size.x - 72, 16, UiLook.legible(Items.colour(w.item), false), UiLook.strong, 0.0)
+		UiLook.write_in(b, str(w.item.get("name", "")), Vector2(62, 25), b.size.x - 70, 15, UiLook.legible(Items.colour(w.item), false), UiLook.strong, 0.0)
 		UiCoins.coin(b, Vector2(71, 41), 17.0)
 		UiLook.write(b, UiLook.num(int(w.cost)), Vector2(83, 46), 15, UiLook.hue("bad" if poor else "coin"), UiLook.strong)
 		if why: UiLook.write_in(b, why, Vector2(b.size.x - 10, 46), b.size.x - 160, 13, UiLook.hue("bad"), UiLook.soft, 1.0))

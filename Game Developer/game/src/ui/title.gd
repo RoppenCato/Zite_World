@@ -3,6 +3,7 @@ extends UiPanel
 
 var _t := 0.0
 var _song := ""
+static var _logo: Texture2D
 
 func make() -> void:
 	bare = true
@@ -71,6 +72,6 @@ static func _shade(c: Control, r: Rect2, a: Color, b: Color) -> void:
 ## The name of the game, made in tools/ui/logo.py; it breathes a little light.
 static func logo(c: Control, at: Vector2, w: float, t: float) -> void:
 	UiLook.put(c, "glow", at, w * 1.25, Color(0.25, 0.75, 0.95, 0.30 + 0.06 * sin(t * 0.9)))
-	var p := UiLook.pic("logo")
-	if p == null: return UiLook.write(c, Ui.called(), at + Vector2(0, 30), 96, UiLook.hue("head"), UiLook.title, 0.5, 6.0)
+	if _logo == null: _logo = UiLook.smooth(UiLook.DIR + "art/logo.png")
+	var p := _logo
 	c.draw_texture_rect(p, Rect2(at - Vector2(w, w * p.get_height() / p.get_width()) * 0.5, Vector2(w, w * p.get_height() / p.get_width())), false)

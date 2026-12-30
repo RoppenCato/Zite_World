@@ -38,7 +38,7 @@ func fresh() -> void:
 		b.draw.connect(func() -> void: Icons.draw_sign(b, q[2], Vector2(24, b.size.y * 0.5), 22.0, UiLook.hue(q[0]) if Rules.SCHOOLS.has(q[0]) else UiLook.hue("head")))
 	end()
 	var L := []
-	for id: String in Data.table("abilities") if FileAccess.file_exists("res://data/abilities.json") else {}:
+	for id: String in Data.table("abilities"):
 		var a: Variant = Data.table("abilities")[id]
 		if a is Dictionary and a.get("cls", "") == Sheet.cls and part(a) == tab: L.append(id)
 	var at := func(id: String) -> int:

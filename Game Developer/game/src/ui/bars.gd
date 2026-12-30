@@ -36,13 +36,10 @@ static func at(i: int) -> String: return str(Sheet.bar[i]) if i < Sheet.bar.size
 
 ## What is put on a place of the bar. "" takes it off.
 static func lay(i: int, id: String) -> void:
-	while Sheet.bar.size() < 24: Sheet.bar.append("")
-	Sheet.bar[i] = id
-	Bus.it.bar_changed.emit()
+	Sheet.set_bar(i, id)
 
 ## On the next free place; false: it is there already, or all are taken.
 static func lay_free(id: String) -> bool:
-	while Sheet.bar.size() < 24: Sheet.bar.append("")
 	if id in Sheet.bar: return false
 	for i in 24:
 		if at(i) == "":

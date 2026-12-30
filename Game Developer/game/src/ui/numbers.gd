@@ -13,7 +13,7 @@ var _all: Array = []                ## {at: Callable or Vector3, text, n, kind, 
 var _lanes := {}                    ## who -> when each of its lanes was last used
 var _t := 0.0
 var _dt := 0.0
-var _mid := {}                      ## who -> how wide the last one in its middle lane is: the others keep off it
+var _mid := {}                      ## who -> [how wide the widest in its middle lane is, until when]: the others keep off it
 var boxes: Array[Rect2] = []        ## where they stand now, for the tests
 
 func start() -> void:
@@ -69,9 +69,11 @@ func _add(q: Dictionary) -> void:
 	if q.kind in ["crit", "hurt_crit"] and _t - L[0] > 0.45: best = 0
 	q.lane = best
 	q.wide = UiLook.wide(q.text, KINDS.get(q.kind, KINDS.hit)[0], UiLook.strong)
-	if best == 0: _mid[q.who] = q.wide
+	if best == 0:
+		var m: Array = _mid.get(q.who, [0.0, 0.0])
+		_mid[q.who] = [maxf(q.wide, m[0] if m[1] > _t else 0.0), maxf(m[1], _t + q.life * 0.85)]
 	q.low = clampf(0.36 - (_t - L[best]), 0.0, 0.36) / 0.36 * (float(KINDS.get(q.kind, KINDS.hit)[0]) + 6.0)      # the last one in this lane has not gone far: begin under it
-	L[best] = _t
+	L[best] = _t + (0.4 if q.kind in ["crit", "hurt_crit"] else 0.0)      # a great one stands longer: its lane is not given away so soon
 	_lanes[q.who] = L
 	if _all.size() >= MOST: _all.pop_front()
 	_all.append(q)
@@ -109,7 +111,7 @@ func _draw() -> void:
 			if p == null: continue
 			var K: Array = KINDS.get(q.kind, KINDS.hit)
 			var k: float = q.t / q.life
-			var up := 1.0 - pow(1.0 - k, 2.4)
+			var up := 1.0 - pow(1.0 - k, 1.7)      # not slower at its end: the next one in its lane would catch it
 			var a := clampf((1.0 - k) * 3.2, 0.0, 1.0)
 			var pop := 1.0 + float(K[1]) * maxf(0.0, 1.0 - q.t * 8.5) * 0.55
 			var x: float = [0.0, -46.0, 46.0][q.lane]
@@ -118,13 +120,13 @@ func _draw() -> void:
 				x = -92.0 - absf(x) * 0.7
 				y = -float(K[2]) * up - 20.0
 			else:
-				x = signf(x) * maxf(absf(x) * (0.7 + 0.5 * up), (float(q.wide) + float(_mid.get(q.who, 0.0))) * 0.5 + 10.0)
+				x = signf(x) * maxf(absf(x) * (0.7 + 0.5 * up), (float(q.wide) + float(_mid.get(q.who, [0.0])[0])) * 0.5 + 10.0)
 			var size_ := roundi(float(K[0]) * pop)
 			var from := 0.5
 			var box: Variant = Ui.it.hud.plates.of.get(q.who)
 			if box and not q.get("mine", false):      # his name stands there: beside it, at the right, the left, and farther right
 				p = Vector2(box.end.x + 12.0 if q.lane != 1 else box.position.x - 12.0, box.get_center().y + 30.0)
-				x = (54.0 if q.lane == 2 else 0.0) + 10.0 * up * (1.0 if q.lane != 1 else -1.0)
+				x = (maxf(54.0, float(_mid.get(q.who, [0.0])[0]) + 10.0) if q.lane == 2 else 0.0) + 10.0 * up * (1.0 if q.lane != 1 else -1.0)
 				from = 0.0 if q.lane != 1 else 1.0
 			var left: float = p.x + x - q.wide * from
 			var top := _top(left - 6.0, left + q.wide + 6.0)

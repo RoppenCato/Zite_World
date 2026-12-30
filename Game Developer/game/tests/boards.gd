@@ -7,6 +7,10 @@ var him: Unit
 
 func play() -> void:
 	only = Main.args.get("only", "").split(",", false)
+	if DisplayServer.get_name() == "headless":      # what must hold is tried all the same, only without pictures
+		out = ""
+		get_window().size = Vector2i(int(OS.get_environment("W")) if OS.get_environment("W") else 1600, int(OS.get_environment("H")) if OS.get_environment("H") else 900)
+		Ui.it.fit()
 	await secs(0.6)
 	if _wanted("title"): await _begin()
 	for c: String in ["warrior", "magician"] if not Main.args.has("cls") else [Main.args.cls]:
@@ -440,7 +444,7 @@ func _menu() -> void:
 		_whole("settings")
 		await pic("settings_" + part.to_lower())
 	await press_on("Picture")
-	for q: String in ["Low", "High"]:
+	for q: String in ["Low", "High"] if DisplayServer.get_name() != "headless" else []:      # it waits for a drawn frame, and there is none
 		await secs(0.2)
 		await press_on(q)
 		await until(func() -> bool: return Save.settings.picture == q.to_lower() and not Ui.get_panel("settings")._drawing, 6.0)

@@ -95,45 +95,46 @@ Earlier: 2 the first sight, 3 the goblins, 4 he rises in the next town, 6 lanter
 
 # Beyond the first zone
 
-Half an hour in each zone, each with a hero of its level **put there** in uncommon things of his tier, all skills learnt, his talent points placed. He takes what quests he finds, does them, goes home, sells, buys, has things made, and at the end looks at the boss. Played without a picture on trunk 3bbb6455 (the warrior in the marsh on 0a52f6de), 2026-12-30, afternoon; these are not hours he has lived.
+Half an hour in each zone, each with a hero of its level **put there** in uncommon things of his tier, all skills learnt, his talent points placed. He takes what quests he finds, does them, goes home, sells, buys, has things made, and at the end looks at the boss. Played without a picture on trunk 3bbb6455, 2026-12-30, afternoon; sands and marsh again on ef44cd02, by a player who first turns to who strikes him and rests at two thirds of his health. These are not hours he has lived.
 
 | Trip | Who | Quests done | Level | Falls | Coins at the end | Bag at most, of 48 | Smith and tailor |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | woods | warrior 9 | 7 | 11 | 1 | 287 | 20 | boots by Gareth, 46 coins, in the other of two runs. Vexweave felled in 54 s |
 | city | magician 20 | 7 | 21 | 0 | 1595 | 19 | nothing yet; in another run 10 quests, level 22, 24 places |
-| sands | warrior 26 | 10 | 28 | 2 | 2360 | 16 | nothing: what falls there is for pieces of 30 |
-| marsh | warrior 33 | 6 | 34 | 3 | 2345 | 13 | a Carpet Bag, 583 coins |
-| marsh | magician 33 | 6 | 34 | **8** | 2584 | 15 | nothing |
+| sands | warrior 26 | 7 | 28 | 0 | 2846 | 18 | nothing: what falls there is for pieces of 30 |
+| sands | magician 26 | 8 | 27 | **6** | 1839 | 15 | nothing |
+| marsh | warrior 33 | 7 | 35 | 0 | 2972 | 18 | had what a Carpet Bag wants after 23 minutes, and nine pieces of 35 at 29; in the run before the bag was made, 583 coins |
+| marsh | magician 33 | 5 | 34 | **7** | 2356 | 14 | nothing |
 | peaks | warrior 44 | 13 | 46 | 2 | 1164 | 24 | gauntlets, boots and shoulders by Hjordis, 1276 coins |
 | peaks | magician 44 | 11 | 46 | 2 | 4133 | 28 | had what two pieces want when she came to the town |
 | coast | magician 50 | 7 | 52 | 1 | 7903 | 15 | had what six pieces want when she came to the town |
 | night | warrior 56 | 5 | 57 | 0 | 10687 | 16 | had what two pieces want at the end |
 | night | magician 56 | 6 | 57 | 2 | 9586 | 18 | nothing |
 
-**He always has a quest and a next place.** Not once in these ten trips was he without. The longest with nothing between two things that happen is mostly a ride of 60 to 130 s.
+**He always has a quest and a next place.** Not once in these eleven trips was he without. The longest with nothing between two things that happen is mostly a ride of 60 to 130 s.
 **The bag is never full**, though he keeps every material: 28 of 48 at the most.
-**The makers are met.** In six of the ten trips he had enough for a piece, for the first time after 8 to 26 minutes, and a smith or tailor stands in every town he comes home to. In the sands, the marsh and Evernight what falls is for pieces of up to five levels above him: he carries it until then.
+**The makers are met.** In six of the eleven trips he had enough for a piece, for the first time after 8 to 26 minutes, and a smith or tailor stands in every town he comes home to. In the sands, the marsh and Evernight what falls is for pieces of up to five levels above him: he carries it until then.
 **Coins**: until 46 he spends most of what he gets. From 50 on nothing asks for them: 8000 to 10000 lie in his pocket after half an hour. He buys no scrolls and no elixirs.
 
 ## The little dragon
 
-`k_dragon`, a magician of 30, no fall, 23 minutes in all. First word with Emrys at 0:33; the sparks done at 5:36; the way to Anvilrest and the Wyvern Roost, six scales, and home, done at 17:46; at the top of the Dawn Stair at 19:46; the third crystal lit at 19:59; it hatches, the name is asked at 20:54. **At her side 20.4 minutes after the first word.** It is a good length, and every step says where the next one is. Without the stone of Saffra touched before it is 11 minutes more of riding.
+A magician of 30, on ef44cd02, with pictures, no fall. First word with Emrys at 0:36. The sparks taken to him at 5:57. Old Linen from the mummies, Singing Sand and Lapis Shells, three of each, all in the Golden Sands, in 8.3 minutes, and brought to him at 15:07. At the top of the Dawn Stair at 17:07, the third crystal lit at 17:22, the great one alight 6 s later, open and the little one out after half a minute; it asks for its name at 18:09. **At her side 17.6 minutes after the first word**, and two more home to Emrys. It is a good length, every step says where the next one is, and the scene is the finest thing in the zone. The Necropolis is the hard part of it (C2): a player who goes on without resting fell there twice at 30.
 
 ## The finds that stand, the worst first
 
 | | What he meets | Where | Whose |
 | --- | --- | --- | --- |
 | C1 | **Who swims cannot strike and cannot cast** (`free_hands`, and "Not while swimming"), but beasts strike him as on land. The same wolf of 11 against the same warrior of 10: on dry ground it lies after 5 s and he has 90 %; in the water he is dead after 52 s. "What the Pool Remembers" sends him 14 m into deep water among those wolves: 6 of 7 falls of one trip | the Moonpool (-1010, 940) | Neil (the rule), Curt (whether beasts follow into the deep), Dale (the place) |
-| C2 | **The Necropolis is too hard until 30, and the quests send him at 28 and 29.** Norm's player, 60 fights a class: at 28 a fight costs 49 and 45 % and he falls 5 and 9 times, at 29 37 and 32 %, 4 and 3 times, at 30 **12 and 11 %, never**. Five other places at the level of their quests: 0 or 1 fall. The mummies are 28 to 31 | "gs_walls" 28, "gs_thirst" 29 | Curt, Dale |
-| C3 | **The mouth of the Sunken Graves**: on the first 60 m of the road stand five groups, 11 to 26 m from it, one a pair, three with archers that see 17 m. 12 of 25 falls there were in that spot, 5 of them with four at him at once. Norm's player, set down in the middle, never fell in 145 fells; so I take it for the way in and not for the numbers | (1002 to 1060, 896 to 952) | Curt |
+| C2 | **The Necropolis is too hard until 30, and the quests send him at 28 and 29.** Norm's player, 60 fights a class: at 28 a fight costs 49 and 45 % and he falls 5 and 9 times, at 29 37 and 32 %, 4 and 3 times, at 30 **12 and 11 %, never**. Five other places at the level of their quests: 0 or 1 fall. The mummies are 28 to 31. The dragon's second step leads there too, but at 30 | "gs_walls" 28, "gs_thirst" 29 | Curt, Dale |
+| C3 | **The mouth of the Sunken Graves**: on the first 60 m of the road stand five groups, 11 to 26 m from it, one a pair, three with archers that see 17 m. 16 of 30 falls there were in that spot, 7 of them with four at him at once. In the last two trips the warrior went through without a fall and the magician fell there four times. Norm's player, set down in the middle, never fell in 145 fells; so I take it for the way in and not for the numbers | (1002 to 1060, 896 to 952) | Curt |
 | C4 | **One who shoots runs to and fro behind a wall for ever**: with a wall between, a Frost Wraith neither comes round nor goes home (watched for 48 s, both ways round): in `_from_afar` its `lost` counts only while it stands, and it never stands | `minds.gd` 301; Castle Rime (-1177, -1236) | Curt |
-| C5 | Who lights the thunder crystal last has his back to the great one; nothing turns the eye, and the hatching happens behind her | the Dawn Stair | Dale |
+| C5 | Small: who lights the thunder crystal last has his back to the great one. Lines of light run past her to it, but nothing turns the eye: who stands still misses how it takes fire. The opening comes 20 s later, time enough to turn | the Dawn Stair | Dale |
 | C6 | A stone he has not touched is on no map, not even in the town he stands in | everywhere | Glenn |
 | C7 | The boards from the north make a kink of 2 m just before the square: who rides straight on falls into the water | Stiltmere (882, 925) | Chuck |
 
 The signpost south of Saffra (911, 119) is bare (Chuck). The great map uses half its board, sea to both sides (Glenn).
 
-**What is my player's and not the game's:** he rides into a place instead of coming on foot, takes the nearest foe and never runs away. I expect a person to fall less often; nobody has tried.
+**What is my player's and not the game's:** he rides into a place instead of coming on foot, takes the nearest foe and never runs away. So three of the magician's six falls in the sands, at the caravan wreck: Norm's player does 60 fights there at 26 without one. I expect a person to fall less often; nobody has tried.
 
 Mended since: B3, B4, B13, B14, B17. **Mended and not looked at by me since:** B1 his back to a wall (Neil, 67c00248; Chuck), B2 the city's errands (Chuck, e3ca0602: 1864 m became 216), B5 to B8 and B11 (Curt, 1cca7377), B9 her own ice (Stan, 4d4ae1b6), B10 Orin Nightjar and B12 things before the eye (Chuck, e3ca0602), B15 (Percy, AD, 8982e109), B16 the harbour of Gull's Rest (Chuck, f7661fd0).
 

@@ -36,6 +36,7 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `glass` | the glass in a fight with real foes: a boss that wakes is to be seen, a new level in the middle of it | 1 min |
 | `faces` | the faces in the rings: every creature, boss and hat on sheets | 1 min |
 | `afar` | whoever shoots or casts harms one who stands at its full reach | 1 min |
+| `arms` | at a run, with each kind of weapon and with nothing: neither upper arm hangs back more than 22 degrees in the middle of its swing, and his hands are never both behind him (from Skargard, Robin, 2026-12-30: "looks nice now") | |
 | `sh tools/run.sh bot=rules_saved` | a hero with everything on him goes through a real save and comes back the same | 20 s |
 | `ways` | walks every road and trail on his own legs: where he sticks, swims or falls | 5 min |
 | `traps` | where one falls in and has no way out, whom nobody can get to, who stands in a wall: every town and lair, or `hub=aurenhal`; judged by a true fall and a true leap (`LIGHT=1 FLAGS=--headless T=600 MOST=580`) | 5 min |

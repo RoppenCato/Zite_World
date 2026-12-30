@@ -77,12 +77,13 @@ static func gathered() -> void: spell = {}
 # ---------------------------------------------------------------- how he bears it
 
 const LOW := {"p": Vector3(-0.33, 0.96, 0.20), "y": Vector3(-0.10, 0.28, 0.95), "x": Vector3(0, -0.95, 0.28), "k": 14.0, "e": Vector3(-0.6, -0.5, -0.6), "bob": 0.5, "sway": 1.0}
-const HIGH := {"p": Vector3(-0.36, 1.02, 0.14), "y": Vector3(-0.08, 0.55, 0.83), "x": Vector3(0, -0.83, 0.55), "k": 14.0, "e": Vector3(-0.6, -0.3, -0.8), "bob": 1.0}
+## As he runs his hand is before him and by his hip, said from his chest (cp), and has a share of the arm's swing (with): it goes with his body and never hangs back (Robin, 2026-12-30, of Skargard's hero: "looks nice now").
+const HIGH := {"p": Vector3(-0.27, -0.21, 0.27), "y": Vector3(-0.08, 0.50, 0.86), "x": Vector3(0, -0.86, 0.50), "k": 18.0, "m": 0.80, "e": Vector3(-0.45, -0.75, -0.45), "with": 0.6, "cp": true}
 ## Both hands on a great weapon as he runs: across him, the head of it up beside his left shoulder.
 const TWO_R := {"p": Vector3(-0.20, 0.98, 0.26), "y": Vector3(0.60, 0.72, 0.35), "x": Vector3(0.3, -0.6, 0.7), "k": 14.0, "e": Vector3(-0.8, -0.5, -0.3), "bob": 0.5}
 const TWO_L := {"p": Vector3(0.0, 1.20, 0.35), "y": Vector3(0.60, 0.72, 0.35), "x": Vector3(0.3, -0.6, 0.7), "haft": 0.30, "k": 14.0, "e": Vector3(0.7, -0.7, 0), "bob": 0.5}
 const STAFF := {"p": Vector3(-0.36, 1.12, 0.22), "y": Vector3(-0.02, 0.99, 0.12), "x": Vector3(0, -0.12, 0.99), "k": 14.0, "e": Vector3(-0.7, -0.6, -0.4), "bob": 0.3, "sway": 0.6}
-const STAFFRUN := {"p": Vector3(-0.38, 1.00, 0.10), "y": Vector3(-0.05, 0.62, 0.78), "x": Vector3(0, -0.78, 0.62), "k": 14.0, "e": Vector3(-0.6, -0.2, -0.8), "bob": 1.0}
+const STAFFRUN := {"p": Vector3(-0.30, -0.30, 0.23), "y": Vector3(-0.05, 0.62, 0.78), "x": Vector3(0, -0.78, 0.62), "k": 18.0, "e": Vector3(-0.5, -0.7, -0.5), "with": 0.4, "cp": true}
 const ORB := {"p": Vector3(0.28, 1.06, 0.32), "y": Vector3(0, 1, 0), "x": Vector3(0, 0, 1), "k": 12.0, "e": Vector3(0.6, -0.8, -0.3), "bob": 0.4, "sway": 1.0}
 
 static func carry(h: Hero, dt: float) -> void:

@@ -156,6 +156,9 @@ func _on_him(slot: String) -> Vector2:
 
 func _things() -> void:
 	Sheet.make("Handy", "warrior", {})
+	for id: String in ["warrior_chest_00", "warrior_feet_00"]:      # a new hero has neither; here one is taken off for another
+		Sheet.give(Items.make(id))
+		Sheet.wear(_place(id))
 	Sheet.set_level(40)
 	for id: String in ["warrior_chest_06", "warrior_head_06", "warrior_legs_06", "warrior_feet_05", "sword_06", "shield_06", "magician_chest_06"]: Sheet.give(Items.make(id))
 	Sheet.give(Items.make("potion_health_1"), 4)

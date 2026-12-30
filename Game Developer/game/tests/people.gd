@@ -14,9 +14,28 @@ func _houses() -> void:
 var _built := false
 func _process(dt: float) -> void: if _built: Places.tick(dt, View.cam.global_position)
 
+## What a quest sends him to he reaches on his feet (Ross: into the middle of the Moonpool, among wolves), and there is more of what he gathers than he needs.
+func _underfoot() -> void:
+	for id: String in Quests.table():
+		var T: Array = Quests.table()[id].tasks
+		for i in T.size():
+			var t: Dictionary = T[i]
+			if t.kind == "reach":
+				var p := Quests.place(t.of)
+				var r := float(t.get("r", p.r)) - 0.5
+				var dry := 0
+				for k in 16:
+					var at := Vector2(p.x, p.z) + Vector2.from_angle(TAU * k / 16.0) * r
+					if maxf(World.height(at.x, at.y), World.floor_at(at.x, at.y, World.water(at.x, at.y) + 1.0 if World.water(at.x, at.y) > -1e6 else 1e6)) > World.water(at.x, at.y) - 1.0: dry += 1
+				want(dry >= 4, "%s: he can stand where it counts, on %d of 16 sides of %s" % [id, dry, t.of])
+			elif t.kind == "gather" and t.has("at"):
+				var n := Finds.places(id + str(i), Quests.place(t.at), int(t.n) * 2 + 2).size()
+				want(n >= int(t.n) + 2, "%s: %d of them lie there for %d" % [id, n, int(t.n)])
+
 func play() -> void:
 	Save.began = true
 	_houses()
+	_underfoot()
 	Sheet.make("Testling", str(Main.args.get("cls", "warrior")), {})
 	Person.spares = false
 	if Main.args.get("only", "") == "mounts":

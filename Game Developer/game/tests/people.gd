@@ -90,6 +90,30 @@ func _fell(mob: String, n: int, l := 1) -> void:
 		Bus.it.felled.emit(u, Combat.hero)
 	await step(2)
 
+## One of Curt's, met where it lives and fought with the blade: it must count for the quest that asks for it.
+func _fights(mob: String) -> void:
+	var camp := Zones.one("dewdrop_glade")
+	await tp(camp.x, camp.z)
+	await secs(2.0)
+	var l := Mobs.list.filter(func(u: Unit) -> bool: return u.id == mob and not u.dead)
+	if not want(not l.is_empty(), "some %s live in the glade (%d)" % [mob, l.size()]): return
+	l.sort_custom(func(a: Unit, b: Unit) -> bool: return dist(a.at.x, a.at.z) < dist(b.at.x, b.at.z))
+	var u: Unit = l[0]
+	var had := int(Quests.entry("sb_drops").counts[0])
+	await tp(u.at.x + 5.0, u.at.z)
+	Combat.aim_at(u)
+	Combat.attack(true)
+	var t := 0.0
+	while not u.dead and not hero().down and t < 45.0:
+		if dist(u.at.x, u.at.z) > 1.8: await go(u.at.x, u.at.z, 1.6, 3.0)
+		look_at_(u.at.x, u.at.z)
+		await secs(0.25)
+		t += 0.25
+	want(u.dead, "he fells it himself (%s, he has %d of %d left)" % [u.name, int(Combat.hero.hp), int(Combat.hero.hp_max)])
+	await step(4)
+	want(int(Quests.entry("sb_drops").counts[0]) > had, "and the quest counts it")
+	await pic("felled")
+
 ## Presses the first of these words that stands on the board.
 func _choose(words: Array) -> bool:
 	for i in 40:      # the words may still be running in
@@ -139,7 +163,8 @@ func _first_quests() -> void:
 	await _choose(TAKE)
 	_is("sb_drops", "taken")
 	await _shut()
-	await _fell("green_slime", 3)
+	await _fights("green_slime")
+	await _fell("green_slime", 3 - int(Quests.entry("sb_drops").counts[0]))
 	want(int(Quests.entry("sb_drops").get("counts", [0])[0]) == 3, "three of five")
 	# herbs
 	await _to("maela")

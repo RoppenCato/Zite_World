@@ -40,7 +40,7 @@ def lanternroot():
     """Three hollow giants round a lantern well, bridges high up between the crowns, mushrooms that light the ways: the wood's own village."""
     T = "town/lanternroot/"; MW = "nature/moonwhisper/"; cx, cz = -830, 900; L = Lay("lanternroot", cx, cz, 78, seed=21, home=(-824, 904)); L.paths = True; at = lambda r, a: polar(cx, cz, r, a); face = lambda x, z: look(x, z, cx, cz)
     L.put(T + "well", cx - 1.5, cz + 1, 30); L.free(cx, cz, 8.5)
-    for a in (37.7, 132, 183, 234, 294.7): x, z = at(9.2, a); L.put(T + "lantern_string", x, z, face(x, z), clear=False)      # open in the south, where one comes in, and in the north-east before inn and seller
+    for a in (132, 183, 234, 294.7): x, z = at(9.2, a); L.put(T + "lantern_string", x, z, face(x, z), clear=False)      # open in the south, where one comes in, in the north-east before inn and seller, and at 38 before the waystone
     # the three giants
     A = (-853, 878); B = (-806, 881); C = (-808, 925)
     L.put(T + "roothouse_a", *A, face(*A)); L.put(T + "roothouse_b", *B, face(*B)); L.put(T + "roothouse_c", *C, face(*C))

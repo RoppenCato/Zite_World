@@ -13,7 +13,6 @@
 "waystone":{"x":-817.4,"z":909.4,"yaw":-2.269}},
 "things":[
 {"m":"town/lanternroot/well","x":-831.5,"z":901.0,"yaw":0.524},
-{"m":"town/lanternroot/lantern_string","x":-822.72,"z":905.63,"yaw":-2.229},
 {"m":"town/lanternroot/lantern_string","x":-836.16,"z":906.84,"yaw":2.409},
 {"m":"town/lanternroot/lantern_string","x":-839.19,"z":899.52,"yaw":1.518},
 {"m":"town/lanternroot/lantern_string","x":-835.41,"z":892.56,"yaw":0.628},

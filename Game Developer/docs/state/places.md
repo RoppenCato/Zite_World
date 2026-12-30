@@ -46,7 +46,7 @@ The ways it walks are written by the layouts into `tools/places/ways/<hub>.json`
 
 - Behind him who arrives (`hub <id>`: 9 m south of the middle, looking north) no lamp, post or trunk stands within 6 m to each side: `Square` moves the lamps aside by itself.
 - Between somebody and the eye of him who stands before him there is no lamp, tree or flag: `Lay.open_eyes` sees to it for every hub; flags over a street hang higher than 5 m.
-- What hangs over his head (a roof, a bell, the rock over a mine's mouth) has a solid too, or the eye goes into it: `MORE` in `his.py`.
+- What hangs over his head (a roof, a bell, the rock over a mine's mouth) has a solid too, or the eye goes into it: `MORE` in `his.py`. A wall thinner than 0.4 m does not stop the eye.
 - One or two real lights a thing: seven on a lantern string burnt a patch into the ground.
 - 4 m stay free to everybody who stands there, 5 m before him, and 10 m of what is higher than 1.35 m, for the eye behind the hero (`squares.py` says so when somebody loses it).
 - Treads: two of them together stay under 0.35 m, heights in millimetres (rounded to centimetres they stopped his foot on the tree house's stair).

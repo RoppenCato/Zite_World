@@ -20,7 +20,7 @@ const PLACES := 5
 const EACH := 180.0                ## seconds between two of those it writes by itself
 
 ## What the player has chosen. A new setting is a line here; every part reads it where it is used: Save.settings.lens
-const FRESH := {"lens": 54.0, "mouse": 1.0, "invert": false, "full": true, "size": 1.0, "fine": 0, "picture": "", "nights": 0.5, "theme": "", "sound": {}, "hush": true, "click_move": false, "touch": "auto", "numbers": true, "turning_map": false, "self": true, "mic": "Default", "keys": {}}
+const FRESH := {"lens": 54.0, "mouse": 1.0, "invert": false, "full": true, "size": 1.0, "fine": 0, "picture": "", "nights": 0.5, "theme": "", "sound": {}, "hush": true, "click_move": false, "touch": "auto", "numbers": true, "plates": false, "bar_free": false, "turning_map": false, "self": true, "mic": "Default", "keys": {}}
 static var settings := FRESH.duplicate(true)
 
 static var parts := {}             ## name -> {give, take, fresh, version, changes}

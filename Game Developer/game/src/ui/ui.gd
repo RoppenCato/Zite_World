@@ -1,54 +1,46 @@
 class_name Ui
 extends CanvasLayer
-## Everything on the glass: what he sees while he plays (hud.gd), the boards that open over it (one script each), the map (map.gd), the fingers (touch.gd). How it looks is decided in one file: src/ui/look.gd says which.
+## Everything on the glass. Owner: Glenn. What he sees while he plays: hud.gd (words, prompt, loot) with frames.gd bars.gd plates.gd numbers.gd track.gd mini.gd fanfare.gd; the boards that open over it, one script each; how it all looks: look.gd; the pictures of things: icons.gd.
 ##
-## **What any part of the game may call** (nothing here has to be made first; all of it is static):
-##   Ui.say("You found a key")                          a line of text that comes and goes;  Ui.say("...", "bad") in the colour of that name (look.gd)
-##   Ui.head("The Green Meadows", "Beasts of level 1 to 4")     great words over the middle for a moment;  Ui.zone(name, centre, metres, words) does it by itself whenever he comes there, and writes it on the map
-##   Ui.got("Iron sword", "sword", 1, "rare")           what he picked up: its picture, how many, its rarity
-##   Ui.number(at, "24", "crit")                        a number that rises from a place in the world: hit crit hurt heal xp coin miss
+## **What any part of the game may call** (all of it is static, nothing has to be made first):
+##   Ui.say("You found a key")                          a line of text that comes and goes;  Ui.say("...", "bad") in the colour of that name (good bad news quest)
+##   Ui.head("Dewdrop Glade", "Level 1 to 2")           great words over the middle for a moment
+##   Ui.story("You wake in the woods ...")              a slow line of story, low over the middle
+##   Ui.got("Iron sword", "sword_00", 1, "rare")        what he picked up: its picture, how many, its rarity. (Bus.got shows an item by itself.)
+##   Ui.number(at, "24", "crit")                        a number that rises from a place in the world: hit crit hurt heal xp coin miss. (Bus.hit and Bus.healed draw theirs by themselves.)
 ##   Ui.prompt("Talk to Edda")                          what E does here;  "" takes it away
-##   Ui.bar("mana", 40, 60)                             a bar beside health and breath, which are always there; {"hue": "mana"} its colour;  most 0 takes it away.   Ui.bar("xp", 120, 400) is the thin line under the belt
-##   Ui.level = 4                                       shown by his bars and compared with a foe's; 0: none is shown
-##   Ui.plate("edda", {"at": func(): return edda.position, "name": "Edda", "words": "Smith", "mark": "!"})      a name over a head;  Ui.plate("edda", {}) takes it away.
-##   Ui.mark("cave", at, "cave", "The old mine")        a mark on both maps: quest done shop smith cave home foe star;  Ui.mark("cave") takes it away.   at may be a Callable, for what moves
-##   Ui.goal("Fell the wolves", 3, 10)                  the line of what there is to do;  Ui.over(true, "The valley is safe") the board at the end
+##   Ui.mark("cave", at, "cave", "The old mine")        a mark on both maps: quest done area shop train inn way home boss star;  Ui.mark("cave") takes it away. at may be a Callable. (Quests.marks and Folk.waystones are on them by themselves.)
+##   Ui.plate("edda", {"at": func(): return p, "name": "Edda", "words": "Smith", "mark": "!"})      a name over a head;  Ui.plate("edda", {}) takes it away. (Mobs.list and Folk.list have theirs by themselves.)
 ##
-## **The belt, 1 to 0** shows the first row of the bag. A kit with powers lays its own over it:
-##   Ui.belt = func(i): return {"icon": "power_fire", "left": 2.4, "of": 6.0, "dim": no_mana, "n": 0, "on": false, "hue": "rare"}      left, of: seconds it still waits and of how many.  {} an empty place
-##   Ui.belt_use = func(i): cast(i)
-##
-## **A board of one's own**: a script that extends UiPanel (src/ui/panel.gd says how: chips, tiles, buttons, pages, all in the game's look), then
-##   Ui.add("skills", preload("res://src/rpg/skills_board.gd"), KEY_K, "Skills")      opened and shut by its key, and found in the menu and on a phone by itself
-##   Ui.open("skills")   Ui.shut()   Ui.fresh("skills") when what it shows has changed
-##   Ui.talk({"who": "Edda", "text": "...", "choices": [["Show me your wares", func(): Ui.shop({...})], ["Farewell"]]})      a choice may give back the next talk;  Ui.shop({"title": ..., "sells": [...]}): shop.gd
-##   Ui.ask("Sell the ring?", "Sell", func(): ...)
-##   Ui.card(q)                                         the card of a thing under the pointer, with the colour of its rarity: card.gd says of what it is made; UiCells shows it by itself
-##   Ui.lines.append(func(): return [["Strength", "14"]])     more lines on his own page
+## **Boards**  Ui.open("bag")  Ui.shut()  Ui.toggle("bag")  Ui.fresh("bag") when what it shows has changed.  title make menu settings saves reports ask | character book talents bag quests map | talk quest shop trainer waystone over
+##   Ui.talk({"who": "Edda", "words": "Smith", "text": "...", "choices": [["Show me your wares", func(): Ui.shop({...}), "coin"], ["Farewell"]]})      a choice: words, deed, sign (an icon's name; may be left out). A deed may give back the next talk
+##   Ui.quest("q_slimes", "offer")                      the page of a quest: "offer" (take it or not), "ready" (hand it in, with a pick of pieces), "taken" (only read)
+##   Ui.shop({"title": "Edda's smithy", "sells": [{"item": Items.make(...), "cost": 12, "n": 5}, {"id": "food_1", "cost": 3}], "buys": 1.0})      n left out: without end. Beside it stand his bags; what he sold can be bought back
+##   Ui.train({"who": "Bram", "level": 8})              what he can learn there: Sheet.can_learn(level)
+##   Ui.ask("Throw it away?", "Throw away", func(): ...)
+## **A board of one's own**: a script that extends UiPanel (src/ui/panel.gd says how), then  Ui.add("fishing", preload("..."), KEY_K, "Fishing")      opened and shut by its key
 
-const NAMES := {"title": "title", "menu": "menu", "settings": "settings", "saves": "saves", "sheet": "sheet", "bag": "bag_board", "map": "map_board", "talk": "talk", "shop": "shop", "ask": "ask", "over": "over", "reports": "reports"}
+const NAMES := {"title": "title", "make": "make", "menu": "menu", "settings": "settings", "saves": "saves", "reports": "reports", "ask": "ask", "over": "over",
+	"character": "character", "book": "book", "talents": "talent_board", "bag": "bag_board", "quests": "quest_log", "map": "map_board", "talk": "talk", "quest": "quest_page", "shop": "shop", "trainer": "trainer", "waystone": "waystone"}
+## board -> [key, words]
+const KEYS := {"character": [KEY_C, "Character"], "book": [KEY_P, "Spellbook"], "talents": [KEY_N, "Talents"], "bag": [KEY_B, "Bags"], "quests": [KEY_L, "Quests"], "map": [KEY_M, "Map"]}
+const BAR := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_MINUS, KEY_EQUAL]
+const STAGE := 1700.0                      ## on a wide screen all stands in the middle so many units
 
 static var it: Ui
-static var panel := ""                     ## the board that is open, "" when none
-static var shown: Array[String] = []       ## and all that stand beside it
-static var level := 0
-static var belt := func(i: int) -> Dictionary: return {} if i >= Sheet.bar.size() or str(Sheet.bar[i]) == "" else {"icon": str(Sheet.bar[i])}
-static var belt_use := func(i: int) -> void: if i < Sheet.bar.size() and str(Sheet.bar[i]): Combat.use(str(Sheet.bar[i]))
-static var lines: Array[Callable] = []
-static var bars := {}                      ## name -> [value, most, hue]
+static var panel := ""                     ## the board that was opened last, "" when none
+static var shown: Array[String] = []       ## and all that are open
 static var plates := {}
 static var marks := {}
-static var zones: Array[Dictionary] = []
 static var idea := {}                      ## data/game.json, for the title
-static var mouse_at := Vector2.ZERO     ## where the pointer is, in units
-static var touching := false               ## the last thing that touched the glass was a finger
+static var mouse_at := Vector2.ZERO        ## where the pointer is, in units
+static var touching := false
 static var unit := 1.0                     ## pixels to a unit
-static var _first := true                  ## the game was just opened: the start screen; false when a new game or a save has asked for a fresh world
-static var _due := {}                      ## what to do once the world is fresh
+static var place := {"zone": "", "hub": "", "area": ""}      ## where he is, by id
+static var _first := true                  ## the game was just opened: the start screen
 
 var hud: UiHud
 var map: UiMap
-var touch: UiTouch
 var boards := {}                           ## name -> {"script", "key", "words", "panel"}
 var dark: ColorRect
 var hold: Control                          ## the boards stand in it
@@ -58,7 +50,8 @@ var curtain: ColorRect
 var _dark := 0.0
 var _size := Vector2i.ZERO
 var _fell := -1.0
-var _in_zone := ""
+var _where_t := 0.0
+var _told := {}                            ## zone, hub, area: somebody tells of them, so that we need not look
 
 # ---------------------------------------------------------------- set up
 
@@ -71,42 +64,54 @@ func _start(main: Main) -> void:
 	layer = 10
 	panel = ""
 	shown.clear()
-	bars.clear()
 	plates.clear()
 	marks.clear()
-	zones.clear()
-	lines.clear()
+	place = {"zone": "", "hub": "", "area": ""}
 	idea = _idea(main)
-	for n: String in NAMES: boards[n] = {"script": load("res://src/ui/%s.gd" % NAMES[n]), "key": "", "words": "", "panel": null}
-	_action("bag", KEY_TAB, "The bag")
-	_action("map", KEY_M, "The map")
-	_action("menu", KEY_ESCAPE, "The menu")
-	_action("report", KEY_N, "Tell of a fault")
-	for i in 10: _action("belt_%d" % ((i + 1) % 10), KEY_0 + (i + 1) % 10, "Belt %d" % ((i + 1) % 10))
-	boards.bag.key = "bag"
-	boards.map.key = "map"
+	for n: String in NAMES:
+		var f := "res://src/ui/%s.gd" % NAMES[n]
+		if ResourceLoader.exists(f): boards[n] = {"script": load(f), "key": "", "words": "", "panel": null}
+	for n: String in KEYS:
+		if not boards.has(n): continue
+		_action(n, KEYS[n][0], KEYS[n][1])
+		boards[n].key = n
+		boards[n].words = KEYS[n][1]
+	_action("menu", KEY_ESCAPE, "")
+	_action("report", KEY_F8, "Tell of a fault")
+	_action("plates", KEY_V, "Name plates")
+	_action("charm", KEY_H, "Homeward Charm")
+	for i in 12: _action("bar_%d" % (i + 1), BAR[i], "Bar %d" % (i + 1))
+	for i in 12: _action("bar2_%d" % (i + 1), BAR[i] | KEY_MASK_SHIFT, "Upper bar %d" % (i + 1))
 	fit()
-	UiLook.start(theme_name())
+	UiLook.start()
 	hud = _full(UiHud.new())
-	touch = _full(UiTouch.new())
+	hud.start()
 	dark = _full(ColorRect.new())
-	dark.color = Color(0, 0, 0, 0)
+	dark.color = Color(0.01, 0.015, 0.05, 0)
 	hold = _full(Control.new())
 	over_ = _full(Control.new())
 	tip = UiCard.new()
 	over_.add_child(tip)
 	curtain = _full(ColorRect.new())
-	curtain.color = Color(0.03, 0.03, 0.04, 0.0)
+	curtain.color = Color(0.012, 0.018, 0.05, 0.0)
 	map = UiMap.new()
 	hold.theme = UiLook.theme
 	over_.theme = UiLook.theme
 	Report.start(main)
 	keys_from_settings()
-	if main.hero:
-		main.hero.died.connect(func() -> void: _fell = 0.0)
-		main.hero.rose.connect(func() -> void:
-			_fell = -1.0
-			if panel == "over": shut())
+	Save.about = _about
+	var B := Bus.it
+	for q: Array in [["bag", [B.got, B.lost, B.worn, B.coins, B.made]], ["character", [B.worn, B.stats_changed, B.level_up, B.made]], ["book", [B.learned, B.level_up, B.talents_changed, B.made, B.bar_changed]], ["talents", [B.talents_changed, B.level_up, B.made]],
+			["trainer", [B.learned, B.coins, B.level_up]], ["shop", [B.coins, B.got, B.lost]], ["quests", [B.quest, B.made]], ["quest", [B.quest]]]:
+		var n: String = q[0]
+		for s: Signal in q[1]: s.connect(func(_a: Variant = null, _b: Variant = null, _c: Variant = null) -> void: _later(n))
+	B.felled.connect(func(u: Unit, _by: Unit) -> void: if u and u.id == "hero": _fell = 0.0)
+	B.rose.connect(func() -> void:
+		_fell = -1.0
+		if panel == "over": close())
+	for k: String in ["zone", "hub", "area"]: Signal(Bus.it, k).connect(func(id: String) -> void:
+		_told[k] = true
+		_now(k, id))
 	get_window().size_changed.connect(fit)
 	_begin.call_deferred()
 
@@ -118,9 +123,10 @@ func _idea(main: Main) -> Dictionary:
 ## What the game is called.
 static func called() -> String: return str(idea.get("name", ProjectSettings.get_setting("application/config/name", "")))
 
-static func theme_name() -> String:
-	var n := str(Main.args.get("theme", Save.settings.theme))
-	return n if n else str(idea.get("theme", UiLook.FIRST))
+## What the list of games says of this one.
+static func _about() -> String:
+	var z := Zones.one(place.hub if place.hub else place.zone)
+	return "%s|%s|%d|%s" % [Sheet.name, Sheet.cls, Sheet.level, z.get("name", "")]
 
 func _full(c: Control) -> Control:
 	add_child(c)
@@ -129,41 +135,31 @@ func _full(c: Control) -> Control:
 	return c
 
 func _begin() -> void:
-	if not _due.is_empty():
-		var d := _due
-		_due = {}
-		curtain.color.a = 1.0
-		if d.has("read"): Save.read(d.read)
-		else: Save.anew(d.get("slot", 0))
-		_open_curtain()
-	elif _first and not Main.args.has("quiet") and not Main.args.has("play"): open("title")
+	if _first and not Main.args.has("quiet") and not Main.args.has("play"): open("title")
 	elif not Main.args.has("quiet"): Save.anew()
 	_first = false
 
-func _open_curtain() -> void:
-	for i in 3: await get_tree().process_frame
-	create_tween().tween_property(curtain, "color:a", 0.0, 0.6)
-
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED: Save.leaving()
-	if what == NOTIFICATION_EXIT_TREE and map: map.leave()
 
 # ---------------------------------------------------------------- how large everything is
 
-## The picture is 900 units high on a computer. On a phone a unit never gets smaller than a finger can bear (dp=2.6 on the command line plays a phone's glass).
+## The picture is 900 units high; the settings make them larger or smaller, but never so large that a board no longer fits.
 func fit() -> void:
 	var w := get_window()
 	var s := Vector2(w.size)
 	if s.y < 50.0: return
-	var dp := float(Main.args.get("dp", 0.0))
-	if dp == 0.0 and DisplayServer.is_touchscreen_available(): dp = maxf(DisplayServer.screen_get_scale(), DisplayServer.screen_get_dpi() / 160.0)
-	unit = maxf(maxf(s.y / 900.0, 0.55), dp * 0.78) * clampf(float(Save.settings.size), 0.7, 1.6)
+	unit = clampf(s.y / 900.0 * clampf(float(Save.settings.size), 0.7, 1.6), 0.5, minf(s.x / 1130.0, s.y / 690.0))
 	w.content_scale_factor = unit
 	_size = w.size
 
 static func size() -> Vector2: return Vector2(it.get_window().size) / unit
-static func narrow() -> bool: return size().x < 980.0                  ## one board at a time
-static func small() -> bool: return size().x < 700.0 or size().y < 640.0       ## a phone's glass
+## Where all of it stands: the whole glass, or on a very wide one its middle.
+static func stage() -> Rect2:
+	var g := size()
+	var w := minf(g.x, STAGE)
+	return Rect2((g.x - w) * 0.5, 0.0, w, g.y)
+static func narrow() -> bool: return size().x < 1120.0                 ## one board at a time
 
 # ---------------------------------------------------------------- boards
 
@@ -184,23 +180,33 @@ static func get_panel(n: String) -> UiPanel:
 	return b.panel
 
 ## what: whatever the board wants to know. from: the board Esc goes back to.
+## A board at the left and one at the right stand together; one in the middle stands alone.
 static func open(n: String, what: Variant = null, from := "") -> void:
+	n = {"skills": "book", "spellbook": "book", "bags": "bag", "sheet": "character", "log": "quests"}.get(n, n)
 	if not it.boards.has(n): return
 	var p := get_panel(n)
 	var was := shown.duplicate()
-	for q: String in was: if q != n and not q in p.beside: _hide(q)
+	for q: String in was: if q != n and not q in p.beside and not _together(q, n): _hide(q)
 	it.tip.away()
-	panel = n
-	shown = [n]
 	p.what = what
 	p.back = from
-	_show(n, not n in was)
 	if not narrow():
 		for q: String in p.beside:
+			if q in shown: continue
 			shown.append(q)
-			_show(q, not q in was)
-	if not n in was: Snd.play(p.sound, 0.5)
+			_show(q, true)
+	shown.erase(n)
+	shown.append(n)
+	panel = n
+	_show(n, not n in was)
+	it.hold.move_child(p, -1)
+	if not n in was and p.sound: sound(p.sound, 0.5)
 	if Main.it and Main.it.hands and pauses(): Main.it.hands.drop()
+
+static func _together(a: String, b: String) -> bool:
+	if narrow(): return false
+	var s := [get_panel(a).place, get_panel(b).place]
+	return "left" in s and "right" in s
 
 static func _show(n: String, anew: bool) -> void:
 	var p := get_panel(n)
@@ -210,28 +216,28 @@ static func _show(n: String, anew: bool) -> void:
 	if anew: p.come()
 
 static func _hide(n: String) -> void:
+	shown.erase(n)
 	var p: UiPanel = it.boards[n].panel
 	if p == null or not p.visible: return
 	p.visible = false
 	p.gone()
 
-static func shut() -> void:
+## Shuts the board that was opened last, with those that came beside it, and goes back to the one before.
+static func shut(n := "") -> void:
 	if panel == "": return
-	var p := get_panel(panel)
+	if n == "": n = panel
+	if not n in shown: return
+	var p := get_panel(n)
 	if p.stays: return
 	var b := p.back
-	Snd.play("close", 0.4)
-	close()
+	_hide(n)
+	for q: String in p.beside: _hide(q)
+	panel = shown[-1] if shown else ""
+	it.tip.away()
+	sound("close", 0.4)
 	if b: open(b)
 
-## Of the boards that were opened together, this one now stands on a narrow glass.
-static func turn_to(n: String) -> void:
-	for q: String in shown.duplicate(): _hide(q)
-	shown = [n]
-	_show(n, true)
-	Snd.play("page", 0.4)
-
-## Shut, whatever it is, without going back to the one before.
+## All of them, whatever they are, without going back.
 static func close() -> void:
 	for q: String in shown.duplicate(): _hide(q)
 	shown.clear()
@@ -239,54 +245,51 @@ static func close() -> void:
 	it.tip.away()
 
 static func toggle(n: String) -> void:
-	if panel == n: shut()
+	if n in shown: shut(n)
 	elif panel == "" or not get_panel(panel).stays: open(n)
 
-## What a board shows has changed.
-static func fresh(n := "") -> void:
-	for q: String in shown: if n == "" or q == n: get_panel(q).fresh()
+## What a board shows has changed: it is laid anew at the end of the frame, once.
+static func fresh(n := "") -> void: for q: String in shown: if n == "" or q == n: it._stale[q] = true
+var _stale := {}
+func _later(n: String) -> void: if n in shown: _stale[n] = true
+
+## Where he is, in words.
+static func where() -> String:
+	for k: String in ["area", "hub", "zone"]: if place[k]: return str(Zones.one(place[k]).get("name", ""))
+	return ""
+
+## Asks a part for something it may not have yet: Ui.maybe(Sheet, "sort_bag"). What it gives, or `or_else`.
+static func can(part: Script, what: String) -> bool: return part.has_method(what)
+static func maybe(part: Script, what: String, with := [], or_else: Variant = null) -> Variant: return part.callv(what, with) if part.has_method(what) else or_else
 
 static func is_open() -> String: return panel
-static func pauses() -> bool: return panel != "" and get_panel(panel).pauses
+static func pauses() -> bool: return shown.any(func(q: String) -> bool: return get_panel(q).pauses)
 static func wants_mouse() -> bool: return panel != ""
 
 static func talk(t: Dictionary) -> void: open("talk", t)
+static func quest(id: String, how := "offer", who := "") -> void: open("quest", {"id": id, "how": how, "who": who})
 static func shop(s: Dictionary) -> void: open("shop", s)
-static func ask(words: String, yes: String, act: Callable) -> void: open("ask", {"words": words, "yes": yes, "act": act}, panel)
+static func train(t: Dictionary) -> void: open("trainer", t)
+static func ask(words: String, yes: String, act: Callable, no := "No") -> void: open("ask", {"words": words, "yes": yes, "act": act, "no": no, "was": shown.duplicate()}, "")
+## A sound of the boards: ui_<what> when Melvin, SD has made it, else the nearest of the starter's, else none.
+## open close page tap over take lay wear coins learn talent quest quest_done level loot loot_rare loot_epic loot_legendary refused zone
+const SOUNDS := {"over": "", "wear": "armour_on", "learn": "spell_ready", "talent": "spell_ready", "quest": "quest_new", "level": "level_up", "loot": "loot_small", "loot_rare": "loot_small", "loot_epic": "loot_heavy", "loot_legendary": "loot_heavy", "refused": "", "zone": ""}
+static func sound(n: String, loud := 0.5) -> void:
+	if n == "": return
+	if Snd.has("ui_" + n): Snd.play("ui_" + n, loud)
+	elif SOUNDS.get(n, n) != "": Snd.play(SOUNDS.get(n, n), loud)
 static func card(q: Dictionary) -> void: it.tip.lay(q)
-
-## Another look, or another size: everything is made anew.
-static func restyle() -> void:
-	UiLook.start(theme_name())
-	it.hold.theme = UiLook.theme
-	it.over_.theme = UiLook.theme
-	it.tip.style()
-	it.map.style()
-	for n: String in it.boards:
-		var b: Dictionary = it.boards[n]
-		if b.panel == null: continue
-		var p: UiPanel = b.panel
-		b.panel = null
-		var q := get_panel(n)
-		q.keep_from(p)
-		q.what = p.what
-		q.back = p.back
-		p.queue_free()
-		if n in shown: _show(n, false)
 
 # ---------------------------------------------------------------- what the game says
 
 static func say(text: String, hue := "hud") -> void: if text: it.hud.say(text, hue)
 static func head(text: String, words := "") -> void: it.hud.head(text, words)
+static func story(text: String) -> void: it.hud.story(text)
 static func got(name_: String, icon := "", n := 1, kind := "common") -> void: it.hud.got(name_, icon, n, kind)
-static func number(at: Vector3, text: String, kind := "hit") -> void: it.hud.number(at, text, kind)
+static func number(at: Vector3, text: String, kind := "hit") -> void: it.hud.numbers.put(at, text, kind)
 static func prompt(text: String) -> void: it.hud.ask = text
-static func goal(text: String, n := 0.0, of := 0.0) -> void: it.hud.aim = {"text": text, "n": n, "of": of}
 static func over(won: bool, words: String) -> void: open("over", {"won": won, "words": words})
-
-static func bar(n: String, value: float, most: float, o := {}) -> void:
-	if most <= 0.0: bars.erase(n)
-	else: bars[n] = [value, most, str(o.get("hue", n))]
+static func goal(_text: String, _n := 0.0, _of := 0.0) -> void: pass           ## the starter's; goes with src/goal.gd
 
 static func plate(id: String, o: Dictionary) -> void:
 	if o.is_empty(): plates.erase(id)
@@ -296,30 +299,43 @@ static func mark(id: String, at: Variant = null, kind := "star", words := "") ->
 	if at == null: marks.erase(id)
 	else: marks[id] = {"at": at, "kind": kind, "words": words}
 
-static func zone(n: String, centre: Vector3, r: float, words := "") -> void: zones.append({"name": n, "at": centre, "r": r, "words": words})
-
 # ---------------------------------------------------------------- a new game, a save
 
-## The world is made anew for each, so that nothing of the last one is left in it.
-static func play(slot := 0) -> void: _world({"slot": slot})
-static func go_on(slot: int) -> void: _world({"read": slot})
-static func to_title() -> void:
+## A save is opened, or a new hero is made: behind the curtain, in the world that stands.
+static func go_on(slot: int) -> void: _behind(func() -> void:
+	if not Save.read(slot):
+		say("This game cannot be opened", "bad")
+		return to_title()
+	close())
+
+## A new hero steps into the world. slot: where he is kept.
+static func begin(slot: int, name_: String, cls: String, look: Dictionary) -> void: _behind(func() -> void:
+	close()
+	Save.anew(slot)
+	Sheet.make(name_, cls, look)
+	Sheet.made = true
+	Bus.it.made.emit()
+	Save.write(slot)
+	it.create_tween().tween_callback(func() -> void: story("You wake in the woods with a splinter of the Zite in your hand, and it glows.")).set_delay(1.6))
+
+## Everything as it was when the game was opened.
+static func play(slot := 0) -> void: _behind(func() -> void:
+	close()
+	Save.anew(slot))
+
+static func to_title() -> void: _behind(func() -> void:
 	Save.leaving()
 	Save.began = false
-	_first = true
-	_world({})
+	close()
+	open("title"))
 
-static func _world(due: Dictionary) -> void:
-	if due and not Save.began:      # nothing has been played in this one yet
-		if panel == "title": it.boards.title.panel.leave()
-		close()
-		if due.has("read"): Save.read(due.read)
-		else: Save.anew(due.slot)
-		return
-	_due = due
-	if Main.by_hand: it.curtain.color.a = 1.0
-	else: await it.create_tween().tween_property(it.curtain, "color:a", 1.0, 0.25).finished
-	if is_instance_valid(it): it.get_tree().reload_current_scene()
+static func _behind(act: Callable) -> void:
+	var c := it.curtain
+	if Main.by_hand or Main.args.has("quiet"): return act.call()
+	await it.create_tween().tween_property(c, "color:a", 1.0, 0.2).finished
+	act.call()
+	for i in 4: await it.get_tree().process_frame
+	it.create_tween().tween_property(c, "color:a", 0.0, 0.6)
 
 static func leave() -> void:
 	Save.leaving()
@@ -332,164 +348,182 @@ static func step(dt: float) -> void: if it: it._step(dt)
 
 func _step(dt: float) -> void:
 	if get_window().size != _size: fit()
-	for q: String in shown:
+	if _stale:
+		for q: String in _stale: if q in shown: get_panel(q).fresh()
+		_stale.clear()
+	for q: String in shown.duplicate():
+		if not q in shown: continue
 		var p: UiPanel = boards[q].panel
 		p.fit()
 		p.tick(dt)
-	var to := 0.0 if panel == "" else (boards[panel].panel as UiPanel).dark
-	_dark = move_toward(_dark, to, dt * 4.0)
+	var to := 0.0
+	for q: String in shown: to = maxf(to, (boards[q].panel as UiPanel).dark)
+	_dark = move_toward(_dark, to, dt * 6.0)
 	dark.color.a = _dark
 	if not pauses(): Save.step(dt)
-	_zones()
+	_places(dt)
 	if _fell >= 0.0:
 		_fell += dt
-		if _fell > 2.2 and panel == "":
+		if _fell > 1.8 and panel != "over" and boards.has("over"):
 			_fell = -1.0
+			close()
 			open("over", {"fell": true})
-	map.step(dt)
 	hud.tick(dt)
-	touch.tick(dt)
 	tip.tick()
 	Report.step(dt)
 
-## Where he comes: the smallest zone round him, the world's (data/worlds.json) or one of Ui.zone.
-func _zones() -> void:
-	if pauses() or not (Save.began or Main.args.has("quiet")): return
+## Where he comes. The world and its people tell it (Bus.zone, hub, area); until they do it is looked up twice a second.
+func _places(dt: float) -> void:
+	_where_t -= dt
+	if _where_t > 0.0 or not (Save.began or Main.args.has("quiet")) or Main.it.hero == null: return
+	_where_t = 0.5
 	var p := Main.it.hero.at
-	var z := World.zone(p.x, p.z)
-	var now := str(z.get("say", ""))
-	var words := ""
-	var L: Array = z.get("level", [])
-	if level and L.size() == 2 and int(L[1]) > 0: words = "Level %d to %d" % [L[0], L[1]]
-	var least := float(z.get("r", INF))
-	for q in zones:
-		if Vector2(p.x - q.at.x, p.z - q.at.z).length() < q.r and q.r < least:
-			least = q.r
-			now = q.name
-			words = q.words
-	if now == _in_zone: return
-	_in_zone = now
-	if now: head(now, words)
+	if not _told.has("zone"): _now("zone", Zones.at(p.x, p.z))
+	if not _told.has("hub"): _now("hub", str(Zones.hub_at(p.x, p.z).get("id", "")))
+	if not _told.has("area"): _now("area", str(Zones.area_at(p.x, p.z).get("id", "")))
 
-static func where() -> String: return it._in_zone
+func _now(k: String, id: String) -> void:
+	if place[k] == id: return
+	place[k] = id
+	if id == "" or "title" in shown or "make" in shown: return
+	var q := Zones.one(id)
+	if q.is_empty(): return
+	match k:
+		"zone": hud.head(q.name, "Level %d to %d" % [q.levels[0], q.levels[1]] if int(q.levels[0]) != int(q.levels[1]) else "")
+		"hub": hud.head(q.name, "")
+		"area":
+			var lo := 99
+			var hi := 0
+			for m: Dictionary in q.get("mobs", []):
+				lo = mini(lo, int(m.levels[0]))
+				hi = maxi(hi, int(m.levels[1]))
+			hud.sub(q.name, "Level %d to %d" % [lo, hi] if hi > lo else "Level %d" % hi if hi else "Lair" if q.has("boss") else "")
 
 func _input(e: InputEvent) -> void: if e is InputEventMouse: mouse_at = e.position
 
 # ---------------------------------------------------------------- keys
 
-static var words_for := {"forward": "Forward", "back": "Back", "left": "Left", "right": "Right", "sprint": "Sprint", "jump": "Jump", "dodge": "Dodge", "strike": "Strike", "guard": "Guard", "use": "Use", "sneak": "Sneak", "walk": "Walk", "away": "Weapon away"}
+static var words_for := {"forward": "Forward", "back": "Back", "left": "To the left", "right": "To the right", "jump": "Jump", "dodge": "Dodge", "use": "Use, talk", "next": "Next enemy", "attack": "Nearest enemy, attack", "autorun": "Run by itself", "mount": "Mount", "sit": "Sit"}
 
+## A key with Shift is its code with KEY_MASK_SHIFT.
 static func _action(n: String, key: int, words: String) -> void:
 	if words: words_for[n] = words
 	if InputMap.has_action(n): return
 	InputMap.add_action(n)
-	var e := InputEventKey.new()
-	e.physical_keycode = key as Key
-	InputMap.action_add_event(n, e)
+	InputMap.action_add_event(n, _event(key))
 
-## What is written on the key or button an act lies on: "E", "Tab", "LMB".
+static func _event(code: int) -> InputEvent:
+	if code < 0:
+		var b := InputEventMouseButton.new()
+		b.button_index = -code as MouseButton
+		return b
+	var e := InputEventKey.new()
+	e.physical_keycode = (code & KEY_CODE_MASK) as Key
+	e.shift_pressed = code & KEY_MASK_SHIFT != 0
+	e.ctrl_pressed = code & KEY_MASK_CTRL != 0
+	e.alt_pressed = code & KEY_MASK_ALT != 0
+	return e
+
+static func code_of(e: InputEvent) -> int:
+	if e is InputEventMouseButton: return -e.button_index
+	if not e is InputEventKey: return 0
+	return int(e.physical_keycode) | (KEY_MASK_SHIFT if e.shift_pressed else 0) | (KEY_MASK_CTRL if e.ctrl_pressed else 0) | (KEY_MASK_ALT if e.alt_pressed else 0)
+
+## What is written on the key or button an act lies on: "E", "Tab", "LMB", "Shift 1".
 static func key_of(n: String) -> String:
 	if not InputMap.has_action(n): return ""
 	for e in InputMap.action_get_events(n):
-		if e is InputEventKey: return key_words(e.physical_keycode)
-		if e is InputEventMouseButton: return {1: "LMB", 2: "RMB", 3: "MMB", 8: "M4", 9: "M5"}.get(e.button_index, "Wheel")
+		if e is InputEventKey or e is InputEventMouseButton: return code_words(code_of(e))
 	return ""
 
+static func code_words(c: int) -> String:
+	if c == 0: return ""
+	if c < 0: return {1: "LMB", 2: "RMB", 3: "MMB", 8: "M4", 9: "M5"}.get(-c, "Wheel")
+	return ("Shift " if c & KEY_MASK_SHIFT else "") + ("Ctrl " if c & KEY_MASK_CTRL else "") + ("Alt " if c & KEY_MASK_ALT else "") + key_words(c & KEY_CODE_MASK)
+
 static func key_words(c: int) -> String:
-	var s := OS.get_keycode_string(DisplayServer.keyboard_get_label_from_physical(c as Key) if DisplayServer.get_name() != "headless" else c as Key)
-	return {"Escape": "Esc", "Space": "Space", "Quoteleft": "`", "Section": "§"}.get(s, s)
+	var k := DisplayServer.keyboard_get_label_from_physical(c as Key) if DisplayServer.get_name() != "headless" else c as Key
+	var s := OS.get_keycode_string(k)
+	return {"Escape": "Esc", "Quoteleft": "`", "Section": "§", "Plus": "+", "Minus": "-", "Equal": "=", "Comma": ",", "Period": ".", "Slash": "/", "Backslash": "\\", "Acute": "´", "Apostrophe": "'", "Semicolon": ";", "Bracketleft": "[", "Bracketright": "]", "Asterisk": "*", "Less": "<", "PageUp": "PgUp", "PageDown": "PgDn", "Delete": "Del", "Insert": "Ins", "CapsLock": "Caps"}.get(s, s if s.length() != 1 or k < 128 else String.chr(k))
+
+static func _is_ours(e: InputEvent) -> bool: return e is InputEventKey or e is InputEventMouseButton
 
 ## Another key for an act: a key's code, or a mouse button's with a minus before it. Whatever else lay on it loses it.
 static func bind(n: String, code: int) -> void:
 	for o: String in words_for:
 		if o == n or not InputMap.has_action(o): continue
-		for e in InputMap.action_get_events(o): if _code(e) == code: InputMap.action_erase_event(o, e)
-	for e in InputMap.action_get_events(n): if e is InputEventKey or e is InputEventMouseButton: InputMap.action_erase_event(n, e)
-	if code > 0:
-		var k := InputEventKey.new()
-		k.physical_keycode = code as Key
-		InputMap.action_add_event(n, k)
-	elif code < 0:
-		var b := InputEventMouseButton.new()
-		b.button_index = -code as MouseButton
-		InputMap.action_add_event(n, b)
+		for e in InputMap.action_get_events(o): if code_of(e) == code: InputMap.action_erase_event(o, e)
+	for e in InputMap.action_get_events(n): if _is_ours(e): InputMap.action_erase_event(n, e)
+	if code: InputMap.action_add_event(n, _event(code))
 	var all := {}
 	for o: String in words_for:
 		if not InputMap.has_action(o): continue
 		all[o] = 0
-		for e in InputMap.action_get_events(o): if all[o] == 0: all[o] = _code(e)
+		for e in InputMap.action_get_events(o): if all[o] == 0: all[o] = code_of(e)
 	Save.settings.keys = all
-
-static func _code(e: InputEvent) -> int: return e.physical_keycode if e is InputEventKey else -e.button_index if e is InputEventMouseButton else 0
 
 static var _first_keys := {}
 
 static func keys_from_settings() -> void:
 	if _first_keys.is_empty():
-		for n: String in words_for: if InputMap.has_action(n): _first_keys[n] = InputMap.action_get_events(n).filter(func(e: InputEvent) -> bool: return e is InputEventKey or e is InputEventMouseButton)
+		for n: String in words_for: if InputMap.has_action(n): _first_keys[n] = InputMap.action_get_events(n).filter(_is_ours)
 	for n: String in Save.settings.keys:
 		if not InputMap.has_action(n): continue
-		var had := false
-		for e in InputMap.action_get_events(n): if _code(e) == int(Save.settings.keys[n]): had = true
-		if had: continue
-		for e in InputMap.action_get_events(n): if e is InputEventKey or e is InputEventMouseButton: InputMap.action_erase_event(n, e)
 		var c := int(Save.settings.keys[n])
-		if c == 0: continue
-		var q: InputEvent = InputEventKey.new() if c > 0 else InputEventMouseButton.new()
-		if c > 0: q.physical_keycode = c as Key
-		else: q.button_index = -c as MouseButton
-		InputMap.action_add_event(n, q)
+		if InputMap.action_get_events(n).any(func(e: InputEvent) -> bool: return code_of(e) == c): continue
+		for e in InputMap.action_get_events(n): if _is_ours(e): InputMap.action_erase_event(n, e)
+		if c: InputMap.action_add_event(n, _event(c))
 
 static func keys_as_they_were() -> void:
 	Save.settings.keys = {}
 	for n: String in _first_keys:
-		for e in InputMap.action_get_events(n): if e is InputEventKey or e is InputEventMouseButton: InputMap.action_erase_event(n, e)
+		for e in InputMap.action_get_events(n): if _is_ours(e): InputMap.action_erase_event(n, e)
 		for e: InputEvent in _first_keys[n]: InputMap.action_add_event(n, e)
 
 ## Every key and button that no board has taken comes here before the hero gets it. True: it was for the glass.
 static func key(e: InputEvent) -> bool: return it != null and it._key(e)
 
 func _key(e: InputEvent) -> bool:
-	if e is InputEventScreenTouch: touching = true
-	elif e is InputEventMouseMotion and e.device != InputEvent.DEVICE_ID_EMULATION: touching = false
-	if e is InputEventMouse and e.device == InputEvent.DEVICE_ID_EMULATION: return true      # a finger is no mouse: touch.gd has already heard it
-	if e.is_action_pressed("report") and not e.is_echo():
-		Report.toggle()
+	if e.is_action_pressed("report"):
+		if not e.is_echo(): Report.toggle()
 		return true
 	Report.heard_key(e)
-	if e.is_action_pressed("menu") or e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START:
-		if e.is_echo(): return true
-		if panel: shut()
-		else: open("menu")
+	if e.is_action_pressed("menu"):
+		if not e.is_echo(): _esc()
 		return true
-	if e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_B and panel:
-		shut()
-		return true
-	if panel and (boards[panel].panel as UiPanel).key(e): return true
-	if not e.is_echo():
+	for q: String in shown.duplicate(): if (boards[q].panel as UiPanel).key(e): return true
+	if e is InputEventKey and e.pressed and not e.echo:
 		for n: String in boards:
 			var k: String = boards[n].key
-			if k and e.is_action_pressed(k):
-				if panel in ["title", "over", "ask"]: return true
+			if k and e.is_action_pressed(k, false, true):
+				if pauses(): return true
 				toggle(n)
 				return true
 		if not pauses():
-			for i in 10:
-				if e.is_action_pressed("belt_%d" % ((i + 1) % 10)):
-					use_belt(i)
+			for i in 24:
+				if e.is_action_pressed(("bar_%d" % (i + 1)) if i < 12 else ("bar2_%d" % (i - 11)), false, true):
+					hud.bars.use(i)
 					return true
-	if panel == "": return false
-	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT:      # with a board open he walks about, and turns the eye with the right button held
-		_look = e.pressed
-		return true
-	if e is InputEventMouseMotion: return not _look
-	return e is InputEventMouseButton
+			if e.is_action_pressed("plates", false, true):
+				Save.settings.plates = not Save.settings.plates
+				return true
+			if e.is_action_pressed("charm", false, true):
+				Folk.home()
+				return true
+	if pauses(): return true
+	return e is InputEventMouseButton and over_glass(e.position)
 
-var _look := false
+## Esc: the boards first, then the target, then the menu.
+func _esc() -> void:
+	if pauses(): return shut()
+	if panel:
+		sound("close", 0.4)
+		return close()
+	if Combat.target: return Combat.aim_at(null)
+	open("menu")
 
-static func use_belt(i: int) -> void:
-	it.hud.press(i)
-	belt_use.call(i)
+## Whether a point lies on a board (what is pressed there is not meant for the world).
+static func over_glass(p: Vector2) -> bool: return shown.any(func(q: String) -> bool: return get_panel(q).get_global_rect().has_point(p))
 
 ## How far the eye turns for so much of the mouse, as the settings have it.
 static func aimed(d: Vector2) -> Vector2: return d * View.LOOK * float(Save.settings.mouse) * Vector2(1.0, -1.0 if Save.settings.invert else 1.0)
@@ -500,7 +534,7 @@ static func picture() -> void:
 	if Main.args.has("quiet"): return
 	var w := it.get_window()
 	var full: bool = Save.settings.full and (Main.args.has("full") or not OS.has_feature("editor"))
-	if DisplayServer.get_name() != "headless" and not OS.has_feature("mobile") and not OS.has_feature("web"):
+	if DisplayServer.get_name() != "headless":
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if full else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != want: DisplayServer.window_set_mode(want)
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, false)

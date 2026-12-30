@@ -1,0 +1,95 @@
+class_name UiPlates
+extends Control
+## Names over heads: foes with level and health (V: all of them; else only whom he fights, looks at or has hurt), what they cast, and people with what they are and their "!" or "?". Owner: Glenn.
+
+const FAR := 38.0
+const PEOPLE := 22.0
+const MARK := 60.0
+
+var _t := 0.0
+
+func tick(dt: float) -> void:
+	_t += dt
+	queue_redraw()
+
+func _draw() -> void:
+	if Ui.shown.has("map") or Ui.shown.has("talents") or Ui.pauses(): return
+	var eye := Combat.hero.at if Combat.hero else Vector3.ZERO
+	var L: Array = []
+	for u in Mobs.list:
+		if u == Combat.hero or u.dead: continue
+		var d := u.at.distance_to(eye)
+		var great := u.rank in ["boss", "elite", "rare"]
+		var far := FAR * (1.6 if great else 1.0)
+		if d > far: continue
+		L.append([d, u, far])
+	if Combat.target and not Combat.target.dead and not Mobs.list.has(Combat.target): L.append([Combat.target.at.distance_to(eye), Combat.target, FAR])
+	L.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])      # the nearest on top
+	for q: Array in L: _foe(q[1], q[0], q[2])
+	for f in Folk.list: _somebody(f, eye)
+	for id: String in Ui.plates:
+		var o: Dictionary = Ui.plates[id]
+		_somebody({"name": o.get("name", ""), "words": o.get("words", ""), "mark": o.get("mark", ""), "at": o.at.call() if o.at is Callable else o.at, "tall": o.get("tall", 1.9)}, eye)
+
+func _foe(u: Unit, d: float, far: float) -> void:
+	var aimed := u == Combat.target
+	var p: Variant = UiHud.on_glass(u.head() + Vector3(0, 0.32, 0))
+	if p == null: return
+	var hurt := u.hp < u.hp_max - 0.5 or u.in_fight
+	var bar: bool = u.foe and (aimed or hurt or Save.settings.get("plates", false))
+	if not aimed and not hurt and d > 20.0 and u.rank == "" and not Save.settings.get("plates", false): return
+	var a := clampf((far - d) / 5.0, 0.0, 1.0)
+	if not aimed: a *= 0.92
+	p = (p as Vector2).round()
+	var name_ := u.name if u.name else u.id.capitalize()
+	var great := u.rank in ["boss", "elite", "rare"]
+	var s := 17 if aimed else 15
+	var c := UiHud.danger(u.level) if u.foe else UiLook.hue("good")
+	var w := (112.0 if aimed else 88.0) * (1.25 if great else 1.0)
+	var lw := UiLook.wide(str(u.level), s - 1, UiLook.strong)
+	var nw := UiLook.wide(name_, s, UiLook.strong)
+	var x: float = p.x - (nw + lw + 6.0) * 0.5
+	var y: float = p.y - (12.0 if bar else 2.0)
+	if aimed: UiLook.put(self, "glow", Vector2(p.x, y + 2.0), w * 1.9, Color(1.0, 0.85, 0.4, 0.20 * a))
+	UiLook.write(self, str(u.level), Vector2(x, y), s - 1, Color(c, a), UiLook.strong, 0.0, 2.5)
+	UiLook.write(self, name_, Vector2(x + lw + 6.0, y), s, Color(1, 1, 1, a) if u.rank == "" else UiLook.hue("legendary" if u.rank == "boss" else "crit" if u.rank == "elite" else "rare", a).lightened(0.3), UiLook.strong, 0.0, 2.5)
+	if great: Icons.draw_sign(self, "crown" if u.rank != "rare" else "star", Vector2(x - 12.0, y - 5.0), 16.0, Color(UiLook.hue("metal"), a))
+	if not bar: return
+	var r := Rect2(p.x - w * 0.5, p.y - 6.0, w, 10.0 if aimed else 8.0)
+	UiLook.bar(self, r, u.share(), UiLook.hue("foe" if u.foe else "health"), 0.0, aimed, a)
+	if u.shield > 0.0: UiBox.nine(get_canvas_item(), "fill", Rect2(r.position + Vector2(1, 1), Vector2((r.size.x - 2.0) * clampf(u.shield / u.hp_max, 0.05, 1.0), 3.0)), Color(UiLook.hue("shield"), a))
+	if not u.cast.is_empty() and float(u.cast.get("of", 0)) > 0.0:
+		var can: bool = u.cast.get("can_break", true)
+		var q := Rect2(r.position.x, r.end.y + 3.0, w, 9.0)
+		var k := clampf(float(u.cast.t) / float(u.cast.of), 0.0, 1.0)
+		UiLook.bar(self, q, 1.0 - k if u.cast.get("channel", false) else k, UiLook.hue("cast" if can else "locked"), 0.0, false, a)
+		UiLook.write(self, str(u.cast.get("name", "")), Vector2(p.x, q.end.y + 12.0), 13, Color(UiLook.hue("cast" if can else "locked").lightened(0.3), a), UiLook.strong, 0.5, 2.0)
+	if aimed:      # what he has laid on it himself, small
+		var ax := r.position.x
+		for au in u.auras:
+			if not au.get("bad", false) or float(au.get("of", 0)) <= 0.0 or ax > r.end.x - 16.0: continue
+			var k := Rect2(ax, r.position.y - 38.0, 17, 17)
+			Icons.draw(self, str(au.get("icon", au.get("id", ""))), k, Color(1, 1, 1, a))
+			UiCells.sweep(self, k, 1.0 - clampf(float(au.left) / float(au.of), 0.0, 1.0))
+			ax += 19.0
+
+func _somebody(f: Dictionary, eye: Vector3) -> void:
+	if not f.get("at") is Vector3: return
+	var at: Vector3 = f.at
+	var d := at.distance_to(eye)
+	var mark := str(f.get("mark", ""))
+	if d > (MARK if mark else PEOPLE): return
+	var p: Variant = UiHud.on_glass(at + Vector3(0, float(f.get("tall", 1.9)) + 0.25, 0))
+	if p == null: return
+	p = (p as Vector2).round()
+	var a := clampf((PEOPLE - d) / 4.0, 0.0, 1.0)
+	if a > 0.0 and f.get("name", ""):
+		UiLook.write(self, f.name, p, 16, Color(UiLook.hue("good").lightened(0.25), a), UiLook.strong, 0.5, 2.5)
+		if f.get("words", ""): UiLook.write(self, f.words, p + Vector2(0, 16), 13, UiLook.hue("hud", a * 0.9), UiLook.soft, 0.5, 2.0)
+	if mark: draw_mark(self, mark, p - Vector2(0, (32.0 if a > 0.3 else 14.0) + sin(_t * 2.6) * 2.5), clampf(1.25 - d / 60.0, 0.5, 1.0), clampf((MARK - d) / 8.0, 0.0, 1.0))
+
+## The golden "!" and "?" (grey: not yet: "!-" "?-").
+static func draw_mark(c: CanvasItem, mark: String, at: Vector2, k := 1.0, a := 1.0) -> void:
+	var grey := mark.ends_with("-")
+	UiLook.put(c, "glow", at, 76.0 * k, Color(1.0, 0.75, 0.2, (0.0 if grey else 0.42) * a))
+	Icons.draw_sign(c, "mark" if mark.begins_with("!") else "ask", at, 38.0 * k, Color("c9cede" if grey else "ffd23c", a))

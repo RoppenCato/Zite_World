@@ -1,23 +1,31 @@
 extends UiPanel
-## He has fallen, or the game is won or lost. A kit with rules of its own for falling lays its own board here: Ui.it.boards.over.script = preload(...)
+## He has fallen. The waystone calls him by itself after a while (Folk.rises), or at once. Owner: Glenn.
+
+var _btn: Button
 
 func make() -> void:
-	wide = 480.0
+	wide = 440.0
 	stays = true
-	dark = 0.55
+	pauses = false
+	dark = 0.42
 	sound = ""
+	high = 0.36
 
 func fresh() -> void:
 	clear()
 	var w: Dictionary = what if what else {}
-	var fell: bool = w.get("fell", false)
-	heading = "You fell" if fell else "You won" if w.get("won", false) else "You lost"
-	note(w.get("words", "Nothing of what you carry is lost." if fell else "")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	gap(6)
-	if fell: button("Rise again", func() -> void:
-		Ui.close()
-		Main.it.hero.rise())
-	else:
-		button("Play again", func() -> void: Ui.play(0))
-		if w.get("won", false): button("Stay a while", Ui.close)
-	button("To the start screen", Ui.to_title)
+	heading = "You have fallen"
+	if w.has("won"): heading = "You won" if w.won else "You lost"
+	note(str(w.get("words", "Nothing of what you carry is lost.")) if w.get("words", "") else "Nothing of what you carry is lost.").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gap(4)
+	_btn = button("Rise again", func() -> void:
+		if Ui.can(Folk, "rise"): Ui.maybe(Folk, "rise")
+		else: Main.it.hero.rise()
+		if Ui.panel == "over": Ui.close(), "Go")
+	_words()
+
+func _words() -> void:
+	var r: Dictionary = Ui.maybe(Folk, "rises", [], {})
+	if r: _btn.text = "Rise in %s  (%d)" % [r.get("name", ""), ceili(float(r.get("in", 0)))]
+
+func tick(_dt: float) -> void: if _btn and is_instance_valid(_btn): _words()

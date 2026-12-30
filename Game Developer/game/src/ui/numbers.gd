@@ -1,0 +1,106 @@
+class_name UiNumbers
+extends Control
+## What a blow did, rising from whom it struck: its school's colour, a great one larger with a pop, burns small. What he takes himself stands red at his side. Many at once keep apart: each target has three lanes, and a new one takes the lane
+## that has been free the longest; small ones of the same burn in the same moment are added up. Told by Bus.hit and Bus.healed; others put theirs with Ui.number. Owner: Glenn.
+
+const LIFE := 1.15
+const CRIT := 1.5
+const MOST := 60
+## how large, how strong it springs, how far up
+const KINDS := {"hit": [23, 0.5, 74.0], "crit": [36, 1.5, 84.0], "dot": [17, 0.2, 52.0], "hurt": [23, 0.6, -64.0], "hurt_crit": [32, 1.2, -70.0], "heal": [21, 0.4, 66.0], "heal_big": [29, 1.0, 70.0], "xp": [19, 0.3, 58.0], "coin": [20, 0.4, 58.0], "miss": [17, 0.2, 56.0]}
+
+var _all: Array = []                ## {at: Callable or Vector3, text, n, kind, hue, t, life, lane, key, who}
+var _lanes := {}                    ## who -> when each of its lanes was last used
+var _t := 0.0
+
+func start() -> void:
+	Bus.it.hit.connect(_hit)
+	Bus.it.healed.connect(_healed)
+
+func put(at: Vector3, text: String, kind := "hit") -> void: _add({"at": at, "text": text, "kind": kind, "hue": UiLook.on_glass(kind if UiLook.T.colours.has(kind) else "hit"), "who": 0 if kind in ["xp", "coin"] else hash(Vector3i(at)), "key": ""})
+
+func _hit(src: Unit, dst: Unit, amount: float, how: Dictionary) -> void:
+	if dst == null or not Save.settings.numbers: return
+	var mine := dst == Combat.hero
+	if not mine and src != Combat.hero and dst.at.distance_to(Combat.hero.at) > 30.0: return
+	var miss := bool(how.get("miss", false))
+	var soaked := float(how.get("absorbed", 0.0)) + float(how.get("blocked", 0.0))
+	var text := UiLook.num(maxf(1.0, amount))
+	var kind := "hit"
+	var hue := UiLook.legible(Rules.SCHOOLS.get(how.get("school", "physical"), Color.WHITE), false)
+	if how.get("school", "physical") == "physical": hue = UiLook.hue("hit")
+	if miss:
+		text = "Miss"
+		kind = "miss"
+		hue = UiLook.hue("miss")
+	elif amount < 0.5:
+		if soaked <= 0.0: return
+		text = "Blocked" if float(how.get("blocked", 0.0)) > 0.0 else "Held off"
+		kind = "miss"
+		hue = UiLook.hue("shield")
+	elif how.get("dot", false): kind = "dot"
+	elif how.get("crit", false): kind = "crit"
+	if mine:
+		if kind in ["hit", "dot", "crit"]: hue = UiLook.hue("hurt")
+		kind = {"crit": "hurt_crit", "dot": "hurt", "hit": "hurt"}.get(kind, kind)
+		if text.is_valid_int() or "," in text: text = "-" + text
+	_add({"unit": dst, "text": text, "n": amount, "kind": kind, "hue": hue, "who": dst.get_instance_id(), "key": str(how.get("id", "")) if how.get("dot", false) else "", "mine": mine})
+
+func _healed(_src: Unit, dst: Unit, amount: float, how: Dictionary) -> void:
+	if dst == null or not Save.settings.numbers or amount < 1.0: return
+	if dst != Combat.hero and dst.at.distance_to(Combat.hero.at) > 30.0: return
+	_add({"unit": dst, "text": "+" + UiLook.num(amount), "n": amount, "kind": "heal_big" if how.get("crit", false) else "heal", "hue": UiLook.hue("heal"), "who": dst.get_instance_id(), "key": "heal" + str(how.get("id", "")), "mine": false})
+
+func _add(q: Dictionary) -> void:
+	if q.key != "":      # the same burn ticking on the same one in the same moment
+		for o: Dictionary in _all:
+			if o.t < 0.12 and o.who == q.who and o.key == q.key:
+				o.n += q.n
+				o.text = ("+" if q.text.begins_with("+") else "-" if q.text.begins_with("-") else "") + UiLook.num(o.n)
+				return
+	q.t = 0.0
+	q.life = CRIT if q.kind in ["crit", "hurt_crit", "heal_big"] else LIFE
+	var L: Array = _lanes.get(q.who, [-9.0, -9.0, -9.0])
+	var best := 0
+	for i in 3: if L[i] < L[best] - 0.001: best = i
+	if q.kind in ["crit", "hurt_crit"] and _t - L[0] > 0.45: best = 0
+	q.lane = best
+	q.low = clampf(0.30 - (_t - L[best]), 0.0, 0.30) / 0.30 * 26.0      # the last one in this lane has not gone far: begin under it
+	L[best] = _t
+	_lanes[q.who] = L
+	if _all.size() >= MOST: _all.pop_front()
+	_all.append(q)
+
+func tick(dt: float) -> void:
+	_t += dt
+	for q: Dictionary in _all: q.t += dt
+	_all = _all.filter(func(q: Dictionary) -> bool: return q.t < q.life)
+	if _lanes.size() > 80: _lanes.clear()
+	queue_redraw()
+
+func _draw() -> void:
+	for pass_ in 2:      # the great ones over the small
+		for q: Dictionary in _all:
+			var great: bool = q.kind in ["crit", "hurt_crit", "heal_big"]
+			if great != (pass_ == 1): continue
+			var p: Variant
+			if q.has("unit"):
+				var u: Unit = q.unit
+				p = UiHud.on_glass((u.at + Vector3(0, u.tall * 0.62, 0)) if q.mine else u.head() + Vector3(0, 0.1, 0))
+				q.at = p if p != null else q.get("at", null)
+				if q.at is Vector2: p = q.at
+			else: p = UiHud.on_glass(q.at)
+			if p == null: continue
+			var K: Array = KINDS.get(q.kind, KINDS.hit)
+			var k: float = q.t / q.life
+			var up := 1.0 - pow(1.0 - k, 2.4)
+			var a := clampf((1.0 - k) * 3.2, 0.0, 1.0)
+			var pop := 1.0 + float(K[1]) * maxf(0.0, 1.0 - q.t * 8.5) * 0.55
+			var x: float = [0.0, -46.0, 46.0][q.lane]
+			var y: float = -float(K[2]) * up + q.low - 12.0
+			if q.get("mine", false):
+				x = -92.0 - absf(x) * 0.7
+				y = -float(K[2]) * up - 20.0
+			else: x *= 0.7 + 0.5 * up
+			var size_ := roundi(float(K[0]) * pop)
+			UiLook.write(self, q.text, p + Vector2(x, y), size_, Color(q.hue, a), UiLook.strong, 0.5, 3.0 if size_ < 28 else 4.0)

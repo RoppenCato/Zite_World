@@ -43,9 +43,9 @@ const LAMPS := 12
 const MOST := 140                          ## so many effects at once; then the oldest that is only for show ends
 ## What a part is drawn with: its shader, when it is drawn among the see-through things.
 const LOOKS := {"ground": ["ground", 1], "ground2": ["ground", 2], "low": ["flare", 2], "smoke": ["swarm", 3], "shell": ["shell", 4], "flame": ["flame", 5], "swarm": ["swarm", 6], "flare": ["flare", 6], "beam": ["beam", 6], "slash": ["slash", 7], "bird": ["bird", 6],
-	"bolt": ["bolt", 8], "ice": ["ice", 0], "rock": ["rock", 0], "mark": ["mark", 30]}
+	"bolt": ["bolt", 8], "ice": ["ice", 0], "glass": ["glass", 3], "rock": ["rock", 0], "mark": ["mark", 30]}
 const TEX := {"noise": "noise", "sprites": "sprites", "runes_a": "runes_a", "runes_b": "runes_b", "masks": "ground", "streak": "streak"}
-const SHADES := ["ground", "flare", "swarm", "shell", "flame", "beam", "slash", "bird", "bolt", "ice", "rock", "mark", "trail", "mote", "skin", "ghost"]
+const SHADES := ["ground", "flare", "swarm", "shell", "flame", "beam", "slash", "bird", "bolt", "ice", "glass", "rock", "mark", "trail", "mote", "skin", "ghost"]
 
 var clock := 1.0
 var ones: Array[FxOne] = []
@@ -248,7 +248,7 @@ func _warm() -> void:
 	var at := cam.global_position - cam.global_basis.z * 6.0
 	for k: String in LOOKS:
 		var e := FxOne.new(self, "warm", {"at": at}, {})
-		var p := e.part(k, {"ground": "box", "ground2": "box", "mark": "box", "shell": "ball", "flame": "flame5", "swarm": "swarm12", "smoke": "swarm12", "beam": "strip24", "slash": "strip40", "bird": "bird", "bolt": "bolt", "ice": "crystals9", "rock": "rock"}.get(k, "quad"), Transform3D(Basis.from_scale(Vector3.ONE * 0.02), Vector3.ZERO), 0.4, {"a": 0.004})
+		var p := e.part(k, {"ground": "box", "ground2": "box", "mark": "box", "shell": "ball", "flame": "flame5", "swarm": "swarm12", "smoke": "swarm12", "beam": "strip24", "slash": "strip40", "bird": "bird", "bolt": "bolt", "ice": "crystals9", "glass": "crystals9", "rock": "rock"}.get(k, "quad"), Transform3D(Basis.from_scale(Vector3.ONE * 0.02), Vector3.ZERO), 0.4, {"a": 0.004})
 		p.free = true
 		ones.append(e)
 
@@ -368,6 +368,7 @@ func mote(at: Vector3, v: Vector3, c: Color, sprite: int, life: float, s0: float
 func tick(dt: float) -> void:
 	clock += dt
 	RenderingServer.global_shader_parameter_set("fxT", clock)
+	_whom()
 	for i in range(ones.size() - 1, -1, -1):
 		var e := ones[i]
 		if not e.tick(dt):
@@ -380,6 +381,15 @@ func tick(dt: float) -> void:
 			RenderingServer.instance_set_visible(q.r, false)
 	_light(dt)
 	if _later.size(): undress()
+
+## Whom she has chosen is told to all that is drawn: nothing solid may stand between him and the eye (fx.gdshaderinc, `way`).
+func _whom() -> void:
+	var u := Combat.target
+	var w := Vector4(u.at.x, u.at.y, u.at.z, maxf(u.r, 0.4)) if u and not u.dead else Vector4(0, -1e4, 0, 0.5)
+	if w.distance_squared_to(_foe) < 1e-4: return
+	_foe = w
+	for k: String in _mats: (_mats[k] as ShaderMaterial).set_shader_parameter("foe", w)
+var _foe := Vector4.ZERO
 
 ## Of all that would shine the nearest and strongest get the lamps there are. They breathe a little, no two alike.
 func _light(_dt: float) -> void:

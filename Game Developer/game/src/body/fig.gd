@@ -100,7 +100,7 @@ static func _hands(s: Src) -> void:
 	var L := {
 		"R": ["RightHand", Vector3(-0.820, 1.384, -0.003), Vector3(-0.940, 0, -0.340), Vector3(-0.340, 0, 0.940)],      # in the hollow of the fist, along it (until 2026-12-28 it lay 1.6 cm out, at the fingers' ends)
 		"L": ["LeftHand", Vector3(0.820, 1.384, -0.003), Vector3(0.940, 0, -0.340), Vector3(0.340, 0, 0.940)],
-		"arm": ["LeftHand", Vector3(0.836, 1.431, -0.008), Vector3(0, 0, 1), Vector3(0, 1, 0)],
+		"arm": ["LeftHand", Vector3(0.820, 1.384, -0.003), Vector3(1, 0, 0), Vector3(0, 0, 1)],
 		"back": ["Spine2", Vector3(-0.075, 1.215, -0.192), Vector3(0.90, 0.43, 0), Vector3(-0.43, 0.90, 0)],
 		"shaft": ["Spine2", Vector3(0.03, 1.12, -0.175), Vector3(0.91, 0.41, 0), Vector3(-0.41, 0.91, 0)],      # a spear or a staff put away, across his back
 		"shieldBack": ["Spine2", Vector3(0.10, 1.03, -0.29), Vector3(1, 0, 0), Vector3(0, 1, -0.05)],      # upright, its face backwards, its rim at the nape (Percy, AD's shields: top +y, face -z)
@@ -457,7 +457,7 @@ func offsets(into: PackedVector3Array, k: float) -> PackedVector3Array:
 
 ## What hangs on him goes where the bones are.
 func hang() -> void:
-	var out := Transform3D(Basis.IDENTITY, Vector3(0, sleeve, 0))
+	var out := Transform3D(Basis.IDENTITY, Vector3(0, 0, -sleeve))
 	if over:
 		for k in grip:
 			var g: Array = S.grips[k]

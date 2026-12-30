@@ -752,7 +752,7 @@ func _makers() -> void:
 	for who: String in ["gareth", "bettany", "sylvie"]:
 		await speak(who)
 		await look(who)
-		await press_words("Can you make me something?" if _said("Can you make me something?") else "What can you make?")
+		if _said("Can you make me something?"): await press_words("Can you make me something?")      # who makes nothing for a warrior does not say it
 		await secs(0.5)
 		await look(who + "_board")
 		var P := Ui.get_panel("craft")

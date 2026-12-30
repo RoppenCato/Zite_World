@@ -517,7 +517,7 @@ static func under(mouse: Vector2) -> Unit:
 		var away := o.distance_to(q[0])
 		if q[0].distance_to(q[1]) < maxf(0.35, u.r) + 0.012 * away and away < m:
 			m = away
-			off = q[0].distance_to(q[1]) / (maxf(0.35, u.r) + 0.012 * away)
+			off = q[0].distance_to(q[1]) / maxf(away, 0.5)
 			best = u
 			on = q[0]
 	if best and World.clear(o, on) < 0.97 and World.clear(o, best.chest()) < 0.9 and World.clear(o, best.head()) < 0.9: return null      # whatever is seen of it can be clicked, be it only a flank beside a stone

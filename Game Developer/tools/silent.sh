@@ -5,8 +5,8 @@ export GATE_WAIT=${GATE_WAIT:-30000} LIGHT=1 FLAGS=--headless W=1600 H=900; out=
 one() { n=$1; shift; t0=$(date +%s); if env "$@" > "$out/$n.said" 2>&1; then r=ok; else r=FAULTS; fi; echo "$r $n $(( $(date +%s) - t0 ))s  $(grep 'BOT:' "$out/$n.said" | tail -1)" >> "$out/result.txt"; }
 bot() { for t in "$@"; do one $t T=900 MOST=880 sh tools/play.sh $t "$out/$t"; done; }
 if [ $# -gt 0 ]; then bot "$@"; else
-  bot swim packs walk fight people arms steep dive surface glass &
-  bot traps hands errands gifts saves drops brews rules_saved boards gives_up quarrel &
+  bot swim packs walk fight people arms steep dive surface glass strike &
+  bot traps hands errands gifts saves drops brews rules_saved boards gives_up quarrel ring loot_now &
   { one folk sh tools/folk.sh; one rules sh tools/rules.sh; bot tomb tries dawn sunken sounds pages click; one monkey T=900 MOST=880 sh tools/play.sh monkey "$out/monkey" minutes=6 seed=${SEED:-11}; } &
   wait
 fi

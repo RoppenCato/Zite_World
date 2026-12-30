@@ -48,6 +48,12 @@ func area() -> Rect2:
 	var c := _middle()
 	return Rect2(c.x - w * 0.5 - 8.0, c.y - 48.0, w + 16.0, 134.0 + (23.0 * _now.words.size() + 4.0 if _now.words else 0.0))
 
+## A new hero steps into the world: nothing of the one before.
+func hush() -> void:
+	_now = {}
+	_next.clear()
+	_late.clear()
+
 func tick(dt: float) -> void:
 	if _now:
 		_now.t += dt

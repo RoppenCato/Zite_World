@@ -183,7 +183,7 @@ static func _calls() -> void:
 	_rings.append({"node": r, "t": 0.0})
 	if Snd.has("dawn_calls"): Snd.at("dawn_calls", heart())      # asked of Melvin, SD; until then the frost's bell, deep
 	else: Snd.at("dawn_lit_frost", heart(), 0.55, 0.62)
-	if _called == CALLS.size(): Snd.at("dawnling_call", heart(), 0.7, 1.12)
+	if _called == CALLS.size(): Snd.at("dawnling_call", heart(), 0.7, 1.335)
 
 static func _rounds(dt: float) -> void:
 	for q: Dictionary in _rings.duplicate():

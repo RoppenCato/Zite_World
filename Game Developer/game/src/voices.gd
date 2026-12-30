@@ -48,6 +48,7 @@ static func once(n: String) -> void:
 	v.volume_db = Snd.it._db(float(e.g))
 	v.finished.connect(func() -> void:
 		if it == v: on = false
+		Snd.it.hush_ = Snd.it.clock + 25.0      # after the great one only the wind for a while: the land's own song came four seconds after its last note
 		v.queue_free())
 	v.play()
 

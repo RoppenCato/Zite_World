@@ -33,7 +33,7 @@ const PLACES := {
 	"house": {"inside": 0.8, "wind": 0.3}, "cave": {"cave": 1.0, "wind": 0.0}, "ruin": {"trees": 0.1, "wind": 0.6}}
 const LATE := 150          ## ms: so much later a small sound may still come
 const SMALL := ["step_", "air_", "tit", "warbler", "blackbird", "finch", "robin", "skylark", "gull", "crow", "owl", "cricket", "crackle", "pop", "drop"]      ## what may be left out for once: how its name begins
-const WET := ["water_under", "water_dive", "water_rise", "water_breath", "water_low", "chest_sunken"]      ## heard with the head under water: not dulled a second time
+const WET := ["water_under", "water_dive", "water_rise", "water_breath", "water_low", "chest_sunken", "swim_under", "breath_out"]      ## heard with the head under water: not dulled a second time
 const OPEN := 16000.0      ## above this nothing is dulled (at 20000 the filter ticks as it begins to close)
 
 static var it: Snd
@@ -463,7 +463,7 @@ func _ambience(dt: float) -> void:
 	_bed("wind", (0.014 + 0.05 * env.wind + 0.07 * maxf(0.0, env.wind - 0.6)) * (1.0 + 1.3 * gust) * (1.0 - 0.25 * env.night) * out)
 	_bed("leaves", 0.03 * env.trees * (0.2 + gust) * (0.7 + env.wind) * (1.0 - 0.5 * env.snow) * out)
 	_bed("wash", 0.012 * env.shore * out, env.sea_at, 0.8)
-	if env.shore > 0.1 and out > 0.0 and _due("wave", 1.6 if randf() < 0.18 else 4.6, 10.0): _play("wave", env.shore * env.shore * randf_range(0.75, 1.25), 1.0, env.sea_at, "Outside")
+	if env.shore > 0.1 and out > 0.0 and _due("wave", 1.6 if randf() < 0.18 else 4.6, 10.0): _play("wave", env.shore * env.shore * randf_range(0.75, 1.25) * (0.5 if Main.it.hero and Main.it.hero.swim else 1.0), 1.0, env.sea_at, "Outside")
 	_bed("brook", 0.055 * env.brook * out, env.brook_at)
 	_bed("crowd", 0.5 * env.crowd * day * calm * out, env.crowd_at, 1.0)
 	_bed("inn", 0.8 * env.talk, null, 1.0)
@@ -488,6 +488,7 @@ func _ambience(dt: float) -> void:
 var wish := ""            ## what the game asks for; "" the hour's own
 const LONG := 25.0        ## so many seconds a piece whose turn it is waits for a fight to end
 var rest := 6.0           ## until then no piece begins
+var hush_ := 0.0          ## and none before this either: after a song that should be left standing (Voices)
 var due := 6.0            ## when its turn came
 var now := {}             ## the one that sounds: {a, of, v, g}
 var _leaving: Array = []
@@ -505,6 +506,7 @@ func _music(dt: float) -> void:
 		rest = minf(rest, clock + (0.2 if great else randf_range(1.5, 5.0)))
 		due = rest
 		if now and (great or now.great or p == "" or wish): _let_go()
+	if clock < hush_: rest = maxf(rest, hush_)
 	if p and (now.is_empty() or not now.a.playing) and _piece.get("of", "") != p: _piece = {"of": p, "f": _take("music " + p, index.music[p])}
 	var next_one: AudioStream = _asked(_piece.f) if p and now.is_empty() else null
 	if now:

@@ -13,11 +13,12 @@ static func room() -> int:
 static func peg(k: int) -> Dictionary: return Sheet.bags[k]
 static func is_bag(it: Dictionary) -> bool: return it.get("kind", "") == "bag"
 
-static func hang(i: int, k := -1) -> void: _say(Sheet.hang(i, k), "bag_open")
+static func hang(i: int, k := -1) -> void: _say(Sheet.hang(i, k), "bag_hang")
 static func unhang(k: int) -> void: _say(Sheet.unhang(k), "bag_close")
 
 static func _say(no: String, snd: String) -> void:
 	if no: Bus.it.refused.emit(no)
+	elif snd == "bag_hang": Snd.play(snd)      # the bag itself, not the board
 	else: Ui.sound(snd)
 	for n: String in ["bag", "character"]: Ui.fresh(n)
 

@@ -180,19 +180,21 @@ func _page() -> void:
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var box := begin_column(1.0, 4)
 	box.custom_minimum_size.y = 146.0      # room for three, so that Make stays where it is
-	for w: Dictionary in q.needs: _need(w)
+	var lies := _lies() >= 0      # it is made: what a second one needs is not asked for before he chooses again
+	if not lies: for w: Dictionary in q.needs: _need(w)
 	end()
 	var r := begin_row(12)
 	r.custom_minimum_size.y = 52.0
 	var c := UiCoins.new(int(q.coins), 0, "bad" if Sheet.coins < int(q.coins) else "head")
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	c.modulate.a = 0.0 if lies else 1.0
 	put(c)
 	fill()
-	if str(q.why).begins_with("Needs"):      # what he lacks stands there in red already
+	if not lies and str(q.why).begins_with("Needs"):      # what he lacks stands there in red already
 		var no := note(q.why, "Bad")
 		no.autowrap_mode = TextServer.AUTOWRAP_OFF      # else it is measured with no width, and the board grows
 		no.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if _lies() >= 0: button("Hang it on" if _bags else "Wear it", _wear, "Go", "")
+	if lies: button("Hang it on" if _bags else "Wear it", _wear, "Go", "")
 	else:
 		var b := button("Make", _make, "Go", "")
 		b.disabled = q.why != "" or _work >= 0.0

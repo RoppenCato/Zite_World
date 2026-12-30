@@ -473,6 +473,9 @@ static func ready(id: String, o: Dictionary) -> Dictionary:
 	elif k == "item" and Data.table("trinkets").has(n) and not Sheet.wears(n):
 		o.can = false
 		o.why = "You do not wear it"
+	elif k == "item" and Hero.it.under:
+		o.can = false
+		o.why = "Not under water"
 	return o
 
 ## Potions wait together; elixirs wait with each other, not with them ("shared" in data/goods.json).

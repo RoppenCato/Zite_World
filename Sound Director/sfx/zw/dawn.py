@@ -35,12 +35,14 @@ def f(i, r): L = events("own:dawn_wing_3", -20, .06, .05); q = (lambda x: x[int(
 def small_breath(i, r, note_): return (says(r, (("a", "d", "g")[i], note_, 0, 0), halo=-20), 0, -9)      # it draws itself up, and lets go
 
 
-@snd("dawnling_breath_fire", 4, -23, far=16, spread=.05, what="It breathes fire, a small one: a tone of effort, a whoof, sparks")
-def f(i, r): return mix((says(r, ("adgb"[i], ("D6", "E6", "D6", "A5")[i], 0, 0), halo=-22), 0, -7), (whoosh(.5, r, (0, 500), (.12, 1900), (.5, 800), wide=1.5, pink=.5, up=.2), .1, 0), (env(fire(.55, i, r, 260), (0, -8), (.08, 0), (.55, -24)), .12, -3), (crackle(.4, r, 14), .14, -14))
-@snd("dawnling_breath_frost", 4, -23.5, far=16, spread=.05, what="It breathes frost: a tone of effort, cold air, small ice")
-def f(i, r): return mix((says(r, ("adgb"[i], ("E6", "D6", "A5", "D6")[i], 0, 0), halo=-22), 0, -7), (whoosh(.5, r, (0, 2200), (.1, 5200), (.5, 2600), wide=1.0, pink=.2, up=.2), .1, -1), (twinkle(.45, r, ["A6", "B6", "D7", "E7", "A7"], 16, when=lambda u: u ** 1.4, fall=.12), .1, -5), (ref("lib:magic/cold:%d" % i, lo=900), .1, -10), sec=.95)
-@snd("dawnling_breath_thunder", 4, -23, far=16, spread=.05, what="It breathes thunder: a tone of effort, a spit of sparks, a small clap")
-def f(i, r): return mix((says(r, ("adgb"[i], ("D6", "A5", "E6", "D6")[i], 0, 0), halo=-22), 0, -7), (zap(.3, r, 4200, 420, .4, .07), .1, -3), (arcs(.4, r, 26, 1500, 8000, lambda u: u ** 1.5), .1, -2), (strike(lowpass(ref("impactPunch_heavy_00%d" % i, r=1.6), 2600), .05), .1, 0), sec=.75)
+# It breathes every two seconds of every fight for thirty levels: eight takes, and only in half of them its voice is heard; the rest is breath (after the recordings of 2026-12-30)
+def effort(i, r, k): return (says(r, ("adgb"[(i + k) % 4], ("D6", "E6", "A5", "D6")[(i // 2 + k) % 4], 0, 0), halo=-22), 0, -8 if i % 2 == 0 else -60)
+@snd("dawnling_breath_fire", 8, -25.5, far=16, spread=.07, what="It breathes fire, a small one: a whoof, sparks, now and then a tone of effort")
+def f(i, r): return mix(effort(i, r, 0), (whoosh(.5, r, (0, 500), (.12, r.uniform(1500, 2300)), (.5, 800), wide=1.5, pink=.5, up=.2), .1, 0), (env(fire(.55, i, r, 260), (0, -8), (.08, 0), (.55, -24)), .12, -3), (crackle(.4, r, 14), .14, -14))
+@snd("dawnling_breath_frost", 8, -26, far=16, spread=.07, what="It breathes frost: cold air, small ice, now and then a tone of effort")
+def f(i, r): return mix(effort(i, r, 1), (whoosh(.5, r, (0, 2200), (.1, r.uniform(4400, 5800)), (.5, 2600), wide=1.0, pink=.2, up=.2), .1, -1), (twinkle(.45, r, ["A6", "B6", "D7", "E7", "A7"], 16, when=lambda u: u ** 1.4, fall=.12), .1, -5), (ref("lib:magic/cold:%d" % (i % 4), lo=900, r=1 + .12 * (i // 4)), .1, -10), sec=.95)
+@snd("dawnling_breath_thunder", 8, -25.5, far=16, spread=.07, what="It breathes thunder: a spit of sparks, a small clap, now and then a tone of effort")
+def f(i, r): return mix(effort(i, r, 2), (zap(.3, r, r.uniform(3700, 4800), 420, .4, .07), .1, -3), (arcs(.4, r, 26, 1500, 8000, lambda u: u ** 1.5), .1, -2), (strike(lowpass(ref("impactPunch_heavy_00%d" % (i % 5), r=1.6 - .1 * (i // 5)), 2600), .05), .1, 0), sec=.75)
 
 
 # ---------------------------------------------------------------- the three small crystals of the Dawn Stair: each the note its voice begins with
@@ -52,6 +54,14 @@ def f(i, r): return hall(mix((lit("D4", r), .06, 0), (note("horn", "D4", .6, 3.0
 def f(i, r): return hall(mix((lit("A4", r), .06, -1), (note("glasses", "A5", .7, 3.0), .06, -3), (dust(1.2, r, 16), .1, -10), (whoosh(.5, r, (0, 3000), (.1, 6000), (.5, 3000), wide=.9, pink=.2, up=.2), 0, -14)), 2.6, -9, 6500)
 @snd("dawn_lit_thunder", 1, -24, far=40, spread=.0, what="The crystal of thunder is lit: E, deep, men's voices and a drum far off")
 def f(i, r): return hall(mix((lit("E4", r), .06, -1), (note("choirm", "E3", .8, 3.0), .08, 0), (note("choirm", "E4", .7, 3.0), .1, -5), (strike(lowpass(skin("warsoft", 0), 300)[:SR], .4), 0, 0), (arcs(.5, r, 22, 1500, 8000, lambda u: u ** 1.5), .02, -12)), 2.6, -9, 5000)
+
+# The great one calls her who stands with her back to it, twice, 1.4 s apart, while the song goes on. D, where the call of the Zite begins; a bell whose overtones are octaves and fifths only:
+# a bell of bronze has a minor third in it and sounds like a warning, and a major one would be the F sharp that the stair keeps back. Dull at the top and with much room: it comes from behind.
+KIND = [(.5, -13), (1, -5), (1.5, -12), (2, 0), (3, -7), (4, -4), (6, -12), (8, -15), (12, -24)]
+@snd("dawn_calls", 1, -21.5, far=40, spread=.0, what="The great crystal calls her: one deep, kind note, a very large bell of glass")
+def f(i, r):
+    x = mix((modes(HZ("D3"), 2.4, r, KIND, 3.4, beat=.0015, soft=.16), .03, 0), (note("glasses", "D4", .8, 2.0), .0, -4), (note("glasses", "D5", .7, 2.0), .02, -10), (note("choirm", "D3", .6, 1.6), .0, -10))
+    return env(hall(lowpass(x, 5200), 1.3, -9, 3600), (0, 0), (.9, 0), (1.4, -7), (1.75, -18), (1.98, -60))[:int(1.98 * SR)]
 
 
 if __name__ == "__main__": import kit; kit.FLAT = True; kit.run()

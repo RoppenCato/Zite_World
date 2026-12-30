@@ -6,11 +6,13 @@ extends Control
 const PX := 46.0
 const SEP := 4.0
 const W := 12 * (PX + SEP) - SEP
-const BOARDS := [["character", "man"], ["book", "book"], ["talents", "tree"], ["quests", "scroll"], ["map", "map"], ["bag", "bag"], ["home", "home"], ["menu", "menu"]]
+const BOARDS := [["character", "man"], ["book", "book"], ["talents", "tree"], ["quests", "scroll"], ["beasts", "claw"], ["map", "map"], ["bag", "bag"], ["home", "home"], ["menu", "menu"]]
 const BB := 38.0
+const ROW := 5                      ## so many of them side by side
 
 var _over := -1                     ## place under the pointer; 100 + n: a board's button; 200: the line of experience
 var _held := -1
+var _down := -1      ## where the button went down: only there is it a click
 var _press := {}
 var _ready := {}                    ## place -> how it stood, and since when it is ready: a flash when its wait is over
 var _flash := {}
@@ -65,7 +67,7 @@ func rect(i: int) -> Rect2:
 	var y := _foot() - (22.0 + PX if i < 12 else 22.0 + PX * 2.0 + SEP)
 	return Rect2(_left() + (i % 12) * (PX + SEP), y, PX, PX)
 
-func _button(i: int) -> Rect2: return Rect2(_left() + W + 18.0 + (i % 4) * (BB + 4.0), _foot() - 22.0 - (PX * 2.0 + SEP) + (i / 4) * (PX + SEP) + (PX - BB) * 0.5, BB, BB)
+func _button(i: int) -> Rect2: return Rect2(_left() + W + 18.0 + (i % ROW) * (BB + 4.0), _foot() - 22.0 - (PX * 2.0 + SEP) + (i / ROW) * (PX + SEP) + (PX - BB) * 0.5, BB, BB)
 func _xp_rect() -> Rect2: return Rect2(_left(), _foot() - 17.0, W, 11.0)
 
 func _under(p: Vector2) -> int:
@@ -100,7 +102,7 @@ func _draw() -> void:
 	var F := _foot()
 	var U := Combat.hero
 	UiLook.lay(self, "plate", Rect2(L - 10.0, rect(12).position.y - 26.0, W + 20.0, F - rect(12).position.y + 20.0), 0.92)
-	UiLook.lay(self, "plate", Rect2(L + W + 12.0, rect(12).position.y - 6.0, 4 * (BB + 4.0) + 8.0, PX * 2.0 + SEP + 12.0), 0.92)
+	UiLook.lay(self, "plate", Rect2(L + W + 12.0, rect(12).position.y - 6.0, ROW * (BB + 4.0) + 8.0, PX * 2.0 + SEP + 12.0), 0.92)
 	for i in 24: _place(i)
 	for i in BOARDS.size(): _small(i)
 	_xp()
@@ -180,6 +182,10 @@ func _small(i: int) -> void:
 		UiLook.put(self, "glow", at_, 34.0, Color(0.3, 1.0, 0.9, 0.5 + 0.3 * sin(_t * 4.0)))
 		if n == "talents": UiLook.write(self, str(Sheet.points_free()), at_ + Vector2(0, 5), 14, UiLook.hue("swing"), UiLook.strong, 0.5, 3.0)
 		else: UiLook.write(self, "full", at_ + Vector2(-6, 5), 12, UiLook.hue("bad"), UiLook.strong, 0.5, 3.0)
+	if n == "beasts" and UiBeastLore.news():      # somebody new stands in the book and waits to be looked at
+		var at_ := r.position + Vector2(r.size.x - 5.0, 6.0)
+		UiLook.put(self, "glow", at_, 40.0, Color(1.0, 0.85, 0.4, 0.55 + 0.3 * sin(_t * 3.0)))
+		Icons.draw_sign(self, "star", at_, 17.0, UiLook.hue("quest"))
 	if n == "home":
 		var w: Dictionary = Folk.charm()
 		if float(w.get("left", 0)) > 0.0: UiCells.sweep(self, r.grow(-3.0), clampf(float(w.left) / maxf(1.0, float(w.of)), 0.0, 1.0))
@@ -268,7 +274,12 @@ func _gui_input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		accept_event()
 		var i := _under(e.position)
-		if e.pressed or i < 0 or i >= 200: return
+		if e.pressed:
+			_down = i
+			return
+		var here := i == _down
+		_down = -1
+		if not here or i < 0 or i >= 200: return
 		if i >= 100:
 			var n: String = BOARDS[i - 100][0]
 			if n == "home": Folk.home()

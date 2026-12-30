@@ -27,5 +27,5 @@ By Melvin, SD, 2026-12-30. **Nobody has heard it.** Measured; the choices are mi
 - Thunder: `thunder_near` when the flash is nearer than about 250 m, else `thunder_far`, in the place of `thunder`. Near: at once to 0.7 s after the flash; far: 1.5 to 4 s after it.
 - Diamond dust, spores, stars and petals are quiet on purpose: they are seen first.
 
-**Not tested:** in the running game with the real weather; the storm alone was laid over a fight (`docs\log.md`).
+**Tested in the running game:** the storm at its full under a warrior's fight, with both thunders. **Not tested:** the other eight there, and any of them with the real weather.
 **Origin and licence:** rain, wind and snow are free recordings (BigSoundBank and others) and Baldr's; the sandstorm is soundbox's, made here; harp Versilian's (CC0); glass and stars our own reckoning. Name by name in `CREDITS.md`.

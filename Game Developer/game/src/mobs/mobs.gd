@@ -43,6 +43,7 @@ static func start(main: Node3D) -> void:
 	main.add_child(it)
 	Lies.clear()
 	Camps.start()
+	Dawnling.start(main)
 	if not Bus.it.hit.is_connected(_on_hit):
 		Bus.it.hit.connect(_on_hit)
 		Bus.it.felled.connect(_on_felled)
@@ -225,7 +226,9 @@ static func tick(dt: float) -> void:
 		if m.gone >= 1.0: remove(m)
 	if weighs: t1 = Time.get_ticks_usec()
 	Lies.tick(dt)
-	if weighs: weigh("lies", t1)
+	if weighs: t1 = weigh("lies", t1)
+	Dawnling.tick(dt)
+	if weighs: weigh("dawnling", t1)
 	took = (Time.get_ticks_usec() - t0) / 1000.0
 
 ## Nobody stands in anybody: each is moved out of those near it, a sixth of them each frame.
@@ -263,7 +266,7 @@ static func _on_felled(unit: Unit, by: Unit) -> void:
 static func _on_broken(unit: Unit, _id: String, _why: String) -> void:
 	if unit is Mob and unit.move and unit.move.is_cast: unit.stop_move(true)
 
-## One has fallen: his coins at once, the rest lies on it until he takes it.
+## One has fallen: his coins at once; weapons, armour, trinkets and bags spring out of it (Drops, Neil), the rest lies on it until he takes it.
 static func fallen(m: Mob, by: Unit) -> void:
 	if not m.spot_.is_empty(): Camps.fell(m)
 	if m.owner_ or by and by.foe: return
@@ -271,7 +274,9 @@ static func fallen(m: Mob, by: Unit) -> void:
 	dice.randomize()
 	var got := Loot.roll(m.id, m.level, m.rank, dice)
 	if int(got.get("coins", 0)) > 0: Sheet.gain_coins(int(got.coins))
-	m.gift = {"items": (got.get("items", []) as Array).duplicate()}
+	var all: Array = got.get("items", [])
+	m.gift = {"items": all.filter(func(q: Dictionary) -> bool: return not Drops.belongs(q.item if q.has("item") else q))}
+	Drops.lay(m.at, all, m.rank == "boss", m.r, m.tall, clampf((m.fig.long("death") if m.fig and m.fig.has("death") else 0.8) * 0.6, 0.45, 2.2))
 	if m.has_gift(): later(0.9, func() -> void: if m.has_gift() and m.gone <= 0.0: m.glow(true))
 
 static func corpse(at: Vector3, reach := 4.0) -> Unit:
@@ -325,7 +330,12 @@ static func wake(unit: Unit, by: Unit = null) -> void:
 static func fair() -> bool: return not peace and not in_hub() and not him().dead
 static func in_hub() -> bool: return _hub != "" and not lawless
 ## How much further the eye of one carries, by the levels: far lower ones hardly mind him.
-static func dares(m: Mob) -> float: return clampf(1.0 + (m.level - hero_level()) * 0.07, 0.3, 1.4)
+static func dares(m: Mob) -> float: return clampf(1.0 + (m.level - hero_level()) * 0.07, 0.3, 1.4) * noticed()
+## What makes him small or quiet has him noticed from so much less far: the Tiny Tea ("seen": 0.5 on an aura of his).
+static func noticed() -> float:
+	var n := 1.0
+	for a in him().auras: if a.has("seen"): n *= float(a.seen)
+	return n
 static func hero_level() -> int: return maxi(him().level, Sheet.level)
 ## How many are about a special now.
 static func busy() -> int:

@@ -127,7 +127,7 @@ func one(id: String, at: Vector3) -> void:
 			if c != m: say("!! %s: its loot is not found" % id)
 			else: Mobs.take(m)
 			m.gift = {}      # his bags are full after a while
-		await secs(12.0 + (m.fig.long("death") if m.fig else 0.0))
+		await secs(maxf(9.0, float(m.K.get("lies", 9.0))) + 5.0)
 		if m in Mobs.list: say("!! %s still lies there" % id)
 
 ## One that is taken away (its camp let it go, he was carried off) while something burns on it and a bolt is under way: nobody is struck, nobody falls.

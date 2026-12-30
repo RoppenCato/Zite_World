@@ -24,11 +24,40 @@ Owner: Curt. Code `game/src/mobs/`, tables `game/data/minds.json` (how each look
 - **Nothing hitches**: from 260 m on the models of an area and of a lair (with its helpers, `ahead` in `minds.json`) are read beside the game (`Models.ahead`), its places are looked for in slices of 0.7 ms, and one creature is made in a frame, when its model is there.
 - **What they cost**: calm ones over 60 m live every tenth frame, over 90 m they stand; at most six rays and feelers a frame for all; minds think ten to twenty times a second, in a crowd less; the ten nearest figures move in every picture, the rest in every second or third.
 - **Coming back** after 60 to 100 s, never within 25 m of him, never before his eyes nearer than 85 m. Elites 4.5 % of the single ones from level 5. A rare one: the dice every 4 to 9 minutes he is about, 4 in 10, stays 15 minutes.
+- **Beside the roads** between the areas somebody stands every 45 to 75 m, 15 to 24 m off, of the kind that lives nearest (`wayside` in `spawns.json`), so that no way is empty; they do not notice who keeps to the road. In areas under level 8 the near side has only single ones.
+- **Nobody stands in a trunk**: a body wider than a metre keeps 0.8 of its own width from what is solid, and one that rushes into a stone is dazed by it though he strikes it off the middle.
+- **A blow lights** a small one white; one over 3 m and every boss only round the edge, at most four times a second.
 - **Never in a hub**, nor within 26 m of one, nor within 11 m of a road.
 - **A boss** begins when he comes within 0.85 of its lair's radius or strikes it, goes home whole when he is 20 m outside it for 4 s or falls, is angry after 5 minutes (a third harder every 20 s), back 10 minutes after falling.
 - **For one who has feet**: `feet_hp feet_swing feet_told` in `minds.json` are what is left of the health, the plain blows and the told ones in Norm's `bosses.json`. His sums let the hero strike all the time; one who walks out of what he is told strikes less. Found with `bosses how=real hand=0.8`; change these, not his.
 - **He waits**: until somebody comes a boss holds the first pose of his `enter` (Sekhar a ruin, Ankhamet a coffin); Gorrok sits on his throne and leaps down. Entrance and death last as long as the model's own.
 - Helpers of a boss (`owner_`) leave nothing and go with him.
+
+## Who wins, at seven of ten warnings
+
+Real fights by the keys (`bosses how=real n=3 hand=0.7`): of the boss's level, all his things uncommon and of his tier, all skills, three potions. Tries won, the mean time, and in brackets the commit it was measured on. The aim (Roland, GD): about two of three; 60 to 150 s for the first five, 2 to 4 minutes for the later ones; what is told fells him, not the plain blows.
+
+| Boss | Level | Warrior | what hurts him most | Magician | what hurts her most |
+| --- | --- | --- | --- | --- | --- |
+| `king_gloop` | 6 | 3 of 3, 83 s (aaf5b32) | plain blows, jump, spit | 1 of 3, 89 s (aaf5b32) | plain blows, jump, spit |
+| `old_bristleback` | 7 | 3 of 3, 100 s (14ceb46) | long_rush, plain blows, root_up | 2 of 3, 85 s (14ceb46) | long_rush, plain blows, root_up |
+| `queen_honeymaw` | 7 | 3 of 3, 74 s (aaf5b32) | great_sting, queen_poison, honey_pool | 2 of 3, 83 s (aaf5b32) | plain blows, great_sting, honey_pool |
+| `vexweave` | 13 | 3 of 3, 104 s (14ceb46) | web_lines, plain blows, venom | 2 of 3, 77 s (14ceb46) | web_lines, venom, plain blows |
+| `elderbark` | 15 | 2 of 3, 160 s (aaf5b32) | blue_fire, root_rings, plain blows | 2 of 3, 76 s (aaf5b32) | blue_fire, root_rings, plain blows |
+| `gorrok` | 20 | 2 of 3, 99 s (aaf5b32) | king_slam, throw_rock, plain blows | 3 of 3, 104 s (aaf5b32) | king_slam, plain blows, throw_rock |
+| `skarn` | 22 | 3 of 3, 159 s (aaf5b32) | beams, plain blows, colossal_stomp | 3 of 3, 148 s (aaf5b32) | beams, plain blows, colossal_stomp |
+| `vyrathax` | 23 | 3 of 3, 117 s (aaf5b32) | plain blows, lightning_rings, dive | 3 of 3, 132 s (aaf5b32) | dive, plain blows, lightning_rings |
+| `sekhar` | 28 | 2 of 3, 124 s (8c91ea6) | poison_pool, plain blows, burrow | 3 of 3, 117 s (8c91ea6) | burrow, poison, plain blows |
+| `ankhamet` | 31 | 3 of 3, 189 s (106013c) | sun_beams, plain blows, royal_curse | 2 of 3, 151 s (106013c) | sun_beams, bolts, plain blows |
+| `mother_murkroot` | 37 | 2 of 3, 206 s (8c91ea6) | bog_pools, bolts, image_bolts | 3 of 3, 96 s (8c91ea6) | bog_pools, bolts, image_bolts |
+| `mawgrim` | 39 | 3 of 3, 157 s (106013c+) | head_slam, frost_breath, plain blows | 3 of 3, 136 s (106013c+) | frost_breath, plain blows, venom_breath |
+| `hrimgar` | 45 | 3 of 3, 149 s (106013c) | axe_throw, plain blows, avalanche | 2 of 3, 133 s (106013c) | ring_slam, axe_throw, plain blows |
+| `isolde` | 47 | 3 of 3, 205 s (106013c+) | frost_lances, bolts, ice_floor | 3 of 3, 107 s (106013c+) | frost_lances, ice_floor, bolts |
+| `dreadmoor` | 52 | 3 of 3, 163 s (8c91ea6) | plain blows, cannon_rows, pistol | 2 of 3, 128 s (8c91ea6) | cannon_rows, plain blows, pistol |
+| `thalassor` | 54 | 3 of 3, 176 s (106013c) | sea_breath, bolts, tidal_wave | 3 of 3, 135 s (106013c) | sea_breath, tidal_wave, bolts |
+| `morvane` | 57 | 3 of 3, 194 s (106013c+) | fire_turn, bolts, thunder_turn | 3 of 3, 144 s (106013c+) | fire_turn, bolts, thunder_turn |
+| `nyxaroth` | 59 | 3 of 3, 202 s (aaf5b32) | breath_lanes, plain blows, tail_sweep | 3 of 3, 127 s (aaf5b32) | breath_lanes, plain blows, darkness |
+| `zithrael` | 60 | 3 of 3, 247 s (106013c) | great_cleave, plain blows, falling_sky | 2 of 3, 238 s (106013c) | falling_sky, plain blows, great_cleave |
 
 ## A new kind, a new special
 

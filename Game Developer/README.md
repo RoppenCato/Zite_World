@@ -35,6 +35,7 @@ sh tools/run.sh play="lvl 30; learn all; target boar 6; fight 10; snap a" out=C:
 sh tools/play.sh life C:/folder class=magician from=1 to=20  lives those levels by itself and says how it went   (T=900 MOST=880 before it)
 sh tools/rules.sh                                            the numbers: items, talents, levels                 `sim`: every class against everything, 3 min
 sh tools/all.sh C:/folder                                    every test, played by the real keys
+sh tools/silent.sh C:/folder                                 all that goes without a screen, for when somebody plays on this computer
 sh tools/take.sh                                             takes what the Art and the Sound Director have delivered
 sh tools/team.sh                                             several builders at once, each with a folder of his own
 python tools/worldgen/bake.py                                the land made anew from game/data/zones.json        3 min

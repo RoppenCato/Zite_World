@@ -919,8 +919,8 @@ func _steps(dt: float, sp: float) -> void:
 	if _paces < (1.75 if q > 7.0 else 1.5 if q > 5.0 else 1.15 if q > 2.6 else 0.72): return
 	_paces = 0.0
 	_side = -_side
-	if aloud: Snd.foot("wood" if deck > World.height(at.x, at.z) + 0.05 else World.ground(at.x, at.z), clampf(0.9 * grown, 0.5, 1.15), null, clampf(pow(grown, -0.7), 0.78, 1.4))
-	if build > 1.1 and speed > 2.0: Bits.burst("dust", at + Vector3(0, 0.04, 0), 2, 0.4)
+	if aloud: Snd.foot("wood" if deck > World.height(at.x, at.z) + 0.05 else World.ground(at.x, at.z), clampf(0.9 * grown, 0.5, 1.3), null, clampf(pow(grown, -0.7), 0.7, 1.4))
+	if build > 1.1 and speed > 0.5: Bits.burst("dust", at + Vector3(0, 0.04, 0), 5, 0.5, 1.2)
 
 # ---------------------------------------------------------------- how it looks
 

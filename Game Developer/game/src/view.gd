@@ -80,12 +80,12 @@ func zoom(by: float) -> void:
 	Combat.later(1.5, Save.save_settings, "eye")      # once the wheel has come to rest
 
 func tick(dt: float, h: Hero) -> void:
-	# large or small by an elixir: it goes with him, softly begun and never faster than a slow step, and only so much nearer or further that he still looks it
+	# large or small by an elixir: it goes with him, softly begun and never faster than a slow step: down and nearer with the small one, but only a third of the way up with the large, or he would look as before
 	_grows = Hero.toward(_grows, clampf((h.build - tall) * 3.0, -SLOWLY, SLOWLY), 6.0, dt)
 	tall = h.build if dt == 0.0 or absf(h.build - tall) < 0.001 else tall + _grows * dt
-	far = Hero.toward(far, want * lerpf(1.0, tall, 0.5 if tall < 1.0 else 0.2), 9.0, dt)
+	far = Hero.toward(far, want * lerpf(1.0, tall, 0.5 if tall < 1.0 else 0.12), 9.0, dt)
 	cam.fov = clampf(float(Save.settings.get("lens", WIDE)), 45.0, 90.0) + CLOSE * tight * (1.0 - smoothstep(0.6, 1.3, got))
-	var eye := h.at.y + EYE * tall * lerpf(1.0, 0.62, h.below)      # who swims lies along, and it turns round his back
+	var eye := h.at.y + EYE * (tall if tall < 1.0 else lerpf(1.0, tall, 0.33)) * lerpf(1.0, 0.62, h.below)      # who swims lies along, and it turns round his back
 	var flies: bool = not h.flight.is_empty()
 	var follows := 5.0 if h.swim or flies else 11.0 if h.ground else 24.0
 	y = eye if is_nan(y) or absf(y - eye) > (7.0 if flies else 2.5) else Hero.toward(y, eye, follows, dt)

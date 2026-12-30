@@ -1,6 +1,7 @@
 """Hearthglade and Millbrook. Read lay.py and bits.py first. Owner: Chuck.      python tools/places/hubs1.py [hearthglade]"""
 from bits import *
 from squares import Square, STORIES
+from stalls import stalls
 
 SBN = "nature/sunblossom/"
 OAKS = [SBN + "oak_a", SBN + "oak_b", SBN + "oak_c"]; BUSH = [SBN + "bush_a", SBN + "bush_b", SBN + "flowerbush_a", SBN + "flowerbush_b"]; ROCK = [SBN + "rock_a", SBN + "rock_b", SBN + "rock_c"]
@@ -94,6 +95,7 @@ def millbrook():
     # who sees somebody goes straight to him (straight.py; Ross's first hour, 23 and 26): the corners of the fences are open there, for a corner catches and a straight fence lets him slide along; the cart and the hay stand no longer in the way
     L.away("millbrook/fence", (105.85, 878.1, 2.6), (94, 875.2, 2.6), (128.6, 937.6, 2.6), (115.6, 917.4, 3.3), (126.4, 919.6, 2.6), (128.6, 919.6, 2.6), (64.6, 876, 2.6)); L.away("cart_a", (134, 915, 1)); L.away("hay_a", (133.4, 929, 1))
     f = L.frame(141, 925, -90); f.put(T + "fence", .08, 3.3, 0, sx=1.3); f.put("props/hay_a", -.3, 1.6, 20, solid="no")      # the barn is shut with a hurdle, the hay behind it: open, it caught whoever went to the Humming Meadow
+    stalls(L, tailor=(92, 918.6, 210), scribe=(81, 880.6, 345))
     return L.done()
 
 

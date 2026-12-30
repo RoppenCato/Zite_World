@@ -27,6 +27,7 @@ class Lot:
 	var smokes: Array = []
 	var lit: Array[int] = []
 	var puffs: Array[Node3D] = []
+	var veiled := false           ## a scene shows its own in its place (veil)
 
 class Mover:
 	var m := ""
@@ -342,7 +343,9 @@ static func _see(l: Lot, eye: Vector3, now: bool) -> void:
 			var got := _mesh(l.m, now)      # now: the far ones too, or the title shows a bare hill for a second (Ross, 18)
 			if tells: _told("read " + l.m, t0)
 			t0 = Time.get_ticks_usec()
-			if got.size(): l.node = _many(l, got)
+			if got.size():
+				l.node = _many(l, got)
+				l.node.visible = not l.veiled
 			if tells: _told("%d of %s" % [l.xf.size(), l.m], t0)
 			if tells and l.node and d < l.far * 0.97: told.append("LATE %s at %.0f m of %.0f" % [l.m, d, l.far])
 			t0 = Time.get_ticks_usec()
@@ -504,6 +507,19 @@ static func spot(hub: String, word: String) -> Vector3:
 
 static func turn(hub: String, word: String) -> float: return float(places.get(hub, {}).get("spots", {}).get(word, {}).get("yaw", 0.0))
 static func words(hub: String) -> Array: return places.get(hub, {}).get("spots", {}).keys()
+
+## Where a model stands of which there is only one, or the first of them (the crystals of the Dawn Stair: "ruins/goldsands/dawn_fire"); INF if none does.
+static func where(m: String) -> Vector3:
+	for l in lots: if l.m == m: return l.xf[0].origin
+	for v in movers: if v.m == m: return v.at
+	return Vector3.INF
+
+## Out of sight with it while a scene shows its own in its place (the great crystal that opens), and back again. Its walls and its light stay.
+static func veil(m: String, on: bool) -> void:
+	for l in lots:
+		if l.m != m: continue
+		l.veiled = on
+		if l.node: l.node.visible = not on
 
 static func near(at: Vector3, r: float) -> Array:
 	return places.keys().filter(func(k: String) -> bool: return Vector2(at.x - places[k].x, at.z - places[k].z).length() < r + places[k].r)

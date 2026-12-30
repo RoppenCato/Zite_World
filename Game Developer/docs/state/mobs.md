@@ -41,7 +41,7 @@ Owner: Curt. Code `game/src/mobs/`, tables `game/data/minds.json` (how each look
 
 Real fights by the keys (`bosses how=real n=5 hand=0.7`): of the boss's level, all his things uncommon and of his tier, all skills, three potions. Tries won, the mean time, and in brackets the commit. The aim (Roland, GD): three of five or better for each class; 80 to 150 s for the first ones, 2 to 4 minutes for the last; what is told fells him, not the plain blows.
 
-Fought afresh by Roland, GD on one version (2026-12-30, 190 fights, 8cfce2b9); seven were too hard then (Ankhamet: the warrior won none) and were eased at the one blow that did it, in `hit` of their rows, and fought again. Five tries are few: a row of 3 of 5 may be 2 or 4 the next time.
+Fought afresh by Roland, GD on one version (2026-12-30, 190 fights, 8cfce2b9); seven were too hard then (Ankhamet: the warrior won none) and were eased at the one blow that did it, in `hit` of their rows, and fought again. Five tries are few: a row of 3 of 5 may be 2 or 4 the next time. **All of these heroes had not one talent point** (Norm, 2026-12-30): with the points of his level a player is stronger than this table, most of all late in the game. Norm measures how much.
 
 | Boss | Level | Warrior | what hurts him most | Magician | what hurts her most |
 | --- | --- | --- | --- | --- | --- |

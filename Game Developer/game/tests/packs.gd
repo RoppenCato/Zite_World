@@ -279,6 +279,8 @@ func _dragon() -> void:
 	await pic("dragon_level_30")
 	Ui.open("book")
 	await secs(0.4)
+	await press_on("      Arcane")
+	await secs(0.3)
 	await pic("dragon_book")
 	Ui.close()
 	Quests.log = [{"id": "gs_sparks", "counts": [0, 0, 0], "ready": false, "tracked": true, "dry": [0, 0, 0]}]
@@ -294,6 +296,9 @@ func _dragon() -> void:
 	# its birth: nothing over it
 	var H: UiHud = Ui.it.hud
 	H.hush()
+	F._level(40)      # one stands there when it begins
+	await secs(0.6)
+	want(F.busy(), "a banner stands there")
 	DawnScene.phase = "born"
 	Ui.say("Learnt: Call Dawnling", "good")
 	Ui.head("The Dawn Stair", "Golden Sands")
@@ -306,7 +311,7 @@ func _dragon() -> void:
 	await secs(0.3)
 	want(F.busy(), "and after it the banner comes")
 	var told := false
-	for i in 40:
+	for i in 80:      # the banner that stood there, the new one, the place, then the words
 		await secs(0.25)
 		told = told or H.lines_area().size.y > 0.0
 	want(told, "and then the words")

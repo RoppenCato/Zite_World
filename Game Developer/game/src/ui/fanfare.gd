@@ -59,9 +59,10 @@ func hush() -> void:
 	_now = {}
 	_next.clear()
 	_late.clear()
+	queue_redraw()
 
 func tick(dt: float) -> void:
-	if Ui.it.hud.still: return      # a scene has the picture: it waits, and goes on after it
+	if Ui.it.hud.still: return queue_redraw()      # a scene has the picture: it goes from the glass, waits, and goes on after it
 	if _now:
 		_now.t += dt
 		if _fights() and not _now.has("fight"):      # out of the way of it

@@ -127,7 +127,10 @@ func _card(i: int) -> Dictionary:
 	elif UiScrolls.is_scroll(it): foot_ = "Right click, then the piece; or draw it there"
 	elif it.get("slot", ""): foot_ = "Right click wears it"
 	elif UiBagTools.bar_id(it): foot_ = "Right click uses it; draw it to a bar"
-	return UiCard.item(it, foot_, int(it.get("worth", 0)) * n if n > 1 else 0)
+	var q := UiCard.item(it, foot_)
+	if n > 1 and "shop" in Ui.shown and int(it.get("worth", 0)) > 0:      # at a stall: what the whole heap brings
+		q.lines = q.lines + [{"l": "All %d" % n, "r": UiLook.num(int(it.worth) * n), "colour": "dim"}]
+	return q
 
 ## A small green arrow on what is better than what he wears.
 func _ups(c: UiCells, from: int) -> void:

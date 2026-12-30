@@ -49,7 +49,7 @@ static func better(it: Dictionary) -> bool:
 static func bar_id(it: Dictionary) -> String:
 	var id := str(it.get("id", ""))
 	match str(it.get("kind", "")):
-		"potion", "food", "drink": return "potion:" + id
+		"potion", "elixir", "food", "drink": return "potion:" + id
 		"mount": return "mount:" + id
 		"charm": return "home"
 		"trinket": return "item:" + id
@@ -66,6 +66,10 @@ static func act(i: int) -> void:
 	if UiScrolls.is_scroll(it): return UiScrolls.pick(i)
 	if it.get("slot", ""):
 		wear(i)
+		return
+	var no := why_not(it)
+	if no:
+		Bus.it.refused.emit(no)
 		return
 	var b := bar_id(it)
 	if b.begins_with("mount:"): Folk.mount(b.trim_prefix("mount:"))

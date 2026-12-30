@@ -11,7 +11,7 @@ for i, (o, *_) in enumerate(SH_): B['s%d' % i] = ('heart', HC + o, HC + o + V(0,
 r = Rig(B); parts = []
 # the heart: a cut stone with a fire in it, two slanted eyes
 h = splinter(.84, .235, ('#ff3f8f', '#ff8a4a', '#ffd84a', '#ff9ede'), 7, (.10, .08), .46, 5); parts.append((at(h, HC), 'heart')); core = ball(HC + V(0, 0, -.01), (.18, .18, .21), '#fff0a0', 8, 6); core.a[:] = .02; parts.append((core, 'heart'))
-for x in (1, -1): e = slab([(-.052, -.026), (-.005, -.040), (.044, -.018), (.062, .040), (.015, .034), (-.036, .010)], .09, .008, '#4a1f9a', 0, True, 0); e = at(e if x > 0 else mirror(e), HC + V(.105 * x, -.180, .070), (0, 0, 26 * x), 1.12); parts.append((e, 'eyes')); q = ball(HC + V(.108 * x, -.236, .078), (.016, .010, .022), 'white', 6, 4); q.a[:] = .05; parts.append((q, 'eyes'))
+for x in (1, -1): e = slab([(-.052, -.026), (-.005, -.040), (.044, -.018), (.062, .040), (.015, .034), (-.036, .010)], .09, .008, '#2a0a66', 0, True, 0); e = at(e if x > 0 else mirror(e), HC + V(.118 * x, -.185, .060), (0, 0, 28 * x), 1.72); parts.append((e, 'eyes')); q = ball(HC + V(.120 * x, -.262, .078), (.023, .012, .032), 'white', 6, 4); q.a[:] = .05; parts.append((q, 'eyes'))
 for i, (o, t, L, w) in enumerate(SH_): s = splinter(L, w, AUR if i != 0 else ('#4a2fd0', '#6a4ff0', '#48b6ff', '#43f5b4'), 5, (.80, .40), .42, 20 + i, flat=.62); parts.append((at(s, HC + o, t), 's%d' % i))
 # the goldfish, in the piece at its right
 M = R(26, -14, 14); fo = HC + SH_[4][0] + M @ V(0, 0, .05); f1 = [ball((0, 0, 0), (.075, .100, .050), '#ff7a2a', 9, 6), at(leaf(.085, .085, '#ff9a3c', .1, .1, 4, 'yellow', .75, 0, .02), (.055, 0, 0), (0, 90, 90)), *[ball((-.040, y, .012), (.020, .014, .020), 'white', 6, 4) for y in (-.092, .092)], *[ball((-.044, y, .012), (.010, .008, .010), 'ink', 5, 3) for y in (-.104, .104)]]; parts.append((at(fuse(f1), fo, M @ R(0, -28, 0), 1.55), 's4'))
@@ -33,7 +33,7 @@ def base(p, u, crown=1, belt=-1, z=0.0, pitch=0, roll=0, y=0.0, x=0.0, spread=0.
     for i, (a, o) in enumerate(bl): q = .6 * spread + .02 * S_(u * 2, i * .4); p.move('b%d' % i, math.sin(a) * q, -math.cos(a) * q, 0)
     for i in range(5): d = unit(SH_[i][0] * [1, 1, .3]); p.move('s%d' % i, *(d * (.012 * S_(u * 2, i * .2) + .35 * max(0, spread) - .02 * gather)))
 def blink(u, *t): return sum(bump(u, q - .02, q, q + .025) for q in t)
-def eyes(p, k): p.move('eyes', 0, .14 * k, 0)
+def eyes(p, k): p.move('eyes', 0, .18 * k, 0)
 def idle(u, p): base(p, u, 1, -1, .055 * S_(u * 2), 2 * S_(u * 2, .1), 2 * S_(u), look=(3 * S_(u * 2, .2), 24 * key(u, (0, 0), (.18, 0), (.26, 1), (.46, 1), (.54, -1), (.78, -1), (.86, 0), (1, 0))), trail=3 * S_(u * 2, .3)); eyes(p, blink(u, .22, .50, .56, .82))
 r.clip('idle', 6.0, idle)
 def walk(u, p): base(p, u, 1, -1, .05 * S_(u * 2), 11 + 2 * S_(u * 2), 4 * S_(u), look=(-6, 0), trail=13 + 5 * S_(u * 2, .2))

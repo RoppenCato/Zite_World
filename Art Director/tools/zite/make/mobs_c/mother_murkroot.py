@@ -129,4 +129,5 @@ def death(u, p):
     G, P_ = p.solve(); fl = pw(p, V(.0, .02, 2.30)) + V(0, 0, .02 * S_(u * 3)); h = P_['hat']
     if h[2] < fl[2] or u > .6: k = float(ss(.50, .62, u)); setw(p, 'hat', lerp(h, V(fl[0], fl[1], max(fl[2], 0)), k) if u < .62 else fl, orth(G['hat'] * (1 - k) + glob(p, 'pot') @ R(0, 0, 0) * k))
 r.clip('death', 3.0, death, False)
-r.marks['brew'] = ('pot', (0, 0, 2.12)); r.marks['hand'] = ('haL', tuple(r.head['haL'] + V(.2, 0, 0))); whole(r); r.save(OUT)
+r.marks['brew'] = ('pot', (0, 0, 2.12)); r.marks['hand'] = ('haL', tuple(r.head['haL'] + V(.2, 0, 0))); around(r, 'great_hex', .25, .7602, 1.4286, 'cast'); retime(r, 'great_hex', [(0, .77), (.45, .83), (1, 1)], .8, 'cast_go')
+retime(r, 'great_hex', [(0, 0), (.357, .25), (.357, .7602), (.45, .825), (1, 1)], 1.96, soft=6); print('    great_hex lands at .88 of 1.96 s'); at45(r, 'attack', .48); at45(r, 'attack2', .50); at45(r, 'cauldron_splash', .522); at45(r, 'bog_pools', .477); at45(r, 'false_images', .50); whole(r); r.save(OUT)

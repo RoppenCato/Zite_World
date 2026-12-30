@@ -63,4 +63,4 @@ m.lend('death', 'fall_back', also=flat)
 # rise: he lies as he fell, the light swells, he sits up with a jerk and stands
 def up_(u, p, s): e = ss(.7, 1, u); life(0, 30 - 21 * e + 16 * bump(u, .1, .2, .3))((.5 + .5 * u) % 1.0, p, s); j = 5 * S_(s * 7) * bump(u, .05, .2, .42); p.rot('Spine2', j); p.rot('Head', -j * 1.5, 0, 12 * bump(u, .2, .45, .7)); p.rot('LeftHand', 20 * j / 5, 0, 0)
 m.lend('rise', 'getup', slow=1.18, also=up_)
-whole(m); m.save(OUT)
+at45(m, 'attack', .46); at45(m, 'cast', .55); whole(m); m.save(OUT)

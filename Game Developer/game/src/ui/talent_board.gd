@@ -26,8 +26,8 @@ func make() -> void:
 	note("Left puts a point in, right takes one back", "Small").size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fill()
 	button("Take all back", func() -> void:
-		if Combat.hero and Combat.hero.in_fight: return Bus.it.refused.emit("Not while you fight")
-		Sheet.reset_talents(), "", "talent_reset")
+		if Combat.hero and Combat.hero.in_fight: Bus.it.refused.emit("Not while you fight")
+		else: Sheet.reset_talents(), "", "talent_reset")
 	into = body
 
 func fresh() -> void:
@@ -114,11 +114,11 @@ class Tree_ extends Control:
 			var most := int(t.max)
 			var open: bool = why.get(q, "") == ""
 			if open: UiBox.nine(get_canvas_item(), "cell_glow", r.grow(12.0), Color(hue.lightened(0.2), 0.55))
-			UiCells.draw_place(self, r, {"icon": t.get("icon", q), "dim": has == 0 and not open, "rarity": "", "tint": Color.WHITE if has or open else Color(0.5, 0.5, 0.6)}, q == _on)
+			UiCells.draw_place(self, r, {"icon": t.get("icon", q), "rarity": "", "tint": Color.WHITE if has or open else Color(0.66, 0.68, 0.80)}, q == _on)
 			if has == most: UiBox.nine(get_canvas_item(), "cell_rim", r, UiLook.hue("metal"))
 			var k := Rect2(r.end.x - 21.0, r.end.y - 11.0, 31.0, 19.0)
 			UiLook.lay(self, "chip", k)
-			UiLook.write(self, "%d/%d" % [has, most], k.get_center() + Vector2(0, 5), 13, UiLook.hue("metal") if has == most else UiLook.hue("good") if has or open else UiLook.hue("dim"), UiLook.strong, 0.5)
+			UiLook.write(self, "%d/%d" % [has, most], k.get_center() + Vector2(0, 5), 13, UiLook.hue("metal") if has == most else UiLook.hue("good") if has or open else UiLook.hue("text", 0.85), UiLook.strong, 0.5)
 	func _at(p: Vector2) -> String:
 		for q: String in by: if _rect(by[q]).grow(4.0).has_point(p): return q
 		return ""

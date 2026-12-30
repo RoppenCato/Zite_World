@@ -300,11 +300,11 @@ def _(m, i):
 
 
 @K("nature/crownlands/hedge_a", 170)
-def _(m, i): m.box(0, -.2, 0, 3.0, 1.3, .8, "5a9e58", taper=.05, bev=.16); [m.ball(-1.3 + .43 * k, 1.05, .1 * math.sin(k * 2), .3, ["68ac5e", "74b868"][k % 2], 6, .6) for k in range(7)]; sb(m, 0, 0, 1.5, .4, -.2, 1.1)
+def _(m, i): m.box(0, -.2, 0, 2.8, 1.2, .62, "467f48", taper=.05, bev=.16); g = np.random.default_rng(6); [m.crown(-1.24 + .31 * k, .32 + .48 * q, 0, .42, ["5a9e58", "68ac5e"][(k + q) % 2], g, 16, .8, core=False, leaf=.17) for k in range(9) for q in (0, 1)]; sb(m, 0, 0, 1.5, .4, -.2, 1.1)
 
 
 @K("nature/crownlands/topiary_a", 170)
-def _(m, i): m.box(0, -.2, 0, .8, .7, .8, "e6dade", bev=.06); m.lathe(0, .5, 0, [(.08, 0, "7a6058"), (.08, .4, "7a6058")], 6); m.ball(0, 1.2, 0, .55, "5a9e58", 11); m.ball(0, 1.95, 0, .36, "68ac5e", 10); m.ball(0, 2.4, 0, .16, "74b868", 8); sr(m, 0, 0, .5, 0, 2.2)
+def _(m, i): m.box(0, -.2, 0, .8, .7, .8, "e6dade", bev=.06); m.lathe(0, .5, 0, [(.08, 0, "7a6058"), (.08, .4, "7a6058")], 6); g = np.random.default_rng(8); m.crown(0, 1.2, 0, .55, "5a9e58", g, 64, 1., leaf=.15); m.crown(0, 1.95, 0, .37, "68ac5e", g, 40, 1., leaf=.12); m.crown(0, 2.4, 0, .17, "74b868", g, 16, 1., leaf=.08); sr(m, 0, 0, .5, 0, 2.2)
 
 
 @K(["nature/crownlands/rosebush_a", "nature/crownlands/rosebush_b", "nature/sunblossom/flowerbush_a", "nature/sunblossom/flowerbush_b", "nature/sunblossom/bush_a", "nature/sunblossom/bush_b"], 170)
@@ -356,7 +356,7 @@ def _(m, i): c, t = COL[i.split("/")[1]]; [m.box(-2 + k * 1.02, -1, 0, 1.04, 1 +
 
 
 @K(["nature/%s/ruin_arch_a" % z for z in ("mistveil", "evernight")], 700)
-def _(m, i): c, t = COL[i.split("/")[1]]; h = 5.2 if "mist" in i else 7; m.arch(h, h, 1.2, h * .6, h * .78, c, point=.5, trim=t, foot=1, seg=10); [sb(m, s * h * .4, 0, h * .1, .65, -1, h) for s in (-1, 1)]
+def _(m, i): c, t = COL[i.split("/")[1]]; h = 5.2 if "mist" in i else 7; m.arch(h, h, 1.2, h * .6, h * .78, c, point=.5, trim=t, foot=1, seg=10); [sb(m, s * h * .4, 0, h * .1, .65, -1, h) for s in (-1, 1)]; sb(m, 0, 0, h * .3, .2, -1, h * .8) if "mist" in i else None      # his has a window in it
 
 
 @K(["nature/%s/grave_%s" % (z, q) for z in ("mistveil", "evernight") for q in "ab"], 200)

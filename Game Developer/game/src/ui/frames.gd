@@ -45,6 +45,8 @@ func start() -> void:
 	B.boss_ended.connect(func(_u: Unit, _won: bool) -> void: _boss = null)
 	B.cast_broken.connect(func(u: Unit, _id: String, why: String) -> void: if u and u == Combat.target: _broke = {"name": "Broken" if why == "broken" else "Let go", "t": 0.0})
 
+func boss() -> bool: return _boss != null
+
 static func _count(u: Unit) -> int:
 	if u == null or not FileAccess.file_exists("res://data/bosses.json"): return 1
 	var a: Variant = Data.table("bosses").get(u.id, {})

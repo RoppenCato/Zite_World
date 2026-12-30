@@ -12,10 +12,14 @@ static var _at := Vector3.ZERO
 static var _soft := false            ## a blow breaks it
 static var _hp := 0.0
 static var _hears := false
+static var _sound := ""
+static var _light: Fx.Handle
 
 static func start() -> void:
 	now = false
 	id = ""
+	_sound = ""
+	_light = null
 	if _hears: return
 	_hears = true
 	Bus.it.cast_began.connect(func(u: Unit, what: String, _s: float) -> void: if now and u == Combat.hero and what != id: stop("let go"))
@@ -39,9 +43,22 @@ static func begin(what: String, name: String, secs: float, done: Callable, soft 
 	Bus.it.cast_began.emit(Combat.hero, what, secs)
 	return true
 
+## What is seen and heard as long as it is cast.
+static func shows(name: String) -> void:
+	_sound = name
+	Snd.play(name)
+	_light = Fx.play(name, {"unit": Combat.hero, "at": Hero.it.at, "t": _cast.of}) if Combat.hero else null
+
+static func _dark() -> void:
+	if _sound: Snd.cut(_sound)
+	if _light: _light.stop()
+	_sound = ""
+	_light = null
+
 static func stop(why: String) -> void:
 	if not now: return
 	now = false
+	_dark()
 	if Combat.hero and is_same(Combat.hero.cast, _cast): Combat.hero.cast = {}
 	Bus.it.cast_broken.emit(Combat.hero, id, why)
 
@@ -54,6 +71,7 @@ static func tick(dt: float) -> void:
 	if Combat.hero: Combat.hero.cast = _cast
 	if _cast.t < _cast.of: return
 	now = false
+	_dark()
 	if Combat.hero: Combat.hero.cast = {}
 	Bus.it.cast_done.emit(Combat.hero, id)
 	_done.call()

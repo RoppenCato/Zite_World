@@ -57,3 +57,9 @@ Nothing below needs a board to exist: without `quest` or `trainer` in `Ui.it.boa
 - Quest xp is a share of `Rules.xp_to(quest level)`, together some 42 % of each level. Quest things never go into the bag; they are in `quests.json`.
 - Rewards by `Items.make`: `sword_04`, `warrior_chest_04`, `trk_...`; stalls ask for `food_1 .. food_6`, `drink_1 .. drink_6`, `potion_health_1 .. _6`, `potion_mana_1 .. _6`. A stall asks four times `worth`, and pays `worth`.
 - These trinkets come from quests: `trk_lucky_clover trk_sprite_dust trk_horseshoe trk_scarab_brooch trk_thunder_drum trk_giants_belt_buckle trk_ember_bottle trk_frozen_tear trk_old_medal`.
+
+## 5. Effects the people ask for (for Stan)
+
+Asked for already, so a recipe of that name in `book_world.gd` is seen at once; until then the plain ones stand in, and my own soft light (`src/folk/glow.gd`).
+`waystone_touch` {at}: the stone wakes and knows him. `waystone_go` {at, unit}, `waystone_come` {at, unit}: light takes him, light gives him back (0.75 s each; the curtain is dark in between). `homeward_cast` {unit, t 5 s}: the charm warms in his hands.
+`mount_up` {at, unit, tint}: the mount steps out of light. `chest_open` {at}. `herb_heal` {at, unit}.

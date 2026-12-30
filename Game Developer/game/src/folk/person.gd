@@ -36,6 +36,7 @@ var _to := Vector3.ZERO
 var _wait := 0.0
 var _stuck := 0.0
 var _busy := 0.0                 ## seconds he goes on with his work, or under nought: his pause
+static var _hush := 0.0          ## until then nobody else begins: in a crowd one speaks at a time
 var _line_t := 0.0
 var _next_line := 0.0
 var _said := 0
@@ -182,12 +183,13 @@ func _live(dt: float, h: Vector3) -> void:
 	yaw = wrapf(yaw + angle_difference(yaw, want) * (1.0 - exp(-(4.5 if go > 0.0 or _speaks else 3.0) * dt)), -PI, PI)
 	if _v > 0.05: _go(dt)
 	if sees or _speaks: o.who = h + Vector3(0, 1.55, 0)
-	if d < SAYS and sees and not _speaks and _next_line <= 0.0 and line == "" and Ui.panel == "": _speak_up()
+	if d < SAYS and sees and not _speaks and _next_line <= 0.0 and line == "" and Ui.panel == "" and Main.it.clock > _hush: _speak_up()
 	_show(dt, o, clip, way == "sit")
 
 func _speak_up() -> void:
 	line = says()
 	_line_t = 2.2 + line.length() * 0.05
+	_hush = Main.it.clock + _line_t + 2.5
 	_next_line = 45.0 + randf() * 60.0
 
 ## He goes about: gives how fast.

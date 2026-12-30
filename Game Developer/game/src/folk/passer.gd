@@ -304,6 +304,9 @@ func _speaks_now() -> bool:
 		a._mine = not a._mine
 	return a._mine if a == self else not a._mine
 
+var _steps: Array[Vector3] = []      ## where the other of the pair has just gone
+var _barred := false                 ## something stood in his way, and he goes in those
+
 ## He who walks beside another: at his right hand, or before him when he stands.
 func _beside(dt: float) -> void:
 	var m := _mate
@@ -325,15 +328,27 @@ func _beside(dt: float) -> void:
 	if dt > 50.0:
 		at = _ground(to, m.at.y)
 		yaw = want
+		_steps.clear()
 		return
+	if m.goes and (_steps.is_empty() or _steps[-1].distance_to(m.at) > 0.5):
+		_steps.append(m.at)
+		if _steps.size() > 16: _steps.remove_at(0)
+	_barred = m.goes and left.length() > (0.7 if _barred else 1.6)      # a bench or a tub stands in his way: he goes in the other's steps, which are free, until he is beside him again
 	var go := 0.0
-	if m.goes or m._in != 0.0: go = clampf(m._v + (left.dot(Vector2(sin(m.yaw), cos(m.yaw)))) * 1.2, 0.0, 2.0)
+	if _barred:
+		var k := 0
+		for i in _steps.size(): if at.distance_squared_to(_steps[i]) < at.distance_squared_to(_steps[k]): k = i
+		var s := _steps[mini(k + 1, _steps.size() - 1)]
+		left = Vector2(s.x - at.x, s.z - at.z)
+		want = atan2(left.x, left.y)
+		go = 1.9
+	elif m.goes or m._in != 0.0: go = clampf(m._v + (left.dot(Vector2(sin(m.yaw), cos(m.yaw)))) * 1.2, 0.0, 2.0)
 	elif left.length() > 0.15: go = clampf(left.length() * 1.6, 0.3, 1.3)
 	_v = lerpf(_v, go, 1.0 - exp(-6.0 * dt))
 	if left.length() > 0.02:
 		var step := left.normalized() * minf(left.length(), maxf(_v, 0.35) * dt)
 		var n := Vector3(at.x + step.x, at.y, at.z + step.y)
-		if m.goes: n = World.push(n, 0.28)
+		if m.goes and not _barred: n = World.push(n, 0.28)
 		n = _ground(n, at.y)
 		at = n if at.y - n.y < 0.8 else Vector3(at.x, at.y, at.z).move_toward(m.at, _v * dt)
 	if absf(at.y - m.at.y) > 2.0 or left.length() > 6.0: at = m.at      # he was left behind

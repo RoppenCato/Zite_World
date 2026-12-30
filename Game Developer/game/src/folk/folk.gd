@@ -18,6 +18,8 @@ static var _near := {}
 static var _marked := 0.0
 static var _about: Array[Person] = []                         ## those within AHEAD of him: nobody else is looked at every frame
 static var _from := Vector3.INF
+static var _to_come: Array[String] = []                       ## models of those near whose movements are still to be laid ready (Lent)
+static var _rush := 0.0                                       ## he was set down somewhere: for so many seconds they may cost more
 static var _where := {"zone": "", "area": "", "hub": ""}
 static var _look := 0.0
 static var _plated := {}
@@ -31,6 +33,8 @@ static func start(main: Node3D) -> void:
 	_near = {}
 	_about.clear()
 	_from = Vector3.INF
+	_to_come = []
+	_rush = 0.0
 	_marked = 0.0
 	_plated = {}
 	_plate_them = not ResourceLoader.exists("res://src/ui/plates.gd")
@@ -102,7 +106,9 @@ static func tick(dt: float) -> void:
 	if _root == null or not is_instance_valid(_root): return
 	var h := Hero.it
 	_marked -= dt
+	_rush -= dt
 	if _marked <= 0.0 or _from.distance_squared_to(h.at) > 225.0:
+		if _from.distance_squared_to(h.at) > 3600.0: _rush = 1.0
 		_marked = 0.4
 		_from = h.at
 		Streets.tick(h.at)
@@ -111,11 +117,15 @@ static func tick(dt: float) -> void:
 			var off := maxf(absf(p.at.x - h.at.x), absf(p.at.z - h.at.z))
 			if off > AHEAD and p.node == null: continue
 			_about.append(p)
-			if p.node == null: Models.ahead(p.row.model)      # read beside the game, long before he sees them
+			if p.node == null:      # read beside the game, long before he sees them
+				Models.ahead(p.row.model)
+				if not Lent._ready.has(p.row.model) and not p.row.model in _to_come: _to_come.append(p.row.model)
 		_marks(h.at)
 	Person.eye = View.cam.global_position
 	Person.ahead = -View.cam.global_basis.z
 	list.clear()
+	Lent.left = 6000 if _rush > 0.0 else 700
+	for i in range(_to_come.size() - 1, -1, -1): if Lent.ready(_to_come[i]): _to_come.remove_at(i)
 	var may := true       # one new figure a frame at the most
 	var talks := Ui.panel != "" and with != ""
 	for p in _about:
@@ -248,7 +258,9 @@ static func riding() -> String: return Mounts.on
 
 ## He will be there in a moment (a waystone, the charm): its people are read beside the game meanwhile.
 static func expect(hub: String) -> void:
-	for p: Person in people.values(): if p.row.hub == hub: Models.ahead(p.row.model)
+	for p: Person in people.values(): if p.row.hub == hub:
+		Models.ahead(p.row.model)
+		if not Lent._ready.has(p.row.model) and not p.row.model in _to_come: _to_come.append(p.row.model)
 	Streets.expect(hub)
 
 ## He stands in the middle of a hub, or before one of its people.

@@ -38,7 +38,7 @@ One line in `Score._wish()`, before the bosses': `if Voices.on: return "none"`. 
 | --- | --- | --- |
 | `dawnling_call` | 6 | two or three small tones, curious |
 | `dawnling_happy` | 5 | the call in half a second; for the somersault too |
-| `dawnling_breath_fire`, `_frost`, `_thunder` | 4 each | a tone of effort, 0.1 s later its breath |
+| `dawnling_breath_fire`, `_frost`, `_thunder` | 8 each (since drop 14) | a tone of effort, 0.1 s later its breath |
 | `dawnling_hatch` | 1 | 4.4 s; begins as it falls, at 26.9 |
 | `dawnling_sleep` | 4 | a purring breath, every 3 to 5 s |
 | `dawnling_wing` | 5 | two or three soft beats |

@@ -162,7 +162,8 @@ static func _round(at: Vector3) -> void:
 		if _aside(s) == Vector2.INF or not Models.ready(_model(s.id, s.kind, "")): continue
 		_make(s.id, Vector3(_aside(s).x, 0, _aside(s).y), {"looks": s.kind, "glow": "#ffe08a" if s.kind == "chest" else "#8affb0"}, {"spot": s})
 
-static func _model(id: String, looks: String, of: String) -> String: return "quest/" + of if of else "props/chest" if looks == "chest" else "props/herb_%d" % (1 + absi(hash(id)) % 3)
+## A thing's own model (props/quest/<its id>), else another's that will do ("model" in its row), else a turned shape ("looks").
+static func _model(id: String, looks: String, of: String) -> String: return "props/quest/" + of if of and Models.has("props/quest/" + of) else str(Quests.thing(of).get("model", "none")) if of else "props/chest" if looks == "chest" else "props/herb_%d" % (1 + absi(hash(id)) % 3)
 
 static func _gone(id: String) -> bool:
 	if not _taken.has(id): return false
@@ -201,6 +202,16 @@ static func _stand_in(looks: String, hue: Color) -> Node3D:
 			return f
 		"mushroom": return Glow.turned([[0.07, 0.0, "f4e8dc"], [0.05, 0.26, "fff4ea"], [0.20, 0.24, h, 0.2], [0.17, 0.36, h, 0.45], [0.0, 0.44, "ffe0f2", 0.7]], 10)
 		"crystal": return Glow.turned([[0.13, -0.05, "7a3a9a", 0.2], [0.16, 0.3, h, 0.6], [0.0, 0.72, "fff0ff", 0.9]], 6, true, "crystal")
+		"stone": return Glow.turned([[0.0, 0.0, "8a8078"], [0.24, 0.02, "b0a698"], [0.26, 0.07, "d8cebc", 0.15], [0.17, 0.12, h, 0.25], [0.0, 0.13, h, 0.3]], 9)
+		"nut":
+			var c := Node3D.new()
+			for i in 3:
+				var s := Glow.turned([[0.0, 0.0, "6a4a34"], [0.09, 0.05, "8a6246"], [0.11, 0.12, "a87c58", 0.1], [0.08, 0.18, h, 0.3], [0.0, 0.21, h, 0.5]], 8)
+				s.position = Vector3(sin(i * 2.1 + 0.4) * 0.12, -0.02, cos(i * 2.1 + 0.4) * 0.12)
+				s.rotation = Vector3(0.5 * cos(i * 2.1), i, 0.5 * sin(i * 2.1))
+				c.add_child(s)
+			return c
+		"candle": return Glow.turned([[0.13, 0.0, "a08858"], [0.14, 0.03, "c8a868"], [0.07, 0.05, "f4e8d0"], [0.065, 0.32, "fff6e4", 0.25], [0.012, 0.33, "4a3a30"], [0.045, 0.40, h, 1.0], [0.0, 0.52, "ffffff", 1.0]], 9)
 		"herb": return Glow.turned([[0.03, 0.0, "3f8a4a"], [0.16, 0.10, "5ab05a"], [0.05, 0.22, "6fd07a", 0.2], [0.12, 0.30, "7fe090", 0.35], [0.0, 0.46, "d8ffe0", 0.8]], 7)
 		"page": return Glow.turned([[0.16, 0.02, "f4ecd8", 0.3], [0.16, 0.05, "fffaf0", 0.45], [0.0, 0.05, "fffaf0", 0.45]], 4)
 		"tablet": return Glow.turned([[0.20, 0.0, "a89068"], [0.20, 0.10, "c8b088"], [0.12, 0.12, h, 0.7], [0.0, 0.12, h, 0.7]], 4)

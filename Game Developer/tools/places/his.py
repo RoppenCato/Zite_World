@@ -24,7 +24,7 @@ SMOKE = {      # the mouths of his chimneys; none: he gave it none
     "props/forge": [0, 3.5, 0, .6], "town/anvilrest/dwarf_house_a": [2.3, 8.0, -1.5, .6], "town/anvilrest/dwarf_house_b": [2.0, 10.0, -1.4, .6], "town/anvilrest/great_forge": [-2, 12, -2, 1.1], "town/aurenhal/house_a": [2.3, 11, -1.7, .5], "town/aurenhal/house_b": [-3.3, 11, -1.1, .5], "town/aurenhal/house_c": [3.9, 6.8, -1, .5],
     "town/aurenhal/house_d": [3.3, 9, -1.3, .5], "town/aurenhal/house_e": None, "town/aurenhal/house_f": [2.8, 10.4, -1.3, .5], "town/aurenhal/house_narrow": [1.3, 12, -1.5, .5], "town/aurenhal/inn": [-5.6, 12.6, -1.9, .6], "town/aurenhal/smithy": [-2.7, 12, -.9, .9], "town/lanternroot/mushroom_house_a": [.9, 7.3, -.6, .4], "town/lanternroot/mushroom_house_b": None,
     "town/millbrook/cottage_a": [2.1, 7, -.8, .5], "town/millbrook/cottage_b": [1.2, 6.2, -1.1, .5], "town/millbrook/cottage_c": [1.7, 6.5, -.8, .5], "town/millbrook/inn": [3.5, 10, -1.3, .5]}
-SOLID = ("house", "hall", "inn", "forge", "tower", "tent", "hut", "gate", "arch", "statue", "throne", "pillar", "column", "wall", "barn", "mill", "temple", "tomb", "palace", "domed", "minaret", "observatory", "pyramid", "sphinx", "obelisk")      # his own walls when they are not mine
+SOLID = ("house", "hall", "inn", "forge", "tower", "tent", "hut", "gate", "arch", "statue", "throne", "pillar", "column", "wall", "barn", "mill", "temple", "tomb", "palace", "domed", "minaret", "observatory", "pyramid", "sphinx", "obelisk", "mound")      # his own walls when they are not mine
 r2 = lambda s: [q if isinstance(q, str) else round(float(q), 2) for q in s]
 
 

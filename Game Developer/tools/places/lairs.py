@@ -26,6 +26,14 @@ def rim(L, f, ids, n, r, gap=24, face=True, s=(1., 1.), jr=0., wide=1.2, only=No
         f.put(ids[k % len(ids)] if isinstance(ids, (list, tuple)) else ids, lx, lz, a + 180 if face else L.g.random() * 360, s=s[0] + (s[1] - s[0]) * L.g.random(), **more)
 
 
+def nave(L, m, trail, far, off, s=1.):
+    """The same thing left and right of the way in, its face to it, so far from the middle: a church without a roof."""
+    P = road(TRAIL.get(L.id, trail), (L.cx, L.cz, 70)); D = [(abs(math.hypot(a[0] - L.cx, a[1] - L.cz) - r), k) for r in far for k, a in [min(enumerate(P[:-1]), key=lambda q: abs(math.hypot(q[1][0] - L.cx, q[1][1] - L.cz) - r))]]
+    for _, k in D:
+        a, b = P[k], P[k + 1]; l = math.dist(a, b) or 1; nx, nz = (b[1] - a[1]) / l, -(b[0] - a[0]) / l
+        for q in (-1, 1): L.put(m, a[0] + nx * off * q, a[1] + nz * off * q, look(0, 0, -nx * q, -nz * q), s=s)
+
+
 def side(L, f, m, r, size=1., free=70, **more):
     """Sets a great thing at the rim where the ground is most level, facing the middle. -> its local angle"""
     y0 = high(L.cx, L.cz); w = KIT[m]["box"]; h = max(w[1][0], w[1][2]) * size
@@ -126,7 +134,7 @@ def murkroots_hut(L, f, R):
 @lair(27, 62)
 def drowned_shrine(L, f, R):
     """Broken arches over black stone, bells in a tower that leans, at the end the shrine the water gave back."""
-    f.put("town/stiltmere/shrine", 0, -R - 6.2, 0, s=1.2, Y=high(L.cx, L.cz) - .9); f.put("ruins/mistveil/bell_tower", -19, -R + 2.6, 30, s=1.1) if 0 else f.put("ruins/mistveil/bell_tower", -22, -R - 3, 30, s=1.1); gate_on(L, N + "mistveil/ruin_arch_a", "shrine", R + 5, s=1.7); gate_on(L, N + "mistveil/ruin_arch_a", "shrine", R + 16, s=1.4)
+    f.put("town/stiltmere/shrine", 0, -R - 6.2, 0, s=1.2, Y=high(L.cx, L.cz) - .9); f.put("ruins/mistveil/bell_tower", -19, -R + 2.6, 30, s=1.1) if 0 else f.put("ruins/mistveil/bell_tower", -22, -R - 3, 30, s=1.1); nave(L, N + "mistveil/ruin_arch_a", "shrine", (R + 5, R + 12, R + 19, R + 26), 4.6, s=1.45)
     rim(L, f, n_("mistveil", "ruin_column_a", "ruin_arch_a", "ruin_column_a"), 15, R + 2.8, 22, True, (1.1, 1.5), .5, 1.2, only=lambda a: abs(a - 180) > 20); rim(L, f, "town/lastlight/brazier", 5, R + .4, 40, True, (1, 1), 0, 0) if 0 else None; [f.put("ruins/evernight/safe_light", s * 9, -R - .6, 0) for s in (-1, 1)]
     wild(L, n_("mistveil", "grave_a", "grave_b", "cattail_a", "reeds_a", "rock_b"), 50, R + 3, 58, 1); wild(L, n_("mistveil", "willow_a", "deadtree_a", "willow_b"), 9, R + 9, 58, 4)
 

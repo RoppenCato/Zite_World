@@ -326,14 +326,40 @@ class Lay:
         for name, s in self.spots.items(): u, v = q(s["x"], s["z"]); D.ellipse([u - 4, v - 4, u + 4, v + 4], fill="#20c0ff", outline="#fff"); D.line([u, v, u + 14 * math.sin(s["yaw"]), v + 14 * math.cos(s["yaw"])], fill="#fff", width=2); D.text((u + 7, v - 5), name, fill="#fff", stroke_width=2, stroke_fill="#000")
         os.makedirs(HERE + "/out", exist_ok=True); im.save(HERE + "/out/%s.png" % self.id); return im
 
+    trails = (); paths = False
+    def trail(self, points, r=1.3):
+        """A footpath, trodden bare: places.gd thins the grass there and lays the road's own earth."""
+        self.trails = list(self.trails) + [(points, r)]
+    def earth(self):
+        """Where the road of this place shows its plainest earth."""
+        im = np.asarray(Image.open(LAND + "/ground.png")).astype(float); s = (im.shape[0] - 1) / 3072; best = max(((im[round((z + 1536) * s), round((x + 1536) * s), 1], -math.hypot(x - self.cx, z - self.cz), x, z) for x in np.arange(self.cx - self.r, self.cx + self.r, 3.) for z in np.arange(self.cz - self.r, self.cz + self.r, 3.)))
+        return [round(float(best[2]), 1), round(float(best[3]), 1)]
+    def trod(self, routes):
+        """[[x, z, r], ...]: the trails asked for and, with paths on, the ways to every spot, drawn soft."""
+        out = []
+        def lay(P, r):
+            Q = [P[0]]
+            for a, b in zip(P, P[1:]):
+                n = max(1, round(math.dist(a, b) / .8)); Q += [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(1, n + 1)]
+            w = 4; S = [tuple(sum(q[i] for q in Q[max(0, k - min(w, k, len(Q) - 1 - k)):k + min(w, k, len(Q) - 1 - k) + 1]) / (2 * min(w, k, len(Q) - 1 - k) + 1) for i in (0, 1)) for k in range(len(Q))]
+            for q in S:
+                if all((q[0] - o[0]) ** 2 + (q[1] - o[1]) ** 2 > .8 for o in out): out.append([round(q[0], 1), round(q[1], 1), r])
+        for P, r in self.trails: lay(P, r)
+        if self.paths:
+            for w in routes.values():
+                P = [(q[0], q[1]) for q in (w or []) if abs(q[2] - high(q[0], q[1])) < .4]
+                if len(P) > 3: lay(P, 1.0)
+        return out
+
     def done(self, check=True, picture=True, cell=.5, seat=False):
         self.settle()
         if seat: self.seat()
         if check: self.check(cell); self.ground(); self.clash()
         if picture: self.picture()
         f = os.path.join(GAME, "world", "places", self.id + ".json"); row = lambda q: json.dumps(q, separators=(",", ":"))
-        with open(f, "w", newline="\n") as o: o.write('{"id":"%s","x":%g,"z":%g,"r":%g,\n"spots":{%s},\n"things":[\n%s\n]}\n' % (self.id, self.cx, self.cz, self.r, ",\n".join('"%s":%s' % (k, row(v)) for k, v in self.spots.items()), ",\n".join(row(t) for t in self.things)))
-        if check: json.dump({k: self.route(v["x"], v["z"], v.get("y")) for k, v in self.spots.items()}, open(os.path.join(HERE, "out", "routes_%s.json" % self.id), "w"))
+        routes = {k: self.route(v["x"], v["z"], v.get("y")) for k, v in self.spots.items()} if check else {}; t = self.trod(routes); worn = '"earth":%s,\n"trod":%s,\n' % (row(self.earth()), row(t)) if t else ""
+        with open(f, "w", newline="\n") as o: o.write('{"id":"%s","x":%g,"z":%g,"r":%g,\n%s"spots":{%s},\n"things":[\n%s\n]}\n' % (self.id, self.cx, self.cz, self.r, worn, ",\n".join('"%s":%s' % (k, row(v)) for k, v in self.spots.items()), ",\n".join(row(t) for t in self.things)))
+        if check: json.dump(routes, open(os.path.join(HERE, "out", "routes_%s.json" % self.id), "w"))
         tri = sum(KIT[t["m"]]["tris"] for t in self.things); print("%s: %d things, %d kinds, %dk triangles, %d solids, %d spots%s" % (self.id, len(self.things), len({t["m"] for t in self.things}), tri / 1000, len(self.solids()), len(self.spots), "".join("\n   " + n for n in self.notes[:60])))
         return not any(n.startswith("!!") for n in self.notes)
 

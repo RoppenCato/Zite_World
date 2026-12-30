@@ -29,7 +29,7 @@ def gate_on(L, m, name, r, say=None, cx=None, cz=None, **more):
 
 def lanternroot():
     """Three hollow giants round a lantern well, bridges high up between the crowns, mushrooms that light the ways: the wood's own village."""
-    T = "town/lanternroot/"; MW = "nature/moonwhisper/"; cx, cz = -830, 900; L = Lay("lanternroot", cx, cz, 78, seed=21, home=(-824, 904)); at = lambda r, a: polar(cx, cz, r, a); face = lambda x, z: look(x, z, cx, cz)
+    T = "town/lanternroot/"; MW = "nature/moonwhisper/"; cx, cz = -830, 900; L = Lay("lanternroot", cx, cz, 78, seed=21, home=(-824, 904)); L.paths = True; at = lambda r, a: polar(cx, cz, r, a); face = lambda x, z: look(x, z, cx, cz)
     L.put(T + "well", cx - 1.5, cz + 1, 30); L.free(cx, cz, 8.5)
     for k in range(7): x, z = at(9.2, k * 51.4 + 12); L.put(T + "lantern_string", x, z, face(x, z), clear=False)
     # the three giants
@@ -60,7 +60,7 @@ def lanternroot():
 
 def anvilrest():
     """A gate into the mountain as high as a tower, its forge open to the village, a great bell, violet stone and gold."""
-    T = "town/anvilrest/"; D = "nature/dragonspine/"; cx, cz = -860, -10; L = Lay("anvilrest", cx, cz, 76, seed=22, home=(-850, -12)); face = lambda x, z: look(x, z, cx, cz)
+    T = "town/anvilrest/"; D = "nature/dragonspine/"; cx, cz = -860, -10; L = Lay("anvilrest", cx, cz, 76, seed=22, home=(-850, -12)); L.paths = True; face = lambda x, z: look(x, z, cx, cz)
     L.put(T + "statue", -866.8, -13.2, 60, s=1.25); L.free(cx, cz, 7)
     for x, z in ((-852.5, -2.5), (-866.5, -2.6), (-853.0, -20.0), (-869.8, -20.5)): L.put(T + "brazier", x, z, face(x, z))
     # the gate in the cliff, its stairs, walls along the foot of the rock
@@ -170,7 +170,7 @@ def stiltmere():
 
 def emberhall():
     """A hall like a ship turned over, its door wide and gold with fire, longhouses about it in the snow, a ring of logs against the wind."""
-    T = "town/emberhall/"; F = "nature/frostfang/"; cx, cz = -840, -830; L = Lay("emberhall", cx, cz, 82, seed=25, home=(-836, -826)); face = lambda x, z, tx=cx, tz=cz: look(x, z, tx, tz)
+    T = "town/emberhall/"; F = "nature/frostfang/"; cx, cz = -840, -830; L = Lay("emberhall", cx, cz, 82, seed=25, home=(-836, -826)); L.paths = True; face = lambda x, z, tx=cx, tz=cz: look(x, z, tx, tz)
     L.put(T + "great_hall", -866, -822 + 0, 80) if 0 else None
     hx, hz = -816, -851; hy = look(hx, hz, -834, -826); L.put(T + "great_hall", hx, hz, hy); h = L.frame(hx, hz, hy); h.spot("hall", 3.2, 11.0, 0); h.put(T + "totem", -4.6, 11.4, 0); h.put(T + "totem", 5.6, 11.4, 0) ; h.put(T + "giant_table", 0, 0, 0, s=.01) if 0 else None; [h.put(T + "brazier", s * 8.4, 10.0) for s in (-1, 1)]; h.put("props/rug_a", 0, 3.6, 90, Y=high(hx, hz) + .4, clear=False); L.goals.append((*h.at(0, 3.4), high(hx, hz) + .4, "inside the hall"))
     # the fire of all, benches about it
@@ -195,7 +195,7 @@ def emberhall():
 
 def gullsrest():
     """A white light on the point above red roofs, a quay with a ship in, nets, gulls' poles, the smell of tar."""
-    T = "town/gullsrest/"; C = "nature/stormcoast/"; cx, cz = 860, -840; L = Lay("gullsrest", cx, cz, 84, seed=26, home=(858, -832)); face = lambda x, z, tx=cx, tz=cz: look(x, z, tx, tz)
+    T = "town/gullsrest/"; C = "nature/stormcoast/"; cx, cz = 860, -840; L = Lay("gullsrest", cx, cz, 84, seed=26, home=(858, -832)); L.paths = True; face = lambda x, z, tx=cx, tz=cz: look(x, z, tx, tz)
     edge = lambda z: next((x / 4 for x in range(4 * 868, 4 * 925) if high(x / 4, z) < 2.7), None)
     E = {z: edge(z) for z in range(-900, -780, 4)}; print("   the quay's edge:", {k: v for k, v in list(E.items())[::3]})
     qz = [z for z in range(-876, -811, 8)]; ex = min(E[z] for z in E if E[z] and -880 < z < -812) - .6; 
@@ -233,7 +233,7 @@ def gullsrest():
 
 def lastlight():
     """A camp on the edge of the night: three shards of the Zite in a ring of tents, spikes and fires, and beyond them nothing."""
-    T = "town/lastlight/"; E = "nature/evernight/"; cx, cz = 0, -640; L = Lay("lastlight", cx, cz, 78, seed=27, home=(2, -632)); face = lambda x, z, tx=cx, tz=cz: look(x, z, tx, tz); at = lambda r, a: polar(cx, cz, r, a)
+    T = "town/lastlight/"; E = "nature/evernight/"; cx, cz = 0, -640; L = Lay("lastlight", cx, cz, 78, seed=27, home=(2, -632)); L.paths = True; face = lambda x, z, tx=cx, tz=cz: look(x, z, tx, tz); at = lambda r, a: polar(cx, cz, r, a)
     L.put(T + "shard", 1.5, -652.5, 0, s=1.9); L.free(1.5, -652.5, 7); L.put(T + "shard", -19, -631.0, 40, s=1.15); L.put(T + "shard", 21, -632.5, 80, s=1.15); L.spot("shard", 7.4, -647.4, 210)
     L.put(T + "command_tent", -21, -661, face(-21, -661), s=1.35); f = L.frame(-21, -661, face(-21, -661)); f.spot("command", -1.8, 8.4, 0); [f.put(T + "banner", s * 4.6, 6.8, 0) for s in (-1, 1)]; f.put("props/table_a", 7.4, 4.6, 30); f.put("props/crate_b", 7.8, 6.2)
     for k, (x, z) in enumerate(((20, -668), (31, -662), (-37, -632), (-38, -620), (-28, -612), (-15, -613), (30, -619), (40, -628), (-2, -611 + 1.5), (39, -640 - 0), (-40, -668))):

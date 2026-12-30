@@ -7,7 +7,7 @@ OAKS = [SBN + "oak_a", SBN + "oak_b", SBN + "oak_c"]; BUSH = [SBN + "bush_a", SB
 
 def hearthglade():
     """A ring of tents about a great fire under two treehouses, a rope bridge between them, lanterns over all: where he wakes, and what he will remember as home."""
-    T = "town/hearthglade/"; cx, cz = -60, 1291.5; L = Lay("hearthglade", -60, 1290, 60, seed=3, home=(-57, 1270)); R = road("hearthglade-millbrook", (-60, 1290, 58))
+    T = "town/hearthglade/"; cx, cz = -60, 1291.5; L = Lay("hearthglade", -60, 1290, 60, seed=3, home=(-57, 1270)); L.paths = True; L.trail([(-67, 1318.5), (-66.4, 1308), (-63.5, 1298), (-61, 1291)], 1.5); L.trail([(-66.5, 1311), (-72, 1309)], 1.1); R = road("hearthglade-millbrook", (-60, 1290, 58))
     L.way(R, 2.6); L.way([(-67, 1318), (-63, 1300), (-61, 1296)], 1.8); L.free(-60, 1291.5, 6.2); at = lambda r, a: polar(cx, cz, r, a); face = lambda x, z: look(x, z, cx, cz)
     L.put(T + "fireplace", cx, cz, 20)
     for a in (20, 62, 118, 160, 205, 335): x, z = at(4.6, a); L.put(T + "log_bench", x, z, face(x, z))
@@ -45,7 +45,7 @@ def hearthglade():
 
 def millbrook():
     """Cottages with gardens on their roofs about a well under a blossom tree, and the great windmill on its knoll that is seen from the first hill."""
-    T = "town/millbrook/"; L = Lay("millbrook", 80, 900, 100, seed=5, home=(80, 906)); w = (80, 900, 98); here = lambda x, z: math.hypot(x - 80, z - 900)
+    T = "town/millbrook/"; L = Lay("millbrook", 80, 900, 100, seed=5, home=(80, 906)); L.paths = True; w = (80, 900, 98); here = lambda x, z: math.hypot(x - 80, z - 900)
     RH, RA, RL, RS = road("hearthglade-millbrook", w), road("millbrook-aurenhal", w), road("millbrook-lanternroot", w), road("stiltmere-millbrook", w)
     for r in (RH, RA, RL, RS): L.way(r, 3.3)
     L.free(80, 900, 7); L.put(T + "well", 80, 900, 25)

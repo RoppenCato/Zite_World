@@ -356,7 +356,7 @@ def _(m, i): c, t = COL[i.split("/")[1]]; [m.box(-2 + k * 1.02, -1, 0, 1.04, 1 +
 
 
 @K(["nature/%s/ruin_arch_a" % z for z in ("mistveil", "evernight")], 700)
-def _(m, i): c, t = COL[i.split("/")[1]]; h = 5.2 if "mist" in i else 7; m.arch(h, h, 1.2, h * .6, h * .78, c, point=.5, trim=t, foot=1, seg=10); [sb(m, s * h * .4, 0, h * .1, .65, -1, h) for s in (-1, 1)]
+def _(m, i): c, t = COL[i.split("/")[1]]; h = 5.2 if "mist" in i else 7; m.arch(h, h, 1.2, h * .6, h * .78, c, point=.5, trim=t, foot=1, seg=10); [sb(m, s * h * .4, 0, h * .1, .65, -1, h) for s in (-1, 1)]; sb(m, 0, 0, h * .3, .2, -1, h * .8) if "mist" in i else None      # his has a window in it
 
 
 @K(["nature/%s/grave_%s" % (z, q) for z in ("mistveil", "evernight") for q in "ab"], 200)

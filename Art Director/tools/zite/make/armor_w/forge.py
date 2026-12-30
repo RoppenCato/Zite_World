@@ -354,8 +354,9 @@ def lerp_(p, q, t): return tuple(a + (b - a) * t for a, b in zip(p, q))
 def folds(seed, much=.004, f=(9, 9, 5)): return lambda X, Y, Z: much * (noise(X * f[0] + seed * 3.1, Y * f[1] + 5, Z * f[2] + seed) - .5) * 2
 def trunk(u, col='linen', sleeve=.40, tris=900, low=.97, off=.020, seed=0, fold=.003, neck=.088, elbow=0.0, hole=1.115):
     """the cloth or leather under the plate, sleeves with it"""
-    off = min(off, .014); fold = min(fold, .002); g = folds(seed, fold); off = .016 if u.f else off; o = lambda X, Y, Z: lerp(off, .011, ss(.18, .30, np.abs(X))) + g(X, Y, Z) * ss(.62, .5, np.abs(X)); low = max(low, .97); s = u.cloth(int(tris * .72 * LEAN), (-sleeve, -.26, low), (sleeve, .26, 1.56), o, lambda X, Y, Z: np.maximum(1.470 - Z, np.hypot(X, Y - .016) - neck), col, hands=False)
-    if hole: t = s.p[s.f]; z = t[..., 2]; co = np.abs(t[..., 1] - .015) / np.maximum(np.hypot(t[..., 0], t[..., 1] - .015), 1e-6); k = ~((z > hole) & (z < 1.300 + .115 * co ** .8) & (np.abs(t[..., 0]) < .19)).all(1); u_, inv = np.unique(s.f[k], return_inverse=True); m = len(s.p); s.f = inv.reshape(-1, 3); [setattr(s, q, v[u_]) for q, v in list(vars(s).items()) if isinstance(v, np.ndarray) and len(v) == m and q != 'f']
+    off = min(off, .014); fold = min(fold, .002); g = folds(seed, fold); off = .015 if u.f else off; pl = lambda X, Y, Z: ss(.004, -.018, Z - 1.335 - .115 * (np.abs(Y - .015) / np.maximum(np.hypot(X, Y - .015), 1e-6)) ** .8) * ss(1.09, 1.12, Z) * ss(.19, .16, np.abs(X)) if hole else 0      # drawn in under the plate
+    o = lambda X, Y, Z: lerp(off, .011, ss(.18, .30, np.abs(X))) - .008 * pl(X, Y, Z) + g(X, Y, Z) * ss(.62, .5, np.abs(X)); low = max(low, .97); s = u.cloth(int(tris * .72 * LEAN), (-sleeve, -.26, low), (sleeve, .26, 1.56), o, lambda X, Y, Z: np.maximum(1.470 - Z, np.hypot(X, Y - .016) - neck), col, hands=False)
+    if hole: t = s.p[s.f]; z = t[..., 2]; co = np.abs(t[..., 1] - .015) / np.maximum(np.hypot(t[..., 0], t[..., 1] - .015), 1e-6); k = ~((z > hole) & (z < 1.312 + (.022 * (t[..., 1] < 0) if u.f else 0) + .115 * co ** .8) & (np.abs(t[..., 0]) < .19)).all(1); u_, inv = np.unique(s.f[k], return_inverse=True); m = len(s.p); s.f = inv.reshape(-1, 3); [setattr(s, q, v[u_]) for q, v in list(vars(s).items()) if isinstance(v, np.ndarray) and len(v) == m and q != 'f']
     return s
 class _leg:      # the left half of the body alone: where the thighs touch, each has its own skin
     def __init__(o, f): o.f = f
@@ -395,7 +396,7 @@ def knee(u, r=.062, out=.048, kind='cup', n=12, tags=(0, 1), k=(1, 1), wing=0.0,
     A = (-72 + 10, 72 + 26); m = lambda x: 1 - np.clip(np.abs(x - 12) / 82, 0, 1) ** 2.0; hz = lambda v: r * 1.16 * (.52 + .48 * m(v)); Z = .520; g = lambda t: (lambda a: Z + t * hz(a) + (tip * m(a) ** 8 * abs(t) ** 3 * np.sign(t))); o = lambda t, e=0.0: (lambda a: .021 + e + (out * .92) * m(a) ** .9 * max(0, 1 - abs(t) ** 2.2) ** .75)
     return u.tube('leg', [(g(-1), o(1, .006), tags[1]), (g(-.80), o(.86, .006), tags[1]), (g(-.80), o(.80), tags[0]), (g(-.30), o(.25), tags[0]), (g(.30), o(.25), tags[0]), (g(.80), o(.80), tags[0]), (g(.80), o(.86, .006), tags[1]), (g(1), o(1, .006), tags[1])], 10 if n > 9 else 8, a=A, thick=.012)
 KW = {'LeftUpLeg': .5, 'LeftLeg': .5}
-def tass(w, l, tip=.32, top=.84, th=.020, rim=.013, ridge=.006, point=False, tags=(0, 1), end=(.70, .16)):
+def tass(w, l, tip=.32, top=.84, th=.020, rim=.013, ridge=.006, point=False, tags=(0, 1), end=(.78, .42)):
     """a tasset hanging from its nought: a field and a raised rim, light in faces; paint with mat"""
     pr = [(0, top), (.38, lerp(top, 1, .75)), (1 - tip, 1.0), (1 - tip * .42, end[0] if not point else .58), (1, end[1] if not point else .02)]; ri = rim / l; R_ = []
     for t, q in [(0, pr[0][1])] + pr[1:]: R_.append((t, q))

@@ -138,6 +138,7 @@ def column(h, r, seed, col, light=None, flutes=9, drums=3, sink=.6, broken=.5, t
             zz = np.full(n, z)
             if last and z > z0 + e * 2: zz = zz - r * broken * (1.6 * noise(np.cos(A) * 1.4 + seed, np.sin(A) * 1.4, 3.1) + .5 * np.cos(A + seed))
             P.append(np.stack([o[0] + np.cos(A) * q * fl, o[1] + np.sin(A) * q * fl, zz], 1))
+        if ring and i and ring[i % len(ring)]: c = turn([(r0 * .80, z0 - r * .09), (r0 * .80, z0 + r * .09)], 9, ring[i % len(ring)]); c.a[:] = .10; L.append(at(c, o))
         s = loft(np.array(P), tone(C(col), g.uniform(.92, 1.08), 1, g.uniform(-8, 8)), (i == 0, True)); L.append(at(crisp(s, 33), (0, 0, 0), (0, 0, g.uniform(-9, 9)))); o = o + V(g.normal() * shift * r, g.normal() * shift * r, 0)
     if base: b = crisp(box((r * 2.9, r * 2.9, sink + .28 * r), r * .10, col, (1, 1, 1)), 35); L += [at(b, (0, 0, -(sink + .28 * r) / 2 + .02)), crisp(turn([(r * 1.32, -.02), (r * 1.36, r * .10), (r * 1.22, r * .24), (r * 1.02, r * .30)], 12, col), 40)]
     if head_: L += [crisp(turn([(r * taper * .98, h - .02), (r * 1.06, h + r * .16), (r * 1.34, h + r * .46), (r * 1.38, h + r * .52)], 12, col), 40), crisp(at(box((r * 2.9, r * 2.9, r * .34), r * .08, col), (0, 0, h + r * .66)), 35)]
@@ -213,3 +214,23 @@ def windblades(P, n, h, w, cols, way=(1, 0, 0), lean=.75, seed=0, spread=.3, seg
         b = P[g.randint(len(P))] + V(g.normal() * spread, g.normal() * spread, 0) * .6; hh = h * g.uniform(.6, 1.12); l = lean * hh * g.uniform(.55, 1.2); d = unit(d0 + V(g.normal() * .28, g.normal() * .28, 0)); T = np.linspace(0, 1, seg + 1); Q = [b + d * l * t ** 1.9 + V(0, 0, hh * (t - .34 * t ** 2.4)) for t in T]; L.append(ribbon(Q, [w * .6, w, w * .7, 0], cols[0], tone(C(cols[1]), g.uniform(.9, 1.08), 1, g.uniform(-8, 8)), V(-d[1], d[0], 0) + V(0, 0, .15) if g.rand() < .35 else d - V(0, 0, .3), (0, 1), g.rand() if k0 is None else k0, True))
         if L[-1].n[0][2] < 0: L[-1].n = -L[-1].n
     return fuse(L)
+def wall(w, h, t, sw, sh, col, seed=0, only=None, light=None, moss=None, much=.4, shine=None, share=.4, dark=None, gap=.045, out=.05, x0=0.0):
+    """a wall of through-stones standing on nought from -w / 2 to w / 2; only(x, z): where a stone lies; shine: the light that comes out of `share` of its joints"""
+    g = rng(seed); L = []; z = 0; row = 0
+    while z < h - sh * .3:
+        hh = sh * g.uniform(.88, 1.15); x = -w / 2; first = True
+        while x < w / 2 - sw * .3:
+            ww = sw * g.uniform(.75, 1.3) * (.55 if first and row % 2 else 1); ww = w / 2 - x if w / 2 - x - ww < sw * .5 else ww; first = False; c = (x + ww / 2, z + hh / 2)
+            if only is None or only(*c): L.append(brick((x0 + c[0], g.uniform(-out, out) * .5, c[1]), (ww - gap, t + g.uniform(0, out), hh - gap), (g.uniform(-1, 1), g.uniform(-1.5, 1.5), g.uniform(-1.5, 1.5)), seed * 7 + len(L), col, light, moss, much, bevel=.05, wob=.018)); q = shine is not None and g.rand() < share; k = box((ww + gap * .6, t * .86, hh + gap * .6), .01, shine if q else (dark or dusky(C(col), 1.2)), at_=(x0 + c[0], 0, c[1])); k.a[:] = .12 if q else 1; L.append(k)
+            x += ww
+        z += hh; row += 1
+    return fuse(L)
+def star5(r, thick=.3, col='#ffe89a', a=.05, seed=0, inner=.46):
+    """a small star, standing, face to -y"""
+    A = np.arange(10) / 10 * TAU + math.pi / 2; q = np.where(np.arange(10) % 2, inner, 1.0) * r; o = np.stack([np.cos(A) * q, A * 0, np.sin(A) * q], 1); p = np.concatenate([o, [[0, -thick * r, 0], [0, thick * r, 0]]]); f = [t for i in range(10) for t in ((i, (i + 1) % 10, 10), ((i + 1) % 10, i, 11))]; s = Skin(p, f); n = s.normals(); s.f = s.f if n[10][1] < 0 else s.f[:, ::-1]; s = s.facet(); s.normals(); paint_(s, col); s.a[:] = a; s.w[:] = 0; return s
+def briar(P, r, n, seed, col='#5a3f9c', light='#a884f0', tip='#ff7ad8', a=.15, sides=5, seg=None, long=3.4, sway=.05):
+    """a thorny bough along P, its thorns lit at their tips"""
+    g = rng(seed); P = np.asarray(P, float); m = seg or (len(P) - 1) * 4; s = pipe(P, r, sides, m, col, ends=(None, 'tip')); streaks(s, light, seed, 0, 6, .45, .1, .8); L = [s]; R0 = np.atleast_1d(np.asarray(r, float))
+    for i in range(n):
+        t = (i + .6) / n * .94; q = along(P, t); d = unit(along(P, min(1, t + .02)) - along(P, max(0, t - .02))); rr = float(np.interp(t, np.linspace(0, 1, len(R0)), R0)); x = unit(np.cross(d, (.2, .3, 1) if abs(d[2]) < .9 else (1, 0, 0))); y = np.cross(d, x); b = i * 2.4 + g.uniform(-.4, .4); o = x * math.cos(b) + y * math.sin(b); l = rr * long * g.uniform(.8, 1.3); h = horn([q + o * rr * .5, q + o * (rr + l * .55) + d * l * .12, q + o * (rr + l) + d * l * .5], rr * .62, 3, col, 2); e = np.linalg.norm(h.p - q, axis=1) / (rr + l); dye(h, tip, ss(.45, .95, e)); h.a = 1 - (1 - a) * ss(.5, 1, e); L.append(h)
+    o = fuse(L); z = np.clip(o.p[:, 2], 0, 9); o.w = np.clip(z / 3, 0, 1) * sway; return o

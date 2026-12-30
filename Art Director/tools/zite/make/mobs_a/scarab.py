@@ -104,7 +104,7 @@ def cast(u, p):      # opens its shell to the sun, wings of light
 own('cast', 1.6, cast)
 def hit_(u, p): g = key(u, (0, 0), (.20, 1), (.5, .4), (1, 0)); life(2, 1.2, lambda v: .35 * g, 0, 40 * g)(u, p); p.move('body', .05 * g, .12 * g, -.05 * g); p.rot('body', -10 * g, 8 * g, 8 * g); p.rot('head', 16 * g, -10 * g); wheel(p, -14 * g, .06 * g); return hands(p, {(2, 'R'): V(0, 0, .12) * g}, .30, .06 * g), 0
 own('hit', .50, hit_)
-CB = V(0, .04, .47)      # the ball's middle: its sun; the beetle lies round it
+CB = V(0, .04, .53 if not K else .58)      # the ball's middle: its sun; the beetle lies round it
 def balled(p, k, spin, z=0.0, y=0.0):
     """k 0 the beetle as it stands .. 1 curled round its sun, back outward; spin degrees over"""
     M = rx(spin); o = CB + V(0, y, z) + M @ V(0, -.03, .20) - b.head['body']; p.move('body', *lerp(V(0, 0, 0), o, k)); p.R['body'] = M @ rx(-6 * k) @ p.R.get('body', np.eye(3)); p.rot('abdomen', -66 * k); p.move('abdomen', 0, -.06 * k, -.03 * k); p.rot('head', 62 * k); [p.rot('jaw' + s, -10 * k) for s in 'LR']

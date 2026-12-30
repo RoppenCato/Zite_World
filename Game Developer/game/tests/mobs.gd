@@ -9,7 +9,6 @@ var marks := 0
 
 func play() -> void:
 	Save.began = true
-	Foes.peace = true
 	Camps.on = false
 	Mobs.lawless = true
 	var at := World.spot("start")
@@ -32,9 +31,10 @@ func one(id: String, at: Vector3) -> void:
 		var h := Combat.hero
 		await tp(at.x, at.z)
 		var level := Trial.level_of(id)
-		h.set("dead", false)
-		if h.has_method("set_level"): h.call("set_level", level)
+		if far: magician(level)
+		else: warrior(level)
 		h.auras.clear()
+		Combat.lay(h, {"id": "straw", "undying": true, "hidden": true})
 		var m := Trial.mob(id, 14.0) as Mob
 		if m == null:
 			say("!! %s: nobody comes" % id)
@@ -86,7 +86,7 @@ func one(id: String, at: Vector3) -> void:
 		if blows == 0 and not (far and fell_at > 0.0): say("!! %s never touched him" % id)
 		if not missing.is_empty() and fell_at == 0.0: say("!! %s never used %s (hp %.0f of %.0f, cd %s)" % [id, missing, m.hp, full, m.cd])
 		if low < -0.6: say("!! %s was %.1f m under the ground" % [id, -low])
-		if not m.dead: Combat.fell(m, h)
+		if not m.dead: Combat.fell(m, h, {"id": "swing"})
 		await secs(0.4)
 		if m.st != "dead": say("!! %s does not lie (%s)" % [id, m.st])
 		var things: Array = m.gift.get("items", [])

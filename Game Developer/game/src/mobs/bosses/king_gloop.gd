@@ -19,7 +19,7 @@ func do_split(v: MobMove) -> void:
 	v.each = func(_dt: float) -> void:
 		var l := alive(parts)
 		if l.is_empty():
-			Combat.fell(self, him())
+			Combat.fell(self, him(), {"id": "split"})
 			return
 		var sum := 0.0
 		for q: Mob in l: sum += q.hp

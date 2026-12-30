@@ -9,7 +9,6 @@ var ends := []
 
 func play() -> void:
 	Save.began = true
-	Foes.peace = true
 	Camps.on = false
 	Mobs.lawless = true
 	Trial.watches = true
@@ -37,9 +36,10 @@ func one(id: String, at: Vector3) -> void:
 	await tp(at.x, at.z + 14.0)
 	var b := Camps.stand_boss(id, at) as Boss
 	var level := b.level
-	if h.has_method("set_level"): h.call("set_level", level)
-	h.dead = false
+	if far: magician(level)
+	else: warrior(level)
 	h.auras.clear()
+	Combat.lay(h, {"id": "straw", "undying": true, "hidden": true})
 	taken = 0.0
 	by = {}
 	acts = 1
@@ -81,9 +81,9 @@ func one(id: String, at: Vector3) -> void:
 		var stand: Vector3 = u.at + (h.at - u.at).normalized() * (u.r + h.r + (12.0 if far else 1.4))
 		if stand.distance_to(b.middle()) > float(b.lair.r) * 0.9: stand = b.middle()      # he does not let himself be driven out
 		var go_ := Trial.step(stand) if well else (stand - h.at).limit_length(1.0) * (1.0 if h.at.distance_to(stand) > 0.6 else 0.0)
-		if h.can_move() and go_ != Vector3.ZERO and Combat.Std._c.is_empty():
+		if h.can_move() and go_ != Vector3.ZERO and hero().flight.is_empty() and hero().dash.is_empty():
 			var p := World.push(h.at + go_ * 5.5 * h.pace() * F, 0.35)
-			main.hero.at = Vector3(p.x, World.floor_at(p.x, p.z, h.at.y + 0.6), p.z)
+			hero().at = Vector3(p.x, World.floor_at(p.x, p.z, h.at.y + 0.6), p.z)
 		if swing <= 0.0 and not u.dead and u.far(h) < reach and h.can_act() and not u.is_("gone"):
 			swing = 1.5
 			Combat.harm(h, u, dps * 1.5, {"id": "swing", "school": "fire" if far else "physical"})

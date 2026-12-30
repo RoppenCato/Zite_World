@@ -34,13 +34,16 @@ static func boss(id: String, metres := 0.0) -> Unit:
 	return b
 
 ## He stands in the middle of an area (in: metres to its middle), and whoever lives there stands about him.
-static func area(id: String, off := 0.0) -> void:
+static func area(id: String, off := 0.0) -> bool:
 	for a: Dictionary in Zones.areas():
 		if a.id != id: continue
+		if a.has("boss"): return boss(a.boss) != null
 		var p := Vector3(float(a.x), 0, float(a.z) + off)
 		p.y = World.floor_at(p.x, p.z, World.height(p.x, p.z) + 1.0)
 		Hero.it.place(p, PI)
 		Camps._fresh = 1.0
+		return true
+	return false
 
 # ---------------------------------------------------------------- what he is told, for a man of straw who can walk
 

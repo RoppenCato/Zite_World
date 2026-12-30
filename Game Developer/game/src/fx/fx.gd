@@ -258,13 +258,19 @@ func _guess(id: String) -> Dictionary:
 	return {"do": kind, "school": school_of(stem)}
 
 func school_of(stem: String) -> String:
-	var of: Dictionary = Data.table("fx").of
-	if of.has(stem): return of[stem]
-	for q: String in of: if stem.begins_with(q): return of[q]
+	var s := own_school(stem)
+	if s != "": return s
 	if ResourceLoader.exists("res://data/abilities.json") or FileAccess.file_exists("res://data/abilities.json"):
 		var a: Dictionary = Rules.ability(stem)
 		if a.has("school"): return a.school
 	return "physical"
+
+## A school that a name has by itself: "m_blink" is holy by its harm and blue to look at.
+func own_school(id: String) -> String:
+	var of: Dictionary = Data.table("fx").of
+	if of.has(id): return of[id]
+	for q: String in of: if id.begins_with(q): return of[q]
+	return ""
 
 ## The three colours of a school: the heart, the body, the rim, linear, with how bright, how much light, how thick.
 func _pal(school: String) -> Array:

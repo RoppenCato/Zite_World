@@ -3,6 +3,7 @@
 global uniform float fxT;
 global uniform sampler2D fxH : filter_linear, repeat_disable;     // the land's height, metres
 global uniform vec4 fxHB;                                          // where that picture lies: x, z of its corner, 1/wide, 1/deep
+global uniform vec3 w_side; global uniform vec4 w_sun; global uniform vec3 w_up; global uniform vec3 w_down;      // the light of the world (src/world/sky.gd)
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;     // R clouds, G cells, B veins, A fine
 uniform sampler2D deep : hint_depth_texture, repeat_disable, filter_nearest;
 instance uniform vec4 when = vec4(0.,1.,.25,1e9);                  // born; how long it lives (0 or less: until told); how long it takes to go; when it was told to
@@ -16,7 +17,9 @@ float part01(){ return when.y>0.?age()/when.y:.30; }                            
 bool dead(){ float a=age(); return a<0.||(when.y>0.&&a>when.y)||fxT>when.w+when.z; }
 float going(){ return 1.-smoothstep(when.w,when.w+when.z,fxT); }
 float coming(float t){ return when.y>0.?1.:smoothstep(0.,t,age()); }
-vec3 ramp(float v){ vec3 c=mix(c2.rgb,c1.rgb,smoothstep(.02,.50,v)); c=mix(c,c0.rgb,smoothstep(.50,.98,v)); return c*(.70+v*c0.a); }
+/* the light of the hour, for what is paint: smoke and dust are dark in the evening */
+vec3 day(){ return min(w_side*1.1+w_sun.rgb*.7,vec3(1.1)); }
+vec3 ramp(float v){ vec3 c=mix(c2.rgb,c1.rgb,smoothstep(.02,.52,v)); c=mix(c,c0.rgb,smoothstep(.56,1.04,v)); return c*(.74+v*.55*c0.a)*mix(day(),vec3(1.),smoothstep(0.,.30,c1.a)); }
 float h1(float n){ return fract(sin(n*127.1+3.7)*43758.5453); }
 vec3 h3(float n){ return fract(sin(vec3(n,n+17.31,n+41.73)*vec3(127.1,311.7,74.7))*43758.5453); }
 mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(vec2(c,s),vec2(-s,c)); }

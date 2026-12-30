@@ -14,7 +14,7 @@ from zw import _lin, _srgb
 WORKF = os.path.join(AD, 'work', 'folk'); OUTF = os.path.join(AD, 'out', 'game', 'models', 'folk'); KEEP = os.path.join(WORKF, 'parts'); os.makedirs(KEEP, exist_ok=True)
 DRY = not hasattr(sys.modules['openvdb'], 'FloatGrid')
 _J = json.load(open(os.path.join(AD, 'out', 'game', 'models', 'hero', 'colours.json'))); SKINS = {q['name']: q['multiply'] for q in _J['skin']}; HAIRS = {q['name']: q['multiply'] for q in _J['hair']}; EYES = {q['name']: q['multiply'] for q in _J['eyes']}
-HAIRS.update({'white': '#ffffff', 'ginger': '#ff8a3a', 'straw': '#ffd98a', 'black': '#3a3450', 'teal': '#4fc4b4', 'rose': '#f59ab8', 'grey': '#b8b4c4', 'red': '#d8482c', 'mint': '#a8e6cc', 'blue': '#6a86e0'}); SKINS.update({'ghost': '#cfe6ff', 'ruddy': '#ffdccb', 'umber': '#6d4a3c'})
+HAIRS.update({'white': '#ffffff', 'ginger': '#ff8a3a', 'straw': '#ffd98a', 'black': '#3a3450', 'teal': '#4fc4b4', 'rose': '#f59ab8', 'grey': '#b8b4c4', 'red': '#d8482c', 'mint': '#a8e6cc', 'blue': '#6a86e0'}); EYES['green'] = EYES['leaf']; SKINS.update({'ghost': '#cfe6ff', 'ruddy': '#ffdccb', 'umber': '#6d4a3c'})
 DYE = '#f6f0e6'      # the cloth the game tints
 def mul(s, hexc, k=1.0): s.c = _srgb(_lin(s.c) * (1 - k + k * _lin(C(hexc)))); return s
 # ---------------------------------------------------------------- lighter heads: the hero's own, with fewer corners
@@ -32,7 +32,10 @@ def _store(key, make):
         z = np.load(f); o = {}
         for n in z['names']: s = Skin(z[n + '.p'], z[n + '.f']); s.c, s.a, s.w, s.k, s.n = (z['%s.%s' % (n, q)] for q in 'cawkn'); o[str(n)] = (s, z[n + '.W'].astype(float))
         return o
-    if DRY: raise RuntimeError('make this head in Blender first: ' + key)
+    if DRY:      # a plain ball for a head Blender has not made yet
+        m = B.hero('m'); o = {}
+        for n in ('face', 'eyes', 'iris', 'brows') if key[:4] == 'face' else (key.split('_')[0],): b = ball((0, -.004, 1.690), (.088, .108, .125), '#ffffff', 10, 7) if n == 'face' else ball((0, .030, 1.720), (.105, .115, .110), '#ffffff', 10, 7) if n == 'hair' else ball((0, -.06, 1.66), .02, '#ffffff', 4, 3); b.normals(); o[n] = (b, m.solid(b, 'Head'))
+        return o
     o = make(); d = {'names': np.array(list(o))}
     for n, (s, W) in o.items():
         s.n is None and s.normals(); d.update({n + '.p': s.p, n + '.f': s.f, n + '.c': s.c, n + '.a': s.a, n + '.w': s.w, n + '.k': s.k, n + '.n': s.n, n + '.W': W.astype(np.float32)})

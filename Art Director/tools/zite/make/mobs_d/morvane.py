@@ -90,11 +90,11 @@ def seq(u, K):
     for (a, x), (b, y) in zip(K, K[1:]):
         if u <= b: t = np.clip((u - a) / max(1e-6, b - a), 0, 1); t = t * t * (3 - 2 * t); return blend(x, y, t)
     return K[-1][1]
-def cloth_(p, s, n=None, back=0.0, flare=0.0, k=1.0):
+def cloth_(p, s, n=None, back=0.0, flare=0.0, k=1.0, low=.8):
     """the hem's waves; back: how fast he goes (it trails), flare: blown outward (degrees)"""
     q = (lambda m, a=0: S(n * m, a)) if n is not None else (lambda m, a=0: S(s * .28 * m, a))
-    for i, a in enumerate(DIR): d = V(math.cos(math.radians(a)), math.sin(math.radians(a)), 0); ax = np.cross(V(0, 0, -1), d); w = 5 * k * q(1, i * .17) + flare; p.turn('h%da' % i, ax, w); p.turn('h%db' % i, ax, 7 * k * q(1, i * .17 - .18) + flare * .8); p.rot('h%da' % i, -back * .7); p.rot('h%db' % i, -back * .8)
-    p.rot('beard1', 5 * k * q(1, .1) - back * .7, 4 * k * q(1, .35)); p.rot('beard2', 7 * k * q(1, -.08) - back * .6, 6 * k * q(1, .2)); p.rot('peak', 5 * q(1, .4) - back * .2, 6 * q(1, .6)); p.lift('shL', 3 * q(1, .2) + flare * .2); p.lift('shR', 3 * q(1, .25) + flare * .2)
+    for i, a in enumerate(DIR): d = V(math.cos(math.radians(a)), math.sin(math.radians(a)), 0); ax = np.cross(V(0, 0, -1), d); w = 5 * k * q(1, i * .17) + flare; p.turn('h%da' % i, ax, w); p.turn('h%db' % i, ax, 7 * k * q(1, i * .17 - .18) + flare * low); p.rot('h%da' % i, back * .42); p.rot('h%db' % i, back * .50)
+    p.rot('beard1', 5 * k * q(1, .1) - back * .3, 4 * k * q(1, .35)); p.rot('beard2', 7 * k * q(1, -.08) - back * .3, 6 * k * q(1, .2)); p.rot('peak', 5 * q(1, .4) - back * .2, 6 * q(1, .6)); p.lift('shL', 3 * q(1, .2) + flare * .2); p.lift('shR', 3 * q(1, .25) + flare * .2)
 def spin(p, u, turns=(1, -1), gt=1, extra=0.0): p.turn('orr1', ORR[0], u * 360 * turns[0] + extra); p.turn('orr2', ORR[1], u * 360 * turns[1] - extra); p.turn('galaxy', GN, -u * 360 * gt - extra); w = .012 * S((u * 360 + extra) / 360); p.move('orr1', 0, 0, w); p.move('orr2', 0, 0, -w)
 def body(p, s, lean=0, up_=0, yaw=0, tw=0, hd=(0, 0, 0), bob=1.0, w=None): q = S(s * .25) if w is None else S(w); p.move('body', 0, 0, .30 + .07 * bob * q + up_); p.rot('body', lean * .6, yaw); p.rot('chest', lean * .4 + 1.5 * q, tw); p.rot('head', *hd)
 def idle(u, p): s = u * 8.0; body(p, 0, 4, w=u * 2, hd=(4 + 3 * S(u, .3), 14 * S(u), 7 * S(u, .15))); cloth_(p, 0, u * 2); spin(p, u, (1, -1), 1); hands(p, {}, 0, 0); [(p.move('hand' + n, 0, 0, .08 * S(u * 2, i * .16)), p.rot('fing' + n, 9 * S(u * 2, i * .23)), p.rot('hand' + n, 5 * S(u, i * .2), 6 * S(u, i * .3))) for i, n in enumerate(NAMES)]
@@ -125,7 +125,7 @@ do('thunder', 2.6, [(0, {}), (.24, {'2': ASIDE('2'), '3': ASIDE('3'), '1': (V(.9
 do('hit', .7, [(0, {}), (.25, {k: (HOME[k] + V(.35, .35, .10), REST[k + 'L'][1], REST[k + 'L'][2], .1) for k in '123'}), (1, {})], [Z0, (.25, V(-16, .06, 10, 12, -14, 16)), Z1], [(0, 0), (.25, 14), (1, 0)])
 def death(u, p):
     """the hands clutch at the heart, fall one after another; the robe sinks empty"""
-    s = u * 4.0; a = key(u, (0, 0), (.18, 1), (.34, 1), (.40, 0), (1, 0)); d = float(ss(.36, .74, u)); body(p, s, 4 + 16 * a - 8 * d, -(2.0) * d ** 1.4 - .1 * a, 0, 14 * S(u * 7) * a * .5, (22 * a + 40 * d, 10 * S(u * 6) * a, 16 * d), 1 - d); cloth_(p, s, None, 0, 35 * d ** 1.2 + 6 * a, 1 - .8 * d); p.rot('chest', 6 * d); p.rot('beard1', -34 * d); p.rot('beard2', -30 * d); spin(p, 0, extra=360 * u * (1 - d) + 300 * d); D = {}
+    s = u * 4.0; a = key(u, (0, 0), (.18, 1), (.34, 1), (.40, 0), (1, 0)); d = float(ss(.36, .74, u)); body(p, s, 4 + 16 * a - 8 * d, -(2.0) * d ** 1.4 - .1 * a, 0, 14 * S(u * 7) * a * .5, (22 * a + 40 * d, 10 * S(u * 6) * a, 16 * d), 1 - d); cloth_(p, s, None, 0, 64 * d ** 1.2 + 6 * a, 1 - .8 * d, .8 - .64 * d); p.rot('chest', 6 * d); p.rot('beard1', -34 * d); p.rot('beard2', -30 * d); spin(p, 0, extra=360 * u * (1 - d) + 300 * d); D = {}
     p.move('orr1', .5 * d * 0, 0, -.42 * d); p.move('orr2', 0, 0, -.40 * d)
     for i, n in enumerate(NAMES):
         x = 1 if n[1] == 'L' else -1; c, fd, pd, cu = REST[n]; k = (3 - int(n[0])); clutch = (V((.30 + .10 * k) * x, -.85 - .1 * k, 2.0 + .32 * k), V(-.7 * x, .1, .5), V(-.2 * x, 1, 0), .6); t0 = .38 + .055 * ((i * 5) % 6); f = float(np.clip((u - t0) / .20, 0, 1)) ** 2; g_ = (V(x * (1.05 + .38 * ((i * 7) % 3)), -1.0 + .55 * ((i * 5) % 4) - .3, .11), V(x * .5 + .3 * math.sin(i), -1 + .4 * i % 1, .02), V(.1, .05, 1 if i % 2 else -1), .75 if i % 2 else .2); q = tuple(np.asarray(A) * (1 - a) + np.asarray(C_) * a for A, C_ in zip((c, fd, pd, cu), clutch)) if u < t0 else tuple(np.asarray(A) * (1 - f) + np.asarray(C_) * f for A, C_ in zip(tuple(np.asarray(A) * (1 - a) + np.asarray(C__) * a for A, C__ in zip((c, fd, pd, cu), clutch)), g_)); D[n] = q

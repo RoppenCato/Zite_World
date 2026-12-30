@@ -1,5 +1,6 @@
 """Tier 4, level 20, of the Dragonspine: dwarf steel, square and heavy, blue runes; copper edges; the mountains' own ridge down the back."""
 from forge import *
+LEAN = 0.86      # round things and cloth with fewer faces: this tier has many small ones
 ST, CO = ('#39427c', '#7084b8', '#b4c5ea', '#ffffff'), ('#8a3a48', '#dd7450', '#ffb088', '#fff0dc')
 DS = ('#2c3168', '#4d5c96', '#8b9cd0', '#dfe8ff'); RED, ML = '#8c3b3a', '#39427e'
 def P_(s, k=ST, ang=30): return mat(tag_(s, 0) if s.w is None else s, {None: k} if 0 else k, ang)
@@ -18,7 +19,7 @@ def feet(u):
     t = edged(quad(.125, .085, .024, .014)); u.add('feet', at(t, (.107, -.180, .088), (-70, 0, 0)), 'LeftToeBase', True)
 def hands(u):
     u.add('hands', glove(u, 400, .0065, RED), 'LeftHand', True); h = B.BIG * (.94 if u.f else 1); u.add('hands', [handplate(u, edged(quad(.106 * h, .105 * h, .022, .012)), .042, .037), handplate(u, ru(5, .060 * h, .012), .042, .037)], 'LeftHand', True); q = handback(u); u.add('hands', steel_(q[1], CO), 'LeftHand', True)
-    u.add('hands', mat(cuff(u, .668, .575, .020, .014, 12, rim=.018), {0: ML, 1: CO}), 'LeftForeArm', True); [u.add('hands', u.wrap(edged(quad(.088, .100, .020, .012, 1.12)), 'arm', .610, a, lambda x, z: .038 + z * .18), 'LeftForeArm', True) for a in (0, 90, 180, 270)]
+    u.add('hands', mat(cuff(u, .668, .575, .020, .014, 12, rim=.018), {0: ML, 1: CO}), 'LeftForeArm', True); [u.add('hands', u.wrap(at(mat(tass(.088, .100, .24, .92, .026, .013, .002, end=(.97, .72)), {0: ST, 1: CO}, 34), (0, 0, .05)), 'arm', .610, a, lambda x, z: .038 + z * .18), 'LeftForeArm', True) for a in (0, 90, 180, 270)]
 def chest(u):
     t = trunk(u, ML, .620, 1000, .90, .020, 4, .0); mail(t, 1.0); u.add('chest', t); u.add('chest', u.wrap(edged(quad(.10, .085, .020, .012)), 'arm', .420, 100, .022), 'LeftArm', True)
     c = cuirass(u, .040, 1.450, 1.335, 1.090, .0, 26, .020, .008); u.add('chest', mat(c, {0: ST, 1: CO}), 'Spine2'); [u.add('chest', mat(l, {0: DS, 1: ST}), 'Spine') for l, z in lames(u, 1.040, 1.100, 1, .034, seg=20)]
@@ -28,7 +29,7 @@ def chest(u):
     for z, s, b_ in ((1.420, .070, 'Spine2'), (1.345, .088, 'Spine2'), (1.262, .082, 'Spine2'), (1.185, .070, 'Spine2'), (1.115, .056, 'Spine1')): f = box((.040, s, .070), .010, top=.55); f.p[:, 1] += (f.p[:, 2] > 0) * .012; u.add('chest', at(steel_(crisp(f, 25), CO), u.surf('torso', z, 180, .066) + V(0, s * .30, 0), (-14, 0, 0)), b_)
     u.add('chest', mat(belt(u, 1.022, .062, .042, 20, rim=0), {0: RED}), 'Hips'); u.add('chest', u.wrap(edged(quad(.120, .092, .028, .016)), 'torso', 1.022, 0, .056), 'Hips'); u.add('chest', u.wrap(ru(1, .056, .016), 'torso', 1.022, 0, .056), 'Hips')
     sk = skirt(u, .735, 1.02, .032, .062, 26, .004, 9, None, (0, 1), .022, 2, 3); u.add('chest', mat(sk, {0: mail, 1: CO, 9: '#2a2f62'}, 50), u.skirtw)
-    for i, a in enumerate((0, 52, 104, 152, 180 + 28, 256, 308)): w, l = (.125, .250) if a == 0 else (.155, .220); p = at(edged(quad(w, l, .028, .016, .86)), (0, 0, -l / 2)); u.add('chest', hang_plate(u, [p] + ([at(ru((2, 6, 9, 0, 4, 8, 5)[i], .085, .016), (0, 0, -l * .52))]), a, 1.005, .050, .27), u.skirtw)
+    for i, a in enumerate((0, 52, 104, 152, 180 + 28, 256, 308)): w, l = (.125, .250) if a == 0 else (.155, .220); p = mat(tass(w, l, .22, .88, .026, .017, .003, end=(.97, .74)), {0: ST, 1: CO}, 34);  u.add('chest', hang_plate(u, [p] + ([at(ru((2, 6, 9, 0, 4, 8, 5)[i], .085, .016), (0, -.012, -l * .52))]), a, 1.005, .050, .27), u.skirtw)
     g = gorget(u, .060, .010, n=16); u.add('chest', mat(g, {0: ST, 1: CO}), 'Spine2')
 def shoulders(u):
     A = u.A; k = u.k

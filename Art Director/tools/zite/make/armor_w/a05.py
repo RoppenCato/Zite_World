@@ -1,5 +1,6 @@
 """Tier 5, level 25, of the Sunlion: white and gold, sun discs, lapis. The lion looks out over his brow, its mane falls down his neck; a sun rises on each shoulder."""
 from forge import *
+LEAN = 0.86      # round things and cloth with fewer faces: this tier has many small ones
 WH, GO = ('#a8a2dc', '#efe7ee', '#fffaf0', '#ffffff'), ('#b0562a', '#f2a52c', '#ffd850', '#fff8c8')
 LA, LA2, M1, M2 = '#2f57e0', '#1f3aa8', '#f08a2c', '#ffd878'
 def ray(L, W, th=.014, **k): return leafp(L, W, th, 'gold', GO, wide=k.pop('wide', .28), **k)
@@ -25,8 +26,8 @@ def chest(u):
     sk = skirt(u, .640, 1.02, .034, .100, 34, .013, 10, None, (0, 1), .034, 1, 4); u.add('chest', mat(sk, {0: '#fff3e2', 1: '#ffc63e', 9: '#c9b4e0'}, 50), u.skirtw)
     for a, w, l in ((0, .125, .33), (56, .120, .25), (304, .120, .25), (106, .115, .24), (254, .115, .24)): p = mat(tass(w, l, .30, .86, .022, .016), {0: LA, 1: GO}, 30); u.add('chest', hang_plate(u, [p, steel_(line([(0, -l * .22), (0, -l * .78)], .016, .018, h=.006), GO), at(ball((0, 0, 0), (.018, .010, .018), 'gold', 6, 3), (0, -.012, -l * .16))], a, 1.0, .060, .30), u.skirtw)
     u.add('chest', mat(gorget(u, .054, .008), {0: WH, 1: GO}), 'Spine2')
-    cp = Cape((.165, .235, .285, .325, .355), lambda X: .300 + .045 * np.abs(np.asarray(X)) ** 2 - .05 * (1 - np.abs(np.asarray(X))), fold=.016, nf=4, lift=.010); s = mat(cp.make(13, 9, .060, .085), {0: '#fff4e6', 1: '#ffbe3a', 2: LA}, 60); dye(s, '#d9ccf2', ss(.9, .35, s.p[:, 2]) * (s.w == 0) * .6); u.add('chest', s, u.capew); u.add('chest', cp.put(sun(.165, 12, True, .016, .60), 0, .40, .014), u.capew); u.add('chest', [cp.put(steel_(plate(shift(circle(.016, 8), (0, 0)), .012, .006, .3, grid=0), GO), X, v, .012) for X, v in ((-.55, .62), (.55, .62), (-.28, .78), (.28, .78), (0, .84))], u.capew)
-    for x in (1, -1): u.add('chest', at(sun(.040, 9), (x * .088, -.078 + .012 * u.f, 1.462), (-30, 0, x * 20)), 'Spine2')
+    cp = Cape((.165, .235, .285, .325, .355), lambda X: .300 + .045 * np.abs(np.asarray(X)) ** 2 - .05 * (1 - np.abs(np.asarray(X))), fold=.016, nf=4, lift=.010); s = mat(cp.make(13, 9, .060, .085), {0: '#fff4e6', 1: '#ffbe3a', 2: LA}, 60); dye(s, '#d9ccf2', ss(.9, .35, s.p[:, 2]) * (s.w == 0) * .6); u.add('chest', s, u.capew); u.add('chest', cp.put(sun(.165, 12, True, .016, .60), 0, .40, .014), u.capew); u.add('chest', [cp.put(at(steel_(ball((0, 0, 0), (.017, .009, .017), 'gold', 6, 3), GO), (0, -.004, 0)), X, v, .010) for X, v in ((-.55, .62), (.55, .62), (-.28, .78), (.28, .78), (0, .84))], u.capew)
+    for x in (1, -1): u.add('chest', at(sun(.040, 6), (x * .088, -.078 + .012 * u.f, 1.462), (-30, 0, x * 20)), 'Spine2')
 def shoulders(u):
     A, k = u.A, u.k; c0, rl = (.044, 0, -.004), 34; dr = lambda a, r: .035 * r * math.exp(-((a - 90) / 55) ** 2)
     pr = [(.150, -.026, 1), (.160, -.018, 1), (.156, .004, 1), (.150, .004, 0), (.140, .046, 0), (.108, .092, 0), (.056, .118, 0), (.002, .126, 0)]; u.add('shoulders', mat(pauldron(u, pr, c0, rl, drop=dr), {0: WH, 1: GO}, 44), PW(.38), st=True, twin=True)
@@ -34,7 +35,7 @@ def shoulders(u):
     # the sun rising behind the shoulder: its rays stand in a half ring, seen from before and behind
     C0 = A + V(.080, .012, .070) * k
     for i in range(8): a = lerp(-48, 118, i / 7); L_ = (.190 if i % 2 == 0 else .140) * k; d = V(math.sin(math.radians(a)), 0, math.cos(math.radians(a))); u.add('shoulders', seat_(leafp(L_, .058 * k, .020, 'gold', GO, wide=.30), C0 + d * .075 * k, (0, -1, 0), d), PW(.38), st=True, twin=True)
-    u.add('shoulders', at(steel_(plate(circle(.112, 18), .030, .020, .4, [circle(.052, 12)], 0), GO), C0, (0, 0, 0), k), PW(.38), st=True, twin=True); u.add('shoulders', at(ball((0, 0, 0), (.056, .026, .056), LA, 9, 6), C0, (0, 0, 0), k), PW(.38), st=True, twin=True)
+    u.add('shoulders', at(steel_(plate(circle(.112, 14), .030, .020, .4, [circle(.052, 8)], 0), GO), C0, (0, 0, 0), k), PW(.38), st=True, twin=True); u.add('shoulders', at(ball((0, 0, 0), (.056, .026, .056), LA, 9, 6), C0, (0, 0, 0), k), PW(.38), st=True, twin=True)
 def head(u):
     lo = 1.565; rows = [(lo, .106, .126, .018, 78), (1.610, .112, .131, .015, 74), (1.665, .118, .137, .012, 70), (1.712, .121, .141, .010, 60), (1.740, .122, .142, .010, 10), (1.795, .110, .128, .012, 0), (1.838, .078, .092, .014, 0), (1.862, .034, .042, .015, 0), (1.867, .003, .004, .015, 0)]; tg = np.zeros((8, 20)) + 0; tg[0] = 1; h = helm(rows, 20, .010, tg, 2); u.add('head', mat(h, {0: GO, 1: WH, 2: LA2}, 44), 'Head')
     # the lion's face on his brow

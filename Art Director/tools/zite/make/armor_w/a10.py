@@ -1,5 +1,6 @@
 """Tier 10, level 50, of the Stormbreaker: navy and brass, coral, small lightning. Breaking waves for shoulders, a helm with fins, a cape like the sea at night."""
 from forge import *
+LEAN = 0.90      # round things and cloth with fewer faces: this tier has many small ones
 NV, BR = ('#1a2264', '#2f4a9c', '#6a90e0', '#dcecff'), ('#8a4a34', '#e0a03a', '#ffd86a', '#fff8d0'); CO, SG, SF, YB = '#ff6f5a', '#22b0a0', '#e8fff8', '#fff27a'
 def fan(A, L_, y=.0, col='#28a89c', ray=BR, r=.010, th=.010, base=V(0, 0, 0), out=(0, 1, 0), dent=.82):
     """a fin: brass rays from `base`, skin between them, its edge hollow between the rays. A: angles from upright toward +x, L_: how long each ray is"""

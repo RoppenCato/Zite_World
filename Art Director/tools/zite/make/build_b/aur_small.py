@@ -104,10 +104,10 @@ def stairs():
         o = [(-D / 2 - .55, -1.5), (D / 2, -1.5), (D / 2, 4.05), (D / 2 - .4, 4.05), (-D / 2 + .1, .42), (-D / 2 - .55, .42)]; s = slab(o, .62, .03, C(WHITE)); s = lit(crisp(s, 30)); L.append(at(s, (sg * 3.72, 0, 0), (0, 0, 90))); P = [(sg * 3.72, -D / 2 + .35, .55), (sg * 3.72, D / 2 - .3, 3.98)]; L.append(balus(P, .95, .62, False, r=.10, rail=.36)); L.append(sweep([(sg * 4.0, -D / 2 - .5, .15), (sg * 4.0, -D / 2 + .15, .22), (sg * 4.0, D / 2, 3.85)], .16, .22, (0, 0, 1)))
         L += [block((.86, .86, 2.2), (sg * 3.72, -D / 2 - .25, -.5), 'trim'), block((1.02, 1.02, .16), (sg * 3.72, -D / 2 - .25, 1.68), 'trim'), at(urn(.72, 26, 3 + sg), (sg * 3.72, -D / 2 - .25, 1.84)), block((.80, .62, 1.25), (sg * 3.72, D / 2 - .31, 3.9), 'trim'), gold(ball((sg * 3.72, D / 2 - .31, 5.3), .22, n=8, m=6))]
     return L, None
-def urn(k=1.0, n=40, seed=0, bloom=None):
+def urn(k=1.0, n=40, seed=0, bloom=None, near=False):
     """an urn of white stone, gold on its rim, full of flowers"""
-    g = rng(seed); return at(fuse([turned([(.36, 0), (.36, .10), (.15, .20), (.14, .34), (.42, .52), (.56, .82), (.60, 1.02), (.52, 1.0), (0, .96)], 12), gold(turned([(.56, .98), (.66, 1.04), (.66, 1.12), (.54, 1.12)], 12)), bush([(0, 0, 1.30, .44, .44, .34), (.30, .12, 1.18, .30, .30, .24), (-.26, -.18, 1.18, .32, .30, .24), (.02, -.30, 1.2, .3, .28, .22)], n * 3, .17, seed, bloom, .7), hang((-.42, -.38, 1.12), .8, .12, max(10, n // 2), seed), hang((.40, -.36, 1.12), .6, .12, max(10, n // 2), seed + 1)]), (0, 0, 0), (0, 0, 0), k)
-def flower_urn(): look(**CROWN); return [urn(1.0, 44, 2)], None
+    g = rng(seed); return at(fuse([turned([(.36, 0), (.36, .10), (.15, .20), (.14, .34), (.42, .52), (.56, .82), (.60, 1.02), (.52, 1.0), (0, .96)], 12), gold(turned([(.56, .98), (.66, 1.04), (.66, 1.12), (.54, 1.12)], 12)), bush([(0, 0, 1.22, .42, .42, .36), (.32, .14, 1.12, .28, .28, .24), (-.30, -.16, 1.12, .30, .28, .25), (.04, -.32, 1.12, .28, .26, .24), (-.10, .32, 1.12, .28, .26, .24)], n * (3 if near else 2), .22, seed, bloom, .50, near=near), hang((-.44, -.42, 1.14), .75, .10, max(8, n // 2), seed), hang((.42, -.40, 1.14), .55, .10, max(8, n // 2), seed + 1)]), (0, 0, 0), (0, 0, 0), k)
+def flower_urn(): look(**CROWN); return [urn(1.0, 44, 2, near=True)], None
 def balustrade(): look(**CROWN); return [balus([(-2.5, 0, 0), (2.5, 0, 0)], 1.0, .55, False, r=.11, rail=.34), block((5.0, .46, .7), (0, 0, -.6), 'stone')] + [fuse([block((.46, .46, 1.0), (x, 0, 0), 'trim'), block((.56, .56, .12), (x, 0, .94), 'trim')]) for x in (-2.27, 2.27)], None
 def arch():
     """a gateway that stands alone, 4 wide and 5.3 high within, wound with roses, the lily in gold over it"""

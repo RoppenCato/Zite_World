@@ -67,7 +67,7 @@ def boughs(w, path, B, lift=.35, seed=0, k=None):
         if pf is not None: o.append((*(np.array(q[-1]) + [0, 0, pf[2] * .25]), *pf))
     return o
 # ================================================================ what hangs
-def veil(puffs, n, l, seed, cols, w=.36, wave=3, leafs=5, ground=None, lights=0.0, light='#c8ff7a', rimz=-.15, sway=1.0, arc=None, every=None, out=.95, fly=(0, 0, 0)):
+def veil(puffs, n, l, seed, cols, w=.28, wave=3, leafs=5, ground=None, lights=0.0, light='#c8ff7a', rimz=-.15, sway=1.0, arc=None, every=None, out=.95, fly=(0, 0, 0)):
     """curtains of leaves from the rim of a crown's clouds, long and short in waves. cols: root, middle, end; ground: how near the ground they may come; arc: only these ways (from, to); fly: how the wind carries their ends (metres)"""
     g = rng(seed); Q = [six(q) for q in puffs]; T = np.array([q[3] + q[4] for q in Q]); T = T / T.sum(); L = []; fly = np.asarray(fly, float); K = np.array([lab(C(c)) for c in cols])
     for i, q in enumerate(Q):
@@ -82,7 +82,7 @@ def veil(puffs, n, l, seed, cols, w=.36, wave=3, leafs=5, ground=None, lights=0.
             if h < .4: continue
             k = g.rand(); s_ = V(-d[1], d[0], 0) * g.uniform(-.12, .12) * h * .5; P = np.array([p + d * -.10 + V(0, 0, .18), p + d * .17 - V(0, 0, h * .28) + fly * .10, p + d * .20 + s_ * .5 - V(0, 0, h * .64) + fly * .45, p + d * .08 + s_ - V(0, 0, h) + fly]); r = ribbon(P, [w * .75, w * .85, w * .62, 0], cols[0], cols[2], d, (.12 * sway, sway), k, True); u = np.array([0, 0, .30, .30, .66, .66, 1.0]); c = unlab(np.stack([np.interp(u, [0, .45, 1], K[:, e]) for e in range(3)], 1)); r.c = tone(c, li, 1, hu); r.n = np.broadcast_to(unit(d * .9 + V(0, 0, .55)), r.p.shape).copy(); L.append(r)
             if leafs:
-                t = (np.arange(leafs) + .7) / (leafs + .3); z = np.array([along(P, e) for e in t]); sg = np.where(np.arange(leafs) % 2, 1, -1); x = V(-d[1], d[0], 0); D = x[None] * (sg * .75)[:, None] + d * .15 - V(0, 0, 1); f = kites(z, D, [d * .9 + V(0, 0, .5)] * leafs, w * .50, w * 1.25, 'leaf', 'leaf', .45, .1, sway, sway * .5, k); c = np.array([unlab(np.stack([np.interp(e, [0, .45, 1], K[:, b]) for b in range(3)])) for e in np.clip(np.repeat(t, 4) * .8 + np.tile([0, .12, .3, .12], leafs), 0, 1)]); f.c = tone(c, li, 1, hu); f.w = np.repeat(.12 + .88 * t, 4) * sway; f.n = np.broadcast_to(unit(d * .9 + V(0, 0, .55)), f.p.shape).copy(); L.append(f)
+                t = (np.arange(leafs) + .7) / (leafs + .3); z = np.array([along(P, e) for e in t]); sg = np.where(np.arange(leafs) % 2, 1, -1); x = V(-d[1], d[0], 0); D = x[None] * (sg * .75)[:, None] + d * .15 - V(0, 0, 1); f = kites(z, D, [d * .9 + V(0, 0, .5)] * leafs, .21, .50, 'leaf', 'leaf', .45, .1, sway, sway * .5, k); c = np.array([unlab(np.stack([np.interp(e, [0, .45, 1], K[:, b]) for b in range(3)])) for e in np.clip(np.repeat(t, 4) * .8 + np.tile([0, .12, .3, .12], leafs), 0, 1)]); f.c = tone(c, li, 1, hu); f.w = np.repeat(.12 + .88 * t, 4) * sway; f.n = np.broadcast_to(unit(d * .9 + V(0, 0, .55)), f.p.shape).copy(); L.append(f)
             if g.rand() < lights: L.append(spark(P[-1] - V(0, 0, .05), .085, light, .05, sway)); L[-1].k[:] = k
     return fuse(L)
 def drape(b, n, l, seed, z0=1.0, z1=99, w=.22, cols=('#3f6a4e', '#b8c45a'), lights=0.0, light='#c8ff7a', down=-.25, where=None, sway=.9):
@@ -163,8 +163,8 @@ def frog(k=1.0, col='#7fc84a', belly='#f2f0a0', eye_='#ffcf4a'):
 def crow(k=1.0, col='#45408c', beak='#d8b04a', eye_='#ffd24a'):
     s = bird(k, col, tone(C(col), 1.25), beak); e = [ball((x * k, -.118 * k, .226 * k), .021 * k, eye_, 5, 4) for x in (.038, -.038)]; [glow(q, eye_, .10) for q in e]; o = fuse([s] + e); o.w[:] = 0; return o
 def gull(k=1.0):
-    """wings folded, looking to -y"""
-    s = bird(k, 'white', 'white', '#ffae2a'); dye(s, '#7f98c0', ss(-.035, .02, s.p[:, 1] / k) * ss(.115, .15, s.p[:, 2] / k)); return s
+    """wings folded, looking to -y; about a hundred faces"""
+    b = ball((0, .01, .115), (.085, .15, .085), 'white', 7, 4); h = ball((0, -.10, .235), .066, 'white', 6, 4); L = [b, h, kites([(0, .10, .13)], [(0, 1, .10)], [(0, 0, 1)], .10, .16, 'white', '#53608f', .6, 0, 0), horn([(0, -.15, .23), (0, -.225, .215)], .024, 4, '#ffa61e', 1)] + [kites([(x * .070, -.07, .165)], [(x * .05, 1, -.12)], [(x, 0, .45)], .15, .30, '#a8bce0', '#53608f', .4, .1, 0) for x in (1, -1)] + [ball((x * .048, -.135, .255), .014, 'ink', 4, 2) for x in (1, -1)] + [pipe([(x * .03, 0, .05), (x * .03, -.01, -.01)], .010, 3, 1, '#ffa61e', ends=(None, None)) for x in (1, -1)]; s = at(fuse(L), k=k); s.w[:] = 0; return s
 def flying(k=1.0, col='white', tip='#53608f', yaw=0):
     """a bird far out on its wings: a few faces"""
     o = []
@@ -172,6 +172,11 @@ def flying(k=1.0, col='white', tip='#53608f', yaw=0):
     o += [ball((0, 0, 0), (.07, .20, .07), col, 6, 4), kites([(0, .14, 0)], [(0, 1, 0)], [(0, 0, 1)], .20, .20, col, col, .7, 0, 0), kites([(0, -.18, 0)], [(0, -1, -.1)], [(0, 0, 1)], .06, .10, '#ffae2a', '#ffae2a', .3, 0, 0)]; s = at(fuse(o), (0, 0, 0), (0, 0, yaw), k); s.w[:] = 0; return s
 def dragonfly(k=1.0, col='#4fd8e8'):
     b = pipe([(0, -.05, 0), (0, .06, .01), (0, .24, .03)], [.026, .016, .008], 4, 2, col, ends=('tip', 'tip')); glow(b, col, .45); w = [kites([(0, 0, .02)], [(x, y, .22)], [(0, 0, 1)], .055, .19, '#e6fff4', '#9ff0e0', .6, 0, 1) for x in (1, -1) for y in (-.18, .32)]; s = at(fuse([b] + w), k=k); s.a[:] = np.minimum(s.a, .55); s.w[:] = .8; return s
+def crab(k=1.0, col='#ff6a4a'):
+    """looking to -y, one claw larger than the other"""
+    b = ball((0, 0, .075), (.13, .095, .06), col, 8, 4, .08, 2); L = [b]
+    for x in (1, -1): q = 1.25 if x > 0 else .85; L += [pipe([(x * .10, -.05, .07), (x * .19, -.10, .09), (x * .17, -.19, .10)], [.022, .02, .03], 4, 2, col, ends=(None, None)), horn([(x * .17, -.17, .10), (x * (.17 + .05 * q), -.17 - .09 * q, .12), (x * .13, -.17 - .15 * q, .12)], .045 * q, 5, sunny(C(col), .5), 3), horn([(x * .15, -.17, .09), (x * .11, -.17 - .06 * q, .09), (x * .12, -.17 - .11 * q, .10)], .028 * q, 4, sunny(C(col), .5), 2), ball((x * .05, -.10, .165), .024, 'ink', 5, 3), pipe([(x * .05, -.08, .11), (x * .05, -.10, .15)], .010, 3, 1, col, ends=(None, None))] + [ribbon([(x * .09, y, .07), (x * .19, y * 1.7, .12), (x * .26, y * 2.4, 0)], [.03, .026, .01], col, dusky(C(col), .4), (0, -.3, 1), (0, 0), 0, True) for y in (-.03, .02, .07)]
+    s = at(fuse(L), k=k); s.w[:] = 0; return s
 def starfish(r=.16, col='#ff7a4a', seed=0):
     """lying at the nought, looking up"""
     g = rng(seed); A = np.arange(10) / 10 * TAU; q = np.where(np.arange(10) % 2, .40, 1.0) * r * g.uniform(.9, 1.1, 10); p = np.concatenate([np.stack([np.cos(A) * q, np.sin(A) * q, A * 0 + .005], 1), [[0, 0, r * .30]]]); s = Skin(p, [(i, (i + 1) % 10, 10) for i in range(10)]); s = s.facet(); s.normals(); paint_(s, col); dye(s, sunny(C(col), 1), ss(.02, .28 * r, s.p[:, 2]) * .8); return s
@@ -192,3 +197,19 @@ def ivy(b, P, seed=0, size=.34, cols=('#1f6a5c', '#7ccf58'), y=-9, way=(0, 1, 0)
     q = [z for z in q if z is not None]
     if not q: return None
     n = len(q); return kites([z[0] + z[1] * off for z in q], [V(.75 * (-1) ** j, 0, g.uniform(-.7, .35)) for j in range(n)], [unit(z[1] + [0, 0, .3]) for z in q], size * g.uniform(.8, 1.15, n), size * 1.25 * g.uniform(.8, 1.15, n), cols[0], cols[1], .45, .15, sway, sway * .5, k, .3)
+def lantern(col, k=1.0):
+    """hangs from the nought"""
+    c = '#8a6a4a'; b = [turn([(.02, -.02), (.10, -.10), (.15, -.16), (.13, -.18)], 6, c), turn([(.13, -.50), (.15, -.48), (.12, -.44)], 6, c)]; g_ = turn([(.10, -.47), (.125, -.32), (.10, -.17)], 6, col); g_.a[:] = .04; s = at(crisp(fuse(b), 40), k=k); g_ = at(g_, k=k); r = [at(pipe([(math.cos(a) * .135, math.sin(a) * .135, -.17), (math.cos(a) * .135, math.sin(a) * .135, -.48)], .014, 3, 1, c, ends=(None, None)), k=k) for a in np.arange(3) * TAU / 3]; o = fuse([s, g_] + r); o.w[:] = .4; o.k[:] = .4; return o
+def nest(r, eggs=3, col='#a98a5c', egg='#bfeee0'):
+    g = rng(5); s = turn([(r * .55, -r * .12), (r * .95, r * .12), (r * 1.05, r * .42), (r * .82, r * .46), (r * .55, r * .16), (0, r * .10)], 9, col, bump=lambda A, z: .07 * np.sin(A * 5 + z * 20)); s = crisp(s, 20); streaks(s, '#e8c98a', 3, 2, 16, .45, .1, .8); L = [s]
+    for i in range(8): a = i * 45 + g.uniform(-9, 9); p = pol(a, 0, r * .92) + V(0, 0, r * g.uniform(.05, .42)); L.append(ribbon([p, p + pol(a + 78 * (-1) ** i, 14, r * .85)], [r * .10, r * .04], '#7a5a4a', '#dcbc84', pol(a), (0, 0), 0, False))
+    for i in range(eggs): L.append(ball(pol(i * 120, 0, r * .26) + V(0, 0, r * .34), (r * .19, r * .19, r * .25), egg, 5, 3)); L[-1].a[:] = .7
+    o = fuse(L); o.w[:] = 0; return o
+
+def windblades(P, n, h, w, cols, way=(1, 0, 0), lean=.75, seed=0, spread=.3, seg=3, k0=None):
+    """grass that a steady wind has combed: every blade bows the same way, some more, some less"""
+    g = rng(seed); P = np.atleast_2d(np.asarray(P, float)); L = []; d0 = unit(way)
+    for i in range(n):
+        b = P[g.randint(len(P))] + V(g.normal() * spread, g.normal() * spread, 0) * .6; hh = h * g.uniform(.6, 1.12); l = lean * hh * g.uniform(.55, 1.2); d = unit(d0 + V(g.normal() * .28, g.normal() * .28, 0)); T = np.linspace(0, 1, seg + 1); Q = [b + d * l * t ** 1.9 + V(0, 0, hh * (t - .34 * t ** 2.4)) for t in T]; L.append(ribbon(Q, [w * .6, w, w * .7, 0], cols[0], tone(C(cols[1]), g.uniform(.9, 1.08), 1, g.uniform(-8, 8)), V(-d[1], d[0], 0) + V(0, 0, .15) if g.rand() < .35 else d - V(0, 0, .3), (0, 1), g.rand() if k0 is None else k0, True))
+        if L[-1].n[0][2] < 0: L[-1].n = -L[-1].n
+    return fuse(L)

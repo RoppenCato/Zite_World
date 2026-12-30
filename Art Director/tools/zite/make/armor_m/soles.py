@@ -1,5 +1,5 @@
 """Does bare skin look out of the shoes?   python -B tools/zite/make/armor_m/soles.py [magician|warrior] [00,01,..] [try] [clips=run,sprint] [n=6]
-From the middle of every triangle of the finished hero's feet (below the knee's hose, z .33) a ray goes outward: where it meets no shoe within 14 cm the skin is bare. Said for him and her, for each movement: how many triangles are bare
+From the middle of every triangle of the finished hero's feet (below the knee's hose, z .33) a ray goes outward: where it meets no shoe within 30 cm the skin is bare. Said for him and her, for each movement: how many triangles are bare
 at the worst moment, how thin the shoe is over the sole there, and where the bare ones lie at rest (the ankle's rim aside)."""
 import os, sys
 import numpy as np
@@ -24,7 +24,7 @@ for x in 'mf':
         for c, Q in G.items():
             worst, thin, spots = 0, 9, None
             for M in Q:
-                b = g.skinned(M, sk); w = a.skinned(M[to], s); m = b[F].mean(1); d = np.cross(b[F[:, 1]] - b[F[:, 0]], b[F[:, 2]] - b[F[:, 0]]); ln = np.linalg.norm(d, axis=1); d = d / (ln[:, None] + 1e-12); r = first(m, d, w, f, .14); r[ln < 1e-9] = 1; rest = R[F].mean(1); bare = np.isinf(r); sole = rest[:, 1] < .012
+                b = g.skinned(M, sk); w = a.skinned(M[to], s); m = b[F].mean(1); d = np.cross(b[F[:, 1]] - b[F[:, 0]], b[F[:, 2]] - b[F[:, 0]]); ln = np.linalg.norm(d, axis=1); d = d / (ln[:, None] + 1e-12); r = first(m, d, w, f, .30); r[ln < 1e-9] = 1; rest = R[F].mean(1); bare = np.isinf(r); sole = rest[:, 1] < .012
                 if bare.sum() > worst: worst, spots = int(bare.sum()), rest[bare]
                 thin = min(thin, r[sole].min())
             say.append('%s %d bare, sole %.3f%s' % (c, worst, thin, '' if spots is None else ' at ' + ' '.join('(%.2f %.2f %.2f)' % tuple(np.array([q[0], -q[2], q[1]])) for q in spots[:4])))

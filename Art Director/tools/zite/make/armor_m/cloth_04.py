@@ -26,7 +26,7 @@ def hands(c):
 def feet(c):
     b = boots(c, .39, .024, 700, col='#7a4636', sole='#33264e', top=(.045, COP), wide=.012); L = []
     for sd in ('Left', 'Right'):
-        x = 1 if sd == 'Left' else -1; O = c.J[sd + 'ToeBase']; t = crisp(box((.128, .100, .070), .022, 'steel', top=.72), 30); L.append((at(steel_(t, 'steel'), (O[0] + x * .012, O[1] - .070, .044), (0, 0, x * 6)), sd + 'ToeBase')); f = c.J[sd + 'Leg']
+        x = 1 if sd == 'Left' else -1; O = c.J[sd + 'ToeBase']; t = crisp(box((.172, .110, .108), .026, 'steel', top=.74), 30); L.append((at(steel_(t, 'steel'), (O[0] + x * .012, O[1] - .108, .036), (0, 0, x * 6)), sd + 'ToeBase')); f = c.J[sd + 'Leg']
         for z in (.17, .26): L.append((metal(crisp(at(turn([(.074, -.014), (.084, -.008), (.084, .008), (.074, .014)], 10, 'copper', (1, 1.12)), (f[0] * .965, .020, z)), 40), 'copper'), sd + 'Leg'))
     return [b, L]
 def head(c):

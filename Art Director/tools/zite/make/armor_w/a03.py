@@ -1,5 +1,6 @@
 """Tier 3, level 15, of the Elderbark: living wood. Bark for plates, teal sap that glows in the cracks, antlers of branch, a mantle of leaves."""
 from forge import *
+LEAN = 0.94      # round things and cloth with fewer faces: this tier has many small ones
 BK, BL, BD, MO, LF, LT, SAP_ = '#9a6248', '#d39a66', '#5f4470', '#2b7d68', '#3fae5e', '#b4ec5c', '#35f0cf'
 def bark(s, k=1.0, seed=0, f=11):
     k = np.broadcast_to(k, (len(s.p),)); dye(s, BK, k); q = s.p; a = np.arctan2(q[:, 0], q[:, 1]); n = noise(q[:, 0] * f * 2 + seed, q[:, 1] * f * 2, q[:, 2] * f * .35); dye(s, BL, ss(.55, .75, n) * .75 * k); dye(s, BD, ss(.45, .25, n) * .85 * k); return s

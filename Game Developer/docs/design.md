@@ -12,7 +12,7 @@ and carry the splinter north.
 ## 2. The world
 
 One land, 3072 by 3072 m, x east from -1536 to 1536, z **south** from -1536 to 1536 (north is -z), y up. A sea round the north-east, east edge of the marshes and the south; mountains round the west and north. No loading, no walls: harder land is simply harder.
-Run 5.4 m/s; mount +60 % from level 20, +100 % from 40. Waystones (one in each hub) carry him to any waystone he has touched. A **Homeward Charm** (10 min) takes him to the last inn he bound to.
+Run 5.4 m/s; mount +60 % from level 20, +100 % from 40, +150 % at 60. Waystones (one in each hub) carry him to any waystone he has touched. A **Homeward Charm** (10 min) takes him to the last inn he bound to.
 
 **Landmarks seen from everywhere:** the Zite, a huge crystal spire hanging over Aurenhal, violet at the root and turquoise at the tip, with a slow ring of light; the Isles of Evernight, floating castles in the northern sky.
 
@@ -324,7 +324,7 @@ At least half of them change how one plays (Charge twice; Fireball leaves burnin
 
 **Potions and food:** healing and mana potions (one shared wait of 60 s), food and drink out of battle.
 
-**Mounts** at the stables in Aurenhal: `mount_moonstag` (level 20, +60 %), `mount_emberlion` (level 40, +100 %), and one from Zithrael, `mount_starwyrm`.
+**Mounts** (Robin: "at 20, 40 and 60"): `mount_moonstag` (+60 %), `mount_emberlion` (+100 %), `mount_starwyrm` (+150 %). None is bought: at each of these levels a letter comes, and the animal waits where it leads (`docs/state/folk.md`, `waits.gd`).
 
 ## 6. Quests
 

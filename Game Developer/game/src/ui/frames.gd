@@ -1,13 +1,15 @@
 class_name UiFrames
 extends Control
-## His own frame and his target's, upper left as in the classics: face, name, level, health, rage or mana, what is laid on them; the target's cast; and the bar of a boss with its acts. Owner: Glenn.
+## Whom he has chosen, right of the middle: face, name, level, rank, health, its cast, what he laid on it; what is laid on himself, under his bows (UiVitals); and the bar of a boss with its acts. Owner: Glenn.
 
-const W := 206.0                    ## how wide the bars are
-const FACE := 88.0
-const AURA := 30.0
+const WIDE := 262.0                 ## the frame of whom he has chosen, and how far right of the middle it begins
+const ASIDE := 226.0
+const FACE := 64.0
+const AURA := 26.0
+const GAP := 6.0
 
 var _was := {}                      ## bar -> what it still shows of what was lost
-var _me := UiPortrait.new(1.0)
+var _me := UiPortrait.new(1.0)     ## his own face: kept for who asks for it (the tests); it stands nowhere on the glass now
 var _it := UiPortrait.new(-1.0)
 var _boss: Unit
 var _act := 1
@@ -31,8 +33,6 @@ func start() -> void:
 		_it.take(u)
 		_was.erase("target")
 		_broke = {})
-	B.made.connect(func() -> void: _me.take(Combat.hero, true))
-	B.worn.connect(func(_s: String, _i: Dictionary) -> void: _me.take(Combat.hero, true))
 	B.boss_began.connect(func(u: Unit) -> void:
 		_boss = u
 		_act = 1
@@ -48,10 +48,10 @@ func start() -> void:
 func boss() -> bool: return _boss != null
 func has_bar(u: Unit) -> bool: return u != null and u == _boss
 
-## How wide it is free at the very top, in the middle, between the target's frame and the small map; 0: too narrow for anything (large letters on a small screen).
+## How wide it is free at the very top, in the middle, beside the small map; 0: too narrow for anything (large letters on a small screen).
 func room() -> float:
 	var s := Ui.stage()
-	var w := (s.size.x * 0.5 - (12.0 + (FACE + W) * 2.0 + 40.0) - 12.0) * 2.0
+	var w := s.size.x - 2.0 * 262.0
 	return w if w > 250.0 else 0.0
 
 func _boss_top() -> float: return 0.0 if room() > 0.0 else 100.0
@@ -72,9 +72,8 @@ func tick(dt: float) -> void:
 	if _broke:
 		_broke.t += dt
 		if _broke.t > 0.9: _broke = {}
-	if Combat.hero: _me.take(Combat.hero)
 	_it.take(Combat.target)
-	_me.tick(dt)
+	if _me.unit_: _me.tick(dt)
 	_it.tick(dt)
 	if _boss and _boss_t > 1.0 and (_boss.dead or _boss.hp <= 0.0 or not Mobs.list.has(_boss)): _boss = null
 	queue_redraw()
@@ -96,75 +95,86 @@ func _gui_input(e: InputEvent) -> void:
 func _draw() -> void:
 	_spots.clear()
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var s := Ui.stage()
 	var h := Combat.hero
 	if h == null: return
-	var at := s.position + Vector2(12, 10)
-	_frame(at, h, _me, false)
-	if Combat.target and Combat.target != h: _frame(at + Vector2(FACE + W + 40.0, 0), Combat.target, _it, true)
-	if _boss: _boss_bar(s)
+	var V := Ui.it.hud.vitals
+	if V.here > 0.5:      # left of the number of his health; where a board stands there, under it to the right
+		var at := V.row()
+		var led := Ui.shown.any(func(n: String) -> bool: return Ui.get_panel(n).get_global_rect().intersects(Rect2(at.x - 120.0, at.y, 120.0, 40.0)))
+		_auras(at + (Vector2(0, 24.0) if led else Vector2.ZERO), h, 236.0, true, led)
+	if Combat.target and Combat.target != h: _frame(Combat.target)
+	if _boss: _boss_bar(Ui.stage())
 
-## One frame. turned: the face at the right, as the target's.
-func _frame(at: Vector2, u: Unit, face: UiPortrait, turned: bool) -> void:
-	var key := "target" if turned else "me"
-	var fx := at.x + (W + FACE * 0.5 - 4.0 if turned else FACE * 0.5)
-	var f := Vector2(fx, at.y + FACE * 0.5)
-	var x := at.x if turned else at.x + FACE - 6.0
-	if turned and UiHud.thing(u):      # no foe: its name, and what he laid on it
-		var n := u.name if u.name else u.id.capitalize()
-		var wide_ := minf(W, UiLook.wide(n, 17, UiLook.strong)) + 28.0
-		UiLook.lay(self, "plate", Rect2(at.x, at.y + 4.0, wide_, 32.0))
-		UiLook.write_in(self, n, Vector2(at.x + wide_ * 0.5, at.y + 26.0), W, 17, UiLook.hue("head"), UiLook.strong, 0.5, 2.0)
-		_spots.append([Rect2(at.x, at.y, wide_, 38.0), Callable()])
-		return _auras(Vector2(at.x, at.y + 44.0), u, true)
-	var low := Color("4a2030") if turned and u.foe else Color("1d2b66")
-	UiLook.lay(self, "plate", Rect2(x - (4.0 if turned else 16.0), at.y + 4.0, W + 20.0, 78.0))
+## Whom he has chosen: right of the middle, so near that he reads it without leaving the fight with his eyes, and clear of whom he strikes (Robin, 2026-12-30: "in the middle right, with health and castbar").
+func target_rect() -> Rect2:
+	var s := Ui.stage()
+	var x := s.get_center().x + ASIDE
+	for n: String in Ui.shown:      # beside a board, not under it
+		var p := Ui.get_panel(n)
+		var r := p.get_global_rect()
+		if p.place == "right": x = minf(x, r.position.x - WIDE - 12.0)
+		elif p.place == "left": x = maxf(x, r.end.x + 12.0)
+	return Rect2(roundf(minf(x, s.end.x - WIDE - 12.0)), roundf(s.size.y * 0.425), WIDE, 56.0)
+
+func _frame(u: Unit) -> void:
+	var R := target_rect()
+	var at := R.position
+	var name_ := u.name if u.name else u.id.capitalize()
+	if UiHud.thing(u):      # no foe: its name, and what he laid on it
+		var wide_ := minf(WIDE, UiLook.wide(name_, 17, UiLook.strong) + 28.0)
+		UiLook.lay(self, "plate", Rect2(at.x, at.y, wide_, 32.0))
+		UiLook.write_in(self, name_, Vector2(at.x + wide_ * 0.5, at.y + 22.0), WIDE - 20.0, 17, UiLook.hue("head"), UiLook.strong, 0.5, 2.0)
+		_spots.append([Rect2(at.x, at.y, wide_, 34.0), Callable()])
+		_auras(at + Vector2(0, 40.0), u, WIDE, false)
+		return
+	var c := u.cast
+	var casts: bool = not c.is_empty() and float(c.get("of", 0)) > 0.0
+	UiLook.lay(self, "plate", Rect2(at.x + 14.0, at.y - 4.0, WIDE - 8.0, 60.0 + (26.0 if casts or _broke else 0.0)), 0.92)
+	var f := at + Vector2(FACE * 0.5 - 6.0, 26.0)
+	var low := Color("4a2030") if u.foe else Color("1d2b66")
 	draw_circle(f, FACE * 0.42, low.darkened(0.25), true, -1.0, true)
 	draw_circle(f + Vector2(0, FACE * 0.08), FACE * 0.33, low.lightened(0.10), true, -1.0, true)
-	if face.there(): _round(f, FACE * 0.405, face.get_texture(), Color(0.5, 0.5, 0.55) if u.dead else Color.WHITE)
-	else: Icons.draw_sign(self, face.mark(), f, FACE * 0.5, Color(0.8, 0.85, 1.0, 0.8))
-	if u.in_fight: UiLook.put(self, "glow", f, FACE * 1.9, Color(1.0, 0.25, 0.15, 0.20 + 0.08 * sin(_t * 5.0)))
+	if _it.there(): _round(f, FACE * 0.405, _it.get_texture(), Color(0.5, 0.5, 0.55) if u.dead else Color.WHITE)
+	else: Icons.draw_sign(self, _it.mark(), f, FACE * 0.5, Color(0.8, 0.85, 1.0, 0.8))
 	UiLook.put(self, "portrait", f, FACE * 1.10, Color.WHITE if u.rank != "rare" else Color(0.85, 0.95, 1.25))
-	if u.rank in ["boss", "elite", "rare"]: Icons.draw_sign(self, "crown" if u.rank != "rare" else "star", f - Vector2(0, FACE * 0.44), 30.0 if u.rank == "boss" else 25.0, UiLook.hue("metal") if u.rank != "rare" else Color("cfe4ff"))
-	var b := f + Vector2(FACE * 0.34 * (1.0 if turned else -1.0), FACE * 0.34)
-	UiLook.put(self, "badge", b, 34.0)
-	UiLook.write(self, str(u.level if turned else Sheet.level), b + Vector2(0, 5.5), 15, UiHud.danger(u.level) if turned and u.foe else UiLook.hue("head"), UiLook.strong, 0.5, 2.0)
-	var name_ := u.name if u.name else u.id.capitalize()
-	if not turned: name_ = Sheet.name
-	UiLook.write_in(self, name_, Vector2(x + 6.0 if not turned else x + W - 10.0, at.y + 23.0), W - 12.0, 17, UiLook.hue("head") if not turned else UiHud.danger(u.level) if u.foe else UiLook.hue("good"), UiLook.strong, 0.0 if not turned else 1.0, 2.0)
-	var r := Rect2(x, at.y + 30.0, W, 23.0)
-	_bar(key, r, u.hp, u.hp_max, UiLook.hue("health"), 15 if not u.dead else 0)
+	if u.rank in ["boss", "elite", "rare"]: Icons.draw_sign(self, "crown" if u.rank != "rare" else "star", f - Vector2(0, FACE * 0.46), 25.0 if u.rank == "boss" else 21.0, UiLook.hue("metal") if u.rank != "rare" else Color("cfe4ff"))
+	var b := f + Vector2(-FACE * 0.32, FACE * 0.36)
+	UiLook.put(self, "badge", b, 29.0)
+	UiLook.write(self, str(u.level), b + Vector2(0, 5.0), 14, UiHud.danger(u.level) if u.foe else UiLook.hue("head"), UiLook.strong, 0.5, 2.0)
+	var x := at.x + FACE - 2.0
+	var w := WIDE - FACE - 6.0
+	var rank: String = {"boss": "Boss", "elite": "Elite", "rare": "Rare"}.get(u.rank, "")
+	var rw := UiLook.wide(rank, 13, UiLook.soft) + 8.0 if rank else 0.0
+	if u.rank != "rare" and UiLook.wide(name_, 17, UiLook.strong) > w - rw - 4.0:      # a long name has the whole line: the crown says the rest
+		rank = ""
+		rw = 0.0
+	if rank: UiLook.write(self, rank, Vector2(x + w - 2.0, at.y + 16.0), 13, UiLook.hue("legendary" if u.rank == "boss" else "crit" if u.rank == "elite" else "rare").lightened(0.25), UiLook.soft, 1.0, 2.0)
+	UiLook.write_in(self, name_, Vector2(x + 3.0, at.y + 16.0), w - rw - 4.0, 17, UiHud.danger(u.level).lightened(0.12) if u.foe else UiLook.hue("good"), UiLook.strong, 0.0, 2.5)
+	var r := Rect2(x, at.y + 23.0, w, 22.0)
+	_bar("target", r, u.hp, u.hp_max, UiLook.hue("foe" if u.foe else "health"), 15 if not u.dead else 0)
 	if u.shield > 0.5: UiBox.nine(get_canvas_item(), "fill", Rect2(r.position + Vector2(4, 3), Vector2((r.size.x - 8.0) * clampf(u.shield / maxf(1.0, u.hp_max), 0.03, 1.0), 6.0)), Color(UiLook.hue("shield"), 0.9))
 	if u.dead: UiLook.write(self, "Fallen", r.get_center() + Vector2(0, 5), 15, UiLook.hue("bad"), UiLook.strong, 0.5, 2.5)
-	var y := at.y + 56.0
-	if u.power_max > 0.0:
-		_bar(key + "p", Rect2(x, y, W, 17.0), u.power, u.power_max, UiLook.hue(u.power_kind if u.power_kind else "mana"), 12)
-		y += 20.0
-	elif turned: y = at.y + 58.0
-	_spots.append([Rect2(at.x, at.y, W + FACE, 80.0), Callable(), func(b2: int) -> void: if b2 == MOUSE_BUTTON_LEFT and u != Combat.hero: Combat.aim_at(u)])
-	var ay := at.y + FACE + 6.0
-	if turned:
-		var c := u.cast
-		var cr := Rect2(x + 22.0, at.y + 86.0, W - 22.0, 17.0)
-		if not c.is_empty() and float(c.get("of", 0)) > 0.0:
-			var can: bool = c.get("can_break", true)
-			var k := clampf(float(c.t) / float(c.of), 0.0, 1.0)
-			UiLook.bar(self, cr, 1.0 - k if c.get("channel", false) else k, UiLook.hue("cast" if can else "locked"))
-			Icons.draw(self, str(c.get("icon", c.get("id", ""))), Rect2(x, at.y + 85.0, 19, 19))
-			UiLook.write_in(self, str(c.get("name", "")), cr.get_center() + Vector2(0, 4.5), W - 60.0, 13, UiLook.hue("hud"), UiLook.strong, 0.5, 2.0)
-			if not can: Icons.draw_sign(self, "shield", Vector2(cr.end.x + 10.0, cr.get_center().y), 18.0, UiLook.hue("locked"))
-		elif _broke:
-			UiLook.bar(self, cr, 1.0, Color(UiLook.hue("bad"), 1.0 - _broke.t), 0.0, true, 1.0 - _broke.t)
-			UiLook.write(self, _broke.name, cr.get_center() + Vector2(0, 4.5), 13, UiLook.hue("hud", 1.0 - _broke.t), UiLook.strong, 0.5, 2.0)
-		ay = at.y + 110.0
-	_auras(Vector2(x if turned else at.x + 8.0, ay), u, turned)
+	var tall := 56.0
+	var cr := Rect2(x + 22.0, at.y + 52.0, w - 22.0, 19.0)
+	if casts:
+		var can: bool = c.get("can_break", true)
+		var k := clampf(float(c.t) / float(c.of), 0.0, 1.0)
+		UiLook.bar(self, cr, 1.0 - k if c.get("channel", false) else k, UiLook.hue("cast" if can else "locked"))
+		Icons.draw(self, str(c.get("icon", c.get("id", ""))), Rect2(x, at.y + 51.5, 20, 20))
+		UiLook.write_in(self, str(c.get("name", "")), cr.get_center() + Vector2(0, 5.0), cr.size.x - 14.0, 14, UiLook.hue("hud"), UiLook.strong, 0.5, 2.5)
+		if not can: Icons.draw_sign(self, "shield", Vector2(cr.end.x - 1.0, cr.position.y), 17.0, UiLook.hue("locked"))
+	elif _broke:
+		UiLook.bar(self, cr, 1.0, Color(UiLook.hue("bad"), 1.0 - _broke.t), 0.0, true, 1.0 - _broke.t)
+		UiLook.write(self, _broke.name, cr.get_center() + Vector2(0, 5.0), 14, UiLook.hue("hud", 1.0 - _broke.t), UiLook.strong, 0.5, 2.0)
+	if casts or _broke: tall = 80.0
+	_spots.append([Rect2(at.x, at.y - 6.0, WIDE, tall + 4.0), Callable()])
+	_auras(at + Vector2(FACE - 2.0, 84.0), u, w, false)      # always as low: they do not jump as it begins to cast
 
 func _bar(key: String, r: Rect2, v: float, most: float, c: Color, s: int) -> void:
 	var k := clampf(v / maxf(most, 0.001), 0.0, 1.0)
 	var was: float = maxf(k, float(_was.get(key, k))) if not key.ends_with("p") else k      # what was lost is shown of health only
 	was = maxf(k, was - _dt * maxf(0.16, (was - k) * 1.8))
 	_was[key] = was
-	if key == "me" and k < 0.28: c = Color("f0503c").lerp(Color("ff9a80"), 0.5 + 0.5 * sin(_t * 7.0))
 	UiLook.bar(self, r, k, c, was)
 	if s: UiLook.write(self, "%s / %s" % [UiLook.num(ceilf(v)), UiLook.num(most)], r.get_center() + Vector2(0, s * 0.35), s, UiLook.hue("hud"), UiLook.strong, 0.5, 2.0)
 
@@ -178,31 +188,31 @@ func _round(at: Vector2, r: float, t: Texture2D, tint: Color) -> void:
 		u.append(Vector2(0.5, 0.5) + d * 0.5)
 	draw_polygon(p, PackedColorArray([tint]), u, t)
 
-## The good ones first, then the bad: rimmed red on him, and on the target what he himself has laid larger.
-func _auras(at: Vector2, u: Unit, turned: bool) -> void:
-	var y := at.y
-	for bad: bool in ([true, false] if turned else [false, true]):
-		var x := at.x
-		var any := false
-		var L: Array = u.auras.filter(func(a: Dictionary) -> bool: return a.has("good")) if not bad else []      # his elixirs first: they stay longest, so the short ones do not push them about
-		for a in L + u.auras.filter(func(q: Dictionary) -> bool: return not q in L):
-			if bool(a.get("bad", false)) != bad or a.get("hidden", false): continue
-			if x > at.x + W + (FACE if not turned else 10.0) - AURA:
-				x = at.x
-				y += AURA + 16.0
-			any = true
-			var r := Rect2(x, y, AURA, AURA)
-			var icon := str(a.get("icon", ""))
-			Icons.draw(self, icon if icon else str(a.get("id", "")), r.grow(-1.5))
-			UiBox.nine(get_canvas_item(), "cell_rim", r, UiLook.hue(str(a.get("school", "bad"))) if bad and Rules.SCHOOLS.has(a.get("school", "")) else UiLook.hue("bad") if bad else UiLook.hue("metal"))
-			var left := float(a.get("left", 0.0))
-			if float(a.get("of", 0.0)) > 0.0:
-				var blink := 1.0 if left > 4.0 else 0.65 + 0.35 * sin(_t * 9.0)
-				UiLook.write(self, UiLook.time(left), Vector2(x + AURA * 0.5, y + AURA + 11.0), 12, UiLook.hue("hud", blink), UiLook.strong, 0.5, 2.0)
-			if int(a.get("stacks", 1)) > 1: UiLook.write(self, str(int(a.stacks)), r.end - Vector2(2, 3), 14, UiLook.hue("hud"), UiLook.strong, 1.0, 2.5)
-			_spots.append([r, func() -> Dictionary: return UiCard.aura(a), func(b: int) -> void: if b == MOUSE_BUTTON_RIGHT and not turned and not bad: Combat.lift(u, str(a.id))])
-			x += AURA + 5.0
-		if any: y += AURA + 18.0
+## What is laid on somebody, small, with its time running out. On him: a row under the bows that grows to the left, what harms him nearest to him and rimmed red. On whom he has chosen: his own burns and bleeds first.
+func _auras(at: Vector2, u: Unit, wide_: float, him: bool, rightward := false) -> void:
+	var L: Array = []
+	for bad: bool in [true, false]:
+		for a: Dictionary in u.auras: if bool(a.get("bad", false)) == bad and not a.get("hidden", false) and not (not bad and a.has("good")): L.append(a)
+	for a: Dictionary in u.auras: if a.has("good") and not a.get("bad", false): L.append(a)      # his elixirs last: they stay longest, so the short ones do not push them about
+	var n := maxi(1, int((wide_ + GAP) / (AURA + GAP)))
+	for i in L.size():
+		var a: Dictionary = L[i]
+		var bad: bool = a.get("bad", false)
+		var col := i % n
+		var r := Rect2(at.x - AURA - col * (AURA + GAP) if him and not rightward else at.x + col * (AURA + GAP), at.y + (i / n) * (AURA + 16.0), AURA, AURA)
+		var strong := maxf(0.6, Ui.it.hud.vitals.strong()) if him else 1.0
+		var icon := str(a.get("icon", ""))
+		Icons.draw(self, icon if icon else str(a.get("id", "")), r.grow(-1.5), Color(1, 1, 1, strong))
+		var left := float(a.get("left", 0.0))
+		var of := float(a.get("of", 0.0))
+		if of > 0.0: UiCells.sweep(self, r.grow(-1.5), clampf(1.0 - left / of, 0.0, 1.0) * 0.999)
+		if bad and him: UiBox.nine(get_canvas_item(), "cell_glow", r.grow(3.0), Color(UiLook.hue("bad"), strong))
+		UiBox.nine(get_canvas_item(), "cell_rim", r, Color(UiLook.hue(str(a.get("school", "bad"))) if not him and Rules.SCHOOLS.has(a.get("school", "")) else UiLook.hue("bad") if bad else UiLook.hue("metal"), strong))
+		if of > 0.0:
+			var blink := 1.0 if left > 4.0 else 0.65 + 0.35 * sin(_t * 9.0)
+			UiLook.write(self, UiLook.time(left), Vector2(r.get_center().x, r.end.y + 10.0), 12, UiLook.hue("hud", blink * strong), UiLook.strong, 0.5, 2.5)
+		if int(a.get("stacks", 1)) > 1: UiLook.write(self, str(int(a.stacks)), r.end - Vector2(1, 3), 14, UiLook.hue("hud"), UiLook.strong, 1.0, 2.5)
+		_spots.append([r, func() -> Dictionary: return UiCard.aura(a), func(b: int) -> void: if b == MOUSE_BUTTON_RIGHT and him and not bad: Combat.lift(u, str(a.id))])
 
 func _boss_bar(s: Rect2) -> void:
 	var w := minf(470.0, room()) if room() > 0.0 else 470.0      # as high as it goes: he himself is to be seen

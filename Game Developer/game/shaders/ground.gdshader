@@ -47,8 +47,7 @@ void fragment(){
     else { t=brush(7.,p.xz,6.,d); col[7]=mix(pSp,tint,.45)*mix(vec3(1.),t.rgb,.8); }
     hi[i]=wt[i]*(1.+.9*(t.a-.5)*(1.-smoothstep(40.,160.,d)))+(t.a-.5)*.16*step(.05,wt[i]); top=max(top,hi[i]); }
   float vein=0.; for(int i=0;i<8;i++){ float k=max(hi[i]-top+.22,0.)*step(.02,wt[i]); hi[i]=k; sum+=k; c+=col[i]*k; } c/=max(sum,.001); for(int i=0;i<8;i++) hi[i]/=max(sum,.001);
-  /* large soft washes over all of it: what makes it a painting and not a carpet */
-  float wash=texture(w_noise,p.xz*.0057).r*.6+texture(w_noise,p.xz*.0171+.4).g*.4-.5; c*=1.+wash*.30; c=mix(c,c*vec3(1.10,1.0,.84),clamp(wash*1.6,0.,.8)); c=mix(c,c*vec3(.88,.94,1.14),clamp(-wash*1.6,0.,.8));
+  c=washed(c,p.xz);
   /* wet by the water */
   float lv=here?texelFetch(w_water,ivec2(land_uv(p.xz)*w_land.z),0).r:0.; float wet=lv>-900.?1.-smoothstep(.02,.45,p.y-lv+(ns.g-.5)*.3):0.; c*=1.-wet*.42;
   weather_on(c,p,n,1.);

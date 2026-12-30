@@ -21,3 +21,5 @@ vec3 paint(vec3 c){ return pow(max(c,0.),vec3(2.2)); }      // a colour as paint
 /* the zones of a place: fills nine numbers that make one together */
 void zones_at(vec2 p,out float z[9]){ vec2 u=(p/w_land.x)*.5+.5; vec3 a=textureLod(w_zones,vec3(u,0.),0.).rgb, b=textureLod(w_zones,vec3(u,1.),0.).rgb, c=textureLod(w_zones,vec3(u,2.),0.).rgb; float s=1./max(dot(a+b+c,vec3(1.)),.001);
   z[0]=a.r*s; z[1]=a.g*s; z[2]=a.b*s; z[3]=b.r*s; z[4]=b.g*s; z[5]=b.b*s; z[6]=c.r*s; z[7]=c.g*s; z[8]=c.b*s; }
+/* large soft washes over all of it: what makes it a painting and not a carpet. The ground and the grass on it take the same */
+vec3 washed(vec3 c,vec2 p){ float w=textureLod(w_noise,p*.0057,0.).r*.6+textureLod(w_noise,p*.0171+.4,0.).g*.4-.5; c*=1.+w*.30; c=mix(c,c*vec3(1.10,1.0,.84),clamp(w*1.6,0.,.8)); return mix(c,c*vec3(.88,.94,1.14),clamp(-w*1.6,0.,.8)); }

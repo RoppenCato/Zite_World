@@ -1,5 +1,5 @@
 extends Bot
-## ALL he runs the errands of every hub on his own feet, by the real keys: from the road to each place where somebody stands, up the stairs and over the bridges       (hubs=hearthglade,millbrook   to=nest: one errand   see=1: a picture wherever he comes   routes=C:/folder: where tools/places/lay.py left its ways, else tools/places/out)
+## ALL he runs the errands of every hub on his own feet, by the real keys: from the road to each place where somebody stands, up the stairs and over the bridges       (hubs=hearthglade,millbrook   to=nest: one errand   see=1: a picture wherever he comes   trace=1   routes=C:/folder: where tools/places/lay.py left its ways, else tools/places/out)
 
 func play() -> void:
 	var folder := str(Main.args.get("routes", ProjectSettings.globalize_path("res://").path_join("../tools/places/out")))
@@ -28,10 +28,13 @@ func errand(h: String, to: String, way: Array) -> bool:
 	for p: Array in way:
 		var near := 0.35 if absf(float(p[2]) - float(was[2])) > 0.1 else 0.8      # on stairs he comes near every point, or he takes those over his head for reached
 		was = p
-		if not await go(p[0], p[1], near, 6.0):
+		var there := await go(p[0], p[1], near, 6.0)
+		if there and near < 0.5 and hero().at.y < float(p[2]) - 0.36: there = await go(p[0], p[1], 0.12, 4.0)      # a tread too low yet
+		if not there:
 			want(false, "%s, to %s: he is stopped at %.0f, %.0f (%.1f high), wants to %.0f, %.0f (%.1f high)" % [h, to, hero().at.x, hero().at.z, hero().at.y, p[0], p[1], p[2]])
 			await pic("stop_%s_%s" % [h, to])
 			return false
+		if Main.args.has("trace"): say("   at %.1f, %.1f  %.2f high   the way %s" % [hero().at.x, hero().at.z, hero().at.y, p])
 		if absf(hero().at.y - float(p[2])) > 1.3:      # he fell off, or went under it
 			want(false, "%s, to %s: at %.1f, %.1f he is %.1f high, the way %.1f" % [h, to, hero().at.x, hero().at.z, hero().at.y, p[2]])
 			await pic("stop_%s_%s" % [h, to])

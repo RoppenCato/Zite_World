@@ -4,7 +4,7 @@ By Percy, AD, 2026-12-30. For every helper who makes a part of it: read this who
 
 ```
 python tools/zite/bl.py tools/zite/make/<yours>/<script>.py args...      runs in Blender, unseen (it waits its turn: three at once in the whole studio; LIMIT=600 before it for more than 300 s)
-python tools/zite/look.py pieces <folder or files> out.png cols=6 cell=300x300       many things on one sheet        (weapons: view=side lift=1)
+python tools/zite/look.py pieces <folder or files> out.png cols=6 cell=300x300       many things on one sheet        (weapons: view=-15:6 lift=1; their edge is along x)
 python tools/zite/look.py turn x.glb out.png clip=idle cell=420x460                   one figure from six sides
 python tools/zite/look.py clips x.glb out.png cell=230x200 n=6 views=side             every movement, moments in a row (views=three too)
 python tools/zite/look.py time x.glb attack out.png n=8                               one movement from two sides

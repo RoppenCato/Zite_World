@@ -99,6 +99,7 @@ func _draw() -> void:
 	boxes.clear()
 	var stand := {}      # who -> what stands there already: the newer gives way to the older, so nothing that is being read jumps
 	var shown := []
+	var fast: Dictionary = Ui.it.hud.fast() if _all else {}
 	for q: Dictionary in _all:
 		var p: Variant
 		if q.has("unit"):
@@ -133,6 +134,11 @@ func _draw() -> void:
 		q.down = maxf(low, move_toward(q.get("down", 0.0), low, 500.0 * _dt))      # down at once, up softly
 		y += q.down
 		var r := Rect2(left, p.y + y - float(K[0]) * 0.8, q.wide, float(K[0]) * 0.8)
+		var off := _keeps_off(q, r, fast)
+		var was: Vector2 = q.get("off", Vector2.ZERO)
+		q.off = Vector2(off.x if off.x != 0.0 else move_toward(was.x, 0.0, 500.0 * _dt), off.y if off.y != 0.0 else move_toward(was.y, 0.0, 500.0 * _dt))
+		r.position += q.off
+		p = (p as Vector2) + q.off
 		var way := -1.0 if mine else 1.0      # what he takes himself falls: there the newer one stays over the older
 		var by := _gives_way(r, stand.get(q.who, []), way)
 		q.by = maxf(by, move_toward(q.get("by", 0.0), by, 120.0 * _dt))
@@ -147,6 +153,34 @@ func _draw() -> void:
 		for z: Array in shown:
 			var q: Dictionary = z[0]
 			if (q.kind in ["crit", "hurt_crit", "heal_big"]) == great: UiLook.write(self, q.text, z[1], z[2], Color(q.hue, z[3]), UiLook.strong, z[4], 3.0 if z[2] < 28 else 4.0)
+
+## How far r must go to lie on nothing that stands fast (UiHud.fast): the shortest way out that leads onto nothing else, and from then on the same way, so one that rises under his quests stays at their foot.
+func _keeps_off(q: Dictionary, r: Rect2, fast: Dictionary) -> Vector2:
+	var by := Vector2.ZERO
+	var glass := Rect2(Vector2.ZERO, Ui.size())
+	for turn in 2:
+		for n: String in fast:
+			var o: Rect2 = fast[n]
+			var m := Rect2(r.position + by, r.size).grow(4.0)
+			var w: int = q.get("ways", {}).get(n, -1)
+			var under := w >= 0 and w < 2 and m.end.x > o.position.x and m.position.x < o.end.x and (m.position.y < o.end.y if w == 0 else m.end.y > o.position.y)      # held at its foot: it does not come out over its head
+			if not under and not m.intersects(o): continue
+			var L := [Vector2(0.0, o.end.y - m.position.y), Vector2(0.0, o.position.y - m.end.y), Vector2(o.position.x - m.end.x, 0.0), Vector2(o.end.x - m.position.x, 0.0)]
+			if w < 0:
+				if not q.has("ways"): q.ways = {}
+				var best := -1
+				var least := INF
+				for i in 4:
+					var to := Rect2(m.position + L[i], m.size)
+					if i < 2 and (to.position.y < 0.0 or to.end.y > glass.end.y) or i > 1 and (to.position.x < 0.0 or to.end.x > glass.end.x): continue
+					var l: float = L[i].length() + (2000.0 if fast.values().any(func(z: Rect2) -> bool: return z.intersects(to.grow(-0.1))) else 0.0)
+					if l < least:
+						least = l
+						best = i
+				if best < 0: continue
+				q.ways[n] = best
+			by += L[q.ways[n]]
+	return by
 
 ## How far r must go, down (way 1) or up (-1), until it lies on none of these.
 func _gives_way(r: Rect2, them: Array, way: float) -> float:

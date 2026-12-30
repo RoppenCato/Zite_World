@@ -7,6 +7,7 @@ const MOST := 6
 
 var _rows: Array = []               ## [{id, name, ready, level, tasks}]
 var _at: Array = []                 ## [Rect2, id]
+var _all := Rect2()                 ## the ground under all of it; no size: nothing stands there
 var _over := ""
 var _wait := 0.0
 var _flash := {}                    ## id -> how fresh its last step is
@@ -38,6 +39,8 @@ func tick(dt: float) -> void:
 		_rows = L
 		queue_redraw()
 
+func area() -> Rect2: return _all
+
 func _has_point(p: Vector2) -> bool: return _at.any(func(q: Array) -> bool: return q[0].has_point(p))
 
 static func _words(t: Dictionary) -> String: return "%s%s" % [t.words, "" if int(t.n) < 2 else "  %d/%d" % [t.have, t.n]]
@@ -51,6 +54,7 @@ static func _tall(q: Dictionary) -> float:
 
 func _draw() -> void:
 	_at.clear()
+	_all = Rect2()
 	if _rows.is_empty() or Ui.shown.any(func(n: String) -> bool: return Ui.get_panel(n).place != "left"): return      # a board stands there
 	var s := Ui.stage()
 	var x := s.end.x - W - 12.0
@@ -61,7 +65,8 @@ func _draw() -> void:
 		var h := _tall(q)
 		if y + high + 44.0 > low: break
 		high += h
-	UiLook.lay(self, "plate", Rect2(x - 12.0, y - 9.0, W + 16.0, high + 10.0), 0.80 - 0.30 * World.now.night)
+	_all = Rect2(x - 12.0, y - 9.0, W + 16.0, high + 10.0)
+	UiLook.lay(self, "plate", _all, 0.80 - 0.30 * World.now.night)
 	for i in mini(_rows.size(), MOST):
 		var q: Dictionary = _rows[i]
 		var top := y

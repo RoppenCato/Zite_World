@@ -389,7 +389,12 @@ func _whole_board(P: UiPanel) -> void:
 func _town() -> void:
 	Sheet.make("Robin", "warrior", {})
 	Sheet.set_level(22)
-	for t: String in ["millbrook", "aurenhal"]:
+	for t: String in ["millbrook", "aurenhal", "millbrook later"]:
+		var later := t.ends_with(" later")
+		t = t.trim_suffix(" later")
+		if later:      # all is done there but the gloves (Vera)
+			for id: String in Quests.table(): if id != "sb_gloves": Quests.done[id] = 1
+			Quests._stale = true
 		Stones.known[t] = true
 		Folk.travel(t)
 		for i in 40:
@@ -417,8 +422,9 @@ func _town() -> void:
 				for j in i:
 					if not (near[i].kind in UiMap.SERVES or near[j].kind in UiMap.SERVES): continue
 					least = minf(least, (Vector2(near[i].at.x, near[i].at.z) * px + M._off[i]).distance_to(Vector2(near[j].at.x, near[j].at.z) * px + M._off[j]))
+			if turn == 0: say("   " + ", ".join(range(near.size()).map(func(i: int) -> String: return "%s %s %.0f" % [near[i].kind, near[i].words.get_slice("\n", 0), M._off[i].length()])))
 			if turn in [0, 5]: want(least > 15.0 and far < 30.0 and jump < 3.0, "%s: %d marks, the closest two %.1f apart, none pushed more than %.1f, a jump of %.1f while he walks" % [t, near.size(), least, far, jump])
-		await pic("town_" + t)
+		await pic("town_" + t + ("_later" if later else ""))
 
 ## What the glass says of the magician's little dragon: who has it, that it grows; nothing over its birth; its crystals are no foes; the nearest task on the map.
 func _dragon() -> void:

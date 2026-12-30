@@ -98,6 +98,22 @@ static func apart(P: PackedVector2Array, hard: Array, gap: float) -> PackedVecto
 					o[i] += by * 0.5
 					o[j] -= by * 0.5
 		if still: break
+	for i in o.size():      # who was pushed far by the crowd takes the nearest place that is free
+		var far := o[i].distance_to(P[i])
+		if hard[i] or far < gap * 1.2: continue
+		for r in range(0, int(far), 2):
+			var found := false
+			for a in 24:
+				var at := P[i] + Vector2.from_angle(a * TAU / 24.0) * r
+				found = true
+				for j in o.size():
+					if j != i and at.distance_to(o[j]) < gap:
+						found = false
+						break
+				if found:
+					o[i] = at
+					break
+			if found: break
 	return o
 
 const SIGN := {"quest": "mark", "done": "ask", "!": "mark", "?": "ask", "waystone": "crystal", "shop": "coin", "smith": "hammer", "tailor": "needle", "scribe": "quill", "potions": "potion", "bread": "food", "train": "book", "inn": "drink", "stable": "horseshoe", "bounty": "scroll", "way": "compass", "home": "home", "boss": "skull", "star": "star"}

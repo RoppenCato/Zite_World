@@ -28,8 +28,12 @@ func _mid() -> Vector2:
 	return Vector2(s.end.x - 14.0 - R - 12.0, 10.0 + 26.0 + R)
 func _has_point(p: Vector2) -> bool: return p.distance_to(_mid()) < R + 8.0
 
+func _away() -> bool: return Ui.shown.any(func(n: String) -> bool: return Ui.get_panel(n).place == "mid" and n != "talents" and n != "map")
+## What it covers with the name over it and the hour under it; no size: a board stands there.
+func area() -> Rect2: return Rect2() if _away() else Rect2(_mid().x - 112.0, 6.0, 224.0, LOW - 6.0)
+
 func _draw() -> void:
-	if Ui.shown.any(func(n: String) -> bool: return Ui.get_panel(n).place == "mid" and n != "talents" and n != "map"): return
+	if _away(): return
 	var h := Main.it.hero
 	var m := _mid()
 	var name_ := Ui.where()

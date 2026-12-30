@@ -399,7 +399,7 @@ class Names extends Control:
 			UiLook.write(self, q[0], q[1], q[2], q[3], UiLook.strong, 0.5, 3.0)
 			if q[4] is Vector2: UiCells.arrow(self, q[4], q[2] * 0.56, q[3].a)
 
-## The nearest first; one that would lie on another's goes up over it. What a boss says is read before any of them: a name goes over or under his words, whichever is nearer.
+## The nearest first; one that would lie on another's goes up over it. What a boss says is read before any of them: a name goes over his words (under them stand the key that takes and her cast).
 static func _tags(dt: float) -> void:
 	_tag_at.clear()
 	_names.l = []
@@ -419,9 +419,6 @@ static func _tags(dt: float) -> void:
 		var up := UiBagTools.better(q.item)
 		var w := UiLook.wide(str(q.item.name), size, UiLook.strong) + (size * 1.4 if up else 0.0)
 		var r := Rect2((p as Vector2) - Vector2(w * 0.5 + 5.0, size), Vector2(w + 10.0, size + 6.0))
-		if r.intersects(words) and r.get_center().y > words.get_center().y and Sheet.cls != "magician":      # under them, if nothing is there; hers are the charges and what she casts
-			var low := Rect2(Vector2(r.position.x, words.end.y + 1.0), r.size)
-			if not took.any(func(o: Rect2) -> bool: return o.intersects(low)): r = low
 		var i := 0
 		while i < took.size():      # up over whichever it would lie on, and from there all of them are asked again
 			if took[i].intersects(r):

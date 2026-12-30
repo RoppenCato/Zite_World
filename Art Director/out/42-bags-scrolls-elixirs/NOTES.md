@@ -11,3 +11,5 @@ For strength and size the game may lay its mark in the lower right corner of the
 Made by `tools/zite/make/icons/things_bags.py` and `bags.py`: `python tools/zite/make/icons/make.py bags`.
 
 Not tested: in the game's own bag window; beside the gear icons.
+
+**Two names differ from the game's own**: Gillwater (`elixir_gillwater`) has the picture `elixir_gills`, Tiny Tea (`elixir_tiny_tea`) the picture `elixir_tiny`. `goods.json` says so by its word `icon` (`db0635f6`), so the files keep their names; rename one only together with that line.

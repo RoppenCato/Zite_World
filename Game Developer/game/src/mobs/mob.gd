@@ -49,7 +49,6 @@ var cd := {}                 ## special id: seconds until it may again
 var pause := 0.0             ## no special before this is over
 var swing_t := 0.0
 var blow := {}               ## a plain swing under way: {t, wind, of, did}
-var spring := {}             ## it draws back to leap: {s: the special, t}
 var lost := 0.0              ## so long it cannot reach him
 var nearest := 99.0          ## so near it has come to him since it last saw him,
 var no_nearer := 0.0         ## and for so long it has not come nearer
@@ -558,7 +557,7 @@ func _rises(dt: float) -> void:
 		set_st("fight")
 		swing_t = 0.8
 
-func stop_move(broken: bool) -> void:
+func stop_move(broken: bool, opens := true) -> void:
 	if move == null: return
 	var m := move
 	move = null
@@ -569,6 +568,7 @@ func stop_move(broken: bool) -> void:
 	pause = maxf(pause, float(m.o.get("rest", 0.7)))
 	if st == "move": set_st("fight")
 	if broken: held = maxf(held, 0.25)
+	elif opens and not dead and m.o.has("open"): out_of_breath(float(m.o.open))
 
 ## So many metres there are that way before it (a boss: to the edge of its lair).
 func room(_from: Vector3, _yaw: float) -> float: return 99.0
@@ -578,13 +578,17 @@ func ran_into(_p: Vector3) -> void:
 	if fig.has("crash"): fig.one("crash", fig.long("crash"))
 ## It stands dazed for a while, and every blow tells. (Laid straight on it: a boss's own fault holds a boss too.)
 func dazes(secs: float, takes := 0.25) -> void:
-	stop_move(false)
+	stop_move(false, false)
+	_opens(secs, takes, {"id": "dazed", "name": "Dazed", "text": "It ran into something. Strike!"})
+	Snd.at("thud", at, 1.2, 0.8)
+## After its great blow (`open` in minds.json, seconds): whoever stepped out of it has this long to strike.
+func out_of_breath(secs: float, takes := 0.25) -> void: _opens(secs, takes, {"id": "breathless", "name": "Out of Breath", "text": "Its great blow is spent. Strike!"})
+func _opens(secs: float, takes: float, what: Dictionary) -> void:
 	blow = {}
-	var a := {"id": "dazed", "name": "Dazed", "icon": "dazed", "of": secs, "left": secs, "stacks": 1, "stun": true, "takes": {"all": takes}, "bad": true, "school": "physical", "text": "It ran into something. Strike!"}
+	var a := {"icon": "dazed", "of": secs, "left": secs, "stacks": 1, "stun": true, "takes": {"all": takes}, "bad": true, "school": "physical"}.merged(what)
 	auras.append(a)
 	Bus.it.aura_on.emit(self, a)
 	Fx.play("mob_dazed", {"unit": self, "t": secs})
-	Snd.at("thud", at, 1.2, 0.8)
 
 func fall(by: Unit) -> void:
 	if st == "dead": return

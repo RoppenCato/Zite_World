@@ -355,7 +355,7 @@ func _light(_dt: float) -> void:
 			_lit.remove_at(i)
 			continue
 		if t < 0.0: continue
-		if q.has("one"): q.at = q.one.place(q.on) + q.off
+		if q.has("one"): q.at = q.one.place(q.on) + q.one._basis * (q.off as Vector3)
 		var k: float = smoothstep(0.0, 0.10, t)
 		if q.t > 0.0: k *= pow(1.0 - t / q.t, 1.4)
 		else: k *= 0.90 + 0.07 * sin(clock * 7.3 + q.n * 40.0) + 0.05 * sin(clock * 11.9 + q.n * 90.0)

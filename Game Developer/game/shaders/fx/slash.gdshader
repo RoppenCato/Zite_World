@@ -9,8 +9,8 @@ instance uniform vec4 Z = vec4(0.,1.,0.,0.);      // its own number; how it wide
 varying float vH;
 void vertex(){
 	if(dead()) VERTEX=vec3(0.);
-	else { float u=clamp(part01(),0.,1.), a=mix(S.x,S.y,UV.x), e=mix(1.,Z.y,1.-pow(1.-u,2.)), r=mix(S.z,S.w,UV.y)*e; if(Z.z>.5) r=mix(S.w,S.z,(1.-UV.y)*sin(UV.x*PI))*e; VERTEX=vec3(sin(a)*r,Y.x*(UV.x-.5)+Y.w*UV.y*UV.y,cos(a)*r); }
-	float u=part01(); vH=clamp(u/max(Y.y,.01),0.,1.); vH=1.-pow(1.-vH,1.8);
+	else { float u=clamp(part01(),0.,1.), a=mix(S.x,S.y,UV.x), e=mix(1.,Z.y,1.-sq(1.-u)), r=mix(S.z,S.w,UV.y)*e; if(Z.z>.5) r=mix(S.w,S.z,(1.-UV.y)*sin(UV.x*PI))*e; VERTEX=vec3(sin(a)*r,Y.x*(UV.x-.5)+Y.w*UV.y*UV.y,cos(a)*r); }
+	float u=part01(); vH=clamp(u/max(Y.y,.01),0.,1.); vH=1.-pow(max(1.-vH,0.),1.8);
 }
 void fragment(){
 	float u=part01(), h=vH*(1.+Y.z), x=UV.x, back=(h-x)/max(Y.z,.01); float on=smoothstep(0.,.04,back)*smoothstep(1.,.25,back); vec2 s=texture(streak,vec2(1.-back*.8,UV.y*.9+.05+Z.x)).rg; float n=texture(noise,vec2(x*2.2+Z.x,UV.y*.4+Z.x)).g;

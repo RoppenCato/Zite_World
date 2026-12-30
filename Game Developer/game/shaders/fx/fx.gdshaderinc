@@ -20,6 +20,7 @@ float coming(float t){ return when.y>0.?1.:smoothstep(0.,t,age()); }
 /* the light of the hour, for what is paint: smoke and dust are dark in the evening */
 vec3 day(){ return min(w_side*1.1+w_sun.rgb*.7,vec3(1.1)); }
 vec3 ramp(float v){ vec3 c=mix(c2.rgb,c1.rgb,smoothstep(.02,.52,v)); c=mix(c,c0.rgb,smoothstep(.56,1.04,v)); return c*(.74+v*.55*c0.a)*mix(day(),vec3(1.),smoothstep(0.,.30,c1.a)); }
+float sq(float x){ return x*x; }                                                                  // a power of a number under nought is no number, and the glow spreads it over the picture: sq, or max(x,0.)
 float h1(float n){ return fract(sin(n*127.1+3.7)*43758.5453); }
 vec3 h3(float n){ return fract(sin(vec3(n,n+17.31,n+41.73)*vec3(127.1,311.7,74.7))*43758.5453); }
 mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(vec2(c,s),vec2(-s,c)); }

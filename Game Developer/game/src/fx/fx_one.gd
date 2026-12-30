@@ -111,6 +111,13 @@ func down() -> void:
 		g = maxf(World.floor_at(at.x, at.z, at.y + 0.3), World.water(at.x, at.z))
 	if at.y - g < 4.0: at.y = g
 
+## Where the ground is under it, for an `at`: dust and pieces of a blow at somebody's breast.
+func foot() -> Vector3:
+	if unit and not _held and not o.has("at"): return Vector3.ZERO
+	var g := Fx.ground(at.x, at.z)
+	if Fx.floor_ == null: g = maxf(World.floor_at(at.x, at.z, at.y + 0.3), World.water(at.x, at.z))
+	return Vector3(0, (g - at.y) / k if at.y - g < 6.0 else -1.1, 0)
+
 func num(name: String, other: float) -> float: return float(o.get(name, row.get(name, other)))
 func style() -> Dictionary: return fx.school(school)
 
@@ -447,9 +454,9 @@ func _follow(q: Dictionary) -> void:
 	m.set_shader_parameter("b", pb)
 	m.set_shader_parameter("n", a.size())
 
-## An arc of the brush in its own level: angles (0 ahead, + to his left ... as x), inner and outer radius.   p: climb, run, tail, stand, grows, crescent, eaten, tilt (Vector3)
+## An arc of the brush in its own level: angles (0 ahead, + to his left ... as x), inner and outer radius.   p: climb, run, tail, stand, grows, crescent, eaten, tilt (Vector3) or basis
 func slash(a0: float, a1: float, r0: float, r1: float, secs: float, p := {}) -> Part:
-	var q := part("slash", "strip60", Transform3D(Basis.from_euler(p.get("tilt", Vector3.ZERO)) * Basis.from_scale(Vector3.ONE * k), Vector3.ZERO), secs, p)
+	var q := part("slash", "strip60", Transform3D((p.basis if p.has("basis") else Basis.from_euler(p.get("tilt", Vector3.ZERO))) * Basis.from_scale(Vector3.ONE * k), Vector3.ZERO), secs, p)
 	put(q, "S", Vector4(a0, a1, r0, r1))
 	put(q, "Y", Vector4(p.get("climb", 0.0), p.get("run", 0.45), p.get("tail", 0.7), p.get("stand", 0.12)))
 	put(q, "Z", Vector4(randf(), p.get("grows", 1.05), 1.0 if p.get("crescent", false) else 0.0, p.get("eaten", 0.0)))

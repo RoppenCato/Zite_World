@@ -17,10 +17,10 @@ void fragment(){
 	float ends=smoothstep(0.,.03+.10/max(len,.1),q.x)*smoothstep(1.,.97-.10/max(len,.1),q.x);
 	if(k==0){ float n=texture(noise,vec2(x*.16-T*1.6+K.w,q.y*.20+K.w)).b, m=texture(noise,vec2(x*.31-T*2.7,q.y*.33+.4)).b; float w=.60+.25*n; d=smoothstep(w,w*.35,y); v=d*(.35+.9*n*m*1.5)+exp(-y*y*26.)*.75; d=max(d,exp(-y*y*4.)*.45*smoothstep(1.,.7,y))*ends; }
 	else if(k==1){ float n=texture(noise,vec2(x*.4-T*.7,q.y*.2+K.w)).b; d=exp(-y*y*6.)*smoothstep(1.,.7,y)*(.55+.65*n)*smoothstep(0.,.08,q.x)*smoothstep(1.,.86,q.x); v=d*.95; }
-	else if(k==2){ float n=texture(noise,vec2(q.y*.35+K.w,x*.045-T*.25)).b, m=texture(noise,vec2(q.y*.8-K.w,x*.02-T*.12)).r; float up=pow(1.-q.x,1.5)*smoothstep(0.,.02,q.x); d=(exp(-y*y*30.)*.95+exp(-y*y*5.)*.55*(.45+.9*n*m*1.6))*smoothstep(1.,.75,y)*up; v=d*1.05; }
+	else if(k==2){ float n=texture(noise,vec2(q.y*.35+K.w,x*.045-T*.25)).b, m=texture(noise,vec2(q.y*.8-K.w,x*.02-T*.12)).r; float up=pow(max(1.-q.x,0.),1.5)*smoothstep(0.,.02,q.x); d=(exp(-y*y*30.)*.95+exp(-y*y*5.)*.55*(.45+.9*n*m*1.6))*smoothstep(1.,.75,y)*up; v=d*1.05; }
 	else if(k==3){ float n=texture(noise,vec2(x*.22-T*2.2,q.y*.35+K.w)).r, m=texture(noise,vec2(x*.10-T*1.5,q.y*.6)).b; float w=.78+.30*(n-.5); d=smoothstep(w,w-.12,y)*ends; v=clamp(.20+.55*smoothstep(w-.35,w-.03,y)+.75*m*n,0.,1.); }
 	else if(k==4){ d=exp(-y*y*10.)*smoothstep(1.,.6,y); v=d*.8; }
-	else { float w=.9*sqrt(q.x)+.001, n=texture(noise,vec2(x*.12-T*2.,q.y*.3+K.w)).g; d=smoothstep(w,w*.2,y)*q.x*q.x*(.5+.8*n); v=d*1.05; }
+	else { float w=.9*sqrt(max(q.x,0.))+.001, n=texture(noise,vec2(x*.12-T*2.,q.y*.3+K.w)).g; d=smoothstep(w,w*.2,y)*q.x*q.x*(.5+.8*n); v=d*1.05; }
 	d=clamp(d*fade*going()*coming(.12)*soft(SCREEN_UV,VERTEX.z,INV_PROJECTION_MATRIX,.25)*near(VERTEX.z),0.,1.);
 	PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(clamp(v,0.,1.))*d*c2.a; ALPHA=d*c2.a*(1.-c1.a);
 }

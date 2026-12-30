@@ -258,7 +258,7 @@ static func _blade() -> ArrayMesh:
 	for s: float in [1.0, -1.0]:
 		var e := 0.018 * s
 		for x: float in [1.0, -1.0]:
-			var q: Array = [[Vector3(0, 0, 0), Vector3(0.062 * x, 0.12, 0), Vector3(0, 0.12, e)], [Vector3(0, 0.12, e), Vector3(0.062 * x, 0.12, 0), Vector3(0.050 * x, 0.76, 0), Vector3(0, 0.76, e)],
+			var q: Array = [[Vector3(0, 0, 0), Vector3(0.088 * x, 0.15, 0), Vector3(0, 0.15, e)], [Vector3(0, 0.15, e), Vector3(0.088 * x, 0.15, 0), Vector3(0.066 * x, 0.76, 0), Vector3(0, 0.76, e)],
 				[Vector3(0, 0.76, e * 1.6), Vector3(0.17 * x, 0.735, 0), Vector3(0.15 * x, 0.785, 0), Vector3(0, 0.80, e * 1.6)], [Vector3(0, 0.80, e), Vector3(0.020 * x, 0.80, 0), Vector3(0.018 * x, 0.94, 0), Vector3(0, 0.94, e)], [Vector3(0, 0.93, e * 1.8), Vector3(0.036 * x, 0.965, 0), Vector3(0, 1.0, 0)]]
 			for f: Array in q:
 				var t: Array[Vector3] = []

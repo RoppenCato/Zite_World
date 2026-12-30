@@ -40,12 +40,14 @@ func _crit(e: FxOne) -> void:
 	e.swarm(6, 8, 0.55, {"r0": 0.3, "r1": 1.0, "s0": 0.26, "s1": 0.05, "spin": 2.0, "c": "gold"})
 	e.lamp(6.0, 2.6, 0.22, {"c": "gold"})
 
-## A stroke of steel over the place that is struck: roll: how it leans; r: how large.
+## A stroke of steel across the place that is struck, its broad side to him who strikes: roll: which way it is drawn (0 over the top, PI / 2 down one side); r: how large.
 func _cut(e: FxOne, roll: float, r: float, secs := 0.24, p := {}) -> void:
-	e.slash(-1.15, 1.15, r * 0.52, r, secs, {"at": Vector3(0, 0, -r * 0.72), "tilt": Vector3(0, 0, roll), "crescent": true, "run": 0.34, "tail": 0.95, "grows": 1.12, "stand": 0.0}.merged(p, true))
+	var b := Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, -1.25)
+	var way := 1.0 if randf() < 0.5 else -1.0
+	e.slash(-1.45 * way, 1.45 * way, r * 0.50, r, secs, {"at": b * Vector3(0, 0, -r * 0.62) + Vector3(0, 0, -0.25) + (p.get("off", Vector3.ZERO) as Vector3), "basis": b, "crescent": true, "run": 0.85, "tail": 0.9, "grows": 1.15, "stand": 0.0}.merged(p, true))
 
 func swing_hit(e: FxOne) -> void:
-	_cut(e, randf_range(-0.9, 0.9), 0.95, 0.20, {"c": "steel", "a": 0.75})
+	_cut(e, randf_range(-1.0, 1.0), 1.05, 0.24, {"c": "steel", "a": 0.8})
 	_struck(e)
 
 # ---------------------------------------------------------------- the blows
@@ -62,24 +64,23 @@ func w_crushing_blow_hit(e: FxOne) -> void:
 	_cut(e, PI / 2.0 - 0.25, 1.75, 0.32, {"c": "gold"})
 	_cut(e, PI / 2.0 - 0.05, 1.35, 0.26, {"c": "steel", "d": 0.03})
 	_struck(e, 1.7)
-	e.flare(4, 0.3, 1.5, 0.28, {"near": 0.4, "c": "gold"})
+	e.flare(4, 0.3, 1.25, 0.26, {"near": 0.4, "c": "gold", "a": 0.55})
 	e.lamp(7.0, 3.0, 0.25, {"c": "gold"})
-	e.down()
 	_broken(e, 1.5, 1.6)
 
 ## The ground gives: cracks, a wave of dust, pieces.
 func _broken(e: FxOne, r: float, secs: float, c := "gold") -> void:
-	var z := Vector3(0, 0, 0.3)
+	var z := e.foot() + Vector3(0, 0, 0.3)
 	e.ground(5, r, secs, {"grow": 0.07, "c": c, "at": z})
 	e.ground(2, r * 1.15, 0.36, {"c": "physical", "a": 0.7, "at": z})
 	e.rock("rubble7", r * 0.8, 0.9, {"out": r * 1.6, "up": 3.6, "fall": 12.0, "at": z, "stone": "7a6a58"})
 	e.puff(12, 0.9, "b8a288", {"r0": r * 0.2, "r1": r, "ball": 0.1, "rise": 0.5, "s0": 0.35, "s1": 0.9, "a": 0.42, "at": z})
 
 func w_war_cry_cast(e: FxOne) -> void:
-	for i in 3: e.flare(4, 0.3, 2.6 + i * 0.7, 0.5, {"on": "head", "d": i * 0.12, "a": 0.85 - i * 0.2})
+	for i in 3: e.flare(4, 0.3, 2.4 + i * 0.6, 0.55, {"on": "head", "d": i * 0.12, "a": 0.7 - i * 0.15, "tall": 0.30})
 	e.ground(2, 6.0, 0.6, {"on": "feet"})
 	e.ground(2, 4.4, 0.6, {"on": "feet", "d": 0.14, "a": 0.7})
-	e.ground(1, 2.2, 1.3, {"on": "feet", "which": 4, "grow": 0.15, "turn": 0.8})
+	e.ground(1, 1.9, 1.3, {"on": "feet", "which": 4, "grow": 0.15, "turn": 0.8, "a": 0.55, "hot": 0.8})
 	e.shell("tube", 1, Vector3(0.9, 2.8, 0.9), 1.0, {"on": "feet", "top": 0.8, "foot": 0.05, "flow": 2.2, "a": 0.40, "s1": 1.25})
 	e.swarm(32, 1, 0.9, {"on": "feet", "r0": 0.4, "r1": 1.2, "ball": 0.0, "rise": 3.0, "s0": 0.06, "s1": 0.02, "stretch": 1.6, "spread": 0.4})
 	e.swarm(12, 0, 1.4, {"on": "feet", "r0": 0.5, "r1": 0.9, "ball": 0.0, "rise": 2.4, "s0": 0.10, "s1": 0.03, "spread": 0.5, "turn": 2.0})
@@ -89,7 +90,7 @@ func w_charge_cast(e: FxOne) -> void:
 	e.down()
 	e.puff(20, 0.9, "c4b090", {"r0": 0.2, "r1": 1.7, "ball": 0.12, "rise": 0.5, "s0": 0.35, "s1": 1.0, "a": 0.5})
 	e.ground(2, 2.2, 0.35, {"c": "gold"})
-	e.flare(4, 0.4, 1.7, 0.3, {"at": Vector3(0, 1.0, 0), "c": "gold", "a": 0.8})
+	e.flare(4, 0.4, 1.5, 0.28, {"at": Vector3(0, 0.9, 0), "c": "gold", "a": 0.6, "tall": 0.35})
 ## A wedge of wind before him, bands of steel behind.
 func w_charge_aura(e: FxOne) -> void:
 	e.hold(0.3)
@@ -107,7 +108,6 @@ func w_charge_hit(e: FxOne) -> void:
 	e.flare(1, 0.4, 1.7, 0.18, {"near": 0.5, "c": "gold"})
 	e.lamp(8.0, 3.5, 0.25, {"c": "gold"})
 	_stars(e, 1.3)
-	e.down()
 	_broken(e, 1.9, 1.2)
 ## Little stars that go round a head: dazed.
 func _stars(e: FxOne, secs: float) -> void:
@@ -118,7 +118,7 @@ func dazed_aura(e: FxOne) -> void: _stars(e, e.num("t", 1.5))
 
 func w_open_wounds_cast(e: FxOne) -> void: _raise(e, "blood")
 func w_open_wounds_hit(e: FxOne) -> void:
-	for i in 3: _cut(e, 0.75 - 0.10 * i, 1.15 + 0.08 * i, 0.34, {"d": i * 0.045, "at": Vector3(0, 0.28 - 0.26 * i, -0.72), "c": "blood"})
+	for i in 3: _cut(e, 0.75 - 0.10 * i, 1.15 + 0.08 * i, 0.34, {"d": i * 0.045, "off": Vector3(0, 0.30 - 0.28 * i, 0), "c": "blood"})
 	_struck(e)
 	e.swarm(12, 0, 0.8, {"r1": 0.8, "s0": 0.10, "s1": 0.03, "fall": 5.0, "c": "blood"})
 ## Light runs out of him, and falls.
@@ -131,10 +131,10 @@ func w_open_wounds_aura(e: FxOne) -> void:
 func w_hamstring_cast(e: FxOne) -> void: _raise(e, "steel")
 func w_hamstring_hit(e: FxOne) -> void:
 	_struck(e)
-	e.down()
-	e.slash(-1.9, 1.9, 0.75, 1.55, 0.34, {"at": Vector3(0, 0.35, -0.4), "run": 0.4, "tail": 0.9, "c": "steel"})
-	e.puff(6, 0.6, "c4b090", {"r1": 1.0, "ball": 0.1, "s0": 0.25, "s1": 0.6, "a": 0.4})
-	e.ground(1, 0.95, 1.6, {"which": 4, "turn": -1.6, "c": "steel", "a": 0.7})
+	var f := e.foot()
+	e.slash(-1.9, 1.9, 0.75, 1.55, 0.34, {"at": f + Vector3(0, 0.45, -0.4), "tilt": Vector3(-0.2, 0, 0), "run": 0.8, "tail": 0.9, "c": "steel"})
+	e.puff(6, 0.6, "c4b090", {"at": f, "r1": 1.0, "ball": 0.1, "s0": 0.25, "s1": 0.6, "a": 0.4})
+	e.ground(1, 0.95, 1.6, {"at": f, "which": 4, "turn": -1.6, "c": "steel", "a": 0.7})
 func w_hamstring_aura(e: FxOne) -> void:
 	e.hold(0.4)
 	e.ground(1, 0.9, 0.0, {"on": "feet", "which": 4, "turn": -0.8, "c": "steel", "a": 0.5})
@@ -146,11 +146,11 @@ func w_cyclone_area(e: FxOne) -> void:
 	var r := e.wide(5.5)
 	for i in 3:
 		var a := i * 2.1 - 0.6
-		e.slash(a, a + 6.0, r * (0.42 + 0.10 * i), r * (0.80 + 0.10 * i), 0.62, {"at": Vector3(0, 1.45 - 0.42 * i, 0), "d": i * 0.055, "run": 0.62, "tail": 0.62, "climb": 0.5 - 0.35 * i, "tilt": Vector3(0.10 * (1 - i), 0, 0.08 * (i - 1)), "stand": 0.35, "c": "steel" if i != 1 else "wind"})
+		e.slash(a, a + 6.0, r * (0.42 + 0.10 * i), r * (0.80 + 0.10 * i), 0.62, {"at": Vector3(0, 1.45 - 0.42 * i, 0), "d": i * 0.055, "run": 0.62, "tail": 0.62, "climb": 0.5 - 0.35 * i, "tilt": Vector3(0.10 * (1 - i), 0, 0.08 * (i - 1)), "stand": 0.15, "a": 0.78, "c": "steel" if i != 1 else "wind"})
 	e.slash(0.4, 6.4, r * 0.92, r * 1.04, 0.55, {"at": Vector3(0, 0.85, 0), "run": 0.6, "tail": 0.5, "stand": 0.1, "c": "gold", "a": 0.9})
 	e.shell("horn", 3, Vector3(r * 0.62, 2.6, r * 0.62), 0.55, {"flow": 2.4, "fine": 2.5, "twist": 1.6, "a": 0.38, "s0": 0.5, "s1": 1.1, "c": "wind", "foot": 0.05, "top": 0.5})
 	e.ground(2, r * 1.06, 0.5, {"c": "steel", "a": 0.85})
-	e.ground(10, r * 0.9, 0.7, {"c": "wind", "a": 0.45, "turn": 5.0})
+	e.ground(10, r * 0.9, 0.7, {"c": "wind", "a": 0.28, "turn": 5.0})
 	e.puff(20, 0.95, "c4b494", {"r0": r * 0.35, "r1": r * 0.98, "ball": 0.05, "turn": 2.2, "rise": 0.5, "s0": 0.4, "s1": 1.1, "a": 0.38})
 	e.swarm(20, 10, 1.1, {"r0": r * 0.3, "r1": r * 0.85, "ball": 0.1, "turn": 4.5, "rise": 1.8, "s0": 0.17, "s1": 0.09, "spin": 6.0, "paint": "9aa85a", "add": 0.0})
 	e.swarm(32, 1, 0.5, {"at": Vector3(0, 0.9, 0), "r0": r * 0.5, "r1": r * 1.1, "ball": 0.0, "turn": 2.4, "s0": 0.07, "s1": 0.02, "stretch": 2.2, "c": "gold"})
@@ -189,9 +189,8 @@ func w_earthshaker_area(e: FxOne) -> void:
 	e.lamp(r * 1.7, 3.0, 0.5, {"at": Vector3(0, 0.6, 0), "c": "gold"})
 func w_earthshaker_hit(e: FxOne) -> void:
 	_struck(e, 1.1)
-	e.down()
-	e.puff(6, 0.8, "b89a74", {"r1": 0.8, "rise": 0.9, "s0": 0.3, "s1": 0.8, "a": 0.5})
-	e.rock("rubble7", 0.7, 0.8, {"out": 1.2, "up": 4.2, "stone": "7a6248"})
+	e.puff(6, 0.8, "b89a74", {"at": e.foot(), "r1": 0.8, "rise": 0.9, "s0": 0.3, "s1": 0.8, "a": 0.5})
+	e.rock("rubble7", 0.7, 0.8, {"at": e.foot(), "out": 1.2, "up": 4.2, "stone": "7a6248"})
 ## Broken ground that stays (Aftershock).
 func aftershock_area(e: FxOne) -> void:
 	var r := e.wide(7.0)
@@ -206,16 +205,15 @@ func w_headsman_cast(e: FxOne) -> void:
 	_raise(e, "blood", 0.55, 0, 0.22)
 	e.ground(0, 1.6, 0.5, {"on": "feet", "c": "blood"})
 func w_headsman_hit(e: FxOne) -> void:
-	_cut(e, PI / 2.0, 2.7, 0.46, {"c": "blood", "run": 0.24, "at": Vector3(0, 0.6, -1.9)})
-	_cut(e, PI / 2.0 + 0.10, 2.2, 0.34, {"c": "gold", "run": 0.24, "at": Vector3(0, 0.5, -1.55), "d": 0.02})
+	_cut(e, PI / 2.0, 2.7, 0.46, {"c": "blood", "run": 0.6, "off": Vector3(0, 0.6, 0)})
+	_cut(e, PI / 2.0 + 0.10, 2.2, 0.34, {"c": "gold", "run": 0.6, "off": Vector3(0, 0.5, 0), "d": 0.02})
 	_struck(e, 2.1)
 	e.flare(1, 0.6, 2.4, 0.24, {"near": 0.5, "rays": 5.0, "c": "blood"})
-	e.flare(3, 0.5, 1.7, 0.55, {"c": "blood", "near": 0.2, "d": 0.03})
+	e.flare(3, 0.4, 1.15, 0.45, {"c": "blood", "near": 0.2, "d": 0.03, "a": 0.7})
 	e.swarm(32, 1, 0.65, {"r1": 2.6, "s0": 0.08, "s1": 0.02, "stretch": 2.0, "fall": 7.0, "c": "blood"})
 	e.lamp(10.0, 4.0, 0.4, {"c": "blood"})
-	e.down()
 	_broken(e, 2.3, 2.0, "blood")
-	e.ground(8, 0.9, 1.8, {"long": 3.4, "c": "blood", "grow": 0.1, "at": Vector3(0, 0, -1.0)})
+	e.ground(8, 0.9, 1.8, {"long": 3.4, "c": "blood", "grow": 0.1, "at": e.foot() + Vector3(0, 0, -1.0)})
 
 ## Skyfall Leap: up in a column of dust, down in a ring of cracks.
 func w_skyfall_cast(e: FxOne) -> void:
@@ -283,7 +281,7 @@ func w_steelstorm_aura(e: FxOne) -> void:
 	e.hold(0.5)
 	if e.num("t", 0.0) > 0.0: e.later(e.num("t", 5.0) + 0.3, e.stop)
 	var u := {"n": 1.0, "i": 0}
-	var many := 5.0 + 2.5 * e.lv
+	var many := 9.0 + 3.0 * e.lv
 	e.each(func(dt: float) -> void:
 		if e.over < INF: return
 		u.n += dt * many
@@ -293,9 +291,9 @@ func w_steelstorm_aura(e: FxOne) -> void:
 			var i: int = u.i
 			var a := i * 2.4
 			var q := 0.62 + 0.40 * fposmod(i * 0.618, 1.0)
-			e.slash(a, a + 5.2, r * q * 0.62, r * q, 0.55, {"on": "feet", "at": Vector3(0, 0.35 + 1.7 * fposmod(i * 0.381, 1.0), 0), "turns": false, "run": 0.62, "tail": 0.6, "climb": randf_range(-0.6, 0.6), "tilt": Vector3(randf_range(-0.16, 0.16), 0, randf_range(-0.16, 0.16)), "stand": 0.25, "c": ["steel", "wind", "steel", "gold"][i % 4], "a": 0.85}))
+			e.slash(a, a + 5.2, r * q * 0.66, r * q, 0.66, {"on": "feet", "at": Vector3(0, 0.35 + 1.7 * fposmod(i * 0.381, 1.0), 0), "turns": false, "run": 0.62, "tail": 0.6, "climb": randf_range(-0.6, 0.6), "tilt": Vector3(randf_range(-0.16, 0.16), 0, randf_range(-0.16, 0.16)), "stand": 0.2, "c": ["steel", "wind", "steel", "gold"][i % 4], "a": 0.8}))
 	e.shell("horn", 3, Vector3(r * 0.72, 3.4, r * 0.72), 0.0, {"on": "feet", "flow": 2.6, "fine": 2.5, "twist": 1.8, "a": 0.30, "c": "wind", "foot": 0.05, "top": 0.5, "s0": 0.4})
-	e.ground(10, r * 0.95, 0.0, {"on": "feet", "c": "wind", "a": 0.55, "turn": 6.0, "go": 0.4})
+	e.ground(10, r * 0.95, 0.0, {"on": "feet", "c": "wind", "a": 0.30, "turn": 6.0, "go": 0.4})
 	e.puff(32, -0.9, "c4b494", {"on": "feet", "r0": r * 0.4, "r1": r * 0.95, "ball": 0.03, "turn": 3.0, "rise": 0.6, "s0": 0.4, "s1": 1.0, "a": 0.32})
 	e.swarm(32, 10, -1.3, {"on": "feet", "r0": r * 0.3, "r1": r * 0.8, "ball": 0.1, "turn": 6.0, "rise": 2.8, "s0": 0.16, "s1": 0.10, "spin": 6.0, "paint": "9aa85a", "add": 0.0})
 	e.swarm(48, 1, -0.6, {"on": "mid", "r0": r * 0.5, "r1": r * 0.95, "ball": 0.1, "tall": 1.4, "turn": 3.0, "s0": 0.06, "s1": 0.02, "stretch": 2.2, "c": "gold"})
@@ -304,8 +302,7 @@ func w_steelstorm_hit(e: FxOne) -> void: w_cyclone_hit(e)
 
 func w_iron_skin_cast(e: FxOne) -> void:
 	e.shell("gem", 0, Vector3(1.0, 1.35, 1.0), 0.6, {"on": "mid", "s0": 1.5, "s1": 0.8, "a": 0.7, "rim": 1.4})
-	e.ground(1, 1.7, 1.2, {"on": "feet", "which": 4, "grow": 0.12})
-	e.flare(4, 1.8, 0.7, 0.34, {"on": "mid"})
+	e.ground(1, 1.5, 1.2, {"on": "feet", "which": 4, "grow": 0.12, "a": 0.5, "hot": 0.8})
 	e.swarm(12, 8, 0.8, {"on": "mid", "r0": 0.4, "r1": 0.7, "s0": 0.26, "s1": 0.05, "spread": 0.5, "spin": 1.0})
 	e.lamp(6.0, 2.4, 0.4, {"on": "mid"})
 func w_iron_skin_aura(e: FxOne) -> void:
@@ -314,12 +311,12 @@ func w_iron_skin_aura(e: FxOne) -> void:
 	if e.unit and e.unit.node:
 		Fx.coat(e.unit.node, "steel", 0.0, 0.55, 0.016)
 		e.at_end(func() -> void: Fx.uncoat(e.unit.node))
-	for i in 4: e.ice("gem", Vector3(0.16, 0.26, 0.05), 0.0, {"on": "mid", "there": true, "free": true, "go": 0.3})
+	for i in 4: e.ice("gem", Vector3(0.16, 0.26, 0.05), 0.0, {"on": "mid", "there": true, "free": true, "go": 0.3, "paint": "7c93b2", "hot": 1.0, "within": 0.5})
 	var l: Array = e.parts.slice(-4)
 	e.each(func(_dt: float) -> void:
 		for i in 4:
 			var a := e.t * 1.7 + i * PI / 2.0
-			RenderingServer.instance_set_transform((l[i] as FxOne.Part).r, Transform3D(Basis(Vector3.UP, a) * Basis.from_scale(Vector3(0.20, 0.32, 0.05) * minf(1.0, e.t * 4.0)), e.place("mid") + Vector3(sin(a) * 0.85, 0.08 * sin(e.t * 2.0 + i), cos(a) * 0.85))))
+			RenderingServer.instance_set_transform((l[i] as FxOne.Part).r, Transform3D(Basis(Vector3.UP, a) * Basis.from_scale(Vector3(0.15, 0.25, 0.035) * minf(1.0, e.t * 4.0)), e.place("mid") + Vector3(sin(a) * 0.85, 0.08 * sin(e.t * 2.0 + i), cos(a) * 0.85))))
 	e.swarm(6, 8, -1.6, {"on": "mid", "r0": 0.35, "r1": 0.5, "s0": 0.20, "s1": 0.04, "spin": 1.0})
 	e.ground(1, 1.3, 0.0, {"on": "feet", "which": 4, "a": 0.45, "turn": 0.4})
 
@@ -339,7 +336,7 @@ func w_titan_aura(e: FxOne) -> void:
 	if e.unit and e.unit.node:
 		Fx.coat(e.unit.node, "gold", 0.0, 0.6, 0.03)
 		e.at_end(func() -> void: Fx.uncoat(e.unit.node))
-	e.ground(1, 2.6, 0.0, {"on": "feet", "which": 4, "turn": 0.5, "a": 0.85})
+	e.ground(1, 2.3, 0.0, {"on": "feet", "which": 4, "turn": 0.5, "a": 0.6, "hot": 0.9})
 	e.ground(0, 3.4, 0.0, {"on": "feet", "a": 0.55})
 	e.shell("tube", 4, Vector3(1.15, 2.4, 1.15), 0.0, {"on": "feet", "fine": 2.0, "flow": 1.0, "a": 0.30, "s0": 0.6})
 	e.flare(0, 2.3, 2.3, 0.0, {"on": "chest", "a": 0.40})
@@ -351,7 +348,8 @@ func w_titan_aura(e: FxOne) -> void:
 func w_titan_area(e: FxOne) -> void:
 	var r := e.wide(8.0)
 	var a: float = e.num("wide", 2.4) * 0.5
-	for i in 2: e.slash(-a, a, r * (0.46 - 0.1 * i), r * (0.78 - 0.14 * i), 0.46, {"at": Vector3(0, 0.9, 0), "d": 0.04 * i, "run": 0.30, "tail": 1.0, "grows": 1.32, "crescent": true, "stand": 0.5, "a": 1.0 - 0.3 * i})
+	for i in 2: e.slash(-a, a, r * (0.46 - 0.1 * i), r * (0.78 - 0.14 * i), 0.46, {"at": Vector3(0, 0.6, 0), "d": 0.05 * i, "run": 0.75, "tail": 1.0, "grows": 1.32, "crescent": true, "stand": 0.9, "tilt": Vector3(-0.24, 0, 0), "a": 1.0 - 0.3 * i})
+	e.ground(2, r * 0.9, 0.42, {"at": Vector3(0, 0, r * 0.45), "a": 0.6})
 	e.swarm(20, 1, 0.5, {"at": Vector3(0, 0.6, r * 0.4), "r0": r * 0.1, "r1": r * 0.55, "ball": 0.2, "s0": 0.09, "s1": 0.02, "stretch": 2.0, "dir": Vector3(0, 0.2, 1), "tight": 0.6})
 	for i in 5:
 		var b := lerpf(-a, a, (i + 0.5) / 5.0) * 0.85
@@ -387,8 +385,8 @@ func w_faultline_hit(e: FxOne) -> void:
 
 ## Call of Ancestors: a horn's call in blue, and where each of them rises the ground gives light.
 func w_ancestors_cast(e: FxOne) -> void:
-	for i in 3: e.flare(4, 0.4, 3.2 + i, 0.8, {"on": "head", "d": i * 0.16, "a": 0.7 - 0.15 * i})
-	e.ground(1, 4.2, 2.0, {"on": "feet", "which": 4, "grow": 0.5})
+	for i in 3: e.flare(4, 0.4, 3.0 + i * 0.7, 0.8, {"on": "head", "d": i * 0.16, "a": 0.55 - 0.12 * i, "tall": 0.30})
+	e.ground(1, 3.6, 2.0, {"on": "feet", "which": 4, "grow": 0.5, "a": 0.45, "hot": 0.8})
 	for i in 2: e.ground(2, 6.5, 0.9, {"on": "feet", "d": 0.2 * i, "a": 0.8})
 	e.mist(20, 1.8, {"on": "feet", "r0": 0.4, "r1": 4.0, "ball": 0.02, "rise": 0.5, "turn": 1.0, "s0": 0.6, "s1": 1.7, "a": 0.35})
 	e.lamp(13.0, 3.5, 1.2, {"on": "mid"})
@@ -448,27 +446,27 @@ func w_worldbreaker_area(e: FxOne) -> void:
 	e.ground(11, r * 1.1, secs + 0.1, {"grow": secs, "a": 0.6})
 	e.ground(0, r, secs + 0.1, {"a": 0.6, "grow": secs})
 	e.beam(2, e.at, e.at + Vector3(0, 40, 0), 1.6, secs, {"a": 0.55})
-	var tall := 26.0
+	var tall := 17.0
 	var q := e.ice("blade", Vector3(tall, tall, tall), secs + 0.02, {"free": true, "there": true, "within": 1.4})
-	var glow := e.beam(1, e.at, e.at + Vector3(0, 1, 0), 3.4, secs + 0.02, {"a": 0.8})
+	var glow := e.beam(1, e.at, e.at + Vector3(0, 1, 0), 3.4, secs + 0.02, {"a": 0.45})
 	var fall := 0.42
 	e.each(func(_dt: float) -> void:
 		var u := clampf((e.t - (secs - fall)) / fall, 0.0, 1.0)
-		var y := lerpf(24.0, -2.2, u * u * u)
+		var y := lerpf(13.0, -1.6, u * u * u)
 		var s := tall * smoothstep(0.0, maxf(0.2, secs - fall), e.t)
 		var p := e.at + Vector3(0, y + (tall - s) * 0.5, 0)
 		RenderingServer.instance_set_transform(q.r, Transform3D(e._basis * Basis.from_scale(Vector3(s, s, s)), p))
-		e.span(glow, p, p + Vector3(0, s * 0.98, 0), s * 0.13, s * 0.09))
+		e.span(glow, p, p + Vector3(0, s * 0.98, 0), s * 0.15, s * 0.12))
 	e.swarm(72, 1, -0.8, {"at": Vector3(0, 5, 0), "r0": r * 0.9, "r1": r * 0.1, "ball": 0.2, "rise": 9.0, "ease": -1.4, "s0": 0.10, "s1": 0.03, "stretch": 1.4})
 	e.later(secs, e.stop)
 	e.lamp(r * 2.4, 3.0, 0.0, {"at": Vector3(0, 5, 0)})
 func w_worldbreaker_hit(e: FxOne) -> void:
 	var r := e.wide(9.0)
-	var tall := 26.0
+	var tall := 17.0
 	_to_eye(e)
-	e.ice("blade", Vector3(tall, tall, tall), 1.5, {"at": Vector3(0, -2.2, 0), "there": true, "within": 1.6})
-	e.beam(1, e.at + Vector3(0, -1.0, 0), e.at + Vector3(0, tall * 0.96, 0), 3.4, 1.4, {"w1": 2.4, "a": 0.9})
-	e.beam(2, e.at, e.at + Vector3(0, 46, 0), 3.8, 1.1, {})
+	e.ice("blade", Vector3(tall, tall, tall), 1.5, {"at": Vector3(0, -1.6, 0), "there": true, "within": 1.6})
+	e.beam(1, e.at + Vector3(0, -1.0, 0), e.at + Vector3(0, tall * 0.92, 0), 2.6, 1.4, {"w1": 2.0, "a": 0.42})
+	e.beam(2, e.at, e.at + Vector3(0, 40, 0), 2.4, 0.7, {"a": 0.5})
 	e.flare(1, 1.2, 5.5, 0.34, {"at": Vector3(0, 1.2, 0), "near": 1.0, "rays": 15.0})
 	e.shell("dome", 0, Vector3(r * 1.25, r * 0.7, r * 1.25), 0.55, {"s0": 0.12, "s1": 1.0, "rim": 2.0, "a": 0.5, "fine": 1.5})
 	e.ground(5, r * 1.0, 5.0, {"grow": 0.14, "hot": 2.0})
@@ -490,7 +488,7 @@ func w_mortal_wound_hit(e: FxOne) -> void:
 	_cut(e, 0.78, 2.0, 0.40, {"c": "blood"})
 	_cut(e, -0.78, 2.0, 0.40, {"c": "blood", "d": 0.07})
 	_struck(e, 1.6)
-	e.flare(3, 0.3, 1.2, 0.5, {"c": "blood", "d": 0.08})
+	e.flare(3, 0.3, 0.9, 0.42, {"c": "blood", "d": 0.08, "a": 0.7})
 	e.swarm(20, 0, 1.0, {"r1": 1.2, "s0": 0.12, "s1": 0.03, "fall": 5.0, "c": "blood"})
 	e.lamp(8.0, 3.0, 0.35, {"c": "blood"})
 func w_mortal_wound_aura(e: FxOne) -> void: w_open_wounds_aura(e)
@@ -520,9 +518,9 @@ func w_aegis_aura(e: FxOne) -> void:
 	e.k = 1.0
 	e.hold(0.4)
 	e.later(e.num("t", 6.0) + 0.3, e.stop)
-	e.shell("ball", 0, Vector3(r, r * 0.98, r), 0.0, {"on": "mid", "rim": 2.2, "fine": 1.4, "flow": 0.6, "a": 0.62, "s0": 0.3})
-	e.shell("gem", 0, Vector3(r * 0.97, r * 0.95, r * 0.97), 0.0, {"on": "mid", "rim": 1.2, "fine": 1.0, "flow": 0.2, "a": 0.28, "s0": 0.3})
-	e.ground(1, r * 1.1, 0.0, {"on": "feet", "which": 4, "turn": 0.5})
+	e.shell("ball", 0, Vector3(r, r * 0.98, r), 0.0, {"on": "mid", "rim": 2.2, "fine": 1.4, "flow": 0.6, "a": 0.42, "s0": 0.3})
+	e.shell("gem", 0, Vector3(r * 0.97, r * 0.95, r * 0.97), 0.0, {"on": "mid", "rim": 2.4, "fine": 1.0, "flow": 0.2, "a": 0.16, "s0": 0.3})
+	e.ground(1, r * 1.05, 0.0, {"on": "feet", "which": 4, "turn": 0.5, "a": 0.5, "hot": 0.8})
 	e.swarm(12, 8, -1.8, {"on": "mid", "r0": r * 0.95, "r1": r, "turn": 0.6, "s0": 0.22, "s1": 0.05})
 	e.lamp(7.0, 1.8, 0.0, {"on": "mid"})
 func w_aegis_hit(e: FxOne) -> void:

@@ -542,7 +542,7 @@ func bird(size: float, secs: float, p := {}) -> Part:
 
 ## A light on the world.   p: on, at, d
 func lamp(r: float, strong: float, secs: float, p := {}) -> void:
-	var c: Vector4 = (fx._pal(p.c) if p.has("c") else pal)[1]
+	var c: Vector4 = p.get("rgb", (fx._pal(p.c) if p.has("c") else pal)[1])      # rgb: a colour of its own, a Vector4
 	var m := maxf(c.x, maxf(c.y, c.z)) + 0.001
 	fx._lit.append({"one": self, "at": at, "on": p.get("on", ""), "off": p.get("at", Vector3(0, 0.6, 0)), "c": Color(c.x / m, c.y / m, c.z / m).linear_to_srgb(), "e": strong, "r": r * sqrt(k), "born": fx.clock + float(p.get("d", 0.0)), "t": secs, "over": INF, "n": randf()})
 	if secs <= 0.0: stays = true

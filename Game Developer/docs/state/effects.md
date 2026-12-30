@@ -38,6 +38,12 @@ Owner: Stan. `game/src/fx/`, `game/data/fx.json` (368 rows), `game/shaders/`. Ev
 - Twelve at once on the ground: 0.05 to 0.1 ms of the card, 0.25 when all twelve are legendary; our own code 0.15 to 0.4 ms (1600x900, 2026-12-30).
 - A piece that has lain there before (a save is loaded, he comes back) stands without the two seconds: `loot_glow` is new only where a `drop_fly` has just come down, or with `old: false`.
 
+## Scrolls (Robin's additions, 4)
+
+- Over a piece on a board: `FxBoard.play("scroll_read", over, its rectangle)` while it is read (0.8 s, or `secs`), then `scroll_took` (with `strong`: 0 sure, 1 bold, 2 mad) or `scroll_lost`. Each is gone by itself; what it gives back is the card, to be freed if the reading is broken off.
+- The faint light of a weapon with five and more on it nobody need call: `fx.gd` looks twice a second at the weapon in his hand. Pale from +5, blue from +10, violet from +16, gold with stars from +22.
+- `sh tools/play.sh charms C:/folder`.
+
 ## The little dragon (`book_dawn.gd`)
 
 - `dawnling_breath_fire _frost _thunder {from, to, t}`: a small jet from its mouth and a ring as of a smoker who is proud of it; it lands with the hit. `dawnling_come {at}` as it is there.

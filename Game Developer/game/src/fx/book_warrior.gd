@@ -565,6 +565,22 @@ func weapon_thundering(e: FxOne) -> void:
 	e.trail(2, 0.17, 0.22, {"on": "weapon"})
 	e.emit(10.0, 1, {"f": func() -> Vector3: return _along(e, randf_range(0.3, 1.0)), "wide": 0.03, "wild": 1.4, "life": 0.3, "s0": 0.035, "s1": 0.01, "stretch": 1.6, "fall": 3.0})
 	e.lamp(4.0, 1.0, 0.0, {"on": "weapon", "at": Vector3.ZERO})
+## Five scrolls or more have taken: a faint light of its own along it. From +5 a pale gleam that runs up it now and then, from +10 blue, from +16 violet, from +22 gold with a few stars (thirty is the most there is).  {unit, n: the number}
+func weapon_plus(e: FxOne) -> void:
+	e.hold(0.4)
+	var n := clampi(e.n, 5, 30)
+	var u := (n - 5) / 25.0
+	var c: String = "steel" if n < 10 else "frost" if n < 16 else "arcane" if n < 22 else "gold"
+	var glow := e.beam(1, _along(e, 0.1), _along(e, 1.05), 0.24 + 0.10 * u, 0.0, {"a": 0.42 + 0.33 * u, "add": 0.4, "go": 0.3, "c": c})      # broader than the broadest blade: it is seen round it
+	var gleam := e.flare(1, 0.16 + 0.10 * u, 0.16 + 0.10 * u, 0.0, {"free": true, "c": c, "rays": 5.0, "turn": 1.5, "a": 0.9, "near": 0.25})
+	var every := lerpf(3.4, 1.5, u)
+	e.each(func(_dt: float) -> void:
+		e.span(glow, _along(e, 0.12), _along(e, 1.06), (0.24 + 0.10 * u) * e.k, (0.17 + 0.08 * u) * e.k)
+		var s := fmod(e.t, every) / 0.55      # it runs up the blade and goes out at the tip
+		RenderingServer.instance_set_transform(gleam.r, Transform3D(Basis.from_scale(Vector3.ONE * maxf(0.001, sin(clampf(s, 0.0, 1.0) * PI))), _along(e, 0.15 + 0.9 * clampf(s, 0.0, 1.0)))))
+	e.trail(1, 0.05 + 0.05 * u, 0.16 + 0.08 * u, {"on": "weapon", "c": c, "a": 0.4 + 0.3 * u})
+	if n >= 10: e.emit(2.0 + 7.0 * u, 8 if n >= 22 else 0, {"f": func() -> Vector3: return _along(e, randf_range(0.2, 1.0)), "c": c, "wide": 0.03, "wild": 0.08, "up": 0.18, "life": 0.8, "s0": 0.06 + 0.06 * u, "s1": 0.01})
+	if n >= 16: e.lamp(3.0, 0.35 + 0.35 * u, 0.0, {"on": "weapon", "at": Vector3.ZERO, "c": c})
 func elem_flaming(e: FxOne) -> void: weapon_flaming(e)
 func elem_frozen(e: FxOne) -> void: weapon_frozen(e)
 func elem_thundering(e: FxOne) -> void: weapon_thundering(e)

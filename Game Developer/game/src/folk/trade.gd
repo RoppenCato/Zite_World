@@ -15,10 +15,10 @@ static func start() -> void:
 static func open(who: String) -> void:
 	var r := Folk.who(who)
 	var s: Dictionary = Data.table("shops").get(r.get("shop", ""), {})
-	now = {"npc": who, "title": s.get("title", r.get("name", "")), "words": s.get("words", ""), "sells": wares(s), "back": back}
+	now = {"npc": who, "title": s.get("title", r.get("name", "")), "words": s.get("words", "") if has_for_him(who) else "Nothing here would fit you. But I buy, and I pay at once.", "sells": wares(s), "back": back}
 	Ui.shop(now)
 
-## Whether a stall has anything for his class: a tailor's robes are nothing for a warrior, and are not offered to him.
+## Whether a stall has anything for his class: a tailor's robes are nothing for a warrior, and are not offered to him; he may sell there all the same.
 static func has_for_him(who: String) -> bool: return Data.table("shops").get(Folk.who(who).get("shop", ""), {}).get("for", Sheet.cls) == Sheet.cls
 
 const SCROLLS := ["might", "fortune", "heart", "vigour", "stone", "wind"]

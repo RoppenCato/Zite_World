@@ -142,7 +142,7 @@ static func step(dt: float, eye_: Vector3) -> void:
 	_took("sky")
 	_parts.terrain.tick(eye, jump)
 	_took("terrain")
-	_parts.plants.tick(eye, jump)
+	_parts.plants.tick(eye, jump, dt)
 	_took("plants")
 	_parts.grass.tick(eye, jump)
 	_took("grass")

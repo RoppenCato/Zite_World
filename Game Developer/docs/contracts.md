@@ -11,13 +11,14 @@ One owner a file. Need something in another's? Ask them, or ask Roland, GD; neve
 | **Roland, GD** | the whole, `main` and pushing, sound in the game, balance at the end | `src/main.gd bus.gd models.gd data.gd save.gd snd.gd shot.gd`, `src/world/zones.gd`, `data/zones.json`, `docs/`, `tools/` |
 | **Ross** | the land as data: heights, zones, water, roads, what grows where, the map picture | `../tools/worldgen/`, `world/land/` |
 | **Keith** | the land as seen: ground, grass, plants, water, sky, light, weather, glow, all shaders for figures and things, frame rate | `src/world/` (not `zones.gd`), `shaders/`, `world/` (not `land/`, `places/`) |
-| **Chuck** | hubs, the city, lairs, ruins, landmarks: where every building and prop stands | `world/places/`, `../tools/places/`, `src/world/places.gd` |
+| **Chuck** | hubs, the city, lairs, ruins, landmarks: where every building and prop stands; since Robin's first hour the bags, the comparing, the quest windows and the pointers too | `world/places/`, `../tools/places/`, `src/world/places.gd` |
 | **Norm** | rules, stats, abilities as numbers, items, loot, talents, levels, the sheet, the balance bot | `src/rules/`, `data/` (`classes abilities talents items trinkets goods curves mobs bosses`), `tests/rules*.gd` |
 | **Neil** | the hero in the hand: keys, eye, movement, body, targeting, swing timer, casting, what every ability does | `src/hero.gd hands.gd view.gd`, `src/body/`, `src/combat/` |
 | **Curt** | mobs and bosses: where they stand, their minds, specials, lairs' fights, their figures and movements in the game | `src/mobs/`, `data/spawns.json` |
 | **Glenn** | everything on the glass | `src/ui/`, `ui/` |
 | **Stan** | every effect | `src/fx/`, `shaders/fx/`, `data/fx.json` |
 | **Vera** | the Book of Beasts, the great map | `src/ui/beasts*.gd map.gd map_*.gd` |
+| **Hugo** | the page on which Robin plans talents and spells (`Plan.bat`) | `../tools/planner/`; his wishes land in `../docs/plans/` |
 | **Dale** | people, quests, trainers, sellers, waystones, mounts, falling and rising | `src/folk/`, `data/npcs.json quests.json shops.json` |
 | **Percy, AD** (a studio) | hero, armour, weapons, mobs, bosses, people, mounts, nature, buildings, icons, map ornaments | delivers in `Art Director/out/<name>/`; Roland, GD copies to `models/`, `ui/icons/` |
 | **Melvin, SD** (a studio) | music, all sounds | delivers in `Sound Director/out/<name>/`; Roland, GD copies to `sounds/` |

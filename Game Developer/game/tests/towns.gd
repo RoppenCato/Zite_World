@@ -5,7 +5,7 @@ extends Bot
 ## stand=180: he only stands at the first town's road for so many seconds: what comes then comes with the clock and not with the way; and a plain loop tells how often the machine holds us up.
 ## A frame over most_ms of our own code is a fault only with strict=1. Owner: Keith.
 
-const PACE := 14.0
+const PACE := 14.0      # pace=17.5: the fastest mount there is
 const PIPES := [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE, Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION]
 var _t := 0
 var _p := {}
@@ -14,7 +14,7 @@ func play() -> void:
 	magician(60)
 	Combat.lay(Combat.hero, {"id": "straw", "undying": true, "hidden": true})
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	Engine.max_fps = 0
+	Engine.max_fps = int(Main.args.get("fps", "0"))      # fps=30: as on a weak computer
 	await _figures()
 	Mounts.owned["mount_emberlion"] = true
 	Mounts._get_on("mount_emberlion")
@@ -54,6 +54,7 @@ func play() -> void:
 		var late := []
 		for q: Array in all: for m: String in q[3]: if m.begins_with("LATE"): late.append(m.trim_prefix("LATE "))
 		say("      made when it could already be seen: %s" % (", ".join(late.slice(0, 12)) if late else "nothing"))
+		say("      the land: plants that were late in %d frames, by %.0f m at most (%s); grass in %d, by %.1f m" % _late)
 		table.append("| %s | %.1f | %d |" % [n, ours[-1], over.size()])
 	for l in table: say(l)
 	if _loops:
@@ -152,9 +153,46 @@ func _step(dt: float) -> void:
 	main.hands.done()
 	_took("boards")
 
+## Whether the land keeps up: blocks of plants that he could see and that do not stand yet, and squares of grass within its reach that are not laid. [frames with such a block, how many metres too near the worst was, which, frames with such a square, how many metres]
+var _late := [0, 0.0, "", 0, 0.0]
+func _land() -> void:
+	var eye := World.eye
+	var n := false
+	for q: Array in Plants.it._todo:
+		var id: Vector3i = q[1]
+		var k := Plants.kinds[id.x]
+		var x := Land.x0 + id.y * Plants.B
+		var z := Land.x0 + id.z * Plants.B
+		var d := Vector2(maxf(maxf(x - eye.x, eye.x - x - Plants.B), 0.0), maxf(maxf(z - eye.z, eye.z - z - Plants.B), 0.0)).length()
+		var seen := (k.near * 1.16 + 4.0 if k.pic >= 0 else k.near * 0.97) - d
+		if seen > 0.0 and not Plants.it._have.has(id):
+			n = true
+			if seen > _late[1]:
+				_late[1] = seen
+				_late[2] = k.id
+	if n: _late[0] += 1
+	n = false
+	for r: Grass.Ring in World._parts["grass"]._rings:
+		var side: float = r.o.side
+		var far: float = (r.mat.get_shader_parameter("ring") as Vector4).w * 0.97      # past that nothing stands of it
+		var m := ceili(far / side)
+		for j in range(floori(eye.z / side) - m, floori(eye.z / side) + m + 1):
+			for i in range(floori(eye.x / side) - m, floori(eye.x / side) + m + 1):
+				var x := i * side
+				var z := j * side
+				var d := Vector2(maxf(maxf(x - eye.x, eye.x - x - side), 0.0), maxf(maxf(z - eye.z, eye.z - z - side), 0.0)).length()
+				if d >= far or r.have.has(Vector2i(i, j)) or (Vector2(x + side * 0.5, z + side * 0.5) - Vector2(eye.x, eye.z)).dot(Vector2(sin(hero().yaw), cos(hero().yaw))) < 0.0: continue
+				if Vector2(maxf(absf(x - eye.x), absf(x + side - eye.x)), maxf(absf(z - eye.z), absf(z + side - eye.z))).length() < r.o.from * r.reach: continue
+				if World._parts["grass"]._soil(x, z, side).x <= (0.0 if r.o.what == "pebble" else 0.6): continue
+				n = true
+				_late[4] = maxf(_late[4], far - d)
+	if n: _late[3] += 1
+
 ## [whole, ours, parts, made, metres still to go], a frame each.
 func ride(way: PackedVector2Array) -> Array:
 	var all: Array = []
+	_late = [0, 0.0, "", 0, 0.0]
+	Plants.ahead = not Main.args.has("no_ahead")
 	var left := 0.0
 	for i in range(1, way.size()): left += way[i].distance_to(way[i - 1])
 	var i := 1
@@ -175,7 +213,7 @@ func ride(way: PackedVector2Array) -> Array:
 		var now := Time.get_ticks_usec()
 		var dt := minf((now - was) / 1e6, 0.1)
 		was = now
-		var go := 0.0 if Main.args.has("stand") else PACE * dt
+		var go := 0.0 if Main.args.has("stand") else float(Main.args.get("pace", PACE)) * dt
 		if Main.args.has("stand") and played > float(Main.args.stand): break
 		while i < way.size() and go > 0.0:
 			var d := at.distance_to(way[i])
@@ -193,6 +231,7 @@ func ride(way: PackedVector2Array) -> Array:
 		var t0 := Time.get_ticks_usec()
 		_step(dt)
 		var ours := (Time.get_ticks_usec() - t0) / 1000.0
+		_land()
 		if Main.args.has("stand"): _loop()
 		var made: Array = Places.told.duplicate()
 		Places.told.clear()

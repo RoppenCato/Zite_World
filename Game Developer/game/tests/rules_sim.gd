@@ -1,7 +1,7 @@
 extends SceneTree
 ## The balance bot: every tree of both classes from 1 to 60 against mobs of its level in ordinary things, against packs, five levels under and over it, and every boss. Prints tables, and a line with !! for what is out of its bounds; ends with 1 if there is one.
 ##   sh tools/rules.sh sim            words after --: quick (every fifth level), only=warlord, mobs, trees, bosses, loot, boss=skarn, level=30, spell (what each skill does)
-## After changes to abilities, talents or things: fit (the curves of mobs), fitmobs (each kind of mob), fit, fitboss: they WRITE curves.json, mobs.json, bosses.json; then look at the tables. Trinkets are not weighed: most of them live in Combat.
+## Set aside since 2026-12-30: fit (the curves of mobs), fitmobs (each kind of mob), fitboss. They WRITE curves.json, mobs.json, bosses.json out of these sums, and what stands there now was measured in real fights (tools/survey.sh; the bosses by Curt, factors in minds.json). They run only with the word anyway. Trinkets are not weighed: most of them live in Combat.
 
 const Bout := preload("res://tests/rules_fight.gd")
 const TREES := ["warlord", "berserker", "guardian", "pyromancer", "cryomancer", "stormweaver"]
@@ -17,6 +17,10 @@ func _init() -> void:
 	for a in OS.get_cmdline_user_args(): args[a.get_slice("=", 0)] = a.get_slice("=", 1) if "=" in a else "1"
 	var all: bool = not (args.has("bosses") or args.has("trees") or args.has("mobs") or args.has("loot") or args.has("fit") or args.has("fitmobs") or args.has("fitboss"))
 	var began := Time.get_ticks_msec()
+	if (args.has("fit") or args.has("fitmobs") or args.has("fitboss")) and not args.has("anyway"):
+		print("!! set aside: the numbers of mobs and bosses come from real fights now (tools/survey.sh, tests/bosses.gd); this would write sums over them. With the word anyway it does")
+		quit(1)
+		return
 	if args.has("fit"): _fit()
 	if args.has("fitmobs"): _fit_mobs()
 	if all or args.has("loot"): _loot()

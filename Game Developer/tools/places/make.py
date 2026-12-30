@@ -2,7 +2,7 @@
 import json, math, os, sys, time
 from concurrent.futures import ProcessPoolExecutor
 from wilds import KIT, OUT, M
-import small      # what is small joins KIT by itself
+import small, trades, dawn      # what is small, the stalls and the Dawn Stair join KIT by themselves
 
 
 GLOWS = {      # what shines or burns and is no lantern: [x, y, z, kind, colour, reach, strength, size]

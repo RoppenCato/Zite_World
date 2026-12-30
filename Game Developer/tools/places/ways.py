@@ -24,6 +24,7 @@ LAIR = {}; import lairs; TR = {v: k for k, v in lairs.TRAIL.items()}
 AREA = {}
 import re
 for m in re.finditer(r"`(\w+)` ([^|`]+?) \| (-?\d+), (-?\d+) \|", open(os.path.join(HERE, "..", "..", "docs", "design.md"), encoding="utf-8").read()): AREA[m[1]] = (m[2].strip(), int(m[3]), int(m[4]))
+for a in json.load(open(os.path.join(HERE, "..", "..", "game", "data", "zones.json"), encoding="utf-8"))["areas"]: AREA.setdefault(a["id"], (a["name"], a["x"], a["z"]))      # what came after the design: the Dawn Stair
 
 
 def beside(x, z, a, side, off): return x + math.cos(rad(a)) * off * side, z - math.sin(rad(a)) * off * side

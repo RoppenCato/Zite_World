@@ -41,6 +41,14 @@ def side(L, f, m, r, size=1., free=70, **more):
     a = min(range(free, 361 - free, 5), key=off); x, z = r * math.sin(rad(a)), r * math.cos(rad(a)); f.put(m, x, z, a + 180, s=size, **more); print("   %s at %d degrees, ground off by %.1f" % (m, a, off(a))); return a
 
 
+def gone(L, *places):
+    """A plant or a rock that hides something goes, last of all, so that the dice of the others stay as they fell."""
+    for x, z in places:
+        t = min((q for q in L.things if q["m"].startswith("nature/")), key=lambda q: math.hypot(q["x"] - x, q["z"] - z))
+        if math.hypot(t["x"] - x, t["z"] - z) < 1.6: L.things.remove(t)
+        else: print("   nothing to take away at", x, z)
+
+
 def wild(L, ids, n, r0, r1, gap=1.2, s=(.8, 1.2), **more): return L.strew(ids, n, lambda x, z: r0 < L.d(x, z) < r1, gap, s=s, **more)
 def n_(zone, *names): return [N + zone + "/" + q for q in names]
 
@@ -50,6 +58,7 @@ def gloop_grotto(L, f, R):
     """A green mouth in the rock, inside it a round of puddles that shine, his heap of slime at the end."""
     gate_on(L, "ruins/sunblossom/grotto_mouth", "gloop", R + 9); f.put("ruins/sunblossom/gloop_throne", 0, -R - 3.6, 0, s=1.15); f.put("props/coins_a", 3.6, -R - .2); f.put("props/chest_a", -4.4, -R - 1.2, 30, solid="no") if 0 else None
     rim(L, f, n_("sunblossom", "boulder_a", "rock_b", "boulder_a"), 26, R + 3.2, 20, False, (1.1, 1.9), 1.2); rim(L, f, n_("moonwhisper", "glowcap_b", "glowcap_a", "glowcap_c"), 15, R + 2.4, 26, False, (.7, 1.2), 1.4, .6); wild(L, n_("moonwhisper", "glowcap_a", "glowfern_a", "glowfern_a"), 30, R + 1, R + 14, .5); wild(L, n_("sunblossom", "oak_a", "oak_c"), 9, R + 7, 56, 3); wild(L, n_("sunblossom", "bush_a", "flowerbush_a", "rock_a"), 24, R + 2, 56, 1)
+    gone(L, (-411, 1173), (-415, 1178))      # they hid half of the throne (Percy, AD)
 
 
 @lair(27)
@@ -160,6 +169,7 @@ def the_black_wake(L, f, R):
     f.put("town/blackwake/galleon", -2, -R - 9.5, 82, s=1.45); f.put("ruins/stormcoast/wreck_ribs", 23, -R + 3, 25, s=1.25) if 0 else f.put("ruins/stormcoast/wreck_ribs", 30, -14, 12, s=1.4); f.put("ruins/stormcoast/wreck_ribs", -33, 4, -20, s=1.2); [f.put("town/blackwake/mast", x, z, y, s=1.1) for x, z, y in ((32, 12, 60), (-30, 20, 130))]
     gate_on(L, "ruins/stormcoast/sea_arch", "black_wake", R + 9, s=.85); rim(L, f, ["town/blackwake/cannon", "town/blackwake/keg", "props/barrel_b", "props/crate_a", "town/blackwake/keg"], 24, R + 1.4, 24, True, (1.1, 1.3), .7, .4, only=lambda a: abs(a - 180) > 50); rim(L, f, "town/blackwake/flag", 6, R + 2.6, 26, True, (1.1, 1.1), .4, .6, only=lambda a: abs(a - 180) > 60); f.put("town/blackwake/treasure", 17, -R + 5.4, 20, s=1.3); f.put("town/blackwake/treasure", -17.5, -R + 3.0, -40, s=1.1)
     [f.put("props/campfire_a", x, z, 0, s=1.4) for x, z in ((21, -22.5), (-24.5, -19))]; wild(L, n_("stormcoast", "rock_b", "driftwood_a", "shell_a", "coral_a", "driftwood_b"), 44, R + 2, 63, 1.2); wild(L, n_("stormcoast", "boulder_a", "windpine_a"), 9, R + 8, 62, 3)
+    gone(L, (1221.6, -1338.8), (1252.8, -1367.5))      # one grew into the bow of the wreck, one hid it from the east (Percy, AD)
 
 
 @lair(27, 64)

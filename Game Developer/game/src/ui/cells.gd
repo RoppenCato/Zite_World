@@ -45,6 +45,7 @@ func _init(columns_: int, count_: int, of_: Callable) -> void:
 		Ui.it.tip.away(self))
 
 func _get_minimum_size() -> Vector2: return Vector2(columns * (px + sep) - sep, ceilf(count / float(columns)) * (px + sep) - sep)
+func glass_rect(i: int) -> Rect2: return get_global_transform() * rect(i)
 func rect(i: int) -> Rect2: return Rect2(Vector2(i % columns, i / columns) * (px + sep), Vector2(px, px))
 
 func at(p: Vector2) -> int:
@@ -86,6 +87,8 @@ static func draw_place(c: CanvasItem, r: Rect2, q: Dictionary, over := false, fa
 			if float(q.get("of", left)) > 1.6: UiLook.write(c, UiLook.time(left), r.get_center() + Vector2(0, 7 * k), roundi((20.0 if left < 90.0 else 15.0) * k), UiLook.hue("swing") if left > 3.0 else UiLook.hue("bad"), UiLook.strong, 0.5, 3.0)
 		var n := int(q.get("n", 1))
 		if n > 1 or q.get("counts", false): UiLook.write(c, str(n), r.end - Vector2(5, 6) * k, roundi(14 * k), UiLook.hue("hud") if n else UiLook.hue("bad"), UiLook.strong, 1.0, 2.5)
+		if int(q.get("plus", 0)) > 0: UiLook.write(c, "+%d" % int(q.plus), Vector2(r.end.x - 4 * k, r.position.y + 14 * k), roundi(13 * k), UiLook.hue("coin"), UiLook.strong, 1.0, 2.5)
+		if q.get("shine", false): UiBox.nine(to, "cell_on", r.grow(2.0 * k), UiLook.hue("coin"))
 		if q.get("new", false): UiLook.put(c, "gem", r.position + Vector2(8, 11) * k, 9.0 * k)
 	if over or q.get("on", false): UiBox.nine(to, "cell_on", r, UiLook.hue("head"))
 	if label: UiLook.write(c, label, r.position + Vector2(5, 13) * k, roundi(12 * k), UiLook.hue("hud", 0.92), UiLook.strong, 0.0, 2.2)
@@ -116,13 +119,23 @@ func _gui_input(e: InputEvent) -> void:
 		var i := at(e.position)
 		if i < 0 or e.button_index > MOUSE_BUTTON_RIGHT: return
 		accept_event()
+		if UiScrolls.place >= 0:      # a scroll hangs on the pointer: it is meant for this piece, or it is put away
+			if e.pressed: _scroll_on(i, e.button_index == MOUSE_BUTTON_LEFT)
+			return
 		var q: Dictionary = of.call(i)
 		if e.button_index == MOUSE_BUTTON_RIGHT and e.pressed or e.double_click and e.button_index == MOUSE_BUTTON_LEFT:
 			if use.is_valid() and not q.is_empty(): use.call(i)
 			fresh()
 		elif e.button_index == MOUSE_BUTTON_LEFT and not e.pressed and _held < 0 and press.is_valid(): press.call(i)
 
+func _scroll_on(i: int, yes: bool) -> void:
+	var d: Dictionary = gives.call(i) if yes and gives.is_valid() and not (of.call(i) as Dictionary).is_empty() else {}
+	if carry == "bag" and d and int(d.i) != UiScrolls.place: UiScrolls.lay(UiScrolls.place, {"bag": d.i}, glass_rect(i))
+	elif carry == "gear" and d: UiScrolls.lay(UiScrolls.place, {"gear": d.slot}, glass_rect(i))
+	else: UiScrolls.away()
+
 func _get_drag_data(p: Vector2) -> Variant:
+	if UiScrolls.place >= 0: return null
 	var i := at(p)
 	var q: Dictionary = of.call(i) if i >= 0 else {}
 	if carry == "" or q.is_empty(): return null
@@ -154,6 +167,7 @@ func _drop_data(p: Vector2, d: Variant) -> void:
 	Ui.sound("drop")
 
 func _notification(what: int) -> void:
+	if what in [NOTIFICATION_DRAG_BEGIN, NOTIFICATION_DRAG_END] and carry in ["bag", "gear"]: queue_redraw()      # a scroll lets shine what it fits
 	if what == NOTIFICATION_DRAG_END and _held >= 0:
 		_held = -1
 		queue_redraw()

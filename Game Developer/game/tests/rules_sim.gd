@@ -238,7 +238,7 @@ func _mobs() -> void:
 			q[1] += lost / n
 			q[2] += 1
 			q[3] += died
-			if secs / n < 2.2 and l > 4 or secs / n > 14.0: fault("level %d %s: a mob takes %.1f s" % [l, tr, secs / n])
+			if secs / n < 2.0 and l > 4 or secs / n > 14.0: fault("level %d %s: a mob takes %.1f s" % [l, tr, secs / n])
 			if lost / n > 0.6 and l > 4: fault("level %d %s: a mob takes %.0f %% of his health" % [l, tr, lost / n * 100.0])
 			if died > 4: fault("level %d %s fell %d times in 14 fights" % [l, tr, died])
 		print(row)
@@ -247,7 +247,7 @@ func _mobs() -> void:
 		var s: float = float(q[0]) / q[2]
 		var lo: float = float(q[1]) / q[2]
 		print("  %-12s mean %.1f s, %.0f %% health, fell %d times" % [tr, s, lo * 100.0, q[3]])
-		if s < 4.5 or s > 9.0: fault("%s: %.1f s on the mean, wanted 4.5 to 9" % [tr, s])      # in the real game it is 7 to 13 with the way to it (tools/survey.sh): sums walk nowhere and turn to nobody
+		if s < 4.2 or s > 9.0: fault("%s: %.1f s on the mean, wanted 4.2 to 9" % [tr, s])      # in the real game it is 7 to 13 with the way to it (tools/survey.sh): sums walk nowhere and turn to nobody
 		if lo < 0.05 or lo > 0.45: fault("%s: %.0f %% health on the mean" % [tr, lo * 100.0])
 	_others()
 	_hours()

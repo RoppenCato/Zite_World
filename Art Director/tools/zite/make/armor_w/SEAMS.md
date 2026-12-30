@@ -13,7 +13,7 @@ Heights are metres above the ground in the rest pose; "off" is metres outside th
 | chest, trunk | **.020** cloth, up to .045 plate | z 1.49 down to z .88 | shoulders (x over .13, z over 1.37): never thicker than **.026** |
 | belt | .030 to .050 | z .99 to 1.05 | belongs to the chest |
 | skirt, tassets, robe | .045 and more from z .92 down | z 1.03 down to z .62 to .72 (a robe may go down to z .12) | belongs to the chest; goes with the thighs (weights below) |
-| legs, plates | up to .034 | thigh z .78 to .60, knee z .60 to .43 (knee up to .07 in front) | below z .43 only cloth |
+| legs, plates | up to .034, the thigh plates .035 to .049 (they sank into the cloth before) | thigh z .78 to .60, knee z .60 to .43 (knee up to .07 in front) | below z .43 only cloth |
 | shoulders | under side **.034** and more | from x .125 outward; x .16 and more where z is over 1.52 | a dome over the joint; lames down to x .36 at most (rest pose) |
 | collar (chest) | .022 | x up to .11, y -.085 to .10, z up to 1.50 in front, 1.535 behind | the chin is at z 1.545, y -.082: leave it free |
 | head | | z over 1.545; behind (y over .05) down to z 1.47 if inside x .12 and outside y .115; a hood's neck: .012 off, down to z 1.49, inside the collar | hair shown: outside `B.HEAD with_hair`; hair hidden: outside `skull` + .012 (say so in heads.json) |

@@ -169,6 +169,7 @@ func _shine(dt: float, jump: bool) -> void:
 	Shade.put("w_fog_sun", _v4(_full(M.glow, 1.3) * 0.94, M.glow_ * 0.7))
 	Shade.put("w_fog_far", fog.lerp(M.far, 0.55))
 	Shade.put("w_mist", Vector4(M.mist.x, World.low + M.mist.y, M.mist.z, M.get("shadow", 0.45) * (1.0 - 0.6 * now.night)))
+	Shade.put("w_clear", M.clear)
 	Shade.put("w_wet", Vector4(now.wet, now.lie, now.rain, now.dusk))
 	var most := maxf(0.0001, maxf(S.x, maxf(S.y, S.z)))
 	sun.light_color = colour(S / most)

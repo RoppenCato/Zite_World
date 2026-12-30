@@ -32,6 +32,7 @@ A number he has not judged is "pending".
 6. **Everything on the glass lay over the boss in his great moment**: bar, zone, name, words and a wall of light. Look at each great moment as a picture, not at each part.
 7. **The strength of forty minds was reckoned each frame**: thinking, sight and figures are spread over the frames, near ones first.
 - **The start file is tested by running the start file.** Every test of ours found Godot through `tools/godot.sh`; `Play.bat` had a list of its own that lacked the one folder where Godot lies on Robin's computer, and nobody had run it (2026-12-30). What he clicks on gets its own trial, from a fresh copy of the repo (it takes 100 s to read everything in).
+- **A test that finds nothing to try must fail.** `errands` skipped every town whose ways were not written and said "no faults, 0.0 minutes of play"; it stood as passed in two rounds (2026-12-30). Read how long a test ran and how much it tried, not only its verdict.
 
 ## Harvested
 

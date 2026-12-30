@@ -43,9 +43,12 @@ A picture of any place or moment: `tools/run.sh looks=` and `play=` (`README.md`
 | 2026-12-30, towns, fine turf, soft shadows | 18 places in all nine zones, 3440x1440, picture high | 5.7 to 8.9 (budget 12); dearest moonpool 8.9, emberhall 8.6, elder_grove 8.6; Aurenhal 6.4 | Keith; other games ran beside it. 103 to 158 a second, slowest hundredth 10 to 18 ms; the world's share of our own code 0.3 to 0.5 ms; 4 to 10 M triangles, 820 to 2150 draws |
 | the same | three rides at a gallop | 8.0 to 8.4 | 95 to 99 a second, slowest hundredth 17 to 19 ms; one step of 21 ms between lastlight and fallen_abbey each time (11 of it plants) |
 | the same day, a little earlier | the start: low, middle, high | 3.3, 4.1, 6.8 | `levels=1` |
+| 2026-12-30, light after Percy, AD's list | lastlight, evernight_view_5, stiltmere, mistveil_view_5; saffra and goldsands_view_0 with `weather=sand` | before 8.2, 7.0, 6.9, 6.8; 6.6, 5.9. After 7.0, 6.8, 6.5, 6.8; 5.9, 5.7 | Keith; 3440x1440, high. No worse; the card was not free (other games beside it, and Blender in the "before"), so the small gains prove nothing |
 
 ## Rounds
 
 _One block for each hunt: the date, what was tried and how much of it, what was mended, what is left with its owner, **what nobody looked at**._
 
 **2026-12-30, early morning, on 25d45a9 and 665aa92c** (Roland, GD). `monkey` ten minutes of play: no faults. `mobs`: all 56 kinds, rares too, near and from afar: each comes, strikes, uses its specials and falls. Found: a thing without loot of its own (an egg, a tomb of ice) broke `Loot.junk` when it fell without an owner; mended. `Play.bat` from a fresh copy: found that it did not find Godot; mended. Nobody looked at: the last step of `Play.bat` (the game filling the screen, with sound).
+
+**2026-12-30, on 1a56ce56** (Roland, GD). `boards saves gifts people pages walk fight`: no faults. `glass`: in 2 of the first 4 runs the level's banner lay over a name for one look (0.1 s) of about 90; then 8 of 8 runs clean, by the old way of looking as well. Cause not found; the test now says at which moment it is. **`errands` had passed without taking a step**: the ways it walks are written by `tools/places/` into a folder that is not in the repo, and without them it skipped every town and said "no faults". So every earlier "errands: ok" outside Chuck's own folder says nothing. Now a town without ways is a fault.

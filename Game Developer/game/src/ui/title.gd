@@ -28,6 +28,7 @@ func make() -> void:
 func fresh() -> void:
 	clear()
 	var L := UiSaveTools.heroes()
+	if Main.args.has("try"): button("Try a hero", func() -> void: Ui.open("try"), "Go")
 	if L:
 		button("Continue", func() -> void: Ui.go_on(L[0].slot), "Go")
 		note("%s, level %d %s" % [L[0].name, L[0].level, L[0].cls_name] + ("\n%s" % L[0].zone if L[0].zone else ""), "Small").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

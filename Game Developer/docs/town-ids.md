@@ -116,3 +116,7 @@ My own, small and simple (`tools/places/small.py`); they serve until Percy, AD m
 | `town/aurenhal/bridge_pier` | 7 x 7 x 0.0 | a pier with a lamp for the lake bridges |
 | `town/stiltmere/deck` | 8 x 8 x 1.2 | a square of boards on poles; Stiltmere's streets are laid of these |
 | `town/anvilrest/great_bell` | 5 x 2 x 6.1 | the great bell before the hold's gate |
+
+## Later: out of the water at Gull's Rest (Chuck)
+
+- `town/gullsrest/sea_stair`, `town/gullsrest/jetty_stair`: steps down into the harbour, of the quay's stone and of the jetty's wood, 2.6 and 2.2 m wide, the top at y 0, 7 m of steps down to a flat shelf 1.4 m long at y -4.6 (one metre under the water), two posts in red and white rings with a lamp beside its foot. They serve until Percy, AD makes finer ones; the shelf must stay as deep as it is.

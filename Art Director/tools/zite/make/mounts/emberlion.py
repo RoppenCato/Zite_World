@@ -93,6 +93,7 @@ def idle(u, p):
 b.clip('idle', 4.0, idle, True)
 def swagger(u, p, s): burn(p, u, 1.0, 4, 2); p.wave(['tail2', 'tail3', 'tail4', 'tail5'], u, 7, .12, 'yaw', 1.15); p.rot('tail5', -12); [p.move('fUp' + e, 0, 0, .018 * S(u * 1, o)) for e, o in (('L', .70), ('R', .20))]
 b.pace('walk', 31, 1.8, .62, lift=(.15, .12), fold=(34, 22), sway=3.2, neck=(8, 2, -9), nod=2.5, tail=(0, 5), over=.45, narrow=.045, rise=.014, also=swagger)
+b.pace('step', 26, .15, .60, lift=(.13, .10), fold=(36, 24), sway=1.8, neck=(8, 2, -9), nod=2, tail=(0, 5), roll=10, narrow=.045, rise=.010, also=swagger)      # it turns where it stands
 b.go('run_slow', 20, 5.4, .30, lift=(.26, .20), fold=(56, 34), rise=.045, sink=.05, pitch=5, flex=9, neck=(16, 2, -14), tail=(0, 9), narrow=.04, also=lambda u, p, s: burn(p, u, 1.4, 14, 2))
 b.go('run', 17, 10.8, .195, lift=(.32, .26), fold=(70, 42), rise=.06, sink=.085, pitch=6, flex=13, reach=(-.03, -.04), neck=(22, 4, -20), nod=5, tail=(-4, 9), narrow=.05, jaw=8, also=lambda u, p, s: burn(p, u, 1.6, 26, 2))
 b.leap('jump', tuck=(.36, .30), fold=(70, 48), pitch=12, neck=(12, 2, -12), tail=26, jaw=10, also=lambda u, p, s: burn(p, u, 1.6, 20, 2))

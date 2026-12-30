@@ -93,17 +93,6 @@ def storm_nest():
         t = np.array([math.cos(a), math.sin(a), 0]) * (1 if i < 2 else -1); g2 = rng(i + 70); U = np.linspace(0, 1, 6); rag = [g2.uniform(.45, 1) for _ in U]
         for j in range(5): net = np.array([[(q[2] * (1 - v * .55) + q[1] * v * .55) + t * u * (3.6 - .8 * v) * (1, .55, .92, .40, .70)[int(round(v * 4))] + [0, 0, .5 * u * (1 - v) - .5 * u * u] for u in (U[j], U[j + 1])] for v in np.linspace(0, 1, 5)]); s = cloth(net, ('#7a4ae8', '#ff7a4a', '#7a4ae8', '#5a3ac0', '#ff7a4a')[(i + j) % 5], .03); w = np.array([[u ** 1.2 for u in (U[j], U[j + 1])] for v in range(5)]).ravel(); s.w = np.concatenate([w, w]); s.k[:] = i * .3; c.append(s)
     return L, c
-def storm_spike():
-    """a needle of dark rock, copper run through it from foot to tip, where the lightning sits"""
-    look(**MINE); L = []; g = rng(4); n = 7; A = np.arange(n) / n * TAU; R_ = [(1.95, -1.5), (1.72, .3), (1.40, 3.2), (1.16, 6.4), (.86, 10.0), (.56, 13.4), (.26, 16.2)]; rings = []
-    for i, (r, z) in enumerate(R_): k = 1 + g.uniform(-.16, .16, n); rings.append(np.stack([np.cos(A + i * .13) * r * k + .35 * math.sin(z * .22), np.sin(A + i * .13) * r * k + .25 * math.cos(z * .3) - .25, np.full(n, z) + g.uniform(-.3, .3, n) * (i > 0)], 1))
-    s = crisp(loft(np.array(rings), C('#6f61a0'), (True, True)), 20); dye(s, '#a596cc', ss(.1, .9, s.normals()[:, 0] * -.5 + s.n[:, 2] * .8 + .2)); L.append(s); tipc = rings[-1].mean(0)
-    for j in range(4):
-        a = j / 4 * TAU + .4; P = []
-        for i, (r, z) in enumerate(R_): t = a + .5 * math.sin(i * 1.7 + j); c = rings[i].mean(0); P.append(c + V(math.cos(t), math.sin(t), 0) * r * 1.0 + [0, 0, 0])
-        q = pipe(P, [.20, .20, .17, .15, .13, .11, .08], 5, 14, '#ff9040'); q = metal(crisp(q, 50), 'copper'); q.c = mix(q.c, np.broadcast_to(C('#ff9a4a'), q.p.shape), ss(6, 15, q.p[:, 2])); q.a = lerp(1.0, .15, ss(5, 14, q.p[:, 2])); L.append(q)
-    L += [crag((3.0, 2.8, 1.9), 51, (.9, .7, -.2), 300, 10), crag((2.2, 2.0, 1.3), 52, (-1.0, .9, -.2), 200, 40), crag((1.8, 1.6, 2.6), 53, (.6, -1.0, -.3), 160, 0)]
-    L += [at(facets(needle(3.0, .46, 6, .62, .35, seed=6), glass([(0, '#2f6ff0'), (.4, '#5fd0ff'), (1, '#ffffff')], 3.0, var=.08), .03, .05, .02, sub=0, inner=False), tipc + [0, 0, -1.1]), at(crisp(hoop(.62, .12, .16, 9, '#e8843e', 1), 40), tipc + [0, 0, -.5]), cluster(4, 1.5, .24, (-1.5, -.9, 0), 'blue', 5, 30, .4), cluster(3, 1.1, .2, (1.4, .8, 0), 'violet', 6, 30, .3)]; return L, None
-ALL = {k: v for k, v in list(globals().items()) if k in 'skull_gate gorrok_throne vault_gate vault_pillar storm_nest storm_spike'.split()}
+ALL = {k: v for k, v in list(globals().items()) if k in 'skull_gate gorrok_throne vault_gate vault_pillar storm_nest'.split()}      # storm_spike: made in nature/ruins.py
 def make(n): s, c = ALL[n](); done('ruins/dragonspine/' + n, s, c)
 if __name__ == '__main__': [make(n) for n in ALL]

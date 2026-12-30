@@ -12,6 +12,10 @@ extends Node
 ##   Snd.music("village")                the music of a place; "" gives it back to the hour (day, night). Pieces come, play once and leave a long quiet after them
 ##   Snd.cut("fall")                     lets one that still sounds die away
 ##   Snd.volume("music", 0.4)            all effects world music, 0 to 1, kept in Save.settings.sound
+##   Snd.ahead("boss_enter")             a sound, a bed or a piece of music is read beside the game now, so that it is there when it is wanted
+##
+## **No file is read in the middle of a frame.** What is not there yet is read beside the game: a bed and a song begin when it is, a sound comes a little late, and only small life (steps, birds: SMALL) is left out when it
+## would come more than LATE late. Whatever warns is therefore always heard. What the hero, the fight and the boards use is read in the first seconds of the game (_first), a creature's voice when he comes near it (camps.gd).
 ##
 ## Test runs are silent (tools/run.sh), but `Snd.heard` tells what was asked for.
 
@@ -27,11 +31,15 @@ const PLACES := {
 	"": {}, "meadow": {"trees": 0.3, "wind": 0.4}, "wood": {"trees": 1.0, "wind": 0.3}, "shore": {"shore": 1.0, "wind": 0.5}, "mountain": {"trees": 0.1, "wind": 0.9}, "snow": {"trees": 0.2, "wind": 0.7, "snow": 1.0},
 	"desert": {"trees": 0.0, "wind": 0.6, "dry": 1.0}, "village": {"trees": 0.3, "wind": 0.25, "crowd": 0.35}, "town": {"trees": 0.1, "wind": 0.2, "crowd": 0.8}, "inn": {"inside": 1.0, "fire": 0.6, "wind": 0.2, "talk": 1.0},
 	"house": {"inside": 0.8, "wind": 0.3}, "cave": {"cave": 1.0, "wind": 0.0}, "ruin": {"trees": 0.1, "wind": 0.6}}
+const LATE := 150          ## ms: so much later a small sound may still come
+const SMALL := ["step_", "air_", "tit", "warbler", "blackbird", "finch", "robin", "skylark", "gull", "crow", "owl", "cricket", "crackle", "pop", "drop"]      ## what may be left out for once: how its name begins
 const OPEN := 16000.0      ## above this nothing is dulled (at 20000 the filter ticks as it begins to close)
 
 static var it: Snd
 static var heard: Array[String] = []        ## the last two hundred asked for, for the tests
 static var muted := false                   ## nothing sounds at all
+static var waited := {}                     ## name -> the longest it has been waited for, in ms; 0: it was there (for the tests)
+static var left_out := {}                   ## name -> how often it was left out, being small and late
 
 var index := {"sounds": {}, "music": {}}
 var streams := {}                           ## file -> stream, read when first wanted
@@ -65,6 +73,7 @@ static func bed(n: String, loud: float, where: Variant = null) -> void:
 
 static func cut(n: String, secs := 0.2) -> void:
 	if not here(): return
+	it._late = it._late.filter(func(o: Dictionary) -> bool: return o.n != n)
 	for a: Node in it.pool + it.pool3:
 		if a.playing and a.get_meta("n", "") == n:
 			var t := it.create_tween()
@@ -89,6 +98,11 @@ static func has_music(n: String) -> bool: return here() and (it.index.music.has(
 static func beds_of(begins: String) -> Array: return it.beds.keys().filter(func(n: String) -> bool: return n.begins_with(begins)) if here() else []
 static var fires: Array[Vector3] = []       ## fires that are an effect: whoever lights one adds it here, and takes it out again. Those of the places: Lamps
 static var fighting := false                ## he fights: no new piece begins (Score sets it), but a boss's own
+
+## Read beside the game from now on: its sound files, or a piece's.
+static func ahead(n: String) -> void:
+	if not here(): return
+	for q: Dictionary in [it.index.sounds, it.index.music]: if q.has(n): it._line.append_array(q[n].f.filter(func(f: String) -> bool: return not it.streams.has(f)))
 
 static func volume(kind: String, v: float) -> void:
 	levels()[kind] = clampf(v, 0.0, 1.0)
@@ -179,8 +193,12 @@ static func _volumes() -> void:
 		AudioServer.set_bus_volume_db(b, _db(float(L[q[1]]) / (0.8 if q[1] == "all" else 1.0)))
 		AudioServer.set_bus_mute(b, float(L[q[1]]) <= 0.001)
 
+## Read at once, however long it takes. In the game itself: _asked.
 func _stream(f: String, loops := false) -> AudioStream:
-	if streams.has(f): return streams[f]
+	if coming.has(f): _came(f)
+	if streams.has(f):
+		if loops and streams[f] and not streams[f].get("loop"): streams[f].set("loop", true)
+		return streams[f]
 	var s: AudioStream
 	if ResourceLoader.exists(DIR + f): s = load(DIR + f)
 	else:       # not imported yet
@@ -194,10 +212,59 @@ func _stream(f: String, loops := false) -> AudioStream:
 	streams[f] = s
 	return s
 
+# ---- read beside the game ----
+
+var coming := {}                            ## file -> it is being read
+var _line: Array[String] = []               ## those whose turn has not come
+var _begun := false
+
+## The stream, or null while it is still being read: then ask again in the next frame.
+func _asked(f: String, loops := false) -> AudioStream:
+	if not streams.has(f) and not coming.has(f):
+		if not ResourceLoader.exists(DIR + f) or ResourceLoader.load_threaded_request(DIR + f) != OK: return _stream(f, loops)
+		coming[f] = true
+	if coming.has(f):
+		if ResourceLoader.load_threaded_get_status(DIR + f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return null
+		_came(f)
+	return _stream(f, loops)
+
+func _came(f: String) -> void:
+	coming.erase(f)
+	var s := ResourceLoader.load_threaded_get(DIR + f) as AudioStream
+	if s == null: push_warning("the sound file %s cannot be read" % f)
+	if not streams.has(f): streams[f] = s
+
+## What may be wanted at any moment: all but the air of the zones, the voices of creatures and the music. The boards first, then the blows.
+func _first() -> void:
+	_begun = true
+	var kinds := Data.table("minds")
+	var l: Array[String] = []
+	for n: String in index.sounds:
+		var k := n
+		while "_" in k and not kinds.has(k): k = k.substr(0, k.rfind("_"))
+		if n.begins_with("air_") or kinds.has(k) and not index.sounds[n].has("loop"): continue
+		if n.begins_with("ui_"): _line.append_array(index.sounds[n].f)
+		else: l.append_array(index.sounds[n].f)
+	_line.append_array(l)
+
+## A few at a time, so that nobody waits long behind them.
+func _reads() -> void:
+	if not _begun: _first()
+	for f: String in coming.keys(): if ResourceLoader.load_threaded_get_status(DIR + f) != ResourceLoader.THREAD_LOAD_IN_PROGRESS: _came(f)
+	for i in 3:
+		if _line.is_empty() or coming.size() >= 6: break
+		var f: String = _line.pop_front()
+		if not streams.has(f): _asked(f)
+
+static func _small(n: String) -> bool:
+	for w: String in SMALL: if n == w or w.ends_with("_") and n.begins_with(w): return true
+	return false
+
 ## One of its takes, never the same twice running: a bag that is emptied before it is filled again.
-func _take(n: String, e: Dictionary) -> AudioStream:
+func _take(n: String, e: Dictionary) -> String:
 	var k: int = e.f.size()
-	if k == 1: return _stream(e.f[0], e.has("loop"))
+	e.last = 0 if k == 1 else e.get("last", -1)
+	if k == 1: return e.f[0]
 	var bag: Array = bags.get(n, [])
 	if bag.is_empty():
 		bag = range(k)
@@ -205,7 +272,7 @@ func _take(n: String, e: Dictionary) -> AudioStream:
 		if bag[-1] == e.get("last", -1): bag.push_front(bag.pop_back())
 		bags[n] = bag
 	e.last = bag.pop_back()
-	return _stream(e.f[e.last])
+	return e.f[e.last]
 
 # ---- one sound ----
 
@@ -218,29 +285,52 @@ func _play(n: String, loud: float, pitch: float, where: Variant, bus := "") -> v
 	if loud <= 0.0 or clock - float(said.get(n, -9.0)) < float(e.get("gap", GAP.get(n, 0.018))): return
 	var far := float(e.get("far", 7.0))
 	if where != null and ear.position.distance_to(where) > far * 14.0: return
-	var of: Array = pool if where == null else pool3
 	var same := 0
-	var a: Node = null
-	for q: Node in of:
-		if not q.playing: a = q if a == null else a
-		elif q.get_meta("n", "") == n: same += 1
+	for q: Node in pool if where == null else pool3: if q.playing and q.get_meta("n", "") == n: same += 1
+	for q: Dictionary in _late: if q.n == n: same += 1
 	if same >= SAME: return
+	said[n] = clock
+	var o := {"n": n, "e": e, "loud": loud, "pitch": pitch, "where": where, "bus": bus, "f": _take(n, e), "t": Time.get_ticks_msec()}
+	o.last = e.last
+	if not _begins(o): _late.append(o)
+
+var _late: Array[Dictionary] = []           ## asked for, and not read yet
+
+func _latecomers() -> void:
+	for o: Dictionary in _late.duplicate():
+		if _small(o.n) and Time.get_ticks_msec() - int(o.t) > LATE: left_out[o.n] = int(left_out.get(o.n, 0)) + 1
+		elif not _begins(o): continue
+		_late.erase(o)
+
+## It sounds, or false: it is still being read.
+func _begins(o: Dictionary) -> bool:
+	var s := _asked(o.f, o.e.has("loop"))
+	if s == null: return not coming.has(o.f)
+	var e: Dictionary = o.e
+	var n: String = o.n
+	var where: Variant = o.where
+	var of: Array = pool if where == null else pool3
+	var a: Node = null
+	for q: Node in of: if not q.playing:
+		a = q
+		break
 	if a == null:       # all of them sound: the one that has sounded longest gives way
 		a = of[0]
 		for q: Node in of: if q.get_playback_position() > a.get_playback_position(): a = q
-	said[n] = clock
 	var wide := float(e.get("spread", 0.05))
-	a.stream = _take(n, e)
-	a.bus = bus if bus else str(e.get("bus", "Effects"))
-	a.pitch_scale = maxf(0.05, pitch * randf_range(1.0 - wide, 1.0 + wide))
-	a.volume_db = _db(minf(1.4, loud * float(e.g))) + randf_range(-1.0, 0.6)
+	a.stream = s
+	a.bus = o.bus if o.bus else str(e.get("bus", "Effects"))
+	a.pitch_scale = maxf(0.05, float(o.pitch) * randf_range(1.0 - wide, 1.0 + wide))
+	a.volume_db = _db(minf(1.4, float(o.loud) * float(e.g))) + randf_range(-1.0, 0.6)
 	a.set_meta("n", n)
 	if where != null:
-		a.unit_size = far
+		a.unit_size = float(e.get("far", 7.0))
 		a.position = where
 	# a take whose beginning is slow starts nearer its loud part: a foot in snow was heard a quarter of a second after it stood (library/tools/late.mjs writes the numbers)
 	var skip: Array = e.get("skip", [])
-	a.play(float(skip[int(e.get("last", 0))]) if skip else 0.0)
+	a.play(float(skip[int(o.last)]) if skip else 0.0)
+	waited[n] = maxi(waited.get(n, 0), Time.get_ticks_msec() - int(o.t))
+	return true
 
 var _told := {}
 func _missing(n: String) -> void:
@@ -261,11 +351,10 @@ func _bed(n: String, loud: float, where: Variant = null, secs := 0.5) -> void:
 		var a := AudioStreamPlayer3D.new()
 		a.attenuation_filter_cutoff_hz = 20500.0
 		a.unit_size = OFF
-		a.stream = _stream(e.f[0], true)
 		a.bus = "Outside" if n in OPEN_AIR else "World"
 		a.volume_db = -80.0
 		add_child(a)
-		beds[n] = {"a": a, "g": float(e.g), "v": 0.0, "side": Vector3.ZERO}
+		beds[n] = {"a": a, "f": e.f[0], "g": float(e.g), "v": 0.0, "side": Vector3.ZERO}
 	var b: Dictionary = beds[n]
 	b.want = loud
 	b.secs = secs
@@ -275,6 +364,9 @@ func _beds(dt: float) -> void:
 	for n: String in beds:
 		var b: Dictionary = beds[n]
 		var a: AudioStreamPlayer3D = b.a
+		if a.stream == null:       # it is still being read
+			if b.want >= 0.0008: a.stream = _asked(b.f, true)
+			if a.stream == null: continue
 		var to: Vector3 = (b.at - ear.position).limit_length(1.0) if b.at != null else Vector3.ZERO
 		b.side = b.side.lerp(to, 1.0 - exp(-dt / 0.25)) if a.playing else to
 		a.panning_strength = 0.7 * b.side.length()
@@ -390,6 +482,7 @@ var due := 6.0            ## when its turn came
 var now := {}             ## the one that sounds: {a, of, v, g}
 var _leaving: Array = []
 var _of := ""
+var _piece := {}          ## the one whose turn comes next, chosen and read before it: {of, f}
 
 func _music(dt: float) -> void:
 	var p := wish if wish else "night" if env.night > 0.6 else "village" if _town else "day"
@@ -402,6 +495,8 @@ func _music(dt: float) -> void:
 		rest = minf(rest, clock + (0.2 if great else randf_range(1.5, 5.0)))
 		due = rest
 		if now and (great or now.great or p == "" or wish): _let_go()
+	if p and (now.is_empty() or not now.a.playing) and _piece.get("of", "") != p: _piece = {"of": p, "f": _take("music " + p, index.music[p])}
+	var next_one: AudioStream = _asked(_piece.f) if p and now.is_empty() else null
 	if now:
 		if not now.a.playing:
 			now.a.queue_free()
@@ -412,9 +507,10 @@ func _music(dt: float) -> void:
 		else:
 			now.v = move_toward(now.v, 1.0, dt / 0.6)
 			now.a.volume_db = _db(now.v * now.g)
-	elif p and clock >= rest:
+	elif p and clock >= rest and next_one:
 		var e: Dictionary = index.music[p]
-		var s := _take("music " + p, e)
+		var s := next_one
+		_piece = {}
 		if s:
 			var a := AudioStreamPlayer.new()
 			a.bus = "Music"
@@ -452,6 +548,8 @@ func _step(dt: float) -> void:
 		_hush = move_toward(_hush, to, dt * 4.0)
 		AudioServer.set_bus_volume_db(0, _db(float(levels().all) / 0.8 * _hush))
 	dt = minf(dt, 0.05)
+	_reads()
+	_latecomers()
 	_ambience(dt)
 	_beds(dt)
 	_music(dt)

@@ -69,7 +69,7 @@ def _():
     L += [strand((math.cos(a) * 1.45, math.sin(a) * 1.45, -.02), (math.cos(a) * .45 + .1, math.sin(a) * .45, .60 + .35 * math.sin(i * 2) ** 2), .10, .016, 5) for i, a in enumerate(np.arange(11) / 11 * TAU)] + [strand((math.cos(a) * 1.0, math.sin(a) * 1.0, .4), (math.cos(a + 1.1) * .95, math.sin(a + 1.1) * .95, .55), .10, .014, 4) for a in np.arange(9) / 9 * TAU] + [turn([(1.45, -.1), (1.35, .06), (.9, .14), (0, .16)], 16, '#9a98dc', bump=lambda A, z: .10 * np.sin(A * 5) + .06 * np.sin(A * 9))]; return done(L, reach=.5)
 @make('hollow_tree')
 def _():
-    """Hollow Heart: the husk of the oldest tree. A wall of root and bark round an empty hall (r 13), a cleft to the front 9 wide and 14 high, blue light in its cracks, one bough still in leaf"""
+    """Hollow Heart: the husk of the oldest tree. A wall of root and bark round an empty hall (r 13), a cleft to the front 9 wide and 14 high, blue light in its cracks, one bough still in leaf. Within: roots come down the wall, a stair of glowing shelves winds up it, and the old signs stand in a ring"""
     v = .62; f = Field((-21, -19, -3), (21, 19, 41), v); Rz = lambda Z: np.interp(Z, [-3, 0, 3, 8, 16, 26, 34], [17.6, 16.8, 16.1, 15.6, 15.2, 14.9, 14.6]); ang = lambda X, Y: np.arctan2(Y, X); topz = lambda A: 28.5 + 3.8 * np.sin(A * 2 + 1.9) + 2.8 * np.sin(A * 5 + .6) + 1.7 * np.sin(A * 11)
     def body(X, Y, Z):
         A = ang(X, Y); r = np.sqrt(X * X + Y * Y); ro = Rz(Z) + .85 * np.sin(A * 9 + 1.2 * np.sin(Z * .13)) * ss(34, 0, Z) + .45 * np.sin(A * 17 + Z * .08); ri = 13.1 + .035 * np.maximum(Z - 10, 0) * 0 + .30 * np.sin(A * 7 + Z * .2); return np.maximum(np.maximum(r - ro, ri - np.sqrt(X * X + Y * Y)), (Z - topz(A)) * .75)
@@ -79,30 +79,54 @@ def _():
     for P, r in top: f.chain(P, r, .8)
     f.push(lambda X, Y, Z: (noise(X * .28, Y * .28, Z * .12) - .5) * 1.1); f.put(lambda X, Y, Z: np.maximum(np.sqrt((X / (4.75 - .035 * 0)) ** 2 + (np.maximum(Z - 7.0, 0) / 7.6) ** 2) * 4.75 - 4.75 - .25 * np.sin(Z * .9), Y + 6), (-6, -19, -3), (6, -5, 16), .5, True)
     f.put(lambda X, Y, Z: np.maximum(np.sqrt(X * X + Y * Y) - 13.0, np.abs(Z - 20) - 24), (-13, -13, -3), (13, 13, 40), .1, True)
-    s = blob(f, 4700, DEAD); a = ang(s.p[:, 0], s.p[:, 1]); r = np.hypot(s.p[:, 0], s.p[:, 1]); z = s.p[:, 2]; inside = ss(14.0, 13.3, r); q = noise(np.cos(a) * 5, np.sin(a) * 5, z * .10); dye(s, '#aca2e2', ss(.54, .80, q) * .75); dye(s, '#4a3a86', ss(.45, .20, q) * .8); dye(s, '#3c3a8c', inside * ss(22, 2, z) * .55); s.normals(); m = noise(s.p[:, 0] * .3, s.p[:, 1] * .3, z * .3); dye(s, '#3f9a98', ss(.40, .85, s.n[:, 2] + (m - .5) * 1.1) * .9); dye(s, '#3f9a98', ss(4, 0, z + (m - .5) * 6) * .5 * (1 - inside)); s = crisp(s, 58); T = tree_of(s); L = [s]
-    def crack(a0, z0, z1, w, seed, inner=False):      # blue light in the bark: a thin leaf-shaped cleft that follows the skin
-        g_ = rng(seed); n = 9; Q = []; W = []; aa = a0
-        for i in range(n):
-            t = i / (n - 1); zz = z0 + (z1 - z0) * t; aa += g_.uniform(-.030, .030); d = V(math.cos(aa), math.sin(aa), 0); p = hit(T, d * (0 if inner else 40) + [0, 0, zz], d if inner else -d)
-            if p is not None and (math.hypot(p[0], p[1]) < 14.6 if inner else math.hypot(p[0], p[1]) > 13.4) and (not Q or np.linalg.norm(p - Q[-1]) < 4): Q.append(p + d * (-.10 if inner else .10)); W.append(w * math.sin(math.pi * (.06 + .88 * t)) * g_.uniform(.75, 1.2) + .04)
-        if len(Q) < 4: return []
-        up_ = (math.cos(a0), math.sin(a0), 0); rim_ = lock(np.array(Q) - np.array(up_) * (-.10 if inner else .10), [q * 1.9 + .18 for q in W], [.18] * len(Q), up_, '#2f2674', None, 8, .1, 4); s_ = lock(np.array(Q), W, [.10] * len(Q), up_, '#1f6ff0', None, 8, .2, 4); dye(s_, '#4fd0ff', ss(.35, .8, noise(s_.p[:, 0] * .8, s_.p[:, 1] * .8, s_.p[:, 2] * .5)) * .8); s_.a[:] = .30; return [rim_, s_]
+    s = blob(f, 2820, DEAD); a = ang(s.p[:, 0], s.p[:, 1]); r = np.hypot(s.p[:, 0], s.p[:, 1]); z = s.p[:, 2]; inside = ss(14.0, 13.3, r); q = noise(np.cos(a) * 5, np.sin(a) * 5, z * .10); dye(s, '#aca2e2', ss(.54, .80, q) * .75); dye(s, '#4a3a86', ss(.45, .20, q) * .8); dye(s, '#4f44b0', inside * ss(24, 6, z) * .45); dye(s, '#8f7cf0', inside * ss(.50, .72, noise(np.cos(a) * 11, np.sin(a) * 11, z * .16 + 7)) * .75); dye(s, '#3fb4c8', inside * ss(5, 0, z) * .55); s.a = 1 - .10 * inside * ss(16, 2, z); s.normals(); m = noise(s.p[:, 0] * .3, s.p[:, 1] * .3, z * .3); dye(s, '#3f9a98', ss(.40, .85, s.n[:, 2] + (m - .5) * 1.1) * .9); dye(s, '#3f9a98', ss(4, 0, z + (m - .5) * 6) * .5 * (1 - inside)); s = crisp(s, 58); T = tree_of(s); L = [s]
+    def crack(a0, z0, z1, w, seed, inner=False):      # blue light in the bark: a jagged cleft that lies in the skin, its edges burnt dark, with a side branch or two
+        g_ = rng(seed); o = []
+        def band(Q, N_, W, off, col, k):
+            p = np.array(Q) + np.array(N_) * off; n = np.array(N_); X = unit(np.cross(unit(np.gradient(p, axis=0)), n)); m = len(p); W = np.array(W)[:, None]; s_ = Skin(np.stack([p - X * W, p + X * W], 1).reshape(-1, 3), np.array([t for i in range(m - 1) for t in ((2 * i, 2 * i + 1, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 2))])); c_ = np.cross(s_.p[s_.f[:, 1]] - s_.p[s_.f[:, 0]], s_.p[s_.f[:, 2]] - s_.p[s_.f[:, 0]]); s_.f = s_.f if (c_ * n[s_.f[:, 0] // 2]).sum() > 0 else s_.f[:, ::-1]; s_.n = np.repeat(n, 2, 0); s_.paint(C(col)); s_.a[:] = k; return s_
+        def run_(a1, za, zb, w_, lean, n):
+            Q, N_, W = [], [], []; aa = a1; k = 1
+            for i in range(n):
+                t = i / (n - 1); zz = za + (zb - za) * t; d = V(math.cos(aa), math.sin(aa), 0); p, nn = hit(T, d * (0 if inner else 40) + [0, 0, zz], d if inner else -d, True); aa += k * g_.uniform(.012, .042) * (.72 if inner else 1) + lean; k = -k
+                if p is None or not (math.hypot(p[0], p[1]) < 14.6 if inner else math.hypot(p[0], p[1]) > 13.4) or (Q and np.linalg.norm(p - Q[-1]) > 4): continue
+                nn = nn if nn @ d * (-1 if inner else 1) > 0 else -nn; Q.append(p); N_.append(unit(nn + d * (-.5 if inner else .5))); W.append(w_ * (math.sin(math.pi * (.05 + .90 * t)) ** .8) * g_.uniform(.7, 1.25) + .02)
+            if len(Q) < 3: return []
+            return [band(Q, N_, [q * 1.9 + .10 for q in W], .09, '#2a2070', 1.0), band(Q, N_, W, .16, '#1f6ff0', .30)] + ([band(Q, N_, [q * .36 for q in W], .20, '#5fd0ff', .12)] if n > 6 else [])
+        o += run_(a0, z0, z1, w, 0, 15 if inner else 10)
+        for j in range(2): z_ = z0 + (z1 - z0) * (.3 + .32 * j); o += run_(a0 + g_.uniform(-.01, .01), z_, z_ + (z1 - z0) * .22, w * .5, (.035 if (j + seed) % 2 else -.035), 5)
+        return o
     for i, (a0, z0, z1, w) in enumerate(((-122, 3, 15, .42), (-139, 8, 20, .34), (-58, 4, 17, .44), (-40, 9, 19, .30), (-78, 15.5, 22, .30), (-104, 16, 24, .32), (-10, 4, 14, .4), (170, 5, 17, .4), (120, 3, 16, .4), (60, 5, 18, .4), (88, 8, 20, .32), (30, 7, 16, .3), (-165, 7, 18, .3))): L += crack(math.radians(a0), z0, z1, w, i)
-    for i, a0 in enumerate((178, 128, 92, 55, 5)): L += crack(math.radians(a0), 1.0 + (i % 3), 11 + 2 * (i % 3), .50, i + 40, True)
+    for i, a0 in enumerate((174, 119, 79, 33, 2)): L += crack(math.radians(a0), 1.0 + (i % 3), 14 + 3 * (i % 3), .17, i + 40, True)
+    def within(a0, z, d=0.0): t = math.radians(a0); u = V(math.cos(t), math.sin(t), 0); p, n = hit(T, V(0, 0, z), u, True); return (None, None) if p is None or math.hypot(p[0], p[1]) > 15.2 else (p - u * d, -u)
+    for i, (a0, z1, r0) in enumerate(((158, 25, .95), (139, 19, .75), (106, 26, 1.05), (90, 17, .7), (62, 24, .9), (46, 27, 1.0), (18, 22, .8), (-14, 24, .95), (-34, 18, .75), (192, 23, .9), (214, 18, .8))):      # roots that came down the inside to look for water, thick at the foot, and fork there
+        g_ = rng(i + 90); aa = a0; Q = []; W = []
+        for t in np.linspace(0, 1, 9):
+            p, u = within(aa, z1 * (1 - t) ** 1.15 + .1, .10); aa += g_.uniform(-3.4, 3.4)
+            if p is not None: Q.append(p + u * .5 * t ** 3); W.append(r0 * (.22 + .78 * t ** .8))
+        if len(Q) < 5: continue
+        e = Q[-1]; u = -unit(e * [1, 1, 0]); y_ = V(-u[1], u[0], 0)
+        for c in [pipe(Q + [e + u * .9 - V(0, 0, 1.2)], W + [r0 * .9], 6, 8, DEAD, ends=('tip', None))] + [pipe([Q[-3] + u * .1, Q[-2] + y_ * k * r0 * 1.3 + u * .2, e + y_ * k * r0 * 2.5 + u * .4 - V(0, 0, .2), e + y_ * k * r0 * 3.3 + u * .8 - V(0, 0, 1.0)], [r0 * .4, r0 * .55, r0 * .5, r0 * .3], 4, 4, DEAD, ends=('tip', None)) for k in ((1, -1) if i % 2 == 0 else (1,))]: q = noise(c.p[:, 0] * .6, c.p[:, 1] * .6, c.p[:, 2] * .3); dye(c, '#a898f0', ss(.40, .66, q) * .8); dye(c, '#5a48b0', ss(.34, .14, q) * .6); dye(c, '#4fc0c0', ss(2.4, 0, c.p[:, 2]) * .55); dye(c, '#4a3a9c', ss(5, 22, c.p[:, 2]) * .6); c.a = .95 - .13 * ss(9, 0, c.p[:, 2]); L.append(c)
+    for i in range(22):      # the stair of shelves: once round the hall and a half, out of reach, big ones and small, blue below and rose above
+        a0 = -48 + i * 20.5 + 3 * math.sin(i * 2.1); z = 5.0 + i * .76 + .3 * math.sin(i * 1.7); p, u = within(a0, z)
+        if p is None or (abs((a0 + 90 + 180) % 360 - 180) < 24 and z < 16): continue
+        k = 1.45 + .55 * math.sin(i * 2.3) ** 2; c = tuple(mix(C('#3f9cf0'), C('#f070c8'), min(1, i / 21))); s_ = shelf(k, c, 1.0, .34, i, 7); low = s_.p[:, 2] < -.02; s_.a = np.where(low, .30, .75); s_.c = np.where(low[:, None], np.array(mix(C('#1f8cff'), C('#f040b8'), min(1, i / 21))), s_.c); L += put([s_], tuple(p - u * .25), R(0, 0, math.degrees(math.atan2(u[1], u[0])) + 90))
+    for i, a0 in enumerate((168, 148, 129, 98, 70, 55, 25, 10, -24, 203)):      # the signs, taller than a man, cut into the wood
+        p, u = within(a0, 3.6)
+        if p is not None: L += put([rune(i * 3 + 1, 1.9, .15, '#7fd8ff', .08, .05)], tuple(p + u * .10 - V(0, 0, .95)), R(0, 0, math.degrees(math.atan2(u[1], u[0])) + 90))
     def climb(a0, z1, r0, seed):      # a dead root as thick as a man that climbs the bark, out of the ground and up into the rim
         g_ = rng(seed); aa = math.radians(a0); Q = []; sw = g_.uniform(-.05, .05)
         for zz in np.linspace(.2, z1, 7):
             d = V(math.cos(aa), math.sin(aa), 0); p = hit(T, d * 40 + [0, 0, zz], -d); aa += sw + g_.uniform(-.045, .045)
             if p is not None and math.hypot(p[0], p[1]) > 13.2: Q.append(p + d * .12)
         if len(Q) < 4: return []
-        d = V(math.cos(math.radians(a0)), math.sin(math.radians(a0)), 0); c = pipe([Q[0] + d * 1.6 - [0, 0, 2.2]] + Q, [r0 * 1.5, r0 * 1.25] + [r0 * (1 - .75 * i / len(Q)) for i in range(len(Q) - 1)], 6, 10, DEAD, ends=(None, 'tip')); q = noise(c.p[:, 0] * .5, c.p[:, 1] * .5, c.p[:, 2] * .25); dye(c, '#b4aae6', ss(.5, .75, q) * .8); dye(c, '#4a3a86', ss(.45, .2, q) * .7); return [c]
-    for i, (a0, z1, r0) in enumerate(((-128, 19, .72), (-113, 14.5, .62), (-146, 24, .8), (-163, 16, .7), (-66, 15, .66), (-50, 21, .74), (-33, 13, .62), (-16, 22, .8), (8, 17, .7), (32, 21, .74), (66, 18, .8), (98, 23, .8), (130, 19, .74), (160, 21, .8))): L += climb(a0, z1, r0, i + 3)
+        d = V(math.cos(math.radians(a0)), math.sin(math.radians(a0)), 0); c = pipe([Q[0] + d * 1.6 - [0, 0, 2.2]] + Q, [r0 * 1.5, r0 * 1.25] + [r0 * (1 - .75 * i / len(Q)) for i in range(len(Q) - 1)], 5, 8, DEAD, ends=(None, 'tip')); q = noise(c.p[:, 0] * .5, c.p[:, 1] * .5, c.p[:, 2] * .25); dye(c, '#b4aae6', ss(.5, .75, q) * .8); dye(c, '#4a3a86', ss(.45, .2, q) * .7); return [c]
+    for i, (a0, z1, r0) in enumerate(((-128, 19, .72), (-113, 14.5, .62), (-146, 24, .8), (-66, 15, .66), (-50, 21, .74), (-16, 22, .8), (8, 17, .7), (32, 21, .74), (98, 23, .8), (130, 19, .74), (160, 21, .8))): L += climb(a0, z1, r0, i + 3)
     for P in ([(-13.4, 3.2, 33), (-11.5, 3.2, 36.4), (-8.6, 2.6, 38.6)], [(16.6, 5.0, 31.5), (16.6, 4.7, 34.6), (13.7, 4.0, 37.6)], [(16.8, 5, 32.4), (18.4, 3, 33.4)], [(2.6, 13.8, 31), (2.6, 13.6, 35.5), (.6, 12.4, 39)], [(-15.6, 3.6, 29.2), (-18.4, 2.2, 32), (-19.2, .8, 35.4)]): L.append(pipe(P, [.85, .55, .12][:len(P)], 6, 7, '#8a80b8', ends=(None, 'tip')))
     # great shelves, ferns and lamps by the way in, roots hanging over it, and the one green bough
-    for i, (a0, z, k, c) in enumerate(((-113, 6.5, 1.9, '#6f8cff'), (-116, 8.4, 1.4, '#6f8cff'), (-66, 5.4, 1.8, '#5fd8e8'), (-63, 7.2, 1.3, '#5fd8e8'), (-30, 10, 1.6, '#b48cff'), (-155, 11, 1.7, '#b48cff'), (100, 8, 1.8, '#6f8cff'), (20, 6, 1.6, '#5fd8e8'), (-52, 13, 1.3, '#b48cff'))): L += stick(T, [shelf(k, c, .5, seed=i)], a0, z, -.25, far=40)
+    for i, (a0, z, k, c) in enumerate(((-113, 6.5, 1.9, '#6f8cff'), (-116, 8.4, 1.4, '#6f8cff'), (-66, 5.4, 1.8, '#5fd8e8'), (-63, 7.2, 1.3, '#5fd8e8'), (-30, 10, 1.6, '#b48cff'), (-155, 11, 1.7, '#b48cff'), (100, 8, 1.8, '#6f8cff'), (20, 6, 1.6, '#5fd8e8'), (-52, 13, 1.3, '#b48cff'))): L += stick(T, [shelf(k, c, .5, seed=i, n=7)], a0, z, -.25, far=40)
     for i, x in enumerate((-3.4, -2.3, -1.0, .3, 1.5, 2.6, 3.6)):
         z = 7.0 + 7.6 * math.sqrt(max(0, 1 - (x / 4.75) ** 2)); l = 1.6 + 1.3 * abs(math.sin(i * 2.2)); L.append(pipe([(x, -14.4, z + .9), (x + .15, -14.7, z - l * .5), (x - .1, -14.5, z - l)], [.16, .10, .02], 5, 6, '#6a5c9c', ends=(None, 'tip'))); L += [at(lantern('bell', .7, ('#8fd8ff', '#c8a0ff')[i % 2], hang=.1), (x - .1, -14.5, z - l + .1))] if i % 2 else []
-    L += [crown([(16.6, 4.6, 35.0, 2.9, 2.6, 1.6), (13.6, 4.0, 38.0, 2.5, 2.3, 1.5), (18.6, 2.6, 33.0, 1.7, 1.6, 1.1)], ('#1f7a9c', 'teal', '#8ff4e0'), 130, 1.9, 5, round_=False, sides=6)] + [q for i, (x, y, k) in enumerate(((-6.2, -16.2, 1.8), (6.4, -16.0, 1.9), (-9.5, -15.6, 1.5), (10.2, -15.0, 1.5))) for q in (fern_((x, y, 0), k, 7, i, LEAF, .7), at(mushroom(1.5 * k / 1.8, .7 * k / 1.8, '#6f9cff', 'cream', 'white', a=.4, seed=i), (x * 1.14, y - .5, 0)))]; return done(L, reach=4.0, rays=10)
+    L += [crown([(16.6, 4.6, 35.0, 2.9, 2.6, 1.6), (13.6, 4.0, 38.0, 2.5, 2.3, 1.5), (18.6, 2.6, 33.0, 1.7, 1.6, 1.1)], ('#1f7a9c', 'teal', '#8ff4e0'), 110, 1.9, 5, round_=False, sides=6)] + [q for i, (x, y, k) in enumerate(((-6.2, -16.2, 1.8), (6.4, -16.0, 1.9), (-9.5, -15.6, 1.5), (10.2, -15.0, 1.5))) for q in (fern_((x, y, 0), k, 7, i, LEAF, .7), at(mushroom(.99, .7 * k / 1.8, '#6f9cff', 'cream', 'white', a=.4, seed=i), (x * 1.14, y - .5, 0)))]; tally(L) if 'tally' in sys.argv else None; return done(L, reach=4.0, rays=10)
 @make('heart_root')
 def _():
     """the last living thing in there: roots knotted round a blue light, like hands round a candle"""

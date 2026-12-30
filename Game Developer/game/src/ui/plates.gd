@@ -4,14 +4,18 @@ extends Control
 
 const FAR := 38.0
 const PEOPLE := 22.0
+const PASSER := 9.0                  ## who only walks by has his name as near as this
 const MARK := 60.0
 
 var _t := 0.0
 var boxes: Array[Rect2] = []         ## where a name or a bar was drawn this time
+var _seen := {}                      ## somebody's id -> 0 to 1, how much of his name is there
+var _dt := 0.0
 var of := {}                         ## a foe's id -> his own: the numbers rise beside it
 
 func tick(dt: float) -> void:
 	_t += dt
+	_dt += dt
 	queue_redraw()
 
 func _draw() -> void:
@@ -30,10 +34,48 @@ func _draw() -> void:
 	if Combat.target and not Combat.target.dead and not Mobs.list.has(Combat.target): L.append([Combat.target.at.distance_to(eye), Combat.target, FAR])
 	L.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])      # the nearest on top
 	for q: Array in L: _foe(q[1], q[0], q[2])
-	for f in Folk.list: if f.get("kind", "person") == "person" or f.get("mark", ""): _somebody(f, eye)
+	_people(eye)
 	for id: String in Ui.plates:
 		var o: Dictionary = Ui.plates[id]
 		_somebody({"name": o.get("name", ""), "words": o.get("words", ""), "mark": o.get("mark", ""), "at": o.at.call() if o.at is Callable else o.at, "tall": o.get("tall", 1.9)}, eye)
+
+## In a crowd no name lies over another: first whoever has something for him, then whoever has a name of his own, last who only walks by; and the nearer before the farther.
+func _people(eye: Vector3) -> void:
+	var L: Array = []
+	for f in Folk.list:
+		if not (f.get("kind", "person") == "person" or f.get("mark", "")) or not f.get("at") is Vector3: continue
+		var who: Person = Folk.people.get(f.id)
+		var rank := 0 if f.get("mark", "") else 1 if who and UiMap.serves(who) else 3 if who is Passer else 2
+		if f.get("line", ""): rank = mini(rank, 1)      # who speaks is heard, and the names round him give way
+		var d: float = f.at.distance_to(eye)
+		L.append([rank * 100.0 + d - (2.0 if _seen.get(f.id, 0.0) > 0.0 else 0.0), f, d < PASSER or rank < 3])
+	L.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var step := _dt * 5.0
+	_dt = 0.0
+	var was := _seen
+	_seen = {}
+	var took: Array[Rect2] = []
+	for q: Array in L:
+		var f: Dictionary = q[1]
+		var p: Variant = UiHud.on_glass(f.at + Vector3(0, float(f.get("tall", 1.9)) + 0.25, 0))
+		var room := false
+		if p != null and q[2]:
+			var r := _room(f, p)
+			room = f.get("mark", "") != "" or not took.any(func(o: Rect2) -> bool: return o.intersects(r))
+			if room and f.at.distance_to(eye) < PEOPLE: took.append(r)
+		var k := clampf(float(was.get(f.id, 0.0)) + (step if room else -step), 0.0, 1.0)
+		if k <= 0.0: continue
+		_seen[f.id] = k
+		_somebody(f, eye, k)
+
+## What somebody's name takes with all that hangs on it, p the middle of its foot: what he is under it, his words or his mark over it.
+func _room(f: Dictionary, p: Vector2, near := true) -> Rect2:
+	var l := UiLook.broken(str(f.line), 260.0, 15, UiLook.text) if f.get("line", "") and near else PackedStringArray()
+	var w := UiLook.wide(str(f.get("name", "")), 16, UiLook.strong)
+	for q in l: w = maxf(w, UiLook.wide(q, 15, UiLook.text) + 24.0)
+	if l.is_empty() and f.get("words", ""): w = maxf(w, UiLook.wide(str(f.words), 13, UiLook.soft))
+	var up := (50.0 if f.get("mark", "") else 16.0) + (24.0 + 19.0 * l.size() if l else 0.0)
+	return Rect2(p.x - w * 0.5, p.y - up, w, up + (20.0 if l.is_empty() and f.get("words", "") else 4.0))
 
 ## Where a name may stand while the glass tells of a great moment: in a fight it steps down from under it, else it goes for that while (null).
 func _free(p: Vector2, w: float, up: float, down: float) -> Variant:
@@ -90,7 +132,7 @@ func _foe(u: Unit, d: float, far: float) -> void:
 			UiCells.sweep(self, k, 1.0 - clampf(float(au.left) / float(au.of), 0.0, 1.0))
 			ax += 19.0
 
-func _somebody(f: Dictionary, eye: Vector3) -> void:
+func _somebody(f: Dictionary, eye: Vector3, much := 1.0) -> void:
 	if not f.get("at") is Vector3: return
 	var at: Vector3 = f.at
 	var d := at.distance_to(eye)
@@ -99,11 +141,9 @@ func _somebody(f: Dictionary, eye: Vector3) -> void:
 	var p: Variant = UiHud.on_glass(at + Vector3(0, float(f.get("tall", 1.9)) + 0.25, 0))
 	if p == null: return
 	p = (p as Vector2).round()
-	var a := clampf((PEOPLE - d) / 4.0, 0.0, 1.0)
-	var l := UiLook.broken(str(f.line), 260.0, 15, UiLook.text) if f.get("line", "") and a > 0.0 else PackedStringArray()
-	var w := UiLook.wide(str(f.get("name", "")), 16, UiLook.strong)
-	for q in l: w = maxf(w, UiLook.wide(q, 15, UiLook.text) + 24.0)
-	p = _free(p, w, (50.0 if mark else 16.0) + (24.0 + 19.0 * l.size() if l else 0.0), 20.0)
+	var a := clampf((PEOPLE - d) / 4.0, 0.0, 1.0) * much
+	var R := _room(f, p, a > 0.0)
+	p = _free(p, R.size.x, p.y - R.position.y, R.end.y - p.y)
 	if p == null: return
 	if a > 0.0 and f.get("name", ""):
 		UiLook.write(self, f.name, p, 16, Color(UiLook.hue("good").lightened(0.25), a), UiLook.strong, 0.5, 2.5)

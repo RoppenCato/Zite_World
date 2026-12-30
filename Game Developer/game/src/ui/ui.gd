@@ -20,7 +20,7 @@ extends CanvasLayer
 ##   Ui.ask("Throw it away?", "Throw away", func(): ...)
 ## **A board of one's own**: a script that extends UiPanel (src/ui/panel.gd says how), then  Ui.add("fishing", preload("..."), KEY_K, "Fishing")      opened and shut by its key
 
-const NAMES := {"title": "title", "make": "make", "menu": "menu", "settings": "settings", "saves": "saves", "reports": "reports", "ask": "ask", "over": "over",
+const NAMES := {"title": "title", "try": "try_board", "make": "make", "menu": "menu", "settings": "settings", "saves": "saves", "reports": "reports", "ask": "ask", "over": "over",
 	"character": "character", "book": "book", "talents": "talent_board", "bag": "bag_board", "quests": "quest_log", "map": "map_board", "talk": "talk", "quest": "quest_page", "shop": "shop", "trainer": "trainer", "waystone": "waystone"}
 ## board -> [key, words]
 const KEYS := {"character": [KEY_C, "Character"], "book": [KEY_P, "Spellbook"], "talents": [KEY_N, "Talents"], "bag": [KEY_B, "Bags"], "quests": [KEY_L, "Quests"], "map": [KEY_M, "Map"]}

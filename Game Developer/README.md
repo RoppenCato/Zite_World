@@ -6,6 +6,8 @@ A classic role-playing world for one player on a computer: one land without bord
 
 Double-click **`Play.bat`**. It needs the free Godot program (4.8, godotengine.org): in `engine\` here or one folder up; on Robin's computer it finds the one in `C:\dev\SG 3D\engine`. The first start on a new computer reads everything in and takes some minutes.
 
+**Try it at once.** Double-click **`Try.bat`**: the same game with one button more on the title, "Try a hero". Pick a class, a level, how good the clothes are, and a town or a boss's gate; he stands there with all his skills, his talent points to give, potions, coins and four trinkets. These heroes lie in a folder of their own, so the real ones are never touched.
+
 | Keys | |
 | --- | --- |
 | **W A S D**, Space, **Q** | run, jump, dodge |

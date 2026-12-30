@@ -1,0 +1,96 @@
+--- a/Game Developer/game/src/folk/mounts.gd
++++ b/Game Developer/game/src/folk/mounts.gd
+@@ -103,6 +103,10 @@
+ 		_anim.play("cast", 0.1)
+ 	_step = 0.0
+ 	_aloft = 0.0
++	_lie = Vector3.ZERO
++	_high = h.at.y
++	_from = h.at
++	_was = _node.rotation.y
+ 	_wing = LONG
+ 	_still = randf_range(6.0, 12.0)
+ 	Bus.it.mounted.emit(id)
+@@ -154,8 +158,13 @@
+ 	if on == "": return
+ 	var h := Hero.it
+ 	if h.mount == null or h.down or not is_instance_valid(_node): return off()
+-	var v := Vector2(h.v.x, h.v.z).length()
+ 	var air := not h.ground
++	var v := Vector2(h.v.x, h.v.z).length() if air else h.speed      # against a wall it stands, as he does
++	var yaw := _node.rotation.y
++	_spin = lerpf(_spin, absf(wrapf(yaw - _was, -PI, PI)) / maxf(dt, 0.001), minf(1.0, dt * 12.0))
++	_was = yaw
++	var way := -1.0 if h.v.x * sin(yaw) + h.v.z * cos(yaw) < -0.3 else 1.0      # backwards, with the right button held
++	_lies(dt, yaw, air)
+ 	if not air and v > 1.0:
+ 		_step += v * dt
+ 		if _step > (1.5 if v > 4.0 else 0.9):
+@@ -175,11 +184,11 @@
+ 	if _anim:
+ 		_anim.advance(dt)
+ 		if _gait == "cast" and _anim.is_playing() and v < 0.3 and not air: return _leans()
+-		var n := "jump" if air and _anim.has_animation("jump") else "run" if v > 7.0 else "run_slow" if v > 3.4 else "walk" if v > 0.3 else "idle"
++		var n := "jump" if air and _anim.has_animation("jump") else "run" if v > 7.0 else "run_slow" if v > 3.4 else "walk" if v > 0.3 else "step" if _spin > 0.7 and _anim.has_animation("step") else "idle"      # it steps round where it stands
+ 		if _gait != n:
+ 			_gait = n
+ 			_anim.play(n, 0.18)
+-		_anim.speed_scale = clampf(v / float({"run": ALL[on].run, "run_slow": 5.4, "walk": 1.8}[n]), 0.6, 1.6) if n in ["run", "run_slow", "walk"] else 1.0      # Percy's paces: the feet do not slide
++		_anim.speed_scale = clampf(v / cos(_lie.x) / float({"run": ALL[on].run, "run_slow": 5.4, "walk": 1.8}[n]), 0.6, 1.6) * way if n in ["run", "run_slow", "walk"] else clampf(_spin / 2.2, 0.8, 1.5) if n == "step" else 1.0      # Percy's paces: the feet do not slide
+ 		_leans()
+ 	elif _fig:
+ 		var P := Paws.of(_fig)
+@@ -196,6 +205,43 @@
+ 		P.after(dt)
+ 		_fig.write()
+ 
++## The animal lies along the land: its fore and hind feet on the ground they stand over, half as much from side to side. In the air it comes level again.
++const HALF := 0.55               ## from its middle to its fore feet, and to its hind feet
++static var _lie := Vector3.ZERO     ## how far it is pitched, rolled, lifted
++static var _was := 0.0
++static var _spin := 0.0             ## how fast it turns, radians a second
++static var _high := 0.0             ## where it stands
++static var _from := Vector3.ZERO    ## and where he was
++static func _lies(dt: float, yaw: float, air: bool) -> void:
++	var at := Hero.it.at
++	var f := Vector3(sin(yaw), 0, cos(yaw))
++	var l := Vector3(f.z, 0, -f.x)
++	var went := f.dot(at - _from)
++	_from = at
++	var want := Vector2.ZERO
++	var drawn := _node.position.y      # as Hero._rides has set it
++	if air:
++		_lie.z *= exp(-5.0 * dt)
++		_high = drawn + _lie.z
++	else:
++		# the lesser of what it reads there and what it reads half way says: a slope says the same twice, a wall or a quay's edge does not
++		var y := func(d: Vector3) -> float:
++			var p := World.floor_at(at.x + d.x, at.z + d.z, at.y + 0.9) - at.y
++			var q := (World.floor_at(at.x + d.x * 0.5, at.z + d.z * 0.5, at.y + 0.9) - at.y) * 2.0
++			return 0.0 if p * q <= 0.0 or absf(p) > 0.8 or absf(q) > 0.9 else p if absf(p) < absf(q) else q
++		var a: float = y.call(f * HALF)
++		var b: float = y.call(f * -HALF)
++		want = Vector2(atan2(a - b, HALF * 2.0), clampf(atan2(y.call(l * 0.3) - y.call(l * -0.3), 0.6) * 0.5, -0.2, 0.2))
++		if absf(went) < 1.0: _high += tan(_lie.x) * went      # it climbs as fast as the slope does, or it would lag in the ground behind it
++		_high = lerpf(_high, at.y + (a + b) * 0.5, 1.0 - exp(-14.0 * dt))
++		_high = clampf(_high, at.y - 0.4, at.y + 0.4)
++		_lie.z = _high - drawn
++	var k := 1.0 - exp(-(5.0 if air else 14.0) * dt)
++	_lie.x = lerpf(_lie.x, want.x, k)
++	_lie.y = lerpf(_lie.y, want.y, k)
++	_node.rotation = Vector3(-_lie.x, yaw, _lie.y)
++	_node.position.y = _high
++
+ ## He goes with the whole seat, not only its height: when the animal rears he leans with its back. Hero has set him upright on it this frame.
+ static func _leans() -> void:
+ 	if _seat == null: return
+@@ -204,7 +250,8 @@
+ 	var now := seat_now()
+ 	var tilt := (now.basis.orthonormalized() * turn.inverse()).orthonormalized()
+ 	var size := f.scale
+-	f.basis = (tilt * f.basis.orthonormalized()).scaled_local(size)
++	var left := Vector3(cos(_node.rotation.y), 0, -sin(_node.rotation.y))
++	f.basis = (Basis(left, -_lie.x * 0.6) * tilt * f.basis.orthonormalized()).scaled_local(size)      # on a slope he leans with it a little more than half way
+ 	f.position = now.origin - f.basis.orthonormalized().y * (f.at.y * f.size)
+ 
+ ## Where the seat is this very moment: out of the bone, for the node on it follows only as the picture is drawn.

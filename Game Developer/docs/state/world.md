@@ -53,7 +53,31 @@ Beside it `Pace` (`Save.settings.fine`) draws coarser by itself when the card is
 - `pictures=C:/folder` writes the far pictures and the map of shade.
 - After new models: `sh tools/check.sh` first. A model that is not imported yet is drawn as its stand-in.
 
-## Looked at
+## Riding into a town
+
+No frame of our own code may take more than 8 ms on the way in (Roland, GD). What is wanted is read ahead or spread over frames: files beside the game (`Models.ahead`, `Snd`: `sound.md`), the townspeople's movements 0.7 ms a frame from 200 m on (`Lent.ready`), what turns or floats a little before it can be seen (`Places`), the water one frame after the ground.
+
+Rides at 14 m/s along the road, 420 m (Aurenhal 600), 2026-12-30: `sh tools/play.sh towns`, each time in three orders. The longest frame of our own code in ms, ride by ride; in brackets how many were over 8, where any were. The second ride before ended after seven towns.
+
+| town | before | after |
+| --- | --- | --- |
+| hearthglade | 16.7 (10), 10.9 (2) | 6.4, 8.8 (1), 5.3 |
+| millbrook | 12.7 (2), 10.5 (2) | 5.4, 5.5, 5.4 |
+| lanternroot | 15.5 (4), 10.9 (2) | 6.2, 5.1, 5.0 |
+| anvilrest | 16.7 (4), 8.8 (3), 11.0 (3) | 5.6, 3.9, 6.0 |
+| aurenhal | 22.7 (4), 13.2 (3), 12.2 (4) | 6.2, 4.8, 6.3 |
+| saffra | 10.2 (3), 9.5 (4), 11.3 (4) | 6.5, 6.0, 6.4 |
+| stiltmere | 13.0 (4), 8.8 (1), 9.0 (2) | 7.5, 5.7, 5.4 |
+| emberhall | 15.2 (3), 9.5 (4), 9.0 (2) | 6.5, 4.8, 6.5 |
+| gullsrest | 10.9 (3), 13.8 (3), 12.8 (3) | 7.2, 5.0, 5.3 |
+| lastlight | 18.3 (3), 10.6 (5), 10.4 (2) | 7.0, 4.5, 4.4 |
+
+The longest whole frame of a ride, drawing and all: 72 ms before, 22 after.
+
+- **What it was:** a song, a bed or a first bird read from the disk in the frame that wanted it (up to 40 ms); the first person of a new height, whose movements were all lifted to his hips at once (6 to 7 ms).
+- Nothing came into being where it could already be seen: no person under 72 m, no thing within its distance. Who steps out at his own door does not count.
+- **The stall that was none of ours:** once a run, after about 110 s of riding, one whole frame of 65 to 80 ms (seven of nine rides). It comes when about 30 MB of figures have been read, whichever they are, and whoever makes a small thing for the card in that moment waits (71 ms in the plants at Aurenhal). `Folk` therefore reads all 135 figures from the first moment on, one after another, while the title stands: about 2 s, 60 MB on the card. Why the engine does it was not found; ruled out: the number of objects, one certain model, new ways of drawing, its cache on the disk, too little room on the card (kept free as buffers, pictures and meshes).
+- What is left over 8 has no cause of ours that I could find: 8.8 at Hearthglade, and in six rides on the way here 9.2, 11.8 and 12.2, each time another part (the sky, which does the same in every frame; one chimney's smoke). The computer was busy with others.
 
 All nine zones at dawn (6.3), late afternoon (16.5) and night (23) on high; noon in Aurenhal, Hearthglade, Millbrook and Lastlight; six places on low and middle; storm at the coast, snow in Frostfang, mist in Sunblossom and at Mawgrim's shrine, sand in the Goldsands at noon, evening and night; the marsh water by day, evening and night. At 1280x720 and 1600x900, eleven places at 3440x1440.
 

@@ -23,7 +23,9 @@ void fragment(){
   float r=rim_of(NORMAL,VIEW), up=clamp(wn.y*.6+.55,0.,1.);
   ALBEDO=mix(c*(1.-own),vec3(1.,.95,.88),flash*.75);
   EMISSION=c*own*glow+vec3(1.,.93,.82)*flash*.55+rim.rgb*rim.a*r*up*(w_up*.55+w_side*.35)*(c*.7+.10)+vec3(.65,.85,1.)*edge*2.2;
-  ROUGHNESS=.8; SPECULAR=0.; IRRADIANCE=vec4(shade(wn)*mix(.78,1.,smoothstep(.0,.6,vW.y-w_hero.y+step(1.2,distance(vW.xz,w_hero.xz)))),1.); FOG=air_from(vW,CAMERA_POSITION_WORLD); }
+  ROUGHNESS=.8; SPECULAR=0.; /* where it is dark he still reads: a faint cool light from where the eye is */
+  float dark=1.-smoothstep(.22,.95,grey(w_up)+grey(w_sun.rgb)*.8); vec3 fill=vec3(.52,.66,1.)*dark*(.16+.42*clamp(dot(NORMAL,VIEW),0.,1.)); EMISSION+=vec3(.55,.70,1.)*dark*(.012+r*.10)*(1.-own);
+  IRRADIANCE=vec4(fill+shade(wn)*mix(.78,1.,smoothstep(.0,.6,vW.y-w_hero.y+step(1.2,distance(vW.xz,w_hero.xz)))),1.); FOG=air_from(vW,CAMERA_POSITION_WORLD); }
 void light(){ float a=ATTENUATION; if(LIGHT_IS_DIRECTIONAL) a*=cloud_shadow(vW.xz); DIFFUSE_LIGHT+=lit(NORMAL,LIGHT,LIGHT_COLOR,a,LIGHT_IS_DIRECTIONAL);
   float r=rim_of(NORMAL,VIEW), b=smoothstep(-.15,.75,dot(-VIEW,LIGHT)), h=max(dot(NORMAL,normalize(VIEW+LIGHT)),0.);
   SPECULAR_LIGHT+=LIGHT_COLOR*a*rim.a*(ALBEDO*.9+.06)*r*(.35+1.3*b)*.55/PI; 

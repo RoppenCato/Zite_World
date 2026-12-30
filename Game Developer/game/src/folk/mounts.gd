@@ -11,6 +11,9 @@ const ALL := {
 const GETS := 1.2
 const BACK := 0.16               ## so far behind the middle he sits on the stand-in
 
+const LONG := 0.45               ## a leap is a long one after so many seconds in the air, just past the top of a jump: the wyrm beats its wings
+const WING := 0.95               ## and again after so many
+
 static var owned := {}
 static var on := ""
 static var _root: Node3D
@@ -20,6 +23,9 @@ static var _anim: AnimationPlayer
 static var _gait := ""
 static var _hears := false
 static var _step := 0.0
+static var _still := 0.0           ## seconds until he says something, standing
+static var _aloft := 0.0           ## seconds in the air
+static var _wing := LONG           ## when the wings beat next
 
 static func start(root: Node3D) -> void:
 	_root = root
@@ -88,6 +94,11 @@ static func _get_on(id: String) -> void:
 	_gait = ""
 	Fx.play("mount_up", {"at": h.at, "unit": Combat.hero, "tint": Color(ALL[id].hue)})
 	Snd.play("mount_up")
+	Snd.play(id + "_call")
+	_step = 0.0
+	_aloft = 0.0
+	_wing = LONG
+	_still = randf_range(6.0, 12.0)
 	Bus.it.mounted.emit(id)
 
 static func off() -> void:
@@ -140,7 +151,18 @@ static func tick(dt: float) -> void:
 		_step += v * dt
 		if _step > (1.5 if v > 4.0 else 0.9):
 			_step = 0.0
-			Snd.foot("grass", clampf(v / 9.0, 0.3, 0.8))
+			Snd.play(on + "_step", clampf(v / 9.0, 0.35, 1.0))
+	if air or v > 0.3: _still = maxf(_still, 3.0)
+	else:
+		_still -= dt
+		if _still <= 0.0:
+			_still = randf_range(9.0, 18.0)
+			Snd.play(on + "_idle")
+	_aloft = _aloft + dt if air else 0.0
+	if not air: _wing = LONG
+	elif _aloft >= _wing:
+		_wing += WING
+		if on == "mount_starwyrm": Snd.play("mount_starwyrm_wing")
 	if _anim:
 		var n := "jump" if air and _anim.has_animation("jump") else "run" if v > 4.0 else "walk" if v > 0.3 else "idle"
 		if _gait != n:

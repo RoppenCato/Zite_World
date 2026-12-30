@@ -54,6 +54,8 @@ Robin's first hour with it. One picture (the shield lies flat across his front a
 | 25 | "There should be mounts at 20, 40 and 60. Being faster and cooler at 40 and fastest and coolest at 60" | | | Dale, Percy, AD; under way | |
 | 26 | "The female character should have a thicker behind and bigger breasts. Work on the breast jiggle physics." | | | Percy, AD; under way | |
 
+**Afterwards, in the chat (Robin, 2026-12-30), about 21 and 22:** "Actually let target be on Tab, skip the tab opens bboth character panel and bags. Q for dodge instead of ctrl."
+
 ## Round 2, _date_: _what he played, which version_
 
 | # | Note (his words) | Found | Done | Who, state | Rule |

@@ -32,6 +32,9 @@ signal learned(id: String, rank: int)
 signal talents_changed
 signal stats_changed
 signal got(item: Dictionary, n: int)
+signal crafted(item: Dictionary)                                        ## a smith, a tailor, a scribe has made him something
+signal scrolled(item: Dictionary, took: bool)                           ## a scroll was laid on a piece: did it take
+signal bags_changed                                                     ## a bag was hung on a peg or taken off
 signal lost(item: Dictionary, n: int)
 signal worn(slot: String, item: Dictionary)                            ## {} taken off
 signal coins(n: int, all: int)

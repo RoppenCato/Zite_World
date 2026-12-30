@@ -32,6 +32,19 @@ yes or something else. The whole design with every name, id and number: `Game De
 - **Eight zones** after Robin's list, "feel free to make changes on your own or better my ideas": Sunblossom Valley 1-7, Moonwhisper Woods 8-15, Dragonspine Mountains 16-23, Golden Sands 24-31, Mistveil Marshes 32-39,
   Frostfang Peaks 40-47, Stormbreaker Coast 48-54, Evernight Kingdom 55-60.
 
+## His additions (all Robin, 2026-12-30, his words)
+
+- "Weapons and armor should drop from the mobs with a flashy glow thats their rarity. So that you get surprised and happy when it happens. Maybe even add a little sound to it as well."
+- "Other drops like "etc", for quests, crafting etc can just be looted like normal"
+- "Bosses should always drop a good item (rare+)"
+- "There needs to be shops in the cities/villagees so there are things to do/buy": "health/mana potions, elixirs increasing stats/water breathing/other stuff", "Basic common weapons and armor of appropriate level of the city", "Class trainer".
+- "Mage should have a magical little dragon pet as a spell, a small dragon that follows her and attacks enemies. This should come from a quest at level 30, requiring you to kill some enemies, hand in some etc ddrops from other enemies and light some crystal at an epic location to spawn and befriend the dragon."
+- "Instead of having professions, we will have blacksmith/Tailor etc in the cities. They can craft items for you if you bring the right materials. These items should be uncommon (green) quality and look different from the other gear you find. That way if you havent gotten "those lvl 20 gloves" you can craft a pair."
+- "There needs to be some way to tell which mobs/bosses drop what, and where they are in the world/map. Some interface for that. Kinda like AtlasLoot in world of warcraft but more clean "and magical", with pictures of the mobs and bosses. But the pictures should be a dark silluette until you killed at least one of them. Here you can also show how many you have killed."
+- "Inventory can be bags like in my survival game. So that better bags can be crafted at the tailor and/or found on mobs/bosses. The "main bag" should be quite big tho."
+- "There should be weather effects"
+- "There should be scrolls like in Maple story. These should be purchased from vendors in cities. So weapons and armors needs to have slots for scrolling also, maybe like 5 for each."
+
 ## The look and the sound
 
 - "There should be focus on making the world and effects look beautiful." "Magic spells and skills should look fancy and flashy." "Lighting and color should look beautiful." (Robin, 2026-12-30)

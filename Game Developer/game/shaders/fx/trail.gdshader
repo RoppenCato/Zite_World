@@ -25,5 +25,5 @@ void fragment(){
 	else if(k==3){ float e=blade?UV.y:1.-y; vec2 s=texture(streak,vec2(1.-vK*.7,UV.y*.9+K.w)).rg; float edge=smoothstep(.80,.95,e)*smoothstep(1.,.98,e); d=o*o*(smoothstep(0.,.7,e)*(.15+.8*s.g)+edge*.9); d*=smoothstep(1.,.985,e); v=edge*.9+s.r*.6; }
 	else { float e=texture(noise,w*vec2(.6,1.)+vec2(T*.2,0.)).r*.6+texture(noise,w*vec2(1.3,2.)).g*.45; float bd=(1.-y*y)*(1.-vK*.6)+(e-.62)*1.2-vK*.35; d=smoothstep(0.,.5,bd)*.8*o; v=.25+.6*e*(1.-.5*q.y); }
 	if(k==0||k==1) v+=.35*smoothstep(.75,1.,q.x)*(1.-y); d*=smoothstep(0.,.06,q.x);
-	d=clamp(d*near(VERTEX.z)*soft(SCREEN_UV,VERTEX.z,INV_PROJECTION_MATRIX,.12),0.,1.); PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(clamp(v,0.,1.))*d*c2.a; ALPHA=d*c2.a*(1.-c1.a);
+	d=clamp(d*near(VERTEX.z)*soft(SCREEN_UV,VERTEX.z,INV_PROJECTION_MATRIX,.12),0.,1.); PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(clamp(v,0.,1.))*d*c2.a; ALPHA=d*c2.a*(1.-lit());
 }

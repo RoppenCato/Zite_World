@@ -23,9 +23,6 @@ f.halve(2, .095, 1); f.push(lambda X, Y, Z_: .013 * np.sin(np.arctan2(X, Y) * 9 
 def skirt_w(s):
     z = s.p[:, 2]; t = ss(HP[2] + .02, .14, z); W = m.wear(s, .035); sd = ss(-.10, .10, s.p[:, 0]); L = m.share(s, {'Hips': 1 - t * .90 + 1e-6, 'LeftUpLeg': t * .62 * sd + 1e-6, 'LeftLeg': t * .28 * sd + 1e-6, 'RightUpLeg': t * .62 * (1 - sd) + 1e-6, 'RightLeg': t * .28 * (1 - sd) + 1e-6}); c = ss(HP[2] + .09, HP[2] + .02, z); return m.smooth(s, W * (1 - c) + L * c, 3)
 k.parts.append((rb, lambda: skirt_w(rb)))
-runes_ = [(lay(rb, q_, V(0, -.2, z), (0, -1, .1), lift=.007 + .004 * (z > .374)), rb) for q_, z in ((star(.062, 8, .62, WAX2, .5), .372), (stroke([(0, -.030), (.004, -.006), (-.002, .034)], [.018, .032, .003], FL2, .1, 4), .376))]
-for s_, _ in runes_:
-    if s_ is not None: k.parts.append((s_, (lambda s_: lambda: k.of(rb)[:, s_.root])(s_)))
 f = Field(sp2 - V(.36, .34, .22), sp2 + V(.36, .34, .30), .0125); f.ell(sp2 + V(0, .02, .125), (.178, .150, .060)); [f.limb(J['LeftArm'] * [x, 1, 1] + V(-.05 * x, .01, .035), J['LeftArm'] * [x, 1, 1] + V(.05 * x, .005, .02), .062, .052, .05) for x in (1, -1)]
 for i in range(15):
     a = i / 15 * TAU + .1; d = V(math.sin(a) * 1.18, -math.cos(a) * .98, 0); l = (.05 + .11 * g.rand()) * (1.25 if i % 3 == 0 else .8); o = sp2 + V(0, .02, .105) + d * .158; f.chain([o, o + d * .014 - V(0, 0, l * .6), o + d * .010 - V(0, 0, l)], [.026, .020, .028], .024)

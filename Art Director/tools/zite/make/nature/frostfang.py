@@ -40,16 +40,16 @@ def seal(k=1.0):
 def stones(L, seed=0, tris=1.0): return fuse([tones(at(rock(z, seed + i, STONE, int(t * tris), 10, .06, None, .4, .25, edge=30, light=SLIT), (*p, 0), r if isinstance(r, tuple) else (0, 0, r)), seed + i, .06) for i, (z, p, r, t) in enumerate(L)])
 # ---------------------------------------------------------------- firs like old men
 def spread(n, t0, r0, r1, H0, H1, d0, d1, p=.85, t1=.97, z=.82): return [(lerp(t0, t1, (i / (n - 1)) ** z), lerp(r1, r0, (1 - i / (n - 1)) ** p), lerp(H0, H1, i / (n - 1)), lerp(d0, d1, i / (n - 1))) for i in range(n)]
-SNF = ('#757ce8', '#86bff8', '#cfdcfb', '#eed4f4')
+SNF = ('#6f74e4', '#7fb6f6', '#c2d2fa', '#f0d6f2')
 FK = dict(pal=SNF, tint=.42, tintcol='#d4ecff', thick=.30, ragged=.20, curl=.04, broad=1.35, **BARK)
 def fir_a():      # bent double under his load, and somebody has given him a scarf
     return conifer(1001, [(0, 0, 0), (-.55, 0, 2.6), (-.60, 0, 5.2), (.30, 0, 7.9), (2.1, 0, 9.6), (3.7, 0, 9.0)], [.46, .37, .28, .20, .12, .06], [(.22, 2.6, 1.65, 1.35), (.35, 2.4, 1.6, 1.3), (.48, 2.1, 1.5, 1.2), (.60, 1.8, 1.4, 1.1), (.71, 1.45, 1.15, 1.05), (.81, 1.15, .95, 1.0), (.90, .88, .72, .85), (.97, .62, .5, .7)], FIR, snow=.64, lee=20, more=lambda b: scarf((-.36, 0, 1.55), .45, (-.16, 0, 1), 0, l=1.15, k=1.7), **FK)
 MAKE['fir_a'] = fir_a
 def fir_b():      # two that have leant on each other for a hundred winters
-    a = conifer(1011, [(-1.25, 0, 0), (-1.35, 0, 2.6), (-1.0, 0, 5.5), (-.35, 0, 8.6), (.45, .05, 11.2)], [.40, .32, .24, .15, .05], spread(7, .20, 2.1, .55, 1.7, 1.15, 1.25, .5), FIR, snow=.62, lee=0, wood=380, teeth=4, **FK); b = conifer(1013, [(1.35, -.3, 0), (1.55, -.3, 2.2), (1.35, -.3, 4.6), (.75, -.25, 7.0), (.05, -.2, 8.6)], [.34, .27, .20, .12, .05], spread(6, .22, 1.8, .50, 1.5, 1.0, 1.1, .45), ('#2c2f8a', '#275a92', '#3a909c', '#74c4ba', '#cdeee0'), snow=.62, lee=180, wood=320, teeth=4, roots=5, **FK); s = fuse([a, b]); s.hand = a.hand; return s
+    a = conifer(1011, [(-1.25, 0, 0), (-1.35, 0, 2.6), (-1.0, 0, 5.5), (-.35, 0, 8.6), (.45, .05, 11.2)], [.40, .32, .24, .15, .05], spread(7, .20, 2.1, .55, 1.7, 1.15, 1.25, .5), FIR, snow=.54, lee=0, wood=360, teeth=5, **FK); b = conifer(1013, [(1.35, -.3, 0), (1.55, -.3, 2.2), (1.35, -.3, 4.6), (.75, -.25, 7.0), (.05, -.2, 8.6)], [.34, .27, .20, .12, .05], spread(6, .22, 1.8, .50, 1.5, 1.0, 1.1, .45), ('#2c2f8a', '#275a92', '#3a909c', '#74c4ba', '#cdeee0'), snow=.54, lee=180, wood=300, teeth=5, roots=5, **FK); s = fuse([a, b]); s.hand = a.hand; return s
 MAKE['fir_b'] = fir_b
 def fir_c():      # the tallest; the wind has loaded one side of him
-    return conifer(1021, [(0, 0, 0), (.4, 0, 3.5), (.15, 0, 7.5), (.3, 0, 11.5), (1.1, 0, 14.6), (1.9, 0, 15.3)], [.52, .42, .32, .21, .10, .05], spread(9, .17, 2.9, .62, 1.9, 1.05, 1.35, .65), FIR, snow=.62, lee=180, teeth=5, bend=.10, **{**FK, 'thick': .30})
+    return conifer(1021, [(0, 0, 0), (.4, 0, 3.5), (.15, 0, 7.5), (.3, 0, 11.5), (1.1, 0, 14.6), (1.9, 0, 15.3)], [.52, .42, .32, .21, .10, .05], spread(9, .17, 2.9, .62, 1.9, 1.05, 1.35, .65), FIR, snow=.62, lee=180, teeth=6, bend=.10, **{**FK, 'thick': .30})
 MAKE['fir_c'] = fir_c
 def deadfir_a():      # long dead, and still the best seat in the valley
     w = Wood(1031); P = [(0, 0, -.5), (0, 0, 0), (.3, 0, 2.4), (.05, .05, 5.0), (.5, 0, 7.4), (.35, 0, 9.0)]; w.limb(P, [.44, .42, .33, .25, .15, .04], n=24); w.roots(6, .42, 1.2, 1031, 1.0, 20); g = rng(3); E = []

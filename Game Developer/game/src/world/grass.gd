@@ -5,8 +5,10 @@ extends Node3D
 
 ## name, metres a square, seen from .. to, how many a square metre, [low, middle, high] times
 const RINGS := [
-	{"what": "blade", "side": 8.0, "from": 0.0, "to": 13.0, "many": 120.0, "ring": Vector4(-2, -1, 7, 13), "even": 6.0, "thin": 1.25, "seed": 5},
-	{"what": "blade", "side": 8.0, "from": 0.0, "to": 34.0, "many": 60.0, "ring": Vector4(-2, -1, 24, 34), "even": 9.0, "thin": 1.25},
+	{"what": "blade", "side": 8.0, "from": 0.0, "to": 16.0, "many": 190.0, "ring": Vector4(-2, -1, 9, 16), "even": 7.0, "thin": 1.25, "seed": 5, "sward": 1.0, "fine": 0.62},      # the turf itself: short, fine, everywhere
+	{"what": "clover", "side": 8.0, "from": 0.0, "to": 17.0, "many": 34.0, "ring": Vector4(-2, -1, 10, 17), "even": 8.0, "thin": 1.2},
+	{"what": "flower", "side": 8.0, "from": 0.0, "to": 24.0, "many": 14.0, "ring": Vector4(-2, -1, 16, 24), "even": 10.0, "thin": 1.0, "seed": 9, "low": 1.0},
+	{"what": "blade", "side": 8.0, "from": 0.0, "to": 34.0, "many": 72.0, "fine": 0.86, "ring": Vector4(-2, -1, 24, 34), "even": 9.0, "thin": 1.25},
 	{"what": "tuft", "side": 16.0, "from": 14.0, "to": 96.0, "many": 4.4, "ring": Vector4(14, 26, 78, 96), "even": 26.0, "thin": 1.25},
 	{"what": "broad", "side": 32.0, "from": 66.0, "to": 240.0, "many": 0.36, "ring": Vector4(66, 92, 170, 240), "even": 80.0, "thin": 1.0},
 	{"what": "flower", "side": 16.0, "from": 0.0, "to": 46.0, "many": 3.0, "ring": Vector4(-2, -1, 36, 46), "even": 16.0, "thin": 1.0},
@@ -34,13 +36,15 @@ func start() -> void:
 		var many: float = d.many * [0.42, 0.72, 1.0][L]
 		r.reach = [0.7, 0.85, 1.0][L]
 		var bloom: bool = d.what in ["flower", "spot"]
-		r.mat = Shade.file("res://shaders/%s.gdshader" % ("pebble" if d.what == "pebble" else "flower" if bloom else "grass"))
+		r.mat = Shade.file("res://shaders/%s.gdshader" % (d.what if d.what in ["pebble", "clover"] else "flower" if bloom else "grass"))
 		var v: Vector4 = d.ring
 		r.mat.set_shader_parameter("ring", Vector4(v.x, v.y, v.z * r.reach, v.w * r.reach) if v.x < 0.0 else v * r.reach)
 		r.mat.set_shader_parameter("even", d.even * r.reach)
 		r.mat.set_shader_parameter("thin", d.thin)
 		r.mat.set_shader_parameter("tips", g[0])
 		r.mat.set_shader_parameter("forms", g[1])
+		for k: String in ["sward", "fine", "low"]: if d.has(k): r.mat.set_shader_parameter(k, d[k])
+		if not bloom and d.what in ["blade", "tuft", "broad"]: r.mat.set_shader_parameter("shadows", Sky3.REACH[L])
 		if d.what == "pebble": r.mat.set_shader_parameter("pal", Moods.palette())
 		if d.what == "spot": r.mat.set_shader_parameter("simple", 1.0)
 		r.mesh = _mesh(d.what, d.side, many, int(d.get("seed", 0)))
@@ -85,6 +89,11 @@ func _mesh(what: String, side: float, many: float, other: int) -> ArrayMesh:
 			var h := form.size()
 			for i in 5: form.append([0.0, 1.0, 0.0, i / 5.0, 1.0, 0.0, 0.5])
 			tri.append_array([h, h + 1, h + 2, h, h + 2, h + 3, h, h + 3, h + 4])
+		"clover":
+			for i in 3:
+				var s := form.size()
+				for q: Array in [[0.0, 0.0], [0.62, 1.0], [0.62, -1.0], [1.0, 0.0]]: form.append([0.0, 1.0, 0.0, i / 3.0, q[0], q[1] * 0.62, 1.0])
+				tri.append_array([s, s + 1, s + 2, s + 1, s + 3, s + 2])
 		"pebble":
 			var b: Array = StandIn.ball(1)
 			for q: Vector3 in b[0]: form.append([0.0, 1.0, 0.0, q.x, q.y, q.z, 1.0])

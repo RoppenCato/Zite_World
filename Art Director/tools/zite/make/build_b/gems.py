@@ -58,12 +58,26 @@ def glass(stops, h, z0=0.0, seed=0, hot=None, hotr=20.0, hk=.8, up=.13, var=.16,
         if hot is not None: k = np.exp(-(np.linalg.norm(p - np.asarray(hot), axis=1) / hotr) ** 2) * hk; q = q + (lab(C(warm)) - q) * k[:, None]
         q[:, 0] = np.clip(q[:, 0], .2, .97); return unlab(q)
     return f
-def sign(i, h, w=.13, deep=.05, col='cyan', a=.08):
-    """zw's sign i in plain bars: few triangles, for what is seen from afar. Stands at the nought, faces -y, its middle at x 0"""
-    L = []
-    for x0, z0, x1, z1 in zw._RUNES[i % 10]:
-        l = math.hypot(x1 - x0, z1 - z0) * h + h * w * .7; X, Y, Z = h * w / 2, h * deep / 2, l / 2; p = np.array([(x, y, z) for x in (-X, X) for y in (-Y, Y) for z in (-Z, Z)]); f = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]; s = Skin(p, f); s.paint(C(col)); s.a = np.full(8, a); s = s.facet(); s.normals(); L.append(at(s, ((x0 + x1) / 2 * h - .25 * h, 0, (z0 + z1) / 2 * h), aim((x1 - x0, 0, z1 - z0), (0, -1, 0))))
-    return fuse(L)
+def sign(i, h, w=.13, deep=.05, col='cyan', a=.08, full=None):
+    """zw's sign i as mitred ribbons: few triangles. Stands at the nought, faces -y, its middle at x 0. full: also from behind (large ones that stand free)"""
+    full = h >= 2 if full is None else full; P_, F, k = [], [], 0; hw, y = h * w / 2, h * deep / 2
+    for S in zw.SIGNS[i % 10]:
+        q = np.array(S, float) * [.62 * h, h]; shut = np.linalg.norm(q[0] - q[-1]) < 1e-6; q = q[:-1] if shut else q; n = len(q); d = unit((np.roll(q, -1, 0) - q) if shut else np.diff(q, axis=0)); N = np.stack([-d[:, 1], d[:, 0]], 1); n1 = np.roll(N, 1, 0) if shut else np.concatenate([N[:1], N]); n2 = N if shut else np.concatenate([N, N[-1:]]); m = n1 + n2; l = np.linalg.norm(m, axis=1, keepdims=True); m = np.where(l > .2, m / np.maximum(l, 1e-6), n1); m = m / np.maximum((m * n1).sum(1, keepdims=True), .55) * hw
+        if not shut: q[0] -= d[0] * hw * .6; q[-1] += d[-1] * hw * .6
+        V_ = np.stack([q + m, q - m, q - m, q + m], 1); Y = [-y, -y, y, y]; p = np.array([[(V_[j, c, 0], Y[c], V_[j, c, 1]) for c in range(4)] for j in range(n)]).reshape(-1, 3); sides = (0, 1, 2, 3) if full else (0, 1, 3) if h * deep > .03 else (0,)
+        for j in range(n if shut else n - 1):
+            u = (j + 1) % n
+            for c in sides: e = (c + 1) % 4; A, B, C_, D = k + j * 4 + c, k + j * 4 + e, k + u * 4 + e, k + u * 4 + c; F += [(A, B, C_), (A, C_, D)]
+        P_.append(p); k += len(p)
+    s = Skin(np.concatenate(P_), F); T = s.p[s.f]; f0 = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); front = (np.abs(T[:, :, 1] + y) < 1e-9).all(1); 
+    if (f0[front][:, 1] > 0).mean() > .5: s.f = s.f[:, ::-1]
+    s.paint(C(col)); s = s.facet(); s.normals(); s.a = np.full(len(s.p), a); return s
+def turn(profile, n=16, col='stone', sq=(1, 1), bump=None):
+    """zw.turn, but a band that swells out between two like ends is a true ring, open in its middle: no lid"""
+    P = [tuple(q) for q in profile]; r = [q[0] for q in P]; z = [q[1] for q in P]
+    if len(P) > 2 and min(r[0], r[-1]) > .02 and abs(r[0] - r[-1]) < .16 * max(r[0], r[-1]) and (max(r) > max(r[0], r[-1]) * 1.004 or (abs(z[0] - z[-1]) < .03 and r[0] != r[-1])) and max(z) - min(z) < .55 * r[0]:
+        A = np.arange(n) / n * TAU; Q = P + P[:1]; s = loft(np.array([np.stack([np.cos(A) * R * (1 + (bump(A, h) if bump else 0)) * sq[0], np.sin(A) * R * (1 + (bump(A, h) if bump else 0)) * sq[1], A * 0 + h], 1) for R, h in Q]), col, (False, False)); return s
+    return zw.turn(profile, n, col, sq, bump)
 def hoop(r, w, t, n=64, col='cyan', a=.1, z=0.0, arc=(0, 360)):
     """a flat ring's band: r its middle, w how broad (outward), t how thick (up)"""
     full = arc[1] - arc[0] >= 360; m = n if full else n + 1; A = np.radians(np.linspace(arc[0], arc[1], n, endpoint=False) if full else np.linspace(arc[0], arc[1], m)); R_ = np.array([(r - w / 2, z - t / 2), (r + w / 2, z - t / 2), (r + w / 2, z + t / 2), (r - w / 2, z + t / 2)]); ring = np.array([[(x * math.cos(b), x * math.sin(b), y) for x, y in R_] for b in A])

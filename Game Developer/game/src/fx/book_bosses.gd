@@ -415,7 +415,7 @@ func zithrael_sword_wave_fly(e: FxOne) -> void:
 	var up := Vector3(0, 1.5, 0)
 	e.flare(0, 2.4, 2.4, 0.0, {"at": up, "a": 0.6, "go": 0.15})
 	var l: Array[FxOne.Part] = []
-	for i in 3: l.append(e.flare(6, 2.0 - 0.25 * i, 2.0 - 0.25 * i, 0.0, {"at": up + Vector3(0, 0, -0.55 * i), "tall": 1.15, "hot": 1.9 - 0.4 * i, "a": 1.0 - 0.28 * i, "go": 0.2}))
+	for i in 3: l.append(e.flare(6, 2.0 - 0.25 * i, 2.0 - 0.25 * i, 0.0, {"at": up + Vector3(0, 0, -0.55 * i), "tall": 1.15, "hot": 1.15 - 0.2 * i, "a": 1.0 - 0.28 * i, "go": 0.2}))
 	e.each(func(_dt: float) -> void:      # its back is turned the way it goes, from wherever one looks
 		var c := e.fx.get_viewport().get_camera_3d()
 		var side := 0.5 if c and c.global_basis.x.dot(e._basis.z) >= 0.0 else 0.0
@@ -460,13 +460,13 @@ func boss_act(e: FxOne) -> void:
 func zithrael_act_2(e: FxOne) -> void:
 	var r := e.wide(22.0)
 	e.shell("dome", 6, Vector3(r + 26.0, r + 14.0, r + 26.0), 5.0, {"s0": 1.0, "a": 0.72, "fine": 3.0, "rim": 1.4, "foot": 0.05, "top": 0.01, "turns": false})
-	e.ground(1, r, 4.5, {"which": 7, "grow": 1.6, "turn": 0.25})
+	e.ground(1, r, 2.8, {"which": 7, "grow": 1.2, "turn": 0.25, "a": 0.40})      # faint and soon gone: his first lances are told on top of it
 	for i in 3: e.ground(2, r * 1.2, 1.5, {"d": 0.35 * i, "a": 0.9 - 0.2 * i})
 	for i in 8:
 		var p := _round(i, 8, r * 0.95)
 		var z := e.spot(p.x, p.z)
-		e.beam(2, _there(e, z), _there(e, z) + Vector3(0, 26, 0), 1.0, 3.6, {"d": 0.5 + 0.12 * i, "a": 0.8})
-		e.ground(11, 3.6, 3.2, {"at": z, "d": 0.5 + 0.12 * i, "grow": 0.3})
+		e.beam(2, _there(e, z), _there(e, z) + Vector3(0, 26, 0), 1.0, 2.4, {"d": 0.3 + 0.08 * i, "a": 0.8})
+		e.ground(11, 3.6, 2.2, {"at": z, "d": 0.3 + 0.08 * i, "grow": 0.3})
 	for i in 2: e.swarm(110, 8, 4.2, {"at": Vector3(0, 7.0, 0), "r0": r * 0.3, "r1": r, "ball": 0.25, "fall": 0.7, "s0": 0.5, "s1": 0.08, "spin": 0.6, "spread": 0.6, "c": "night" if i else "arcane"})
 	e.mist(48, 3.4, {"at": Vector3(0, 0.4, 0), "r0": 2.0, "r1": r, "ball": 0.0, "rise": 1.4, "turn": 0.6, "s0": 1.4, "s1": 3.4, "a": 0.34, "add": 0.2, "spread": 0.4})
 	e.lamp(r * 1.4, 2.4, 3.6, {"at": Vector3(0, 6.0, 0)})

@@ -156,7 +156,7 @@ Ten fights each at the area's level (the middle of those who live there), a bers
 | 42 | Yeti Terraces | 10 | 29 % | 0 of 10 | 15 | 20 % | 0 of 10 |
 | 43 | Mirror Lake | 12 | 24 % | 0 of 10 | 13 | 29 % | 0 of 10 |
 | 45 | Giants' Steading | 10 | 24 % | 0 of 10 | 15 | 13 % | 0 of 9 |
-| 46 | Castle Rime | 7 | 21 % | 0 of 10 | 10 | 3 % | 0 of 10 |
+| 46 | Castle Rime | 10 | 11 % | 0 of 10 | 11 | 9 % | 0 of 10 |
 | 49 | Screaming Cliffs | 9 | 24 % | 0 of 10 | 18 | 27 % | 1 of 10 |
 | 49 | Wreckers' Beach | 11 | 25 % | 0 of 10 | 16 | 12 % | 0 of 10 |
 | 51 | Blackwake Cove | 14 | 25 % | 0 of 10 | 14 | 8 % | 0 of 10 |
@@ -165,14 +165,42 @@ Ten fights each at the area's level (the middle of those who live there), a bers
 | 53 | Serpent Sound | 9 | 35 % | 1 of 10 | 14 | 21 % | 0 of 10 |
 | 56 | Ashen March | 8 | 13 % | 0 of 10 | 14 | 23 % | 0 of 10 |
 | 56 | Fallen Abbey | 10 | 11 % | 0 of 10 | 9 | 18 % | 1 of 10 |
-| 57 | Field of Knights | 8 | 52 % | 1 of 10 | 12 | 6 % | 0 of 10 |
+| 57 | Field of Knights | 10 | 20 % | 0 of 10 | 11 | 0 % | 0 of 10 |
 | 58 | Shattered Gardens | 13 | 24 % | 0 of 10 | 16 | 28 % | 0 of 10 |
 | 59 | Dragons' Graves | 27 | 54 % | 0 of 10 | 24 | 56 % | 3 of 10 |
-| 60 | Evernight Castle | 7 | 18 % | 0 of 9 | 11 | 11 % | 0 of 9 |
+| 60 | Evernight Castle | 10 | 17 % | 0 of 10 | 12 | 9 % | 0 of 10 |
 
-Ten fights are few: an area may be ten points off either way. Fewer than ten: the others never began, a rock stood between them. Changed after this and not yet measured again: the dark knight strikes a sixth less, the frost wraith has a fifth more health and strikes a quarter less. **Not measured there:** the other four trees, rare things, a person's hand. Goblins alone, him whole and rested, level 5 against him of 4, ten times each: one costs the warrior 9 %, the magician 4; two 32 and 22; three 74 and 115 (he drinks; the magician fell once in ten, the warrior never). At level 5 three cost 43 and 44, at 6 38 and 10.
+Ten fights are few: an area may be ten points off either way. Fewer than ten: the others never began, a rock stood between them. **Not measured there:** the other four trees, rare things, a person's hand. Goblins alone, him whole and rested, level 5 against him of 4, ten times each: one costs the warrior 9 %, the magician 4; two 32 and 22; three 74 and 115 (he drinks; the magician fell once in ten, the warrior never). At level 5 three cost 43 and 44, at 6 38 and 10.
 Five levels over him is deadly for the magician from level 10 on and costs a warrior half his health to all of it; three over him 12 to 24 %; five under him falls in 2 s.
-What costs a warrior more than the rest are two told blows he cannot walk out of in time: the dark knight's three swings (about 40 % of his health a fight) and the golem's stomp (26 %).
+What costs a warrior more than the rest is the golem's stomp (22 to 29 % of his health a fight): he does not get out of it in time. The elite treant felled him in 9 of 12 meetings on the road while its first root held him for the next two; since only the last one holds (Roland, GD) in none of 3 on the road, and in 3 of 20 duels, whole, rested and with three potions.
+
+## Level by level, in the real game (2026-12-30)
+
+`life.gd`: he hunts what is of his level, wears what falls and what the quests of the level give, eats, drinks, buys four potions if he can, rises at the next town. Levels 1 to 9 are one life, begun in trousers only; the others are one level each, begun in uncommon things of it and with an empty purse. Minutes with the ways at a run.
+
+| Level | Warrior: minutes | Felled | Falls | Health a fight | Wears, on the mean | Magician: minutes | Felled | Falls | Health a fight | Wears |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 2.0 | 6 | 0 | 7 % | level 1 | 1.9 | 6 | 0 | 0 % | level 1 |
+| 2 | 1.8 | 8 | 0 | 4 % | level 1 | 1.8 | 8 | 0 | 0 % | level 1 |
+| 3 | 3.1 | 9 | 0 | 8 % | level 1 | 2.9 | 9 | 0 | 8 % | level 1 |
+| 4 | 2.6 | 13 | 0 | 10 % | level 2 | 3.5 | 13 | 0 | 2 % | level 2 |
+| 5 | 3.7 | 17 | 0 | 6 % | level 4 | 5.0 | 18 | 0 | 6 % | level 4 |
+| 6 | 4.5 | 13 | 0 | 7 % | level 4 | 5.3 | 16 | 0 | 10 % | level 5 |
+| 7 | 3.0 | 17 | 0 | 6 % | level 5 | 3.1 | 16 | 0 | 6 % | level 5 |
+| 8 | 10.2 | 30 | 0 | 13 % | level 5 | 11.6 | 29 | 0 | 27 % | level 5 |
+| 9 | 8.2 | 37 | 0 | 11 % | level 5 | 9.9 | 37 | 0 | 19 % | level 5 |
+| 14 | 9.9 | 26 | 0 | 27 % | level 10 | 10.0 | 29 | 0 | 15 % | level 10 |
+| 17 | 8.1 | 38 | 0 | 26 % | level 15 | 9.9 | 37 | 1 | 20 % | level 15 |
+| 22 | 9.8 | 32 | 1 | 31 % | level 20 | 9.7 | 29 | 1 | 13 % | level 20 |
+| 30 | 11.1 | 38 | 1 | 30 % | level 30 | 9.4 | 37 | 0 | 12 % | level 30 |
+| 36 | 10.3 | 47 | 0 | 20 % | level 35 | 13.1 | 47 | 0 | 12 % | level 35 |
+| 40 | 8.7 | 36 | 0 | 37 % | level 40 | 10.3 | 37 | 1 | 35 % | level 40 |
+| 45 | 11.5 | 38 | 0 | 27 % | level 45 | 15.3 | 38 | 0 | 16 % | level 45 |
+| 50 | 11.2 | 39 | 0 | 30 % | level 50 | 12.6 | 37 | 0 | 23 % | level 50 |
+| 59 | 13.4 | 41 | 1 | 33 % | level 55 | 13.5 | 41 | 0 | 15 % | level 56 |
+
+Between these levels reckoned out: 10 in 45 minutes, 20 in 2.2 hours, 40 in 5.8, 60 in 9 to 10. **That is a bot that never talks, reads, looks about or gets lost, and does no quest** (their experience is added to each kill). If a person does three quarters of that, which is a guess, he is at 60 in 12 to 14 hours, and the bosses come on top; 15 was meant. The first who plays it will tell.
+The demand of a level hangs on `minutes` and `kills` in `curves.json`; to make the way longer or shorter change `kills`, no fight changes by it.
 
 ## The tests and the balance bot
 

@@ -79,8 +79,8 @@ class Map_ extends Control:
 			var p := _on(UiMap.uv(m.at.x, m.at.z))
 			var rr := maxf(9.0, float(m.r) / UiMap.wide() * s)
 			var on: bool = quest == "" or m.get("id", "") == quest
-			draw_circle(p, rr, Color(0.20, 0.42, 0.95, 0.24 if on else 0.10), true, -1.0, true)
-			draw_arc(p, rr, 0.0, TAU, 48, Color(0.12, 0.25, 0.7, 0.8 if on else 0.3), 2.0, true)
+			draw_circle(p, rr, Color(1.0, 0.78, 0.18, 0.46 if on else 0.16), true, -1.0, true)      # gold, as on the small map: blue looked like a lake
+			draw_arc(p, rr, 0.0, TAU, 48, Color(0.42, 0.20, 0.03, 0.9 if on else 0.35), 2.5, true)
 		if _near < 2.3:
 			for z: Dictionary in Zones.zones():
 				var p := _on(UiMap.uv(z.x, z.z)) - Vector2(0, 24)

@@ -138,6 +138,15 @@ func rest() -> void:
 	want(h.cast.is_empty() and not h.can_cast(), "broken and silenced he casts nothing")
 	await secs(2.3)
 	want(h.can_cast(), "for two seconds")
+	# her charges stay as long as she fights, and leak away after it
+	Does.spark(5)
+	h.in_fight = true
+	await secs(3.0)
+	want(Does.charges == 5, "in the fight she keeps her five charges")
+	Combat.let_go()
+	h.in_fight = false
+	await until(func() -> bool: return Does.charges == 0, 9.0)
+	want(Does.charges == 0, "after it they leak away")
 	# far, near, behind
 	warrior(60, false)
 	await _fresh()

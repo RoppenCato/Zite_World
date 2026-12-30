@@ -27,6 +27,8 @@ static var _num_at := -1
 static var _next := {}             ## the press kept: {"id", "where", "till"}
 static var _go := {}               ## the cast under way: {"id", "N", "to", "at", "fx", "beat", "pushed"}
 static var _charge_t := 0.0
+static var _calm := 0.0             ## so long he has been out of the fight: his charges leak away after LEAK seconds
+const LEAK := 6.0
 static var _row_t := 0.0
 static var _said := 0.0
 
@@ -56,9 +58,10 @@ static func tick(dt: float) -> void:
 	since_cast += dt
 	_row_t += dt
 	if _row_t > 4.0: row = 0
+	_calm = 0.0 if h.in_fight else _calm + dt
 	if charges > 0:
 		_charge_t += dt
-		if _charge_t > 25.0: spark(-1)
+		if _charge_t > 25.0 or _calm > LEAK or h.dead: spark(-1)
 	if h.dead:
 		drop_aim()
 		return

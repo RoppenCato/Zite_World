@@ -436,17 +436,18 @@ func boss_enter(e: FxOne) -> void:
 	var he := e.who()
 	var tall: float = he.tall if he else b * 2.6
 	var knee := clampf(tall * 0.16, 0.45, 1.4)
+	var dust: String = {"frost": "e6f2fc", "water": "cfe4ea", "shadow": "8f86b8", "night": "8f86b8", "arcane": "a79cc8"}.get(str(e.o.get("school", "")), "b8a890")
 	e.to_eye()
 	e.ground(1, r, 1.2, {"which": e.style().rune, "grow": 0.35, "turn": 0.5})
 	e.ground(0, r * 1.2, 1.2, {"a": 0.6})
 	for i in 3: e.ground(2, r * 1.9, 0.85, {"d": 0.15 * i, "a": 0.95 - 0.2 * i})
 	e.swarm(72, 1, 1.1, {"r0": b * 1.1, "r1": r * 1.5, "ball": 0.0, "tall": 0.1, "rise": knee * 0.7, "s0": 0.11, "s1": 0.03, "stretch": 1.6, "spread": 0.12})
 	for s: float in [-1.0, 1.0]:
-		e.puff(32, 1.15, "b8a890", {"at": Vector3(s * (b * 1.5 + 0.6), 0.05, -b * 0.6), "dir": Vector3(s, 0.03, -0.1), "tight": 0.45, "ball": 0.05, "r0": 0.4, "r1": b * 2.0 + 2.6, "rise": knee * 0.35, "s0": 0.35, "s1": 0.7 + 0.22 * b, "a": 0.26, "spread": 0.2})
+		e.puff(32, 1.15, dust, {"at": Vector3(s * (b * 1.5 + 0.6), 0.05, -b * 0.6), "dir": Vector3(s, 0.03, -0.1), "tight": 0.45, "ball": 0.05, "r0": 0.4, "r1": b * 2.0 + 2.6, "rise": knee * 0.35, "s0": 0.35, "s1": 0.7 + 0.22 * b, "a": 0.26, "spread": 0.2})
 	e.rock("rubble20", 0.8, 1.1, {"out": 5.5, "up": 3.4, "fall": 13.0, "stone": "7a6e62"})
 	var behind := Vector3(0, tall * 0.52, -b * 1.5)
 	e.flare(0, tall * 0.85, tall * 1.25, 1.2, {"at": behind, "hot": 1.3})
-	e.flare(4, tall * 0.45, tall * 0.95, 0.9, {"at": behind, "a": 0.55, "low": true})
+	e.flare(4, tall * 0.45, tall * 0.80, 0.8, {"at": behind, "a": 0.38, "low": true})
 	if he and he.node and not he.node.has_meta("fx_coat"): Fx.coat(he.node, str(e.o.get("school", "light")), 0.8, 0.0, 0.03)
 	e.lamp(r * 2.4, 4.2, 1.1, {"at": behind + Vector3(0, tall * 0.25, -0.5)})
 ## And at his new act: a cry of light out of him.  {unit, at, r, school}

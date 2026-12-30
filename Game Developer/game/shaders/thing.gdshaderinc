@@ -4,6 +4,7 @@
 #include "res://shaders/weather.gdshaderinc"
 #ifdef BUILT
 #include "res://shaders/land.gdshaderinc"
+#include "res://shaders/between.gdshaderinc"
 #endif
 uniform float glow = 1.7;
 varying vec3 vW; varying vec3 vN;
@@ -23,6 +24,7 @@ void fragment(){
   /* a breath of paint: large soft patches lighter and darker, so that no wall is one colour */
   float d=distance(vW,CAMERA_POSITION_WORLD), k=textureLod(w_noise,vW.xz*.11+vW.y*.17,0.).r-.5; c*=1.+k*.22; c=mix(c,c*vec3(1.05,.98,.92),clamp(k*1.5,0.,1.));
 #ifdef BUILT
+  if(!IN_SHADOW_PASS&&between(vW,wn,d,CAMERA_POSITION_WORLD,FRAGCOORD.xy)) discard;
   float foot; c=built(c,vW,wn,normalize(cross(dFdx(vW),dFdy(vW))+vec3(0.,1e-7,0.)),d,foot); sky=mix(vec3(1.),under(crown_at(vW.xz).x),foot*.6);
 #endif
   weather_on(c,vW,wn,1.);

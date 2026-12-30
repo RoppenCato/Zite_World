@@ -145,12 +145,19 @@ static func item(i: Dictionary, foot := "", worth := -1) -> Dictionary:
 		q.compare = []
 	var first: Dictionary = q.lines[0].duplicate() if q.get("lines") else {}      # beside what it is: how often a scroll takes, and who can use a thing
 	if i.get("kind", "") == "scroll": first.r = _chance(str(i.id))
-	elif i.get("kind", "") == "material": first.r = ", ".join(Craft.users(i.id)).capitalize() if Craft.users(i.id).size() < 2 else ", ".join(Craft.users(i.id).map(func(w: String) -> String: return w.capitalize()))
-	if first.get("r"):
+	elif i.get("kind", "") == "material": first.merge(_wanted(str(i.id)), true)
+	if first:
 		q.lines = q.lines.duplicate()
 		q.lines[0] = first
 	q.worth = maxi(0, worth)      # Items.card says itself what it sells for
 	return q
+
+## What a material is good for: who makes something of it that his class can use, a quest, or nothing but coins.
+static func _wanted(id: String) -> Dictionary:
+	var who := " and ".join(UiBagTools.makers(id).map(func(w: String) -> String: return "the " + w))
+	var ask: String = ["", "For a quest to come", "For a quest"][UiBagTools.for_quest(id)]
+	if who: return {"l": "For " + who, "r": ask}
+	return {"l": ask if ask else "Only to sell", "r": ""}
 
 static func _chance(id: String) -> String:
 	var S: Dictionary = Data.table("items").gear.scrolls.strengths

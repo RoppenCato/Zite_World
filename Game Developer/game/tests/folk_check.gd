@@ -417,6 +417,23 @@ func _stalls() -> void:
 	had = Sheet.coins
 	want(Trade.sell(place, 1) == "" and Sheet.coins > had, "he can sell")
 	want(Trade.back.size() == 1 and Trade.buy_back(0) == "" and Sheet.coins == had and Trade.back.is_empty(), "he can have it back for the same")
+	# all that he sells in a town waits there for him, and no longer than that
+	for i in Sheet.bag.size(): Sheet.bag[i] = {}
+	for i in 14: Sheet.give(Items.make("junk_%s_%d" % [["slime", "beast", "goblin", "spider", "fae", "undead", "yeti"][i % 7], 1 + i / 7]), 1 + i)
+	var lay := range(Sheet.bag.size()).filter(func(i: int) -> bool: return not Sheet.bag[i].is_empty())
+	had = Sheet.coins
+	var first: String = Sheet.bag[lay[0]].item.id
+	var got := Trade.sell_all(lay)
+	want(got > 0 and got == Sheet.coins - had and Sheet.bag.all(func(p: Dictionary) -> bool: return p.is_empty()), "many things go at once, and bring what they are worth")
+	for i in 5:
+		Sheet.give(Items.make("sword_01"))
+		Trade.sell(0)
+	want(Trade.back.size() == lay.size() + 5 and Trade.back[-1].item.id == first, "nothing he sold is forgotten (%d)" % Trade.back.size())
+	while Trade.back: if not want(Trade.buy_back(Trade.back.size() - 1) == "", "each can be had back"): break
+	want(Sheet.coins == had, "for what it brought")
+	Trade.sell_all([0, 1, 2])
+	Bus.it.hub.emit("")
+	want(Trade.back.is_empty() and is_same(Trade.back, Trade.now.back), "he has left the town: it is gone")
 
 ## What he has is counted from his bag, and no longer when it is sold; what goes into the gloves stays counted.
 func _haves() -> void:

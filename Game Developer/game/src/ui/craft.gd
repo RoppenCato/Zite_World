@@ -95,9 +95,15 @@ func _rows() -> void:
 		end()
 	var L := _list.filter(func(q: Dictionary) -> bool: return UiBagTools.is_bag(q.item) == _bags and (_bags or int(q.item.tier) == _tier))
 	if not _bags: L.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return ORDER.find(a.item.slot) < ORDER.find(b.item.slot))
-	if L and not L.any(func(q: Dictionary) -> bool: return q.id == _id): _id = L[0].id
+	if L and not L.any(func(q: Dictionary) -> bool: return q.id == _id): _id = _best(L) if _bags else str(L[0].id)
 	for q: Dictionary in L: _row(q)
 	into = body
+
+## The bags lie by level: the best that he can have made now, else the best of his level, else the first.
+func _best(L: Array) -> String:
+	var can := L.filter(func(q: Dictionary) -> bool: return q.why == "")
+	if can.is_empty(): can = L.filter(func(q: Dictionary) -> bool: return Craft.at_level(q.id) <= Sheet.level)
+	return str((can if can else [L[0]])[-1].id)
 
 func _step(w: String, by: int) -> void:
 	var i := _tiers.find(_tier) + by

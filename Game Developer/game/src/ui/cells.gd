@@ -2,7 +2,7 @@ class_name UiCells
 extends Control
 ## Places for things, side by side: the bags, what he wears, a page of the spellbook, a row at a stall. It draws them, shows the card of the one under the pointer, and things are drawn from one place to another. Owner: Glenn.
 ##
-##     var c := cells(8, 48, func(i): return UiBagTools.cell(i))      # columns, how many, what lies in each: {} or {"icon", "n" how many, "rarity", "dim" (true: grey), "left" and "of" its wait, "on" lit, "new" a small star}
+##     var c := cells(8, 48, func(i): return UiBagTools.cell(i))      # columns, how many, what lies in each: {} or {"icon", "n" how many, "rarity", "dim" (true: grey), "left" and "of" its wait, "on" lit, "new" a small star, "up" better than what he wears, "sign" at a stall: "quest" or "maker" wants it, "coin" it is only to sell}
 ##     c.card = func(i): return UiCard.item(...)               # its card (card.gd)
 ##     c.press = func(i): ...                                  # the left button
 ##     c.use = func(i): ...                                    # the right button, a double press
@@ -90,8 +90,23 @@ static func draw_place(c: CanvasItem, r: Rect2, q: Dictionary, over := false, fa
 		if int(q.get("plus", 0)) > 0: UiLook.write(c, "+%d" % int(q.plus), Vector2(r.end.x - 4 * k, r.position.y + 14 * k), roundi(13 * k), UiLook.hue("coin"), UiLook.strong, 1.0, 2.5)
 		if q.get("shine", false): UiBox.nine(to, "cell_on", r.grow(2.0 * k), UiLook.hue("coin"))
 		if q.get("new", false): UiLook.put(c, "gem", r.position + Vector2(8, 11) * k, 9.0 * k)
+		if q.get("sign", ""): _sign(c, str(q.sign), Vector2(r.position.x + 10.0 * k, r.end.y - 10.0 * k), k)
+		if q.get("up", false): arrow(c, r.position + Vector2(11, 12) * k, 8.0 * k)
 	if over or q.get("on", false): UiBox.nine(to, "cell_on", r, UiLook.hue("head"))
 	if label: UiLook.write(c, label, r.position + Vector2(5, 13) * k, roundi(12 * k), UiLook.hue("hud", 0.92), UiLook.strong, 0.0, 2.2)
+
+## The small green arrow: better than what he wears. Always from inside a drawing, never by a cell's signal `draw`: that comes before the cell draws itself, and lay under it unseen.
+static func arrow(c: CanvasItem, p: Vector2, s := 8.0, a := 1.0) -> void:
+	for q: Array in [[s, Color(0.01, 0.07, 0.04, a)], [s * 0.70, Color(UP, a)]]:
+		var w: float = q[0]
+		c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -w), p + Vector2(w, w * 0.72), p + Vector2(-w, w * 0.72)]), q[1])
+
+const UP := Color("7dff7a")
+const SIGN := {"quest": ["mark", "coin"], "maker": ["anvil", "hud"], "coin": ["coin", "coin"]}
+
+static func _sign(c: CanvasItem, n: String, p: Vector2, k: float) -> void:
+	c.draw_circle(p, 9.0 * k, Color(0.02, 0.03, 0.10, 0.86), true, -1.0, true)
+	Icons.draw_sign(c, SIGN[n][0], p, (17.0 if n == "maker" else 14.0) * k, UiLook.hue(SIGN[n][1]))
 
 ## The dark that turns away from it as a clock's hand while it waits.
 static func sweep(c: CanvasItem, r: Rect2, k: float) -> void:

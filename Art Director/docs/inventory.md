@@ -18,6 +18,7 @@
 | Creatures of Evernight | finished, three in new colours | the dragons have no movement for taking off or landing; the guardian's pillar goes half into the ground |
 | Things to strike in boss fights: crystal, egg, sapling, ice_tomb | finished, drop 33 | the tomb stands beside the hero until the game lets it stand round him |
 | shadow_beast in Evernight | mended, drop 34 | told from the grass at 28 m; not seen in fog or rain |
+| Small things on the squares: cats, chess, cups, crates, tubs, snow folk, snow lantern (14) | finished, drop 35 | cups not seen from near in the game |
 | Mounts | finished |  |
 | Hearthglade, Millbrook, Lanternroot, props | finished | `goblin_hut` plain; the scars of `ram_stone` look laid on; `wonder_harp` 4,157 triangles (4,000 asked) |
 | Aurenhal and the land | finished | eight great buildings are over their triangles; smooth clouds |

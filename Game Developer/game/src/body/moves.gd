@@ -107,7 +107,7 @@ static func carry(h: Hero, dt: float) -> void:
 			"staff": h.reach.R = STAFFRUN if fast else STAFF
 			_: h.reach.R = HIGH if fast else LOW
 	if h.bears() and not (h.is_("root") and not o.has("track")):
-		h.reach.L = Stance.SIDEHURT if h.is_("hurt") else Stance.SIDEW if dashing and h.dash.hop else Stance.by_hip(h) if dashing else Stance.SIDERUN if fast or not h.ground else Stance.SIDEW if h.speed > 0.4 else Stance.SIDE
+		h.reach.L = Stance.SIDEHURT if h.is_("hurt") else Stance.SIDERIDE if h.mount else Stance.SIDEW if dashing and h.dash.hop else Stance.by_hip(h) if dashing else Stance.SIDERUN if fast or not h.ground else Stance.SIDEW if h.speed > 0.4 else Stance.SIDE
 	elif h.in_hand.has("L") and free: h.reach.L = ORB
 	if o.get("own"):
 		h.reach = {"R": null, "L": null}

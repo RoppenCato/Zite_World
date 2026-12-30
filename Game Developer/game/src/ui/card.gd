@@ -272,7 +272,7 @@ static func ability(id: String, rank := 0, foot := "") -> Dictionary:
 	if kind == "passive": l.append({"l": "Always at work", "colour": "dim"})
 	else:
 		var cost := float(n.get("cost", 0))
-		var how := "By itself" if kind == "swing" else "At once"
+		var how := "With the left mouse button" if kind == "swing" else "At once"
 		if kind == "channel": how = "Held for %s s" % num(float(n.get("cast", 0)) if float(n.get("cast", 0)) > 0.0 else float((a.get("goes", {}) as Dictionary).get("of", 0)))
 		elif float(n.get("cast", 0)) > 0.0: how = "%.1f s to cast" % float(n.cast)
 		var far := float(n.get("range", 0))

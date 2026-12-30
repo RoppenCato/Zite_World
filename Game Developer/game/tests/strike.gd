@@ -39,13 +39,19 @@ func _for(s: float, each := Callable()) -> void:
 func _mid() -> Vector2: return Vector2(Ui.stage().get_center().x + 60.0, Ui.size().y * 0.30)      # the sky or the far land: nobody there
 func _on(u: Unit) -> Vector2: return get_viewport().get_final_transform() * View.cam.unproject_position(u.chest()) / Ui.unit
 
+## One in fifty of the movements a test makes up never comes out of the engine again: nobody sees it, neither the glass nor the hands (Roland, GD, counted: 24 of 1400). Sent again it comes.
+var _came := false
+func _input(e: InputEvent) -> void: if e is InputEventMouseMotion: _came = true
+
 func _moves(px: Vector2, at: Vector2) -> void:      # as the computer tells it: so many pixels, and where it says the pointer is
 	var e := InputEventMouseMotion.new()
 	e.position = at
 	e.global_position = at
 	e.relative = px
 	e.screen_relative = px
+	_came = false
 	_send(e)
+	if not _came: _send(e.duplicate())
 
 # ---------------------------------------------------------------- the pointer
 
@@ -76,7 +82,7 @@ func _pointer() -> void:
 			await step()
 			lost = maxf(lost, absf(absf(angle_difference(yaw, main.view.yaw)) - absf(Ui.aimed(Vector2(3, 0)).x)))
 			var got := ptr.caught
-			_moves(Vector2(9, 0), Vector2(px))      # now it is no click any more, and the computer catches it
+			for i in 3: if ptr.caught == got: _moves(Vector2(9, 0), Vector2(px))      # now it is no click any more, and the computer catches it (after a change of size the engine loses one made-up motion in a hundred before it is at the window; a hand goes on)
 			if ptr.caught != got + 1: late += 1
 			await step()
 			yaw = main.view.yaw

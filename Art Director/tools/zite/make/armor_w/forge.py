@@ -373,11 +373,11 @@ def trousers(u, col='linen', tris=640, seed=0, fold=.005, low=.24, fat=0.0):
     i = u.cloth(int(290 * LEAN), (-.195, -.25, .725), (.195, .20, .985), lambda X, Y, Z: .0070 + .0060 * ss(.79, .87, Z) + .0120 * ss(.0, -.03, Y) * ss(.03, .06, np.abs(X)) * ss(.77, .82, Z) * ss(.985, .95, Z) + .0075 * ss(.085, .03, np.abs(X)) * ss(.76, .82, Z) * ss(.93, .88, Z), None, col, hands=False, c=.006)      # an inner piece that goes with the skin itself (weights of both sides): astride, the legs' own skins part in the middle
     if i.n is None: i.normals()
     t = fuse([s, mirror(s), i]); t.sd = np.concatenate([np.repeat([1, -1], len(s.p)), np.zeros(len(i.p), int)]); return t
-def cuirass(u, off=.034, top=1.452, side=1.335, low=1.055, keel=.0, n=28, rim=.018, lip=.008, back=0.0, waist=0.0, flat=1.0, tags=(0, 1), topb=None, vee=0.0, bk=.0):
-    """breast and back in one shell. keel: a ridge down the front, back: down the back; vee: how far its lower edge dips in the middle, before and behind"""
+def cuirass(u, off=.034, top=1.452, side=1.335, low=1.055, keel=.0, n=28, rim=.018, lip=.008, back=0.0, waist=0.0, flat=1.0, tags=(0, 1), topb=None, vee=0.0, bk=.0, rows=(.36, .70)):
+    """breast and back in one shell. keel: a ridge down the front, back: down the back; vee: how far its lower edge dips in the middle, before and behind; rows: the rings between its rims, 0 to 1: leather over a round chest wants more than plate"""
     topb = topb or top; co = lambda a: abs(math.cos(math.radians(a))); fr = lambda a: math.cos(math.radians(a)) > 0; T = lambda a: side + ((top if fr(a) else topb) - side) * co(a) ** .8; L_ = lambda a: low - vee * co(a) ** 6; r = lambda a: keel * math.exp(-(((a + 180) % 360 - 180) / 13) ** 2) + back * math.exp(-((a % 360 - 180) / 13) ** 2) + bk * (0 if fr(a) else co(a)); O = lambda a, v: off - .009 * abs(math.sin(math.radians(a))) * ss(.4, 1, v) + r(a) * math.sin(math.pi * min(1, .15 + v * .8)) - waist * (1 - v) ** 2
     row = lambda v, e=0.0, tg=tags[0]: ((lambda a, v=v: L_(a) + (T(a) - L_(a)) * v), (lambda a, v=v, e=e: O(a, v) + e), tg); H = 1.44 - low; q = rim / H
-    return u.tube('torso', [row(0, -.012, tags[1]), row(0, lip, tags[1]), row(q, lip * .8, tags[1]), row(q, 0), row(.36), row(.70), row(1 - q, 0), row(1 - q, lip * .8, tags[1]), row(1, lip, tags[1]), row(1, -.014, tags[1])], n)
+    return u.tube('torso', [row(0, -.012, tags[1]), row(0, lip, tags[1]), row(q, lip * .8, tags[1]), row(q, 0), *(row(v) for v in rows), row(1 - q, 0), row(1 - q, lip * .8, tags[1]), row(1, lip, tags[1]), row(1, -.014, tags[1])], n)
 def lames(u, z0, z1, n=3, off=.030, step_=.004, seg=22, tags=(0, 1), part='torso', wav=None, lip=.005, edge=.2):
     """overlapping hoops from z0 (below) to z1 (above), each a skin of its own: [(skin, height)]"""
     o = []; h = (z1 - z0) / n

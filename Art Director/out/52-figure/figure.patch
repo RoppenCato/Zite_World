@@ -1,0 +1,92 @@
+--- a/Game Developer/game/models/import.gd
++++ b/Game Developer/game/models/import.gd
+@@ -8,7 +8,7 @@
+ const PERSON := ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase",
+ 	"Spine", "Spine1", "Spine2", "Neck", "Head", "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand",
+ 	"braidA", "braidB", "hairA", "hairB", "capeL1", "capeL2", "capeL3", "capeM1", "capeM2", "capeM3", "capeR1", "capeR2", "capeR3",
+-	"lapL", "lapR", "tailL", "tailR"]
++	"lapL", "lapR", "tailL", "tailR", "bustL", "bustR", "seatL", "seatR"]
+ const OWN := 22
+ ## The movements that go round: the last pose passes into the first.
+ const LOOPS := ["talk2", "stir", "sweep", "cheer", "idle", "idle_look", "walk", "jog", "run", "gallop", "trot", "sneak", "sneak_walk", "swim", "tread", "carry", "row", "lie", "block", "graze", "alert", "peck", "rest", "sit", "sit_ground", "hammer", "talk", "howl",
+--- a/Game Developer/game/src/body/hang.gd
++++ b/Game Developer/game/src/body/hang.gd
+@@ -21,9 +21,12 @@
+ 	var i := 0
+ 	var q := Quaternion()         ## how it stands now, in the world
+ 	var p := Vector3.ZERO
++	var pace := Vector3.ZERO
+ 
+ var f: Fig
+ var hair: Array[Link] = []
++var soft: Array[Link] = []        ## her bust and seat: a small, quickly damped spring (only she has the bones)
++var firm := 0.0                   ## how much what she wears holds them: 0 a shirt, 0.5 leather, 0.8 plate
+ var capes: Array = []             ## three chains of three links
+ var _by := {}                     ## bone number: its link
+ var _caps: Array = []             ## his limbs, as round posts: [end, other end, thickness ..], see _post
+@@ -44,6 +47,15 @@
+ 			l.g = 0.45
+ 			l.most = 0.62
+ 		hair.append(l)
++	for n in ["bustL", "bustR", "seatL", "seatR"]:
++		if not f.S.at.has(n): continue
++		var l := _link(n)
++		l.long = 0.13
++		l.k = 520.0 if n.begins_with("b") else 640.0
++		l.c = 15.0 if n.begins_with("b") else 19.0
++		l.g = 0.35 if n.begins_with("b") else 0.28      # how much of a change of pace they feel
++		l.most = 0.14 if n.begins_with("b") else 0.09
++		soft.append(l)
+ 	for s in ["L", "M", "R"]:
+ 		var chain: Array[Link] = []
+ 		for i in 3:
+@@ -88,6 +100,39 @@
+ 		l.p = a
+ 		f.sk.set_bone_pose_rotation(l.bone, (over.inverse() * l.q).normalized())
+ 
++## Soft and small: only a change of pace moves them (a step, a leap, a landing), never the pace itself, and they are still again within half a second.
++func swing_soft(dt: float) -> void:
++	if dt <= 0.0: return
++	var b := f.body
++	var h := minf(dt, 1.0 / 30.0)
++	for l in soft:
++		var over := (b.Fq * b.G[l.from]).normalized()
++		var a := b.Fp + b.Fq * (b.P[l.from] * f.size) + over * l.off * f.size
++		var up := (over * l.rest).normalized()
++		var y := (up * Vector3.UP).normalized()
++		var x := a + y * l.long
++		var go := (x - l.p) / h
++		if not l.on or l.p.distance_squared_to(x) > 0.25:      # new, or set down somewhere else
++			l.on = true
++			l.p = x
++			l.t = x
++			l.v = Vector3.ZERO
++			go = Vector3.ZERO
++			l.pace = go
++		var off := l.t - l.p      # how far it is from its place, and how fast it goes there: v
++		l.v -= (go - l.pace).limit_length(2.5) * l.g
++		l.pace = go
++		l.p = x
++		for i in 2:
++			l.v -= (off * l.k * (1.0 + 2.0 * firm) + l.v * l.c) * h * 0.5
++			off += l.v * h * 0.5
++		l.t = x + off
++		var keep := l.most
++		l.most = keep * (1.0 - firm)
++		l.q = (Quaternion(y, _bend(l, a, y)) * up).normalized()
++		l.most = keep
++		f.sk.set_bone_pose_rotation(l.bone, (over.inverse() * l.q).normalized())
++
+ ## Its end drawn on its spring toward where it would hang.
+ func _one(l: Link, a: Vector3, y: Vector3, h: float, g: float, cape: bool) -> void:
+ 	var d := (y * (1.0 - g if cape else 1.0) - Vector3(0, g, 0)).normalized()
+--- a/Game Developer/game/src/body/man.gd
++++ b/Game Developer/game/src/body/man.gd
+@@ -253,6 +253,7 @@
+ 	f.write()
+ 	var eye := f.global_position.distance_squared_to(Fig.eye)
+ 	if eye < 200.0: hang.swing_hair(dt)
++	if eye < 200.0: hang.swing_soft(dt)
+ 	if f.parts.has("cloak"): _cloak(dt, eye < CLOAK * CLOAK)
+ 
+ ## Under a cloak the arms swing less as he goes: k of the way to where they hang in the middle of a step.

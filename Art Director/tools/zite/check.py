@@ -31,7 +31,8 @@ def names():
         for i in range(13): o['weapons/%s_%02d' % (k, i)] = 1
     for i in range(13): o['armor/warrior_%02d' % i] = o['armor/magician_%02d' % i] = 1
     o['hero/hero_m'] = o['hero/hero_f'] = 1; return list(o)
-BUDGET = {'hero': 16000, 'armor': 24000, 'weapons': 4200, 'mobs': 13000, 'bosses': 42000, 'folk': 11500, 'mounts': 13000, 'nature': 6500, 'props': 4000, 'town': 14000, 'ruins': 14000, 'land': 42000}
+# armor: one file holds his suit and hers (hers is finer since drop 52)
+BUDGET = {'hero': 16000, 'armor': 36000, 'weapons': 4200, 'mobs': 13000, 'bosses': 42000, 'folk': 11500, 'mounts': 13000, 'nature': 6500, 'props': 4000, 'town': 14000, 'ruins': 14000, 'land': 42000}
 MOVES = {'mobs': 'idle walk run attack attack2 cast hit death', 'bosses': 'idle walk attack attack2 cast hit death', 'folk': 'idle talk work sit', 'mounts': 'idle walk run jump'}
 def read(p): b = open(p, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; return json.loads(b[20:20 + n])
 def broken(p, j):
@@ -50,6 +51,7 @@ def look(p, root):
     if k: w.append('%d BROKEN NUMBERS: Godot will hang' % k)
     if root == 'mounts' and not any(q.get('name') == 'seat' for q in j['nodes']): w.append('no seat')
     if root == 'weapons' and not any(q.get('name') == 'tip' for q in j['nodes']): w.append('no tip')
+    if (p.replace('\\', '/').endswith('/hero_f.glb') or root == 'armor') and 'figure' not in j['asset'].get('extras', {}): w.append('HER FIGURE IS NOT ON IT: python tools/zite/make/hero/figure.py out')
     return w
 if __name__ == '__main__':
     want = names(); ask = sys.argv[1:]; have = {os.path.relpath(os.path.join(d, f), os.path.join(OUT, 'models')).replace('\\', '/')[:-4] for d, _, fs in os.walk(os.path.join(OUT, 'models')) for f in fs if f.endswith('.glb')}; G = {}

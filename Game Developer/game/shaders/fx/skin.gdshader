@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_back, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, cull_back, shadows_disabled;
 /* A coat of light over somebody's whole figure (material_overlay): ice, gold, stone, shadow. Its uniforms are the material's own: one material for each who wears one. */
 global uniform float fxT; uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec4 k0 = vec4(1.); uniform vec4 k1 = vec4(1.,.8,.2,.8); uniform vec4 k2 = vec4(.5,.2,.0,1.); uniform float born = 0.; uniform float over = 1e9; uniform float grow = .025; uniform float flow = 1.; uniform float thick = .35; varying vec3 vW;

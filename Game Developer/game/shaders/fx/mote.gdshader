@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
+render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
 /* What is left behind in the air by whatever moves: one great MultiMesh for the whole game (Fx.mote), each written once when it is born. The twelve numbers of its place are used for something else:
    x: where it began; y: its way (m/s); z: born, lives, size at first; origin: size at last, how it falls (or rises, under 0), how the air holds it */
 #define OWN

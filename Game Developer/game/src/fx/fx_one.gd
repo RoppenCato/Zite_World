@@ -56,6 +56,8 @@ var set_ := Callable()                     ## what set_n does
 var _basis := Basis.IDENTITY
 var _moved := true
 var _held := false                         ## move() has been called: it no longer follows its unit
+var _off := Vector3.ZERO                   ## where it began, seen from its unit
+var _looks := false                        ## it looks the way it is moved
 var _aims := false                         ## it has a yaw of its own
 var _spots := {}
 
@@ -65,7 +67,9 @@ func _init(fx_: Fx, id_: String, o_: Dictionary, row_: Dictionary) -> void:
 	o = o_
 	row = row_
 	born = fx.clock
-	school = str(o.get("school", row.get("school", "")))
+	school = str(row.get("school", ""))      # what a name is drawn in goes before the harm it does: sand and slime do harm of nature
+	if school == "": school = fx.own_school(id_)
+	if school == "": school = str(o.get("school", ""))
 	if school == "": school = fx.school_of(id_)
 	pal = fx._pal(school)
 	if o.has("tint") or o.has("colour"):
@@ -84,6 +88,9 @@ func _init(fx_: Fx, id_: String, o_: Dictionary, row_: Dictionary) -> void:
 	from = _point(o.get("from"), o.get("at"))
 	at = _point(o.get("at"), unit if unit else o.get("from"))
 	if unit and not o.has("at"): at = unit.at
+	if unit and o.has("at"):      # a blow stays where it struck; what he wears goes with him
+		_off = at - unit.at
+		if id.ends_with("_hit") or _off.length() > 8.0: _held = true
 	if o.has("to"):
 		to_unit = o.to as Unit if o.to is Unit else null
 		to = _point(o.to, null)
@@ -95,6 +102,21 @@ func _point(q: Variant, other: Variant) -> Vector3:
 	if q is Unit: return (q as Unit).chest()
 	if q is Node3D: return (q as Node3D).global_position
 	return _point(other, Vector3.ZERO) if other != null else Vector3.ZERO
+
+## Down to the ground: what bursts on somebody's breast but spreads about his feet.
+func down() -> void:
+	if unit and not o.has("at"): return
+	var g := Fx.ground(at.x, at.z)
+	if Fx.floor_ == null:
+		g = maxf(World.floor_at(at.x, at.z, at.y + 0.3), World.water(at.x, at.z))
+	if at.y - g < 4.0: at.y = g
+
+## Where the ground is under it, for an `at`: dust and pieces of a blow at somebody's breast.
+func foot() -> Vector3:
+	if unit and not _held and not o.has("at"): return Vector3.ZERO
+	var g := Fx.ground(at.x, at.z)
+	if Fx.floor_ == null: g = maxf(World.floor_at(at.x, at.z, at.y + 0.3), World.water(at.x, at.z))
+	return Vector3(0, (g - at.y) / k if at.y - g < 6.0 else -1.1, 0)
 
 func num(name: String, other: float) -> float: return float(o.get(name, row.get(name, other)))
 func style() -> Dictionary: return fx.school(school)
@@ -109,8 +131,8 @@ func tick(dt: float) -> bool:
 		c.call()
 	if unit and not _held and over == INF:
 		_spots.clear()
-		if at != unit.at or not _aims and yaw != unit.yaw:
-			at = unit.at
+		if at != unit.at + _off or not _aims and yaw != unit.yaw:
+			at = unit.at + _off
 			if not _aims: yaw = unit.yaw
 			_basis = Basis(Vector3.UP, yaw)
 			_moved = true
@@ -133,13 +155,13 @@ func _put() -> void:
 		var b := Transform3D(_basis if p.turns else Basis.IDENTITY, place(p.on))
 		RenderingServer.instance_set_transform(p.r, b * p.xf)
 
+const HIGH := {"chest": 1.1, "mid": 0.9, "head": 1.7}      ## there is nobody: as high as if there were
 ## Where a part hangs.
 func place(on := "") -> Vector3:
-	if unit == null or _held or on == "" and not o.has("at") and row.get("on", "") == "":
-		if unit == null or _held:
-			return at + (Vector3(0, 1.1, 0) * k if on == "chest" else Vector3.ZERO)
+	if unit == null or _held: return at + Vector3(0, float(HIGH.get(on, 0.0)) * k, 0)
 	if on == "": on = str(row.get("on", ""))
-	if on == "" or on == "feet": return at
+	if on == "": return at
+	if on == "feet": return unit.at
 	if not _spots.has(on):
 		match on:
 			"chest": _spots[on] = unit.chest()
@@ -169,6 +191,8 @@ var _whens := {}
 
 func move(p: Vector3) -> void:
 	_held = true
+	if _looks and Vector2(p.x - at.x, p.z - at.z).length() > 0.02:
+		_basis = Basis(Vector3.UP, atan2(p.x - at.x, p.z - at.z))
 	at = p
 	_moved = true
 func turn(y: float) -> void:
@@ -222,6 +246,22 @@ func keep(h: Fx.Handle) -> Fx.Handle:
 func hold(go := 0.35) -> void:
 	stays = true
 	_go = maxf(_go, go)
+	if _bound: return
+	_bound = true
+	var secs := num("t", 0.0)      # nobody may be there to stop it: then it stops by itself
+	if id.ends_with("_cast") or id.ends_with("_loop"): later((secs if secs > 0.0 else 1.0) + 0.8, stop)
+	elif id.ends_with("_aura"): if secs > 0.0: later(secs + 20.0, stop)
+	elif secs > 0.0: later(secs, stop)
+var _bound := false
+## An effect with a radius of its own is as large as it is told, whoever sends it; and it lies on the ground.
+func wide(other := 4.0) -> float:
+	k = 1.0
+	down()
+	return num("r", other)
+## What spreads out or falls at a place: at once, or at `d`. Metres from its middle; with it as it turns.
+func spot(x: float, z: float) -> Vector3:
+	var p := at + _basis * Vector3(x, 0, z)
+	return Vector3(x, (Fx.ground(p.x, p.z) - at.y) / k if absf(Fx.ground(p.x, p.z) - at.y) < 6.0 else 0.0, z)
 
 # ---------------------------------------------------------------- a part
 
@@ -246,6 +286,7 @@ func part(look: String, mesh: String, xf: Transform3D, secs: float, p := {}) -> 
 		_go = maxf(_go, go)
 	_whens[q] = w
 	var c: Array = fx._pal(p.c) if p.has("c") else pal
+	if p.has("paint"): c = painted(str(p.paint))
 	var c0: Vector4 = c[0]; var c1: Vector4 = c[1]; var c2: Vector4 = c[2]
 	c0.w = p.get("hot", c0.w)
 	c1.w = p.get("add", c1.w)
@@ -257,6 +298,11 @@ func part(look: String, mesh: String, xf: Transform3D, secs: float, p := {}) -> 
 	parts.append(q)
 	if not q.free: RenderingServer.instance_set_transform(q.r, Transform3D(_basis if q.turns else Basis.IDENTITY, place(q.on)) * xf)
 	return q
+
+## A plain colour as paint, in place of a school's light: p.paint "8a6a48".
+static func painted(colour: String) -> Array:
+	var c := Color(colour).srgb_to_linear()
+	return [Vector4(minf(c.r * 1.5, 1.0), minf(c.g * 1.5, 1.0), minf(c.b * 1.5, 1.0), 0.25), Vector4(c.r, c.g, c.b, 0.0), Vector4(c.r * 0.42, c.g * 0.40, c.b * 0.48, 1.0)]
 
 static func put(q: Part, name: String, v: Variant) -> void: RenderingServer.instance_geometry_set_shader_parameter(q.r, name, v)
 
@@ -297,13 +343,11 @@ func swarm(many: int, sprite: int, secs: float, p := {}) -> Part:
 
 ## Smoke, dust or steam in its own colour, not in the school's.
 func puff(many: int, secs: float, colour: String, p := {}) -> Part:
-	var c := Color(colour).srgb_to_linear()
-	var q := swarm(many, 4, secs, {"kinds": 2.0, "s0": 0.4, "s1": 1.0, "smoke": true, "spin": 0.6, "a": 0.7}.merged(p, true))
-	var a: float = p.get("a", 0.7)
-	put(q, "c0", Vector4(minf(c.r * 1.5, 1.0), minf(c.g * 1.5, 1.0), minf(c.b * 1.5, 1.0), 0.25))
-	put(q, "c1", Vector4(c.r, c.g, c.b, 0.0))
-	put(q, "c2", Vector4(c.r * 0.42, c.g * 0.40, c.b * 0.48, a))
-	return q
+	return swarm(many, 4, secs, {"kinds": 2.0, "s0": 0.4, "s1": 1.0, "smoke": true, "spin": 0.6, "a": 0.7, "paint": colour}.merged(p, true))
+## Cold breath, spray, a glow in the air: smoke that is half light, in the school's colour.
+func mist(many: int, secs: float, p := {}) -> Part: return swarm(many, 4, secs, {"kinds": 2.0, "s0": 0.4, "s1": 1.0, "smoke": true, "spin": 0.6, "a": 0.45, "add": 0.45, "hot": 0.5}.merged(p, true))
+## Pieces of what was struck, in its own colour: chips 11, leaves 10, splinters 6, drops 12.
+func bits(many: int, sprite: int, secs: float, colour: String, p := {}) -> Part: return swarm(many, sprite, secs, {"paint": colour, "add": 0.0, "hot": 0.25, "r0": 0.1, "r1": 1.4, "s0": 0.12, "s1": 0.07, "fall": 8.0, "spin": 6.0}.merged(p, true))
 
 ## On the ground: 0 light, 1 circle of signs (which 0 arcane 1 sun 2 snow 3 storm 4 shield 5 rose 6 wreath 7 night), 2 a wave out, 3 embers, 4 frost, 5 cracks, 6 pool, 7 web, 8 a tear ahead, 9 a track ahead, 10 a whirl, 11 rays, 12 soot.
 ## p: which, grow (s), turn, long (for 8 and 9: r is then half its breadth), over (true: above the other signs)
@@ -321,6 +365,7 @@ func ground(kind: int, r: float, secs: float, p := {}) -> Part:
 ## Whether it lies on the land, on a floor over it (a bridge, a deck), or on water. The effect itself may be at somebody's breast: the floor under it is found.
 func _lie(q: Part) -> void:
 	var p := place(q.on) + _basis * q.xf.origin
+	if q.free: p = q.xf.origin
 	var g := Fx.ground(p.x, p.z)
 	var w := World.water(p.x, p.z) if Fx.floor_ == null else -INF
 	var y := World.floor_at(p.x, p.z, p.y + 0.3) if Fx.floor_ == null else g
@@ -365,7 +410,7 @@ func bolt(a: Vector3, b: Vector3, w: float, secs: float, p := {}) -> Part:
 ## The band behind what moves: 0 fire 1 light 2 crackling 3 steel 4 smoke.   p: on, w, life, blade (true: from the hand to the weapon's tip), low (that far from the tip it begins, 0..1)
 func trail(kind: int, w: float, life: float, p := {}) -> Dictionary:
 	var s := fx.take_trail(self)
-	var q := {"slot": s, "life": life, "a": [], "b": [], "on": p.get("on", ""), "at": p.get("at", Vector3.ZERO), "blade": p.get("blade", false), "low": p.get("low", 0.35), "live": true, "last": Vector3.INF, "f": p.get("f", Callable())}
+	var q := {"slot": s, "life": life, "a": [], "b": [], "on": p.get("on", ""), "at": p.get("at", Vector3.ZERO), "blade": p.get("blade", false), "low": p.get("low", 0.35), "live": true, "last": Vector3.INF, "gone": 0.0, "f": p.get("f", Callable())}
 	var c: Array = fx._pal(p.c) if p.has("c") else pal
 	var c0: Vector4 = c[0]; var c1: Vector4 = c[1]; var c2: Vector4 = c[2]
 	c0.w = p.get("hot", c0.w); c1.w = p.get("add", c1.w); c2.w = p.get("a", 1.0)
@@ -390,9 +435,11 @@ func _follow(q: Dictionary) -> void:
 			p = unit.spot("hand_r").lerp(tip, q.low)
 		else: p = place(q.on) + _basis * (q.at as Vector3) * k
 		if (tip if q.blade else p).distance_to(q.last) > 0.05 or a.is_empty():
+			var now := tip if q.blade else p
+			if a.size(): q.gone += now.distance_to(q.last)
 			a.append(Vector4(p.x, p.y, p.z, fx.clock))
-			b.append(Vector4(tip.x, tip.y, tip.z, fx.clock))
-			q.last = tip if q.blade else p
+			b.append(Vector4(tip.x, tip.y, tip.z, q.gone))
+			q.last = now
 		else: a[-1].w = fx.clock
 		till = maxf(till, fx.clock + q.life)
 	while a.size() > Fx.POINTS or a.size() > 1 and (a[1] as Vector4).w < fx.clock - q.life:
@@ -402,15 +449,14 @@ func _follow(q: Dictionary) -> void:
 	var pa := PackedVector4Array(a)
 	pa.resize(Fx.POINTS)
 	m.set_shader_parameter("a", pa)
-	if q.blade:
-		var pb := PackedVector4Array(b)
-		pb.resize(Fx.POINTS)
-		m.set_shader_parameter("b", pb)
+	var pb := PackedVector4Array(b)
+	pb.resize(Fx.POINTS)
+	m.set_shader_parameter("b", pb)
 	m.set_shader_parameter("n", a.size())
 
-## An arc of the brush in its own level: angles (0 ahead, + to his left ... as x), inner and outer radius.   p: climb, run, tail, stand, grows, crescent, eaten, tilt (Vector3)
+## An arc of the brush in its own level: angles (0 ahead, + to his left ... as x), inner and outer radius.   p: climb, run, tail, stand, grows, crescent, eaten, tilt (Vector3) or basis
 func slash(a0: float, a1: float, r0: float, r1: float, secs: float, p := {}) -> Part:
-	var q := part("slash", "strip60", Transform3D(Basis.from_euler(p.get("tilt", Vector3.ZERO)) * Basis.from_scale(Vector3.ONE * k), Vector3.ZERO), secs, p)
+	var q := part("slash", "strip60", Transform3D((p.basis if p.has("basis") else Basis.from_euler(p.get("tilt", Vector3.ZERO))) * Basis.from_scale(Vector3.ONE * k), Vector3.ZERO), secs, p)
 	put(q, "S", Vector4(a0, a1, r0, r1))
 	put(q, "Y", Vector4(p.get("climb", 0.0), p.get("run", 0.45), p.get("tail", 0.7), p.get("stand", 0.12)))
 	put(q, "Z", Vector4(randf(), p.get("grows", 1.05), 1.0 if p.get("crescent", false) else 0.0, p.get("eaten", 0.0)))
@@ -419,7 +465,7 @@ func slash(a0: float, a1: float, r0: float, r1: float, secs: float, p := {}) -> 
 
 ## Fire that stands, so wide and so tall.   p: cards 3 5 9, lean (Vector2, world metres)
 func flame(wide: float, tall: float, secs: float, p := {}) -> Part:
-	var q := part("flame", "flame%d" % p.get("cards", 5), _size(), secs, {"turns": false}.merged(p, true))
+	var q := part("flame", "flame%d" % p.get("cards", 5), _size(), secs, p)
 	var l: Vector2 = p.get("lean", Vector2.ZERO)
 	put(q, "F", Vector4(wide, tall, l.x, l.y))
 	_box(q, maxf(wide, tall) * 1.5 + 0.5)
@@ -488,6 +534,12 @@ func emit(per: float, sprite: int, p := {}) -> void:
 
 ## It goes from `from` to `to` in its time, and `place()` with it. high: how it bows; side: to one side; then: what is called when it is there.
 func fly(speed := 26.0, high := 0.35, side := 0.0, then := Callable()) -> void:
+	if not o.has("to"):      # somebody else moves it: move()
+		_looks = true
+		hold(0.2)
+		unit = null
+		return
+	high = num("arc", high) if num("arc", 0.0) > 0.0 else high
 	var L := maxf(0.5, from.distance_to(to))
 	flight = num("t", L / speed)
 	unit = null

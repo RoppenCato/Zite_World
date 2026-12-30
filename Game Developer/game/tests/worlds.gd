@@ -7,8 +7,6 @@ func play() -> void:
 	for round_ in 2:
 		for k: String in L:
 			World.go(k)
-			Foes.clear()
-			Foes.peace = true
 			await step(4)
 			await get_tree().process_frame
 			await get_tree().process_frame

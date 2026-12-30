@@ -1,6 +1,6 @@
 extends Bot
 ## What is seen of the three mounts and of the step aside: called, running (from his own eye, from the side, from 60 and 120 metres), leaving; by day and by night. Owner: Stan.
-##   sh tools/play.sh ride C:/folder [ground=grass,night,sand,snow] [only=moonstag,emberlion,starwyrm,dodge] [cost=1: what they cost the card, W=3440 H=1440 before it]
+##   sh tools/play.sh ride C:/folder [ground=grass,night,sand,snow] [only=moonstag,emberlion,starwyrm,dodge,red] [boss=gorrok: out of whose blow] [cost=1: what they cost the card, W=3440 H=1440 before it]
 ## ARGS W=1600 H=900 hud=0 most=900
 
 const AT := {"grass": [20, 1080, 0, 10.0], "night": [20, 1080, 0, 23.0], "sand": [700, 110, 60, 12.0], "snow": [-812, -1090, 200, 12.0]}
@@ -18,10 +18,11 @@ func play() -> void:
 	cam.fov = 50.0
 	for k: String in ["far", "near", "environment", "attributes"]: cam.set(k, View.cam.get(k))
 	add_child(cam)
-	var only := str(Main.args.get("only", "moonstag,emberlion,starwyrm,dodge")).split(",")
+	var only := str(Main.args.get("only", "moonstag,emberlion,starwyrm,dodge,red")).split(",")
 	for id: String in str(Main.args.get("ground", "grass,night")).split(","):
 		for m: String in ALL: if m in only: await _rides(id, m)
 		if "dodge" in only: await _dodges(id)
+	if "red" in only: for c: String in ["warrior", "magician"]: await _red(c)
 
 func _stand(id: String) -> void:
 	var q: Array = AT[id]
@@ -86,19 +87,69 @@ func _rides(id: String, m: String) -> void:
 	await secs(3.0)
 	want(Fx.it.ones.filter(func(e: FxOne) -> bool: return "_mount_" in e.id).is_empty(), "%s: nothing is left of it" % n)
 
+## Neil's own dodge, by the key: out of a run, forward and to the side, seen from his own eye and from the side.
 func _dodges(id: String) -> void:
 	for c: String in ["warrior", "magician"]:
 		if c == "warrior": warrior(60)
 		else: magician(60)
-		await _stand(id)
-		var h := hero()
-		var w := _way().cross(Vector3.UP)
-		var from := h.at
-		Fx.play("dodge", {"unit": h, "way": w, "far": 4.5, "t": 0.3})
-		for i in 14:
-			if i < 9: h.at = from + w * 4.5 * (i + 1) / 9.0
-			await step()
-			if i in [3, 8, 12]: await pic("dodge_%s_%s_%02d" % [c, id, i])
+		for way: String in ["forward", "right"]:
+			await _stand(id)
+			hero().dash_wait = 0.0
+			hold(way)
+			await secs(0.6)
+			await _dodge("dodge_%s_%s_%s" % [c, id, way], way == "forward")
+			let(way)
+			await secs(1.0)
+			want(_seen() == 0, "%s %s: nothing is left of it" % [c, way])
+
+func _seen() -> int: return Fx.it.ones.filter(func(e: FxOne) -> bool: return e.id == "dodge").size()
+
+func _dodge(n: String, aside := false) -> void:
+	var from := hero().at
+	act("dodge")
+	await step()
+	want(not hero().dash.is_empty(), n + ": he dodges")
+	want(_seen() == 1, n + ": and it is seen once")
+	for i in 14:
+		await step()
+		if not i in [2, 6, 11]: continue
+		if aside: await _side("%s_%02d" % [n, i], 6.0, 1.6)
+		else: await pic("%s_%02d" % [n, i])
+	say("%s: he came %.1f m" % [n, hero().at.distance_to(from)])
+
+## Out of the red of a boss's blow: he waits in it until it is about to fall.
+func _red(c: String) -> void:
+	if c == "warrior": warrior(60)
+	else: magician(60)
+	World.at_hour(12.0)
+	Mobs.peace = false
+	Trial.watches = true
+	Trial.hand = 1.0
+	var b := Trial.boss(str(Main.args.get("boss", "gorrok")))
+	if not want(b != null, "there is a boss"): return
+	var h := hero()
+	h.place(b.at + (h.at - b.at).normalized() * (b.r + 5.0), h.yaw)
+	main.view.yaw = h.yaw
+	Combat.aim_at(b)
+	Combat.harm(Combat.hero, b, 1.0)
+	var done := false
+	for i in 1800:
+		await step()
+		Combat.hero.hp = Combat.hero.hp_max
+		h.dash_wait = 0.0
+		if Trial.danger(h.at) <= 0.0 or not Trial.reds.any(func(r: Dictionary) -> bool: return r.h != null and r.until - Mobs.clock < 0.25): continue
+		await pic("red_%s_0" % c)
+		hold("right")
+		await _dodge("red_" + c)
+		let("right")
+		say("red_%s: he has %.0f of %.0f" % [c, Combat.hero.hp, Combat.hero.hp_max])
+		done = true
+		break
+	want(done, "red_%s: a blow was told on the ground" % c)
+	Trial.watches = false
+	Trial.reds.clear()
+	Mobs.peace = true
+	Mobs.clear()
 
 ## With it and without, in short turns; of both the quiet tenth, for others use the card too.
 func _cost(n: String) -> void:

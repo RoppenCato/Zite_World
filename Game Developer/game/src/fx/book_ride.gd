@@ -186,7 +186,7 @@ func dodge(e: FxOne) -> void:
 	var side := Vector3(w.z, 0, -w.x)
 	for i in 3: e.trail(1, [0.44, 0.17, 0.17][i], 0.30, {"secs": secs, "a": 0.9, "add": 0.25, "on": "mid", "f": func() -> Vector3: return e.place("mid") + side * [0.0, 0.26, -0.26][i] + Vector3(0, [0.0, -0.45, 0.4][i], 0)})
 	e.swarm(12, 1, 0.34, {"on": "mid", "fix": true, "r0": 0.3, "r1": 1.6, "dir": -w, "tight": 0.8, "s0": 0.07, "s1": 0.015, "stretch": 2.0, "spread": 0.3})
-	if e.o.get("wet", false): e.bits(20, 12, 0.6, "dff6ff", {"on": "feet", "fix": true, "r1": 1.2, "dir": (-w + Vector3.UP).normalized(), "tight": 0.6, "fall": 7.0})
+	if e.o.get("wet", false) or _wet(e.at): e.bits(20, 12, 0.6, "dff6ff", {"on": "feet", "fix": true, "r1": 1.2, "dir": (-w + Vector3.UP).normalized(), "tight": 0.6, "fall": 7.0})
 	elif e.o.get("air", false): e.flare(1, 0.2, 0.8, 0.2, {"on": "feet", "fix": true, "rays": 6.0, "a": 0.6})
 	else:
 		e.puff(20, 0.75, "cdb994", {"on": "feet", "fix": true, "r0": 0.15, "r1": 1.7, "dir": (-w + Vector3.UP * 0.25).normalized(), "tight": 0.35, "rise": 0.25, "s0": 0.12, "s1": 0.42, "a": 0.5})

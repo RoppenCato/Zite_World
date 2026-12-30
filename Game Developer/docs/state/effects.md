@@ -56,7 +56,8 @@ Owner: Stan. `game/src/fx/`, `game/data/fx.json` (368 rows), `game/shaders/`. Ev
 
 ## The step aside
 
-- `Fx.play("dodge", {"unit", "way", "far", "t"})`, `air` or `wet` if it is there: three streaks in the class's own colour and a little dust where he stood, over in half a second (`book_ride.gd`; Neil calls it).
+- `Fx.play("dodge", {"unit", "way", "far", "t"})`, `air` or `wet` if it is there: three streaks in the class's own colour and a little dust where he stood, over in half a second; in shallow water drops instead of the dust (`book_ride.gd`; `hero.gd` calls it).
+- `sh tools/play.sh ride C:/folder ground=grass only=dodge,red [boss=gorrok]`: by the key, out of a run and out of the red of a boss's blow.
 
 ## Scrolls (Robin's additions, 4)
 

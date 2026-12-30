@@ -5,6 +5,7 @@ extends Bot
 ##     taste=10 by=2: he does not live from level to level: he is set to each second level in uncommon things of it (dress=rare: others) and fights ten times; kinds=1: each kind of mob by itself, and what struck him
 ## He is carried between areas; the way is reckoned at a run (5.4 m/s). What he cannot tell: whether it is fun.
 
+const LATE := {"w_second_wind": 0.5, "w_iron_skin": 0.5, "w_aegis": 0.45}      ## what he keeps until he has no more health than that
 const TREES := {"warrior": "berserker", "magician": "pyromancer"}
 var walked := 0.0        ## seconds of way he was carried
 var kills := 0
@@ -71,13 +72,14 @@ func _hurt(_a: Unit, b: Unit, n: float, h: Dictionary) -> void:
 	now[2] += part
 	sums[2] += part
 	now[5][h.id] = float(now[5].get(h.id, 0.0)) + part
+	if h.get("absorbed", 0.0) > 0.0: now[5]["(his shield took)"] = float(now[5].get("(his shield took)", 0.0)) + float(h.absorbed) / b.hp_max
 
 func _kinds() -> void:
 	for k: String in kinds:
 		var K: Array = kinds[k]
 		var by: Array = K[5].keys()
 		by.sort_custom(func(a: String, b: String) -> bool: return K[5][a] > K[5][b])
-		say("      %-22s %2d fights, %4.1f s, costs %3.0f %%, %3.1f at once, %d falls   (%s)" % [k, K[0], K[1] / K[0], K[2] / K[0] * 100.0, float(K[3]) / K[0], K[4], ", ".join(by.slice(0, 4).map(func(b: String) -> String: return "%s %.0f" % [b, K[5][b] / K[0] * 100.0]))])
+		say("      %-22s %2d fights, %4.1f s, costs %3.0f %%, %3.1f at once, %d falls   (%s)" % [k, K[0], K[1] / K[0], K[2] / K[0] * 100.0, float(K[3]) / K[0], K[4], ", ".join(by.slice(0, 5).map(func(b: String) -> String: return "%s %.0f" % [b, K[5][b] / K[0] * 100.0]))])
 
 ## Level by level a few fights each, in things of the level.
 func _taste(from: int, to: int) -> void:
@@ -87,6 +89,7 @@ func _taste(from: int, to: int) -> void:
 		Sheet.outfit(level, str(Main.args.get("dress", "uncommon")), Main.args.get("hands", "2") == "2")
 		Sheet.learn_all()
 		_grow()
+		Sheet.give(Items.make(Loot.potion(level)), 5 - mini(5, Sheet.count(Loot.potion(level))))
 		kinds.clear()
 		sums = [0, 0.0, 0.0, 0]
 		var guard := 0
@@ -170,7 +173,7 @@ func _hunt() -> void:
 		walked += 8.0
 		await secs(1.5)
 		return
-	if Combat.hero.share() < 0.55 or (Combat.hero.power_kind == "mana" and Combat.hero.power < Combat.hero.power_max * 0.35):
+	if Combat.hero.share() < 0.7 or (Combat.hero.power_kind == "mana" and Combat.hero.power < Combat.hero.power_max * 0.35):
 		await until(func() -> bool: return Combat.hero.share() > 0.9 and (Combat.hero.power_kind != "mana" or Combat.hero.power > Combat.hero.power_max * 0.85) or Combat.hero.in_fight, 40.0)
 	Combat.aim_at(to)
 	var K: Array = kinds.get_or_add("%s %+d" % [to.id, to.level - Sheet.level], [0, 0.0, 0.0, 0, 0, {}])
@@ -201,7 +204,7 @@ func _hunt() -> void:
 	_dress()
 	await step(6)
 
-## One whom he chose, and whoever comes to its help; then he breathes. He steers by the keys, steps out of the shapes on the ground (four of five, and not at once), drinks when it goes badly.
+## One whom he chose, and whoever comes to its help; then he breathes. He steers by the keys, steps out of the shapes on the ground (four of five, and not at once), drinks when it goes badly, keeps what saves him until then.
 func bout(first: Unit, most := 45.0) -> Dictionary:
 	var t := 0.0
 	var h := Combat.hero
@@ -226,13 +229,15 @@ func bout(first: Unit, most := 45.0) -> Dictionary:
 		else: reacts += F
 		var go_ := Vector3.ZERO
 		if danger and heeds and reacts > 0.35: go_ = Trial.step(to.at + (h.at - to.at).normalized() * (reach + to.r))
-		elif to.far(h) > reach: go_ = (to.at - h.at).normalized()
+		elif not warrior and to.is_("root") and to.far(h) < 9.0 and h.cast.is_empty(): go_ = (h.at - to.at).normalized()      # it is frozen to the ground: away from it
+		elif to.far(h) > reach or not warrior and to.far(h) > 4.0 and not Combat.sees(h, to): go_ = (to.at - h.at).normalized()      # he goes where he sees it
 		_keys(go_)
 		if go_ == Vector3.ZERO or warrior:
 			if not Does.attacking: Combat.attack(true)
 			if roundi(t / F) % 6 == 0 and h.cast.is_empty():
-				if h.share() < 0.35: for p: String in ["potion_health_1", "potion_health_2", "potion_health_3", "potion_health_4"]: if Combat.use("potion:" + p): break
+				if h.share() < 0.35: for k in range(Loot.size(Sheet.level), 0, -1): if Sheet.count("potion_health_%d" % k) and Combat.use("potion:potion_health_%d" % k): break
 				for id: String in all:
+					if h.share() > float(LATE.get(id, 1.0)): continue
 					var N := Does.num(id)
 					if N.kind in ["cast", "channel"] and go_ != Vector3.ZERO or h.has(id) or N.aim == "round" and to.far(h) > 4.0: continue
 					if Does.soon(id) > 0.0 or Does.why_not(N, to): continue
@@ -289,6 +294,8 @@ func _grow() -> void:
 		var why := Sheet.learn(q.id, int(q.rank))
 		if why: paid = false
 	if not paid: say("   level %d: not enough coins for all the trainer has" % Sheet.level)
+	var p := Loot.potion(Sheet.level)      # four potions of his size, if he can pay them
+	while Sheet.level > 3 and Sheet.count(p) < 4 and Sheet.buy(Items.make(p)) == "": pass
 	walked += 40.0
 	var name_ := str(Main.args.get("tree", TREES[Sheet.cls]))
 	for round_ in 60:

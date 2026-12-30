@@ -18,6 +18,9 @@ func play() -> void:
 func errand(h: String, to: String, way: Array) -> bool:
 	if way.size() < 2: return true
 	await tp(way[0][0], way[0][1])
+	if float(way[0][2]) > World.height(way[0][0], way[0][1]) + 0.5:      # the way begins on boards, not on the ground under them
+		hero().place(Vector3(way[0][0], float(way[0][2]) + 0.05, way[0][1]), 0.0)
+		await step(4)
 	var secs_ := 0.0
 	if to == "waystone": way = way.filter(func(p: Array) -> bool: return Vector2(p[0] - way[-1][0], p[1] - way[-1][1]).length() > 2.6)      # the stone itself stands there
 	if way.size() < 2: return true
@@ -28,5 +31,6 @@ func errand(h: String, to: String, way: Array) -> bool:
 			await pic("stop_%s_%s" % [h, to])
 			return false
 		secs_ += 0.3
+	if Main.args.has("see"): await pic("%s_%s" % [h, to])      # see=1: a picture wherever he comes
 	var end: Array = way[-1]
 	return want(absf(hero().at.y - float(end[2])) < 1.3, "%s: %s stands at %.1f, he came at %.1f" % [h, to, end[2], hero().at.y])

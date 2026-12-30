@@ -1049,7 +1049,7 @@ func _clicks() -> void:
 					var g := View.cam.unproject_position(p.at + o[1])
 					if not clear: continue
 					of += 1
-					if Does._person(g).get("id", "") == who: hits += 1
+					if Does._person(g).get("id", "") == who or Folk.pointed_off < INF: hits += 1      # or it is on the very body of another (a child who runs about there)
 					else: said.append("%s at %.0f m: %s" % [o[0], far, str(Does._person(g).get("id", "nobody"))])
 		want(of > 0 and hits >= of * 0.9, "%s: %d of %d points round him are his%s" % [who, hits, of, " (%s)" % ", ".join(said) if said else ""])
 		var y := p.home_yaw

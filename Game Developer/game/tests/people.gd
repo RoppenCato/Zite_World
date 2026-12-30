@@ -282,6 +282,14 @@ func _passers(which: String) -> void:
 				var c := Image.create_empty(300 * who.size(), 400 * (close.size() / who.size()), false, close[0].get_format())
 				for i in close.size(): c.blit_rect(close[i], Rect2i(0, 0, 300, 400), Vector2i(i % who.size() * 300, i / who.size() * 400))
 				c.save_png(out.path_join("near_%s.png" % id))
+			var had := t.places.map(func(p: Dictionary) -> String: return p.taken)      # every place taken: a look over a shoulder, and on
+			for p in t.places: p.taken = "somebody"
+			for p: Passer in who:
+				if p._mate or p.place < 0: continue
+				p._act = 3
+				p._come(false)
+			await secs(1.5)
+			for i in had.size(): if t.places[i].taken == "somebody": t.places[i].taken = had[i]
 			for p: Passer in who: want(went[p] > 12.0, "%s got about: %.0f m, %d places in %.0f s" % [p.id, went[p], visits[p].size(), long])
 			Folk.tick(F)
 			var us := Time.get_ticks_usec()

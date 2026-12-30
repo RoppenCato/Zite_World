@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Hero, him and her | finished | 14.4k to 16.4k triangles with one hair (14k asked); the hairline a little stepped close up; arms turn very fast for a moment in `blink_out`, `blink_in`, `leap_up`, `ground_cleave`, `slam_2h` |
 | Weapons, 130 | finished; tier 04 made again with new signs |  |
-| Armour, 26 sets | finished | seven sets of the warrior are a hair over 24,000 triangles; small patches of cloth through the plate in wide movements |
+| Armour, 26 sets | finished | six sets of the warrior are over 24,000 triangles, the worst (`_07`) by 1,250; small patches of cloth through the plate in wide movements |
 | Icons, 714 | finished; the armour's are photographed once more, for his and her piece lay on top of each other |  |
 | Creatures of Sunblossom Valley | finished | King Gloop's `split` wants a burst of slime over it; he has no spitting movement |
 | Creatures of Moonwhisper Woods | finished, timed again | the edge of the treant's trunk |

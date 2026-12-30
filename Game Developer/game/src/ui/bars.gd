@@ -12,6 +12,7 @@ const ROW := 5                      ## so many of them side by side
 
 var _over := -1                     ## place under the pointer; 100 + n: a board's button; 200: the line of experience
 var _held := -1
+var _down := -1      ## where the button went down: only there is it a click
 var _press := {}
 var _ready := {}                    ## place -> how it stood, and since when it is ready: a flash when its wait is over
 var _flash := {}
@@ -273,7 +274,12 @@ func _gui_input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		accept_event()
 		var i := _under(e.position)
-		if e.pressed or i < 0 or i >= 200: return
+		if e.pressed:
+			_down = i
+			return
+		var here := i == _down
+		_down = -1
+		if not here or i < 0 or i >= 200: return
 		if i >= 100:
 			var n: String = BOARDS[i - 100][0]
 			if n == "home": Folk.home()

@@ -17,6 +17,8 @@ func play() -> void:
 	say("the glass is %s units, the window %s, the unit %.3f" % [Ui.size(), get_window().size, Ui.unit])
 	await _spells()
 	await _things()
+	await _pegs()
+	await _scrolls()
 	await _stall()
 	await _real_stall()
 	await _wild()
@@ -133,18 +135,34 @@ func _spells() -> void:
 func _all() -> Array:
 	var o := []
 	for q: Variant in Sheet.bag: if q is Dictionary and q.has("item"): o.append("%s x%d" % [q.item.id, int(q.get("n", 1))])
+	for q: Dictionary in Sheet.bags: if q: o.append("%s x1" % q.id)
 	for q: Variant in Sheet.gear.values(): if q is Dictionary and q.has("id"): o.append("%s x1" % q.id)
 	o.sort()
 	return o
 
+## So many of each, wherever they lie: two heaps that were laid together are no loss.
+func _sum() -> Dictionary:
+	var o := {}
+	for q: Dictionary in Sheet.bag: if q: o[q.item.id] = int(o.get(q.item.id, 0)) + int(q.n)
+	for q: Dictionary in Sheet.bags + Sheet.gear.values(): if q: o[q.id] = int(o.get(q.id, 0)) + 1
+	return o
+
 func _place(id: String) -> int:
-	for i in Sheet.BAG: if UiBagTools.item(i).get("id", "") == id: return i
+	for i in Sheet.bag.size(): if UiBagTools.item(i).get("id", "") == id: return i
 	return -1
 
 func _cells(n: String) -> Array: return Ui.get_panel(n).find_children("*", "Control", true, false).filter(func(q: Control) -> bool: return q is UiCells)
 func _in_bag(i: int) -> Vector2:
-	var c: UiCells = _cells("bag")[0]
-	return c.get_global_transform() * c.rect(i).get_center()
+	var W := Sheet.windows()
+	for k in range(W.size() - 1, -1, -1):      # in the main one, or in the window of a hung bag
+		if i < int(W[k].from): continue
+		var c: UiCells = _cells("bag")[0] if k == 0 else Ui.get_panel("bag")._wins[k - 1].get_child(0)
+		return c.get_global_transform() * c.rect(i - int(W[k].from)).get_center()
+	return Vector2.ZERO
+
+func _on_peg(k: int) -> Vector2:
+	var c: UiCells = Ui.get_panel("character")._cells[3]
+	return c.get_global_transform() * c.rect(k).get_center()
 
 func _on_him(slot: String) -> Vector2:
 	var B: UiPanel = Ui.get_panel("character")
@@ -195,6 +213,119 @@ func _things() -> void:
 	want(Sheet.bar[14] == "potion:potion_health_1" and Sheet.count("potion_health_1") == int(Data.table("classes").warrior.first.bag.get("potion_health_1", 0)) + 4, "a potion is drawn to the bars, and none is lost")
 	want(_all() == all, "nothing was lost and nothing came of it (%d things)" % all.size())
 
+## Bags: laid on a peg, their places used, changed, taken off.
+func _pegs() -> void:
+	for id: String in ["bag_1", "bag_2", "bag_4"]: Sheet.give(Items.make(id))
+	await _frames(3)
+	var all := _all()
+	var hung: bool = await _draw_to(_in_bag(_place("bag_2")), _on_peg(1))
+	want(hung and Sheet.bags[1].get("id", "") == "bag_2" and Sheet.bag.size() == 56, "a bag is drawn onto the second peg, and he has eight places more")
+	await _frames(3)
+	want(Ui.get_panel("bag")._wins.size() == 1, "its window stands beside the main bag")
+	var a := _place("warrior_chest_06")
+	await _draw_to(_in_bag(a), _in_bag(50))
+	want(UiBagTools.item(50).get("id", "") == "warrior_chest_06" and UiBagTools.item(a).is_empty(), "a thing is drawn from the main bag into it")
+	await _right(_in_bag(50))
+	want(Sheet.gear.get("chest", {}).get("id", "") == "warrior_chest_06", "a right click in it wears the piece")
+	await _draw_to(_on_him("chest"), _in_bag(51))
+	want(Sheet.gear.get("chest", {}).get("id", "") != "warrior_chest_06" and _place("warrior_chest_06") >= 0, "and it is drawn off him again")
+	await _right(_in_bag(_place("bag_1")))
+	want(Sheet.bags[0].get("id", "") == "bag_1" and Sheet.bag.size() == 62, "a right click hangs a bag on the first free peg")
+	await _frames(3)
+	await _draw_to(_on_peg(0), _on_peg(3))
+	want(Sheet.bags[0].is_empty() and Sheet.bags[3].get("id", "") == "bag_1", "a bag goes from peg to peg")
+	await _frames(3)
+	await _draw_to(_in_bag(_place("bag_4")), _on_peg(3))
+	want(Sheet.bags[3].get("id", "") == "bag_4" and _place("bag_1") >= 0, "a larger one is laid on it, and the small one lies in the bag")
+	await _frames(3)
+	await _draw_to(_in_bag(_place("sword_00")) if _place("sword_00") >= 0 else _in_bag(_place("bag_1")), _on_peg(0) if _place("sword_00") >= 0 else _open_place())
+	want(Sheet.bags[0].is_empty(), "nothing but a bag hangs on a peg")
+	await _right(_on_peg(3))
+	want(Sheet.bags[3].is_empty() and Sheet.bag.size() == 56, "a right click takes one off")
+	await _frames(3)
+	var no := []
+	var hear := func(w: String) -> void: no.append(w)
+	Bus.it.refused.connect(hear)
+	var stuffed := []
+	for i in Sheet.bag.size(): if Sheet.bag[i].is_empty():
+		Sheet.bag[i] = {"item": Items.make("sword_00"), "n": 1}
+		stuffed.append(i)
+	Ui.fresh("bag")
+	await _frames(3)
+	await _right(_on_peg(1))
+	want(Sheet.bags[1].get("id", "") == "bag_2" and no == ["Empty it first"], "a full one stays, and that is said (%s)" % [no])
+	Bus.it.refused.disconnect(hear)
+	for i: int in stuffed: Sheet.bag[i] = {}
+	Ui.fresh("bag")
+	await _frames(3)
+	want(_all() == all, "and nothing was lost (%d things)" % all.size())
+	await _draw_to(_in_bag(_place("bag_4")), Ui.get_panel("character")._hero.get_global_rect().get_center())
+	want(Sheet.bags.any(func(q: Dictionary) -> bool: return q.get("id", "") == "bag_4"), "a bag let go on himself finds a peg")
+	await press_on("Sort")
+	await _frames(3)
+	want(_all() == all and not UiBagTools.item(0).is_empty() and UiBagTools.item(Sheet.bag.size() - 1).is_empty(), "sorted over all of them, nothing lost")
+
+## Scrolls: drawn onto a piece, or carried to it by the pointer.
+func _scrolls() -> void:
+	Sheet.gear.weapon = Items.make("sword_04")
+	Sheet.gear.erase("offhand")
+	for id: String in ["scroll_might_sure_6", "scroll_heart_sure_6", "scroll_might_mad_6", "scroll_clean"]: Sheet.give(Items.make(id), 3)
+	Sheet.give(Items.make("warrior_hands_04"))
+	Sheet.give(Items.make("trk_" + str(Data.table("trinkets").keys().filter(func(k: String) -> bool: return not k.begins_with("_"))[0]).trim_prefix("trk_")))
+	Bus.it.worn.emit("weapon", Sheet.gear.weapon)
+	await _frames(3)
+	var no := []
+	var hear := func(w: String) -> void: no.append(w)
+	Bus.it.refused.connect(hear)
+	var seen := [{}, {}, {}]
+	var hands := _place("warrior_hands_04")
+	var hung: bool = await _draw_to(_in_bag(_place("scroll_might_sure_6")), _on_him("weapon"), func() -> void: seen[0] = Ui.get_panel("character")._cells[1].of.call(0); seen[1] = UiBagTools.cell(hands))
+	want(hung and seen[0].get("shine", false) and seen[1].get("dim", false), "while it is drawn his sword shines and the gloves go dim")
+	want(Items.plus(Sheet.gear.weapon) == 1 and Sheet.count("scroll_might_sure_6") == 2, "a scroll is drawn onto the sword he holds: %s" % Items.title(Sheet.gear.weapon))
+	want(not UiBagTools.cell(hands).get("dim", false), "and then nothing is dim any more")
+	await secs(1.6)
+	await _draw_to(_in_bag(_place("scroll_heart_sure_6")), _in_bag(hands))
+	want(Items.plus(UiBagTools.item(hands)) == 1, "one is drawn onto gloves in the bag")
+	await secs(1.6)
+	await _draw_to(_in_bag(_place("scroll_heart_sure_6")), _on_him("weapon"))
+	want(Items.plus(Sheet.gear.weapon) == 1 and no == ["That scroll is for armour"], "one for armour does not go on a sword, and that is said (%s)" % [no])
+	no.clear()
+	var s := _place("scroll_might_sure_6")
+	await _right(_in_bag(s))
+	want(UiScrolls.place == s and is_instance_valid(UiScrolls._pic), "a right click, and the pointer carries it")
+	mouse(_on_him("weapon"))
+	await _frames(2)
+	want(UiScrolls._pic.get_global_rect().position.distance_to(_on_him("weapon")) < 40.0, "it goes with the pointer")
+	click(_on_him("weapon"))
+	await _frames(2)
+	want(Items.plus(Sheet.gear.weapon) == 2 and Sheet.count("scroll_might_sure_6") == 1, "a click on the sword reads it")
+	click(_on_him("weapon"))
+	await _frames(2)
+	want(Sheet.count("scroll_might_sure_6") == 1, "a second click in the same moment reads no other")
+	await secs(1.6)
+	want(UiScrolls.place >= 0, "there is one more of it, and it stays on the pointer")
+	await _right(_on_him("weapon"))
+	want(UiScrolls.place < 0 and Sheet.gear.has("weapon"), "a right click puts it away and takes nothing off")
+	await _right(_in_bag(_place("scroll_might_sure_6")))
+	tap(KEY_ESCAPE)
+	await _frames(2)
+	want(UiScrolls.place < 0 and "bag" in Ui.shown, "so does Esc, and the bags stay open")
+	await _right(_in_bag(_place("scroll_might_sure_6")))
+	click(_open_place())
+	await _frames(2)
+	want(UiScrolls.place < 0, "and a click into the world")
+	var tries := 0
+	while int(Items.scrolls(Sheet.gear.weapon).lost) == 0 and Sheet.count("scroll_might_mad_6") > 0:
+		tries += 1
+		await _draw_to(_in_bag(_place("scroll_might_mad_6")), _on_him("weapon"))
+		await secs(1.6)
+	var q := Items.scrolls(Sheet.gear.weapon)
+	want(int(q.lost) == 1 and Sheet.gear.weapon.id == "sword_04", "a mad one fails, a place is used up and the sword is whole (%s, after %d)" % [q, tries])
+	await _draw_to(_in_bag(_place("scroll_clean")), _on_him("weapon"))
+	want(int(Items.scrolls(Sheet.gear.weapon).lost) == 0, "a Clean Page gives the place back")
+	Bus.it.refused.disconnect(hear)
+	await secs(1.6)
+
 ## At Dale's real stalls, as he meets them.
 func _real_stall() -> void:
 	Ui.close()
@@ -220,7 +351,7 @@ func _real_stall() -> void:
 	Sheet.give(Items.make(stone))
 	await _right(_in_bag(_place(stone)))
 	want(_place(stone) >= 0, "what nobody buys stays, and that is said")
-	for i in Sheet.BAG: if UiBagTools.item(i).get("id", "") == stone: Sheet.bag[i] = {}
+	for i in Sheet.bag.size(): if UiBagTools.item(i).get("id", "") == stone: Sheet.bag[i] = {}
 	Ui.close()
 
 func _stall() -> void:
@@ -268,16 +399,37 @@ func _wild() -> void:
 	seed(int(Main.args.get("seed", "3")))
 	await _show("character")
 	await _show("bag")
-	var all := _all()
+	# down on an empty place of the bar, up over the potion: that is no click
+	Sheet.set_bar(9, "potion:potion_health_1")
+	Sheet.set_bar(8, "")
+	if Sheet.count("potion_health_1") == 0: Sheet.give(Items.make("potion_health_1"), 5)
+	var drunk := Sheet.count("potion_health_1")
+	await _draw_to(_bar(8), _bar(9))
+	want(Sheet.count("potion_health_1") == drunk, "a press beside the potion that ends on it drinks nothing")
+	var had := _sum()
+	var read_ := {}
+	var hear := func(i: Dictionary, n: int) -> void: if i.get("kind", "") == "scroll": read_[i.id] = int(read_.get(i.id, 0)) + n
+	Bus.it.lost.connect(hear)
 	var spots := func() -> Array:
 		var o: Array = [_open_place(), Ui.get_panel("character")._hero.get_global_rect().get_center(), Ui.get_panel("bag").get_global_rect().position + Vector2(30, 20)]
-		for q in 8: o.append(_in_bag(randi() % Sheet.BAG))
+		for q in 8: o.append(_in_bag(randi() % Sheet.bag.size()))
 		for q: String in ["head", "chest", "legs", "feet", "weapon", "offhand"]: o.append(_on_him(q))
 		for q in 4: o.append(_bar(randi() % 24))
+		for q in 4: o.append(_on_peg(q))
 		return o
-	for n in 60:
+	var many := int(Main.args.get("wild", "60"))
+	for n in many:
 		var L: Array = spots.call()
-		await _draw_to(L.pick_random(), L.pick_random(), (func() -> void: Ui.fresh("bag")) if n % 5 == 0 else (func() -> void: tap(KEY_B)) if n % 17 == 3 else Callable())
+		var a: Vector2 = L.pick_random()
+		var b: Vector2 = L.pick_random()
+		if a == b: continue      # that is a click, and a click on a potion drinks it
+		await _draw_to(a, b, (func() -> void: Ui.fresh("bag")) if n % 5 == 0 else (func() -> void: tap(KEY_B)) if n % 17 == 3 else Callable())
 		if not "bag" in Ui.shown: await _show("bag")
 		if not "character" in Ui.shown: await _show("character")
-	want(_all() == all, "after sixty wild drags he has what he had (%d things)" % _all().size())
+	Bus.it.lost.disconnect(hear)
+	var now := _sum()
+	for id: String in read_: had[id] = int(had[id]) - int(read_[id])      # a scroll let go on a piece is read: that is right, and only that may be gone
+	var off := []
+	for id: String in had: if int(had[id]) != int(now.get(id, 0)): off.append("%s %d, now %d" % [id, had[id], now.get(id, 0)])
+	for id: String in now: if not had.has(id): off.append("%s came" % id)
+	want(off.is_empty(), "after %d wild drags he has what he had (%d kinds of things; read: %s) %s" % [many, now.size(), read_, off])

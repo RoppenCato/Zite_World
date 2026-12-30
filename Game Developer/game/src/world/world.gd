@@ -84,6 +84,8 @@ static func build(root: Node3D, args_: Dictionary) -> void:
 	Sky3.day = int(args.get("day", 1))
 	Sky3.pace = 24.0 / maxf(0.2, float(args.get("day_minutes", 40.0))) / 60.0
 	Sky3.time = float(args.get("been", Sky3.time))
+	Sky3._gold = float(args.get("gold", 0.0))
+	Sky3._hush = float(args.get("hush", 0.0))
 	Weather.set_kind(str(args.get("weather", "")))
 	it = Node3D.new()
 	it.name = "World"

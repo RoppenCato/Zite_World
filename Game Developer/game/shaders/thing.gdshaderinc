@@ -34,7 +34,7 @@ void fragment(){
   if(!IN_SHADOW_PASS&&between(vW,wn,d,CAMERA_POSITION_WORLD,FRAGCOORD.xy)) discard;
   float foot; c=built(c,vW,wn,normalize(cross(dFdx(vW),dFdy(vW))+vec3(0.,1e-7,0.)),d,foot); sky=mix(vec3(1.),under(crown_at(vW.xz).x),foot*.6);
 #endif
-  weather_on(c,vW,wn,1.); vWet=0.; vec3 thrown=vec3(0.); if(w_wet.x>.02&&d<140.){ vWet=smoothstep(.55,.98,wn.y)*w_wet.x*(1.-own); if(vWet>.01){ vec3 look=(vW-CAMERA_POSITION_WORLD)/max(d,.01); thrown=wet_sky(look,wn)*vWet*(.03+.50*wet_look(wn,look))*(.55+.9*textureLod(w_noise,vW.xz*.37,0.).g); } }
+  weather_on(c,vW,wn,1.); vWet=0.; vec3 thrown=vec3(0.); if(w_wet.x>.02&&d<140.){ vWet=smoothstep(.55,.98,wn.y)*w_wet.x*(1.-own); if(vWet>.01){ vec3 look=(vW-CAMERA_POSITION_WORLD)/max(d,.01); float film=smoothstep(.42,.62,textureLod(w_noise,vW.xz*.19,0.).r*.6+textureLod(w_noise,vW.xz*.83,0.).g*.4)*smoothstep(.90,.99,wn.y); vWet*=.35+.65*film; thrown=wet_sky(look,wn)*vWet*(.10+.75*wet_look(wn,look)); vec3 drops=rings(vW.xz,w_wet.z*film,d); thrown+=(w_up*.35+w_sun.rgb*.10)*drops.z*.45; c*=1.-.38*film*w_wet.x; } }
   ALBEDO=c*(1.-own); EMISSION=COLOR.rgb*own*glow+thrown; ROUGHNESS=1.; SPECULAR=0.;
   IRRADIANCE=vec4(shade(wn)*sky,1.); FOG=air_from(vW,CAMERA_POSITION_WORLD); }
 void light(){ float a=ATTENUATION; if(LIGHT_IS_DIRECTIONAL) a*=cloud_shadow(vW.xz); DIFFUSE_LIGHT+=lit(NORMAL,LIGHT,LIGHT_COLOR,a,LIGHT_IS_DIRECTIONAL);

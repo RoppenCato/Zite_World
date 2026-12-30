@@ -8,4 +8,4 @@ void vertex(){ vec2 h=normalize(w_sun_dir.xz+vec2(1e-4)); float down=clamp(w_sun
   vU=vec2(UV.x,mix(35.,56.,UV.y)); vUp=d.y; POSITION=PROJECTION_MATRIX*vec4(mat3(VIEW_MATRIX)*d*AWAY,1.); }
 vec3 hues(float t){ return vec3(smoothstep(.42,.80,t)+.42*smoothstep(.24,.02,t),smoothstep(.20,.46,t)*smoothstep(.96,.62,t)*.92,smoothstep(.52,.26,t))*smoothstep(0.,.16,t)*smoothstep(1.,.86,t); }
 void fragment(){ float g=vU.y; vec3 c=hues((g-39.4)/3.9)+hues((54.6-g)/4.6)*.20+vec3(.10,.11,.12)*smoothstep(35.,39.6,g)*smoothstep(40.6,39.6,g);
-  float patchy=.55+.75*textureLod(w_noise,vec2(vU.x*2.3,w_time*.004),0.).r; c=mix(c,vec3(grey(c))*vec3(.92,.96,1.15),.72*w_sun.w); ALBEDO=c*much*patchy*(.10+.42*min(grey(w_sun.rgb),1.1))*smoothstep(-.12,.02,vUp); }
+  float patchy=.80+.45*textureLod(w_noise,vec2(vU.x*2.3,w_time*.004),0.).r; c=mix(c,vec3(grey(c))*vec3(.92,.96,1.15),.72*w_sun.w); ALBEDO=c*much*patchy*(.10+.46*min(grey(w_sun.rgb),1.1))*smoothstep(-.20,-.06,vUp); }

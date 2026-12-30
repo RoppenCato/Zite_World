@@ -17,7 +17,7 @@ Owner: Keith. Code `game/src/world/` (not `zones.gd`, `places.gd`), shaders `gam
 | shade | `crown.gd` | a map from above, 1 m a point: less sky under crowns and along walls; past the real shadows it stands for them; where blossom hangs, petals fall and lie |
 | water | `water.gd`, `water` | lakes, rivers, sea, the marsh as a dark mirror (sky, clouds and a dark line of wood lie in it; the wood is painted, not what really stands there), ice, glowing pools; surf only on flat shores |
 | air | `motes.gd`, `motes shaft` | pollen, petals, fireflies, wisps, snow, sand, rain; shafts of light where a wood is thick |
-| weather | `weather.gd` | clear clouds rain storm snow sand mist, by lot for each zone, a new one every 330 s |
+| weather | `weather.gd`, `motes.gd`, `heaven.gd`, `bow shimmer` | fifteen kinds, see "Weather" below |
 | lamps | `lamps.gd fire.gd` | the nearest lamps and fires get a real light; `color`, `always` |
 | landmarks | `landmarks.gd` | the Zite over the city, the isles in the north |
 
@@ -30,6 +30,34 @@ Owner: Keith. Code `game/src/world/` (not `zones.gd`, `places.gd`), shaders `gam
 - `clear` in `moods.json`: so many metres from the eye the low mist leaves alone; 5, in Mistveil 25, so that Mawgrim keeps his colours (asked by Percy, AD). `volume` there is 0.0045: the air that takes the light has no such start, so it must be thin.
 - `DUST` in `weather.gd`: a sandstorm is apricot low down, coral away from the sun, and leaves the blue overhead (Percy, AD). It takes colour and distance, never the way ahead: 40 m stay plain.
 - Evernight: a cold white light from above, pale moonstone paths, grass from violet to magenta. Path, grass and rock must stay three colours; one violet over all of them made the zone flat (Percy, AD).
+
+## Weather
+
+Robin: "There should be weather effects" (2026-12-30). The kinds, the shares and the looks are mine.
+
+- **Dealt, not thrown.** An hour is twelve pieces of time of 200 to 400 s. `moods.json`, a zone's "weather", says how many of the twelve each kind has; `Weather.card` shuffles them, so that every hour has some of everything, clear is the most common and nothing else comes twice running. Which it is goes by the day and the hour: a game opened again has the weather it had. The first hour in Sunblossom is laid by hand (`FIRST`): clear, petal wind, clear, a shower with its rainbow.
+- It comes and goes over half a minute (`SLOW`: roofs dry in two minutes, snow gathers in two).
+- `weather=<kind>` holds one. A sound for each: `weather_<kind>`, as loud as the kind is strong here; one that has no file yet is silent.
+
+| kind | where | what one sees |
+| --- | --- | --- |
+| `rain`, `storm` | Sunblossom, Moonwhisper, Mistveil, Stormbreaker Coast | lines near and in bundles further off; drops burst on stone and planks; rings on water and puddles; paths and paving stand in puddles that mirror sky and lamps; grey clouds, lit from within by lightning far out, with a thin bolt; the land takes only a breath of it |
+| `rainbow` | 150 s after any rain, by itself; the Crownlands also as a shower in the sun | an arch across from the sun, before far hills, behind near ones; by moonlight pale. It is never lower than so that the whole of it stands in the picture (a real one sinks under the ground at noon) |
+| `snow` | Frostfang, Dragonspine | flakes of three sizes; it settles on roofs, trees, shoulders and hats |
+| `sand` | Golden Sands | as before |
+| `mist`, `clouds` | several | as before |
+| `petalwind` | Sunblossom | blossom goes over the meadows with the gusts |
+| `sporelight` | Moonwhisper | balls of light rise from the ground, and a slow wave of brightness goes through the wood |
+| `cloudsea` | Dragonspine | clouds hang on the mountains' sides and fill what lies more than 15 m under him; nothing within 45 m |
+| `crownlight` | Crownlands | beams of the sun stand where the clouds let it through, and go over the land with them |
+| `heat` | Golden Sands | far things tremble (nothing within 36 m), and the sky lies on the sand as water; not on low |
+| `witchlight` | Mistveil | the low mist shines from within, in slow waves |
+| `diamonds` | Frostfang | ice dust glitters, and a ring with two dogs stands round the sun |
+| `starfall` | Evernight | stars come down slowly, near and far; each goes out in a ring of light on the ground |
+
+- **Gusts** are seen: silver over the grass, the pale side of the leaves, a dark breath over the water (`gust` in `light.gdshaderinc`, from a wind of about 1.3 on).
+- **What goes with the wind goes by `w_own.zw`**, how far it has blown, never by time times wind: after an hour of play a change of the wind made all that floats fly about at tens of metres a second, and the clouds' shadows race.
+- **The Dawn Stair**: `Fx.gold` (Stan) takes the sky to `scenes.dawn_stair` in `moods.json`, whatever the hour is, and calms the weather. The sun does not walk there, or every shadow would sweep: its light goes out at 0.38 and comes up again in the east. `gold=0.7` tries it without the scene.
 
 ## Low, middle, high
 

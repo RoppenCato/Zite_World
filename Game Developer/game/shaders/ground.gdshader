@@ -68,14 +68,14 @@ void fragment(){
     c*=1.-.45*vMirror; thrown=wet_sky(look,wn)*(vMirror*(.10+.75*wet_look(wn,look))+(1.-vMirror)*sheen*.55*wet_look(n,look)*(.6+.8*ns.g))+(w_up*.35+w_sun.rgb*.10)*tilt.z*vMirror*.5; }
   /* near by, the brushwork has a relief */
   vec3 vn=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
-  float glit=0.; float own=hi[3]*.8+hi[4]*1.; if(own>.05&&d<34.){ vec2 gq=p.xz*17.; vec2 k=lots(floor(gq)); float grain=smoothstep(.34,.06,length(fract(gq)-.3-.4*k.yx)); vec3 r=normalize(vec3(k.x*2.-1.,1.3,k.y*2.-1.)); vec3 v=normalize(CAMERA_POSITION_WORLD-p); glit=grain*own*smoothstep(.980,.998,dot(r,normalize(v+w_sun_dir)))*(1.-smoothstep(12.,34.,d)); }
+  float glit=0.; float own=hi[3]*.8+hi[4]*1.; if(own>.05&&d<34.){ vec2 gq=p.xz*17.; vec2 k=lots(floor(gq)); float grain=smoothstep(.34,.06,length(fract(gq)-.3-.4*k.yx)); vec3 r=normalize(vec3(k.x*2.-1.,1.3,k.y*2.-1.)); vec3 v=normalize(CAMERA_POSITION_WORLD-p); glit=grain*own*smoothstep(.980,.998,dot(r,normalize(v+w_sun_dir)))*(1.-smoothstep(12.,34.,d))*mix(1.,.45,hi[3]); }
   vKind=vec4(glit,hi[0]*.45+hi[4]*.35,max(wet,w_wet.x*.6),hi[4]); if(vMirror>.01) vn=normalize(mix(vn,normalize((VIEW_MATRIX*vec4(normalize(vec3(-tilt.x*.35,1.,-tilt.y*.35)),0.)).xyz),vMirror));
   NORMAL=vn; ALBEDO=c; EMISSION=thrown; ROUGHNESS=1.; SPECULAR=0.; IRRADIANCE=vec4(shade(n)*under(cr.x),1.);
   float gl=hi[7]*pGl.x; if(gl>.01){ float cr=smoothstep(.70,.96,texture(w_noise,p.xz*.043+(ns.rg-.5)*.05).a)*smoothstep(.50,.74,textureLod(w_noise,p.xz*.0137+w_time*.0015,0.).r)*(.45+.55*smoothstep(.3,.7,ns.g)); EMISSION+=pSp*cr*gl*2.4; }
   /* the desert's mirage: far off, where one looks along the sand, the sky lies on it as water, and trembles */
-  if(w_own.x>.01&&hi[3]>.05&&d>50.){ float low_=smoothstep(.085,.020,-look.y)*smoothstep(50.,110.,d)*(1.-smoothstep(500.,900.,d)), lie=smoothstep(.46,.60,textureLod(w_noise,p.xz*vec2(.0052,.0052)+.3,0.).r+(textureLod(w_noise,vec2(p.x*.05+p.z*.05,w_time*.35),0.).g-.5)*.10);
+  if(w_own.x>.01&&hi[3]>.05&&d>50.){ float low_=smoothstep(.130,.045,-look.y)*smoothstep(45.,90.,d)*(1.-smoothstep(600.,1000.,d)), lie=smoothstep(.40,.52,textureLod(w_noise,p.xz*vec2(.0052,.0052)+.3,0.).r+(textureLod(w_noise,vec2(p.x*.05+p.z*.05,w_time*.35),0.).g-.5)*.10);
     float k=low_*lie*hi[3]*w_own.x*smoothstep(.96,.995,n.y); ALBEDO*=1.-k; EMISSION=mix(EMISSION,mix(air_colour(vec3(look.x,.1,look.z)),w_up,.45)*1.05,k); }
   FOG=air_from(p,CAMERA_POSITION_WORLD); }
 void light(){ float a=ATTENUATION; if(LIGHT_IS_DIRECTIONAL) a*=cloud_shadow(vW.xz)*vSun; DIFFUSE_LIGHT+=lit(NORMAL,LIGHT,LIGHT_COLOR,a,LIGHT_IS_DIRECTIONAL);
   if(LIGHT_IS_DIRECTIONAL){ SPECULAR_LIGHT+=LIGHT_COLOR*a*vKind.x*2.6/PI; float h=max(dot(NORMAL,normalize(VIEW+LIGHT)),0.); SPECULAR_LIGHT+=LIGHT_COLOR*a*(smoothstep(.93,.995,h)*vKind.z*.35+smoothstep(.7,1.,h)*vKind.w*.05)/PI; }
-  else if(w_wet.x>.02) SPECULAR_LIGHT+=LIGHT_COLOR*ATTENUATION*w_wet.x*wet_lamp(NORMAL,LIGHT,VIEW,vMirror)*(.25+.75*vMirror)*(1.-vKind.y*1.6)/PI; }
+  else if(w_wet.x>.02) SPECULAR_LIGHT+=LIGHT_COLOR*ATTENUATION*w_wet.x*wet_lamp(NORMAL,LIGHT,VIEW,vMirror)*(.60+.40*vMirror)*max(0.,1.-vKind.y*1.6)/PI; }

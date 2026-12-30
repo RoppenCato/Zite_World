@@ -8,7 +8,7 @@ class_name Weather
 const KINDS := {
 	"clear":  {"light": 1.0, "fog": 1.0, "wind": 1.0},
 	"clouds": {"light": 0.72, "grey": 0.25, "fog": 1.15, "wind": 1.15, "clouds": 0.4},
-	"rain":   {"light": 0.42, "grey": 0.55, "fog": 2.0, "wind": 1.3, "clouds": 0.6, "rain": 0.7, "wet": 1.0},
+	"rain":   {"light": 0.34, "grey": 0.66, "fog": 2.0, "wind": 1.3, "clouds": 0.6, "rain": 0.7, "wet": 1.0},
 	"storm":  {"light": 0.30, "grey": 0.72, "fog": 2.2, "wind": 2.0, "clouds": 0.8, "rain": 1.0, "wet": 1.0, "storm": 1.0},
 	"snow":   {"light": 0.62, "grey": 0.40, "fog": 2.6, "wind": 1.0, "clouds": 0.4, "snow": 1.0, "lie": 0.8},
 	"sand":   {"light": 0.78, "grey": 0.06, "fog": 6.0, "wind": 2.2, "sand": 1.0},
@@ -17,9 +17,9 @@ const KINDS := {
 	"petalwind":  {"light": 1.0, "fog": 1.1, "wind": 2.1, "clouds": 0.1, "petalwind": 1.0},      # Sunblossom
 	"sporelight": {"light": 1.0, "fog": 1.2, "wind": 0.45, "sporelight": 1.0},                    # Moonwhisper
 	"cloudsea":   {"light": 1.05, "fog": 1.0, "wind": 0.8, "clouds": -0.1, "cloudsea": 1.0},      # Dragonspine: clouds hang on the mountains' sides and lie in the valleys
-	"crownlight": {"light": 0.92, "fog": 1.1, "wind": 0.8, "clouds": 0.3, "crownlight": 1.0},     # the Crownlands: beams of the sun go over the land
+	"crownlight": {"light": 0.92, "fog": 1.4, "wind": 0.8, "clouds": 0.3, "crownlight": 1.0},     # the Crownlands: beams of the sun go over the land
 	"heat":       {"light": 1.08, "fog": 1.2, "wind": 0.4, "clouds": -0.4, "heat": 1.0},          # Golden Sands
-	"witchlight": {"light": 0.8, "fog": 1.2, "wind": 0.3, "mist": 0.45, "witchlight": 1.0},       # Mistveil: the mist glows from within
+	"witchlight": {"light": 0.8, "fog": 1.2, "wind": 0.3, "mist": 0.8, "witchlight": 1.0},       # Mistveil: the mist glows from within
 	"diamonds":   {"light": 1.08, "fog": 1.0, "wind": 0.4, "clouds": -0.4, "diamonds": 1.0},      # Frostfang: ice dust in the sun, and a ring round him
 	"starfall":   {"light": 1.0, "fog": 0.9, "wind": 0.5, "clouds": -0.3, "starfall": 1.0}}       # Evernight
 const PLAIN := ["light", "grey", "fog", "wind", "clouds", "rain", "snow", "sand", "mist", "wet", "lie", "storm"]
@@ -90,7 +90,8 @@ static func of(zone: String) -> String:
 	var k := card(zone, n)
 	return "rainbow" if p[1] < BOW and not k in ["rain", "storm"] and card(zone, n - 1) in ["rain", "storm"] else k
 
-static func tick(dt: float, M: Dictionary, jump: bool) -> void:
+## calm: so far a scene holds it back (0 to 1): it goes on behind it, and is there again afterwards.
+static func tick(dt: float, M: Dictionary, jump: bool, calm := 0.0) -> void:
 	var to := {}
 	var here := {}
 	for q: String in PLAIN + OWN: to[q] = 0.0
@@ -108,7 +109,11 @@ static func tick(dt: float, M: Dictionary, jump: bool) -> void:
 			var slow: Array = SLOW.get(q, [9.0, 9.0])
 			now[q] = lerpf(now[q], to[q], 1.0 - exp(-dt / float(slow[0 if to[q] > now[q] else 1])))
 		for k: String in KINDS: strong[k] = lerpf(strong.get(k, 0.0), here.get(k, 0.0), 1.0 - exp(-dt / 9.0))
-	if dt > 0.0: for k: String in strong: if k != "clear": Snd.bed("weather_" + k, strong[k] if strong[k] > 0.004 else 0.0)
+	var kept := now
+	if calm > 0.0:
+		now = now.duplicate()
+		for q: String in now: now[q] = lerpf(now[q], float(KINDS.clear.get(q, 0.0)), calm)
+	if dt > 0.0: for k: String in strong: if k != "clear": Snd.bed("weather_" + k, strong[k] * (1.0 - calm) if strong[k] > 0.004 else 0.0)
 	for q: String in to: if not q in ["light", "grey", "fog", "wind", "clouds"]: Sky3.now[q] = now[q]
 	M.sun *= now.light
 	var g: float = now.grey
@@ -126,8 +131,10 @@ static func tick(dt: float, M: Dictionary, jump: bool) -> void:
 		for q: Array in DUST: M[q[0]] = (M[q[0]] as Vector3).lerp(Vector3(q[2], q[3], q[4]) * l, dust * q[1])
 		M.aurora *= 1.0 - 0.9 * dust
 		M.galaxy *= 1.0 - 0.9 * dust
-	M.cloud *= 1.0 - 0.52 * now.storm - 0.22 * now.rain * (1.0 - now.storm)
-	M.under *= 1.0 - 0.35 * now.storm
+	var heavy: float = clampf(now.rain * 1.4, 0.0, 1.0) * (1.0 - now.storm) * (1.0 - now.rainbow)      # rain falls from grey clouds, not from white ones
+	M.cloud *= 1.0 - 0.52 * now.storm - 0.40 * heavy
+	M.under *= 1.0 - 0.35 * now.storm - 0.22 * heavy
+	M.high = lerpf(M.high, 0.95, maxf(heavy, now.storm))
 	M.fog_ = minf(M.fog_ * now.fog, maxf(M.fog_, 0.0065))
 	M.wind *= now.wind
 	M.clouds = minf(1.0, M.clouds + now.clouds)
@@ -138,6 +145,7 @@ static func tick(dt: float, M: Dictionary, jump: bool) -> void:
 	M.aurora *= 1.0 - minf(1.0, g)
 	for q: String in ["rain", "snow", "sand", "mist"] + OWN: if now[q] > 0.01: M.air[q] = maxf(M.air.get(q, 0.0), 0.0) + now[q]
 	_lightning(dt, M)
+	now = kept
 
 ## A colour of the hour goes over to another, as bright as it was.
 static func _tint(M: Dictionary, keys: Array, to: Vector3, much: float) -> void:
@@ -152,8 +160,11 @@ static func _own(M: Dictionary) -> void:
 	_tint(M, ["mid"], Vector3(1.05, 1.02, 0.82), 0.35 * now.heat)
 	_tint(M, ["fog", "far"], Vector3(0.70, 1.15, 0.72), 0.35 * now.witchlight)
 	_tint(M, ["fog", "far"], Vector3(1.22, 1.0, 0.66), 0.35 * now.crownlight)
-	M.shadow = lerpf(M.shadow, 0.78, now.crownlight)
+	M.shadow = lerpf(M.shadow, 0.80, now.crownlight)
+	for k: String in ["up", "side", "mid", "top"]: M[k] = (M[k] as Vector3) * (1.0 - 0.24 * now.crownlight)      # what is not in the beams stands back a little
 	M.galaxy *= 1.0 + 0.5 * now.starfall
+	M.clear = lerpf(M.clear, 11.0, now.witchlight)
+	M.air.wisps = M.air.get("wisps", 0.0) + 0.6 * now.witchlight
 	M.air.pollen = M.air.get("pollen", 0.0) + 0.6 * now.crownlight * (1.0 - M.stars)
 	if now.cloudsea > 0.004:      # the valleys fill: its face lies some way under the land he stands on, however high that is, and never comes near him
 		M.mist = (M.mist as Vector3).lerp(Vector3(2.6, -15.0, 5.0), now.cloudsea)

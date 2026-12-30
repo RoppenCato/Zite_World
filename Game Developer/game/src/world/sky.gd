@@ -7,6 +7,10 @@ extends Node3D
 const RISE := 5.8
 const SET := 20.8
 const REACH := [70.0, 130.0, 190.0]      ## so far real shadows are drawn; past it the map of shade stands for them (crown.gd)
+const DAWN := Vector3(0.9305, 0.21, -0.30)      ## the way to the sun of the scene on the Dawn Stair
+const TURNS := 0.38                           ## so far on the way to that morning the sun changes its place, unseen
+static var _gold := 0.0                       ## `gold=0.7` on the line tries it without the scene; hush=1 the dark before it
+static var _hush := 0.0
 static var it: Sky3
 static var hour := 9.0
 static var day := 1
@@ -114,7 +118,11 @@ static func tick(dt: float, jump := false) -> void:
 		share = to
 	now.share = share
 	var M := Moods.at(share, hour)
-	Weather.tick(dt, M, jump)
+	var gold := maxf(0.0, _gold)      # Fx.gold, Stan's, when his scene has landed
+	Weather.tick(dt, M, jump, gold)
+	if gold > 0.0: Moods.over(M, "dawn_stair", gold)
+	var hush := maxf(0.0, _hush)      # Fx.hush: the breath before the first bird, a third of the light is left
+	if hush > 0.0: for k: String in Moods.COLOURS + Moods.LIGHTS + Moods.PAIRS: M[k] = (M[k] as Vector3) * (1.0 - 0.67 * hush)
 	# the light's way: each zone's own, laid together
 	var d := Vector3.ZERO
 	var lit := 0.0
@@ -136,6 +144,15 @@ static func tick(dt: float, jump := false) -> void:
 	if d.length() < 0.05: d = Vector3.UP
 	now.d = d.normalized()
 	now.disc = disc.normalized()
+	now.dim = 1.0
+	if gold > 0.0:      # low in the east, whatever the hour. The light does not walk there, or every shadow would sweep over the land: it goes out, and comes up again where the morning is
+		lit = lerpf(lit, 1.0, gold)
+		now.dim = 1.0 - gold / TURNS if gold < TURNS else (gold - TURNS) / (1.0 - TURNS)
+		lit *= now.dim
+		M.glow_ *= now.dim
+		if gold >= TURNS:
+			now.d = DAWN
+			now.disc = DAWN
 	now.luna = luna.normalized() if luna.length() > 0.01 else Vector3.DOWN
 	now.night = M.stars
 	now.dusk = clampf(1.0 - absf(M.stars - 0.4) / 0.4, 0.0, 1.0)

@@ -122,6 +122,7 @@ func tick() -> void:
 	for k: String in ["top", "mid", "hor", "far", "cloud"]: dome.set_shader_parameter(k, M[k])
 	dome.set_shader_parameter("glow", glow)
 	dome.set_shader_parameter("disc", Sky3.now.disc)
+	dome.set_shader_parameter("dim", Sky3.now.get("dim", 1.0))
 	dome.set_shader_parameter("luna", Sky3.now.luna)
 	dome.set_shader_parameter("moon", M.moon)
 	dome.set_shader_parameter("stars", M.stars_seen)

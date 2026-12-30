@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
 /* The sky itself: its colours from the foot to overhead, warm round the sun and violet across from him, the sun, the moon, the stars, the galaxy, thin high clouds. The great clouds and the aurora stand before it (cloud.gdshader, aurora.gdshader). heaven.gd */
 #include "res://shaders/light.gdshaderinc"
-uniform vec3 top; uniform vec3 mid; uniform vec3 hor; uniform vec3 far; uniform vec4 glow; uniform vec3 cloud; uniform vec3 disc; uniform vec3 luna; uniform float moon=1.; uniform float stars=0.; uniform float galaxy=0.; uniform float high=.4; uniform float turn=0.; uniform vec4 iced;      // the ring round the sun or the moon when ice dust hangs in the air: the way to him, how strong
+uniform vec3 top; uniform vec3 mid; uniform vec3 hor; uniform vec3 far; uniform vec4 glow; uniform vec3 cloud; uniform vec3 disc; uniform vec3 luna; uniform float moon=1.; uniform float stars=0.; uniform float galaxy=0.; uniform float high=.4; uniform float turn=0.; uniform float dim=1.; uniform vec4 iced;      // the ring round the sun or the moon when ice dust hangs in the air: the way to him, how strong
 #include "res://shaders/bolt.gdshaderinc"
 uniform sampler2D band : source_color, repeat_enable, filter_linear_mipmap; uniform sampler2D face : source_color, repeat_disable, filter_linear_mipmap;
 varying vec3 vD;
@@ -15,7 +15,7 @@ void fragment(){
   c=mix(c,far,(1.-a)*(1.-a)*lo*.75); c=mix(c,glow.rgb,pow(a,3.)*lo*lo*glow.a*.85);
   /* a breath of the brush in it */
   float br=textureLod(w_noise,vec2(atan(v.z,v.x)*.32,v.y*.9)+w_time*.0002,0.).r-.5; c*=1.+br*.10*smoothstep(0.,.2,e);
-  float s=dot(v,disc), up=smoothstep(-.10,.02,disc.y); vec3 warm=glow.rgb*glow.a; float sp=max(s,0.);
+  float s=dot(v,disc), up=smoothstep(-.10,.02,disc.y)*dim; vec3 warm=glow.rgb*glow.a; float sp=max(s,0.);
   c+=(warm*(pow(sp,7.)*.16+pow(sp,48.)*.30+pow(sp,420.)*.9)+vec3(1.,.95,.8)*smoothstep(.99955,.99975,s)*5.)*up;
   if(stars>.01){ float k=smoothstep(.0,.25,v.y+.02)*stars;
     /* the galaxy goes round with the night */

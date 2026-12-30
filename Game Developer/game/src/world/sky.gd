@@ -15,6 +15,7 @@ static var season := "summer"
 static var now := {"night": 0.0, "dusk": 0.0, "d": Vector3.UP, "sun": Vector3.ONE, "rain": 0.0, "snow": 0.0, "sand": 0.0, "mist": 0.0, "wind": 1.0, "wet": 0.0, "lie": 0.0, "storm": 0.0, "share": {"sunblossom": 1.0}, "F": 0.0}
 var sun: DirectionalLight3D
 var env: Environment
+var him: OmniLight3D
 var _blown := 0.0
 var _grain := 1.0
 var _reach := 200.0
@@ -35,6 +36,11 @@ func start() -> void:
 	sun.shadow_normal_bias = 1.4
 	sun.shadow_blur = 1.4
 	add_child(sun)
+	him = OmniLight3D.new()      # a faint light that goes with the hero where it is dark, so that he and what is about him read; it stands on the side of the eye
+	him.omni_range = 9.0
+	him.omni_attenuation = 1.1
+	him.shadow_enabled = false
+	add_child(him)
 	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096][L], true)
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -158,6 +164,14 @@ func _shine(dt: float, jump: bool) -> void:
 	sun.light_energy = most
 	sun.visible = most > 0.004
 	_turn(jump)
+	var dark := 1.0 - smoothstep(0.22, 0.95, (M.up as Vector3).dot(Vector3(0.27, 0.62, 0.11)) + S.dot(Vector3(0.27, 0.62, 0.11)) * 0.8)
+	him.visible = dark > 0.02 and World.walkers.size() > 0
+	if him.visible:
+		var at := World.walkers[0] + Vector3(0, 2.1, 0)
+		var back := World.eye - at
+		him.position = at + back.normalized() * minf(back.length() * 0.6, 2.6) + Vector3(0, 0.9, 0)
+		him.light_energy = 0.75 * dark
+		him.light_color = colour(((M.up as Vector3).normalized() + Vector3(0.45, 0.5, 0.6)) * 0.62)
 	env.ambient_light_color = colour(((M.up + M.side) * 0.5).clamp(Vector3.ZERO, Vector3.ONE))
 	env.ambient_light_energy = 1.0
 	env.fog_light_color = colour((M.fog as Vector3).clamp(Vector3.ZERO, Vector3.ONE))

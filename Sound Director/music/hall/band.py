@@ -3,6 +3,7 @@ laid note by note on a loop that is a circle: a note that rings past the end rin
 no seam to hide. Written lines use the 2D studio's notation: "F5:q. E5:e r:h |" (w h q e s, a dot for half as long again, C4 = 60).
 Nothing here plays anything; songs.py writes the songs."""
 import glob, os, re, zlib
+import json
 from functools import lru_cache
 import numpy as np
 import soundfile as sf
@@ -85,7 +86,7 @@ SKIN = {
 }
 
 
-@lru_cache(None)
+@lru_cache(24)
 def raw(path):
     x, sr = sf.read(path, dtype="float64", always_2d=True)
     if x.shape[1] == 1: x = np.repeat(x, 2, 1)
@@ -130,6 +131,13 @@ def pitch_of(x, near):
 
 @lru_cache(None)
 def zones(name):
+    """Which recording holds which note: measured once, then kept in work/zones (it is the slowest thing the band does)."""
+    k = KIT[name]; p = os.path.join(WORK, "zones", name + ".json"); key = repr(sorted((a, b) for a, b in k.items() if a in ("d", "take")))
+    if os.path.exists(p):
+        q = json.load(open(p, encoding="utf-8"))
+        if q["key"] == key and all(os.path.exists(z[0]) for z in q["zones"][:1]): return [(a, b) for a, b in q["zones"]]
+    Z = _zones(name); os.makedirs(os.path.dirname(p), exist_ok=True); json.dump({"key": key, "zones": [[a, float(b)] for a, b in Z]}, open(p + str(os.getpid()), "w", encoding="utf-8")); os.replace(p + str(os.getpid()), p); return Z
+def _zones(name):
     k = KIT[name]; L = sorted(glob.glob(glob.escape(k["d"]) + "/**/*.wav", recursive=True))
     if k.get("take"): L = [p for p in L if re.search(k["take"], os.path.basename(p))]
     Z = []
@@ -163,13 +171,14 @@ def onset(x, ring):
     return a * 0.002, max(0, b - a) * 0.002
 
 
-@lru_cache(None)
+@lru_cache(320)
 def tuned(path, cents, name, quick=True):
     """A sample brought to a pitch, its silence cut, shaped as the instrument is, and as loud as every other note of every other instrument."""
     k = KIT[name]; x = raw(path)
     a, rise = onset(x, k.get("ring"))
     x = x[max(0, int((a - 0.004) * SR)):]
-    x = stretch(x, 2 ** (cents / 1200)) if abs(cents) > 2 else x.copy()
+    y = stretch(x, 2 ** (cents / 1200)) if abs(cents) > 2 else x.copy()
+    x = body(x, y, path, name, 2 ** (cents / 1200)) if abs(cents) > 250 else y
     t = k.get("tone", 0)
     x = spectrum_filter(x, lambda w: lin(t / (1 + (1800 / np.maximum(w, 1e-3)) ** 2)) / np.sqrt(1 + (k["lo"] / np.maximum(w, 1e-3)) ** 6))
     m = x.mean(1); W = weighted(m)
@@ -181,7 +190,20 @@ def tuned(path, cents, name, quick=True):
         a = int(np.nonzero(e > -13)[0][0]) if (e > -13).any() else 0; e = e[a:]; n = int(np.nonzero(e > -1.5)[0][0]) if (e > -1.5).any() else len(e)
         up = np.zeros(len(e)); up[:n] = np.clip(-1.0 - e[:n], 0, 11); w = np.hanning(9) / np.hanning(9).sum(); up = np.convolve(np.concatenate([[up[0]] * 4, up, [0] * 4]), w, "valid")
         x = x[int(a * 0.005 * SR):]; t = np.arange(len(x)) / SR; x = fade(x * lin(np.interp(t, np.arange(len(up)) * 0.005, up, right=0))[:, None], 0.018); rise = 0.05
-    return x, rise
+    return x[:int(9.5 * SR)].astype(np.float32), rise
+
+
+def body(x, y, path, name, q):
+    """A note stretched far keeps the instrument's own body: the strength of its overtones is put back to where they lay before (Melvin, SD, 2026-12-30)."""
+    g = next((g for p, g in zones(name) if p == path), None)
+    if g is None: return y
+    m = x[:4 * SR].mean(1); n = 2 ** 18; S = np.abs(np.fft.rfft(m * np.hanning(len(m)), n)); f0 = hz(g); F, E = [], []
+    for k in range(1, 41):
+        f = f0 * k
+        if f > 14000: break
+        a, b = int(f * .965 * n / SR), int(f * 1.035 * n / SR) + 1; F.append(f); E.append(float(db(S[a:b].max() + 1e-9)))
+    E = np.array(E); E = np.convolve(np.concatenate([[E[0]], E, [E[-1]]]), [.25, .5, .25], "valid"); E[0] = (E[0] + float(db(S[int(f0 * .965 * n / SR):int(f0 * 1.035 * n / SR) + 1].max() + 1e-9))) / 2; L = np.log(np.array(F)); e = lambda w: np.interp(np.log(np.maximum(w, 20)), L, E)
+    return spectrum_filter(y, lambda w: lin(np.clip(e(w) - e(w / q), -16, 12)))
 
 
 @lru_cache(None)
@@ -237,7 +259,7 @@ class Song:
 
     def part(s, name, db_=0.0, pan=0.0, room=-9.0, eq=None, wide=0.5):
         """A chair in the band: how loud, where from left (-1) to right (1), how much of the hall it gets."""
-        if name not in s.parts: s.parts[name] = np.zeros((s.n, 2)); s.how[name] = dict(db=db_, pan=pan, room=room, eq=eq, wide=wide)
+        if name not in s.parts: s.parts[name] = np.zeros((s.n, 2), np.float32); s.how[name] = dict(db=db_, pan=pan, room=room, eq=eq, wide=wide)
         return s.parts[name]
 
     def _add(s, buf, x, sec):
@@ -314,7 +336,7 @@ class Song:
         return y
 
 
-@lru_cache(4096)
+@lru_cache(200)
 def _rated(what, i, r): return stretch(skin(what)[i], r)
 
 

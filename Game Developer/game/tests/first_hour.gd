@@ -1,7 +1,7 @@
 extends Bot
 ## The first hour as a player has it, from the title on: a hero is made, he wakes, talks, takes, fells, loots, wears, learns, puts his talents, walks to Millbrook and falls upon King Gloop. By the real keys and the mouse, on the roads, never carried.
 ## Every 17 seconds of play a picture of what is on his screen, and a line in shots.txt: when, where, what he was about. It says where nothing happened for more than a minute, how long the ways were and where he stuck.
-##     W=1920 H=1080 T=1500 MOST=1470 sh tools/play.sh first_hour C:/folder cls=magician        until=600 seconds of play      every=17      to=7 the level at which he goes home      from=4: not from the beginning, he starts in Millbrook at that level      Owner: Ross
+##     W=1920 H=1080 T=1500 MOST=1470 sh tools/play.sh first_hour C:/folder cls=magician        until=600 seconds of play      every=17      to=7 the level at which he goes home; from 8 on he also has to be over the border, in Moonwhisper Woods      from=4: not from the beginning, he starts in Millbrook at that level      Owner: Ross
 
 const NAMES := {"warrior": "Robin", "magician": "Elowen"}
 const TAKE := ["I will do it", "I'll do it"]
@@ -30,6 +30,14 @@ var falls := 0
 var _before := 0.0
 var _still := []             ## the stretches in which nothing happened to him: [seconds, from when, what he was about]
 var _lost := {}              ## area: how often it has felled him, and at which level
+var _tries := {}             ## boss: ["L6 340 health 2 potions: 12% left" ...]
+var _well := 1.0             ## how much health he had a moment ago: a win may lift him a level, and then he is whole
+var _fell := -1.0            ## when he fell, until he is in a fight again
+var _fell_at := Vector2.ZERO
+var _crossed := false        ## he has stood in Moonwhisper Woods
+var _book := ""              ## what his book holds: "plain", "only bosses", "empty"; with "(more on the map)" when somebody has a plain task for him
+var _book_since := 0.0
+var _books := {}             ## and for how many seconds in all
 
 func play() -> void:
 	cls = str(Main.args.get("cls", "warrior"))
@@ -43,7 +51,12 @@ func play() -> void:
 		Places.start(main)
 	Trial.watches = true
 	_net()
-	Bus.it.hit.connect(func(a: Unit, b: Unit, _n: float, _h: Dictionary) -> void: if a == Combat.hero or b == Combat.hero: _event = played)
+	Bus.it.hit.connect(func(a: Unit, b: Unit, _n: float, _h: Dictionary) -> void:
+		if a != Combat.hero and b != Combat.hero: return
+		_event = played
+		if _fell >= 0.0 and not hero().down:
+			note("back in a fight %.0f s after the fall, %.0f m from where he fell" % [played - _fell, _fell_at.distance_to(Vector2(hero().at.x, hero().at.z))])
+			_fell = -1.0)
 	Bus.it.got.connect(func(_i: Dictionary, _n: int) -> void: _event = played)
 	Bus.it.quest.connect(func(id: String, s: String) -> void:
 		_event = played
@@ -52,18 +65,22 @@ func play() -> void:
 	Bus.it.felled.connect(func(u: Unit, _by: Unit) -> void:
 		if u == Combat.hero:
 			falls += 1
+			for m: Unit in Mobs.list: if m is Boss and m.in_fight and not m.dead: _counts(m, "%.0f%% left" % (m.share() * 100.0))
+			_fell = played
+			_fell_at = Vector2(hero().at.x, hero().at.z)
 			var a: Dictionary = Zones.area_at(hero().at.x, hero().at.z)
 			var k := str(a.get("id", ""))
 			_lost[k] = [int(_lost.get(k, [0, 0])[0]) + 1 if int(_lost.get(k, [0, 0])[1]) == Sheet.level else 1, Sheet.level]
 			note("HE FELL in %s, felled by %s; %s about him" % [k, _by.name if _by else "-", Mobs.list.filter(func(m: Unit) -> bool: return m.in_fight and not m.dead).map(func(m: Unit) -> String: return "%s %d (%.0f%%)" % [m.name, m.level, m.share() * 100.0])])
-		elif u.id == "king_gloop":
+		elif u is Boss: _counts(u, "WON with %.0f%%" % (_well * 100.0))
+		if u.id == "king_gloop":
 			gloop = true
 			note("KING GLOOP fell"))
 	Bus.it.refused.connect(_refused)
 	await _title()
 	await _wakes()
 	if Main.args.has("from"): _later(int(Main.args.from))
-	while played < ends and not (Sheet.level >= level_end and gloop):
+	while played < ends and not (Sheet.level >= level_end and (_crossed and Quests.done.has("sb_dusk") if level_end >= 8 else gloop)):
 		if hero().down or Combat.hero.dead:
 			await _rises()
 			continue
@@ -71,6 +88,9 @@ func play() -> void:
 	await shot("the end")
 	_still.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	note("the longest with nothing: %s" % str(_still.slice(0, 5)))
+	_reads("the end")
+	note("his book, in seconds: %s" % str(_books))
+	for b: String in _tries: note("%s, %d times: %s" % [b, _tries[b].size(), " | ".join(_tries[b])])
 	note("the end: level %d, %d coins, %d falls, King Gloop %s" % [Sheet.level, Sheet.coins, falls, "felled" if gloop else "still sits there"])
 
 # ---------------------------------------------------------------- what he sees
@@ -79,6 +99,7 @@ func step(n := 1) -> void:
 	for i in n:
 		await super.step(1)
 		if _own_places and is_instance_valid(Places.it): Places.tick(F, main.view.cam.global_position)
+		_well = Combat.hero.share()
 		if _busy: continue
 		if played - _last >= every: await shot()
 		if played - _event > 60.0 and not _told.has(int(_event)):
@@ -108,6 +129,8 @@ func _has_on() -> String:
 
 ## Has this place felled him twice as strong as he is now? Then he leaves it, as anybody does, until he has grown.
 func _shuns(a: String) -> bool: return int(_lost.get(a, [0, 0])[0]) >= 2 and int(_lost[a][1]) == Sheet.level
+
+func _counts(b: Unit, how: String) -> void: _tries.get_or_add(b.name, []).append("%.0f s, L%d, %.0f health, %d potions still: %s" % [played, Sheet.level, Combat.hero.hp_max, _potions(), how])
 
 func note(t: String) -> void:
 	say(t)
@@ -168,6 +191,7 @@ func _title() -> void:
 		e.pressed = false
 		_send(e)
 		await secs(0.12)
+	await secs(0.5)
 	want(m.name_ == NAMES[cls], "the name is typed by the keys ('%s')" % m.name_)
 	await secs(0.5)
 	await shot("ready to go")
@@ -194,10 +218,32 @@ func _wakes() -> void:
 
 # ---------------------------------------------------------------- what he does next
 
+## What his book holds now; a line in the diary when that changes.
+func _reads(now := "") -> void:
+	var plain := Quests.log.filter(func(q: Dictionary) -> bool: return not Quests.hard(q.id))
+	var more := _signs()
+	if now == "": now = "plain" if plain else ("only bosses" if Quests.log else "empty") + (" (more on the map)" if more else "")
+	if now == _book: return
+	if _book: _books[_book] = int(_books.get(_book, 0)) + roundi(played - _book_since)
+	if _book and _book != "plain": note("BOOK: %s for %.0f s" % [_book, played - _book_since])
+	if now != "plain" and now != "the end": note("BOOK at level %d: %s; in it %s; signs on the map: %s" % [Sheet.level, now, str(Quests.log.map(func(q: Dictionary) -> String: return q.id)), str(more.map(func(m: Dictionary) -> String: return m.id))])
+	_book = now
+	_book_since = played
+
+## The bright signs on the great map of people who have a plain task for him, in the zones he has been in.
+func _signs() -> Array:
+	return Quests.marks().filter(func(m: Dictionary) -> bool: return m.kind == "!" and not m.dim and not Quests.hard(m.id) and Zones.at(m.at.x, m.at.z) in _zones())
+
+func _zones() -> Array: return ["sunblossom", "moonwhisper"] if _crossed else ["sunblossom"]
+
 func _next() -> bool:
 	await _wears()
 	await _puts_talents()
 	var H := Vector2(hero().at.x, hero().at.z)
+	if not _crossed and Zones.at(H.x, H.y) == "moonwhisper":
+		_crossed = true
+		note("OVER THE BORDER at level %d" % Sheet.level)
+	_reads()
 	# in a camp: who has something for him, the nearest first
 	var who := ""
 	var least := 130.0
@@ -216,7 +262,7 @@ func _next() -> bool:
 		return true
 	# a trainer with something new he can pay for
 	if Zones.hub_at(H.x, H.y) and int(_asked.get("trainer", 0)) < Sheet.level and Sheet.can_learn(12).any(func(q: Dictionary) -> bool: return q.get("ok", false)):
-		var tr := {"warrior": {"hearthglade": "brannoc", "millbrook": "kester"}, "magician": {"hearthglade": "ilsabet", "millbrook": "linnet"}}
+		var tr := {"warrior": {"hearthglade": "brannoc", "millbrook": "kester", "lanternroot": "jorun"}, "magician": {"hearthglade": "ilsabet", "millbrook": "linnet", "lanternroot": "celandine"}}
 		var h := str(Zones.hub_at(H.x, H.y).id)
 		if tr[cls].has(h):
 			_asked["trainer"] = Sheet.level
@@ -235,6 +281,15 @@ func _next() -> bool:
 		if c < cost:
 			cost = c
 			best = w
+	# nothing plain in it: the map shows who has something
+	if best.is_empty() or best.kind == "boss" and not Quests.log.any(func(q: Dictionary) -> bool: return not Quests.hard(q.id)):
+		var m := _signs().filter(func(q: Dictionary) -> bool: return int(_asked.get("sign " + q.id, 0)) < 2)
+		if m:
+			m.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return dist(a.at.x, a.at.z) < dist(b.at.x, b.at.z))
+			_asked["sign " + m[0].id] = int(_asked.get("sign " + m[0].id, 0)) + 1
+			note("nothing plain in his book: he goes to the sign of %s on the map, %.0f m" % [m[0].who, dist(m[0].at.x, m[0].at.z)])
+			await _talks(m[0].who)
+			return true
 	if best and not (best.kind == "boss" and Sheet.level < 5):
 		await _does_quest(best)
 		return true
@@ -251,7 +306,7 @@ func _area() -> Dictionary:
 	var best := {}
 	var least := INF
 	for a: Dictionary in Zones.areas():
-		if a.get("zone", "") != "sunblossom": continue
+		if not a.get("zone", "") in _zones(): continue
 		if _shuns(a.id): continue
 		for m: Dictionary in a.get("mobs", []):
 			var d := absf((float(m.levels[0]) + float(m.levels[1])) * 0.5 - Sheet.level)
@@ -337,7 +392,11 @@ func _talks(who: String) -> void:
 	await step(3)
 	if not _met.has(who): await shot("before %s" % p.row.name)
 	if Folk.near().get("id", "") != who:
-		await go(p.at.x, p.at.z, 1.5, 4.0)
+		var t := played
+		for i in 12:      # a child runs about: after her
+			await go(p.at.x, p.at.z, 1.2, 1.2)
+			if Folk.near().get("id", "") == who: break
+		note("%.0f s after %s until he could speak with her" % [played - t, p.row.name])
 		if Folk.near().get("id", "") != who: note("E speaks to %s and not to %s" % [str(Folk.near().get("name", "nobody")), p.row.name])
 	act("use")
 	await step(8)
@@ -483,7 +542,7 @@ func _says(who: String, words: Array) -> bool:
 
 # ---------------------------------------------------------------- the stalls
 
-const STALLS := {"hearthglade": {"arms": "pim", "potions": "pim"}, "millbrook": {"arms": "bergit", "potions": "ellery"}}
+const STALLS := {"hearthglade": {"arms": "pim", "potions": "pim"}, "millbrook": {"arms": "bergit", "potions": "ellery"}, "lanternroot": {"arms": "gareth", "potions": "tamsin"}}
 var _bought := {}            ## stall: the level at which he was there last
 var _price := 0              ## what a healing potion costs, once he has seen it
 
@@ -761,9 +820,11 @@ func _rises() -> void:
 	await shot("fallen")
 	await secs(3.0)
 	await shot("and what the glass says")
-	for b in _buttons(): if _words_of(b).begins_with("Rise"):
+	var l := _buttons().filter(func(b: Button) -> bool: return _words_of(b).begins_with("Rise"))
+	if l:      # outside the lair, unless he has drunk all his potions and can pay for new ones
+		var b: Button = l[-1] if _potions() == 0 and Sheet.coins >= 2 * maxi(5, _price) else l[0]
+		note("he takes '%s' of %s; %d potions, %d coins" % [_words_of(b), str(l.map(_words_of)), _potions(), Sheet.coins])
 		await _press(b)
-		break
 	await secs(1.5)
 	if hero().down: Folk.rise()
 	await secs(1.0)
@@ -904,6 +965,13 @@ func _fights(first: Unit) -> void:
 			else: act("next")
 			await step(2)
 			if Combat.target != to: Combat.aim_at(to)
+		if boss_ and boss_.turns_back and to == boss_:      # nothing reaches him until he is whole: he stands and waits
+			if not _told.has("back%d" % int(played / 20.0)): note("%s turns back" % boss_.name)
+			_told["back%d" % int(played / 20.0)] = true
+			_keys(Vector3.ZERO)
+			await step()
+			t += F
+			continue
 		main.view.yaw = lerp_angle(main.view.yaw, atan2(to.at.x - h.at.x, to.at.z - h.at.z), 0.3)
 		var danger := Trial.danger(h.at) > 0.0
 		if not danger:
@@ -984,7 +1052,9 @@ func _boss(w: Dictionary) -> void:
 	var e := every
 	every = 6.0
 	var t := played
-	while played - t < 300.0 and not b.dead and not hero().down: await _fights(b)
+	while played - t < 300.0 and not b.dead and not hero().down:
+		if not Combat.hero.in_fight: await _rests()
+		await _fights(b)
 	every = e
 	note("%s: %s after %.0f s, he has %.0f%%" % [b.name, "felled" if b.dead else "%.0f%% left" % (b.share() * 100.0), played - t, Combat.hero.share() * 100.0])
 	await secs(2.0)

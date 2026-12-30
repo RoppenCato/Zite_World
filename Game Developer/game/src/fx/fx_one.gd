@@ -67,8 +67,8 @@ func _init(fx_: Fx, id_: String, o_: Dictionary, row_: Dictionary) -> void:
 	o = o_
 	row = row_
 	born = fx.clock
-	school = str(row.get("school", ""))
-	if school == "" and id_.substr(0, 2) in ["m_", "w_"]: school = fx.own_school(id_)
+	school = str(row.get("school", ""))      # what a name is drawn in goes before the harm it does: sand and slime do harm of nature
+	if school == "": school = fx.own_school(id_)
 	if school == "": school = str(o.get("school", ""))
 	if school == "": school = fx.school_of(id_)
 	pal = fx._pal(school)

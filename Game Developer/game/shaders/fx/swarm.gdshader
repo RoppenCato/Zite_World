@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
+render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
 /* Many small shapes round one place: a burst, a gathering, an orbit, a rain, embers that rise. One mesh of loose cards (CUSTOM0: four numbers by lot); where each is follows from its age. */
 #include "res://shaders/fx/fx.gdshaderinc"
 #include "res://shaders/fx/sprite.gdshaderinc"

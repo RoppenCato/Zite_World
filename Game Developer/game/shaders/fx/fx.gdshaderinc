@@ -1,5 +1,6 @@
 /* What every effect shares: one clock (fxT, set by src/fx/fx.gd: it stands when the game stands), the land's height, three colours from the rim to the heart, and how a thing comes and goes.
-   Nothing is moved by hand each frame: each shader reckons where its thing is from its age. The picture is laid on premultiplied: c1.a says how much of it is light (1) and how much paint (0). */
+   Nothing is moved by hand each frame: each shader reckons where its thing is from its age. The picture is laid on premultiplied: c1.a says how much of it is light (1) and how much paint (0).
+   Every one of them says fog_disabled: the engine's fog would be laid on the empty corners of a card too, as pale squares. */
 global uniform float fxT;
 global uniform sampler2D fxH : filter_linear, repeat_disable;     // the land's height, metres
 global uniform vec4 fxHB;                                          // where that picture lies: x, z of its corner, 1/wide, 1/deep

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, depth_test_disabled, cull_front, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, depth_test_disabled, cull_front, shadows_disabled;
 /* What an effect leaves on the ground. G.x: 0 a pool of light, 1 a circle of signs (G.y which: world/fx/runes_a, runes_b), 2 a wave running out, 3 burnt earth whose embers die, 4 frost, 5 cracks with light in them,
    6 a pool that seethes, 7 web, 8 a tear ahead (long H.z*2), 9 a burning track ahead, 10 a whirl, 11 rays of light, 12 a cooled mark of soot alone */
 #include "res://shaders/fx/cast.gdshaderinc"

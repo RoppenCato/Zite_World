@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
+render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
 /* A band between two places that turns its face to the eye. K.x: 0 power flowing, 1 a plain glow (along a blade), 2 a beam that stands and thins upward (loot, a pillar), 3 water, 4 a thread that sags (web, chain), 5 a falling streak */
 #include "res://shaders/fx/fx.gdshaderinc"
 instance uniform vec4 P = vec4(0.,0.,0.,.3);      // from, half as wide there

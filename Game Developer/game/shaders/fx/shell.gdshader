@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, cull_disabled, shadows_disabled;
 /* Skins of light and wind with a body: W.x: 0 a ward (a ball, a dome), 1 a pillar, 2 a breath (a cone; its mouth at 0, ahead along +z), 3 wind that whirls, 4 a standing wall of fire, 5 a wave of water, 6 a night dome. UV: x round about, y along or up. */
 #include "res://shaders/fx/fx.gdshaderinc"
 uniform sampler2D streak : repeat_enable, filter_linear_mipmap;

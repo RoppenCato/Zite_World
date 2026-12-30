@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, cull_disabled, shadows_disabled;
 /* A bird of fire: every feather is a band that the shader lays along a beating wing and burns away at its tip. +z ahead, a wing 1 m long. CUSTOM0: what it is (0 wing, 1 tail, 2 body, 3 crest), which side, which feather 0..1, a number. UV: x along it, y across. */
 #include "res://shaders/fx/fx.gdshaderinc"
 instance uniform vec4 F = vec4(1.,5.,0.,.7);         // its size, how fast it beats, its wings folded so much (0..1), how far they swing

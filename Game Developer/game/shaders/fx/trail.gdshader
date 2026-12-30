@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
+render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
 /* The band behind what flies, or behind a blade: a strip bent through the places it has been (a: x, y, z and when; b: the blade's point, for blades). It dies by itself: each point has its own age. UV: x 0 the oldest, 1 the head. */
 #include "res://shaders/fx/fx.gdshaderinc"
 uniform sampler2D streak : repeat_enable, filter_linear_mipmap;

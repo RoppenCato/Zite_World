@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, cull_disabled, shadows_disabled;
 /* A stroke of the brush bent into an arc that lies in its own level (x, z), +z ahead: cleaves, claws, whirling steel. The head runs, the tail thins out behind it. UV: x along, y from the inner side to the edge. */
 #include "res://shaders/fx/fx.gdshaderinc"
 uniform sampler2D streak : repeat_enable, filter_linear_mipmap;

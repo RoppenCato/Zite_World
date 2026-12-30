@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
+render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
 /* One card that looks at the eye. F.x says what it is: 0 a halo, 1 the flash of a blow (rays), 2 a ball of living power, 3 a painted burst of fire that is eaten from within, 4 a broken ring in the air,
    5 a whirl drawn inward, 6 a crescent, 7 a ball of water or slime */
 #include "res://shaders/fx/fx.gdshaderinc"

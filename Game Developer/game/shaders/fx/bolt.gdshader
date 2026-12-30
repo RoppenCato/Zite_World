@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
+render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
 /* Lightning: a band broken at every size, with forks, that leaps to another shape some fifteen times a second. The whole of it is one mesh; CUSTOM0: how far along its own thread, which side, which thread (0 the stem), a number by lot. */
 #include "res://shaders/fx/fx.gdshaderinc"
 instance uniform vec4 P = vec4(0.,0.,0.,.06);     // from; half as wide as its heart

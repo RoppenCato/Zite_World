@@ -159,7 +159,7 @@ func tick(dt: float, h: Vector3, into: Node3D, speaks: bool, may_make: bool) -> 
 	var made := false
 	d = Vector2(at.x - h.x, at.z - h.z).length()
 	if node == null:
-		if d > MAKE or not may_make or not Models.ready(row.model): return false
+		if d > MAKE or not may_make or not Lent.ready(row.model): return false
 		_make(into)
 		made = true
 	elif d > LOSE:

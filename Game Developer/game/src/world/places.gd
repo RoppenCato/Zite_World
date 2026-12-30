@@ -65,6 +65,8 @@ const OPEN: Array[String] = ["/tent", "rug", "stall", "bazaar", "cushions", "cam
 static var _worn: Array = []           ## [x, z, how far, whose earth or null]: where the grass is trodden
 static var _treads := {}              ## solids one walks on -> wood or cobble
 static var _time := 0.0
+static var tells := false               ## a test listens (tests/towns.gd): what was made in this frame, with its milliseconds
+static var told: Array = []
 static var _keith: GDScript            ## his plants by rule, for what has no model yet
 
 static func start(main: Node) -> void:
@@ -299,7 +301,8 @@ static func tick(dt: float, eye: Vector3) -> void:
 	if not is_instance_valid(it): return
 	if World.built != _on: start(it.get_parent())
 	_time += dt
-	if eye.distance_to(_was) > 60.0:      # he was set down somewhere: all of it at once
+	var jump := eye.distance_to(_was) > 60.0
+	if jump:      # he was set down somewhere: all of it at once
 		var t := Time.get_ticks_msec()
 		for l in lots: if l.node == null and eye.distance_to(l.mid) - l.r < l.far * 1.06 + 8.0: _mesh(l.m)      # asked for together, they are read side by side
 		for l in lots: _see(l, eye, true)
@@ -311,12 +314,15 @@ static func tick(dt: float, eye: Vector3) -> void:
 			if lots.is_empty(): break
 			_k = (_k + 1) % lots.size()
 			_see(lots[_k], eye, false)
+		var t0 := Time.get_ticks_usec()
 		if Engine.get_process_frames() % 20 == 0: _reads(eye)
+		if tells: _told("the words on signs", t0)
 	_was = eye
 	for v in movers:
-		var on := eye.distance_to(v.at) < v.far
-		if on and v.node == null:
-			v.node = _one(v.m)
+		var far := eye.distance_to(v.at)
+		var on := far < v.far
+		if v.node == null and far < v.far * 1.06 + 8.0:      # like all else it is read beside the game, a little before it can be seen
+			v.node = _one(v.m, jump)
 			if v.beam and v.node: _beam(v.node)
 		if v.node == null: continue
 		v.node.visible = on
@@ -324,12 +330,22 @@ static func tick(dt: float, eye: Vector3) -> void:
 		var turn_ := Basis(v.axis, v.rate * _time + (v.beat if v.axis == Vector3.UP else 0.0)) if v.rate != 0.0 else Basis.IDENTITY
 		v.node.transform = Transform3D(v.base * turn_, v.at + Vector3.UP * (sin(_time * 0.7 + v.beat) * v.bob))
 
+static func _told(what: String, since: int) -> void:
+	var ms := (Time.get_ticks_usec() - since) / 1000.0
+	if ms > 0.3: told.append("%s %.1f" % [what, ms])
+
 static func _see(l: Lot, eye: Vector3, now: bool) -> void:
+	var t0 := Time.get_ticks_usec()
 	var d := eye.distance_to(l.mid) - l.r
 	if l.node == null:
 		if d < l.far * 1.06 + 8.0:
 			var got := _mesh(l.m, now)      # now: the far ones too, or the title shows a bare hill for a second (Ross, 18)
+			if tells: _told("read " + l.m, t0)
+			t0 = Time.get_ticks_usec()
 			if got.size(): l.node = _many(l, got)
+			if tells: _told("%d of %s" % [l.xf.size(), l.m], t0)
+			if tells and l.node and d < l.far * 0.97: told.append("LATE %s at %.0f m of %.0f" % [l.m, d, l.far])
+			t0 = Time.get_ticks_usec()
 	elif d > l.far * 1.2 + 24.0:
 		l.node.queue_free()
 		l.node = null
@@ -339,6 +355,8 @@ static func _see(l: Lot, eye: Vector3, now: bool) -> void:
 		elif l.lit.size() and d > 140.0:
 			for n in l.lit: Lamps.drop(n)
 			l.lit = []
+		if tells: _told("%d lights of %s" % [l.lights.size(), l.m], t0)
+		t0 = Time.get_ticks_usec()
 	if l.smokes.size():
 		if l.puffs.is_empty() and d < 120.0:
 			for o: Array in l.smokes:
@@ -349,6 +367,7 @@ static func _see(l: Lot, eye: Vector3, now: bool) -> void:
 		elif l.puffs.size() and d > 160.0:
 			for p in l.puffs: p.queue_free()
 			l.puffs = []
+		if tells: _told("%d smokes of %s" % [l.smokes.size(), l.m], t0)
 
 static func _many(l: Lot, got: Array) -> Node3D:
 	var n := Node3D.new()
@@ -371,8 +390,9 @@ static func _many(l: Lot, got: Array) -> Node3D:
 	it.add_child(n)
 	return n
 
-static func _one(m: String) -> Node3D:
-	var got := _mesh(m, true)
+static func _one(m: String, now: bool) -> Node3D:
+	var got := _mesh(m, now)
+	if got.is_empty(): return null
 	var n := Node3D.new()
 	for q: Array in got:
 		var o := MeshInstance3D.new()

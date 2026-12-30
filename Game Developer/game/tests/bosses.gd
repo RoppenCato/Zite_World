@@ -47,6 +47,16 @@ func play() -> void:
 		elif Main.args.get("how") == "real": await truly(id, at)
 		else: await one(id, at)
 
+## Every sound that warns was heard: what it said of its own, and the stand-ins for what it has none of. How long the slowest was waited for, in real time.
+func _was_heard(id: String) -> void:
+	if not Snd.here(): return
+	var warns: Array = Snd.it.said.keys().filter(func(n: String) -> bool: return (n.begins_with(id) or n == "tell") and (n == "tell" or n.ends_with("_tell") or n.ends_with("_cast") or n.ends_with("_land")))
+	var lost := warns.filter(func(n: String) -> bool: return not Snd.waited.has(n))
+	var slow := warns.filter(func(n: String) -> bool: return Snd.waited.get(n, 0) > 100)
+	say("   it warned with %d sounds, all heard: %s; more than a tenth of a second late: %s" % [warns.size(), lost.is_empty(), ", ".join(slow.map(func(n: String) -> String: return "%s %d ms" % [n, Snd.waited[n]])) if slow else "none"])
+	if lost: say("!! never heard of %s: %s" % [id, lost])
+	if Snd.left_out: say("   small ones left out so far: %s" % Snd.left_out)
+
 func one(id: String, at: Vector3) -> void:
 	var well: bool = Main.args.get("how", "well") == "well"
 	var far: bool = Main.args.get("cls", "near") == "far"
@@ -121,6 +131,7 @@ func one(id: String, at: Vector3) -> void:
 	if not missing.is_empty(): say("!! %s never did %s" % [id, missing])
 	if acts < b.acts.size(): say("!! %s came to act %d only" % [id, acts])
 	if worst > 0.6: say("!! %s was %.1f m under the ground" % [id, worst])
+	_was_heard(id)
 	if not b.dead: return say("!! %s does not fall" % id)
 	await secs(1.0)
 	if b.st != "dead": say("!! %s does not lie" % id)

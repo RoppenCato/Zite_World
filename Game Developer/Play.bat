@@ -6,7 +6,7 @@ for %%d in (engine ..\engine ..\..\engine "C:\dev\Baldr\engine" "C:\dev\SG 3D\en
     echo The first start on this computer: every model and picture is read in once. This takes some minutes.
     "%%~fg" --headless --path game --import >nul 2>&1
   )
-  start "" "%%~fg" --path game -- full
+  start "" "%%~fg" --path game -- full %*
   exit /b
 )
 echo No Godot found: lay Godot_v4.8-stable_win64.exe in the folder engine\ (it is free, from godotengine.org).

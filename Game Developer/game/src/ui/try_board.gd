@@ -1,0 +1,102 @@
+extends UiPanel
+## Try.bat only (`-- try`): a hero of any level, dressed and taught, in a town or before a boss's gate, to look at what comes later without playing there first.
+## Such heroes have a folder of their own (Save.folder): his real ones are never touched. Owner: Roland, GD.
+
+static var cls := "warrior"
+static var level := 20
+static var dress := "rare"
+static var where := ""            ## a hub's id or a boss's; "": the town of his level
+
+func make() -> void:
+	heading = "Try a hero"
+	wide = 1060.0
+	pauses = true
+
+func fresh() -> void:
+	clear()
+	chips("Class", [["warrior", "Warrior"], ["magician", "Magician"]], cls, func(v: Variant) -> void: _pick(func() -> void: cls = v))
+	chips("Level", [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60], level, func(v: Variant) -> void: _pick(func() -> void:
+		level = int(v)
+		where = ""))
+	chips("Clothes and weapon", [["common", "Common"], ["uncommon", "Uncommon"], ["rare", "Rare"], ["epic", "Epic"], ["legendary", "Legendary"]], dress, func(v: Variant) -> void: _pick(func() -> void: dress = v))
+	var here := where if where else town(level)
+	chips("In a town", Zones.hubs().map(func(h: Dictionary) -> Array: return [h.id, str(h.name).get_slice(",", 0)]), here, func(v: Variant) -> void: _pick(func() -> void: where = v))
+	chips("Or before a boss's gate, at its level", bosses().map(func(b: Array) -> Array: return [b[0], "%d  %s" % [b[1], b[2]]]), here, func(v: Variant) -> void: _pick(func() -> void:
+		where = v
+		level = boss_level(v)))
+	note("All skills of the level are learnt, and the talent points are yours to give (N). These heroes are kept apart from your own.", "Small")
+	into = foot_row()
+	clear(into)
+	button("Back", func() -> void: Ui.open("title"))
+	fill()
+	button("Go there", func() -> void: go(cls, level, dress, here), "Go")
+	into = body
+
+func _pick(act: Callable) -> void:
+	act.call()
+	Ui.fresh("try")
+
+## The town where one of that level belongs.
+static func town(l: int) -> String:
+	if l < 4: return "hearthglade"
+	if l == 20: return "aurenhal"
+	var best := "millbrook"
+	for h: Dictionary in Zones.hubs():
+		var z := Zones.one(h.zone)
+		if h.id != "hearthglade" and h.id != "aurenhal" and l >= int(z.levels[0]): if int(z.levels[0]) >= int(Zones.one(Zones.one(best).zone).levels[0]): best = h.id
+	return best
+
+static func bosses() -> Array:
+	var l: Array = []
+	for a: Dictionary in Zones.areas(): if a.has("boss"): l.append([a.boss, int(a.level), Mobs.kind(a.boss).name])
+	l.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
+	return l
+
+static func boss_level(id: String) -> int:
+	for b in bosses(): if b[0] == id: return b[1]
+	return level
+
+static func go(cls_: String, level_: int, dress_: String, where_: String) -> void: Ui._behind(func() -> void:
+	Ui.close()
+	Save.anew(1)
+	Sheet.make("Traveller", cls_, {})
+	Sheet.made = true
+	Bus.it.made.emit()
+	Sheet.set_level(level_)
+	Sheet.outfit(level_, dress_, true)
+	Sheet.learn_all()
+	Sheet.gain_coins(Rules.coins(level_) * 200)
+	for kind: String in ["health", "mana"] if cls_ == "magician" else ["health"]: Sheet.give(Items.make(Loot.potion(level_, null, kind)), 5)
+	for id: String in trinkets(cls_, level_): Sheet.give(Items.make(id))
+	for h: Dictionary in Zones.hubs(): Stones.known[h.id] = true
+	for m: String in Mounts.ALL: if int(Data.table("goods")[m].level) <= level_: Mounts.owned[m] = true
+	Combat.left_with(1e9, 1e9 if Combat.hero.power_kind == "mana" else 0.0)
+	if Mobs.is_boss(where_): _gate(where_)
+	else: Folk.to(where_)
+	Ui.it.hud.hush()      # not sixty levels and a bag full of things told one after the other
+	Save.began = true
+	Save.write(1))
+
+## The four newest trinkets one of that level may wear, for him to choose from.
+static func trinkets(cls_: String, l: int) -> Array:
+	var T := Data.table("trinkets")
+	var all: Array = T.keys().filter(func(id: String) -> bool: return T[id] is Dictionary and int(T[id].get("level", 99)) <= l and T[id].get("cls", cls_) in ["", "both", cls_])
+	all.sort_custom(func(a: String, b: String) -> bool: return int(T[a].level) > int(T[b].level))
+	return all.slice(0, 4)
+
+## On the road to it, outside the edge of the lair, his face to it.
+static func _gate(id: String) -> void:
+	var b := Camps.stand_boss(id, Camps.lair(id).at) as Boss
+	var c := b.at
+	var p := b.on_floor(b.lair.yaw, float(b.lair.r) + 12.0)
+	var least := INF
+	for w: Dictionary in (JSON.parse_string(FileAccess.get_file_as_string(Land.folder + "/roads.json")) as Dictionary).roads:
+		var q: Array = w.pts[-1]
+		if Vector2(q[0] - c.x, q[2] - c.z).length() > 12.0: continue
+		for k in w.pts.size():
+			var off := absf(Vector2(w.pts[k][0] - c.x, w.pts[k][2] - c.z).length() - float(b.lair.r) - 14.0)
+			if off < least:
+				least = off
+				p = Vector3(w.pts[k][0], World.floor_at(w.pts[k][0], w.pts[k][2], World.height(w.pts[k][0], w.pts[k][2]) + 1.0), w.pts[k][2])
+	Hero.it.place(p, atan2(c.x - p.x, c.z - p.z))
+	Main.it.view.yaw = Hero.it.yaw

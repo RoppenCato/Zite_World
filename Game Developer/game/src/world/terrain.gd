@@ -13,6 +13,7 @@ var _have := {}
 var _free: Array[MeshInstance3D] = []
 var _at := Vector3.INF
 var changed := false      ## the squares are others than before: for water.gd
+var fresh := false        ## and that in this very frame
 var _low := {}            ## lowest and highest point of each square of 64 m
 
 static func material() -> ShaderMaterial:
@@ -90,6 +91,7 @@ func tick(eye: Vector3, jump := false) -> void:
 	for k: Vector3 in want:
 		if _have.has(k): continue
 		changed = true
+		fresh = true
 		_have[k] = _lay(k)
 
 func _split(x: float, z: float, size: float, eye: Vector3, want: Dictionary) -> void:

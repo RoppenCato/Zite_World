@@ -1,7 +1,7 @@
 class_name Mob
 extends Unit
 ## One of those who live out there: where it is, what it is about, how it goes, is struck, falls and lies. What its kind is: data/minds.json and data/mobs.json (here K, whole). Owner: Curt.
-## What it thinks: src/mobs/minds.gd. What it does that takes a while and is told beforehand (its special): src/mobs/move.gd, moves.gd. How it is drawn: src/mobs/mob_fig.gd. Whoever makes it: Mobs.spawn.
+## What it thinks: src/mobs/minds.gd. What it does that takes a while and is told beforehand (its special): src/mobs/mob_move.gd, mob_moves.gd. How it is drawn: src/mobs/mob_fig.gd. Whoever makes it: Mobs.spawn.
 
 const LIES := 9.0            ## seconds a body with nothing on it lies there,
 const LIES_FULL := 150.0     ## and one with something on it
@@ -37,7 +37,7 @@ var carried := {}            ## {from, to, t, of, up}: thrown or pulled
 var stuck := 0.0             ## it wants to go and does not get on
 var hop_t := 0.0
 var held := 0.0              ## a blow has stopped it for a moment
-var pace := 1.0              ## its pace now, slows reckoned in
+var gait := 1.0              ## its pace now, slows reckoned in
 
 # ---- what it is about
 var move: MobMove               ## the special under way
@@ -46,6 +46,7 @@ var cd := {}                 ## special id: seconds until it may again
 var pause := 0.0             ## no special before this is over
 var swing_t := 0.0
 var blow := {}               ## a plain swing under way: {t, wind, of, did}
+var spring := {}             ## it draws back to leap: {s: the special, t}
 var lost := 0.0              ## so long it cannot reach him
 var grudge := 0.0
 var fled := false
@@ -161,19 +162,6 @@ func ahead(m: float, a := yaw) -> Vector3:
 	p.y = World.height(p.x, p.z)
 	return p
 
-# ---------------------------------------------------------------- what is laid on it
-
-func stunned() -> bool: return _any("stun")
-func rooted() -> bool: return _any("root")
-func hushed() -> bool: return _any("silence")
-func _any(k: String) -> bool:
-	for a in auras: if a.get(k, false): return true
-	return false
-func slowed() -> float:
-	var s := 0.0
-	for a in auras: s = maxf(s, float(a.get("slow", 0.0)))
-	return clampf(1.0 - s, 0.12, 1.0)
-
 # ---------------------------------------------------------------- one frame
 
 ## dt may be the time of several frames for one that is far off.
@@ -187,8 +175,8 @@ func tick(dt: float) -> void:
 	if hp <= 0.0 and dead:
 		fall(null)
 		return
-	pace = slowed()
-	swing_t -= dt * (0.5 + 0.5 * pace)
+	gait = maxf(0.12, pace())
+	swing_t -= dt * (0.5 + 0.5 * gait)
 	pause -= dt
 	grudge -= dt
 	held -= dt
@@ -197,12 +185,14 @@ func tick(dt: float) -> void:
 	go = Vector2.ZERO
 	if st == "down": _rises(dt)
 	elif carried: pass
-	elif stunned() or held > 0.0:
-		if stunned():
+	elif is_("stun") or held > 0.0:
+		var dazed := is_("stun")
+		if dazed:
 			blow = {}
 			if move and move.breaks: stop_move(true)
 		if move: move.step(dt)
-		else: fig.dazed = stunned()
+		else: fig.dazed = dazed
+	elif is_("frog") or is_("fear"): _beside_itself(dt)
 	elif quiet: face = home_yaw
 	else:
 		fig.dazed = false
@@ -224,6 +214,22 @@ func thinks(dt: float) -> void:
 		_mend.stop()
 		_mend = null
 
+## Frightened it runs from whoever frightened it; as a frog it hops about where it is.
+func _beside_itself(dt: float) -> void:
+	if move and move.breaks: stop_move(true)
+	if move:
+		move.step(dt)
+		return
+	blow = {}
+	var h := him()
+	var speed: float = K.run * 0.9 if is_("fear") else 1.3
+	_said -= dt
+	if _said <= 0.0:
+		_said = 0.8
+		_goal = at + ((at - h.at) * Vector3(1, 0, 1)).normalized().rotated(Vector3.UP, rng.randf_range(-0.7, 0.7) if is_("fear") else rng.randf_range(-PI, PI)) * 7.0
+	turn = K.turns
+	goto(_goal, speed, dt)
+
 func set_st(s: String) -> void:
 	st = s
 	t = 0.0
@@ -242,11 +248,11 @@ func _goes(dt: float) -> void:
 	if carried:
 		_is_carried(dt)
 		return
-	var want := go * pace
-	if rooted() or st == "down": want = Vector2.ZERO
+	var want := go * gait
+	if is_("root") or st == "down": want = Vector2.ZERO
 	if K.hops > 0.0 and not move: want = _hops(want, dt)
 	vel = vel.move_toward(want, dt * (26.0 if want.length() > vel.length() else 34.0))
-	var v := vel + (apart if not rooted() else Vector2.ZERO)
+	var v := vel + (apart if not is_("root") else Vector2.ZERO)
 	if v.length_squared() > 0.0004:
 		var p := _stands(at + Vector3(v.x, 0, v.y) * dt, at)
 		if p == Vector3.INF:      # too steep: along it
@@ -272,7 +278,7 @@ func _goes(dt: float) -> void:
 	if at.y <= y + 0.01: fall_v = 0.0
 	if not move and K.hops <= 0.0: air = move_toward(air, hover, dt * 4.0)
 	var e := angle_difference(yaw, face)
-	if not stunned() and st != "down": yaw = wrapf(yaw + clampf(e * minf(1.0, dt * 14.0), -turn * dt, turn * dt), -PI, PI)
+	if not is_("stun") and st != "down": yaw = wrapf(yaw + clampf(e * minf(1.0, dt * 14.0), -turn * dt, turn * dt), -PI, PI)
 
 ## A slime goes by leaps: it stands while it gathers itself and flies while it goes.
 func _hops(want: Vector2, dt: float) -> Vector2:

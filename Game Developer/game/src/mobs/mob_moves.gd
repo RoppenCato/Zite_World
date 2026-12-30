@@ -651,7 +651,7 @@ class Latch extends MobMove:
 class Heal extends MobMove:
 	var who: Mob
 	func fits(_h: Unit) -> bool:
-		if m.hushed(): return false
+		if (m.is_("silence") or not m.can_act()): return false
 		var worst := 0.78
 		for u in Mobs.list:
 			var q := u as Mob

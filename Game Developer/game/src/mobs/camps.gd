@@ -121,7 +121,7 @@ static func _make(id: String) -> void:
 		centres.append(at)
 		var far := clampf((at - Vector2(c.x, c.z)).dot(from) / float(a.r) * 0.5 + 0.5, 0.0, 1.0)
 		var pack: Array = []
-		var elite := dice.randf() < float(S.get("elite", ELITE)) and int(a.mobs[0].levels[1]) >= 5 and g.of.size() == 1
+		var elite: bool = dice.randf() < float(S.get("elite", ELITE)) and int(a.mobs[0].levels[1]) >= 5 and g.of.size() == 1
 		for k in g.of.size():
 			var mob: String = g.of[k]
 			var lv: Array = known.get(mob, a.mobs[0].levels)

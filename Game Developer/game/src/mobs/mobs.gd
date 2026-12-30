@@ -17,6 +17,7 @@ static var it: Mobs
 static var list: Array[Unit] = []                            ## all that stand near the hero, dead ones until they are gone
 static var clock := 0.0
 static var beat := 0
+static var lawless := false               ## they fight in hubs too (tests in a land without zones)
 static var peace := false
 static var told := -9.0      ## when the last special began: two never begin in the same moment
 static var took := 0.0       ## milliseconds of the last tick
@@ -263,8 +264,8 @@ static func wake(unit: Unit, by: Unit = null) -> void:
 	if unit is Mob: Minds.roused(unit, by if by else him())
 
 ## Whether he may be struck at all: not in a hub, not while he lies fallen.
-static func fair() -> bool: return not peace and _hub == "" and not him().dead
-static func in_hub() -> bool: return _hub != ""
+static func fair() -> bool: return not peace and not in_hub() and not him().dead
+static func in_hub() -> bool: return _hub != "" and not lawless
 ## How much further the eye of one carries, by the levels: far lower ones hardly mind him.
 static func dares(m: Mob) -> float: return clampf(1.0 + (m.level - hero_level()) * 0.07, 0.3, 1.4)
 static func hero_level() -> int: return maxi(him().level, Sheet.level)

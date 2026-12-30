@@ -36,9 +36,9 @@ func leaves(_broken: bool) -> void: pass
 func fits(h: Unit) -> bool:
 	var from: Array = o.get("from", [0.0, 14.0])
 	if m.d < float(from[0]) or m.d > float(from[1]): return false
-	if m.rooted() and o.get("kind") in ["rush", "leap", "blink", "fade", "latch"]: return false
+	if m.is_("root") and o.get("kind") in ["rush", "leap", "blink", "fade", "latch"]: return false
 	if o.has("under") and m.share() > float(o.under): return false
-	if (o.has("cast") or o.get("cast_like", false)) and m.hushed(): return false
+	if (o.has("cast") or o.get("cast_like", false)) and (m.is_("silence") or not m.can_act()): return false
 	return not o.get("needs_sight", true) or m.sees_him() or m.level_with(h) and m.d < 3.0
 
 func told() -> float: return float(o.get("told", 1.2))
@@ -139,7 +139,7 @@ func step(dt: float) -> void:
 	if over: return
 	t += dt
 	if not m.cast.is_empty() and _bar.is_valid():
-		if is_cast and m.hushed():
+		if is_cast and (m.is_("silence") or not m.can_act()):
 			m.stop_move(true)
 			return
 		m.cast.t += dt

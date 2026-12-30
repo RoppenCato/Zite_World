@@ -132,7 +132,8 @@ static func _fights(m: Mob, dt: float) -> void:
 		m.set_st("flee")
 		m.sound("call", 1.1, 1.2)
 		return
-	if _special(m, h): return
+	if m.spring: _draws_back(m, h, dt)
+	if m.spring or _special(m, h): return
 	match m.K.way:
 		"ranged", "caster": _from_afar(m, h, dt)
 		_: _close(m, h, dt)
@@ -150,7 +151,23 @@ static func _special(m: Mob, h: Unit) -> bool:
 	for s: Dictionary in m.specials:
 		if m.cd[s.id] > 0.0: continue
 		if start(m, s, h): return true
+		if s.kind in ["rush", "leap"] and m.d < float(s.get("from", [0.0])[0]) and not m.is_("root") and m.sees_him():
+			m.spring = {"s": s, "t": 0.0}
+			return true
 	return false
+
+## Too near for its leap: it goes back a few steps with its eyes on him, and then comes. Whoever stays at its heels keeps it from it.
+static func _draws_back(m: Mob, h: Unit, dt: float) -> void:
+	var s: Dictionary = m.spring.s
+	m.spring.t += dt
+	var u := -_to(h.at - m.at)
+	m.go = u * float(m.K.run) * 0.95
+	if m.d >= float(s.get("from", [0.0])[0]) + 0.4:
+		m.spring = {}
+		start(m, s, h)
+	elif m.spring.t > 1.3 or m.stuck > 0.3:
+		m.spring = {}
+		m.cd[s.id] = 3.5
 
 ## Begins a special if it can be done from here.
 static func start(m: Mob, s: Dictionary, h: Unit = null) -> bool:
@@ -220,7 +237,7 @@ static func _out_of_reach(m: Mob, h: Unit, dt: float, blocked: bool) -> void:
 ## One who shoots or casts: within its range and in sight of him, it stands; too near it steps back now and then.
 static func _from_afar(m: Mob, h: Unit, dt: float) -> void:
 	var reach: float = m.K.range
-	if m.hushed():      # it cannot cast: it comes and beats him with what it holds
+	if (m.is_("silence") or not m.can_act()):      # it cannot cast: it comes and beats him with what it holds
 		_close(m, h, dt)
 		return
 	var sees := m.sees_him()
@@ -291,6 +308,7 @@ static func go_home(m: Mob) -> void:
 	m._backs = 0
 	m.fled = false
 	m.held = 0.0
+	m.spring = {}
 
 static func _goes_home(m: Mob, dt: float) -> void:
 	m.turn = 9.0

@@ -16,13 +16,14 @@ Installs, downloads, costs, publishing anywhere but the repo he gave, deleting, 
 
 ## Where I am
 
-2026-12-30, 05:50. Everything of the list is built and on `main`: nine zones, ten towns, 56 kinds of creature, 19 bosses, both classes, 90 quests, music and sound. What is left is making it good:
+2026-12-30, 07:10. Everything of the list is built and on `main` (86548d23): nine zones, ten towns with dressed squares and 70 passers-by, 56 kinds of creature, 19 bosses, both classes, 90 quests, music and sound.
 
-- **Numbers:** Norm's fourth survey is running (levels 1 to 60, every area, both classes). When he says "the numbers stand": all 19 bosses, both classes, five fresh tries each, on one commit (the tries by which they were tuned prove nothing).
-- **Towns:** Chuck dresses the squares, Dale brings passers-by. Then `errands` in all ten towns with the ways written: before 2026-12-30 05:40 it had passed without a step.
-- **The eye:** Neil: a metre to the right and up, flatter at the start, roofs thin out. **Light:** Keith: Evernight, storm, Stiltmere's water. **Rares:** Curt, first real fights.
-- **Ross** plays the zones beyond the first with real keys; then the first hour once more.
-- **After that:** hitches near Saffra (23 ms in our code) and Gullsrest (15 ms); the whole test round on the last commit; the packed program; `names.md`; harvest to Baldr; worktrees away.
+- **Done and proved:** all 19 bosses with both classes, fresh tries (`state/mobs.md`); all errands in all ten towns on foot, 120 of 120; boards, pages, people, faces, afar, steep, sounds, hands, glass.
+- **Norm:** real lives, minutes a level, eleven pieces for each class; the way to 60 is set to about 15 hours.
+- **Ross:** plays the zones beyond the first with real keys; then the first hour once more.
+- **Keith:** the hitch before Saffra and Gullsrest is a song read from the disk in the frame it begins (33 to 40 ms): `snd.gd` reads beside the game.
+- **Chuck:** the last stairs, walked as he would.
+- **After that:** the whole test round on the last commit, frame rate with the card free, the packed program (`roland/packed.sh` in the scratchpad; the way is in `README.md`), worktrees away (`team.sh done`), the report.
 
 ## The last report
 

@@ -67,9 +67,15 @@ static func marks() -> Array:
 		var m: Dictionary = Ui.marks[id]
 		var at: Variant = m.at.call() if m.at is Callable else m.at
 		if at is Vector3: o.append({"at": at, "kind": m.kind, "words": m.words, "r": 0.0, "id": id})
+	for f: Person in Folk.people.values(): if serves(f): o.append({"at": f.home, "kind": serves(f), "words": "%s\n%s" % [f.row.name, f.row.words], "r": 0.0, "id": ""})
 	return o
 
-const SIGN := {"quest": "mark", "done": "ask", "!": "mark", "?": "ask", "waystone": "crystal", "shop": "coin", "train": "book", "inn": "drink", "way": "compass", "home": "home", "boss": "skull", "star": "star"}
+## In the town he is in: who teaches him, sells, keeps an inn, a stable or the board of bounties has a sign on both maps (Ross: in Aurenhal nobody could find them).
+static func serves(f: Person) -> String:
+	if f.row.hub == Ui.place.hub: for d: String in ["stable", "train", "bounty", "inn", "sell"]: if d in f.row.does and (d != "train" or f.row.cls == Sheet.cls): return "shop" if d == "sell" else d
+	return ""
+
+const SIGN := {"quest": "mark", "done": "ask", "!": "mark", "?": "ask", "waystone": "crystal", "shop": "coin", "train": "book", "inn": "drink", "stable": "horseshoe", "bounty": "scroll", "way": "compass", "home": "home", "boss": "skull", "star": "star"}
 
 static func draw_mark(c: CanvasItem, m: Dictionary, at: Vector2, s := 1.0) -> void:
 	var k := str(m.get("kind", "star"))
@@ -78,6 +84,10 @@ static func draw_mark(c: CanvasItem, m: Dictionary, at: Vector2, s := 1.0) -> vo
 	elif k == "boss": hue = UiLook.hue("bad")
 	elif not k in ["!", "?", "quest", "done", "star"]: hue = UiLook.hue("hud")
 	if m.get("dim", false): hue = Color("b9bfd0")
+	if k in ["stable", "train", "bounty", "inn", "shop"]:
+		c.draw_circle(at, 12.0 * s, Color("e8c36a"), true, -1.0, true)
+		c.draw_circle(at, 10.6 * s, Color("1c2456"), true, -1.0, true)
+		return Icons.draw_sign(c, SIGN[k], at, 16.0 * s, hue)
 	Icons.draw_sign(c, SIGN.get(k, "star"), at, 21.0 * s, hue)
 
 ## He himself: a small golden arrow that points where he looks.

@@ -81,3 +81,53 @@ Mine: the small map drowned in trees; the ways and the clearings now show (`worl
 ## Again
 
 `GATE_WAIT=2400 W=1920 H=1080 T=2400 MOST=2370 N=400 sh tools/play.sh first_hour C:/folder cls=warrior until=1800 every=17`; `cls=magician` for her, `from=4` begins in Millbrook at that level. `shots.txt` in the folder says for each picture when, where and what he was about, and notes levels, tasks, falls and every minute in which nothing happened.
+
+# Beyond the first zone
+
+Ross, 2026-12-30, early morning. The same player, the same way: real keys, a picture every 17 seconds. Five short trips of 10 to 15 minutes, each with a hero of the zone's level **put there** in uncommon things of his tier, all skills learnt, talents placed. So these are not hours he has lived: nobody has yet come to level 9, 20, 33, 44 or 56 by playing.
+
+| Run | Who, where | How it went |
+| --- | --- | --- |
+| `c_woods`, `e_woods` | magician 9, Lanternroot, Hunter's Rise, the Moonpool, Vexweave | 748 and 707 s. One task done, then two. Three falls, then two: two hunters both times, Vexweave (88 % left, then 64) |
+| `d_city`, `e_city` | warrior 20, over the bridge into Aurenhal, then Anvilrest and the kobolds | 908 and 929 s, **475 of them in the city**, the second time with the signs on his maps. One task done each, two and one more ready. No fall |
+| `c_marsh`, `d_marsh`, `e_marsh` | warrior 33, Stiltmere, Scaleback Huts, Leech Shallows, Sunken Graves | 645, 621 and 671 s. One task done each. Two falls, one, one: once a Scaleback Warrior, three times the Drowned Dead |
+| `c_peaks`, `d_peaks`, `e_peaks` | magician 44, Emberhall, Howling Firs, Yeti Terraces, Hrimgar | 755, 728 and 786 s. One task done each. Two falls, two, one. **Hrimgar felled** in `e_` after two and a half minutes |
+| `c_night`, `e_night` | warrior 56, Lastlight, Ashen March, Fallen Abbey, Morvane | 735 and 632 s. Two tasks and one. Morvane felled him with 53 % left; in `e_` **he fells Morvane** in 86 s with 24 % left to himself |
+
+`c_` was played before the mends of this morning, `d_` on 1a56ce5, **`e_` on 2bb8878e**, with the measured numbers of Norm, Curt's beasts, Neil's eye, Keith's light and all of mine. Where nothing else is said a find still holds in `e_`. In `c_peaks` and `c_woods` the bot did not know that the upper bar lies on Shift; what it says of her fights there is too dark. The passers-by in the towns, the flags at the city's stairs (B12) and Curt's last numbers for the bosses came after these runs. **Nobody has played** Golden Sands and the Stormbreaker Coast this way, the magician in the marsh and in Evernight, the warrior in the woods and the peaks.
+
+## The fifteen worst
+
+| | What he meets | Where, picture | Whose |
+| --- | --- | --- | --- |
+| B1 | **With his back to a wall he is gone from his own fight.** The eye is pressed to his neck and he melts away: forty seconds of Hrimgar's boots, no hero, and nothing of the shapes beneath him (**better in `e_`**: there she stays in the picture). By a tree in the hunters' camp it is still so: her own sunflower staff fills the left half of the glass, her hat the right corner. Or the eye stands inside a thing, and one flat colour fills half the glass or all of it: the great bell and a house of Anvilrest while he took two tasks (not met again in `e_`), the mine at Copperdig in a fight | `d_peaks/083-090` (-1396, -878). `d_city/061 062 063` (-847, -25), `086` (-790, 143). `e_woods/029 030` (-750, 1204) | Neil (`view.gd`). Chuck for two of them: the solids of `mine_entrance` cover its mouth and not its hill, `great_bell` has none for its roof |
+| B2 | **The city is a walk, not a town.** Of his 475 s there, in both runs, about 400 are the way from one to the next: 43, 74, 70, 74, 83 and 63 s between messenger, stable, bounties, smith and apothecary, up and down the same two slopes, five times a whole minute in which nothing happens. It is lovely to look at once. The stone of the city stands at the very top, so he found it last | `d_city/010-047`, `e_city/010-053` | **Mended in part**: both maps now show in a town who teaches him, sells, keeps the inn, the stable and the bounties (`map.gd`, Glenn's). What is left is the design: the five things of every day round the market, or a second stone there. Roland, Chuck |
+| B3 | **The marsh was a meadow.** Yellow-green grass to the knee, where the design has black water and fog | `c_marsh/032 038 051`, now `d_marsh/040 053` | **Mended**, mine. Leech Shallows 29 % water, now 51; Sunken Graves 14, now 36 |
+| B4 | **Behind the rails of the city's slopes one fell into a trench 3 m deep and never got out**, and a hole 7 m deep lay behind the gate of Anvilrest | (-82, 95), (-903, -11) | **Mended** (Chuck's `aurenhal.py`, `hubs2.py`). A test finds such places now; there is none left in a town or a lair |
+| B5 | **The Drowned Dead fell him in all three runs**, always in the Sunken Graves. In `e_` he had felled two and four archers; then one of them and one archer (36) together took his 1619 in ten seconds: five bolts of 132 to 150, a volley 326, a heave 405, swings 218 and 118. The task wants nine and four | `c_marsh/053-063` (1066, 901), `d_marsh/051-058` (1045, 929), `e_marsh/059 060` (1174, 940) | Norm, Curt: the archer beside him rather than he |
+| B6 | **The Yeti's snowball takes 820 of her 2311**, twice in the last 45 s before she fell in `e_`; his swing takes 300. One at a time he goes down now: five of six furs in 160 s, but without a rest between them she is done. Snowmane, the rare one, bit for 942 in `d_` and looked like any wolf; he has a figure of his own since, not met again | `d_peaks/043-053` (-634, -815), `e_peaks/040-051` (-818, -1053) | Curt: a snowball one can see coming. Norm |
+| B7 | **Two Goblin Hunters fell the magician of 9**, in both runs at the same camp: their bolts take only 13 to 18 now, but both shoot at once and she has 336. The wolf that felled her in `c_` no longer does. About a minute's walk back | `c_woods/035-043` (-757, 1236), `e_woods/031-036` (-772, 1243) | Curt: the two stand so near that nobody gets one alone |
+| B8 | **Too many lines on the ground.** Each Bone Archer lays his own long lines, two archers five of them, across each other, over water and road. Which one comes next is not to be read, so he heeds none | `d_marsh/053 055`, `e_marsh/051-053` | Curt |
+| B9 | **Her own ice hides everything.** The pillars stand between eye and foe and fill the glass; leaves thin out before the eye, effects do not | `d_peaks/046 048 049`, `e_peaks/026 044` | Stan |
+| B10 | **Orin Nightjar cannot be found.** The tracker sends him to Orin, who stands on the platform in the tree over his head: no name, no sign from below, E speaks to nobody, a click says "Too far away". He can be reached, but nothing says that one must climb | `c_woods/012`, `e_woods/012` (-836, 931) | Chuck (bring him down), or Glenn (an arrow up beside a name) |
+| B11 | **Long ways with no living thing.** Castle Rime to the Mirror Lake and on to the giants 116 s; Fallen Abbey to the Observatory 108 s, through the Shattered Gardens. No beast, nobody, nothing to pick up. In `e_` the second is still 104 s: the small map shows foes, but too far from the way to be met | `d_peaks/059-066`, `c_night/058-064`, `e_night/046-053` | Curt |
+| B12 | **Things hang right before the eye where he arrives.** The flags of the market, three as large as he, in his first sight of the city's square; a lamp before Tilda; the beams of the watchtower across Runa Snowstep | `d_city/007 012`, `e_city/005`, `d_peaks/037-039` | Chuck; some of it lies ready in his branch |
+| B13 | **Three bounties on one board, and all three were Kobold Candlers.** And who had brought a trader his letter got only "Farewell" and had to speak to him again before he saw his wares | `d_city/027`, `033`, `046` | **Mended** (Dale's `bounties.gd`, `speech.gd`): three different ones in every town, seen in `e_city/027` |
+| B14 | **The maps lied.** On the small map the city was empty ground, on the great one stood houses that are not there. And the ground of a task was laid on in blue: in the marsh, at the coast and in the snow it looked like a lake | `c_city`, `c_marsh/039` | **Mended**: what is built is drawn as it stands (mine), a task's ground is gold on the small map (`mini.gd`, Glenn's) |
+| B15 | **In Evernight all was one violet**: his night armour, the grass, the way, the Shadow Beasts, whom one saw by their name first | `c_night/020 025 049 063`, now `e_night/025 050` | **Better**: the way is lighter (mine), the sky, trees and hills have colours of their own (Keith). A Shadow Beast before the grass still melts into it by day: a rim of light or paler eyes, Percy, AD |
+
+Smaller: five names lie over each other above the stalls of the market (`e_city/005`, Glenn). Philippa Keel at Gull's Rest stands 0.4 m inside something (877.5, -836.8, Chuck). In Stiltmere he can swim under the decks and talk up through the boards (Dale). The great map uses half its board, sea to both sides (`d_city/006`, Glenn). A stone he has not touched yet is on no map, not even in the town he stands in (Glenn).
+
+Mended besides: a task that is done as he takes it is told at once (`speech.gd`). A wall of 5 m where two trails cross in the Trollbridge Pass (-1199, 129): the ways test had walked against it. Seven ends of rivers that hung in the air over lower ground have a bank.
+
+## What is good there, and should stay
+
+- The bridge, the gate and the first square of Aurenhal. The gate of Lanternroot at dusk. Emberhall, Castle Rime, Hrimgar in his hall, the Observatory.
+- The bosses speak, and their fights have a shape. Hrimgar against a magician of 44 and Morvane against a warrior of 56, alone, are as near as a fight should be: both go down, and the hero has a quarter to a half left.
+- Riding: the moonstag for 660 coins at level 20 is the best thing he buys, and he may ride in the city.
+- The words of the tasks, all the way to Evernight.
+- The clothes of 33, 44 and 56. One knows the zone by them.
+
+## Again
+
+`GATE_WAIT=2400 W=1920 H=1080 T=1000 MOST=980 N=400 sh tools/play.sh beyond C:/folder trip=woods until=720`; trips: `woods city marsh peaks night`. Places without a way out: `LIGHT=1 FLAGS=--headless T=600 MOST=580 sh tools/play.sh traps C:/folder`, all towns and lairs, or `hub=aurenhal`.

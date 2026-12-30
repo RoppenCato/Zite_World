@@ -71,13 +71,14 @@ for f in STAIRS4: flight(f, r4, T3, False)
 
 def slope(q):
     """The outer side of a slope: wall under wall, a rail that climbs with it, and the wall at its upper end."""
-    lo = q["y0"]; f1 = land_end[q["id"]]; R = lambda f: q["r"](f) + q["half"] + .3; y = lambda f: lo + (q["y1"] - lo) * min(1, max(0, (f - q["f0"]) / (q["f1"] - q["f0"]))); n = int(math.radians(f1 - q["f0"]) * R(q["f0"]) / 5)
+    lo = q["y0"]; f1 = land_end[q["id"]]; R = lambda f: q["r"](f) + q["half"] + 2.0; y = lambda f: lo + (q["y1"] - lo) * min(1, max(0, (f - q["f0"]) / (q["f1"] - q["f0"]))); n = int(math.radians(f1 - q["f0"]) * R(q["f0"]) / 5)
     for k in range(n):
         a, b = q["f0"] + (f1 - q["f0"]) * k / n, q["f0"] + (f1 - q["f0"]) * (k + 1) / n; c = (a + b) / 2; Y = y(b) - 3.98; p, s = np.array(P(R(a), a)), np.array(P(R(b), b)); m = (p + s) / 2; w = float(np.hypot(*(s - p))); yaw = deg(math.atan2(-(s - p)[1], (s - p)[0])) + 180
         if y(b) - lo < .5: continue
         L.put(A + "terrace_wall", m[0], m[1], yaw, Y=Y, sx=w / 10)
         if Y > lo + .1: L.put(A + "terrace_wall", m[0], m[1], yaw, Y=Y - 4, sx=w / 10)
         L.put(A + "balustrade", m[0], m[1], yaw, Y=y(b) + .02, sx=w / 5)
+        L.put(A + "terrace_walk", m[0], m[1], yaw, Y=y(c) - 4.05, sx=w / 10, clear=False)      # between the rail and where the ground ends one fell in, and never got out (Ross)
         o = P(R(c) + 1.7, c); wd = w * (R(c) + 1.7) / R(c)
         L.put(A + "wall_foot", o[0], o[1], yaw, Y=lo, sx=wd / 10)
         if y(b) - lo > 1.6: L.put(A + "terrace_wall", o[0], o[1], yaw, Y=lo - 3.0, sx=wd / 10); L.put(CL + ["flowerbed_a", "rosebush_a", "flowerbed_b", "rosebush_b"][k % 4], o[0], o[1], k * 50, Y=lo + .95, s=.7, clear=False)
@@ -154,8 +155,10 @@ L.spot("plaza", *P(15.5, 100), look(*P(15.5, 100), 0, 0)); L.spot("waystone", 14
 # a ring of stalls, seats, banners and tubs of flowers about the Zite; the four ways to the stairs stay open, 6 m
 SQ = Square(L, Y=TOP); SQ.floor = lambda x, z: 8.4 < math.hypot(x, z) < 27.5
 for f in [90.0, 180.0, 285.0, 0.0]: SQ.low.append((*P(5, f), *P(33, f), 3.0))
-for name, r, f in (("city_flowers", 17.5, 318), ("city_stall", 17.5, 226), ("city_books", 18.0, 340), ("city_stall", 18.5, 156), ("city_flowers", 20.5, 118), ("city_chess", 13.6, 208), ("city_chess", 20.5, 24), ("seat", 12.4, 330), ("seat_cat", 12.4, 232), ("seat", 12.4, 258), ("seat", 12.4, 306), ("seat_cat", 12.4, 150), ("seat", 12.4, 122), ("seat", 13.4, 20), ("banners", 15.6, 298), ("banners", 15.6, 246), ("banners", 15.6, 194), ("banners", 15.6, 346), ("banners", 16.5, 134), ("banners", 22.5, 66)):
+for name, r, f in (("city_flowers", 17.5, 318), ("city_stall", 17.5, 226), ("city_books", 18.0, 340), ("city_stall", 18.5, 156), ("city_flowers", 20.5, 118), ("city_chess", 13.6, 208), ("city_chess", 20.5, 24), ("seat", 12.4, 330), ("seat_cat", 12.4, 232), ("seat", 12.4, 258), ("seat", 12.4, 306), ("seat_cat", 12.4, 150), ("seat", 12.4, 122), ("seat", 13.4, 20)):
     x, z = P(r, f); SQ.tell(name, x, z, look(x, z, 0, 0), within=3, turns=(0,))
+for f in (90.0, 180.0, 285.0, 0.0):      # two banners at each stair, at the rim: in the ring, where one walks, they hung before the eye behind him
+    for s in (-1, 1): x, z = P(28.6, f + s * 9.5); L.put(A + "banner", x, z, out(f) + 180 + (180 if s > 0 else 0), Y=TOP, s=.9); [L.put("props/flower_tub_" + "ab"[q > 0], *P(28.2, f + s * (9.5 + q)), 0, Y=TOP, s=.8) for q in (-1.7, 1.7)]
 SQ.wide()
 
 

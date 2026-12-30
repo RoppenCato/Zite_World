@@ -320,9 +320,46 @@ static func _make(id: String, bit_by_bit := false) -> void:
 					tried = 0.0
 					break
 				if bit_by_bit: _slice += Time.get_ticks_usec() - t0
+	for q: Dictionary in S.get("mouths", []): L = _mouth(A, L, q, apart)
 	A.places = L
 	A.made = true
 	A.making = false
+
+## A way in ("mouths" in spawns.json): within r of (x, z) stand at most so many groups, each a single one of `of` and `apart` from the next, of the levels given, the lowest first. The others who stood there go further in, one by one, off the road; for whom there is no room is not there. The rest of the area stays as it was.
+static func _mouth(A: Dictionary, L: Array, q: Dictionary, apart: float) -> Array:
+	var c := Vector2(q.x, q.z)
+	var off := func(p: Dictionary) -> float: return Vector2(p.x, p.z).distance_to(c)
+	var near: Array = L.filter(func(p: Dictionary) -> bool: return is_same(p.pack[0], p) and off.call(p) < float(q.r))
+	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return off.call(a) < off.call(b))
+	var kept: Array = []
+	var gone: Array = []
+	for p: Dictionary in near:
+		var others: Array = p.pack.duplicate()
+		if kept.size() < int(q.most) and not kept.any(func(k: Dictionary) -> bool: return Vector2(k.x - p.x, k.z - p.z).length() < float(q.apart)):
+			var it: Dictionary = p
+			for o: Dictionary in others: if o.id == q.of: it = o
+			others.erase(it)
+			if it.id != q.of: gone.append(it.id)
+			it.merge({"id": q.of, "rank": "", "x": p.x, "z": p.z, "roam": float(Mobs.kind(q.of).roam), "pack": [it], "level": roundi(lerpf(q.levels[0], q.levels[1], kept.size() / maxf(1.0, int(q.most) - 1.0)))}, true)
+			kept.append(it)
+		for o: Dictionary in others:
+			gone.append(o.id)
+			L = L.filter(func(l: Dictionary) -> bool: return not is_same(l, o))
+	var spots_: Array[Vector2] = []      # the far end first
+	for i in 300: spots_.append(Vector2(A.row.x, A.row.z) + Vector2.from_angle(i * 2.39996) * float(A.row.r) * 0.96 * sqrt((i + 0.5) / 300.0))
+	spots_.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(c) > b.distance_to(c))
+	for id: String in gone:
+		var K := Mobs.kind(id)
+		for at in spots_:
+			if at.distance_to(c) < float(q.r) + 20.0: break
+			if L.any(func(l: Dictionary) -> bool: return Vector2(l.x - at.x, l.z - at.y).length() < maxf(apart, 20.0) + 6.0): continue
+			if road(at.x, at.y) < 20.0 or not good(at.x, at.y, K.swims or float(K.hover) > 0.0): continue
+			var lv: Array = A.row.mobs.filter(func(m: Dictionary) -> bool: return m.id == id)[0].levels
+			var pack: Array = []
+			pack.append({"area": A.row.id, "id": id, "level": roundi(lerpf(lv[0], lv[1], minf(1.0, at.distance_to(c) / float(A.row.r) * 0.5))), "rank": "", "x": at.x, "z": at.y, "roam": float(K.roam), "back": 0.0, "mob": null, "new": true, "pack": pack, "yaw": at.x})
+			L.append(pack[0])
+			break
+	return L
 
 ## The roads that lead through an area.
 static func _through(A: Dictionary) -> Array:

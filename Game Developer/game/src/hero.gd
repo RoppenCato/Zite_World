@@ -453,8 +453,16 @@ func _thing(q: Dictionary) -> Node3D:
 static func arm(n: String) -> Node3D:
 	for t in range(int(n.right(2)), -1, -1):
 		var id := "weapons/%s_%02d" % [n.left(-3), t]
-		if Models.has(id): return Models.make(id)
+		if Models.has(id):
+			var m := Models.make(id)
+			if _thins == null:
+				_thins = ShaderMaterial.new()
+				_thins.shader = load("res://shaders/carried.gdshader")
+			for c: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false) + ([m] if m is MeshInstance3D else []): c.material_override = _thins
+			return m
 	return Node3D.new()
+
+static var _thins: ShaderMaterial      ## what he carries is drawn as any thing, but it thins out with him (Fig.melt)
 
 ## Nobody swims with a sword in his fist: in the water what he holds hangs on his back, and the orb is put away.
 func _stows() -> void:

@@ -66,7 +66,8 @@ Clothes of the starter's people (`npcs.json`, `stand_ins`) until `models/folk/<i
 
 ## Small rules worth knowing
 
-- He rises at the nearest hub he has **been in** (`Stones.been`); to travel by a stone he must have touched it (`Stones.known`).
+- **At a lair** (its round and 40 m more) he rises outside it: on the nearest of the last 24 quiet places he walked over himself (`Stones._calm`: dry, firm, 12 m clear of every lair, nobody within 20 m, then and now). `Folk.rises().near` names the lair; the board of the fallen then has two buttons, and by itself he rises at the lair. No quiet place left: the town.
+- Else he rises at the nearest hub he has **been in** (`Stones.been`); to travel by a stone he must have touched it (`Stones.known`).
 - `Stones.stand(hub)`: where he stands on coming to a stone and which way he looks: the town before him, the stone beside him, nothing behind him where the eye is.
 - A key in a quest's words is written `(<bag>)` and said with the key it lies on, "(B)" (`Quests.keyed`; the names are those of `Ui.KEYS` and `Hands.KEYS`).
 - A quest marks on the map only the areas where its mobs are no stronger than the quest.

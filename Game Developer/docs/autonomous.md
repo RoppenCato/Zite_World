@@ -16,14 +16,13 @@ Installs, downloads, costs, publishing anywhere but the repo he gave, deleting, 
 
 ## Where I am
 
-2026-12-30, 07:10. Everything of the list is built and on `main` (86548d23): nine zones, ten towns with dressed squares and 70 passers-by, 56 kinds of creature, 19 bosses, both classes, 90 quests, music and sound.
+2026-12-30, morning. Everything of the list is built and on `main`: nine zones, ten towns with dressed squares and 70 passers-by, 56 kinds of creature, 19 bosses, both classes, 90 quests, music and sound. What is left is what playing it showed.
 
-- **Done and proved:** all 19 bosses with both classes, fresh tries (`state/mobs.md`); all errands in all ten towns on foot, 120 of 120; boards, pages, people, faces, afar, steep, sounds, hands, glass.
-- **Norm:** real lives, minutes a level, eleven pieces for each class; the way to 60 is set to about 15 hours.
-- **Ross:** plays the zones beyond the first with real keys; then the first hour once more.
-- **Keith:** the hitch before Saffra and Gullsrest is a song read from the disk in the frame it begins (33 to 40 ms): `snd.gd` reads beside the game.
-- **Chuck:** the last stairs, walked as he would.
-- **After that:** the whole test round on the last commit, frame rate with the card free, the packed program (`roland/packed.sh` in the scratchpad; the way is in `README.md`), worktrees away (`team.sh done`), the report.
+- **Done and proved:** all errands in all ten towns on foot, 120 of 120; real lives of both classes (`state/rules.md`); he rises outside the lair he fell in, all nineteen (`rises`).
+- **Found by Ross from the title on** (`first-hour.md`): at level 6 only bosses were left, and the way onward hung on one that is too hard. Dale: quests for 6 and 7, no way onward behind a boss. Curt: the first five bosses for what a hero really has, and a lair's edge one can see.
+- **Norm:** the bosses were fought without talent points; measured again with them, then the other four trees.
+- **Stan:** Frostfang's crystals burn white and hide the hero. **Chuck:** Aurenhal's market, the harbour of Gullsrest. **Neil:** the eye with a wall behind him. **Keith:** songs read beside the game, not in the frame they begin.
+- **After that:** Ross plays the first hour once more; the whole test round on the last commit, frame rate with the card free, the packed program, worktrees away (`team.sh done`), the report.
 
 ## The last report
 

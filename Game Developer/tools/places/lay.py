@@ -385,8 +385,23 @@ class Lay:
         of = [len(self.things), round(sum(round(t["x"], 2) + round(t["z"], 2) for t in self.things))]
         with open(f, "w", newline="\n") as o: o.write('{"of":%s,\n"ways":{\n%s\n}}\n' % (json.dumps(of), ",\n".join('"%s":%s' % (k, json.dumps(v, separators=(",", ":"))) for k, v in routes.items())))
 
+    def open_eyes(self):
+        """Nobody has a lamp, a small tree or flags between himself and the eye of him who stands before him: lamps go aside, trees go, flags are hung higher (eye.py tells what is left)."""
+        import eye
+        for n, s in self.spots.items():
+            if n == "waystone" or n.startswith("gate"): continue
+            a = s["yaw"]; sx, sz = math.sin(a), math.cos(a); y = s.get("y", high(s["x"], s["z"])); free = lambda T: not any(True for _ in eye.meets(list(eye.boxes(T)), s["x"] + sx * (eye.BACK + 2.2), y + 1.6 + eye.UP, s["z"] + sz * (eye.BACK + 2.2), -sx, -sz))
+            for t in [t for t in self.things if math.hypot(t["x"] - s["x"], t["z"] - s["z"]) < 24 and not free([t])]:
+                k = t["m"].split("/")[-1]
+                if t["m"].startswith("nature/") and "crystal" not in k and t.get("Y") is None: self.things.remove(t); self.notes.append("   out of the eye's way before %s: %s" % (n, t["m"]))
+                elif "bunting" in k: t["y"] = round(t.get("y", 0) + 2.0, 2)
+                elif k.startswith(("lamp", "mushroom_lamp", "sign_arm", "signpost")) and "sign" not in k:
+                    for d in (1.5, -1.5, 2.2, -2.2, 3., -3., 4., -4.):
+                        q = dict(t, x=round(t["x"] + sz * d, 2), z=round(t["z"] - sx * d, 2))
+                        if free([q]) and not self.on(q["x"], q["z"], .35) and abs(high(q["x"], q["z"]) - high(t["x"], t["z"])) < .3: t.update(q); self.notes.append("   a lamp stands aside before %s" % n); break
+
     def done(self, check=True, picture=True, cell=.5, seat=False):
-        self.settle()
+        self.settle(); self.open_eyes()
         if seat: self.seat()
         if check: self.check(cell); self.ground(); self.clash()
         if picture: self.picture()

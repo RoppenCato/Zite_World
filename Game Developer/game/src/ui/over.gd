@@ -2,6 +2,7 @@ extends UiPanel
 ## He has fallen. The waystone calls him by itself after a while (Folk.rises), or at once. Owner: Glenn.
 
 var _btn: Button
+var _town: Button      # at a lair: the stone of the town, if he would rather
 
 func make() -> void:
 	wide = 440.0
@@ -21,10 +22,18 @@ func fresh() -> void:
 	_btn = button("Rise again", func() -> void:
 		Folk.rise()
 		if Ui.panel == "over": Ui.close(), "Go")
+	_town = null
+	if Folk.rises().get("near", ""):
+		_town = button("Rise in %s" % Folk.rises().name, func() -> void:
+			Folk.rise(true)
+			if Ui.panel == "over": Ui.close())
 	_words()
 
 func _words() -> void:
 	var r := Folk.rises()
-	if r: _btn.text = "Rise in %s  (%d)" % [r.get("name", ""), ceili(float(r.get("in", 0)))]
+	if not r: return
+	var near := str(r.get("near", ""))
+	if near.begins_with("The "): near = "the " + near.substr(4)
+	_btn.text = "%s  (%d)" % ["Rise outside " + near if near and _town else "Rise in " + str(r.get("name", "")), ceili(float(r.get("in", 0)))]
 
 func tick(_dt: float) -> void: if _btn and is_instance_valid(_btn): _words()

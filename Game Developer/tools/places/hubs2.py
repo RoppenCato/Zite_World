@@ -156,7 +156,7 @@ def stiltmere():
     walk((892.6, 943), (912, 947.4), 2); walk((912, 947.4), (924, 952), 2); deck(927.6, 953.4, -20); L.spot("ferry", 926.4, 952.0, 60, Y=TOPY); L.spot("dock", 910, 947.0, -20, Y=TOPY); L.put(T + "boat", 932.8, 957, 70, Y=0, bob=.08); L.put("props/crate_b", 929.8, 955.6, 20, Y=TOPY); L.put("props/barrel_b", 930.2, 954.2, 0, Y=TOPY); L.put(T + "net_rack", 925.2, 956.4, 70, Y=TOPY)
     for x, z, y in ((872.6, 957.2, 80), (900, 944.6 + 6.4, 20), (863.6, 939.4, 5), (907.2, 921, 130), (852.4, 965.6, 40)): L.put(T + "boat", x, z, y, Y=0, bob=.07)
     L.put(T + "witch_hut", 905.5, 903, 215, Y=-.2); walk((885, 905.2), (897.6, 902.6)); L.spot("trainer_magician", 896.4, 902.8, 90, Y=TOPY); L.put("props/cauldron_a", 898.2, 901.9, 0, Y=TOPY, clear=False, solid="no") if 0 else None; L.put("props/orb", 895.0, 901.8 + 1.9, 0, Y=TOPY, solid="no", clear=False)
-    L.put(T + "shrine", 853, 911.5, 45, Y=.72); walk((868.4, 928.4), (856.6, 915.4), 1); L.spot("lanterns", 861.8, 921.0, 45, Y=TOPY); L.goals.append((855.2, 913.7, 2.2, "the shrine"))
+    L.put(T + "shrine", 853, 911.5, 45, Y=.72); walk((868.4, 928.4), (855.9, 914.4), 1); L.spot("lanterns", 861.8, 921.0, 45, Y=TOPY); L.goals.append((855.2, 913.7, 2.2, "the shrine"))
     L.spot("square", 875.2, 935.6, 40, Y=TOPY); L.spot("waystone", 885.6, 944.8, 220, Y=TOPY); L.free(885.6, 944.8, 3.2); L.put("props/quest_board", 879.6, 929.2, 0, Y=TOPY)
     x, z = n_ + u1 * 2.5; signpost(L, x + 2.8, z, ["saffra", "stiltmere", "millbrook"])
     for k, (x, z) in enumerate(((869, 953.4), (893.6, 929.4), (883, 925.0), (861, 941.6))): L.put(T + "net_rack" if k % 2 else "props/fish_rack_a", x, z, 40 * k, Y=TOPY) if abs(x - 880) < 11.6 and abs(z - 940) < 11.6 else None

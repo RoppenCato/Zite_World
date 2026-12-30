@@ -61,6 +61,7 @@ static var _was := Vector3.INF
 static var _cloth: ShaderMaterial
 static var _treads := {}              ## solids one walks on -> wood or cobble
 static var _time := 0.0
+static var _keith: GDScript            ## his plants by rule, for what has no model yet
 
 static func start(main: Node) -> void:
 	if is_instance_valid(it): it.free()
@@ -113,7 +114,8 @@ static func _lay(q: Dictionary, by: Dictionary) -> int:
 	var s := float(q.get("s", 1.0))
 	var sx := float(q.get("sx", 1.0))
 	var at := Vector3(x, y, z)
-	var b := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(s * sx, s, s))
+	var lean := float(q.get("lean", 0.0))
+	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, lean, 1)) * Basis.from_scale(Vector3(s * sx, s, s))
 	var far := float(k.far) * maxf(1.0, s)
 	if q.has("say"): _say(q, m, at, yaw, s)
 	if q.has("spin") or q.has("bob"):
@@ -142,7 +144,7 @@ static func _lay(q: Dictionary, by: Dictionary) -> int:
 		for o: Array in k.get("lights", []): l.lights.append([at + b * Vector3(o[0], o[1], o[2]), str(o[3]), str(o[4]), float(o[5]), float(o[6]), float(o[7]) * s])
 		for o: Array in k.get("smokes", []):
 			if fposmod(x * 1.37 + z * 2.11, 1.0) < 0.55: l.smokes.append([at + b * Vector3(o[0], o[1], o[2]), float(o[3])])
-	return 0 if str(q.get("solid", "")) == "no" else solid(m, at, yaw, s, sx).size()
+	return 0 if str(q.get("solid", "")) == "no" else solid(m, at, yaw, s, sx, lean).size()
 
 static func _close(l: Lot) -> void:
 	for t in l.xf: l.mid += t.origin
@@ -151,7 +153,7 @@ static func _close(l: Lot) -> void:
 	lots.append(l)
 
 ## The kit's solids of a model: boxes and rounds; a slope is a row of low steps until Solid knows slopes (docs/state/places.md).
-static func solid(m: String, at: Vector3, yaw := 0.0, s := 1.0, sx := 1.0) -> Array[Solid.One]:
+static func solid(m: String, at0: Vector3, yaw := 0.0, s := 1.0, sx := 1.0, lean := 0.0) -> Array[Solid.One]:
 	var out: Array[Solid.One] = []
 	var c := cos(yaw)
 	var n := sin(yaw)
@@ -159,6 +161,7 @@ static func solid(m: String, at: Vector3, yaw := 0.0, s := 1.0, sx := 1.0) -> Ar
 	for q: Array in kit.get(m, {}).get("solids", []):
 		var px := float(q[1]) * s * sx
 		var pz := float(q[2]) * s
+		var at := at0 + Vector3(0, lean * pz, 0)
 		var x := at.x + px * c + pz * n
 		var z := at.z - px * n + pz * c
 		if q[0] == "r":
@@ -174,16 +177,23 @@ static func solid(m: String, at: Vector3, yaw := 0.0, s := 1.0, sx := 1.0) -> Ar
 		var y0 := at.y + float(q[6]) * s
 		var y1 := at.y + float(q[7]) * s
 		var w := yaw + deg_to_rad(a)
-		if q[0] == "b":
+		if lean != 0.0 and not across:
+			if q[0] == "b": y0 = y1
+			y0 += lean * hz
+			y1 -= lean * hz
+		elif q[0] == "b":
 			var o := Solid.box(x, z, w, hx, hz, y0, y1, minf(hx, hz) > 0.2 and y1 - at.y > 1.2, m)
 			_treads[o] = tread
 			out.append(o)
 			continue
-		var steps := maxi(1, ceili((y1 - y0) / 0.16))      # it rises towards its -z: each step reaches to the slope's end
+		var up := absf(y1 - y0)
+		var to := -1.0 if y1 >= y0 else 1.0               # it rises towards its -z, or the other way: each step reaches to the slope's end
+		var low := minf(y0, y1)
+		var steps := maxi(1, ceili(up / 0.16))
 		for i in steps:
 			var h := hz * (1.0 - float(i) / steps)
-			var back := h - hz
-			var o := Solid.box(x + back * sin(w), z + back * cos(w), w, hx, h, y0 - 1.0, y0 + (y1 - y0) * (i + 1.0) / steps, false, m)
+			var back := (hz - h) * to
+			var o := Solid.box(x + back * sin(w), z + back * cos(w), w, hx, h, low - 0.4, low + up * (i + 1.0) / steps, false, m)
 			_treads[o] = tread
 			out.append(o)
 	return out
@@ -298,6 +308,9 @@ static func _one(m: String) -> Node3D:
 ## Trees, bushes, flowers and rocks without a model are the same that grow in the land about (Keith's StandIn).
 static func _grown(m: String) -> bool:
 	if not m.begins_with("nature/") or Models.has(m): return false
+	if _keith == null:
+		if not ResourceLoader.exists("res://src/world/standin.gd"): return false
+		_keith = load("res://src/world/standin.gd")
 	for w: String in MINE: if w in m: return false
 	return true
 
@@ -309,7 +322,7 @@ static func _mesh(m: String, now := false) -> Array:
 	if got != null: return got
 	if _grown(m):
 		var t := Transform3D.IDENTITY.scaled(Vector3.ONE * (1.8 if "flowerbed" in m else 1.0))
-		_meshes[m] = [[StandIn.mesh(m), t, _mat(m, "")]]
+		_meshes[m] = [[_keith.call("mesh", m), t, _mat(m, "")]]
 		return _meshes[m]
 	var f := path(m)
 	if not _meshes.has(m) and not now:

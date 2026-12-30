@@ -7,7 +7,7 @@
     L.way(points, half)                               a way that stays free;   L.free(x, z, r)   a round that stays free
     L.spot("inn", x, z, yaw)                          where people stand (docs/folk-ids.md, 2)
     L.done()                                          checks it on foot, draws it from above into tools/places/out/<id>.png, writes game/world/places/<id>.json
-In the file: x, z, yaw in radians (as spots.json), y over the ground or Y; "spin": [axis, how fast], "bob": metres, "say": words on it.
+In the file: x, z, yaw in radians (as spots.json), y over the ground or Y; "spin": [axis, how fast], "bob": metres, "say": words on it, "lean": how much it rises for each metre towards its front (upright things stay upright).
 Heights: Ross's bake in game/world/land/, or where LAND= says."""
 import json, math, os, sys
 import numpy as np
@@ -145,9 +145,11 @@ class Lay:
         out = []
         for t in self.things:
             if t.get("solid") == "no": continue
-            b = self.base(t); s = t.get("s", 1); k = s * t.get("sx", 1); a = t.get("yaw", 0); c, n = math.cos(a), math.sin(a)
+            b0 = self.base(t); s = t.get("s", 1); k = s * t.get("sx", 1); a = t.get("yaw", 0); c, n = math.cos(a), math.sin(a); lean = t.get("lean", 0)
             for q in KIT[t["m"]]["solids"]:
-                x, z = q[1] * k, q[2] * s; X, Z = t["x"] + x * c + z * n, t["z"] - x * n + z * c
+                x, z = q[1] * k, q[2] * s; X, Z = t["x"] + x * c + z * n, t["z"] - x * n + z * c; b = b0 + lean * z
+                if lean and q[0] != "r" and abs(math.sin(rad(q[3]))) < .7:      # what lies along a leaning piece leans with it
+                    hz = q[5] * s; out.append(("s", X, Z, a + rad(q[3]), q[4] * k, hz, b + (q[6] if q[0] == "s" else q[7]) * s + lean * hz, b + q[7] * s - lean * hz, t["m"])); continue
                 if q[0] == "r": out.append(("r", X, Z, 0, q[3] * s, q[3] * s, b + q[4] * s, b + q[5] * s, t["m"]))
                 else:
                     turned = abs(math.sin(rad(q[3]))) > .7; hx, hz = q[4] * (s if turned else k), q[5] * (k if turned else s); out.append((q[0], X, Z, a + rad(q[3]), hx, hz, b + q[6] * s, b + q[7] * s, t["m"]))

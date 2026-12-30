@@ -583,6 +583,7 @@ func _travels(x: float, z: float, r := 3.0, stop := Callable()) -> bool:
 		var best := INF
 		var since := 0.0
 		var side_ := 1.0
+		var walls := 0
 		hold("forward")
 		while i < W.size():
 			var last := i == W.size() - 1
@@ -608,6 +609,15 @@ func _travels(x: float, z: float, r := 3.0, stop := Callable()) -> bool:
 				if not _told.has("stuck%d_%d" % [int(hero().at.x / 8.0), int(hero().at.z / 8.0)]):
 					_told["stuck%d_%d" % [int(hero().at.x / 8.0), int(hero().at.z / 8.0)]] = true
 					note("STUCK at %.1f, %.1f on the way to %.0f, %.0f" % [hero().at.x, hero().at.z, x, z])
+				walls += 1
+				if walls % 3 == 0:      # he stands in a corner: back out of it, then round it
+					best = INF
+					since = 0.0
+					for q: Array in [[to + PI + randf_range(-0.6, 0.6), 3.5], [to + (1.5 if randf() < 0.5 else -1.5), 3.0]]:
+						var u := played
+						while played - u < q[1] and not hero().down and not Combat.hero.in_fight:
+							main.view.yaw = lerp_angle(main.view.yaw, q[0], 0.2)
+							await step()
 			main.view.yaw = lerp_angle(main.view.yaw, to, 0.16)
 			await step()
 			if played - t0 > 420.0: break

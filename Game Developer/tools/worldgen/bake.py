@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 from nz import *
 from plan import *
-import land, spots, plants, marsh, paint, picture, view
+import land, stair, spots, plants, marsh, paint, picture, view
 
 t0 = time.time()
 say = lambda s: print("%6.1f s %s" % (time.time() - t0, s), flush=True)
@@ -39,7 +39,7 @@ def write(L):
 
 
 def main():
-    a = sys.argv[1:]; L = land.build("quick" in a, say); spots.check(L); spots.choose(L); say("  %d spots" % len(L.spots)); plants.sow(L, say)
+    a = sys.argv[1:]; L = land.build("quick" in a, say); stair.build(L, say); spots.check(L); spots.choose(L); say("  %d spots" % len(L.spots)); plants.sow(L, say)
     L.deck = {b["id"]: max(b["face"] + 1.2, float(max(look(L.h, np.array([b["x"] + np.sin(np.radians(b["yaw"])) * s * (b["half"] + 5)]), np.array([b["z"] + np.cos(np.radians(b["yaw"])) * s * (b["half"] + 5)]))[0] for s in (-1, 1)))) for b in L.bridges}
     if "keep" in a: import pickle; os.makedirs(OUT, exist_ok=True); pickle.dump(L, open(os.path.join(OUT, "L.pkl"), "wb"))       # to look into with python, and for marsh.py by itself
     marsh.wet(L, say); paint.paint(L, say)

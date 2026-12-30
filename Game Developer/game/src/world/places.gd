@@ -27,6 +27,7 @@ class Lot:
 	var smokes: Array = []
 	var lit: Array[int] = []
 	var puffs: Array[Node3D] = []
+	var veiled := false           ## a scene shows its own in its place (veil)
 
 class Mover:
 	var m := ""
@@ -55,6 +56,8 @@ static var places := {}               ## id -> {"id", "x", "z", "r", "spots"}
 static var lots: Array[Lot] = []
 static var movers: Array[Mover] = []
 static var words_: Array[Words] = []
+static var awake := {}                ## what wake has set there: model -> the whole of it
+static var _woken := {}               ## and its lamps
 static var made := {}                 ## how much there is: things, lots, solids, ms
 static var _meshes := {}              ## model -> [[mesh, its place in the model, its material]], null while it is being read
 static var _on := -1                  ## World.built when this was laid out
@@ -78,6 +81,8 @@ static func start(main: Node) -> void:
 	movers = []
 	words_ = []
 	places = {}
+	awake = {}
+	_woken = {}
 	_treads = {}
 	_k = 0
 	_was = Vector3.INF
@@ -178,7 +183,8 @@ static func _lay(q: Dictionary, by: Dictionary) -> int:
 			by[key] = l
 		l.far = maxf(l.far, far)
 		l.xf.append(Transform3D(b, at))
-		for o: Array in k.get("lights", []): l.lights.append([at + b * Vector3(o[0], o[1], o[2]), str(o[3]), str(o[4]), float(o[5]), float(o[6]), float(o[7]) * s])
+		if not k.has("wakes"):
+			for o: Array in k.get("lights", []): l.lights.append([at + b * Vector3(o[0], o[1], o[2]), str(o[3]), str(o[4]), float(o[5]), float(o[6]), float(o[7]) * s])
 		for o: Array in k.get("smokes", []):
 			if fposmod(x * 1.37 + z * 2.11, 1.0) < 0.55: l.smokes.append([at + b * Vector3(o[0], o[1], o[2]), float(o[3])])
 	if not q.has("Y") and float(q.get("y", 0.0)) < 0.3 and OPEN.any(func(w: String) -> bool: return w in m):
@@ -342,7 +348,9 @@ static func _see(l: Lot, eye: Vector3, now: bool) -> void:
 			var got := _mesh(l.m, now)      # now: the far ones too, or the title shows a bare hill for a second (Ross, 18)
 			if tells: _told("read " + l.m, t0)
 			t0 = Time.get_ticks_usec()
-			if got.size(): l.node = _many(l, got)
+			if got.size():
+				l.node = _many(l, got)
+				l.node.visible = not l.veiled
 			if tells: _told("%d of %s" % [l.xf.size(), l.m], t0)
 			if tells and l.node and d < l.far * 0.97: told.append("LATE %s at %.0f m of %.0f" % [l.m, d, l.far])
 			t0 = Time.get_ticks_usec()
@@ -435,6 +443,7 @@ static func _mesh(m: String, now := false) -> Array:
 	if p:
 		var n := p.instantiate()
 		for q: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			if str(q.name).begins_with("lit") and kit.get(m, {}).has("wakes"): continue      # it stands there dead until it is woken
 			var t := Transform3D.IDENTITY
 			var up: Node = q
 			while up != n and up is Node3D:
@@ -504,6 +513,56 @@ static func spot(hub: String, word: String) -> Vector3:
 
 static func turn(hub: String, word: String) -> float: return float(places.get(hub, {}).get("spots", {}).get(word, {}).get("yaw", 0.0))
 static func words(hub: String) -> Array: return places.get(hub, {}).get("spots", {}).keys()
+
+## Where a model stands of which there is only one, or the first of them (the crystals of the Dawn Stair: "ruins/goldsands/dawn_fire"); INF if none does.
+static func where(m: String) -> Vector3:
+	for l in lots: if l.m == m: return l.xf[0].origin
+	for v in movers: if v.m == m: return v.at
+	return Vector3.INF
+
+## Out of sight with it while a scene shows its own in its place, and back again. Its walls stay.
+static func veil(m: String, on: bool) -> void:
+	for l in lots:
+		if l.m != m: continue
+		l.veiled = on
+		if l.node: l.node.visible = not on
+
+## The crystals of the Dawn Stair ("ruins/goldsands/dawn_great", _fire, _frost, _thunder) hold two meshes, `dead` and `lit`. They stand there dead, like everything else. wake puts the whole model in its place, lit (or still dead, before it opens),
+## with its lamp, its marks and its bones: an AnimationPlayer with closed, open, opened, `closed` running. Asked again it gives the same one. doze: dead and still again. Whether he has lit them is for the quest to know; nothing is saved here.
+static func wake(m: String, lit := true) -> Node3D:
+	var n: Node3D = awake.get(m)
+	if n == null:
+		var l: Lot
+		for o in lots: if o.m == m: l = o
+		if l == null or not kit[m].has("wakes"): return null
+		n = (load(path(m)) as PackedScene).instantiate()
+		n.transform = l.xf[0]
+		for q: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): q.material_override = _mat(m, str(q.name))
+		it.add_child(n)
+		awake[m] = n
+		for p: AnimationPlayer in n.find_children("*", "AnimationPlayer", true, false):
+			for a: String in ["closed", "opened"]: if p.has_animation(a): p.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+			if p.has_animation("closed"): p.play("closed")
+		veil(m, true)
+	for q: Node3D in n.find_children("dead*", "", true, false): q.visible = not lit
+	for q: Node3D in n.find_children("lit*", "", true, false): q.visible = lit
+	if lit and not _woken.has(m):
+		_woken[m] = []
+		for o: Array in kit[m].get("lights", []): _woken[m].append(Lamps.add(n.transform * Vector3(o[0], o[1], o[2]), {"kind": "lamp", "reach": o[5], "strength": o[6], "size": o[7], "always": true, "color": Color(str(o[4]))}))
+	elif not lit: _dark(m)
+	return n
+
+static func doze(m: String) -> void:
+	_dark(m)
+	if awake.has(m): awake[m].queue_free()
+	awake.erase(m)
+	veil(m, false)
+
+static func _dark(m: String) -> void:
+	for n: int in _woken.get(m, []):
+		if Lamps.all.has(n): Lamps.all[n].remove_meta("in")      # or the real lamp it has been given burns on
+		Lamps.drop(n)
+	_woken.erase(m)
 
 static func near(at: Vector3, r: float) -> Array:
 	return places.keys().filter(func(k: String) -> bool: return Vector2(at.x - places[k].x, at.z - places[k].z).length() < r + places[k].r)

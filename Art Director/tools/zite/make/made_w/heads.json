@@ -1,0 +1,50 @@
+{
+ "made_warrior_01": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "made_warrior_02": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "made_warrior_03": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "made_warrior_04": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "made_warrior_05": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "made_warrior_06": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "made_warrior_07": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "made_warrior_08": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "made_warrior_09": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "made_warrior_10": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "made_warrior_11": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "made_warrior_12": {
+  "hides_hair": true,
+  "hides_beard": false
+ }
+}

@@ -18,9 +18,18 @@ static func open(who: String) -> void:
 	now = {"npc": who, "title": s.get("title", r.get("name", "")), "words": s.get("words", ""), "sells": wares(s), "back": back}
 	Ui.shop(now)
 
+## Whether a stall has anything for his class: a tailor's robes are nothing for a warrior, and are not offered to him.
+static func has_for_him(who: String) -> bool: return Data.table("shops").get(Folk.who(who).get("shop", ""), {}).get("for", Sheet.cls) == Sheet.cls
+
+const SCROLLS := ["might", "fortune", "heart", "vigour", "stone", "wind"]
+const STRENGTHS := ["sure", "bold", "mad"]
+
 ## What is laid out for him.
 static func wares(s: Dictionary) -> Array:
 	var o := []
+	if s.has("scrolls"):
+		var z := size(s.scrolls)
+		for h: String in STRENGTHS: for k: String in SCROLLS: o.append(_ware(Items.make("scroll_%s_%s_%d" % [k, h, z])))
 	for id: String in s.get("sells", []): o.append(_ware(Items.make(id)))
 	var tier := best(s.get("tiers", []))
 	if tier >= 0:
@@ -36,6 +45,12 @@ static func best(tiers: Array) -> int:
 	var t := -1
 	for q: Variant in tiers: if t < 0 or Items.tier_level(int(q)) <= Sheet.level: t = int(q)
 	return t
+
+## The largest size of scrolls that is for his level, else the least of these: as large as the potions of that size.
+static func size(sizes: Array) -> int:
+	var z := int(sizes[0])
+	for q: Variant in sizes: if int(Items.make("potion_health_%d" % int(q)).level) <= Sheet.level: z = maxi(z, int(q))
+	return z
 
 static func _ware(i: Dictionary) -> Dictionary:
 	return {"item": i, "cost": Items.price(i), "why": Sheet.why_not(i)}

@@ -119,6 +119,14 @@ def own(m, P):
     if n == "hearthglade/tent_b": return [["b", 0, 0, 0, 1.75, 2.05, -.3, 2.9]]
     if n == "hearthglade/tent_c": return [["r", 0, -.2, 2.25, -.3, 3.0]]
     if n == "moonwhisper/hollow_tree": return shell(P)
+    if n == "millbrook/barn": return [["b", 0, .05, 0, 4.6, 3.38, -1.525, 5.9]]      # shut (a hurdle stands in its door): one box, for on the edges of twelve he stuck outside too
+    # three that need few and clean ones by hand (walls() lays eight boxes round one needle)
+    if n == "goldsands/dawn_great": return [["r", 0, 0, 2.9, -.8, .55], ["r", 0, 0, 1.9, .55, 6.4]]      # one steps on its round of stone, the crystal itself holds him off
+    if n in ("goldsands/dawn_fire", "goldsands/dawn_frost", "goldsands/dawn_thunder"): return [["r", 0, 0, 1.1, -.5, 1.9]]
+    if n == "dragonspine/storm_spike": return [["r", 0, .1, 1.95, -1, 16]]
+    if n == "stormcoast/siren_shell": return [["b", 0, .1, 0, 2.6, 1.2, -.5, .9], ["r", 0, .3, 1.1, -.5, 2.1], ["b", .35, 1.45, 0, 1.3, .3, -.5, .6], ["b", .05, -.95, 0, 2.85, .45, -.5, 4.3]]
+    if n == "stormcoast/wreck_ribs":      # its two sides, the feet of the ribs (low: the eye goes over them), both ends; mast, stem and stern post. One walks in between the ends and along its middle
+        return [["b", k * 3.5, 0, 0, .6, 7.3, -1.2, 5] for k in (-1, 1)] + [["b", k * 2.2, z, 0, .8, .35, -1.2, .9] for k in (-1, 1) for z in range(-6, 7, 2)] + [["b", k * 2, z, 0, 1, .4, -1.2, 2.5] for k in (-1, 1) for z in (-8, 8)] + [["r", -.5, -3, .5, -1.2, 8], ["b", 0, 9, 0, .45, 1.4, -1.2, 10], ["r", 0, -9.75, .5, -1.2, 1.1]]
     return None
 
 
@@ -156,6 +164,7 @@ def main():
         if m in MORE: s = [*(s if s is not None else v.get("solids", [])), *MORE[m]]
         if m in STEPS: s = [["b", (a + b) / 2, (c + d) / 2, 0, (b - a) / 2, (d - c) / 2, -1.5, y] for a, b, c, d, y in STEPS[m]] + (s or [])
         if s is not None: h["solids"] = [[v if isinstance(v, str) else round(float(v), 3) for v in q] for q in s]      # millimetres: treads of 0.17 rounded to 0.18 stop his foot
+        if m.startswith("ruins/goldsands/dawn_"): h["wakes"] = 1      # two meshes, dead and lit: Places.wake
         if h: h["box"] = [r2(P.min(0)), r2(P.max(0))]; k += 1
         if m[6:] in SMALL and m.startswith("props/"):
             q = SMALL[m[6:]]; v["box"] = [r2(P.min(0)), r2(P.max(0))]; v["tris"] = len(tris(f))

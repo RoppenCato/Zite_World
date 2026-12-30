@@ -14,7 +14,7 @@ The glass is always 900 units high, whatever the screen (16:9: 1600 wide, 3440x1
 | while playing | `hud frames bars plates numbers track mini fanfare portrait` | his frame and his target's, auras, boss bar with acts; two bars of 12, casts, swing, charges; names over heads; numbers by school; the tracker; the small map; level and rare finds |
 | boards at the left | `character book quest_log quest_page talk shop trainer` | one at a time, beside a board at the right |
 | at the right | `bag_board` | the bags, under the small map |
-| in the middle | `talent_board map_board` | alone |
+| in the middle | `talent_board map_board beasts` | alone |
 | the game stands still | `menu settings saves reports ask over` | |
 | under the pointer | `card` | a thing (against what he wears), an ability, a talent, an aura |
 
@@ -37,14 +37,26 @@ A board is a script that extends `UiPanel` (its head says how) and a line in `Ui
 - **A card for a thing on a board** (reward, shop, trainer) stands beside the board: `tip.lay(card, by, board)`.
 - **Making a hero**: what is missing stands in red under the name (`_lacks`), not in the world. `hud.hush()` clears the glass when he steps in.
 - **Bags** (`bag_board`): the main one, and a window without a name for each bag on a peg (`Sheet.windows`), four places high at the most, its rows in line with the main one's, the first peg's nearest; two rows of windows where one is too wide. They keep right of `LEFT_END`, where the boards at the left end, also while those are shut, so nothing jumps. On a small glass the places shrink. The pegs are on the character board: laid on, right click, or let go on himself. Never count on 48: `Sheet.bag.size()`.
-- **Scrolls** (`scrolls.gd`, `UiScrolls`): drawn onto a piece, or a right click and then the piece; the pointer carries it (`UiScrolls.place`) as long as there is another of the same; a right click, Esc or a click into the world puts it away. What it fits shines, all else goes dim (`UiScrolls.shown`). The moment over the piece is drawn over the boards and tells what it gave; within it a second click reads nothing. On the card five stars: gold took, dark with a crack failed, hollow free.
+- **Scrolls** (`scrolls.gd`, `UiScrolls`): drawn onto a piece, or a right click and then the piece; the pointer carries it (`UiScrolls.place`) as long as there is another of the same; a right click, Esc or a click into the world puts it away. What it fits shines, all else goes dim (`UiScrolls.shown`). It is read for 0.8 s (`READ`), then the dice fall: whoever moves a piece or shuts the board before that keeps the scroll. The moment over the piece is drawn over the boards and tells what it gave; within it a second click reads nothing. On the card five stars: gold took, dark with a crack failed, hollow free.
+- **The craft board** (`craft`): `Ui.open("craft", {"who": "smith" | "tailor" | "scribe", "npc": id})`. A row for each place he wears it, his own level's first, the arrows go to another level and stay at the same place of him; a small crystal: he can have it made now. The tailor has a page of bags. At the right the piece on himself over what he wears (`UiHero.show_look(cls, look, items)`), the eye nearer for what is small (`EYE`). Make takes 1.35 s (`SHOWS`, Melvin, SD's sounds go by it); paid is when it shows, so whoever looks at another or shuts the board loses nothing. What he lacks opens the Book of Beasts at who drops it, and closing that brings him back here. The rules are `Craft`'s (Norm).
+- **A line that wraps** (`UiPanel.note`) starts at a sensible width: measured with none it broke at every letter, and the board jumped for a frame.
 - **Talents** (`talent_board`): an arrow from each one to the one that needs it, gold once it is met. The card of a shut one says all that is missing, in red.
 - **Rest**: there is none in this game for now (Roland, GD), so the xp bar shows none.
 - **Picture low, middle, high**: `World.set_picture`, at once; the board says "One moment" first.
 
+## The Book of Beasts (Vera)
+
+J, or the claw among the small buttons. `Ui.open("beasts")`; with `{"mob": id}` at one creature, `{"item": id}` at whoever drops a thing, `{"find": "gloves 20"}` at what is searched.
+
+- **A page for each land** that has creatures (eight; nobody is hunted in the Crownlands): creatures by level and the rare one last at the left, bosses at the right. It opens where somebody new waits, else at the land he stands in.
+- **Night until the first one**: a shape with slow stars in it (`ui/beasts/night.gdshader`), "???", its place and level told. The first time the book is opened after he felled one, its colours rise from the feet in a second; until then the small button and the land's name bear a star. Who was looked at is kept in the save (`Save.keep("beasts")`); how many he felled is `Sheet.felled`. Ribbons at 10, 50, 100, 500.
+- **One creature** (`beasts_page beasts_stage beasts_figure`): alive, turned by the mouse, a click and it strikes; its line (`data/beasts.json`, one for each), its place on a strip of the map, what it drops out of `Loot.of` for his class: its own things and what it leans to large, the rest small. "Show on the map" is `Ui.open("map", {"mob": id}, "beasts")`: the map rings its grounds, and closing it leads back.
+- **The search** knows what people call things (`UiBeastLore.CALLED`); a number is the level of a piece. The nearest to his level first. While he writes the world stands still, or the letters would walk him.
+- **The pictures** are files, so that a page is there at once: `tests/beast_pics.gd` takes them, `tools/ui/beasts.py` trims them into `ui/beasts/`. **A new or changed creature needs a new picture**, a line in `data/beasts.json`, and `sh tools/play.sh beasts` says what is missing.
+
 ## Keys
 
-`Ui.KEYS` for the boards (C P N B L M), 1 to = and with Shift for the bars, V names over all heads, F8 a report, Esc: boards, then the target, then the menu. Moving and fighting: `Hands.KEYS` (Neil). All can be bound anew in the settings.
+`Ui.KEYS` for the boards (C P N B L J M), 1 to = and with Shift for the bars, V names over all heads, F8 a report, Esc: boards, then the target, then the menu. Moving and fighting: `Hands.KEYS` (Neil). All can be bound anew in the settings.
 
 ## Tried by
 
@@ -55,3 +67,4 @@ A board is a script that extends `UiPanel` (its head says how) and a line in `Ui
 - `W= H= MOST=140 T=160 sh tools/play.sh glass C:/folder` (`only=boss,level`, `of=king_gloop,vexweave`): a boss wakes and is to be seen; a real level up in the middle of a fight.
 - `W= H= MOST=200 T=260 sh tools/play.sh pages C:/folder` (`only=title,name,words,keys,quests,fallen`): what Ross met in the first hour: words over words, the first keys, every page of a quest whole, the card beside the board, the title before its city.
 - `sh tools/play.sh faces C:/folder` (`only=still,mobs,heroes`, `clock=0.5`): every creature, every boss and the hero in every hat on two sheets; his own face does not stir while he casts.
+- `W= H= MOST=580 T=600 sh tools/play.sh beasts C:/folder` (`only=lore,open,lands,joy,ones,search,map,save`): the Book of Beasts whole.

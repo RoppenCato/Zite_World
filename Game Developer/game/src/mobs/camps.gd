@@ -42,7 +42,7 @@ static func start() -> void:
 	on = not Main.args.has("nomobs")
 	for a: Dictionary in Zones.areas():
 		if a.has("boss"): lairs[a.boss] = {"row": a, "at": Vector3(a.x, 0, a.z), "r": minf(30.0, float(a.r) * 0.75), "yaw": 0.0, "back": 0.0, "boss": null, "laid": false}
-		else: all[a.id] = {"row": a, "places": [], "made": false, "rare": {}, "rare_t": randf_range(20.0, 200.0), "at": Vector3(a.x, 0, a.z)}
+		elif not a.get("mobs", []).is_empty(): all[a.id] = {"row": a, "places": [], "made": false, "rare": {}, "rare_t": randf_range(20.0, 200.0), "at": Vector3(a.x, 0, a.z)}
 
 static func clear() -> void:
 	_next = []

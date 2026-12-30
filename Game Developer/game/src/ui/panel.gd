@@ -141,6 +141,7 @@ func note(words: String, kind := "") -> Label:
 	l.theme_type_variation = kind if kind else "Ink" if _on_page else "Label"
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if into is VBoxContainer else TextServer.AUTOWRAP_OFF
 	put(l)
+	if l.autowrap_mode != TextServer.AUTOWRAP_OFF: l.size.x = into.size.x if into.size.x > 60.0 else maxf(200.0, wide - 80.0)      # until it is laid out: measured with no width it would break at every letter, and the board jump for a frame
 	return l
 
 func title(words: String) -> Label: return note(words, "InkHead" if _on_page else "Head")

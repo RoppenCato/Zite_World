@@ -49,6 +49,10 @@ func sum(what: String) -> float:               ## what its auras give of a numbe
 	var n := 0.0
 	for a in auras: if a.has(what): n += float(a[what]) * int(a.get("stacks", 1))
 	return n
+func times(what: String) -> float:             ## what its auras make of something, all multiplied: "size", "falls" (how fast it falls), "seen" (from how far it is seen)
+	var n := 1.0
+	for a in auras: n *= float(a.get(what, 1.0))
+	return n
 func can_move() -> bool:                       ## its feet are its own (one who fears runs, but not where it likes)
 	for a in auras: if a.get("root") or a.get("stun"): return false
 	return not dead

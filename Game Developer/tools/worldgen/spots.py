@@ -3,6 +3,7 @@ reach(L): which points a walker comes to from the start. choose(L): spots.json's
 import numpy as np
 from nz import *
 from plan import *
+import stair
 
 STEEP = np.tan(np.radians(38.0))      # what a walker still climbs; ways and camps are far gentler
 WADE = 1.25
@@ -159,5 +160,16 @@ def choose(L):
         if q["kind"] in ("camp", "chest", "view", "waystone", "herb"):
             r_ = {"camp": 4.5, "view": 3.5, "waystone": 4, "herb": 1.6, "chest": 2.2}[q["kind"]]; i = (q["x"] + HALF) / STEP; j = (q["z"] + HALF) / STEP; R = int(r_ / STEP) + 1; a, b = int(round(j)), int(round(i))
             sl = (slice(max(0, a - R), a + R + 1), slice(max(0, b - R), b + R + 1)); L.taken[sl] |= np.hypot(X[sl] - q["x"], Z[sl] - q["z"]) < r_
-    L.spots = out
+    row("chest_goldsands_7", "chest", *stair.CHEST, 1.5, np.arctan2(stair.AT[0] - stair.CHEST[0], stair.AT[1] - stair.CHEST[1]), zone="goldsands")      # on top of the Dawn Stair
+    L.spots = out; sunken(L)
     return out
+
+
+def sunken(L):
+    """The chests under water: y is the bottom, `depth` how far down it lies, `face` the water over it."""
+    s = slope(L.h)
+    for z, l in SUNKEN.items():
+        for n, (x, y, deep) in enumerate(l):
+            j, i = int(round((y + HALF) / STEP)), int(round((x + HALF) / STEP)); b, f = float(look(L.h, np.array([x]), np.array([y]))[0]), float(L.face[j, i]); id_ = "sunken_%s_%d" % (z, n + 1)
+            if abs(f - b - deep) > .6 or s[j - 1:j + 2, i - 1:i + 2].max() > .4 or L.zone[j, i] != ZI[z]: L.faults.append("%s: the bottom is not as it was: %.1f m deep, %.2f steep" % (id_, f - b, s[j - 1:j + 2, i - 1:i + 2].max()))
+            L.spots.append(dict(id=id_, kind="sunken", x=x, y=round(b, 2), z=y, yaw=round((n * 2.4 + i * .7) % 6.283, 2), r=1.5, zone=z, depth=round(f - b, 1), face=round(f, 2)))

@@ -13,6 +13,7 @@ func play() -> void:
 	if Main.args.has("lamp"):
 		await _lamps()
 		return
+	_levels()
 	await _waits()
 	await _size()
 	await _runs()
@@ -43,6 +44,16 @@ func _waits() -> void:
 	_dry()
 
 ## So long, step by step: how far the eye went in one frame at the worst, and how large he came to be.
+## The bar says no to what the bag says no to.
+func _levels() -> void:
+	var was := Sheet.level
+	for q: Array in [[20, "elixir_might_1", true], [20, "elixir_might_2", false], [35, "elixir_might_1", false], [35, "elixir_might_2", true], [60, "elixir_might_3", true], [5, "elixir_gillwater", false]]:
+		Sheet.set_level(q[0])
+		Sheet.give(Items.make(q[1]))
+		var r := Extras.ready("potion:" + q[1], {"left": 0.0, "of": 0.0, "can": true, "why": "", "charges": 0})
+		want(r.can == q[2] and r.why == Sheet.why_not(Items.make(q[1])), "%s at %d: %s" % [q[1], q[0], r.why if r.why else "yes"])
+	Sheet.set_level(was)
+
 func _watch(s: float) -> float:
 	var worst := 0.0
 	var was := View.cam.global_position

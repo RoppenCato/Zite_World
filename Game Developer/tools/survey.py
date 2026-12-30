@@ -1,7 +1,18 @@
 """What tools/survey.sh found, as a table: seconds and share of his health for a fight, both classes; and for each kind of mob what it has and what it should have (Norm).
-	python tools/survey.py C:/folder[,C:/another] [write]        write: into game/data/mobs.json. SOFT=0.6: only so much of the way; MAG=1.2: as if the magician paid so much more"""
+	python tools/survey.py C:/folder[,C:/another] [write]        write: into game/data/mobs.json. SOFT=0.6: only so much of the way; MAG=1.2: as if the magician paid so much more
+	python tools/survey.py C:/folder page        every area as a table for docs/state/rules.md"""
 import re,sys,glob,json,os
 from collections import defaultdict
+if 'page' in sys.argv:      # for docs/state/rules.md: every area, both classes
+    A={}; Z={a['id']:a['name'] for a in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','game','data','zones.json'),encoding='utf8'))['areas']}
+    for n in sys.argv[1].split(','):
+        for f in glob.glob(f'{n}/*/life.txt'):
+            c='w' if 'warrior' in os.path.basename(os.path.dirname(f)) else 'm'
+            for q in re.findall(r'\] level +(\d+): +([\d.]+) s, +(\d+) % a fight, (\d+) falls in (\d+), (\w+)',open(f,encoding='utf8',errors='replace').read()):
+                o=A.setdefault((int(q[0]),q[5]),{}).setdefault(c,[0,0,0,0]); k=int(q[4]); o[0]+=k; o[1]+=float(q[1])*k; o[2]+=float(q[2])*k; o[3]+=int(q[3])
+    print('| Level | Area | Warrior: seconds | Health | Falls | Magician: seconds | Health | Falls |\n| --- | --- | --- | --- | --- | --- | --- | --- |')
+    for (l,a),v in sorted(A.items()): print(f'| {l} | {Z.get(a,a)} | '+' | '.join(f'{v[c][1]/v[c][0]:.0f} | {v[c][2]/v[c][0]:.0f} % | {v[c][3]} of {v[c][0]}' if c in v and v[c][0] else '- | - | -' for c in 'wm')+' |')
+    sys.exit()
 names=sys.argv[1].split(','); G=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','game','data','')
 HEAVY={"treant":1.15,"mountain_troll":1.15,"stone_golem":1.15,"bog_troll":1.12,"yeti":1.1,"frost_giant":1.2,"fallen_guardian":1.2,"dark_knight":1.1,"sea_serpent":1.12,"mummy":1.08,"ancient_dragon":1.2,"green_slime":0.9,"giant_bee":0.95}
 def curve(P,x):

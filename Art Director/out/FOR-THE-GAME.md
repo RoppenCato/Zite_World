@@ -67,6 +67,9 @@ Mesh `dye` is the cloth to tint; untinted it is near white. The tints we suggest
 - `hrimgar.gd`: ring_slam, avalanche and axe_throw have their own (today attack2, cast, attack). `isolde.gd`: ice_floor and ice_tomb have their own (today cast).
 - `mawgrim.gd`: the three breaths (`fire_breath`, `frost_breath`, `venom_breath`) and `head_slam` have their own; after half his health play `fourth` once, then the movements that end in `_4`.
 - `mother_murkroot.gd`: `bog_pools` and `false_images` have their own (today attack and cast).
+- `thalassor.gd`: `tidal_wave` and `whirlpool` have their own (today cast). `dreadmoor.gd`: `cannon_rows` and `ghost_crew` have their own (today cast).
+- Hold these while a beam or a breath goes on: `dragon_breath_loop`, `sweeping_beam_loop`, `six_hands`, `water_jet`, `sea_breath`.
+- Thalassor's death lasts 7 seconds (the lighthouse goes under last), Zithrael's 6.
 - Long deaths of common creatures are squeezed too: yeti 2.1, frost_giant 2.6, trolls 1.9.
 - `mob_moves.gd`: the mummy's `drain`, the priest's `mend` and `curse` and the spirit's `whirl` have their own movements; today `cast` is looped.
 

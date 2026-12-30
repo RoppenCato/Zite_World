@@ -16,7 +16,7 @@ def build(name, S, trial):
     def seen(p, r): d = p - E; return (d @ W) > -r and np.linalg.norm(d) < S.get('far', 230)
     T = [t for f in S['files'] for t in json.load(open(PLACES + f + '.json', encoding='utf8'))['things']]; n = 0
     for t in T:
-        p = V(t['x'] - cx, -(t['z'] - cz), t.get('y', 0)); k = t.get('s', 1.0)
+        p = V(t['x'] - cx, -(t['z'] - cz), t['Y'] - S.get('base', 0) if 'Y' in t else t.get('y', 0)); k = t.get('s', 1.0)
         if not seen(p, 14) or t['m'] in S.get('no', ()): continue
         s = get(t['m']); n += 1
         if s is None: continue
@@ -46,5 +46,11 @@ SCENES['castle'] = dict(files=['wild_evernight'], mid=(0, -1228), view=(-9, -9, 
     things=[(N + 'moonwood_a', -24, -30, 0, 1), (N + 'moonwood_b', 27, -30, 0, 1), (N + 'shard_b', -15, -38, 20, 1)])
 SCENES['court'] = dict(files=['wild_evernight'], mid=(-14, -1266), view=(66, -16, 58, 22, 54), way=lambda x, y: (y + .36 * x - 1) , wide=3.0, moon=(20, 27, 8), no=('town/evernight/floating_ruin_b',),
     drifts=[([N + 'nightrose_a'], 10, 30, -20, 16, 10), ([N + 'nightrose_a', N + 'glowbush_a'], 10, 26, 6, 14, 14), ([N + 'violetgrass_a', N + 'starflower_a'], 90, 26, -8, 24, 34)], things=[])
+SCENES['throne'] = dict(files=['throne_of_night'], base=134.0, mid=(-8, -1421), view=(82, -7, 44, 10.5, 58), moon=(0, 24, 11), way=lambda x, y: y + .8 + .06 * x, wide=2.6, far=190,
+    drifts=[([N + 'violetgrass_a', N + 'starflower_a'], 70, 20, 0, 26, 34)], things=[])
+SCENES['hall'] = dict(files=['hollow_observatory'], mid=(380, -1262), view=(-14, -12, 40, 9.5, 56), moon=(20, 26, 8), way=lambda x, y: x + 2.5 - .3 * y, wide=2.2, far=190,
+    drifts=[([N + 'violetgrass_a', N + 'starflower_a'], 80, -4, -16, 30, 20), ([N + 'nightrose_a', N + 'glowbush_a'], 9, 8, -14, 20, 8)], things=[])
+SCENES['abbey'] = dict(files=['wild_evernight'], mid=(218, -826), view=(-52, -10, 40, 9, 54), moon=(24, 26, 8), far=190,
+    drifts=[([N + 'violetgrass_a', N + 'starflower_a'], 90, -14, -22, 30, 22), ([N + 'nightrose_a', N + 'glowbush_a'], 12, -6, -18, 22, 9)], things=[])
 if __name__ == '__main__':
     for n in [q for q in args() if q != 'trial']: build(n, SCENES[n], 'trial' in args())

@@ -44,6 +44,4 @@ def flee(u, p, s):      # both arms up and waving, looking back over his shoulde
     p.rot('Head', 4, 34, 8); p.rot('Neck', 0, 14)
 m.lend('flee', 'sprint', also=flee, lean={'Spine1': 4, 'Spine2': 4, 'Neck': -6, 'Head': -4})
 for c in ('attack', 'attack2'): when(m, c, 'RightHand', m.hold(ball((0, 0, .5), .001), 'Right', k=1.12).p[0])
-for q in ('heavy', 'attack1', 'attack2', 'thrust', 'cut_back'):
-    if 'try' in args(): m.lend('t_' + q, q); when(m, 't_' + q, 'RightHand', m.hold(ball((0, 0, .5), .001), 'Right', k=1.12).p[0])
 m.save(OUT)

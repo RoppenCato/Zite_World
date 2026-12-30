@@ -214,6 +214,7 @@ def crystals(n, h, r, col='violet', spread=.5, seed=0, sides=6, a=.42, foot=.1, 
 # ---------------------------------------------------------------- growing things
 def leaf(L, W, col='leaf', bend_=.25, fold=.25, n=5, tip=None, wide=.42, sway=1.0, thick=0.0):
     """one great leaf or petal lying along -y from the nought, its face up; bend_: how far its tip droops (part of L); wide: where it is broadest; tip: the colour of its end"""
+    wide = min(wide, .97)
     T = np.linspace(0, 1, n + 1); w = np.where(T < wide, np.sin(T / wide * math.pi / 2) ** .8, np.clip(np.cos((T - wide) / (1 - wide) * math.pi / 2), 0, 1) ** .75) * W / 2; w[0] = max(w[0], W * .06); p = []
     for t, q in zip(T, w): z = L * bend_ * (math.sin(t * math.pi) * .35 - t * t); p += [(-q, -L * t, z + q * fold * 2), (0, -L * t, z), (q, -L * t, z + q * fold * 2)]
     f = []

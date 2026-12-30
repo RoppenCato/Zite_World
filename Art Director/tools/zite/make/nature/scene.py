@@ -49,5 +49,8 @@ SCENES['crownlands'] = dict(land=lambda x, y: roll(.18)(x, y) + 1.0 * ss(7, 16, 
     drifts=[(['reeds_a'], 12, 4.4, 4.4, 1.6, 2.6, 0), (['reeds_a'], 8, 9.6, 6.6, 4, 1, 0), (['reeds_a'], 7, 6.6, -4.2, 2, 1, -20), (['sunblossom/daisy_a'], 20, -9.2, -.4, 3, 4, 0), (['sunblossom/daisy_a', 'sunblossom/buttercup_a'], 26, 5, -8, 6, 2, 0), (['sunblossom/clover_a'], 16, -9, 6, 4, 4, 0), (['sunblossom/tulip_a'], 10, -2, 9, 3, 2, 0)])
 SCENES['cliffs'] = dict(land=lambda x, y: roll(.3)(x, y) + 5.2 * ss(5.4, 7.6, np.asarray(y, float) + 1.2 * np.sin(np.asarray(x) * .2)), ground=('#5cab49', '#7cc253', '#97cf5a', '#dcbc86'), way=lambda x, y: y + 6 + np.sin(x * .3), wide=1.0,
     things=[('sunblossom/cliff_' + 'abababab'[i], -15.4 + i * 4.5, 6.4 - 1.2 * math.sin((-15.4 + i * 4.5) * .2), (4, -8, 176, 12, -6, 172, 184, -10)[i], (1, 1.08, .95, 1.05, .96, 1.1, 1, 1.04)[i], -.15) for i in range(8)] + [('sunblossom/bush_a', -4, 2.6, 0), ('sunblossom/rock_b', 5, 2.4, 0), ('sunblossom/oak_b', -9, 11, 0), ('sunblossom/birch_a', 6, 11, 0)], drifts=[(['sunblossom/tallgrass_a'], 40, 0, 1, 16, 6, 0), (['sunblossom/daisy_a'], 20, 3, -1, 6, 3, 0)])
+def more():
+    import sys; sys.modules.setdefault('scene', sys.modules[__name__]); import scenes_high; SCENES.update(scenes_high.MORE)
+more()
 if __name__ == '__main__':
     a = args(); build(a[0], 'trial' in a, SCENES[a[0]])

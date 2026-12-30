@@ -2,7 +2,7 @@
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 def troll(OUT, aunt=False):
-    m = Man(S=1.78, leg=.66, torso=1.02, arm=1.42, fore=1.52, shoulder=1.42 if not aunt else 1.26, hip=1.25 if not aunt else 1.5, neck=.55, head=1.6, thick=1.24, hand=1.72)
+    m = Man(S=2.08, leg=.66, torso=1.02, arm=1.42, fore=1.52, shoulder=1.42 if not aunt else 1.26, hip=1.25 if not aunt else 1.5, neck=.55, head=1.6, thick=1.24, hand=1.72)
     J, S = m.J, m.S; K = S; H = J['Head'] + V(0, -.13, -.03) * K; Z = lambda x, y, z: H + V(x, y, z) * K; g = rng(7)
     SK, SK2, DK, MO, MO2, MO3 = ('#e0ae3e', '#f8dc80', '#a8602e', '#2f8f4a', '#7cc83c', '#1f6f56') if not aunt else ('#cf8fc4', '#ffd0dc', '#8a4a9a', '#1f8f8a', '#6fdcae', '#256a8a')
     m.bone('jaw', 'Head', Z(0, .0, .05), Z(0, -.16, -.03), .05); m.pair('ear', 'Head', Z(.13, .02, .13), Z(.36, .08, .05), .03); m.bone('bird', 'Spine2', J['Spine2'] + V(0, .20, .32) * K, J['Spine2'] + V(0, .20, .42) * K, .05); m.bone('nose', 'Head', Z(0, -.12, .12), Z(0, -.25, .02), .04)
@@ -116,4 +116,4 @@ def troll(OUT, aunt=False):
         tilt(p, 'bird', rx(-68 * float(ss(.45, .72, u)))); bagdown(p, .5, u)
         if aunt: G, P_ = p.solve(); f_ = float(ss(.46, .64, u)); p.R['bag'] = G['RightForeArm'].T @ (rx(-82 * f_) @ rz(85))
     m.clip('death', 1.9, death, False); m.ground('death', only=lambda u: u > .5)
-    whole(m); m.save(OUT)
+    q = m.posed('idle', 0); print('    standing in idle: %.2f m high' % q[:, 2].max()); whole(m); m.save(OUT)

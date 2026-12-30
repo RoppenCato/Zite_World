@@ -116,6 +116,13 @@ class Lay:
         """Last of all: what is called so and stands within r of (x, z, r) goes; the dice of the others stay as they fell."""
         self.things = [t for t in self.things if word not in t["m"] or not any(math.hypot(t["x"] - x, t["z"] - z) < r for x, z, r in rounds)]
 
+    def shift(self, words, x, z, r, dx, dz):
+        """Last of all too: a small group (what is called so within r of the place) goes elsewhere as it stands."""
+        for t in self.things:
+            if math.hypot(t["x"] - x, t["z"] - z) < r and any(w in t["m"] for w in words):
+                if "Y" in t: t["Y"] = round(t["Y"] + high(t["x"] + dx, t["z"] + dz) - high(t["x"], t["z"]), 2)
+                t["x"], t["z"] = round(t["x"] + dx, 2), round(t["z"] + dz, 2)
+
     def _cells(self, x0, z0, x1, z1): return [(i, j) for i in range(int(x0 // 8), int(x1 // 8) + 1) for j in range(int(z0 // 8), int(z1 // 8) + 1)]
 
     def _index(self):

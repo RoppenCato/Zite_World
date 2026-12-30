@@ -81,7 +81,7 @@ func one(id: String, at: Vector3) -> void:
 				elif not far and m.d < 25.0: main.hero.place(main.hero.at.move_toward(m.at, 3.0), main.view.yaw)      # he walks up to it
 			if m.dead and fell_at == 0.0: fell_at = t
 		var special: Array = m.specials.map(func(s: Dictionary) -> String: return s.id)
-		var missing := special.filter(func(k: String) -> bool: return not moves.has(k))
+		var missing := special.filter(func(k: String) -> bool: return not moves.has(k) and not m.specials.any(func(q: Dictionary) -> bool: return q.id == k and q.get("behind", false)))      # what strikes behind it he never sees, for he stands before it: tests/looks.gd
 		var each := harm_ / hp0
 		var line := "%-18s %s lvl %d: %2d blows, %.2f of his health, of them %s, specials %s, states %s%s" % [id, "far " if far else "near", level, blows, each, used, moves.keys(), seen.keys(), ", fell at %.0f" % fell_at if fell_at > 0.0 else ""]
 		say(line)
@@ -98,7 +98,7 @@ func one(id: String, at: Vector3) -> void:
 			if c != m: say("!! %s: its loot is not found" % id)
 			else: Mobs.take(m)
 			m.gift = {}      # his bags are full after a while
-		await secs(12.0)
+		await secs(12.0 + (m.fig.long("death") if m.fig else 0.0))
 		if m in Mobs.list: say("!! %s still lies there" % id)
 
 ## One that is taken away (its camp let it go, he was carried off) while something burns on it and a bolt is under way: nobody is struck, nobody falls.

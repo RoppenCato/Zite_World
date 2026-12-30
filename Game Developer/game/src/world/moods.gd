@@ -7,6 +7,7 @@ const PAIRS := ["glow", "fog"]
 const NUMBERS := ["stars", "aurora", "rays"]
 const PLAIN := {"wind": 1.0, "clouds": 0.5, "high": 0.5, "moon": 1.0, "galaxy": 0.35, "sun_high": 58.0, "aurora_least": 0.0, "volume": 0.0025, "clear": 5.0}
 static var _z := {}
+static var _scenes := {}
 
 static func lin(c: Variant) -> Vector3:
 	var q := Color(str(c)).srgb_to_linear()
@@ -103,6 +104,13 @@ static func at(share: Dictionary, hour: float) -> Dictionary:
 	o.mist = mist
 	o.seen = seen
 	return o
+
+## The hour's light goes over to a scene's own (moods.json, "scenes"), so far as `much` says.
+static func over(M: Dictionary, scene: String, much: float) -> void:
+	if not _scenes.has(scene): _scenes[scene] = _row(Data.table("moods").scenes[scene])
+	var r: Dictionary = _scenes[scene]
+	for k: String in r: M[k] = lerp(M[k], r[k], much)
+	if r.has("stars"): for k: String in ["stars_seen", "galaxy"]: M[k] = lerpf(M[k], minf(M[k], r.stars), much)
 
 ## For the ground's shader: nine colours a zone.
 static func palette() -> PackedVector3Array:

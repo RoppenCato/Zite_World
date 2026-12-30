@@ -207,7 +207,7 @@ func tick(dt: float) -> void:
 		if move:
 			var t1 := Time.get_ticks_usec() if Mobs.weighs else 0
 			move.step(dt)
-			if Mobs.weighs: Mobs.weigh("(move)", t1)
+			if Mobs.weighs: Mobs.weigh("(move %s %s)" % [id, move.o.id if move else "over"], t1)
 		elif passive: pass
 		elif _think >= _every():
 			thinks(_think)

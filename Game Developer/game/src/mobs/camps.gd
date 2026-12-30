@@ -22,6 +22,7 @@ static var _t := 0.0
 static var _was := Vector3.INF
 static var _fresh := 0.0
 static var _spots: Array = []
+static var _found := {}         ## area -> those of them that lie in it
 static var _roads: Array = []
 static var _boxes: Array[Rect2] = []      ## round each road, 260 m wider
 static var _read := false
@@ -33,6 +34,9 @@ static func start() -> void:
 	_was = Vector3.INF
 	_fresh = 1.0
 	_read = false
+	_voices = {}
+	_asked = []
+	_under_way = []
 	on = not Main.args.has("nomobs")
 	for a: Dictionary in Zones.areas():
 		if a.has("boss"): lairs[a.boss] = {"row": a, "at": Vector3(a.x, 0, a.z), "r": minf(30.0, float(a.r) * 0.75), "yaw": 0.0, "back": 0.0, "boss": null, "laid": false}
@@ -71,6 +75,15 @@ static func _land() -> void:
 			for p in line: box = box.expand(p)
 			_boxes.append(box.grow(260.0))
 	_waysides()
+	# which of the land's spots lie in which area, once for all
+	_found = {}
+	var good_ones: Array = _spots.filter(func(q: Dictionary) -> bool: return str(q.get("kind", "")) in ["camp", "mob", "level"])
+	for id: String in all:
+		if all[id].has("line"): continue
+		var a: Dictionary = all[id].row
+		var L: Array = []
+		for q: Dictionary in good_ones: if Vector2(float(q.x) - a.x, float(q.z) - a.z).length() < float(a.r): L.append(q)
+		_found[id] = L
 
 ## A piece of road of some 170 m outside hubs, areas and lairs is an area of its own, with whoever lives nearest of those named for its zone.
 const PIECE := 170.0
@@ -210,7 +223,7 @@ static func _make(id: String, bit_by_bit := false) -> void:
 		if u.length() < least:
 			least = u.length()
 			from = u.normalized()
-	var found: Array = _spots.filter(func(q: Dictionary) -> bool: return str(q.get("kind", "")) in ["camp", "mob", "level"] and Vector2(float(q.x) - a.x, float(q.z) - a.z).length() < float(a.r))
+	var found: Array = _found.get(id, [])
 	var made := 0
 	var tries := 0
 	var centres: Array[Vector2] = []
@@ -291,7 +304,10 @@ static func tick(dt: float) -> void:
 	_fresh -= dt
 	_t -= dt
 	_slice = 0
+	var t1 := Time.get_ticks_usec() if Mobs.weighs else 0
+	if not (_asked.is_empty() and _under_way.is_empty()) and Snd.here(): _reads_voices()
 	if not _next.is_empty(): _one_comes(h)
+	if Mobs.weighs: t1 = Mobs.weigh("(one comes)", t1)
 	if _t > 0.0 and _fresh < 0.9: return
 	_t = 0.25
 	if not _read: _land()
@@ -303,12 +319,16 @@ static func tick(dt: float) -> void:
 		if d > Mobs.FAR + 20.0: continue
 		if d < SHOWS + AHEAD and not A.has("ahead"):
 			_ahead(A)
-			if _fresh <= 0.0: _make(id, true)
+			if Mobs.weighs: t1 = Mobs.weigh("(ahead)", t1)
+			if _fresh <= 0.0 or d >= SHOWS: _make(id, true)
 		if d < SHOWS and not A.made and (_fresh > 0.0 or not A.get("making", false)): _make(id)
+		if Mobs.weighs: t1 = Mobs.weigh("(make)", t1)
 		if not A.made: continue
 		if A.row.has("rare"): _rare(A, d, h)
 		for p: Dictionary in A.places: near += _place(p, h, near)
+		if Mobs.weighs: t1 = Mobs.weigh("(places)", t1)
 	_lairs(h)
+	if Mobs.weighs: Mobs.weigh("(lairs)", t1)
 
 ## So that nothing hitches: the figures of an area or a lair are read from the disk beside the game while he is still far off, its places are looked for a little in each frame, and only one creature is made in a frame.
 const AHEAD := 110.0        ## so much farther than SHOWS
@@ -319,11 +339,47 @@ static func _model(id: String) -> String:
 	return str(k.get("folder", "bosses/" if k.get("boss", false) else "mobs/")) + str(k.model if k.model != "" else id)
 static func _ahead(A: Dictionary) -> void:
 	A.ahead = true
-	for q: Dictionary in A.row.mobs: Models.ahead(_model(q.id))
-	if A.row.has("rare"): Models.ahead(_model(A.row.rare.id))
+	for q: Dictionary in A.row.mobs:
+		Models.ahead(_model(q.id))
+		_hears_ahead(q.id)
+	if A.row.has("rare"):
+		Models.ahead(_model(A.row.rare.id))
+		_hears_ahead(A.row.rare.id)
 static func _ahead_boss(id: String) -> void:
 	Models.ahead(_model(id))
-	for q: String in Mobs.kind(id).get("ahead", []): Models.ahead(q if "/" in q else _model(q))
+	_hears_ahead(id)
+	for q: String in Mobs.kind(id).get("ahead", []):
+		Models.ahead(q if "/" in q else _model(q))
+		_hears_ahead(q)
+
+## Their voices too: the first call of a kind cost 5 to 11 ms, being read from the disk in the middle of the game. A few files a frame are asked for, and laid where Snd looks first.
+static var _voices := {}            ## kind -> its sound files, from the index
+static var _asked: Array[String] = []
+static var _under_way: Array[String] = []
+static func _hears_ahead(id: String) -> void:
+	if not Snd.here(): return
+	if _voices.is_empty():
+		var kinds := Data.table("minds")
+		for n: String in Snd.it.index.sounds:
+			var e: Dictionary = Snd.it.index.sounds[n]
+			if e.has("loop"): continue
+			var k := n
+			while "_" in k and not kinds.has(k): k = k.substr(0, k.rfind("_"))
+			if not kinds.has(k): continue
+			if not _voices.has(k): _voices[k] = []
+			_voices[k].append_array(e.f)
+	_asked.append_array(_voices.get(id, []))
+	_voices[id] = []
+static func _reads_voices() -> void:
+	for i in mini(3, _asked.size()):
+		var f: String = _asked.pop_back()
+		if not Snd.it.streams.has(f) and ResourceLoader.exists(Snd.DIR + f) and ResourceLoader.load_threaded_request(Snd.DIR + f) == OK: _under_way.append(f)
+	for i in range(_under_way.size() - 1, maxi(-1, _under_way.size() - 7), -1):
+		var f := _under_way[i]
+		if ResourceLoader.load_threaded_get_status(Snd.DIR + f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
+		_under_way.remove_at(i)
+		var s := ResourceLoader.load_threaded_get(Snd.DIR + f) as AudioStream
+		if s and not Snd.it.streams.has(f): Snd.it.streams[f] = s
 
 static var _next: Array = []        ## places at which somebody is to stand, as soon as it is its turn
 static func _one_comes(h: Vector3) -> void:

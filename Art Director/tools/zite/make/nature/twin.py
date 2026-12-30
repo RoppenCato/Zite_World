@@ -2,7 +2,7 @@
 import numpy as np
 from zw import Skin, unit
 STONE = ('rock', 'boulder', 'ruin', 'column', 'stone', 'statue', 'grave', 'bones', 'skull', 'ribs', 'drift'); GLASS = ('crystal', 'shard', 'ice')
-MINE = ('sunblossom', 'moonwhisper', 'crownlands', 'dragonspine', 'goldsands', 'frostfang')
+MINE = ('sunblossom', 'moonwhisper', 'crownlands', 'dragonspine', 'goldsands', 'frostfang', 'mistveil', 'stormcoast', 'evernight')
 def glassy(n): return any(n.startswith(w) for w in GLASS)
 def one_sided(n): return glassy(n) or any(w in n for w in STONE)
 def sheets(s, open_=.35):

@@ -24,6 +24,7 @@ class Kind:
 	var buf := PackedFloat32Array()
 
 static var it: Plants
+static var stood := false         ## what is solid is in Solid already (the picture was only made finer or coarser)
 static var kinds: Array[Kind] = []
 static var _wood := PackedFloat32Array()
 const W := 192
@@ -39,15 +40,16 @@ var mats: Array[ShaderMaterial] = []
 func start() -> void:
 	it = self
 	kinds = []
-	_wood = PackedFloat32Array()
-	_wood.resize(W * W)
+	if not stood:
+		_wood = PackedFloat32Array()
+		_wood.resize(W * W)
 	for f: String in ["plant_many", "crystal_many"]: mats.append(Shade.file("res://shaders/%s.gdshader" % f))
 	var js := Land.folder + "/plants.json"
 	if not FileAccess.file_exists(js): return
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(js))
 	var P := FileAccess.get_file_as_bytes(Land.folder + "/plants.bin").to_float32_array()
 	var L := World.level()
-	var fine: float = [0.42, 0.7, 1.0][L]
+	var fine: float = [0.42, 0.7, 1.15][L]
 	var n := 0
 	for id: String in d.models:
 		var q: Dictionary = d.models[id]
@@ -69,15 +71,17 @@ func start() -> void:
 			k.near = clampf(maxf(k.tall, k.wide) * 11.0, 45.0, 200.0) * fine
 			k.far = maxf(k.far, 1600.0 if k.tall > 4.0 else 700.0) * [0.6, 0.85, 1.0][L]
 		k.first = q.blocks
-		_fill(k, P)
 		kinds.append(k)
+	var job := WorkerThreadPool.add_group_task(func(i: int) -> void: _fill(kinds[i], P), kinds.size(), -1, true)
+	WorkerThreadPool.wait_for_group_task_completion(job)
+	if not stood: for k in kinds: if k.solid > 0.0: _stands(k)
+	stood = true
 	_index()
 	_far_blocks(n)
 	if n > 0 and DisplayServer.get_name() != "headless": _pictures(n)
 
-## The numbers of all of a kind as the card wants them, and what is solid of it.
+## The numbers of all of a kind as the card wants them. Several at once, each on its own kind only.
 func _fill(k: Kind, P: PackedFloat32Array) -> void:
-	var stone := k.solid > 0.0 and k.tall < 3.6
 	for b: String in k.first:
 		var at: int = int(k.first[b][0])
 		var many := int(k.first[b][1])
@@ -105,9 +109,21 @@ func _fill(k: Kind, P: PackedFloat32Array) -> void:
 			o[u + 13] = k.pic
 			o[u + 14] = fposmod(a / TAU, 1.0)
 			o[u + 15] = s
-			if k.solid > 0.0: Solid.round_(x, z, k.solid * s, y - 0.5, y + k.tall * s * (0.8 if stone else 1.0), stone, k.solid * s > 1.2)
-			if k.tall > 4.0 and k.solid > 0.0 and k.solid < 2.0: _wood[clampi(int((z - Land.x0) / 16.0), 0, W - 1) * W + clampi(int((x - Land.x0) / 16.0), 0, W - 1)] += 0.34
 		k.first[b] = o
+
+## What is solid of a kind, and how it makes a wood.
+func _stands(k: Kind) -> void:
+	var stone := k.tall < 3.6
+	var tree := k.tall > 4.0 and k.solid < 2.0
+	for b: String in k.first:
+		var o: PackedFloat32Array = k.first[b]
+		for u in range(0, o.size(), 16):
+			var x := o[u + 3]
+			var y := o[u + 7]
+			var z := o[u + 11]
+			var s := o[u + 15]
+			Solid.round_(x, z, k.solid * s, y - 0.5, y + k.tall * s * (0.8 if stone else 1.0), stone, k.solid * s > 1.2)
+			if tree: _wood[clampi(int((z - Land.x0) / 16.0), 0, W - 1) * W + clampi(int((x - Land.x0) / 16.0), 0, W - 1)] += 0.34
 
 static func thick(x: float, z: float) -> float:
 	if _wood.is_empty(): return 0.0

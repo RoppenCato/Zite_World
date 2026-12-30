@@ -77,27 +77,28 @@ def poplar_b():      # leaning with the wind, two tongues of flame
 MAKE['poplar_b'] = poplar_b
 def apple(r=.13, col='red', seed=0): s = ball((0, 0, 0), (r, r, r * .92), col, 6, 4); dye(s, 'amber', ss(.2, 1, s.p[:, 0] / r) * .55); s.w[:] = .6; l = kites([(0, 0, r * .8)], [(.8, .2, .7)], [(-.4, 0, 1)], r * .8, r * 1.5, 'leafdark', 'leaf2'); return fuse([s, l])
 APPLE = ('#36449a', '#27885a', '#4cba4c', '#90d654', '#c6e86a')
+def fallen(r): s = apple(r); s.w[:] = 0; return s      # lies still
 def appletree_a():
     P = [(0, 0, 0), (-.28, 0, .7), (.12, .05, 1.35), (.1, 0, 2.1)]; B = [(.62, 185, 26, 1.7, .17, (1.25, 1.15, .85)), (.70, 350, 24, 1.6, .16, (1.25, 1.15, .85)), (.74, 80, 30, 1.3, .13, (1.1, 1.0, .8)), (.78, 268, 28, 1.4, .13, (1.15, 1.05, .8))]
-    return tree(61, P, [.32, .26, .24, .16], B, APPLE, 800, .46, 'bark', 5, .9, 700, [(.05, 0, 3.75, 1.4, 1.3, 1.0)], tops=.1, more=lambda b, C_: fuse([at(apple(.155, c), p) for (p, d), c in zip(on_puffs(C_, 17, 5, -.75, .55, 1.0), ['red', '#f0502c', 'red'] * 6)] + [at(apple(.14), (x, y, .08), (r, 0, 0)) for x, y, r in ((.9, -.8, 40), (1.1, -.5, 90), (-.7, -1.0, 0))]))
+    return tree(61, P, [.32, .26, .24, .16], B, APPLE, 800, .46, 'bark', 5, .9, 700, [(.05, 0, 3.75, 1.4, 1.3, 1.0)], tops=.1, more=lambda b, C_: fuse([at(apple(.155, c), p) for (p, d), c in zip(on_puffs(C_, 17, 5, -.75, .55, 1.0), ['red', '#f0502c', 'red'] * 6)] + [at(fallen(.14), (x, y, .08), (r, 0, 0)) for x, y, r in ((.9, -.8, 40), (1.1, -.5, 90), (-.7, -1.0, 0))]))
 MAKE['appletree_a'] = appletree_a
 def appletree_b():      # bent by its load, propped by a forked stick
     P = [(0, 0, 0), (.3, 0, .8), (.85, 0, 1.4), (1.0, 0, 2.2)]; B = [(.52, 180, 40, 1.6, .16, (1.15, 1.1, .85)), (.80, 358, 8, 1.7, .16, (1.2, 1.1, .75)), (.84, 95, 28, 1.3, .13, (1.1, 1.0, .75)), (.86, 262, 26, 1.4, .13, (1.1, 1.0, .75))]
     pr = [(3.0, -.25, -.4), (2.75, -.1, 1.0), (2.5, .0, 2.15)]
-    return tree(63, P, [.30, .25, .23, .15], B, ('#36449a', '#2f8a50', '#62be48', '#a4da50', '#d6ec6c'), 800, .46, 'bark', 5, .9, 700, [(.95, 0, 3.7, 1.35, 1.25, .95)], tops=.1, more=lambda b, C_: fuse([at(apple(.155, c), p) for (p, d), c in zip(on_puffs(C_, 16, 8, -.75, .5, 1.0), ['#f0502c', 'red', 'amber'] * 6)] + [pipe(pr, [.06, .055, .05], 5, 3, 'palewood'), pipe([(2.56, -.02, 1.95), (2.35, .1, 2.35)], [.045, .035], 5, 1, 'palewood')] + [at(apple(.14), (x, y, .08), (r, 0, 0)) for x, y, r in ((2.1, -.7, 40), (2.4, -.9, 90))]))
+    return tree(63, P, [.30, .25, .23, .15], B, ('#36449a', '#2f8a50', '#62be48', '#a4da50', '#d6ec6c'), 800, .46, 'bark', 5, .9, 700, [(.95, 0, 3.7, 1.35, 1.25, .95)], tops=.1, more=lambda b, C_: fuse([at(apple(.155, c), p) for (p, d), c in zip(on_puffs(C_, 16, 8, -.75, .5, 1.0), ['#f0502c', 'red', 'amber'] * 6)] + [pipe(pr, [.06, .055, .05], 5, 3, 'palewood'), pipe([(2.56, -.02, 1.95), (2.35, .1, 2.35)], [.045, .035], 5, 1, 'palewood')] + [at(fallen(.14), (x, y, .08), (r, 0, 0)) for x, y, r in ((2.1, -.7, 40), (2.4, -.9, 90))]))
 MAKE['appletree_b'] = appletree_b
 # ---------------------------------------------------------------- bushes
 BUSH = ('#32408e', '#22805a', '#46b44a', '#84d050', '#b6e45e')
 MAKE['bush_a'] = lambda: bush([(-.15, 0, .55, .78, .72, .66), (.62, -.1, .38, .56, .55, .50), (-.75, .15, .32, .46, .46, .42), (.1, -.52, .30, .46, .42, .38)], BUSH, 200, .32, 71)
 MAKE['bush_b'] = lambda: bush([(0, 0, .85, .55, .52, .78), (.45, .1, .55, .45, .42, .58), (-.42, -.1, .50, .45, .44, .52), (.05, -.38, .36, .42, .36, .40)], ('#2f4a92', '#1f8a68', '#3cb464', '#7ed470', '#b8ec84'), 210, .36, 72, droop=-.7, shape='blunt', aspect=.5)
 MAKE['bush_c'] = lambda: bush([(-.75, 0, .38, .60, .54, .46), (.02, .08, .50, .66, .58, .56), (.78, -.02, .36, .60, .52, .44), (.3, -.42, .26, .48, .36, .32), (-.4, -.40, .24, .44, .34, .30)], ('#3a4490', '#3a8a48', '#6cba42', '#a8d84e', '#d6ea66'), 190, .30, 73, heads=[head('star', .075, 'cream', 'amber', 1, n=5)], nh=14)
-MAKE['flowerbush_a'] = lambda: bush([(-.1, 0, .62, .74, .70, .66), (.58, -.05, .42, .54, .52, .48), (-.66, .1, .38, .50, .48, .44), (.05, -.5, .34, .46, .40, .38)], BUSH, 165, .32, 74, heads=[head('rose', .17, c, 'amber', i) for i, c in enumerate(('pink', '#ffb0d4', 'rose'))], nh=15)
-MAKE['flowerbush_b'] = lambda: bush([(0, .05, .70, .60, .58, .66), (.5, -.1, .46, .50, .48, .50), (-.5, -.05, .50, .52, .50, .52), (0, -.45, .34, .44, .38, .38)], ('#2f4a92', '#1f8464', '#48b45c', '#8cd466', '#b8e880'), 165, .32, 75, heads=[head('star', .19, c, 'yellow', i, n=6) for i, c in enumerate(('white', '#fff0b0', '#ffe27a'))], nh=19)
-def berry(r, col, seed=0): L = [ball(V(math.cos(i * 2.1), math.sin(i * 2.1), .35 * (i % 2)) * r * .9, r * 1.1, col, 4, 3) for i in range(3)]; s = fuse(L); s.w[:] = .5; return s
-MAKE['berrybush_a'] = lambda: bush([(-.05, 0, .60, .70, .66, .62), (.55, .1, .44, .52, .50, .50), (-.58, .05, .40, .50, .46, .44), (.12, -.46, .30, .46, .38, .36)], ('#3a3c92', '#2c7a5e', '#4aa850', '#86c850', '#b4e066'), 175, .32, 76, heads=[berry(.062, 'red'), berry(.058, '#e02c58')], nh=16, low=-.3)
+MAKE['flowerbush_a'] = lambda: bush([(-.1, 0, .62, .74, .70, .66), (.58, -.05, .42, .54, .52, .48), (-.66, .1, .38, .50, .48, .44), (.05, -.5, .34, .46, .40, .38)], BUSH, 150, .335, 74, heads=[head('rose', .17, c, 'amber', i) for i, c in enumerate(('pink', '#ffb0d4', 'rose'))], nh=13)
+MAKE['flowerbush_b'] = lambda: bush([(0, .05, .70, .60, .58, .66), (.5, -.1, .46, .50, .48, .50), (-.5, -.05, .50, .52, .50, .52), (0, -.45, .34, .44, .38, .38)], ('#2f4a92', '#1f8464', '#48b45c', '#8cd466', '#b8e880'), 150, .335, 75, heads=[head('star', .19, c, 'yellow', i, n=6) for i, c in enumerate(('white', '#fff0b0', '#ffe27a'))], nh=17)
+def berry(r, col, seed=0): L = [ball(V(math.cos(i * 2.1), math.sin(i * 2.1), .35 * (i % 2)) * r * .9, r * 1.2, col, 5, 2) for i in range(3)]; s = fuse(L); s.w[:] = .5; return s
+MAKE['berrybush_a'] = lambda: bush([(-.05, 0, .60, .70, .66, .62), (.55, .1, .44, .52, .50, .50), (-.58, .05, .40, .50, .46, .44), (.12, -.46, .30, .46, .38, .36)], ('#3a3c92', '#2c7a5e', '#4aa850', '#86c850', '#b4e066'), 160, .33, 76, heads=[berry(.062, 'red'), berry(.058, '#e02c58')], nh=14, low=-.3)
 # ---------------------------------------------------------------- flowers, grass
 FLOWERS = 'daisy poppy bluebell buttercup tulip clover sunflower lily'.split()
-def daisy(): return fuse([patch([head('star', .155, 'white', 'amber', 1, n=6), head('star', .14, '#ffe4f0', 'amber', 2, n=6), head('star', .15, 'white', 'amber', 3, n=6)], 10, (.28, .52), .42, 81), blades((0, 0, 0), 13, .30, .05, seed=81, spread=.55)])
+def daisy(): return fuse([patch([head('star', .155, 'white', 'amber', 1, n=6), head('star', .14, '#ffe4f0', 'amber', 2, n=6), head('star', .15, 'white', 'amber', 3, n=6)], 10, (.28, .52), .42, 81), blades((0, 0, -.05), 9, .30, .05, seed=81, spread=.55)])
 MAKE['daisy_a'] = daisy
 MAKE['poppy_a'] = lambda: fuse([patch([head('cup', .17, 'red', 'ink', 1, n=5), head('cup', .15, '#ff5a34', 'ink', 2, n=5), head('cup', .16, 'red', 'ink', 3, n=4)], 7, (.32, .60), .42, 82), blades((0, 0, 0), 14, .32, .055, ('leafdark', '#8ccf5a'), seed=82, spread=.55)])
 def bluebell():
@@ -127,12 +128,12 @@ def fern(n, l, w, seed, cols=('#1f7a5c', 'leaf', 'lime'), up=(58, 76), arch=(.55
     g = rng(seed); L = [frond(l * g.uniform(.8, 1.1) * (1 if i < n - 2 else .75), w, k, cols, g.uniform(*arch) * (1 if i < n - 2 else .6), g.uniform(*up), i * (360 / (n - 2)) + g.uniform(-14, 14), g.rand(), seed + i, a) for i in range(n)]
     for i in range(curls):      # a young frond, still rolled
         b = g.uniform(0, 360); T = np.linspace(0, 1, 9); h = l * g.uniform(.55, .75); q = [V(0, 0, h * t / .55) if t < .55 else V(0, 0, h) + V(.07 - .07 * math.cos((t - .55) * 14) * (1.25 - t), 0, .075 * math.sin((t - .55) * 14) * (1.25 - t)) for t in T]; s = pipe(q, [.022, .016, .012], 3, 9, curlcol, ends=(None, None)); s.w = np.clip(s.p[:, 2] / l, 0, 1) * .8; s.a = 1 - (1 - ca) * ss(h * .6, h, s.p[:, 2]); L.append(at(s, pol(b, 0, .05), (0, 0, b)))
-    return fuse(L)
+    return at(fuse(L), (0, 0, -.08))
 MAKE['fern_a'] = lambda: fern(9, 1.0, .44, 91, k=6, curls=0)
 MAKE['fern_b'] = lambda: fern(7, 1.05, .34, 92, ('#23705e', '#46b060', '#b4e060'), (74, 88), (.55, .75), 6, 0)
 def tallgrass():
-    g = rng(93); L = [blades((0, 0, 0), 24, .82, .075, ('#2f8f57', '#aee060'), .42, 93, .42, 3, .7)]
-    for i, p in enumerate(scatter(8, .32, 94)): a = g.uniform(0, 360); h = g.uniform(.68, .92); k = g.rand(); e = p + pol(a, 0, .22) + V(0, 0, h); L += [ribbon([p, p + pol(a, 0, .04) + V(0, 0, h * .6), e], [.02, .016], 'leafdark', '#e8d060', pol(a + 90), (0, 1), k, False), kites([e - V(0, 0, .05), e - V(0, 0, .02)], [pol(a, 40), pol(a + 25, 55)], [pol(a + 180, 40)] * 2, .05, .19, '#c8a848', '#ffe890', .4, .3, 1, k=k)]
+    g = rng(93); L = [blades((0, 0, -.08), 24, .88, .075, ('#2f8f57', '#aee060'), .42, 93, .42, 3, .7)]
+    for i, p in enumerate(scatter(8, .32, 94)): a = g.uniform(0, 360); h = g.uniform(.68, .92); k = g.rand(); e = p + pol(a, 0, .22) + V(0, 0, h); L += [ribbon([p - V(0, 0, .08), p + pol(a, 0, .04) + V(0, 0, h * .6), e], [.02, .016], 'leafdark', '#e8d060', pol(a + 90), (0, 1), k, False), kites([e - V(0, 0, .05), e - V(0, 0, .02)], [pol(a, 40), pol(a + 25, 55)], [pol(a + 180, 40)] * 2, .05, .19, '#c8a848', '#ffe890', .4, .3, 1, k=k)]
     return fuse(L)
 MAKE['tallgrass_a'] = tallgrass
 MAKE['mushrooms_a'] = lambda: fuse([cap(.40, .22, 'red', dots='white', seed=1, lean=(.05, -.05)), at(cap(.27, .15, '#f0503a', dots='white', seed=2, lean=(.12, 0), ndots=3), (.27, .08, 0)), at(cap(.17, .10, 'coral', seed=3, lean=(-.1, -.1), dots='white', ndots=2), (-.20, -.14, 0)), blades((0, 0, 0), 5, .16, .045, seed=3, spread=.4)])
@@ -153,7 +154,7 @@ STONE, MOSS = '#b4aacb', '#7fb544'
 TUFT = ('leafdark', '#8ed455')
 def stones(L, seed=0, col=STONE, moss=MOSS, soft=.07, **kw):      # [((w, d, h), (x, y), turn, triangles, how much moss)]
     o = []
-    for i, (z, p, r, t, m) in enumerate(L): o.append(tones(at(rock(z, seed + i, tone(C(col), 1, 1, 0), t, 10, soft, moss, m, .25, **kw), (*p, 0), r if isinstance(r, tuple) else (0, 0, r)), seed + i, .06))
+    for i, (z, p, r, t, m) in enumerate(L): o.append(tones(at(rock(z, seed + i, tone(C(col), 1, 1, 0), t, 10, soft, moss, m, .25, edge=31, **kw), (*p, 0), r if isinstance(r, tuple) else (0, 0, r)), seed + i, .06))
     return fuse(o)
 def rock_a(): b = stones([((1.5, 1.2, 1.15), (0, 0), (8, -10, 0), 420, .42), ((.7, .6, .5), (.82, -.35), 40, 160, .5)], 101); return fuse([b, skirt(b, 6, 1, .26, TUFT, [head('star', .10, 'white', 'amber', 1, n=6), head('star', .09, 'pink', 'yellow', 2, n=6)], 5, (180, 400))])
 MAKE['rock_a'] = rock_a
@@ -165,12 +166,12 @@ MAKE['rock_c'] = rock_c
 def rock_d(): b = stones([((.75, .65, .62), (0, 0), 10, 240, .4), ((.55, .5, .42), (.55, .12), 50, 170, .5), ((.38, .34, .28), (.22, -.45), 80, 110, .6), ((.3, .3, .22), (-.48, -.25), 0, 90, .4)], 110); return fuse([b, skirt(b, 4, 4, .22, TUFT, arc=(160, 390))])
 MAKE['rock_d'] = rock_d
 def boulder_a():      # a sleeper under a blanket of moss, a bird on top
-    b = stones([((3.3, 2.7, 3.2), (0, 0), (0, -9, 0), 800, .52), ((1.5, 1.2, 1.1), (1.75, -.6), 30, 260, .5), ((.8, .7, .5), (-1.5, -1.0), 70, 130, .6)], 114); hit = onto(b); p, n = hit((-.25, -.1, 9), (0, 0, -1)); T = []
+    b = stones([((3.3, 2.7, 3.2), (0, 0), (0, -9, 0), 640, .52), ((1.5, 1.2, 1.1), (1.75, -.6), 30, 260, .5), ((.8, .7, .5), (-1.5, -1.0), 70, 100, .6)], 114); hit = onto(b); p, n = hit((-.25, -.1, 9), (0, 0, -1)); T = []
     for i, (x, y) in enumerate(((.55, .1), (-.7, .3), (.1, .55), (.35, -.45))): q = hit((x, y, 9), (0, 0, -1)); T.append(blades(q[0], 5, .30, .055, TUFT, .5, 40 + i, .25))
     return fuse([b, at(bird(1.5, '#4f9cff'), p, (0, 0, 25)), T, skirt(b, 9, 5, .36, TUFT, [head('star', .12, 'white', 'amber', 1, n=6), head('cup', .11, 'pink', 'yellow', 2)], 6, (170, 400))])
 MAKE['boulder_a'] = boulder_a
 def boulder_b():      # split by a young tree that grows out of it
-    b = stones([((1.9, 2.3, 2.9), (-.85, 0), (0, -11, 0), 560, .42), ((1.7, 2.1, 2.2), (.95, .1), (0, 13, 20), 460, .42), ((.9, .8, .6), (.3, -1.45), 70, 140, .6)], 119); w = Wood(9); w.limb([(.02, 0, .3), (.05, -.05, 1.6), (.25, -.05, 2.5), (.15, 0, 3.2)], [.15, .12, .09, .05], n=8); w.limb([(.06, -.1, 1.6), (.10, -.65, 1.35), (.16, -1.05, .7), (.12, -1.25, -.2)], [.08, .07, .06, .04], .08, 7); w.limb([(.2, -.05, 2.4), (.65, -.1, 2.9), (.85, -.1, 3.15)], [.06, .045, .03], .05, 4); t = w.skin(260, 'bark', gnarl=0, vox=.045); c = cloud([(.12, 0, 3.45, .62, .58, .46), (.90, -.1, 3.3, .42, .40, .32), (-.35, .1, 3.2, .38, .36, .28)], BUSH, 130, .32, 9, sides=6)
+    b = stones([((1.9, 2.3, 2.9), (-.85, 0), (0, -11, 0), 460, .42), ((1.7, 2.1, 2.2), (.95, .1), (0, 13, 20), 380, .42), ((.9, .8, .6), (.3, -1.45), 70, 140, .6)], 119); w = Wood(9); w.limb([(.02, 0, .3), (.05, -.05, 1.6), (.25, -.05, 2.5), (.15, 0, 3.2)], [.15, .12, .09, .05], n=8); w.limb([(.06, -.1, 1.6), (.10, -.65, 1.35), (.16, -1.05, .7), (.12, -1.25, -.2)], [.08, .07, .06, .04], .08, 7); w.limb([(.2, -.05, 2.4), (.65, -.1, 2.9), (.85, -.1, 3.15)], [.06, .045, .03], .05, 4); t = w.skin(260, 'bark', gnarl=0, vox=.045); c = cloud([(.12, 0, 3.45, .62, .58, .46), (.90, -.1, 3.3, .42, .40, .32), (-.35, .1, 3.2, .38, .36, .28)], BUSH, 130, .32, 9, sides=6)
     return fuse([b, t, c, skirt(b, 9, 6, .36, TUFT, [head('star', .12, '#ffe27a', 'orange', 1, n=6)], 5, (170, 400))])
 MAKE['boulder_b'] = boulder_b
 def turf(s, z0, n, seed, w=.34, l=.55, cols=('#2f8f57', '#6cc84c', '#a8e05c')):      # grass that hangs over the edge of whatever is green on top
@@ -186,9 +187,9 @@ def turf(s, z0, n, seed, w=.34, l=.55, cols=('#2f8f57', '#6cc84c', '#a8e05c')): 
     if not P: return None
     m = len(P); s1 = kites(P, D, N, w * g.uniform(.8, 1.3, m), l * g.uniform(.7, 1.3, m), cols[1], cols[0], .4, .1, .35, 0, g.rand(m), .5); s1.c = np.repeat(np.array([mix(cols[1], cols[2], v) for v in g.rand(m)]), 5, 0); dye(s1, cols[0], np.tile([0, .1, .6, .6, .1], m)); return s1
 def cliff(seed, B, tris, extra=None, z0=2.0):
-    b = hewn(B, tris, STONE, .115, .06, .10, None, MOSS, .50, 38, [(-1.6, '#6f66a4'), (.8, '#958bbf'), (2.6, '#b9aecb'), (3.4, '#a69cc6'), (4.6, '#c9bccf'), (6.2, '#d6c8cc')], seed, 7, -1.6, (.80, .99)); return fuse([b, turf(b, z0, 46, seed), skirt(b, 9, seed, .42, TUFT, [head('star', .13, 'white', 'amber', 1, n=6)], 4, (190, 350)), extra(b) if extra else None])
+    b = hewn(B, tris, STONE, .115, .06, .10, None, MOSS, .50, 30, [(-1.6, '#6f66a4'), (.8, '#958bbf'), (2.6, '#b9aecb'), (3.4, '#a69cc6'), (4.6, '#c9bccf'), (6.2, '#d6c8cc')], seed, 9, -1.6, (.76, .97)); return fuse([b, turf(b, z0, 46, seed), skirt(b, 9, seed, .42, TUFT, [head('star', .13, 'white', 'amber', 1, n=6)], 4, (190, 350)), extra(b) if extra else None])
 def cliff_a():      # columns that step down to the right, a ledge with flowers
-    B = [((-2.45, .20, 1.7), (1.05, 1.75, 4.1), (0, 5, 9), 1), ((-.75, .45, 2.1), (1.0, 1.55, 4.5), (4, -3, -12), 2), ((.85, .65, 1.1), (.95, 1.4, 3.7), (0, 4, 14), 3), ((2.45, .35, 1.7), (1.05, 1.65, 4.2), (-3, -5, -7), 4), ((.75, -.75, .3), (1.05, 1.0, 2.7), (-4, 5, 16), 5), ((1.75, -1.35, -.4), (.95, .7, 1.7), (0, -6, -10), 8), ((-1.55, -1.25, .4), (.85, .75, 2.3), (-6, -5, -18), 6), ((-2.75, -1.35, -.7), (.75, .75, 1.3), (0, 8, 20), 7), ((-1.6, .1, 5.3), (1.15, 1.2, .6), (0, 6, 20), 9)]
+    B = [((-2.6, .35, 1.2), (1.05, 1.6, 3.9), (4, 8, 12), 1, .15), ((-1.3, .05, 1.9), (.95, 1.55, 4.4), (-3, -7, -16), 2, .18), ((.15, .55, 1.4), (1.0, 1.5, 4.3), (5, 5, 20), 3, .12), ((1.35, .75, .5), (.95, 1.3, 3.9), (0, -6, 8), 10, .10), ((2.65, .35, 1.5), (1.05, 1.6, 4.3), (-3, 9, -12), 4, .16), ((-.35, -1.1, .2), (.85, .8, 2.4), (-5, 7, 25), 5, .15), ((1.5, -1.05, -.1), (1.05, .9, 2.5), (-4, -9, -14), 8, .10), ((-2.2, -1.35, -.5), (.9, .7, 1.7), (-6, -8, 10), 6, .10), ((2.95, -1.3, -.7), (.7, .7, 1.4), (0, 8, 25), 7), ((-1.9, .3, 5.75), (.75, .95, .5), (6, 14, 30), 9)]
     def ex(b):
         hit = onto(b); L = []
         for i, (x, y) in enumerate(((.5, -1.2), (1.0, -1.3), (1.6, -1.6), (2.0, -1.5), (-1.4, -1.5), (-1.7, -1.4))): q = hit((x, y, 4.2), (0, 0, -1)); L += [blades(q[0], 4, .34, .06, TUFT, .5, i, .2), at(head(('star', 'cup')[i % 2], .13, ('pink', '#ffe27a', 'white')[i % 3], 'amber', i, n=6 if i % 2 == 0 else 5), q[0] + [0, 0, .2], (25, 0, 0))] if q is not None else []
@@ -196,7 +197,7 @@ def cliff_a():      # columns that step down to the right, a ledge with flowers
     return cliff(131, B, 1850, ex)
 MAKE['cliff_a'] = cliff_a
 def cliff_b():      # an overhanging brow, a cleft with ivy, a great slab leaning before it
-    B = [((-2.35, .25, 1.5), (1.1, 1.75, 4.0), (0, -6, -9), 11), ((-1.1, .35, 2.3), (.75, 1.5, 4.0), (3, 4, 8), 18), ((-.15, .75, 1.0), (.8, 1.2, 3.5), (0, 0, 10), 12), ((1.55, .20, 1.9), (1.6, 1.8, 4.3), (-3, 2, 5), 13), ((1.2, -.75, 4.7), (1.5, 1.35, .95), (0, 4, 8), 14), ((2.9, .1, 1.4), (.75, 1.65, 3.7), (0, 5, -8), 15), ((-1.7, -1.55, .5), (.95, .55, 2.6), (-17, 8, -10), 16), ((1.9, -1.6, -.45), (1.2, .7, 1.3), (0, -6, 6), 17)]
+    B = [((-2.35, .25, 1.5), (1.1, 1.75, 4.0), (3, -9, -12), 11, .16), ((-1.1, .35, 2.3), (.75, 1.5, 4.0), (3, 6, 14), 18, .14), ((-.15, .75, 1.0), (.8, 1.2, 3.5), (0, 0, 10), 12), ((1.55, .20, 1.9), (1.6, 1.8, 4.3), (-3, 5, 8), 13, .10), ((1.2, -.75, 4.7), (1.5, 1.35, .95), (0, 4, 8), 14), ((2.9, .1, 1.4), (.75, 1.65, 3.7), (0, 9, -12), 15, .14), ((-1.7, -1.55, .5), (.95, .55, 2.6), (-17, 8, -10), 16), ((1.9, -1.6, -.45), (1.2, .7, 1.3), (0, -6, 6), 17)]
     def ex(b):
         hit = onto(b); L = []; g = rng(3)
         for i in range(5):      # ivy in the cleft
@@ -215,9 +216,9 @@ def stump_a():
     b.p[:, 2] = np.where(b.p[:, 2] > .55, .55 + (b.p[:, 2] - .55) * .02 + .10 * b.p[:, 0] * 1, b.p[:, 2]); b.normals(); b = crisp(b, 50); t = at(ends_of(0, .40, 5, n=11), (0, 0, .585), (0, -5.7, 0)); return fuse([b, t, at(cap(.24, .13, 'red', dots='white', seed=2, ndots=3), (-.46, -.36, .02)), at(cap(.16, .09, 'coral', seed=3), (-.30, -.52, 0)), at(butterfly(.9, '#ff8fc0', 'yellow'), (.12, -.1, .60), (0, 0, 40)), skirt(b, 5, 8, .24, TUFT, arc=(170, 370))])
 MAKE['stump_a'] = stump_a
 OLD = '#a9a3cc'
-def standing(B, tris, seed, col=OLD, moss=MOSS, much=.40, vox=.07, low=-.9, **kw): return hewn(B, tris, col, vox, .05, .05, None, moss, much, 40, None, seed, 8, low, (.80, .98), **kw)
+def standing(B, tris, seed, col=OLD, moss=MOSS, much=.40, vox=.07, low=-.9, **kw): return hewn(B, tris, col, vox, .05, .05, None, moss, much, 32, None, seed, 8, low, (.80, .98), **kw)
 def standing_a():      # tall, leaning like one who listens
-    b = standing([((.10, 0, 1.75), (.62, .36, 2.75), (4, 7, 8), 21, .30), ((-.72, -.12, .1), (.38, .32, .75), (0, -8, 30), 22)], 640, 151); r = runes(b, [(.02, .95), (.10, 1.65), (.20, 2.35), (.30, 3.05)], .50, 'cyan', .08, .16, seed=3); return fuse([b, r, skirt(b, 7, 9, .32, TUFT, [head('star', .11, 'white', 'amber', 1, n=6)], 4, (180, 380))])
+    b = standing([((.10, 0, 1.25), (.62, .36, 3.25), (4, 7, 8), 21, .30), ((-.72, -.12, .1), (.38, .32, .75), (0, -8, 30), 22)], 640, 151); r = runes(b, [(.02, .95), (.10, 1.65), (.20, 2.35), (.30, 3.05)], .50, 'cyan', .08, .16, seed=3); return fuse([b, r, skirt(b, 7, 9, .32, TUFT, [head('star', .11, 'white', 'amber', 1, n=6)], 4, (180, 380))])
 MAKE['standing_stone_a'] = standing_a
 def hoop(s, cx, cz, r, wide, col='cyan', a=.10, n=18, off=.03):      # a ring of light lying on a stone's face
     hit = onto(s); A = np.arange(n) / n * TAU; R_ = []
@@ -225,12 +226,12 @@ def hoop(s, cx, cz, r, wide, col='cyan', a=.10, n=18, off=.03):      # a ring of
         q = [hit((cx + math.cos(t) * k, -30, cz + math.sin(t) * k), (0, 1, 0)) for t in A]; R_.append([z[0] + z[1] * off if z is not None else None for z in q])
     good = [i for i in range(n) if R_[0][i] is not None and R_[1][i] is not None]; y0 = np.median([R_[0][i][1] for i in good]); R_ = [[z if z is not None and abs(z[1] - y0) < .35 else V(cx + math.cos(t) * k, y0, cz + math.sin(t) * k) for z, t in zip(q, A)] for q, k in zip(R_, (r, r + wide))]; h = loft(np.array(R_), col, (None, None)); return glow(h, col, a)
 def standing_b():      # broad, with a hole one looks through
-    cx, cz = -.05, 2.2; b = standing([((0, 0, 1.3), (1.15, .32, 2.2), (0, -4, -4), 23, .16), ((1.05, -.2, .0), (.42, .35, .62), (0, 10, -30), 24)], 900, 152, cut=lambda f: f.limb((cx, -2, cz), (cx, 2, cz), .52, .52, .04, cut=True)); r = runes(b, [(-.62, 1.15), (-.05, 1.0), (.52, 1.15)], .44, 'cyan', .08, .16, seed=5); return fuse([b, hoop(b, cx, cz, .60, .10), r, skirt(b, 7, 10, .32, TUFT, [head('cup', .11, 'pink', 'yellow', 1)], 4, (180, 380))])
+    cx, cz = -.05, 2.2; b = standing([((0, 0, .85), (1.15, .32, 2.65), (0, -4, -4), 23, .16), ((1.05, -.2, .0), (.42, .35, .62), (0, 10, -30), 24)], 900, 152, cut=lambda f: f.limb((cx, -2, cz), (cx, 2, cz), .52, .52, .04, cut=True)); r = runes(b, [(-.62, 1.15), (-.05, 1.0), (.52, 1.15)], .44, 'cyan', .08, .16, seed=5); return fuse([b, hoop(b, cx, cz, .60, .10), r, skirt(b, 7, 10, .32, TUFT, [head('cup', .11, 'pink', 'yellow', 1)], 4, (180, 380))])
 def standing_c():      # broken; its head lies at its foot and still shines
-    b = standing([((0, 0, 1.15), (.72, .42, 1.95), (-3, -6, 0), 25, .22), ((1.15, -.45, .16), (.55, .42, .45), (0, 24, 24), 26), ((-.75, .2, .1), (.35, .4, .6), (0, 0, 40), 27)], 640, 153); r = runes(b, [(-.05, .75), (0, 1.5), (.05, 2.25)], .52, 'cyan', .08, .16, seed=8); hit = onto(b); q = hit((1.2, -9, .32), (0, 1, 0)); r2 = at(at(rune(6, .34, .17, 'cyan', .08, .02), (0, 0, -.17)), q[0], facing(q[1])) if q is not None else None; return fuse([b, r, r2, skirt(b, 7, 11, .32, TUFT, [head('star', .11, '#ffe27a', 'orange', 1, n=6)], 4, (180, 380))])
+    b = standing([((0, 0, .70), (.72, .42, 2.40), (-3, -6, 0), 25, .22), ((1.15, -.45, .16), (.55, .42, .45), (0, 24, 24), 26), ((-.75, .2, .1), (.35, .4, .6), (0, 0, 40), 27)], 640, 153); r = runes(b, [(-.05, .75), (0, 1.5), (.05, 2.25)], .52, 'cyan', .08, .16, seed=8); hit = onto(b); q = hit((1.2, -9, .32), (0, 1, 0)); r2 = at(at(rune(6, .34, .17, 'cyan', .08, .02), (0, 0, -.17)), q[0], facing(q[1])) if q is not None else None; return fuse([b, r, r2, skirt(b, 7, 11, .32, TUFT, [head('star', .11, '#ffe27a', 'orange', 1, n=6)], 4, (180, 380))])
 MAKE['standing_stone_c'] = standing_c
-def gate():
-    b = standing([((-1.75, 0, 1.85), (.72, .55, 2.9), (0, 4, 6), 31, .20), ((1.75, .05, 1.8), (.66, .60, 2.9), (0, -5, -8), 32, .16), ((.05, 0, 4.75), (2.75, .62, .50), (0, 2, 2), 33), ((-2.7, -.3, .1), (.4, .4, .7), (0, 0, 30), 34)], 1150, 155, vox=.085); r = runes(b, [(-1.0, 4.75), (-.33, 4.78), (.35, 4.76), (1.05, 4.74), (-1.72, 2.6), (1.72, 2.6)], .52, 'cyan', .08, .16, seed=2); hit = onto(b); L = []; g = rng(4)
+def gate(sd=41, turn_=(0, -4, 6), ta=.16):
+    b = standing([((-1.75, 0, 1.15), (.72, .55, 3.6), (0, 4, 6), 31, .20), ((1.75, .05, 1.1), (.68, .60, 3.6), turn_, sd, ta), ((.05, 0, 4.75), (2.75, .62, .50), (0, 2, 2), 33), ((-2.7, -.3, .1), (.4, .4, .7), (0, 0, 30), 34)], 1150, 155, vox=.085); r = runes(b, [(-1.0, 4.75), (-.33, 4.78), (.35, 4.76), (1.05, 4.74), (-1.72, 2.6), (1.72, 2.6)], .52, 'cyan', .08, .16, seed=2); hit = onto(b); L = []; g = rng(4)
     for i, x in enumerate((-2.1, -1.4, -.5, 1.2, 1.9, 2.3)):      # ivy and a few flowers hang from the lintel
         q = hit((x, -.28, 9), (0, 0, -1)); m = (5, 4, 3, 4, 6, 4)[i]; k = g.rand()
         if q is None: continue

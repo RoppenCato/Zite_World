@@ -55,6 +55,7 @@ def at_time(m, src, t, loop=False, mirror=False):
     """the hero's pose at a moment of his movement: (how each bone is turned in the world, his hips)"""
     q, h = m._src(src, mirror); n = len(q); x = t * 30; x = x % n if loop else min(max(x, 0), n - 1); i = int(x); w = x - i; j = (i + 1) % n if loop else min(i + 1, n - 1); return _orth(q[i] * (1 - w) + q[j] * w), h[i] * (1 - w) + h[j] * w
 def _orth(D): U, _, V_ = np.linalg.svd(D); return U @ V_
+orth = _orth
 def blend(A, B, k): return (A[0].copy(), A[1].copy()) if k <= 0 else B if k >= 1 else (_orth(A[0] * (1 - k) + B[0] * k), A[1] * (1 - k) + B[1] * k)
 def above(A, B, bones=UPPER, k=1.0):
     """A's hips and legs, B's trunk and arms (turned as they are in the world)"""
@@ -86,12 +87,12 @@ _HELD = {'Left': V(0, -1, 0), 'Right': unit(V(-.340, -.940, 0))}      # where a 
 def point(p, side, to, k=1.0):
     """the hand turned until what it holds points `to` (in the world), or k of the way"""
     b = side + 'Hand'; G = glob(p, b); par = p.r.bones[b][0]; M = least(G @ _HELD[side], to); M = _man._part(M, k) if k < 1 else M; p.R[b] = glob(p, par).T @ M @ G
-def grip(p, side, at_, to, palm=(0, 0, -1), elbow=(0, 1, -.3)):
+def grip(p, side, at_, to, palm=(0, 0, -1), elbow=(0, 1, -.3), names=None):
     """a hand brought to a place holding its pole along `to`, the palm looking `palm`"""
-    M = frame2(unit(to), np.asarray(palm, float)) @ frame2(_HELD[side], (0, 0, -1)).T; p.foot((side + 'Arm', side + 'ForeArm', side + 'Hand'), at_, 0, 0, 0, elbow); q = p.ik[-1]; p.ik[-1] = (q[0], q[1], M, q[3])
-def reach(p, side, at_, fingers, palm=(0, 0, -1), elbow=(0, 1, -.3)):
+    M = frame2(unit(to), np.asarray(palm, float)) @ frame2(_HELD[side], (0, 0, -1)).T; p.foot(names or (side + 'Arm', side + 'ForeArm', side + 'Hand'), at_, 0, 0, 0, elbow); q = p.ik[-1]; p.ik[-1] = (q[0], q[1], M, q[3])
+def reach(p, side, at_, fingers, palm=(0, 0, -1), elbow=(0, 1, -.3), names=None):
     """a hand brought to a place, its fingers pointing and its palm looking so"""
-    x = 1 if side == 'Left' else -1; M = frame2(unit(fingers), np.asarray(palm, float)) @ frame2(V(x, 0, 0), (0, 0, -1)).T; p.foot((side + 'Arm', side + 'ForeArm', side + 'Hand'), at_, 0, 0, 0, elbow); q = p.ik[-1]; p.ik[-1] = (q[0], q[1], M, q[3])
+    x = 1 if side == 'Left' else -1; M = frame2(unit(fingers), np.asarray(palm, float)) @ frame2(V(x, 0, 0), (0, 0, -1)).T; p.foot(names or (side + 'Arm', side + 'ForeArm', side + 'Hand'), at_, 0, 0, 0, elbow); q = p.ik[-1]; p.ik[-1] = (q[0], q[1], M, q[3])
 def lie(p, names, to, k=1.0, fan=0.0):
     """a tail or neck laid down along `to`, each bone turned k of the way; fan: each one so many degrees further round"""
     for i, b in enumerate(names): G = glob(p, b); d = G @ (p.r.tip[b] - p.r.head[b]); M = least(d, rz(fan * i) @ np.asarray(to, float)); M = _man._part(M, k) if k < 1 else M; p.R[b] = glob(p, p.r.bones[b][0]).T @ M @ G
@@ -122,3 +123,14 @@ def setw(p, b, pos, M=None):
 def skirtw(m, s, top, long=.36, much=.8, side=.06):
     """cloth that hangs from the hips and goes with the thighs"""
     z = ss(.03, long, top - s.p[:, 2]) * much; k = ss(-side, side, s.p[:, 0]); return m.share(s, {'Hips': 1 - z, 'LeftUpLeg': z * k, 'RightUpLeg': z * (1 - k)})
+def tilt(p, b, M):
+    """a bone (and what hangs on it) turned by M about the WORLD's axes"""
+    p.R[b] = glob(p, p.r.bones[b][0]).T @ M @ glob(p, b)
+def whole(r):
+    """before saving: a bone that moves in any clip gets a track in all of them, a hair (.06 degrees, .2 mm) off its rest. Godot throws away tracks that lie at rest, and the bone would stay where the clip before left it: a mouth open, a hat in the air"""
+    E, h = np.eye(3), ry(.06)
+    for i, b in enumerate(r.order):
+        turned = any(np.abs(Q[:, i] - E).max() > 2e-5 for Q, _ in r.clips.values()); moved = any(np.abs(T[:, i]).max() > 2e-5 for _, T in r.clips.values())
+        for Q, T in r.clips.values():
+            if turned and np.abs(Q[:, i] - E).max() <= 1e-3: Q[:, i] = h
+            if moved and np.abs(T[:, i]).max() <= 1e-4: T[:, i, 2] = 2e-4

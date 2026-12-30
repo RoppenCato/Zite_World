@@ -57,16 +57,18 @@ func stand(tree: String, level: int, good := false) -> void:
 	Sheet.learn_all()
 	Sheet.stale()
 
-## Points as a sensible player sets them: down his tree as deep as it lets him, then what is left of it, then the second tree.
+## Points as a sensible player sets them: down his tree as deep as it lets him, in each row first what something below needs, then what is left of it, then the second tree.
 func spend(tree: String) -> void:
 	for tr: String in [tree, SECOND[tree]]:
+		var L: Array = Data.table("talents")[tr].talents
+		var leads := {}
+		for q: Dictionary in L: if q.get("needs", "") != "": leads[q.needs] = true
+		var by_row := {}
+		for first: bool in [true, false]:
+			for q: Dictionary in L: if leads.has(q.id) == first: by_row.get_or_add(int(q.row), []).append(q)
 		var again := true
 		while again and Sheet.points_free() > 0:
 			again = false
-			var L: Array = Data.table("talents")[tr].talents.duplicate()
-			L.reverse()
-			var by_row := {}
-			for q: Dictionary in Data.table("talents")[tr].talents: by_row.get_or_add(int(q.row), []).append(q)
 			for r in range(6, -1, -1):
 				for q: Dictionary in by_row.get(r, []):
 					if Sheet.put_talent(q.id) == "":

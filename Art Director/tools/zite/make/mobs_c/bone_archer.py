@@ -16,11 +16,11 @@ for s, x in (('Left', 1), ('Right', -1)):
     h = m.hand(s, BO, True, 4, 1.0, None, 400); A(h, s + 'Hand')
 # boots with turned-down tops and long toes, far too large for the shins in them
 for s, x in (('Left', 1), ('Right', -1)):
-    O = J[s + 'Foot']; f = Field(O - V(.16, .42, O[2] + .02), O + V(.16, .18, .30), .012); f.limb(O + V(0, .01, .20), O + V(0, .015, -.01), .070, .062, .02); f.ell(O + V(0, .03, -O[2] + .05), (.062, .078, .055), .04); f.chain([O + V(0, -.05, -O[2] + .05), O + V(.01 * x, -.17, -O[2] + .046), O + V(.015 * x, -.28, -O[2] + .06), O + V(.02 * x, -.33, -O[2] + .125)], [.060, .054, .032, .012], .03); f.halve(2, 0, 1); bt = blob(f, 380, PL, 1); dye(bt, VI, ss(.1, .9, bt.normals()[:, 2]) * .5); cuff = at(turn([(.072, -.045), (.108, -.02), (.100, .015), (.070, .02)], 11, VI, bump=lambda A_, z: .10 * np.sin(A_ * 5 + x)), O + V(0, .01, .20)); buck = at(metal(box((.05, .02, .045), .006), 'gold'), O + V(0, -.068, .06)); w = m.weigh(bt.p, [s + 'Leg', s + 'Foot', s + 'ToeBase'], .012); bones += [(bt, w), (cuff, s + 'Leg'), (buck, s + 'Foot')]
+    O = J[s + 'Foot']; f = Field(O - V(.16, .42, O[2] + .02), O + V(.16, .18, .30), .012); f.limb(O + V(0, .01, .20), O + V(0, .015, -.01), .070, .062, .02); f.ell(O + V(0, .03, -O[2] + .05), (.062, .078, .055), .04); f.chain([O + V(0, -.05, -O[2] + .05), O + V(.01 * x, -.17, -O[2] + .046), O + V(.015 * x, -.28, -O[2] + .06), O + V(.02 * x, -.33, -O[2] + .125)], [.060, .054, .032, .012], .03); f.halve(2, 0, 1); bt = blob(f, 380, PL, 1); dye(bt, VI, ss(.1, .9, bt.normals()[:, 2]) * .5); cuff = at(turn([(.072, -.045), (.108, -.02), (.100, .015), (.070, .02)], 11, VI, bump=lambda A_, z: .10 * np.sin(A_ * 5 + x)), O + V(0, .01, .20)); buck = at(metal(box((.05, .02, .045), .006), 'gold'), O + V(0, -.068, .06)); w = m.weigh(bt.p, [s + 'Foot', s + 'ToeBase'], .012); bones += [(bt, w), (cuff, s + 'Foot'), (buck, s + 'Foot')]
 # the skull in its hood
 f = Field(H - V(.22, .24, .20), H + V(.22, .24, .34), .0100); f.ell(Z(0, .02, .160), (.120, .140, .128)); f.ell(Z(0, -.085, .070), (.074, .062, .070), .045); [f.ell(Z(.072 * x, -.080, .085), (.028, .036, .020), .02) for x in (1, -1)]; [f.limb(Z(.012 * x, -.145, .150), Z(.095 * x, -.100, .190), .020, .015, .02) for x in (1, -1)]
 [f.ell(Z(.050 * x, -.135, .125), (.037, .05, .034), .010, cut=True, R=R(0, 22 * x, 0)) for x in (1, -1)]; f.limb(Z(0, -.16, .055), Z(0, -.16, .088), .014, .006, .006, cut=True); f.halve(2, H[2] + .022, 1); sk = blob(f, 800, BO); q = sk.p - H; dye(sk, '#3a1f6a', np.maximum(*[np.exp(-(((q[:, 0] - .050 * x) / .034) ** 2 + ((q[:, 2] - .125) / .032) ** 2) ** 2) for x in (1, -1)]) * ss(-.13, -.10, q[:, 1]) * 1.0); dye(sk, '#3a1f6a', ((np.abs(q[:, 0]) < .013) & (np.abs(q[:, 2] - .072) < .02) & (q[:, 1] < -.10)) * .9)
-eyes = [(glow(ball(Z(.050 * x, -.112, .122), (.021, .016, .021), '#ff9af0', 8, 6), None, .05), 'Head') for x in (1, -1)]; teeth = [(at(box((.018, .016, .026), .004, '#fff6dc'), Z(x, -.128 + 4 * abs(x) ** 1.5 * .5, .018), (0, 0, x * 500)), 'Head') for x in (-.040, -.020, 0, .020, .040)]
+eyes = [(glow(ball(Z(.050 * x, -.112, .122), (.021, .016, .021), '#ff4fe8', 8, 6), None, .22), 'Head') for x in (1, -1)]; teeth = [(at(box((.018, .016, .026), .004, '#fff6dc'), Z(x, -.128 + 4 * abs(x) ** 1.5 * .5, .018), (0, 0, x * 500)), 'Head') for x in (-.040, -.020, 0, .020, .040)]
 f = Field(H - V(.18, .22, .14), H + V(.18, .12, .12), .010); f.chain([Z(.078, .0, .060), Z(.070, -.03, -.005), Z(.036, -.112, -.036), Z(-.036, -.112, -.036), Z(-.070, -.03, -.005), Z(-.078, .0, .060)], [.014, .020, .023, .023, .020, .014], .012); jaw = blob(f, 260, BO)
 f = Field(H - V(.36, .36, .36), H + V(.36, .60, .46), .0135); f.ell(Z(0, .045, .165), (.172, .175, .185)); f.chain([Z(0, .12, .24), Z(0, .24, .22), Z(.01, .36, .08), Z(.03, .42, -.06)], [.115, .080, .050, .018], .06); f.ell(Z(0, .03, -.05), (.20, .17, .10), .06); f.ell(Z(0, -.17, .105), (.118, .19, .160), .02, cut=True); f.ell(Z(0, .0, .12), (.140, .150, .150), .01, cut=True); f.limb(Z(0, -.1, .30), Z(0, .02, .345), .06, .04, .05); f.ell(Z(0, -.17, .105), (.112, .17, .150), .02, cut=True); f.ell(Z(.155, .10, .22), (.05, .035, .06), .005, cut=True); f.ell(Z(-.06, .26, .16), (.03, .05, .03), .005, cut=True)
 hood = crisp(blob(f, 1250, VI, 1), 55); q = hood.p - H; dye(hood, PL, ss(.02, -.10, q[:, 2]) * .7); dye(hood, '#2a1a5a', ss(.10, -.02, (np.hypot(q[:, 0] / .118, (q[:, 2] - .105) / .160) - .95)) * ss(.10, .0, q[:, 1]) * 1.0 * (np.einsum('ij,ij->i', hood.normals(), hood.p - Z(0, .04, .12)) < 0)); dye(hood, LI, ss(.012, .0, np.abs(np.hypot(q[:, 0] / .118, (q[:, 2] - .105) / .160) - 1.05) * .12) * ss(-.02, -.06, q[:, 1]) * .9)
@@ -70,6 +70,30 @@ def seq(t):
     """the hero's drawing and loosing as one line of time: 0 to 1.07 he draws, then looses"""
     return at_time(m, 'bow_draw', t) if t < 1.05 else at_time(m, 'bow_shoot', t - 1.05)
 T_ = lambda u: np.interp(u, [0, .10, .52, .60, 1], [0, .18, 1.05, 1.12, 1.75])
-def shoot(u, p, s): t = T_(u); cloth_(p, u, 1); p.rot('jaw', 3 + 14 * bump(u, .58, .62, .75)); on = t > .40 and u < .60; k = float(ss(.50, .62, t)) if u < .595 else 0.0; k = max(k, 0); draw(p, k, on)
-compose(m, 'attack', 1.75, lambda u, s: blend(blend(at_time(m, 'idle_look', 0), seq(T_(u)), float(ss(0, .12, u))), at_time(m, 'idle_look', 0), float(ss(.80, 1, u))), also=lambda u, p, s: (shoot(u, p, s)))
-m.save(OUT)
+DI, UP = V(.22, -.42, 1), V(.26, 0, 1)
+def shoot(u, p, s): t = T_(u); cloth_(p, u, 1); p.rot('jaw', 3 + 14 * bump(u, .58, .62, .75)); on = t > .40 and u < .60; k = float(ss(.50, .62, t)) if u < .595 else 0.0; point(p, 'Left', unit(lerp(DI, UP, float(ss(.14, .40, u) * ss(.92, .76, u))))); draw(p, k, on)
+I0 = lambda: at_time(m, 'idle_look', 0)
+compose(m, 'attack', 1.7, lambda u, s: blend(blend(I0(), seq(T_(u)), float(ss(0, .12, u))), I0(), float(ss(.80, 1, u))), also=shoot); print('    looses at %.2f s' % (.60 * 1.7))
+# too near for arrows: he hews with the bow
+def hew(u, p, s): cloth_(p, u, 2, 16 * bump(u, .3, .48, .9)); p.rot('jaw', 3 + 20 * bump(u, .3, .46, .8)); point(p, 'Left', DI, max(float(ss(.16, 0, u)), float(ss(.8, 1, u)))); hide(p)
+strike(m, 'attack2', 'heavy', .62, .46, 1.25, mirror=True, also=hew)
+def call(u, p, s):
+    g = key(u, (0, 0), (.38, 1), (.50, 1), (.60, -.5), (.74, -.4), (1, 0)); a = float(ss(0, .2, u) * ss(1, .82, u)); cloth_(p, u, 2, 14 * bump(u, .5, .62, .9)); p.rot('Spine2', -10 * g, -14 * g); p.rot('Head', -10 * g, 8 * g); p.rot('jaw', 3 + 18 * max(g, 0)); bowarm(p); o = place(p, 'Spine2'); q = max(g, 0); l = max(-g, 0) * 2; hang = o + V(-.30, -.10, -.50)
+    reach(p, 'Right', lerp(hang, o + V(-.34 + .12 * l, -.24 - .34 * l, .16 + .34 * q), a), unit(V(-.1, -.25 - l, .9 * a + .2 - .8 * l - (1 - a) * 2)), unit(V(.15, -.3 - .4 * l, .9 - 1.4 * l)) if a > .5 else (1, 0, 0), (-.8, .4, -.5)); hide(p)
+compose(m, 'cast', 1.25, lambda u, s: I0(), also=call)
+# volley: three arrows into the sky, at .82, 1.30 and 1.78 s; they come down where the ring is
+REL = (.34, .54, .74); KD = ((0, 0), (.15, 0), (.28, 1), (.34, 1), (.345, .8), (.41, 0), (.49, 1), (.54, 1), (.545, .8), (.61, 0), (.69, 1), (.74, 1), (.745, .8), (.84, .8), (1, .8))
+def sky(u, s): k = key(u, *KD); A = blend(seq(.62), seq(1.05), float(k)); return blend(blend(I0(), at_time(m, 'bow_draw', np.interp(u, [0, .12, .16], [0, .4, .62])), float(ss(0, .08, u))) if u < .16 else A, I0(), float(ss(.82, 1, u)))
+def volley(u, p, s):
+    g = float(ss(.14, .28, u) * ss(.96, .80, u)); [tilt(p, b, rx(-15 * g)) for b in ('Spine', 'Spine1', 'Spine2')]; cloth_(p, u * 3 % 1, 1.4, 6 * g); on = .13 < u < .34 or .42 < u < .54 or .62 < u < .74; k = float(key(u, *KD)) if on else 0.0; p.rot('jaw', 3 + 12 * sum(bump(u, r - .01, r + .01, r + .07) for r in REL)); point(p, 'Left', unit(lerp(DI, rx(-45 * g) @ UP, float(ss(.10, .28, u) * ss(.98, .80, u))))); draw(p, k, on)
+compose(m, 'volley', 2.4, sky, also=volley)
+m.lend('hit', 'flinch', also=lambda u, p, s: (cloth_(p, u, 2, 20 * bump(u, 0, .25, 1)), p.rot('jaw', 24 * bump(u, 0, .2, .8)), point(p, 'Left', DI, .8), hide(p)))
+# death: he falls backwards out of his boots; the boots stay standing, then one tips over
+from rig import Pose
+P0 = Pose(m); m.lay(P0, *at_time(m, 'fall_back', 0)); BT = {s + 'Foot': (place(P0, s + 'Foot') + V(.03 * x, 0, 0), rz(10 * x)) for s, x in (('Left', 1), ('Right', -1))}
+def dead(u, p, s):
+    cloth_(p, u, .4, 18 * bump(u, .2, .45, .75)); p.rot('jaw', 6 + 26 * ss(.45, .6, u)); point(p, 'Left', DI, float(ss(.3, 0, u))); hide(p); e = key(u, (0, 0), (.70, 0), (.84, 1.06), (.90, .95), (1, 1))
+    for b, (o, M) in BT.items(): t = 82 * e if b[0] == 'R' else 0; setw(p, b, o + V(-.07 * e, 0, -.0 * e) if b[0] == 'R' else o, M @ ry(-t)); p.R[b[:-4] + 'ToeBase'] = np.eye(3)
+    p.t['RightFoot'] = p.t['RightFoot'] + glob(p, 'RightLeg').T @ V(0, 0, -.045 * e)
+m.lend('death', 'fall_back', also=dead)
+whole(m); m.save(OUT)

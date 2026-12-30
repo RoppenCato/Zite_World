@@ -6,13 +6,14 @@ render_mode cull_disabled, world_vertex_coords, shadows_disabled;
 #include "res://shaders/grass.gdshaderinc"
 varying vec3 vW; varying vec3 vN; varying vec3 vC; varying vec3 vGlow; varying float vT;
 /* the kinds of tools/worldgen: how high, how wide, how soft, how it leans out by itself */
-const vec4 KINDS[11]={vec4(0.),vec4(.44,1.,1.,.34),vec4(.86,1.05,1.15,.40),vec4(.42,1.9,.6,.75),vec4(.25,.95,.7,.35),vec4(.62,.8,1.1,.55),vec4(1.25,1.4,.6,.22),vec4(.20,1.,.4,.4),vec4(.62,.95,1.4,.40),vec4(.58,1.1,1.,.45),vec4(.50,1.5,.8,.6)};
+const vec4 KINDS[11]={vec4(0.),vec4(.44,1.,1.,.34),vec4(.64,1.05,1.15,.40),vec4(.42,1.9,.6,.75),vec4(.25,.95,.7,.35),vec4(.62,.8,1.1,.55),vec4(.66,1.25,.6,.24),vec4(.20,1.,.4,.4),vec4(.62,.95,1.4,.40),vec4(.58,1.1,1.,.45),vec4(.50,1.5,.8,.6)};
 void vertex(){
   vec4 own=CUSTOM0; vec2 r=root_of(VERTEX.xz,UV2); float d=distance(r,w_eye.xz), k=stands(own.r,d); vec4 T=vec4(0.); if(k>0.) T=textureLod(w_tint,land_uv(r),0.); int kind=0; vec4 G=vec4(0.);
   if(k>0.&&on_land(r)&&own.g<T.a*1.15){ G=texelFetch(w_grass,ivec2(land_uv(r)*w_land.z),0); kind=int(G.r*255./24.+.5); }
   if(kind<=0||kind>10){ VERTEX=vec3(0.,-1e6,0.); vW=VERTEX; vN=vec3(0.,1.,0.); vC=vec3(0.); vGlow=vC; vT=0.; }
   else {
-    vec4 K=KINDS[kind]; float y=land_at(r), t=UV.y; vec3 gn=land_normal(r,2.); float z[9]; zones_at(r,z); vec3 tip=vec3(0.); vec4 F=vec4(0.); for(int i=0;i<9;i++){ if(z[i]<.01) continue; tip+=tips[i]*z[i]; F+=forms[i]*z[i]; }
+    vec4 K=KINDS[kind]; float y=land_at(r), t=UV.y; k*=smoothstep(.9,3.4,distance(vec3(r.x,y+.4,r.y),w_eye));   /* none before the eye */
+    vec3 gn=land_normal(r,2.); float z[9]; zones_at(r,z); vec3 tip=vec3(0.); vec4 F=vec4(0.); for(int i=0;i<9;i++){ if(z[i]<.01) continue; tip+=tips[i]*z[i]; F+=forms[i]*z[i]; }
     float clump=textureLod(w_noise,r*.071,0.).r, h=K.x*F.z*mix(.55,1.35,G.g)*(.62+.45*own.b+.50*(clump-.3))*k*smoothstep(-.1,.35,T.a-own.g+.12); vec3 bend=bent(r,own,K.z), foot=trodden(r,y); h*=foot.y;
     float a=own.a*6.2832; vec2 way=vec2(cos(a),sin(a)); vec2 lean=way*K.w*(.55+.9*own.b)+bend.xy+foot.xz; float l=length(lean), q=t*t; lean*=min(1.,1.15/max(l,.01));
     vec2 off=lean*h*q; float up=h*(t-.30*min(l,1.15)*q*t);
@@ -20,9 +21,9 @@ void vertex(){
     vec3 p=vec3(r.x,y-.02,r.y)+vec3(off.x,up,off.y)+vec3(side.x,0.,side.y)*UV.x*wide*mix(1.,.0,smoothstep(.35,1.,t)*step(abs(UV.x),2.)); 
     p+=vec3(side.x,0.,side.y)*NORMAL.x*wide*(2.+3.*t); p.y*=1.;
     vW=p; VERTEX=p; vec3 face=normalize(vec3(lean.x*-.5,1.,lean.y*-.5)); vN=normalize(mix(gn,face,.35)+vec3(side.x,0.,side.y)*UV.x*.22);
-    float far=smoothstep(12.,120.,d); vec3 g=washed(turf(T.rgb),r); vec3 c0=g*mix(F.x,.95,far), c1=mix(g*1.22,tip,F.y*(.55+.6*own.b)*(1.-.5*far)); c1=mix(c1,c1*vec3(1.16,1.04,.72),smoothstep(.45,.8,clump)*.7); c1*=1.+.30*bend.z*min(w_wind.z,1.6)*(1.-.4*far);
+    float far=smoothstep(12.,120.,d); vec3 g=washed(turf(T.rgb),r); vec3 c0=g*mix(F.x,.95,far), c1=mix(g*1.22,tip,F.y*(.55+.6*own.b)*(1.-.5*far)); c1=mix(c1,c1*vec3(1.16,1.04,.72),smoothstep(.45,.8,clump)*.7); { float cool=textureLod(w_noise,r*.019+.55,0.).r; c1=mix(c1,c1*vec3(.62,.88,.98),smoothstep(.50,.72,cool)*.65*(1.-.4*far)); } c1*=1.+.30*bend.z*min(w_wind.z,1.6)*(1.-.4*far);
     vC=mix(c0,c1,pow(t,1.15)); float gl=F.w; if(kind==10) gl=max(gl,.75); vGlow=tip*gl*t*t*(.25+.75*max(w_sun.w,w_wet.w*.8))*(.35+.65*smoothstep(.45,.75,textureLod(w_noise,r*.027+w_time*.004,0.).r))*.8; vT=t;
     vC=mix(vC,vec3(.80,.86,.97),w_wet.y*smoothstep(.25,.9,t)*.85); vC*=1.-.25*w_wet.x; }
   NORMAL=vec3(0.,1.,0.); }
-void fragment(){ vec3 n=normalize(vN); NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz); ALBEDO=vC; EMISSION=vGlow; ROUGHNESS=1.; SPECULAR=0.; IRRADIANCE=vec4(shade(n)*mix(.72,1.06,vT),1.); FOG=air_from(vW,CAMERA_POSITION_WORLD); }
-void light(){ float a=ATTENUATION; if(LIGHT_IS_DIRECTIONAL) a*=cloud_shadow(vW.xz); DIFFUSE_LIGHT+=lit(NORMAL,LIGHT,LIGHT_COLOR,a,LIGHT_IS_DIRECTIONAL)+through(NORMAL,LIGHT,VIEW,LIGHT_COLOR,a,(LIGHT_IS_DIRECTIONAL?.85:.25)*vT)*vec3(1.08,1.1,.62); }
+void fragment(){ vec3 n=normalize(vN); NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz); ALBEDO=vC; EMISSION=vGlow; ROUGHNESS=1.; SPECULAR=0.; IRRADIANCE=vec4(shade(n)*mix(.50,1.08,vT),1.); FOG=air_from(vW,CAMERA_POSITION_WORLD); }
+void light(){ float a=ATTENUATION; if(LIGHT_IS_DIRECTIONAL) a*=cloud_shadow(vW.xz); DIFFUSE_LIGHT+=lit(NORMAL,LIGHT,LIGHT_COLOR,a,LIGHT_IS_DIRECTIONAL)+through(NORMAL,LIGHT,VIEW,LIGHT_COLOR,a,(LIGHT_IS_DIRECTIONAL?.62:.25)*vT)*vec3(1.05,1.08,.66); }

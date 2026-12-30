@@ -9,16 +9,15 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from zw import *
 AD = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..')).replace('\\', '/')
-SOFT = {}
-def run(zone, MAKE):
+def run(zone, MAKE, a=None):
     import time, traceback
-    a = args(); trial = 'trial' in a; want = [q for q in a if q != 'trial']; to = AD + ('/work/nature/' if trial else '/out/game/models/nature/') + zone; os.makedirs(to, exist_ok=True); bad = 0
+    a = args() if a is None else a; trial = 'trial' in a; want = [q for q in a if q != 'trial']; to = AD + ('/work/nature/' if trial else '/out/game/models/nature/') + zone; os.makedirs(to, exist_ok=True); bad = 0
     for name, fn in MAKE.items():
         if want and not any(name.startswith(q) for q in want): continue
         t = time.time()
-        try: q = fn(); s, kw = q if isinstance(q, tuple) else (q, {}); kw = {**getattr(s, 'hand', {}), **kw}; still('%s/%s.glb' % (to, name), finish(s, **kw))
+        try: q = fn(); s, kw = q if isinstance(q, tuple) else (q, {}); kw = {**getattr(s, 'hand', {}), **kw}; still('%s/%s.glb' % (to, name), finish(s, **kw)); sys.stdout.flush()
         except Exception: traceback.print_exc(); print('BROKEN', name); bad += 1
-    if bad: sys.exit(1)
+    print('MADE', zone, 'broken: %d' % bad, flush=True); return bad
 def pol(yaw, up=0, l=1.0): a, b = math.radians(yaw), math.radians(up); return V(math.cos(a) * math.cos(b), math.sin(a) * math.cos(b), math.sin(b)) * l
 def along(P, u): return spline(np.asarray(P, float), u) if len(P) > 2 else lerp(np.asarray(P[0], float), np.asarray(P[1], float), u)
 def scatter(n, r, seed=0, gap=None, inner=0.0):
@@ -73,8 +72,8 @@ def strokes(P, D, N, wid, ln, c, shape='blunt', fold=.22, sway=.7, k=0.0, tipk=.
 def even(n, seed=0, low=-1.0):
     """n points laid evenly over a ball above the height `low`"""
     m = max(4, int(round(n * 2 / (1 - low)))); i = np.arange(m) + .5; z = 1 - 2 * i / m; a = i * 2.39996 + seed; p = np.stack([np.cos(a) * np.sqrt(1 - z * z), np.sin(a) * np.sqrt(1 - z * z), z], 1); return p[p[:, 2] > low]
-def cloud(puffs, cols, n=800, size=.6, seed=0, low=-.75, droop=.25, sway=.7, aspect=.70, heart=.80, sides=8, out=.30, hue=(-3, 9), tops=.0, shape='blunt', tipk=.45, mix_=None, share=0.0, sunward=(-.35, -.35, .87), rise=.42, heartlit=.55):
-    """a crown: puffs [(x, y, z, r) or (x, y, z, rx, ry, rz)]. cols: depth, dark, middle, light (and spark, for the uppermost). droop: how far the leaves hang (under 0 they stand); mix_, share: another colour for some leaves"""
+def cloud(puffs, cols, n=800, size=.6, seed=0, low=-.75, droop=.25, sway=.7, aspect=.70, heart=.80, sides=8, out=.30, hue=(-3, 9), tops=.0, shape='blunt', tipk=.45, mix_=None, share=0.0, sunward=(-.35, -.35, .87), rise=.42, heartlit=.55, lit=0.0, litcol=None, lita=.45):
+    """lit: so many of the leaves shine by themselves, lita how much, litcol their colour (one or several). a crown: puffs [(x, y, z, r) or (x, y, z, rx, ry, rz)]. cols: depth, dark, middle, light (and spark, for the uppermost). droop: how far the leaves hang (under 0 they stand); mix_, share: another colour for some leaves"""
     g = rng(seed); L = []; Q = [np.array([*q, q[3], q[3]] if len(q) == 4 else q, float) for q in puffs]; cen = np.mean([q[:3] for q in Q], 0); z0, z1 = min(q[2] - q[5] for q in Q), max(q[2] + q[5] for q in Q); A = np.array([(q[3] * q[4] + q[4] * q[5] + q[3] * q[5]) for q in Q]) ** .92; cnt = np.maximum(10, (A / A.sum() * n).astype(int)); K = np.array([lab(C(c)) for c in cols]); X = np.linspace(0, 1, len(K)); sun = unit(sunward)
     pick = lambda t: unlab(np.stack([np.interp(t, X, K[:, i]) for i in range(3)], 1))
     inside = lambda p, skip, m=.90: np.any([(((p - q[:3]) / (q[3:6] * m)) ** 2).sum(1) < 1 for j, q in enumerate(Q) if j != skip], 0) if len(Q) > 1 else np.zeros(len(p), bool)
@@ -86,7 +85,9 @@ def cloud(puffs, cols, n=800, size=.6, seed=0, low=-.75, droop=.25, sway=.7, asp
         side = unit(np.cross(d, g.normal(size=d.shape))); D = unit(side * .8 + d * out - [0, 0, droop]); nn = unit(unit(d / q[3:6]) * .75 + unit(p - cen) * .35 + [0, 0, .12]); t = np.clip(lvl(p, d) + g.normal(0, .075, len(p)), 0, 1); c = own(pick(t))
         if tops: b = (g.rand(len(p)) < tops) & (t > .6); c[b] = sunny(c[b], 1.2)
         if mix_ is not None and share: b = g.rand(len(p)) < share; c[b] = mix(np.broadcast_to(C(mix_), d.shape), np.broadcast_to(dusky(C(mix_), .8), d.shape), 1 - t)[b]
-        ln = size * g.uniform(.75, 1.3, len(p)); L.append(strokes(p - D * ln[:, None] * .45, D, nn, ln * aspect, ln, c, shape, tipk=tipk, sway=sway, k=np.clip((i + .5) / len(Q) + g.uniform(-.05, .05, len(p)), 0, 1)))
+        al = np.ones(len(p))
+        if lit: b = g.rand(len(p)) < lit * (.4 + 1.2 * (d[:, 2] < .1)); al[b] = lita; cs = litcol if isinstance(litcol, (list, tuple)) else [litcol]; c[b] = np.array([C(q) for q in cs])[g.randint(len(cs), size=int(b.sum()))]
+        ln = size * g.uniform(.75, 1.3, len(p)) * np.where(al < 1, .55, 1); L.append(strokes(p - D * ln[:, None] * .45, D, nn, ln * aspect, ln, c, shape, tipk=tipk, sway=sway, k=np.clip((i + .5) / len(Q) + g.uniform(-.05, .05, len(p)), 0, 1))); L[-1].a = np.repeat(al, len(SHAPE[shape][0]))
     return fuse(L)
 def on_puffs(puffs, n, seed=0, low=-.2, high=1.0, out=1.0):
     """places on a crown's skin, not inside another cloud: [(point, way out)]"""
@@ -179,7 +180,7 @@ def frond(l, w, n=6, cols=('leafdark', 'leaf', 'lime'), arch=.55, up=62, yaw=0, 
 def cap(h, r, col='red', stem_='cream', dots=None, under=None, n=7, lean=(0, 0), seed=0, tall=.62, a=1.0, au=None, ndots=4, droop=.10, seg=2, sway=.12):
     """a small mushroom of few faces (about 70)"""
     g = rng(seed); t = V(lean[0] * h, lean[1] * h, h - r * tall); c = C(col); st = pipe([(0, 0, -.12), (lean[0] * h * .3, lean[1] * h * .3, h * .4), t + V(0, 0, r * tall * .1)], [r * .34, r * .20, r * .22], 5, seg, stem_, ends=(None, None)); st.c = mix(np.broadcast_to(dusky(C(stem_), .7), st.p.shape), st.c, ss(0, h * .7, st.p[:, 2])); H = r * tall; A = np.arange(n) / n * TAU; w = 1 + .05 * np.sin(A * 3 + seed) + g.uniform(-.03, .03, n); ring = lambda q, z: np.stack([np.cos(A) * q * w, np.sin(A) * q * w, A * 0 + z], 1)
-    q = loft([ring(r * .22, 0), ring(r * .98, -H * droop), ring(r * .97, H * .26), ring(r * .58, H * .78)], c, (True, (0, 0, H))); z = q.p[:, 2]; q.c = mix(np.broadcast_to(dusky(c, .3), q.p.shape), np.broadcast_to(sunny(c, .7), q.p.shape), ss(0, H, z)); un = (q.f < n).any(1) | (q.f == 4 * n).any(1); Tq = Skin(q.p, q.f[~un]); Tq.c = q.c.copy(); Tq.a[:] = a; Bq = Skin(q.p, q.f[un]); Bq.c = np.broadcast_to(C(under or stem_), q.p.shape).copy(); Bq.a[:] = au if au is not None else a; L = [tidy(Tq), tidy(Bq)]
+    q = loft([ring(r * .22, 0), ring(r * .98, -H * droop), ring(r * .97, H * .26), ring(r * .58, H * .78)], c, (True, (0, 0, H))); z = q.p[:, 2]; q.c = mix(np.broadcast_to(dusky(c, .3), q.p.shape), np.broadcast_to(sunny(c, .7), q.p.shape), ss(0, H, z)); q.c = mix(q.c, np.broadcast_to(C(under or stem_), q.p.shape), ss(H * .55, -H * .1, z) * .75) if au is not None else q.c; un = (q.f < n).any(1) | (q.f == 4 * n).any(1); Tq = Skin(q.p, q.f[~un]); Tq.c = q.c.copy(); Tq.a[:] = a; Bq = Skin(q.p, q.f[un]); Bq.c = np.broadcast_to(C(under or stem_), q.p.shape).copy(); Bq.a[:] = au if au is not None else a; L = [tidy(Tq), tidy(Bq)]
     if dots:
         for i in range(ndots): b = i * 2.4 + g.uniform(-.4, .4); u = ((i + .4) / ndots) ** .6 * .84; zz = np.interp(u, [0, .32, .58, .97], [1, .92, .78, .26]) * H; m = unit((math.cos(b) * u, math.sin(b) * u, .8)); L.append(at(button(r * .16, r * .05, dots, dots, 4), V(math.cos(b) * r * u, math.sin(b) * r * u, zz) + m * r * .015, aim(m), g.uniform(.7, 1.3)))
     s = at(fuse(L), t, R(-lean[1] * 60, lean[0] * 60, 0)); s = fuse([st, s]); s.w = np.clip(s.p[:, 2] / h, 0, 1) * sway; return s
@@ -227,7 +228,7 @@ def block(f, c, h, seed=0, cuts=9, M=None, k=.04, tight=(.72, .96), taper=0.0):
         for n, e in zip(D, E): r = (np.abs(n * h).sum() * .0 + math.sqrt(((n * h) ** 2).sum()) * (1.0 if e == 1.0 else e * 1.12)); q = x * n[0] + y * n[1] + z * n[2] - r; o = q if o is None else np.maximum(o, q)
         return o
     m = np.abs(M) @ h * 1.1; return f.put(d, c - m, c + m, k)
-def hewn(blocks, tris, col='stone', vox=.1, k=.05, rough=.05, light=None, moss=None, much=.5, edge=40, bands=None, seed=0, cuts=9, low=None, tight=(.72, .96), dark=None, cut=None):
+def hewn(blocks, tris, col='stone', vox=.1, k=.05, rough=.05, light=None, moss=None, much=.5, edge=32, bands=None, seed=0, cuts=9, low=None, tight=(.72, .96), dark=None, cut=None):
     """stone built of hewn blocks [(centre, half sizes, turn or None, seed[, taper])]; bands: [(height, colour)] in layers; moss: what lies on all that looks up"""
     lo = np.min([np.asarray(b[0], float) - np.linalg.norm(b[1]) for b in blocks], 0); hi = np.max([np.asarray(b[0], float) + np.linalg.norm(b[1]) for b in blocks], 0); 
     if low is not None: lo[2] = max(lo[2], low - vox * 2)
@@ -246,6 +247,17 @@ def hewn(blocks, tris, col='stone', vox=.1, k=.05, rough=.05, light=None, moss=N
 def tones(s, seed=0, k=.10):
     """each stone or board of a group its own shade"""
     g = rng(seed); s.c = tone(s.c, 1 + g.uniform(-k, k), 1 + g.uniform(-k, k), g.uniform(-60, 60) * k); return s
+def crack(s, P, w=.05, col='#ffc845', a=.30, off=.012):
+    """a vein of light over a stone: P [(from, way)] or [(x, z)] seen from the front, joined by a thin band that lies on the skin"""
+    hit = onto(s); Q = []; T_ = [(P[i][0] + (P[i + 1][0] - P[i][0]) * u, P[i][1] + (P[i + 1][1] - P[i][1]) * u) for i in range(len(P) - 1) for m in [max(1, int(round(math.dist(P[i], P[i + 1]) / (3.2 * w))))] for u in np.arange(m) / m] + [P[-1]] if np.isscalar(P[0][0]) else P
+    for q in T_:
+        z = hit(V(q[0], -30, q[1]), (0, 1, 0)) if len(q) == 2 and np.isscalar(q[0]) else hit(*q)
+        if z is not None: Q.append(z)
+    J = [0] + [i for i in range(1, len(Q)) if np.linalg.norm(Q[i][0] - Q[i - 1][0]) > 7 * w] + [len(Q)]; o = []
+    for i0, i1 in zip(J[:-1], J[1:]):
+        if i1 - i0 < 2: continue
+        p = np.array([z[0] + z[1] * off for z in Q[i0:i1]]); n = np.array([z[1] for z in Q[i0:i1]]); D = unit(np.gradient(p, axis=0)); X = unit(np.cross(D, n)); m = len(p); ww = w * np.interp(np.arange(m), [0, 1, m - 2, m - 1], [.25, 1, .8, .1]) if m > 3 else np.array([.3, 1, .1])[:m] * w; v = np.stack([p - X * ww[:, None] / 2, p + X * ww[:, None] / 2], 1).reshape(-1, 3); q = Skin(v, [t for i in range(m - 1) for t in ((2 * i, 2 * i + 1, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 2))]); q.n = np.repeat(n, 2, 0); paint_(q, col); q.a[:] = a; o.append(q)
+    return fuse(o) if o else None
 def snail(k=1.0, shell='coral', body='cream'):
     """on the ground at the nought, looking to -x; about 0.32 long at k 1"""
     T = np.linspace(0, 1, 15); a = T * TAU * 1.75; q = .012 + .085 * T ** 1.2; P = np.stack([np.cos(a) * q, .035 * (1 - T), np.sin(a) * q], 1); s = pipe(P, .012 + .052 * T ** 1.1, 6, 16, shell, ends=('flat', 'flat'), up=(0, 1, 0)); dye(s, 'cream', (np.sin(np.repeat(np.linspace(0, 1, len(s.p) // 6 + 1), 6)[:len(s.p)] * 60) > .3) * .6); s = at(s, (.03, 0, .13)); b = pipe([(.17, 0, .012), (.05, 0, .03), (-.10, 0, .035), (-.17, 0, .10), (-.20, 0, .13)], [.012, .035, .04, .032, .03], 6, 7, body, .8); e = [pipe([(-.20, y * .4, .14), (-.235, y, .225)], [.009, .007], 4, 1, body, ends=(None, None)) for y in (.03, -.03)] + [ball((-.237, y, .232), .016, 'ink', 5, 4) for y in (.03, -.03)]; return at(fuse([s, b] + e), (0, 0, 0), (0, 0, 0), k)

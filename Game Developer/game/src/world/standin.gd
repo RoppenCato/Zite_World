@@ -252,7 +252,8 @@ func _make(id: String) -> ArrayMesh:
 	if kind.length() > 2 and kind[-2] == "_": kind = kind.substr(0, kind.length() - 2)
 	var t: Array = TREE.get(zone, TREE.sunblossom)
 	var s: Array = STONE.get(zone, STONE.sunblossom)
-	_kind(kind, zone, col(t[0]), col(t[1]), col(t[2]), col(s[0]), col(s[1]))
+	if w[0] == "land": _land(kind)
+	else: _kind(kind, zone, col(t[0]), col(t[1]), col(t[2]), col(s[0]), col(s[1]))
 	if at.is_empty(): stone(Vector3(0, 0.2, 0), Vector3(0.6, 0.5, 0.6), col(s[0]), col(s[1]))
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
@@ -283,8 +284,8 @@ func _crown(top: Vector3, r: float, flat: float, many: int, lo: Color, hi: Color
 		puff(p, Vector3(q, q * minf(1.0, flat * 1.15), q), lo, hi, int(leaves * 0.72), size, crown, 0.6, glow)
 
 func _pine(h: float, r: float, lo: Color, hi: Color, bark: Color, snow: bool, lean := 0.0) -> void:
-	tube([Vector3(0, -0.6, 0), Vector3(lean * 0.4, h * 0.5, 0), Vector3(lean, h * 0.97, 0)], [r * 0.16, r * 0.10, 0.03], bark.darkened(0.2), bark, 7)
-	var n := int(h * 0.85)
+	tube([Vector3(0, -0.6, 0), Vector3(lean * 0.4, h * 0.5, 0), Vector3(lean, h * 0.97, 0)], [minf(r * 0.16, h * 0.045), minf(r * 0.10, h * 0.03), 0.02], bark.darkened(0.2), bark, 7)
+	var n := maxi(6, int(h * 0.85))
 	var white := col("#f0f6ff")
 	for i in n:
 		var t := float(i) / (n - 1)
@@ -521,3 +522,53 @@ func _kind(k: String, zone: String, lo: Color, hi: Color, bark: Color, s0: Color
 				var a := i * TAU / 14.0
 				tube([Vector3(0, 2.2, 0), Vector3(cos(a) * 2.4, 2.2 + sin(a) * 2.2, 0)], [0.012, 0.02], col("#e0e0f8", 0.3), col("#e0e0f8", 0.3), 3)
 				for j in 4: tube([Vector3(cos(a), sin(a), 0) * (0.5 + j * 0.5) + Vector3(0, 2.2, 0), Vector3(cos(a + 0.45), sin(a + 0.45), 0) * (0.5 + j * 0.5) + Vector3(0, 2.2, 0)], [0.010, 0.010], col("#e0e0f8", 0.3), col("#e0e0f8", 0.3), 3)
+
+# ---------------------------------------------------------------- what hangs in the sky
+
+## An isle of Evernight, some 100 m wide, nought in the middle of its upper face; the Zite, 150 m high, nought at its lower tip.
+func _land(kind: String) -> void:
+	if kind == "zite":
+		prism(Vector3(0, 70, 0), Vector3(2, 80, 0), 24.0, col("#8c5cff"), col("#5cf4ff"), 0.7, 7)
+		prism(Vector3(0, 71, 0), Vector3(-3, -71, 2), 24.0, col("#8c5cff"), col("#c05cff"), 0.7, 7)
+		for i in 9:
+			var a := i * 2.4
+			prism(Vector3(cos(a) * 17.0, 58.0 + (i % 3) * 9.0, sin(a) * 17.0), Vector3(cos(a) * 14.0, 34.0 + (i % 4) * 7.0, sin(a) * 14.0), 7.0, col("#a06cff"), col("#7cf0ff"), 0.7)
+		return
+	var r := 74.0 if kind == "isle_castle" else R.randf_range(38.0, 56.0)
+	var lo := col("#3a2c68")
+	var hi := col("#8c78b8")
+	stone(Vector3(0, -r * 0.30, 0), Vector3(r, r * 0.42, r * R.randf_range(0.75, 1.0)), lo, hi, 12, col("#4c5cb0"), 2)
+	for i in 9:
+		var a := i * 2.4 + R.randf()
+		var d := r * sqrt((i + 0.4) / 9.0) * 0.72
+		var h := r * lerpf(0.95, 0.35, d / r)
+		stone(Vector3(cos(a) * d, -r * 0.42, sin(a) * d), Vector3(r * 0.24, h, r * 0.22), lo * 0.85, hi * 0.9, 8, null, 2)
+	for i in at.size():
+		if at[i].y > 0.0: at[i].y *= 0.10
+	for i in 5:
+		var a := i * 1.3 + 0.4
+		prism(Vector3(cos(a) * r * 0.4, -r * 0.62, sin(a) * r * 0.4), Vector3(cos(a) * 6.0, -r * R.randf_range(0.3, 0.6), sin(a) * 6.0), r * 0.055, col("#a05cff"), col("#ff8cf4"), 0.75)
+	var castle := kind == "isle_castle"
+	for i in 13 if castle else 9:
+		var a := i * 2.4
+		var d := r * (0.62 + 0.22 * R.randf())
+		var p := Vector3(cos(a) * d, 0.5, sin(a) * d)
+		tube([p - Vector3(0, 3, 0), p + Vector3(0.5, 5, 0)], [1.0, 0.6], col("#483868"), col("#5c4880"))
+		puff(p + Vector3(0.5, 8, 0), Vector3(6.0, 4.6, 6.0) * R.randf_range(0.7, 1.25), col("#2c30a0"), col("#8c9cff"), 40, 1.5, [p + Vector3(0.5, 6, 0), Vector3(6, 5, 6)], 0.0)
+	var many := 13 if castle else R.randi_range(0, 3)
+	for i in many:
+		var a := i * 2.4
+		var d := r * 0.42 * sqrt(float(i) / maxf(1.0, many))
+		var h := (lerpf(66.0, 22.0, sqrt(float(i) / many)) if castle else 20.0) * R.randf_range(0.85, 1.15)
+		var w := lerpf(6.2, 3.0, float(i) / many) if castle else 3.2
+		var p := Vector3(cos(a) * d, -1.0, sin(a) * d)
+		tube([p, p + Vector3(0, h * 0.75, 0), p + Vector3(0, h * 0.78, 0), p + Vector3(0, h * 0.86, 0)], [w * 1.12, w, w * 1.3, w * 1.25], col("#5c5490"), col("#b0a4d8"), 9)
+		tube([p + Vector3(0, h * 0.86, 0), p + Vector3(0, h * 1.02, 0), p + Vector3(0, h * 1.42, 0)], [w * 1.5, w * 0.8, 0.05], col("#2478a8"), col("#6cf4ec"), 9)
+		for k in 6:
+			var b := k * 1.05 + a
+			var q := p + Vector3(cos(b) * w * 1.03, h * (0.25 + 0.09 * k), sin(b) * w * 1.03)
+			prism(q, Vector3(0, 2.4, 0), 0.6, col("#ffb45c"), col("#ffe49c"), 0.9, 4)
+	if castle:
+		for i in 12:
+			var a := i * TAU / 12.0
+			block(Vector3(cos(a) * r * 0.5, 3.0, sin(a) * r * 0.5), Vector3(r * 0.135, 6.0, 1.6), -a + PI * 0.5, col("#5c5490"), col("#a498cc"))

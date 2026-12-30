@@ -17,6 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); GAME = os.path.normpath(os.pa
 LAND = os.environ.get("LAND") or os.path.join(GAME, "world", "land")
 if not os.path.exists(LAND + "/height.bin"): LAND = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "ross", "Game Developer", "game", "world", "land"))
 KIT = json.load(open(os.path.join(GAME, "world", "places", "kit.json")))
+for _k in KIT.values(): _k.update({a: b for a, b in _k.get("his", {}).items() if a in ("solids", "box")})      # Percy, AD's model as he made it (his.py)
 H = np.fromfile(LAND + "/height.bin", "<f4").reshape(1537, 1537); W = np.fromfile(LAND + "/water.bin", "<f4").reshape(1537, 1537)
 STEP, BODY, TALL = .35, .38, 1.9
 rad, deg = math.radians, math.degrees

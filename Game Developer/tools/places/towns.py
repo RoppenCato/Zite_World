@@ -566,6 +566,14 @@ def _(m, i):
     [(m.lathe(math.sin(a) * 3.35, 0, math.cos(a) * 3.35, [(.08, 0, LRB), (.07, 1.0, LRB), (.13, 1.05, ("ffc868", .8))], 7)) for a in np.linspace(.45, 5.85, 10)]; m.tube([(math.sin(a) * 3.35, .95, math.cos(a) * 3.35) for a in np.linspace(.45, 5.85, 20)], .045, "c49ac4", 5)
 
 
+@K("town/lanternroot/stair_walk", 300)
+def _(m, i):
+    """From the last tread of Percy, AD's winding stair (it ends in front) round the trunk to its landing (it lies at the back)."""
+    A = [math.radians(-8 + 14.5 * k) for k in range(12)]
+    for k, a in enumerate(A): m.box(math.sin(a) * 1.0, -.09, math.cos(a) * 1.0, .43, .09, 1.42, ["9a6a48", "a87650", "8e6042"][k % 3], bev=.02, yaw=math.degrees(a)); sb(m, math.sin(a) * .98, math.cos(a) * .98, .22, .74, .7, 0, math.degrees(a))
+    m.tube([(math.sin(a) * 1.66, .92, math.cos(a) * 1.66) for a in A], .04, "b98552", 6); [m.lathe(math.sin(a) * 1.66, -.1, math.cos(a) * 1.66, [(.05, 0, "7a5238"), (.045, 1.05, "a5744a")], 6) for a in A[::3]]
+
+
 @K("town/lanternroot/spiral_stair", 600)
 def _(m, i): windstair(m, 1.7, 1.4, 5, .9, "b08ab8", a0=10)
 

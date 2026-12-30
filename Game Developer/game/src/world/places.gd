@@ -8,6 +8,7 @@ class_name Places
 ##     solid(m, at, yaw, s, sx)    makes a model of the kit solid at a place (for whoever sets one down himself);  gives what World.gone takes, each
 ##     ground(at) -> String        what he treads on where he stands on something built ("wood", "cobble"), "" on the land itself
 ##     near(at, r) -> Array        the ids of the places within r
+## "his" in the kit: how Percy, AD's model of it is turned and what of it is solid (tools/places/his.py), taken where his model is there.
 
 const BLOCK := 64.0
 const MINE := ["ruin", "grave", "bones", "skull", "ribs", "standing", "hedge", "topiary", "giant", "floating"]      ## of nature/: what my own stand-ins do better
@@ -77,7 +78,9 @@ static func start(main: Node) -> void:
 	_was = Vector3.INF
 	_on = World.built
 	var t := Time.get_ticks_msec()
-	if kit.is_empty(): kit = _read("res://world/places/kit.json")
+	if kit.is_empty():
+		kit = _read("res://world/places/kit.json")
+		for m: String in kit: if kit[m].has("his") and Models.has(m): kit[m].merge(kit[m].his, true)      # Percy, AD's own shape has its own walls and floors
 	var by := {}
 	var n := 0
 	var solids := 0
@@ -366,6 +369,10 @@ static func _mesh(m: String, now := false) -> Array:
 				up = up.get_parent()
 			L.append([q.mesh, t, _mat(m, str(q.name))])
 		n.free()
+	var fit: Array = kit.get(m, {}).get("fit", [])
+	if fit.size() == 5 and Models.has(m):      # his nought or his front is not the one the places were laid out with
+		var to := Transform3D(Basis(Vector3.UP, deg_to_rad(float(fit[0]))).scaled(Vector3.ONE * float(fit[4])), Vector3(float(fit[1]), float(fit[2]), float(fit[3])))
+		for q: Array in L: q[1] = to * (q[1] as Transform3D)
 	_meshes[m] = L
 	return L
 

@@ -13,7 +13,7 @@ def hearthglade():
     for a in (20, 62, 118, 160, 205, 335): x, z = at(4.6, a); L.put(T + "log_bench", x, z, face(x, z))
     L.put("props/cauldron_a", cx + 3.2, cz - 6.8, 30); L.put("props/woodpile_a", *at(8.6, 140), 40)
     # the two trees, their stairs and the bridge from deck to deck
-    L.put(T + "treehouse_a", -84, 1282.4, 0); L.put(T + "treehouse_b", -84, 1297.2, 180); L.put(T + "rope_bridge", -84, 1289.8, 0, y=5.0, clear=False); L.goals.append((-84, 1289.8, high(-84, 1289.8) + 4.5, "the rope bridge"))
+    L.put(T + "treehouse_b", -84, 1283.45, -106); L.put(T + "treehouse_b", -84, 1296.15, 74); L.put(T + "treehouse_a", -98, 1276, 70); L.put(T + "rope_bridge", -84, 1289.8, 0, y=5.0, clear=False); L.goals.append((-84, 1289.8, high(-84, 1289.8) + 4.5, "the rope bridge"))
     # tents: his own by the south path, the others about the fire
     for k, (r, a) in enumerate(((17.5, 62), (20.5, 82), (18, 212))): x, z = at(r, a); L.put(T + "tent_" + "abab"[k], x, z, face(x, z) + (-12, 8, 10)[k]); goods(L, x + 3.4 * math.cos(rad(a + 70)), z + 3.4 * math.sin(rad(a + 70)), 3, 1.0)
     # the first thing he ever sees (World's start: -67, 1316, he looks north): his own tent open at his left hand, a path of lights that leads to the great fire
@@ -40,7 +40,7 @@ def hearthglade():
     # the wood comes in: oaks between and behind, bushes and flowers at their feet
     d = lambda x, z: math.hypot(x + 60, z - 1290); L.strew(OAKS + [SBN + "blossom_a"], 22, lambda x, z: 34 < d(x, z) < 57, 3.4, s=(.9, 1.25)); L.put(SBN + "oak_c", -30.5, 1289, 0, s=1.2); L.put(SBN + "blossom_b", -37.5, 1310.5, 0, s=1.0); L.put(SBN + "oak_a", -70.8, 1301.4, 0, s=.95) if False else None
     L.strew(BUSH, 46, lambda x, z: 15 < d(x, z) < 57, .8); L.strew(ROCK, 14, lambda x, z: 26 < d(x, z) < 57, .8, s=(.5, .9)); L.strew(["nature/crownlands/flowerbed_a", "nature/crownlands/flowerbed_b"], 16, lambda x, z: 12 < d(x, z) < 34, 1.1, s=(.6, .9))
-    return L.done()
+    return L.done(cell=.25)
 
 
 def millbrook():

@@ -271,7 +271,7 @@
 {"m":"props/orb","x":163.32,"z":-1105.05,"yaw":2.406,"s":1.347,"bob":0.35},
 {"m":"props/orb","x":182.44,"z":-1086.55,"yaw":0.391,"s":1.207,"bob":0.35},
 {"m":"props/orb","x":186.18,"z":-1044.49,"yaw":2.969,"s":1.349,"bob":0.35},
-{"m":"ruins/moonwhisper/moon_well","x":189.98,"z":-1069.09,"y":-0.16,"s":1.5},
+{"m":"ruins/moonwhisper/moon_well","x":190.86,"z":-1073.59,"y":-0.2,"s":1.5},
 {"m":"town/evernight/floating_ruin_a","x":224.75,"z":-1087.0,"y":11.0,"s":0.7,"solid":"no","bob":0.8},
 {"m":"town/evernight/floating_ruin_b","x":169.47,"z":-1062.01,"yaw":0.873,"y":17.0,"s":0.9,"solid":"no","bob":0.8},
 {"m":"town/evernight/floating_ruin_c","x":200.77,"z":-1132.82,"yaw":1.745,"y":23.0,"s":1.1,"solid":"no","bob":0.8},

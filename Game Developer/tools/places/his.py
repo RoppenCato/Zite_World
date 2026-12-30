@@ -1,0 +1,131 @@
+"""How Percy, AD's models are set down, and what of them is solid: written into kit.json as "his" beside my stand-in's own, and used wherever his model is there.  Owner: Chuck.
+    python tools/places/his.py [folder with his models, else game/models]        after make.py, and when a drop of his has come; then the layouts again
+"fit" [turn in degrees, x, y, z, size]: where his nought or his front is not what the places were laid out with.  "solids" as in kit.json, already turned."""
+import json, math, os, sys
+import numpy as np
+import fit
+from fit import GAME, points, tris, turned, filled
+
+F = GAME + "/world/places/kit.json"
+SHUT = """town/aurenhal/house_a town/aurenhal/house_b town/aurenhal/house_c town/aurenhal/house_d town/aurenhal/house_e town/aurenhal/house_f town/aurenhal/house_narrow town/aurenhal/inn town/aurenhal/smithy town/aurenhal/stables town/aurenhal/crown_hall
+ town/aurenhal/warriors_hall town/aurenhal/mages_tower town/aurenhal/bell_tower town/aurenhal/glasshouse town/aurenhal/spire town/aurenhal/wall_tower town/aurenhal/wall town/aurenhal/terrace_wall town/aurenhal/gate town/aurenhal/arch_house town/aurenhal/market_hall town/aurenhal/pergola town/aurenhal/arch
+ town/millbrook/barn town/millbrook/cottage_a town/millbrook/cottage_b town/millbrook/cottage_c town/millbrook/inn town/millbrook/windmill town/millbrook/arbor town/millbrook/fence_gate town/lanternroot/mushroom_house_a town/lanternroot/mushroom_house_b town/lanternroot/roothouse_a town/lanternroot/roothouse_b
+ town/lanternroot/roothouse_c town/lanternroot/gate town/hearthglade/tent_a town/hearthglade/bigtent town/hearthglade/bower town/hearthglade/gate ruins/moonwhisper/web_arch ruins/moonwhisper/heart_root ruins/sunblossom/comb_arch ruins/sunblossom/comb_throne ruins/sunblossom/gloop_throne ruins/sunblossom/grotto_mouth ruins/sunblossom/root_arch
+ props/cart_a props/wagon props/forge""".split()
+FIT = {"town/hearthglade/rope_bridge": [90, 0, 0, 0, 1], "town/lanternroot/rope_bridge": [90, 0, 0, 0, 1], "town/millbrook/bridge": [90, 0, 0, 0, 1], "town/aurenhal/bridge": [90, 0, 0, 0, 1], "town/millbrook/watermill_wheel": [90, 0, 0, 0, 1], "props/cart_a": [180, 0, 0, 0, 1], "props/wagon": [180, 0, 0, 0, 1],
+       "town/aurenhal/stairs": [0, 0, 0, 0, 1.25],
+       **{"town/aurenhal/sign_" + k: [-90, 2.3, -3.0, .3, 1] for k in "abcd"}}
+RINGS = {      # floors in steps: [radius, top]
+    "town/aurenhal/temple": [(7.35, .25), (6.95, .5), (6.55, .75)], "town/aurenhal/zite_anchor": [(6., .2), (5.6, .4), (5.2, .6)], "town/aurenhal/pavilion": [(3.1, .2), (2.8, .4)], "ruins/moonwhisper/moon_well": [(3.2, .2), (2.35, .45)]}
+STEPS = {"town/aurenhal/crown_hall": [(-3.95, 3.95, 9, 11.65, .2), (-3.95, 3.95, 9, 11.15, .4), (-3.95, 3.95, 9, 10.65, .6)], "town/aurenhal/warriors_hall": [(-2.95, 2.95, 6.4, 8.25, .2), (-2.95, 2.95, 6.4, 7.85, .4), (-2.95, 2.95, 6.4, 7.35, .6)], "town/aurenhal/mages_tower": [(-1.95, 1.95, 5.4, 6.95, .2), (-1.95, 1.95, 5.4, 6.55, .4), (-1.95, 1.95, 5.4, 6.25, .6)],
+         "town/aurenhal/market_hall": [(-9.4, 9.4, -6.45, 6.45, .05), (-8.95, 8.95, -6.0, 6.0, .22)], "town/aurenhal/gate": [(-3.4, 3.4, -3.1, 3.1, .1)]}
+KEEP = {"town/aurenhal/market_hall": .3}       # nothing lower than this counts as a wall
+r2 = lambda s: [q if isinstance(q, str) else round(float(q), 2) for q in s]
+
+
+def largest(m):
+    """The largest full rectangle of a mask: (size, row0, row1, col0, col1)."""
+    h = np.zeros(m.shape[1], int); best = (0, 0, 0, 0, 0)
+    for i, row in enumerate(m):
+        h = (h + 1) * row; st = []
+        for j in range(len(h) + 1):
+            c = h[j] if j < len(h) else 0; s = j
+            while st and st[-1][1] >= c:
+                s, k = st.pop()
+                if k * (j - s) > best[0]: best = (k * (j - s), i - k + 1, i + 1, s, j)
+            st.append((s, c))
+    return best
+
+
+def walls(P, most=14, least=.05, step=.12):
+    """Boxes (or one round) over all that stands in a walker's way."""
+    r = np.abs(P[:, [0, 2]]).max() + .3; n = int(2 * r / step) + 1; i = ((P[:, [0, 2]] + r) / step).astype(int); w = (P[:, 1] > .45) & (P[:, 1] < 1.7); m = np.zeros((n, n), int); np.add.at(m, (i[w, 1], i[w, 0]), 1); m = filled(m > 0); c = lambda k: k * step - r; lo = max(-2., P[:, 1].min()); out = []
+    def top(q):
+        y = np.sort(P[q, 1]); y = y[y > .4]
+        if not len(y): return 1.7
+        g = np.where(np.diff(y) > .7)[0]; return float(y[g[0]] if len(g) else y[-1])
+    a, b = np.where(m)
+    if not len(a): return []
+    x, z = c(b + .5), c(a + .5); mx, mz = (x.min() + x.max()) / 2, (z.min() + z.max()) / 2; R = math.sqrt(len(a) * step ** 2 / math.pi)
+    if (np.hypot(x - mx, z - mz) < R * 1.03).mean() > .955: return [["r", mx, mz, R * 1.01, lo, top(np.hypot(P[:, 0] - mx, P[:, 2] - mz) < R)]]
+    left = m.copy(); full = m.sum()
+    while len(out) < most and left.sum() > .012 * full:
+        k, i0, i1, j0, j1 = largest(left)
+        if k * step ** 2 < least: break
+        while True:      # let it grow over what is already covered, or nearly full
+            g = [(i0 - 1, i1, j0, j1), (i0, i1 + 1, j0, j1), (i0, i1, j0 - 1, j1), (i0, i1, j0, j1 + 1)]; ok = [q for q in g if q[0] >= 0 and q[2] >= 0 and q[1] <= n and q[3] <= n and m[q[0]:q[1], q[2]:q[3]].sum() - m[i0:i1, j0:j1].sum() > .72 * ((q[1] - q[0]) * (q[3] - q[2]) - (i1 - i0) * (j1 - j0))]
+            if not ok: break
+            i0, i1, j0, j1 = ok[0]
+        left[i0:i1, j0:j1] = False; x0, x1, z0, z1 = c(j0), c(j1), c(i0), c(i1); q = (P[:, 0] > x0) & (P[:, 0] < x1) & (P[:, 2] > z0) & (P[:, 2] < z1); out.append(["b", (x0 + x1) / 2, (z0 + z1) / 2, 0, (x1 - x0) / 2, (z1 - z0) / 2, lo, top(q)])
+    return out
+
+
+def deck(P, half, rail, high_, n):
+    """A bridge along z: a floor that follows his boards, rails at its sides."""
+    e = np.linspace(P[:, 2].min(), P[:, 2].max(), n + 1); out = []
+    for a, b in zip(e[:-1], e[1:]):
+        q = P[(abs(P[:, 0]) < half * .5) & (P[:, 2] >= a) & (P[:, 2] < b) & (P[:, 1] < 2.6), 1]; q = np.sort(q); y = float(np.quantile(q, .97)); z, h = (a + b) / 2, (b - a) / 2; out.append(["b", 0, z, 0, half, h, y - .35, y])
+        out += [["b", s * rail, z, 0, .1, h, y - .4, y + high_] for s in (-1, 1)]
+    return out
+
+
+def shell(P, step=12, y=(.5, 2.2), top=20):
+    """A hollow round thing one can walk into: a wall for each part of the round where it has one."""
+    q = P[(P[:, 1] > y[0]) & (P[:, 1] < y[1])]; R = np.hypot(q[:, 0], q[:, 2]); a = np.degrees(np.arctan2(q[:, 0], q[:, 2])) % 360; out = []
+    for d in range(0, 360, step):
+        w = (a >= d) & (a < d + step)
+        if w.sum() < 60: continue
+        r0, r1 = np.quantile(R[w], [.03, .97]); m = math.radians(d + step / 2); out.append(["b", math.sin(m) * (r0 + r1) / 2, math.cos(m) * (r0 + r1) / 2, d + step / 2, math.radians(step) * r1 / 2, max(.3, (r1 - r0) / 2), -2, top])
+    return out
+
+
+def helix(a0, y0, turn, n, rise, r0, r1, deep=.5):
+    """A winding stair of n treads from the angle a0, each `turn` degrees on and `rise` higher. The walls of it are lower steps (.16) than one sees: two steps ahead must never stand in his way."""
+    out = []; up, round_ = rise * n, turn * n; k = math.ceil(up / .16); w = math.radians(abs(round_ / k)) * (r0 + r1 * 2) / 3 / 2 * 1.08; R = (r0 + r1) / 2
+    for i in range(k): a = a0 - turn / 2 + round_ * (i + .5) / k; y = y0 - rise + up * (i + 1) / k; out.append(["b", math.sin(math.radians(a)) * R, math.cos(math.radians(a)) * R, a, w, (r1 - r0) / 2, y - deep, y])
+    return out
+
+
+def ring(cx, cz, r, y0, y1, gaps, step=15):
+    """A railing round a floor, but for its gaps (angles from, to)."""
+    return [["b", cx + math.sin(math.radians(a)) * r, cz + math.cos(math.radians(a)) * r, a, r * math.radians(step) / 2, .08, y0, y1] for a in np.arange(step / 2, 360, step) if not any((a - g0) % 360 < (g1 - g0) % 360 for g0, g1 in gaps)]
+
+
+def own(m, P):
+    n = m.split("/", 1)[1]
+    if n == "hearthglade/treehouse_a": return [["r", 0, 0, 1.0, -1, 4.7], ["r", 0, 0, 2.55, 4.7, 5.0], ["r", 0, 0, 1.45, 5, 9], *helix(258, .2, 6.2, 25, .2, 2.6, 3.6), *ring(0, 0, 2.62, 5, 5.95, [(42, 80)])]
+    if n == "hearthglade/treehouse_b": return [["r", 0, 0, 1.0, -1, 4.7], ["r", -.2, .25, 2.5, 4.7, 5.0], ["r", -.2, .1, 1.45, 5, 9], *helix(92, .2, -5.75, 25, .2, 2.55, 3.65), *ring(-.2, .25, 2.6, 5, 5.95, [(293, 338), (88, 128)])]
+    if n == "lanternroot/spiral_stair":      # the landing lies low over the stair: it holds him up and never stops his head
+        return [["r", 0, 0, .3, -1, 6.5], *helix(-8, .2, 14.4, 25, .2, .2, 1.72, .35), ["b", 0, -1.48, 0, 1.05, .9, 5.7, 5.0]]
+    if n == "lanternroot/platform": return [["r", 0, 0, 3.5, -.4, 0.], *ring(0, 0, 3.34, 0, 1.2, [(-14, 14), (76, 104), (166, 194), (256, 284)], 10)]
+    if n in ("hearthglade/rope_bridge", "lanternroot/rope_bridge"): return deck(P, .95, 1.0, .95, 10)
+    if n == "millbrook/bridge": return deck(P, 1.75, 1.85, 1.0, 16)
+    if n == "aurenhal/bridge": return deck(P, 4.4, 4.55, 1.1, 5)
+    if n == "aurenhal/canal_bridge": return deck(P, 1.35, 1.6, 1.0, 14)
+    if n == "hearthglade/tent_b": return [["b", 0, 0, 0, 1.75, 2.05, -.3, 2.9]]
+    if n == "hearthglade/tent_c": return [["r", 0, -.2, 2.25, -.3, 3.0]]
+    if n == "moonwhisper/hollow_tree": return shell(P)
+    if n == "aurenhal/stairs": return [["s", 0, 1.75, 0, 4.25, 3.2, 0, 4.0], ["b", 0, -3.0, 0, 4.25, 1.55, -1.5, 4.0], *[["b", s * 4.75, 1.6, 0, .5, 3.3, -1.5, 2.6] for s in (-1, 1)], *[["b", s * 4.75, -3.0, 0, .5, 1.6, -1.5, 5.1] for s in (-1, 1)]]
+    return None
+
+
+def main():
+    R = sys.argv[1] if len(sys.argv) > 1 else GAME + "/models"; kit = json.load(open(F)); k = 0; bad = []
+    for m, v in kit.items():
+        f = "%s/%s.glb" % (R, m)
+        if not os.path.exists(f): continue
+        P = turned(points(tris(f), .07), FIT.get(m)); h = {}
+        if m in FIT: h["fit"] = FIT[m]
+        s = own(m, P)
+        if s is None and m in SHUT: s = walls(P[P[:, 1] > KEEP.get(m, -9)], 20 if "market" in m or "hall" in m else 12)
+        if m in RINGS: s = (walls(P[np.hypot(P[:, 0], P[:, 2]) < 9], 24) if m != "town/aurenhal/zite_anchor" else [["r", 0, 0, 1.4, 0, 3.7], *[["r", math.sin(a) * 4.5, math.cos(a) * 4.5, .35, 0, 4] for a in np.arange(8) * math.pi / 4]]) if m != "ruins/moonwhisper/moon_well" else [["r", 0, 0, 1.95, -1, 1.25]]; s = [["r", 0, 0, a, -1.5, y] for a, y in RINGS[m]] + s
+        if m in STEPS: s = [["b", (a + b) / 2, (c + d) / 2, 0, (b - a) / 2, (d - c) / 2, -1.5, y] for a, b, c, d, y in STEPS[m]] + (s or [])
+        if s is not None: h["solids"] = [r2(q) for q in s]
+        if h: h["box"] = [r2(P.min(0)), r2(P.max(0))]; k += 1
+        v.pop("his", None)
+        if h: v["his"] = h
+    with open(F, "w", newline="\n") as o: o.write("{\n" + ",\n".join('"%s": %s' % (i, json.dumps(kit[i], separators=(",", ":"))) for i in sorted(kit)) + "\n}\n")
+    print(k, "of his models have their own way of standing")
+
+
+if __name__ == "__main__": main()

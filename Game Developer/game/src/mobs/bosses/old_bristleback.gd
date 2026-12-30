@@ -29,4 +29,4 @@ func on_act(_n: int) -> void:
 	special("long_rush").passes = 2
 	var there := stones.map(func(n: Node3D) -> int: return n.get_meta("i"))
 	for i in 5: if not i in there: _stone(i)      # he tears the ground open: there are stones again
-	for i in 2: helper("wild_boar", on_floor(lair.yaw + 2.2 + i * 1.8, float(lair.r) * 0.8), level - 1, {"name": "Bristleback's Young", "hp": 0.03, "scale": 0.8})
+	for i in 2: helper("wild_boar", on_floor(lair.yaw + 2.2 + i * 1.8, float(lair.r) * 0.8), level - 1, {"name": "Bristleback's Young", "hp": 0.03, "dmg": 0.4, "scale": 0.8})

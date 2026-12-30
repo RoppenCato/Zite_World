@@ -7,6 +7,9 @@ var taken := 0.0
 var by := {}
 var acts := 0
 var ends := []
+var one_blow := 0.0
+var gave_up := 0
+var _since := 0.0
 
 func play() -> void:
 	Save.began = true
@@ -21,11 +24,16 @@ func play() -> void:
 		if u == Combat.hero and s is Mob:
 			taken += n
 			var k := str(how.get("id", "?"))
-			by[k] = float(by.get(k, 0.0)) + n)
+			by[k] = float(by.get(k, 0.0)) + n
+			if Main.args.has("trace"): say("      %.1f s: %s %.3f of him; danger where he stands %.1f, he goes %.1f m/s, %.1f m from him, reds %s" % [_since, k, n / u.hp_max, Trial.danger(u.at), hero().speed, u.at.distance_to(s.at), Trial.reds.map(func(r: Dictionary) -> String: return "%s%s in %.1f" % [r.shape, " (not seen)" if r.misses else "", r.until - Mobs.clock])]))
 	Bus.it.boss_act.connect(func(_u: Unit, n: int) -> void: acts = n)
-	Bus.it.boss_ended.connect(func(u: Unit, won: bool) -> void: ends.append([u.id, won]))
+	Bus.it.boss_ended.connect(func(u: Unit, won: bool) -> void:
+		ends.append([u.id, won])
+		if not won: gave_up += 1)
+	Bus.it.hit.connect(func(s: Unit, u: Unit, n: float, how: Dictionary) -> void: if u == Combat.hero and s is Boss and how.get("id") == "swing": one_blow = n / u.hp_max)
 	var who: Array = str(Main.args.who).split(",") if Main.args.has("who") else Array(Data.table("bosses").keys()).filter(func(k: String) -> bool: return not k.begins_with("_"))
 	for id: String in who:
+		if not Main.args.has("at"): at = Camps.lair(id).at      # each on its own floor
 		if Main.args.get("how") == "real": await truly(id, at)
 		else: await one(id, at)
 
@@ -140,11 +148,11 @@ func truly(id: String, at: Vector3) -> void:
 			var o := await _bout(id, at, cls)
 			won += 1 if o.won else 0
 			secs_ += o.t
-			lines.append("%s %.0f s, %.0f %% left, %d potions%s" % ["won" if o.won else "LOST", o.t, o.hp * 100.0, o.drunk, "" if o.won else ", it had %.0f %%" % (o.boss * 100.0)])
+			lines.append("%s %.0f s, %.0f %% left, %d potions, %.1f par a second%s" % ["won" if o.won else "LOST", o.t, o.hp * 100.0, o.drunk, o.dps, "" if o.won else ", it had %.0f %%" % (o.boss * 100.0)])
 			for k: String in by: sums[k] = float(sums.get(k, 0.0)) + by[k] / Combat.hero.hp_max / n
 		var list := sums.keys()
 		list.sort_custom(func(x: String, y: String) -> bool: return sums[x] > sums[y])
-		say("%-16s %-8s won %d of %d, %.0f s: %s; hurt by %s" % [id, cls, won, n, secs_ / n, " | ".join(lines), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k.trim_prefix(id + "_"), sums[k]]))])
+		say("%-16s %-8s won %d of %d, %.0f s (one plain blow is %.3f of him): %s; hurt by %s" % [id, cls, won, n, secs_ / n, one_blow, " | ".join(lines), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k.trim_prefix(id + "_"), sums[k]]))])
 
 func _keys(u: Vector2) -> void:
 	for q: Array in [["forward", u.y > 0.35], ["back", u.y < -0.35], ["right", u.x > 0.35], ["left", u.x < -0.35]]: if Input.is_action_pressed(q[0]) != q[1]: hold(q[0], q[1])
@@ -181,10 +189,12 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	var drunk := 0
 	var way := Vector3.ZERO
 	var tick := 0
-	while not b.dead and not h.dead and t < 600.0:
+	gave_up = 0
+	while not b.dead and not h.dead and t < 300.0 and gave_up == 0:
 		await step()
 		t += F
 		tick += 1
+		_since = t
 		var u: Unit = b
 		for q in b.helpers: if is_instance_valid(q) and not q.dead and not q.out and (u == b or q.far(h) < u.far(h)): u = q
 		if u.is_("gone") or u.is_("sealed"): u = b
@@ -192,7 +202,8 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 		if tick % 3 == 0:
 			var stand: Vector3 = u.at + (h.at - u.at).normalized() * (u.r + h.r + (15.0 if far else 1.3))
 			if stand.distance_to(b.middle()) > float(b.lair.r) * 0.92: stand = b.middle() + (stand - b.middle()).normalized() * float(b.lair.r) * 0.9
-			if far and u.far(h) < 26.0 or u.is_("gone"): stand = h.at      # no need to go anywhere
+			if (far and u.far(h) < 26.0 or u.is_("gone")) and h.at.distance_to(b.middle()) < float(b.lair.r) * 0.75: stand = h.at      # no need to go anywhere
+			elif far: stand = b.middle()
 			way = Trial.step(stand)
 		var hot := Trial.danger(h.at) > 0.0
 		if way != Vector3.ZERO and h.can_move():
@@ -216,6 +227,8 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 			if k == "w_second_wind" or Does.soon(k) > 0.0 or Does.why_not(N, u): continue
 			if Combat.use(k, u.at if N.aim in ["place", "line"] else null): break
 	_keys(Vector2.ZERO)
-	var o := {"won": b.dead, "t": b.fight_t, "hp": h.share(), "boss": b.share(), "drunk": drunk}
+	if gave_up > 0 and not h.dead: say("   !! %s gave up: he stood %.0f m from the middle" % [id, h.at.distance_to(b.middle())])
+	var struck_: float = (1.0 - b.share()) * b.hp_max / maxf(1.0, b.fight_t) / Rules.curve("par_power", level)
+	var o := {"dps": struck_, "won": b.dead, "t": b.fight_t, "hp": h.share(), "boss": b.share(), "drunk": drunk}
 	await secs(0.5)
 	return o

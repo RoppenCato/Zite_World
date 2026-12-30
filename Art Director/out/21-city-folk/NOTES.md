@@ -46,6 +46,6 @@ stable_f        shirt and rolled sleeves                     white; or #ffe0a0
 bard            short cape                                   Lysander #2f9f98; Eyvind game #4a6a9a
 ```
 
-**Weak:** the regent must not play `work`: her train lifts off the ground. warrior_f is plain without a tint. villager_m_2 and stable_f have the plainest outlines. The gardener's face is too dark and is being mended.
+**Weak:** the regent must not play `work`: her train lifts off the ground. warrior_f is plain without a tint. villager_m_2 and stable_f have the plainest outlines.
 **Not tested:** nothing seen in the game: tints, heights, wide gowns in doors and on stairs, many people at once. Spears and tools sit on back, hip or shoulder, not in the hand.
 **Origin:** made here by script (`tools/zite/make/folk/`), movements from the starter's own set.

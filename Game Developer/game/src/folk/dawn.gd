@@ -180,7 +180,7 @@ class Small extends Unit:
 	func _hit(_src: Unit, dst: Unit, _n: float, how: Dictionary) -> void:
 		if dst != self or how.get("miss", false): return
 		if str(how.get("school", "")) == school: DawnScene.lit.call_deferred(school)
-		elif how.get("id", "swing") != "swing" and (Combat.clock - _said > 5.0 or Combat.clock < _said):      # his staff's own bolts are no answer, and none is given
+		elif not how.get("id", "") in ["swing", "m_wand"] and (Combat.clock - _said > 5.0 or Combat.clock < _said):      # his staff's own bolts are no answer, and none is given
 			_said = Combat.clock
 			Ui.say(WANTS[school])
 	func gone() -> void:

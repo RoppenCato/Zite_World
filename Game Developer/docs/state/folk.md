@@ -33,7 +33,7 @@ With the 62 plain quests of 2026-12-30 the levels' experience was shared out ane
 A thing to pick up has its own model (`props/quest/<id>`; all 23 that lie in the land have one), or another's that will do (`model` in its row, `size` times as large: also of its own), or a turned shape (`looks`). Its icon is seen only in the line of what he got: it is counted and never lies in his bag; `Quests.card` tells it for each task (`icon`), the page does not draw it yet. Where he may look at a lair without waking who lives there is a row in `places` (`snore_spot`, `palace_view`).
 A new quest is a row in `quests.json`; a new person a row in `npcs.json`. Then `sh tools/folk.sh`.
 
-**What he is to have in his bag** is a task `have` (`of` a material): counted from the bag as it is, and no longer when he sells it. With `"take": true` he hands it over at the end; without, it goes into the deed (`do`) of the same quest: `craft` (`Bus.crafted`) or `scroll` (`Bus.scrolled`), `by` whom the map shows him.
+**What he is to have in his bag** is a task `have` (`of` a material): counted from the bag as it is, and no longer when he sells it. With `"take": true` he hands it over at the end; without, it goes into the deed (`do`) of the same quest: `craft` (`Bus.crafted`; `what` names the piece, and no other counts) or `scroll` (`Bus.scrolled`), `by` whom the map shows him.
 
 ## A town is a place with things to do (Robin's additions, 2026-12-30; the people and what each sells: mine)
 

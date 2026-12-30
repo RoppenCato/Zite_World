@@ -1,0 +1,244 @@
+extends Bot
+## ALL the people of Hearthglade and the first quests by the keys a player has: talk, take, gather, fell, hand in, wear, learn; then waystone, inn, charm, a mount, falling and rising, a save in the middle. Owner: Dale.
+## sh tools/play.sh people C:/folder [cls=magician]
+## Where the land does not reach Hearthglade yet, all places are moved so that the hub lies on it (_bring_here). Mobs that are not there are felled by word (_fell).
+
+func play() -> void:
+	Save.began = true
+	Sheet.make("Testling", str(Main.args.get("cls", "warrior")), {})
+	Folk.to("hearthglade")
+	await step(4)
+	if dist(Zones.one("hearthglade").x, Zones.one("hearthglade").z) > 20.0: _bring_here("hearthglade", Vector2(60, 40))
+	Folk.to("hearthglade")
+	await secs(3.0)
+	for q in Folk.list: say("%s '%s' %s %.1f m, high %.2f" % [q.id, q.mark, "grey" if q.dim else "", q.d, q.at.y])
+	want(Folk.list.size() >= 7, "the people of the camp are there (%d)" % Folk.list.size())
+	want(Folk.people["maela"].mark == "!", "Maela has something to say")
+	await pic("hub")
+	await _first_quests()
+
+func _bring_here(hub: String, to: Vector2) -> void:
+	var h := Zones.one(hub)
+	var by := Vector2(to.x - float(h.x), to.y - float(h.z))
+	say("(the land ends before %s: all places are moved by %s)" % [hub, str(by)])
+	for q: Dictionary in Zones.zones() + Zones.hubs() + Zones.areas() + (Data.table("npcs").people as Array) + (Data.table("npcs").waystones as Dictionary).values() + (Data.table("quests").places as Dictionary).values():
+		q.x = float(q.x) + by.x
+		q.z = float(q.z) + by.y
+	Folk._root.queue_free()
+	Folk.start(main)
+
+## He goes to somebody and speaks with him by the key.
+func _to(who: String) -> bool:
+	if not Folk.people.has(who): return want(false, "%s lives" % who)
+	var p: Person = Folk.people[who]
+	if dist(p.at.x, p.at.z) > 30.0: await tp(p.at.x + 6.0, p.at.z + 3.0)
+	await go(p.at.x, p.at.z, 2.0, 15.0)
+	look_at_(p.at.x, p.at.z)
+	hold("forward")
+	await step(2)
+	let("forward")
+	await step(4)
+	if Folk.near().get("id", "") != who: Folk.speak(who)
+	else: act("use")
+	await step(6)
+	return want(Ui.panel != "", "%s speaks (%s)" % [who, Ui.panel])
+
+func _fell(mob: String, n: int, l := 1) -> void:
+	for i in n:
+		var u := Unit.new()
+		u.id = mob
+		u.name = mob
+		u.foe = true
+		u.level = l
+		u.at = Vector3(Quests.homes([mob])[0].x, 0, Quests.homes([mob])[0].z)
+		Bus.it.felled.emit(u, Combat.hero)
+	await step(2)
+
+## Presses the first of these words that stands on the board.
+func _choose(words: Array) -> bool:
+	for i in 40:      # the words may still be running in
+		for w: String in words:
+			for c: String in _choices():
+				if w in c:
+					await press_on(c)
+					await step(8)
+					return true
+		await step(2)
+	return want(false, "one may choose %s: there is %s on '%s'" % [str(words), str(_choices()), Ui.panel])
+
+const TAKE := ["I'll do it", "Accept", "Take"]
+const GIVE := ["Thank you", "Hand in", "Finish", "Complete", "(common)", "(uncommon)", "(rare)"]
+
+func _shut() -> void:
+	for i in 6:
+		if Ui.panel == "": return
+		Ui.shut()
+		await step(4)
+
+func _is(id: String, s: String) -> bool: return want(Quests.state(id) == s, "%s is %s (%s)" % [id, s, Quests.state(id)])
+
+func _hand_in(id: String) -> void:
+	_is(id, "ready")
+	var had := Sheet.coins
+	var xp := Sheet.level * 100000 + Sheet.xp
+	await _to(Quests.ender(id))
+	await _choose(GIVE)
+	_is(id, "done")
+	want(Sheet.level * 100000 + Sheet.xp > xp and Sheet.coins >= had, "it was worth it: level %d, %d xp, %d coins" % [Sheet.level, Sheet.xp, Sheet.coins])
+
+func _first_quests() -> void:
+	# a word
+	await _to("maela")
+	await pic("talk")
+	await _choose(TAKE)
+	await _shut()
+	_is("sb_awake", "ready")
+	await _hand_in("sb_awake")
+	# fell: the next is offered in the same breath
+	await _choose(TAKE)
+	_is("sb_drops", "taken")
+	await _shut()
+	await _fell("green_slime", 3)
+	want(int(Quests.entry("sb_drops").get("counts", [0])[0]) == 3, "three of five")
+	# herbs
+	await _to("maela")
+	await _choose(TAKE)
+	await _shut()
+	_is("sb_dew", "taken")
+	var g := Zones.one("dewdrop_glade")
+	want(Finds._things.size() >= 5, "dewcups grow in the glade (%d)" % Finds._things.size())
+	var got := 0
+	for t: Dictionary in Finds._things.duplicate():
+		if Quests.state("sb_dew") != "taken": break
+		if dist(t.at.x, t.at.z) > 25.0: await tp(t.at.x + 4.0, t.at.z + 3.0)
+		await until(func() -> bool: return Finds._nodes.has(t.id), 2.0)
+		await go(t.at.x, t.at.z, 1.2, 12.0)
+		if got == 0:
+			await step(12)
+			await pic("dewcup")
+		await until(func() -> bool: return Folk.near().get("kind", "") == "thing", 1.0)
+		act("use")
+		await secs(0.9)
+		got += 1
+		if got == 2:      # saved in the middle, gone on with
+			want(Save.write(5), "the game is saved")
+			var was := JSON.stringify([Quests.log, Quests.done])
+			await _fell("green_slime", 2)
+			_is("sb_drops", "ready")
+			want(Save.read(5), "and opened")
+			want(JSON.stringify([Quests.log, Quests.done]) == was, "the quests are as they were")
+			await secs(0.5)
+			await tp(t.at.x, t.at.z)
+	_is("sb_dew", "ready")
+	await _fell("green_slime", 2)
+	await _hand_in("sb_dew")
+	await _shut()
+	await _hand_in("sb_drops")
+	await _choose(TAKE)
+	_is("sb_dress", "taken")
+	await _shut()
+	for b in Sheet.BAG: if not Sheet.bag[b].is_empty() and Sheet.bag[b].item.slot == "feet": want(Sheet.wear(b) == "", "he puts the boots on")
+	await _hand_in("sb_dress")
+	# learn, and a talent
+	if Sheet.level < 2: Sheet.gain_xp(Rules.xp_to(1) - Sheet.xp)
+	await _shut()
+	await _to("odrin")
+	for i in 3:
+		if Quests.state("sb_teacher") == "taken": break
+		await _choose(TAKE)
+	_is("sb_teacher", "taken")
+	await _shut()
+	var who := Quests.ender("sb_teacher")
+	await _to(who)
+	await pic("trainer")
+	if Ui.panel == "quest" or "Something else" in str(_choices()): await _choose(["Something else", "Teach", "Back"])
+	if Ui.panel != "trainer": await _choose(["Teach me"])
+	await step(4)
+	await pic("skills")
+	say("he has %d coins; %s" % [Sheet.coins, str(Sheet.can_learn(8).slice(0, 4))])
+	var first: Dictionary = Sheet.can_learn(8)[0]
+	want(first.ok, "he can learn something now: %s %s" % [first.id, first.why])
+	if Ui.panel == "trainer": want(Sheet.learn(first.id, int(first.rank)) == "", "he learns")
+	else: await _choose(["rank"])
+	await _shut()
+	await _hand_in("sb_teacher")
+	await _choose(TAKE)
+	_is("sb_talent", "taken")
+	await _shut()
+	for t: String in Talents.rows(): if Sheet.points_free() > 0: Sheet.put_talent(t)
+	await _hand_in("sb_talent")
+	await _shut()
+	await _places()
+
+# ---------------------------------------------------------------- the inn, the stones, the charm, a mount, falling
+
+func _places() -> void:
+	var stone := Stones.spot("hearthglade")
+	await tp(stone.x + 7.0, stone.z + 5.0, stone.x, stone.z)
+	await secs(1.5)
+	await pic("stone")
+	await go(stone.x, stone.z, 2.8, 8.0)
+	want(Folk.near().get("kind", "") == "waystone", "the waystone answers (%s)" % str(Folk.near().get("do", "")))
+	Stones.known["millbrook"] = true
+	Folk.travel("millbrook")
+	await secs(0.55)
+	await pic("travel")
+	await secs(1.6)
+	var to := Stones.spot("millbrook")
+	want(hero().fixed == null and Ui.it.curtain.color.a < 0.05, "he is his own again after the journey")
+	say("he stands %.1f m from Millbrook's stone (the land may end before it)" % dist(to.x, to.z))
+	Folk.home()
+	await secs(1.0)
+	want(Casting.now, "the charm is being cast")
+	hold("forward")
+	await secs(0.6)
+	let("forward")
+	want(not Casting.now and Folk.charm().left == 0.0, "moving breaks it off")
+	await secs(0.8)
+	Folk.home()
+	await secs(7.2)
+	to = Stones.spot("hearthglade")
+	want(dist(to.x, to.z) < 6.0 and Folk.charm().left > 590.0, "it brings him home (%.1f m), and sleeps %.0f s" % [dist(to.x, to.z), Folk.charm().left])
+	# a mount
+	Folk.mount()
+	await secs(1.6)
+	want(Folk.riding() == "", "without one he does not ride")
+	Mounts.owned["mount_moonstag"] = true
+	Folk.mount()
+	await secs(1.6)
+	want(Folk.riding() == "mount_moonstag", "he rides")
+	main.view.yaw += 2.4
+	hold("forward")
+	await secs(1.0)
+	var a := hero().at
+	await secs(1.0)
+	say("%.1f m/s" % Vector2(hero().at.x - a.x, hero().at.z - a.z).length())
+	await pic("ride")
+	side = [1.4, 0.2, 5.0]
+	await pic("ride_side")
+	side = []
+	act("jump")
+	await secs(0.3)
+	await pic("ride_jump")
+	await secs(1.0)
+	let("forward")
+	await secs(0.6)
+	Folk.mount()
+	await secs(0.3)
+	want(Folk.riding() == "" and hero().fixed == null, "and gets off")
+	# falling
+	hero().down = true
+	await secs(1.0)
+	want(not Folk.rises().is_empty(), "fallen: he will rise at %s in %.0f s" % [Folk.rises().get("name", "?"), Folk.rises().get("in", 0.0)])
+	await secs(8.0)
+	want(not hero().down and dist(to.x, to.z) < 6.0, "he has risen at the stone (%.1f m)" % dist(to.x, to.z))
+	await _shut()
+
+func _choices() -> Array:
+	var o := []
+	_gather(get_tree().root, o)
+	return o
+func _gather(n: Node, o: Array) -> void:
+	if n is CanvasItem and not n.is_visible_in_tree(): return
+	if n is Button and n.text: o.append(n.text)
+	for c in n.get_children(): _gather(c, o)

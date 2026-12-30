@@ -13,7 +13,10 @@ extends Mob
 ##   helper(id, at, level, more)  prop(model, shapes, at)  link(helper, name)  say(words)  middle()  on_floor(angle, metres)  leave(at, r, secs, id, more)  now(row)  sealed(true)  hides(true)
 
 const NOTICES := 0.85        ## he sees one who comes so far into his lair (a part of its radius)
-const LETS_GO := 20.0        ## so far beyond his lair he does not follow
+const LETS_GO := 20.0        ## so far beyond his lair one may go: there lies the line on the ground (LairEdge),
+const STAYS := 8.0           ## and so far his own feet carry him, so that nobody who steps back from his blows has him at his heels up to the line
+const GRACE := 4.0           ## seconds beyond it; then he turns, walks home and mends on the way, and nothing reaches him until he is whole
+const MENDS := 5.0           ## seconds that takes
 const ENTERS := 2.4          ## an entrance, where the model has none of its own
 const ANGRY := 300.0         ## seconds; then he strikes harder and harder
 
@@ -26,6 +29,10 @@ var fight_t := 0.0
 var angry_t := ANGRY
 var angry := 0
 var away_t := 0.0
+var turns_back := false      ## he is on his way home, mending
+var _heals := 0.0             ## health a second
+var _edge: LairEdge
+var _said_t := -99.0
 var helpers: Array[Mob] = []
 var things: Array[Node3D] = []
 var walls: Array = []
@@ -292,13 +299,17 @@ func tick(dt: float) -> void:
 			q[1].stop()
 			links.erase(q)
 		else: MobMove.reach(q[1], q[0].chest(), chest())
+	if _edge: _edge.tick(dt, him().at)
 	if dead or not began or not st in ["fight", "move"]: return
 	fight_t += dt
 	# he lets go when his guest has left or fallen
 	var h := him()
 	var off := Vector2(h.at.x - lair.at.x, h.at.z - lair.at.z).length() - float(lair.r)
+	if off > LETS_GO and away_t <= 0.0 and not h.dead and fight_t - _said_t > 5.0:
+		_said_t = fight_t
+		Ui.say("%s will not leave the lair" % name.get_slice(",", 0))
 	away_t = away_t + dt if off > LETS_GO or h.dead or Mobs.in_hub() else 0.0
-	if h.dead and away_t > 1.5 or away_t > 4.0 or off > 55.0: gives_up()
+	if h.dead and away_t > 1.5 or away_t > GRACE or off > 55.0: gives_up()
 	else: while_fighting(dt)
 
 func thinks(dt: float) -> void:
@@ -318,14 +329,18 @@ func thinks(dt: float) -> void:
 				pause = 0.6
 				swing_t = 0.5
 		"home":
-			Minds._goes_home(self, dt)
+			if turns_back: _walks_home(dt)
+			else: Minds._goes_home(self, dt)
 			if st == "calm": face = home_yaw
 		_: _fight(dt, h)
 
 func enters() -> float: return clampf(fig.long("enter"), 1.6, 4.0) if fig.has("enter") else ENTERS
 func _enters() -> void:
-	if began: return
+	if began or turns_back: return
 	began = true
+	if _edge: _edge.queue_free()
+	_edge = LairEdge.lay(lair.at, float(lair.r) + LETS_GO)
+	_said_t = -99.0
 	in_fight = true
 	target = him()
 	set_st("warn")
@@ -340,8 +355,9 @@ func _enters() -> void:
 	say(str(K.get("line", "")))
 
 func struck(src: Unit, amount: float, how: Dictionary) -> void:
+	if turns_back: return
 	super.struck(src, amount, how)
-	if not dead and not began and st in ["calm", "home", "fight"]: _enters()
+	if not dead and not began and not turns_back and st in ["calm", "home", "fight"]: _enters()
 
 func _fight(dt: float, h: Unit) -> void:
 	if act + 1 < acts.size() and share() <= float(acts[act + 1].at) + 0.001:
@@ -360,6 +376,8 @@ func _fight(dt: float, h: Unit) -> void:
 	if K.way == "caster": Minds._from_afar(self, h, dt)
 	else: Minds._close(self, h, dt)
 	lost = 0.0
+	var o := Vector2(at.x - lair.at.x, at.z - lair.at.z)
+	if o.length() > float(lair.r) + STAYS and go.dot(o) > 0.0: go -= o.normalized() * go.dot(o.normalized())
 
 ## The next move: the one that has waited longest among those that are ready; never the same twice while another could.
 func _next_move(h: Unit) -> bool:
@@ -399,7 +417,11 @@ func _next_act() -> void:
 func gives_up() -> void:
 	fig.form = ""
 	Minds.go_home(self)
-	Bus.it.boss_ended.emit(self, false)
+	turns_back = not him().dead and d < 90.0 and not Mobs.in_hub()      # he is there to see it
+	if turns_back:
+		_heals = (hp_max - hp) / MENDS
+		Ui.say("%s turns back, and mends" % name.get_slice(",", 0))
+	else: Bus.it.boss_ended.emit(self, false)
 	_tidy(false)
 	began = false
 	act = 0
@@ -407,11 +429,32 @@ func gives_up() -> void:
 	hard = 1.0
 	dmg = base_dmg
 	auras.clear()
+	if turns_back: sealed(true)
 	_anew()
 	arena()
 
+func _walks_home(dt: float) -> void:
+	turn = 6.0
+	hp = minf(hp_max, hp + _heals * dt)
+	var far_ := flat(home)
+	if far_ > 1.6 and t < 12.0 and stuck < 2.0: goto(home, clampf(far_ / maxf(0.6, MENDS - t), float(K.walk), float(K.run) * 1.5), dt)
+	elif far_ > 1.6: at = home      # something stands in his way
+	if t >= MENDS and far_ <= 1.6: _is_home()
+
+func _is_home() -> void:
+	turns_back = false
+	hp = hp_max
+	sealed(false)
+	set_st("calm")
+	Bus.it.boss_ended.emit(self, false)
+
+func stands_far() -> void:
+	super.stands_far()
+	if turns_back and st != "home": _is_home()
+
 func _tidy(won: bool) -> void:
 	hides(false)
+	if _edge: _edge.ends()
 	if _rage:
 		_rage.stop()
 		_rage = null
@@ -442,4 +485,6 @@ func free_all() -> void:
 	for q in helpers.duplicate(): if is_instance_valid(q) and q in Mobs.list: Mobs.remove(q)
 	helpers.clear()
 	if _rage: _rage.stop()
+	if _edge: _edge.queue_free()
+	_edge = null
 	super.free_all()

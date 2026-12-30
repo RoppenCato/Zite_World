@@ -1,5 +1,5 @@
 extends Bot
-## The town as a stranger meets it: by keys and mouse alone, a picture of each thing he sees. Nothing is judged here but by eye.    sh tools/play.sh stranger C:/folder [only=millbrook,tibby,bags,others,bookish  or  aurenhal,elixir,scroll,piece  or  checks,same]    Owner: Vera.
+## The town as a stranger meets it: by keys and mouse alone, a picture of each thing he sees. Nothing is judged here but by eye.    sh tools/play.sh stranger C:/folder [only=millbrook,tibby,bags,others,bookish  or  aurenhal,elixir,scroll,piece  or  checks,same,falls]    Owner: Vera.
 
 func play() -> void:
 	Ui.close()
@@ -454,3 +454,24 @@ func _same() -> void:
 	Ui.fresh("craft")
 	await secs(0.4)
 	await look("no_coins")
+
+## What falls: she sees it, takes one, and then the bags are full.
+func _falls() -> void:
+	await _girl()
+	await tp(hero().at.x + 14.0, hero().at.z + 26.0)
+	Drops.lay(hero().at + Vector3(sin(main.view.yaw), 0, cos(main.view.yaw)) * 3.0, Drops.some("uncommon", 1) + Drops.some("rare", 1))
+	await secs(1.6)
+	await look("lies")
+	var q: Drops.Piece = Drops.list[-1]
+	var there := await go(q.to.x, q.to.z, 0.6, 5.0)
+	say("%s: she came %s, %.2f m off, %.2f higher, it has lain %.1f s" % [q.item.name, there, dist(q.to.x, q.to.z), q.to.y - hero().at.y, q.lain])
+	say("taken by standing on it: %s" % await until(func() -> bool: return not q in Drops.list, 4.0))
+	await look("taken")
+	for i in Sheet.bag.size(): if Sheet.bag[i].is_empty(): Sheet.bag[i] = {"item": Items.make("food_1"), "n": 20}
+	Drops.lay(hero().at + Vector3(sin(main.view.yaw), 0, cos(main.view.yaw)) * 3.0, Drops.some("epic", 1))
+	await secs(1.6)
+	await look("epic")
+	q = Drops.list[-1]
+	await go(q.to.x, q.to.z, 0.6, 5.0)
+	await secs(0.6)
+	await look("full")

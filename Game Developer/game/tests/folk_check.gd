@@ -410,7 +410,7 @@ func _offers() -> void:
 	for c: String in ["warrior", "magician"]:
 		_start(c, 6)
 		for r: Dictionary in Data.table("npcs").people:
-			if "sell" in r.does: want(Speech._choices(r.id).any(func(q: Array) -> bool: return q[0] == "I have something to sell"), "%s buys from a %s" % [r.id, c])
+			if "sell" in r.does: want(Speech._choices(r.id).any(func(q: Array) -> bool: return q[0] in ["Show me what you have", "I have something to sell"]), "%s buys from a %s" % [r.id, c])
 			if not r.has("craft"): continue
 			var says: bool = Speech._choices(r.id).any(func(q: Array) -> bool: return q[0] == "Can you make me something?")
 			want(says == not Craft.list(r.craft, c).is_empty(), "%s offers a %s to make something: %s" % [r.id, c, str(says)])

@@ -4,6 +4,7 @@ By Melvin, SD, 2026-12-30. **Nobody has heard it.** The game was recorded by its
 
 **Hear it:** the game's own sound, as it comes out of the speakers at the standard sliders:
 - `fight.mp3` (1:58): a level 5 warrior against wolves and goblins; from 0:42 Skarn, the Crystal Colossus.
+- `zithrael.mp3` (2:00): King Zithrael, the newest and truest of the three: 0:02 the first act, 0:46 the second, 1:32 the third. `fight.mp3` is from before the pauses: Skarn cries far oftener there than in the game now.
 - `walk.mp3` (4:02): the camp; 0:39 the road on foot; 1:24 he calls the stag and rides; 1:47 Millbrook; 2:42 the Crownlands; 3:23 he gets off; 3:28 Aurenhal.
   (The hooves were turned down 3 dB after the recording, here and in the game's files alike.)
 **The game's files:** `out/game/sounds/` (`index.json`, `CREDITS.md`, two new files `mount_cast_*.ogg`, two more takes of every boss's cry of pain).

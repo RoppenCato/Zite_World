@@ -486,8 +486,11 @@ static func _drink(id: String, n: String) -> bool:
 static func _eat(id: String, n: String) -> bool:
 	var h := me()
 	if h.in_fight: return Does.no("Not in a fight")
+	if Hero.it.swim or Hero.it.moves() or not Hero.it.ground: return Does.no("Stand still for it")      # or it would be gone, and he not sitting
 	var u := Rules.use_of(n)
 	if u.is_empty() or not Sheet.take(n): return Does.no("You have none left")
+	Mounts.off()
+	Hero.it.finish()      # the flask he is still putting away would have him stand up again
 	Hero.it.sit()
 	var of := float(u.get("of", 15.0))
 	var row: Dictionary = Data.table("goods").get(n, {})

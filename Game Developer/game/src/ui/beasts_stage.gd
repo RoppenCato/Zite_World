@@ -193,16 +193,14 @@ func _under_it() -> void:
 func _draw_low(c: Control) -> void:
 	if one == "": return
 	var on := smoothstep(0.60, 0.95, fill)
-	var off := 1.0 - smoothstep(0.15, 0.50, fill)
 	var n := UiBeastLore.named(one)
 	var x := 26.0
 	c.draw_texture_rect(UiLook.pic("glow"), Rect2(-190.0, -110.0, 760.0, 290.0), false, Color(0.02, 0.03, 0.13, 0.62))      # or a grey level would be lost on the bright land
-	if off > 0.0: UiLook.write(c, "???", Vector2(x, 48.0), 40, Color(UiLook.hue("text"), off), UiLook.title, 0.0, 3.5)
-	if on > 0.0: UiLook.write_in(c, n[0], Vector2(x, 48.0), fold - 40.0, 40, Color(UiLook.hue("head"), on), UiLook.title, 0.0, 3.5)
+	var ink := UiLook.hue("hud").lerp(UiLook.hue("head"), on)
+	UiLook.write_in(c, n[0], Vector2(x, 48.0), fold - 40.0, 40, ink, UiLook.title, 0.0, 3.5)
 	var l := UiBeastLore.level_words(one)
-	if n[1] and on > 0.5:
-		UiLook.write(c, n[1], Vector2(x + 2.0, 72.0), 19, UiLook.hue("head"), UiLook.title, 0.0, 2.6)
-	var y := 96.0 if n[1] and on > 0.5 else 74.0
+	if n[1]: UiLook.write(c, n[1], Vector2(x + 2.0, 72.0), 19, ink, UiLook.title, 0.0, 2.6)
+	var y := 96.0 if n[1] else 74.0
 	UiLook.write(c, l, Vector2(x + 2.0, y), 17, UiHud.danger(int(UiBeastLore.levels(one)[0])), UiLook.strong, 0.0, 2.6)
 	var kind := UiBeastLore.race(one) + (", rare" if UiBeastLore.is_rare(one) else ", boss" if UiBeastLore.is_boss(one) else "")
 	UiLook.write(c, kind, Vector2(x + 14.0 + UiLook.wide(l, 17, UiLook.strong), y), 17, UiLook.hue("hud"), UiLook.strong, 0.0, 2.6)

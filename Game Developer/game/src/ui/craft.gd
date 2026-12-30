@@ -17,6 +17,7 @@ var _left: VBoxContainer
 var _right: VBoxContainer
 var _shown := ""
 var _glow := 0.0               ## the moment after it was made
+var _made := ""                ## what was just made and lies in his bag: he can put it on here
 var _work := -1.0              ## since when they are at it; -1: nobody is
 
 func make() -> void:
@@ -54,11 +55,14 @@ func _one() -> Dictionary:
 	return {}
 
 func fresh() -> void:
+	var anew := false
 	if what is Dictionary and what.has("who"):
 		if what != _asked:
 			_tier = -1
 			_bags = false
 			_id = ""
+			_made = ""
+			anew = true
 		_asked = what
 	if _asked.is_empty(): return
 	heading = {"smith": "The smith", "tailor": "The tailor", "scribe": "The scribe"}.get(_asked.who, "")
@@ -71,8 +75,26 @@ func fresh() -> void:
 	if _tier < 0 and _tiers:      # his own level's, or the lowest there is
 		_tier = _tiers[0]
 		for t: int in _tiers: if Items.tier_level(t) <= Sheet.level: _tier = t
+	if anew: _quest()
 	_rows()
 	_page()
+
+## An open quest wants something made here: it opens at that.
+func _quest() -> void:
+	for e: Dictionary in Quests.log:
+		var T: Array = Quests.row(e.id).get("tasks", [])
+		for i in T.size():
+			if T[i].kind != "do" or T[i].of != "craft" or not T[i].has("what") or int(e.counts[i]) >= int(T[i].n): continue
+			for q: Dictionary in _list:
+				if q.id != Quests.mine(T[i].what): continue
+				_id = q.id
+				_bags = UiBagTools.is_bag(q.item)
+				if not _bags: _tier = int(q.item.tier)
+				return
+
+func _lies() -> int:
+	for i in Sheet.bag.size(): if _made and UiBagTools.item(i).get("id", "") == _made: return i
+	return -1
 
 func _rows() -> void:
 	clear(_left)
@@ -104,6 +126,7 @@ func _step(w: String, by: int) -> void:
 	var b := button(w, func() -> void:
 		var slot: String = _one().get("item", {}).get("slot", "")
 		_tier = _tiers[i]
+		_made = ""
 		for q: Dictionary in _list: if int(q.item.tier) == _tier and q.item.slot == slot: _id = q.id
 		Ui.fresh("craft"), "Chip", "tab")
 	b.custom_minimum_size.x = 40.0
@@ -113,6 +136,7 @@ func _step(w: String, by: int) -> void:
 func _row(q: Dictionary) -> void:
 	var b := button("", func() -> void:
 		_id = q.id
+		_made = ""
 		Ui.fresh("craft"), "Row", "click")
 	b.custom_minimum_size = Vector2(0, 54)
 	b.toggle_mode = true
@@ -154,16 +178,18 @@ func _page() -> void:
 	end()
 	var r := begin_row(12)
 	r.custom_minimum_size.y = 52.0
-	var c := UiCoins.new(int(q.coins), 0, "head")
+	var c := UiCoins.new(int(q.coins), 0, "bad" if Sheet.coins < int(q.coins) else "head")
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	put(c)
 	fill()
-	if q.why:
+	if str(q.why).begins_with("Needs"):      # what he lacks stands there in red already
 		var no := note(q.why, "Bad")
 		no.autowrap_mode = TextServer.AUTOWRAP_OFF      # else it is measured with no width, and the board grows
 		no.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var b := button("Make", _make, "Go", "")
-	b.disabled = q.why != "" or _work >= 0.0
+	if _lies() >= 0: button("Hang it on" if _bags else "Wear it", _wear, "Go", "")
+	else:
+		var b := button("Make", _make, "Go", "")
+		b.disabled = q.why != "" or _work >= 0.0
 	end()
 	into = body
 
@@ -214,6 +240,14 @@ func _make() -> void:
 	Ui.sound("craft_" + str(_asked.who))
 	Ui.fresh("craft")
 
+func _wear() -> void:
+	var i := _lies()
+	_made = ""
+	if i >= 0:
+		if _bags: UiBagTools.hang(i)
+		else: UiBagTools.wear(i)
+	Ui.fresh("craft")
+
 func _stop() -> void:
 	_work = -1.0
 	_hero.modulate = Color.WHITE
@@ -223,7 +257,9 @@ func _done() -> void:
 	_stop()
 	var no := Craft.make(_id)
 	if no: Bus.it.refused.emit(no)
-	else: _glow = 1.0
+	else:
+		_glow = 1.0
+		_made = _id
 	Ui.fresh("craft")
 
 func gone() -> void: _stop()

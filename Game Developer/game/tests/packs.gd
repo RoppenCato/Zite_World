@@ -1,5 +1,5 @@
 extends Bot
-## Bags, pegs, scrolls, the craft board, elixirs: pictures of each and what must hold.    sh tools/play.sh packs C:/folder [only=bags,scrolls,craft,elixirs]    Owner: Glenn.
+## Bags, pegs, scrolls, the craft board, elixirs, the small map in the towns: pictures of each and what must hold.    sh tools/play.sh packs C:/folder [only=bags,scrolls,craft,elixirs,town]    Owner: Glenn.
 
 func play() -> void:
 	if DisplayServer.get_name() == "headless":      # what must hold is tried all the same, only without pictures
@@ -64,7 +64,11 @@ func _scrolls() -> void:
 	mouse(_at(B, 1))
 	await secs(0.2)
 	await pic("scroll_own_card")
+	Ui.shut("character")
 	UiBagTools.act(1)      # for armour
+	await secs(0.2)
+	want("character" in Ui.shown and "bag" in Ui.shown and UiScrolls.place == 1, "with a scroll on the pointer what he wears lies open beside the bags")
+	C = Ui.get_panel("character")._cells[1]
 	mouse(_at(B, 7) + Vector2(4, 0))
 	await secs(0.2)
 	var shining := range(Sheet.bag.size()).filter(func(i: int) -> bool: return UiBagTools.cell(i).get("shine", false)).map(func(i: int) -> String: return UiBagTools.item(i).id)
@@ -80,9 +84,9 @@ func _scrolls() -> void:
 		for t in 5:      # until it goes as it should for the picture
 			if (Items.scrolls(Sheet.gear.weapon).took.size() if q[1] == "took" else int(Items.scrolls(Sheet.gear.weapon).lost)) > 0: break
 			UiScrolls.lay(i, {"gear": "weapon"}, C.glass_rect(0))
-			for f in 9: Ui.step(0.05)
+			await secs(0.45)
 			if t == 0: await pic("scroll_read_" + q[1])
-			for f in 12: Ui.step(0.05)
+			await secs(0.6)
 			said = true
 			if (Items.scrolls(Sheet.gear.weapon).took.size() if q[1] == "took" else int(Items.scrolls(Sheet.gear.weapon).lost)) > 0: await pic("scroll_" + q[1])
 			await secs(1.6)
@@ -130,6 +134,16 @@ func _craft() -> void:
 		await pic("craft_%s_%s_made" % [q[1], q[0]])
 		Bus.it.crafted.disconnect(hear)
 		want(made == [one.id] and Sheet.count(one.id) == 1 and Sheet.coins == had - int(one.coins), "%s is made and lies in his bag, %d coins paid" % [one.item.name, int(one.coins)])
+		for i in 4:
+			Ui.step(0.02)
+			await get_tree().process_frame
+		var on := _go_of(P)
+		if want(on.text in ["Wear it", "Hang it on"], "the button says that it is done (%s)" % on.text):
+			click(on.get_global_rect().get_center())
+			await secs(0.2)
+			var his: Array = Sheet.gear.values() + Sheet.bags
+			want(Sheet.count(one.id) == 0 and his.any(func(z: Variant) -> bool: return z is Dictionary and z.get("id", "") == one.id), "a press and he has it on")
+			want(_go_of(P).text == "Make", "and the button makes again")
 		if P._tiers.size() > 1 and not P._bags:
 			var t: int = P._tier
 			var slot: String = P._one().item.slot
@@ -160,9 +174,22 @@ func _craft() -> void:
 			await secs(0.4)
 			want("beasts" in Ui.shown, "what he lacks opens the Book of Beasts")
 			await pic("craft_%s_%s_book" % [q[1], q[0]])
-			Ui.shut()
+			tap(KEY_ESCAPE)
 			await secs(0.3)
 			want("craft" in Ui.shown and P._one().id != "", "and out of it he is back at the %s's" % q[1])
+		Ui.close()
+		await secs(0.2)
+
+	# a quest wants gloves of her: her board opens at them
+	for q: Array in [["warrior", "sb_gloves", "smith", "bergit", "made_warrior_hands_01"], ["magician", "sb_mitts", "tailor", "tibby", "made_magician_hands_01"]]:
+		Sheet.make("Robin", q[0], {})
+		Sheet.set_level(12)
+		Quests.log = [{"id": q[1], "counts": [0, 0, 0], "ready": false, "tracked": true, "dry": []}]
+		Speech.craft(q[3])
+		await secs(0.3)
+		want(Ui.get_panel("craft")._id == q[4], "%s's board opens at the gloves the quest wants (%s)" % [q[3], Ui.get_panel("craft")._id])
+		await pic("craft_quest_%s" % q[2])
+		Quests.log = []
 		Ui.close()
 		await secs(0.2)
 
@@ -190,10 +217,45 @@ func _craft() -> void:
 
 func rows_at(P: Control, i: int) -> Vector2: return _rows_of(P._left)[i].get_global_rect().get_center()
 func _rows_of(c: Control) -> Array: return c.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.has_meta("words") and not b.is_queued_for_deletion())
-func _go_of(P: Control) -> Button: return P.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Make" and not b.is_queued_for_deletion())[0]
+func _go_of(P: Control) -> Button: return P.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text in ["Make", "Wear it", "Hang it on"] and not b.is_queued_for_deletion())[0]
 func _whole_board(P: UiPanel) -> void:
 	for i in 3: Ui.step(0.0)
 	want(Rect2(Vector2.ZERO, Ui.size()).encloses(P.get_global_rect()) and not P._scroll.get_v_scroll_bar().visible, "the board stands whole and nothing rolls (%s)" % P.get_global_rect())
+
+## The signs of a town on the small map: each readable, none on another; and they stand still while he walks.
+func _town() -> void:
+	Sheet.make("Robin", "warrior", {})
+	Sheet.set_level(22)
+	for t: String in ["millbrook", "aurenhal"]:
+		Stones.known[t] = true
+		Folk.travel(t)
+		for i in 40:
+			await secs(0.25)
+			if Ui.place.hub == t and Main.it.hero.fixed == null: break
+		if not want(Ui.place.hub == t, "he is in %s (%s)" % [t, Ui.where()]): continue
+		await secs(1.0)
+		var M: UiMini = Ui.it.hud.mini
+		var h := Main.it.hero
+		var stood := {}
+		for turn in 6:
+			h.at += Vector3(0.6, 0, 0.3)
+			M.tick(0.05)
+			await secs(0.2)
+			var px := M.R / M._seen
+			var near := UiMap.marks().filter(func(q: Dictionary) -> bool: return q.kind != "area" and Vector2(q.at.x - h.at.x, q.at.z - h.at.z).length() * px < M.R + 30.0)
+			if not want(near.size() == M._off.size(), "%s: a place for every mark (%d, %d)" % [t, near.size(), M._off.size()]): break
+			var least := INF
+			var far := 0.0
+			var jump := 0.0
+			for i in near.size():
+				far = maxf(far, M._off[i].length())
+				if stood.has(near[i].words): jump = maxf(jump, stood[near[i].words].distance_to(M._off[i]))
+				stood[near[i].words] = M._off[i]
+				for j in i:
+					if not (near[i].kind in UiMap.SERVES or near[j].kind in UiMap.SERVES): continue
+					least = minf(least, (Vector2(near[i].at.x, near[i].at.z) * px + M._off[i]).distance_to(Vector2(near[j].at.x, near[j].at.z) * px + M._off[j]))
+			if turn in [0, 5]: want(least > 15.0 and far < 30.0 and jump < 3.0, "%s: %d marks, the closest two %.1f apart, none pushed more than %.1f, a jump of %.1f while he walks" % [t, near.size(), least, far, jump])
+		await pic("town_" + t)
 
 ## Elixirs beside his other auras, and what the cards of small things say.
 func _elixirs() -> void:

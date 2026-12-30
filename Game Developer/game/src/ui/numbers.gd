@@ -140,7 +140,7 @@ func _draw() -> void:
 		r.position += q.off
 		p = (p as Vector2) + q.off
 		var way := -1.0 if mine else 1.0      # what he takes himself falls: there the newer one stays over the older
-		var by := _gives_way(r, stand.get(q.who, []), way)
+		var by := _gives_way(r, stand.get(q.who, []) if q.off == Vector2.ZERO else boxes, way)      # at the foot of what stands fast those of others are held too
 		q.by = maxf(by, move_toward(q.get("by", 0.0), by, 120.0 * _dt))
 		y += q.by * way
 		r.position.y += q.by * way

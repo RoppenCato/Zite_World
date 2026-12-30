@@ -8,21 +8,21 @@ func do_breath_lanes(v: MobMove) -> void:
 	v.sound("tell")
 	fig.keep("fly")
 	v.each = func(dt: float) -> void: aloft(dt, 12.0)
-	var wide := (float(lair.r) * 2.0 + 4.0) / 5.0
+	var wide := (float(lair.r) * 2.0 + 4.0) / 7.0
 	var n := 2 if act == 0 else 3
 	var a0 := rng.randf() * TAU
 	for i in n:
 		var a := a0 + i * PI * 0.5
-		var s := 1.0 + i * 2.7
-		var free := [rng.randi() % 5]
-		free.append((int(free[0]) + (2 if rng.randf() < 0.5 else 3)) % 5)
+		var s := 1.0 + i * 3.0
+		var f := rng.randi() % 3      # from every lane it is one step to one that stays free
+		var free: Array = range(7).filter(func(k: int) -> bool: return k % 3 == f)
 		var side := Vector3(cos(a), 0, -sin(a))
 		v.after(s, func() -> void:
-			for k in 5:
+			for k in 7:
 				if k in free: continue
-				var p := middle() + side * (k - 2) * wide - Vector3(sin(a), 0, cos(a)) * (float(lair.r) + 4.0)
-				v.mark("line", {"at": p, "yaw": a, "long": float(lair.r) * 2.0 + 8.0, "wide": wide * 0.95, "t": 2.0}))
-		v.after(s + 1.75, func() -> void:
+				var p := middle() + side * (k - 3) * wide - Vector3(sin(a), 0, cos(a)) * (float(lair.r) + 4.0)
+				v.mark("line", {"at": p, "yaw": a, "long": float(lair.r) * 2.0 + 8.0, "wide": wide * 0.95, "t": 2.3}))
+		v.after(s + 2.05, func() -> void:
 			var t0 := v.t
 			var did := [false]
 			v.sound("", 1.5)
@@ -36,13 +36,13 @@ func do_breath_lanes(v: MobMove) -> void:
 				air = 9.0
 				if did[0] or u < 0.25: return
 				did[0] = true
-				for k in 5:
+				for k in 7:
 					if k in free: continue
-					var q := middle() + side * (k - 2) * wide
+					var q := middle() + side * (k - 3) * wide
 					var e := q - Vector3(sin(a), 0, cos(a)) * (float(lair.r) + 4.0)
 					v.fx("", {"at": e, "from": e, "to": q + Vector3(sin(a), 0, cos(a)) * (float(lair.r) + 4.0), "yaw": a, "long": float(lair.r) * 2.0 + 8.0, "wide": wide})
 					v.hit_line(e, a, float(lair.r) * 2.0 + 8.0, wide * 0.95))
-	var e := 1.0 + n * 2.7
+	var e := 1.0 + n * 3.0
 	v.after(e, func() -> void:
 		at = MobMove.ground(middle())
 		air = 11.0
@@ -64,6 +64,7 @@ func do_darkness(v: MobMove) -> void:
 		var q := prop("ruins/evernight/safe_light", LIGHT, p)
 		v.light("_safe", {"at": p, "r": 4.0, "t": secs + 0.4, "unit": null, "school": "light"})
 		v.after(secs + 0.6, func() -> void: breaks_thing(q))
+	Trial.sweep("but", {"at": L, "r": 4.0}, 0.0, 0.0, secs + 0.1)
 	v.after(secs, func() -> void:
 		v.sound("", 1.5)
 		v.fx("", {"at": middle(), "r": float(lair.r) + 6.0, "safe": L})

@@ -1,9 +1,10 @@
 """Tier 6, level 30, of the Buried King: black and gold, scarabs, turquoise. The striped head cloth of a king, wings at his temples, a great winged scarab on his back."""
 from forge import *
+FEW = 0.90      # round things and cloth with fewer faces: this tier has many small ones
 BL, GO, TQ = ('#1c1748', '#3a3070', '#7668bc', '#dcd0ff'), ('#a4502e', '#f0a02c', '#ffd850', '#fff6c0'), '#25d3c4'
 BK, LN = '#2b2458', '#f6e6c2'; TQM = ('#0f5a7a', '#25c8c0', '#8dfff0', '#ffffff')
 def bands(seq): return {i: {'g': GO, 'b': BL, 't': TQM, 'l': LN}[c] for i, c in enumerate(seq)}
-def scr(L, **k): return scarab(L, gold=GO, **k)
+def scr(L, **k): return cull(scarab(L, gold=GO, **k))
 def wing2(L, n=6, W=.06, a0=0, a1=62, th=.014, cols=('gold', TQ, BK)):
     """a wing out to +x, three colours in bands: each feather gold at its root, turquoise, black at the tip"""
     o = []
@@ -25,7 +26,7 @@ def chest(u):
     for z in (1.115, 1.165, 1.215): u.add('chest', mat(u.tube('torso', [(z - .008, .030), (z - .006, .041), (z + .006, .041), (z + .008, .030)], 26), GO), 'Spine1')
     u.add('chest', u.wrap(scr(.135), 'torso', 1.325, 0, .050), 'Spine2')
     # the winged scarab on his back
-    u.add('chest', u.wrap(scr(.235), 'torso', 1.325, 180, .062), 'Spine2'); w = wing2(.330 - .03 * u.f, 6, .062, 6, 78); w = at(w, (.050, 0, -.045)); [u.add('chest', u.wrap(q, 'torso', 1.300, 180, lambda x, z: .052 + .55 * np.maximum(0, np.abs(x) - .11)), 'Spine2') for q in (w, mirror(w))]
+    u.add('chest', u.wrap(scr(.235), 'torso', 1.325, 180, .062), 'Spine2'); w = wing2(.330 - .03 * u.f, 5, .070, 6, 78); w = at(w, (.050, 0, -.045)); [u.add('chest', u.wrap(q, 'torso', 1.300, 180, lambda x, z: .052 + .55 * np.maximum(0, np.abs(x) - .11)), 'Spine2') for q in (w, mirror(w))]
     # belt, linen kilt, the long striped cloths before and behind
     u.add('chest', mat(u.tube('torso', [(.992, .028, 0), (.992, .044, 0), (1.004, .046, 0), (1.004, .043, 1), (1.036, .043, 1), (1.036, .046, 0), (1.050, .044, 0), (1.050, .028, 0)], 22), bands('gt')), 'Hips'); u.add('chest', u.wrap(scr(.095), 'torso', 1.018, 0, .056), 'Hips')
     sk = skirt(u, .660, 1.01, .032, .085, 32, .010, 14, None, (0, 1), .026, 1, 3); u.add('chest', mat(sk, {0: LN, 1: '#ffc63e', 9: '#c8a6a0'}, 40), u.skirtw)
@@ -35,7 +36,7 @@ def chest(u):
     a, b = ((.118, .098) if not u.f else (.094, .084)); f = lambda z, dz: (lambda x: z + dz * (1 - max(0, math.cos(math.radians(x))) ** .7 * .75)); g = ring_([(a + .022, b + .026, f(1.448, .015), 0), (a + .016, b + .020, f(1.460, .020), 0), (a + .014, b + .018, f(1.460, .020), 2), (a + .006, b + .010, f(1.470, .025), 2), (a + .008, b + .012, f(1.470, .025), 0), (a + .002, b + .004, f(1.478, .035), 0), (a, b + .002, f(1.478, .035), 1), (a, b, f(1.484, .046), 1), (a + .004, b + .004, f(1.484, .046), 0), (a + .002, b + .002, f(1.486, .054), 0), (a - .012, b - .012, f(1.480, .050), 0)], 20, (0, .018)); u.add('chest', mat(g, bands('gbt'), 50), 'Spine2')
 def shoulders(u):
     c0, rl = (.042, 0, -.012), 33; dr = lambda a, r: .035 * r * math.exp(-((a - 90) / 60) ** 2)
-    pr = [(.158, -.034, 0), (.172, -.028, 0), (.168, -.012, 0), (.163, -.010, 1), (.158, .010, 1), (.160, .012, 0), (.154, .026, 0), (.150, .028, 2), (.138, .052, 2), (.139, .055, 0), (.128, .070, 0), (.124, .072, 1), (.092, .100, 1), (.050, .118, 1), (.002, .124, 1)]; u.add('shoulders', mat(pauldron(u, pr, c0, rl, n=16, drop=dr), bands('gbt'), 50), PW(.38), st=True, twin=True)
+    pr = [(.158, -.034, 0), (.172, -.028, 0), (.168, -.012, 0), (.163, -.010, 1), (.158, .010, 1), (.160, .012, 0), (.154, .026, 0), (.150, .028, 2), (.138, .052, 2), (.139, .055, 0), (.128, .070, 0), (.124, .072, 1), (.092, .100, 1), (.050, .118, 1), (.002, .124, 1)]; u.add('shoulders', mat(pauldron(u, pr, c0, rl, n=13, drop=dr), bands('gbt'), 50), PW(.38), st=True, twin=True)
     M = tiltM(rl); u.add('shoulders', on_dome(u, scr(.165), .150, .122, 95, 62, c0, rl, .012, upv=(-1, 0, 0), stiff=True), PW(.38), st=True, twin=True)
     for i in range(5): a = lerp(5, 175, i / 4); o = V(math.sin(math.radians(a)), -math.cos(math.radians(a)), 0); s = steel_(hleaf(.052, .092, 'gold', 'gold', .014, None, ((0, .5), (.45, 1), (.75, .8), (1, .05))), GO); dye(s, TQ, ss(-.045, -.055, s.p[:, 2])); u.add('shoulders', seat_(s, u.A + (V(*c0) + M @ (o * .160 + V(0, 0, -.026 - .035 * math.exp(-((a - 90) / 60) ** 2)))) * u.k, M @ o, M @ V(0, 0, 1) + o * .1, 0, u.k), PW(.50), st=True, twin=True)
 def head(u):

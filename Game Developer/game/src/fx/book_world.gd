@@ -1,2 +1,333 @@
 class_name FxWorld
 extends RefCounted
+## Joy and the world: a new level, a thing done, what lies there to be taken, travelling, waking, a mount, chests, herbs, crystals, the gate of Evernight, fires. And what trinkets do about him who wears them.
+## A new level, a quest done, something learned, waking after a fall: Fx hears of them by itself (Bus). The rest is called by name.
+
+const STONE := Color("5ff0e0")             ## the light of waystones
+const RARITY := ["e8e6df", "5fd35f", "4aa3ff", "b45cff", "ff9a2e"]
+var rose := -9.0                           ## when he last stood up from a fall (clock)
+
+## A ribbon that winds up about him.  a: where it begins (radians), turns, high, secs, wide: how far from him
+func _winds(e: FxOne, a: float, turns: float, high: float, secs: float, wide: float, w: float, p := {}) -> void:
+	var on: String = p.get("on", "feet")
+	e.trail(1, w, p.get("life", 0.55), {"secs": secs * 0.8, "f": func() -> Vector3:
+		var u := minf(e.t / secs, 1.0)
+		var b := a + turns * TAU * (1.0 - (1.0 - u) * (1.0 - u))
+		return e.place(on) + Vector3(sin(b) * wide * (1.0 - 0.55 * u), 0.1 + high * u * u * (1.5 - 0.5 * u), cos(b) * wide * (1.0 - 0.55 * u)) * e.k}.merged(p))
+
+# ---------------------------------------------------------------- joy
+
+## A new level: a pillar of light stands on him, petals go up round it and come down again.  {unit}
+func level_up(e: FxOne) -> void:
+	e.k = 1.0
+	e.ground(1, 3.2, 3.2, {"on": "feet", "which": 1, "grow": 0.45, "turn": 0.5, "a": 0.95})
+	e.ground(11, 4.6, 2.6, {"on": "feet", "grow": 0.3, "a": 0.8})
+	e.ground(0, 4.4, 3.4, {"on": "feet", "a": 0.7})
+	for i in 3: e.ground(2, 5.2 + 1.3 * i, 0.9, {"on": "feet", "d": 0.16 * i, "a": 0.95 - 0.22 * i})
+	e.shell("tube", 1, Vector3(0.80, 11.0, 0.80), 2.3, {"on": "feet", "s0": 0.35, "s1": 1.0, "foot": 0.01, "top": 0.92, "flow": 1.7, "fine": 2.4, "hot": 1.25, "a": 0.72})
+	e.shell("tube", 1, Vector3(1.55, 6.0, 1.55), 2.6, {"on": "feet", "d": 0.08, "s0": 0.45, "s1": 1.0, "foot": 0.02, "top": 0.95, "flow": 1.1, "fine": 3.4, "a": 0.42, "c": "petal"})
+	e.flare(1, 0.4, 1.9, 0.38, {"on": "mid", "near": 0.7, "rays": 11.0, "a": 0.9})
+	for i in 3: _winds(e, i * TAU / 3.0, 2.2, 4.6 + 0.5 * i, 1.5, 1.7, 0.16, {"c": "petal" if i == 1 else e.school, "life": 0.7})
+	# petals: up with the light, out over his head, and slowly down
+	e.swarm(48, 9, 2.0, {"on": "feet", "c": "petal", "r0": 0.5, "r1": 1.5, "ball": 0.0, "rise": 4.6, "turn": 5.0, "ease": 1.6, "s0": 0.20, "s1": 0.13, "spin": 5.0, "spread": 0.35, "add": 0.25})
+	e.swarm(32, 9, 3.4, {"on": "feet", "at": Vector3(0, 3.6, 0), "d": 0.9, "c": "petal", "r0": 0.4, "r1": 3.2, "ball": 0.15, "rise": 0.8, "fall": 0.9, "turn": 1.4, "wob": 0.35, "s0": 0.18, "s1": 0.13, "spin": 2.6, "spread": 0.35, "add": 0.2})
+	e.swarm(48, 1, 1.7, {"on": "feet", "r0": 0.9, "r1": 1.5, "ball": 0.0, "rise": 6.5, "turn": 1.0, "s0": 0.10, "s1": 0.02, "stretch": 1.4, "spread": 0.55})
+	e.swarm(32, 8, 2.4, {"on": "feet", "at": Vector3(0, 0.6, 0), "r0": 0.6, "r1": 2.3, "ball": 0.35, "rise": 2.4, "s0": 0.30, "s1": 0.05, "spin": 1.0, "spread": 0.6})
+	e.lamp(12.0, 3.4, 2.2, {"on": "mid"})
+
+## A thing well done: a round of gold, a few petals, light that goes up.  {unit}
+func quest_done(e: FxOne) -> void:
+	e.k = 1.0
+	e.ground(1, 2.0, 1.9, {"on": "feet", "which": 6, "grow": 0.35, "turn": 0.5})
+	for i in 2: e.ground(2, 3.0 + i, 0.7, {"on": "feet", "d": 0.12 * i, "a": 0.85 - 0.25 * i})
+	e.shell("tube", 1, Vector3(1.0, 3.4, 1.0), 1.3, {"on": "feet", "s0": 0.6, "foot": 0.03, "top": 0.95, "flow": 1.5, "fine": 2.0, "a": 0.55})
+	for i in 2: _winds(e, i * PI, 1.5, 2.7, 0.95, 1.05, 0.11)
+	e.swarm(20, 8, 1.6, {"on": "feet", "at": Vector3(0, 0.3, 0), "r0": 0.5, "r1": 1.2, "ball": 0.2, "rise": 2.2, "s0": 0.26, "s1": 0.05, "spread": 0.5})
+	e.swarm(20, 9, 1.9, {"on": "feet", "c": "petal", "r0": 0.4, "r1": 1.4, "ball": 0.1, "rise": 2.5, "fall": 1.0, "turn": 3.0, "s0": 0.16, "s1": 0.10, "spin": 4.0, "spread": 0.3, "add": 0.25})
+	e.lamp(8.0, 2.4, 1.2, {"on": "mid"})
+
+## Something new is known: signs go up out of his hands.  {unit, school}
+func learned(e: FxOne) -> void:
+	e.k = 1.0
+	e.ground(1, 1.5, 1.5, {"on": "feet", "which": e.style().rune, "grow": 0.35, "turn": 0.7})
+	e.swarm(12, 13, 1.7, {"on": "hands", "r0": 0.3, "r1": 0.95, "ball": 0.1, "rise": 1.5, "turn": 2.4, "s0": 0.24, "s1": 0.16, "spread": 0.45})
+	e.swarm(20, 0, 1.3, {"on": "hands", "r0": 0.2, "r1": 0.8, "ball": 0.2, "rise": 1.6, "turn": 2.0, "s0": 0.08, "s1": 0.02, "spread": 0.4})
+	e.flare(1, 0.2, 1.0, 0.30, {"on": "hands", "near": 0.3})
+	e.lamp(6.0, 2.0, 0.9, {"on": "hands"})
+
+## An epic or legendary thing in his hands.  {unit, colour}
+func treasure(e: FxOne) -> void:
+	quest_done(e)
+	e.beam(2, e.at, e.at + Vector3(0, 9.0, 0), 0.8, 1.7, {"a": 0.8})
+	e.flare(1, 0.3, 1.7, 0.4, {"on": "chest", "near": 0.5, "rays": 9.0})
+	e.swarm(32, 1, 1.0, {"on": "chest", "r0": 0.3, "r1": 2.4, "s0": 0.09, "s1": 0.02, "stretch": 1.5, "fall": 2.0})
+
+## What lies there for him. The rarer, the taller the light over it; a legendary one is seen from the next hill.  {at, r, colour, scale: 1 + .2 for each step of rarity | rarity: 0 to 4}; until it is taken
+func loot_glow(e: FxOne) -> void:
+	var best := int(e.o.get("rarity", roundi((float(e.o.get("scale", 1.0)) - 1.0) / 0.2)))
+	best = clampi(best, 0, 4)
+	if not e.o.has("colour") and not e.o.has("tint"): e.dye(Color(RARITY[best]))
+	e.k = 1.0
+	e.hold(0.7)
+	var r := clampf(e.num("r", 0.5), 0.45, 1.6)
+	e.ground(0, r + 0.6 + 0.25 * best, 0.0, {"a": 0.45 + 0.1 * best})
+	e.swarm(6 if best == 0 else 12, 8, -1.7, {"at": Vector3(0, 0.15, 0), "r0": r * 0.3, "r1": r * 0.95, "ball": 0.1, "rise": 0.7 + 0.3 * best, "s0": 0.17 + 0.02 * best, "s1": 0.03, "spin": 1.0})
+	if best == 0: return
+	var high: float = [0.0, 1.6, 3.2, 6.5, 17.0][best]
+	var thick: float = [0.0, 0.16, 0.22, 0.32, 0.50][best]
+	var up := Vector3(0, high, 0)
+	e.beam(2, e.at, e.at + up, thick, 0.0, {"a": 0.85, "go": 0.5})
+	e.lamp(3.0 + best, 0.5 + 0.35 * best, 0.0, {"at": Vector3(0, 0.7, 0)})
+	if best >= 2:
+		e.swarm(12, 0, -2.0, {"r0": r * 0.7, "r1": r * 0.35, "ball": 0.0, "rise": high * 0.55, "turn": 3.0, "s0": 0.07, "s1": 0.02})
+		e.ground(1, r + 0.35 + 0.15 * best, 0.0, {"which": 6 if best < 4 else 1, "a": 0.55 + 0.1 * best, "turn": 0.35})
+	if best >= 3:
+		e.shell("tube", 1, Vector3(0.42 + 0.14 * (best - 3), high * 0.45, 0.42 + 0.14 * (best - 3)), 0.0, {"foot": 0.02, "top": 0.95, "flow": 0.9, "fine": 2.2, "a": 0.45, "go": 0.5})
+		for i in 2: e.trail(1, 0.09, 0.9, {"f": func() -> Vector3:
+			var u := fposmod(e.t * 0.42 + 0.5 * i, 1.0)
+			var a := e.t * 3.4 + PI * i
+			return e.at + Vector3(sin(a) * r * 0.75, 0.1 + 0.12 * sin(e.t * 2.0) + u * 0.0 + 0.9 + 0.7 * sin(e.t * 1.3 + PI * i), cos(a) * r * 0.75)})
+	if best >= 4:      # gold for all the world to see
+		e.beam(1, e.at, e.at + up * 1.15, 1.5, 0.0, {"a": 0.35, "go": 0.5})
+		e.ground(11, r + 1.7, 0.0, {"turn": 0.3, "a": 0.85})
+		e.swarm(20, 1, -2.6, {"r0": r * 0.8, "r1": r * 0.5, "ball": 0.0, "rise": 8.0, "turn": 1.2, "s0": 0.09, "s1": 0.02, "stretch": 1.3})
+		e.swarm(12, 9, -3.0, {"at": Vector3(0, 0.2, 0), "c": "gold", "r0": r * 0.4, "r1": r + 0.8, "ball": 0.1, "rise": 2.6, "turn": 2.0, "wob": 0.2, "s0": 0.15, "s1": 0.08, "spin": 3.0})
+
+# ---------------------------------------------------------------- travelling and waking
+
+## A waystone comes to know him: rounds of light go out from it, signs climb up it.  {at: its foot}
+func waystone_touch(e: FxOne) -> void:
+	e.dye(STONE)
+	e.k = 1.0
+	e.ground(1, 3.4, 2.8, {"which": 0, "grow": 0.6, "turn": 0.45})
+	for i in 4: e.ground(2, 5.5 + i, 1.0, {"d": 0.24 * i, "a": 0.9 - 0.17 * i})
+	e.beam(2, e.at, e.at + Vector3(0, 22, 0), 1.2, 2.6, {"d": 0.1, "a": 0.9})
+	e.shell("tube", 1, Vector3(1.5, 5.0, 1.5), 2.2, {"s0": 0.5, "foot": 0.02, "top": 0.95, "flow": 1.6, "fine": 2.6, "a": 0.5})
+	e.swarm(20, 13, 2.4, {"r0": 1.1, "r1": 1.4, "ball": 0.0, "rise": 4.4, "turn": 3.2, "s0": 0.36, "s1": 0.22, "spread": 0.55})
+	e.swarm(48, 0, 2.2, {"r0": 1.0, "r1": 2.2, "ball": 0.05, "rise": 4.0, "turn": 2.2, "s0": 0.10, "s1": 0.02, "spread": 0.55})
+	e.swarm(20, 8, 2.0, {"at": Vector3(0, 1.4, 0), "r0": 0.7, "r1": 2.4, "rise": 1.0, "s0": 0.32, "s1": 0.05, "spread": 0.55})
+	e.lamp(12.0, 2.8, 2.0, {"at": Vector3(0, 2.2, 0)})
+
+## He goes: he is wound into light and drawn up. The picture goes dark after six tenths of a second.  {at, unit}
+func waystone_go(e: FxOne) -> void:
+	e.dye(STONE)
+	e.k = 1.0
+	e._held = true      # it stays where he was
+	e.ground(1, 2.4, 1.5, {"which": 0, "grow": 0.25, "turn": 1.2})
+	e.ground(2, 3.6, 0.6, {"a": 0.9})
+	e.shell("tube", 1, Vector3(1.05, 7.0, 1.05), 1.3, {"s0": 1.2, "s1": 0.35, "foot": 0.01, "top": 0.95, "flow": 2.6, "fine": 2.6, "a": 0.75})
+	e.beam(2, e.at, e.at + Vector3(0, 26, 0), 0.9, 1.0, {"d": 0.35, "a": 0.9})
+	for i in 3: _winds(e, i * TAU / 3.0, 2.4, 6.0, 0.95, 1.5, 0.14)
+	e.swarm(48, 1, 1.0, {"r0": 1.6, "r1": 0.3, "ball": 0.0, "rise": 6.5, "turn": 3.4, "ease": -1.2, "s0": 0.11, "s1": 0.03, "stretch": 1.3, "spread": 0.4})
+	e.swarm(12, 13, 1.1, {"r0": 0.9, "r1": 1.1, "ball": 0.0, "rise": 3.2, "turn": 3.0, "s0": 0.26, "s1": 0.14, "spread": 0.3})
+	e.lamp(9.0, 2.8, 1.0, {"at": Vector3(0, 1.4, 0)})
+## And comes: light sets him down.  {at, unit}. After a fall it is the waking.
+func waystone_come(e: FxOne) -> void:
+	if e.fx.clock - rose < 0.6: return waking(e)
+	e.dye(STONE)
+	e.k = 1.0
+	e.beam(2, e.at, e.at + Vector3(0, 26, 0), 1.0, 1.1, {"a": 0.9})
+	e.shell("tube", 1, Vector3(1.1, 6.0, 1.1), 1.4, {"on": "feet", "s0": 0.35, "s1": 1.15, "foot": 0.01, "top": 0.95, "flow": -2.2, "fine": 2.6, "a": 0.7})
+	e.ground(1, 2.6, 2.2, {"on": "feet", "which": 0, "grow": 0.3, "turn": -0.8})
+	for i in 3: e.ground(2, 4.0 + i, 0.8, {"on": "feet", "d": 0.12 + 0.13 * i, "a": 0.9 - 0.2 * i})
+	e.swarm(48, 0, 1.6, {"on": "feet", "at": Vector3(0, 3.8, 0), "r0": 0.4, "r1": 1.9, "ball": 0.1, "fall": 2.2, "turn": 2.6, "s0": 0.10, "s1": 0.03, "spread": 0.4})
+	e.swarm(20, 8, 1.7, {"on": "mid", "r0": 0.4, "r1": 1.7, "rise": 0.5, "s0": 0.27, "s1": 0.05, "spread": 0.45})
+	e.lamp(9.0, 2.6, 1.3, {"on": "mid"})
+## He wakes after a fall: a warm light opens over him like a flower, feathers of it come down.  {unit}
+func waking(e: FxOne) -> void:
+	e.dye(Color("ffd98a"))
+	e.k = 1.0
+	e.ground(1, 2.6, 3.0, {"on": "feet", "which": 5, "grow": 0.8, "turn": 0.25})
+	e.ground(0, 3.8, 3.2, {"on": "feet", "a": 0.75})
+	e.ground(2, 5.0, 1.3, {"on": "feet", "a": 0.7})
+	e.shell("horn", 1, Vector3(1.9, 6.5, 1.9), 2.6, {"on": "feet", "s0": 0.5, "s1": 1.1, "foot": 0.01, "top": 0.95, "flow": -0.8, "fine": 2.0, "a": 0.6})
+	e.swarm(20, 14, 3.0, {"on": "feet", "at": Vector3(0, 4.4, 0), "r0": 0.3, "r1": 1.7, "ball": 0.1, "fall": 0.85, "turn": 1.6, "wob": 0.3, "s0": 0.34, "s1": 0.24, "spin": 1.2, "spread": 0.45, "c": "light", "add": 0.4})
+	e.swarm(32, 0, 2.6, {"on": "feet", "r0": 0.5, "r1": 1.6, "ball": 0.05, "rise": 3.0, "turn": 1.4, "s0": 0.10, "s1": 0.02, "spread": 0.6})
+	e.swarm(20, 9, 2.8, {"on": "feet", "at": Vector3(0, 0.2, 0), "c": "petal", "r0": 0.4, "r1": 2.0, "ball": 0.0, "rise": 1.3, "turn": 2.0, "s0": 0.15, "s1": 0.10, "spin": 3.0, "spread": 0.5, "add": 0.25})
+	e.lamp(10.0, 2.6, 2.4, {"on": "mid", "at": Vector3(0, 1.0, 0)})
+
+## The charm that brings him home, while he holds it.  {unit, t}
+func homeward_cast(e: FxOne) -> void:
+	e.dye(STONE)
+	var secs := e.num("t", 5.0)
+	e.k = 1.0
+	e.hold(0.4)
+	e.ground(1, 1.9, 0.0, {"on": "feet", "which": 0, "grow": secs * 0.8, "turn": 0.6})
+	e.ground(0, 2.4, 0.0, {"on": "feet", "a": 0.5})
+	e.flare(0, 0.6, 0.6, 0.0, {"on": "hand_r"})
+	e.flare(1, 0.45, 0.45, 0.0, {"on": "hand_r", "turn": 1.2, "rays": 6.0})
+	e.swarm(20, 0, -1.9, {"on": "feet", "r0": 1.3, "r1": 0.7, "ball": 0.0, "rise": 2.6, "turn": 2.6, "s0": 0.09, "s1": 0.02})
+	e.swarm(6, 13, -2.4, {"on": "feet", "r0": 1.1, "r1": 1.0, "ball": 0.0, "rise": 2.2, "turn": 2.0, "s0": 0.24, "s1": 0.12})
+	for i in 2: e.trail(1, 0.09, 0.8, {"f": func() -> Vector3:
+		var a := e.t * 2.6 + PI * i
+		var u := minf(e.t / secs, 1.0)
+		return e.place("feet") + Vector3(sin(a) * 1.15, 0.2 + 1.9 * u + 0.25 * sin(e.t * 1.9 + i * 2.0), cos(a) * 1.15)})
+	e.lamp(6.0, 1.4, 0.0, {"on": "hand_r", "at": Vector3.ZERO})
+
+## He whistles for his mount.  {unit, t}
+func mount_cast(e: FxOne) -> void:
+	e.k = 1.0
+	e.hold(0.3)
+	e.ground(1, 2.2, 0.0, {"on": "feet", "which": 6, "grow": maxf(0.8, e.num("t", 1.5) * 0.9), "turn": 0.6, "a": 0.8})
+	e.swarm(20, 8, -1.5, {"on": "feet", "r0": 2.1, "r1": 1.7, "ball": 0.0, "rise": 1.2, "turn": 2.0, "s0": 0.18, "s1": 0.03})
+	for i in 2: e.trail(1, 0.12, 0.6, {"f": func() -> Vector3:
+		var a := e.t * 4.4 + PI * i
+		return e.place("feet") + Vector3(sin(a) * 1.8, 0.35 + 0.2 * sin(e.t * 3.0 + i), cos(a) * 1.8)})
+	e.lamp(5.0, 1.0, 0.0, {"on": "mid"})
+## It stands there under him: out of a whirl of light in its own colour.  {at, unit, tint}
+func mount_up(e: FxOne) -> void:
+	e.k = 1.0
+	e.ground(1, 3.0, 1.7, {"on": "feet", "which": 6, "grow": 0.2, "turn": 0.9})
+	for i in 2: e.ground(2, 4.4 + i, 0.6, {"on": "feet", "d": 0.1 * i, "a": 0.9 - 0.25 * i})
+	e.shell("horn", 3, Vector3(2.1, 2.7, 2.1), 0.75, {"on": "feet", "s0": 0.6, "s1": 1.15, "top": 0.75, "flow": 2.2, "fine": 2.4, "a": 0.7})
+	e.flare(1, 0.5, 2.1, 0.30, {"on": "mid", "near": 0.9, "a": 0.8})
+	e.swarm(32, 8, 1.4, {"on": "mid", "r0": 0.7, "r1": 2.5, "ball": 0.6, "rise": 0.9, "s0": 0.30, "s1": 0.05, "spread": 0.3})
+	e.swarm(32, 0, 1.3, {"on": "feet", "r0": 1.8, "r1": 1.0, "ball": 0.0, "rise": 3.0, "turn": 4.0, "s0": 0.11, "s1": 0.02, "spread": 0.35})
+	e.puff(20, 1.0, "d8ccb4", {"on": "feet", "r0": 0.7, "r1": 2.3, "ball": 0.05, "rise": 0.5, "s0": 0.3, "s1": 0.9, "a": 0.45})
+	e.lamp(8.0, 2.4, 0.8, {"on": "mid"})
+
+# ---------------------------------------------------------------- found
+
+## The lid goes up and light pours out.  {at}
+func chest_open(e: FxOne) -> void:
+	e.k = 1.0
+	var up := Vector3(0, 0.45, 0)
+	e.shell("horn", 1, Vector3(1.1, 2.8, 1.1), 1.8, {"at": up, "s0": 0.35, "s1": 1.0, "foot": 0.01, "top": 0.95, "flow": 1.4, "fine": 2.2, "a": 0.8})
+	e.flare(1, 0.3, 1.3, 0.35, {"at": up, "near": 0.4, "rays": 9.0})
+	e.flare(0, 1.3, 1.6, 1.6, {"at": up, "a": 0.7})
+	e.swarm(32, 8, 1.5, {"at": up, "r0": 0.15, "r1": 1.2, "dir": Vector3.UP, "tight": 0.6, "rise": 1.1, "fall": 1.6, "s0": 0.25, "s1": 0.05, "spread": 0.45})
+	e.bits(20, 0, 0.95, "ffce5a", {"at": up, "r1": 1.7, "dir": Vector3.UP, "tight": 0.62, "fall": 9.0, "s0": 0.09, "s1": 0.07, "add": 0.5, "hot": 1.2, "spread": 0.3})
+	e.puff(12, 1.2, "cbb48c", {"at": Vector3(0, 0.1, 0), "r0": 0.4, "r1": 1.4, "ball": 0.05, "rise": 0.4, "s0": 0.2, "s1": 0.6, "a": 0.4})
+	e.ground(11, 2.2, 1.7, {"grow": 0.25, "a": 0.8})
+	e.lamp(7.0, 2.6, 1.3, {"at": Vector3(0, 0.9, 0)})
+
+## A herb does him good: leaves and light go up round him.  {at, unit}
+func herb_heal(e: FxOne) -> void:
+	e.k = 1.0
+	e.ground(1, 1.3, 1.6, {"on": "feet", "which": 6, "grow": 0.35, "turn": 0.6})
+	for i in 2: _winds(e, i * PI, 1.4, 2.3, 1.0, 0.85, 0.10, {"c": "gold" if i else "nature"})
+	e.swarm(20, 10, 1.5, {"on": "feet", "r0": 0.4, "r1": 0.8, "ball": 0.0, "rise": 2.4, "turn": 4.0, "s0": 0.15, "s1": 0.09, "spin": 3.0, "spread": 0.35, "add": 0.3})
+	e.swarm(20, 8, 1.4, {"on": "feet", "at": Vector3(0, 0.3, 0), "r0": 0.4, "r1": 0.9, "ball": 0.1, "rise": 2.0, "s0": 0.19, "s1": 0.04, "spread": 0.5, "c": "gold"})
+	e.lamp(5.0, 1.6, 0.9, {"on": "mid"})
+## Somebody is healed, whatever by.  {unit}
+func healed(e: FxOne) -> void: e.also("mend", {"school": "nature"})
+
+# ---------------------------------------------------------------- what stands in the land, until told (Chuck, Keith)
+
+## A crystal hums: its light comes and goes, motes climb out of the ground round it.  {at, r, colour}
+func crystal_hum(e: FxOne) -> void:
+	e.k = 1.0
+	e.hold(1.0)
+	var r := e.num("r", 1.5)
+	var halo := e.flare(0, r * 1.6, r * 1.6, 0.0, {"at": Vector3(0, r * 0.9, 0), "a": 0.45})
+	e.ground(0, r * 1.9, 0.0, {"a": 0.45})
+	e.swarm(12, 0, -3.2, {"r0": r * 0.9, "r1": r * 0.7, "ball": 0.0, "rise": r * 1.9, "turn": 1.2, "wob": 0.12, "s0": 0.08, "s1": 0.02})
+	e.swarm(6, 8, -2.6, {"at": Vector3(0, r * 0.8, 0), "r0": r * 0.4, "r1": r * 0.9, "s0": 0.24, "s1": 0.03, "spin": 0.6})
+	var u := {"n": 1.0 + randf() * 2.0}
+	e.each(func(dt: float) -> void:
+		FxOne.put(halo, "F", Vector4(0, r * (1.5 + 0.22 * sin(e.t * 1.7)), 1.0, 0.0))
+		u.n -= dt
+		if u.n > 0.0 or e.over < INF: return
+		u.n = 3.6
+		e.ground(2, r * 2.6, 1.7, {"a": 0.45}))
+	e.lamp(r * 4.0, 1.0, 0.0, {"at": Vector3(0, r, 0)})
+
+## The gate of Evernight: a tall round of night that turns in its frame, stars in it, and light is drawn in at the rim.  {at: its foot, yaw, r}
+func portal_evernight(e: FxOne) -> void:
+	e.k = 1.0
+	e.hold(1.0)
+	var r := e.num("r", 2.4)
+	var up := Vector3(0, r * 1.15, 0)
+	var flat := Vector3(PI / 2.0, 0, 0)
+	e.shell("dome", 6, Vector3(r, r * 0.16, r * 1.12), 0.0, {"at": up, "tilt": flat, "s0": 0.3, "add": 0.0, "eat": 0.42, "fine": 1.6, "rim": 2.4, "foot": 0.0, "top": 0.0})
+	e.shell("dome", 6, Vector3(r, r * 0.16, r * 1.12), 0.0, {"at": up, "tilt": -flat, "s0": 0.3, "add": 0.0, "eat": 0.42, "fine": 1.6, "rim": 2.4, "foot": 0.0, "top": 0.0})
+	e.shell("tube", 1, Vector3(r * 1.04, 0.30, r * 1.16), 0.0, {"at": up - Vector3(0, 0, 0.15), "tilt": flat, "foot": 0.2, "top": 0.8, "flow": 0.8, "fine": 3.0, "a": 0.9})
+	for i in 3: e.trail(1, 0.16 - 0.03 * i, 1.0, {"c": "night" if i == 1 else "arcane", "f": func() -> Vector3:
+		var a := e.t * (1.5 + 0.3 * i) + TAU * i / 3.0
+		return e.at + e._basis * (up + Vector3(sin(a) * r * 1.04, cos(a) * r * 1.16, 0.06 * i))})
+	e.swarm(32, 8, -2.6, {"at": up, "r0": r * 1.7, "r1": r * 0.1, "ball": 0.5, "ease": -1.6, "turn": 1.0, "s0": 0.20, "s1": 0.05, "c": "arcane"})
+	e.swarm(20, 1, -1.8, {"at": up, "r0": r * 1.9, "r1": r * 0.3, "ball": 0.4, "ease": -1.8, "s0": 0.08, "s1": 0.03, "stretch": 1.5})
+	e.mist(12, -3.4, {"at": Vector3(0, 0.15, 0), "r0": r * 0.3, "r1": r * 1.7, "ball": 0.0, "rise": 0.3, "s0": 0.5, "s1": 1.3, "a": 0.28})
+	e.ground(1, r * 1.35, 0.0, {"which": 7, "turn": 0.25, "a": 0.85})
+	e.lamp(r * 4.0, 1.7, 0.0, {"at": up})
+
+## Fires for whoever needs one where Lamps stands not (src/world/lamps.gd has the land's own): they crackle too.  {at, scale}
+func fire_camp(e: FxOne) -> void:
+	_burns(e)
+	for i in 3: e.flame(0.62 - 0.12 * i, 1.15 - 0.22 * i, 0.0, {"cards": 5, "at": Vector3(sin(i * 2.1) * 0.16, 0.10, cos(i * 2.1) * 0.16)})
+	e.ground(3, 0.62, 0.0, {"a": 0.9})
+	e.swarm(12, 1, -1.7, {"at": Vector3(0, 0.5, 0), "r0": 0.15, "r1": 0.55, "ball": 0.1, "rise": 2.6, "wob": 0.16, "s0": 0.05, "s1": 0.015})
+	e.puff(12, -3.2, "8a8490", {"at": Vector3(0, 1.1, 0), "r0": 0.1, "r1": 0.7, "ball": 0.0, "rise": 3.2, "s0": 0.25, "s1": 0.9, "a": 0.18})
+	e.lamp(9.0, 1.7, 0.0, {"at": Vector3(0, 0.9, 0)})
+func fire_torch(e: FxOne) -> void:
+	_burns(e)
+	e.flame(0.20, 0.46, 0.0, {"cards": 3})
+	e.swarm(6, 1, -1.2, {"at": Vector3(0, 0.2, 0), "r0": 0.04, "r1": 0.18, "ball": 0.0, "rise": 1.1, "wob": 0.06, "s0": 0.03, "s1": 0.01})
+	e.flare(0, 0.55, 0.55, 0.0, {"at": Vector3(0, 0.2, 0), "a": 0.5})
+	e.lamp(6.0, 1.2, 0.0, {"at": Vector3(0, 0.3, 0)})
+func fire_brazier(e: FxOne) -> void:
+	_burns(e)
+	for i in 2: e.flame(0.42 - 0.1 * i, 0.85 - 0.2 * i, 0.0, {"cards": 5})
+	e.swarm(6, 1, -1.5, {"at": Vector3(0, 0.3, 0), "r0": 0.1, "r1": 0.35, "ball": 0.0, "rise": 1.9, "wob": 0.12, "s0": 0.04, "s1": 0.012})
+	e.lamp(8.0, 1.5, 0.0, {"at": Vector3(0, 0.6, 0)})
+func _burns(e: FxOne) -> void:
+	e.hold(0.8)
+	var p := e.at
+	Snd.fires.append(p)
+	e.at_end(func() -> void: Snd.fires.erase(p))
+## A lamp with a light of the Zite in it.  {at, colour}
+func magic_lamp(e: FxOne) -> void:
+	e.hold(0.6)
+	e.flare(2, 0.13, 0.13, 0.0, {"turn": 0.8})
+	e.flare(0, 0.55, 0.55, 0.0, {"a": 0.7})
+	e.swarm(6, 0, -2.4, {"r0": 0.1, "r1": 0.35, "rise": 0.4, "s0": 0.04, "s1": 0.01, "wob": 0.06})
+	e.lamp(5.5, 1.1, 0.0, {"at": Vector3.ZERO})
+## Smoke of a chimney.  {at, scale}
+func chimney(e: FxOne) -> void:
+	e.hold(2.0)
+	e.puff(32, -6.5, "c9c4cc", {"r0": 0.06, "r1": 0.7, "ball": 0.0, "rise": 4.8, "wob": 0.25, "s0": 0.20, "s1": 1.0, "a": 0.30})
+
+# ---------------------------------------------------------------- his trinkets
+
+## Time runs back: sand goes round him and up.  {unit}
+func sands_cast(e: FxOne) -> void:
+	e.k = 1.0
+	e.ground(1, 1.9, 1.3, {"on": "feet", "which": 1, "grow": 0.2, "turn": -3.0})
+	for i in 3: _winds(e, i * TAU / 3.0, -1.8, 2.4, 0.9, 1.2, 0.13, {"c": "sand" if i else "gold"})
+	e.swarm(48, 0, 1.2, {"on": "feet", "r0": 1.3, "r1": 0.5, "ball": 0.0, "rise": 2.7, "turn": -5.0, "s0": 0.07, "s1": 0.03, "spread": 0.35})
+	e.swarm(12, 8, 1.1, {"on": "mid", "r0": 0.4, "r1": 1.3, "s0": 0.24, "s1": 0.04, "spread": 0.3, "c": "gold"})
+	e.flare(4, 1.6, 0.2, 0.5, {"on": "mid", "near": 0.4})
+	e.lamp(6.0, 2.0, 0.8, {"on": "mid"})
+## A horn, a drum: it goes out from him in rings.  {unit}
+func call_out(e: FxOne) -> void:
+	e.k = 1.0
+	var on: String = e.row.get("on", "mouth")
+	for i in 3:
+		e.flare(4, 0.2, 2.3 + 0.5 * i, 0.60, {"on": on, "d": 0.13 * i, "a": 0.8 - 0.2 * i})
+		e.ground(2, 4.0 + 1.2 * i, 0.7, {"on": "feet", "d": 0.13 * i, "a": 0.9 - 0.2 * i})
+	e.swarm(20, e.style().bit, 0.8, {"on": on, "kinds": e.style().kinds, "r0": 0.3, "r1": 2.2, "s0": 0.20, "s1": 0.05, "spin": 3.0})
+	e.lamp(7.0, 2.2, 0.4, {"on": on})
+## Dust of the sprites falls over him.  {unit}
+func sprite_dust_cast(e: FxOne) -> void:
+	e.k = 1.0
+	e.swarm(72, 0, 1.6, {"on": "head", "at": Vector3(0, 0.7, 0), "r0": 0.2, "r1": 0.95, "ball": 0.15, "fall": 1.8, "turn": 3.0, "s0": 0.07, "s1": 0.02, "spread": 0.4})
+	e.swarm(20, 9, 1.6, {"on": "head", "at": Vector3(0, 0.5, 0), "r0": 0.2, "r1": 1.1, "ball": 0.1, "fall": 1.5, "turn": 2.6, "s0": 0.16, "s1": 0.10, "spin": 3.0, "spread": 0.4, "add": 0.3})
+	e.swarm(12, 8, 1.3, {"on": "mid", "r0": 0.4, "r1": 1.0, "rise": 0.4, "s0": 0.24, "s1": 0.04, "spread": 0.5})
+	e.ground(1, 1.4, 1.4, {"on": "feet", "which": 5, "grow": 0.3})
+	e.lamp(5.0, 1.8, 0.9, {"on": "mid"})
+## He has struck root: a wreath on the ground, leaves that go round.  {unit}
+func acorn_root_aura(e: FxOne) -> void:
+	e.hold(0.5)
+	e.ground(1, 1.7, 0.0, {"on": "feet", "which": 6, "grow": 0.6, "turn": 0.25, "a": 0.8})
+	e.ground(5, 1.4, 0.0, {"on": "feet", "grow": 0.5, "a": 0.7})
+	e.swarm(12, 10, -2.4, {"on": "feet", "r0": 1.2, "r1": 1.0, "ball": 0.0, "rise": 1.5, "turn": 2.2, "s0": 0.15, "s1": 0.08, "spin": 2.0, "add": 0.3})
+	e.swarm(12, 0, -1.8, {"on": "feet", "c": "gold", "r0": 0.6, "r1": 0.7, "ball": 0.0, "rise": 1.8, "s0": 0.06, "s1": 0.02})
+	e.lamp(4.0, 0.8, 0.0, {"on": "mid"})
+## Quick feet: wind goes with him.  {unit}
+func quick_aura(e: FxOne) -> void:
+	e.hold(0.3)
+	for i in 2: e.trail(1, 0.12, 0.40, {"f": func() -> Vector3:
+		var a := e.t * 7.0 + PI * i
+		return e.place("feet") + Vector3(sin(a) * 0.42, 0.28 + 0.14 * sin(e.t * 5.0 + i), cos(a) * 0.42)})
+	e.emit(14.0, 1, {"on": "mid", "life": 0.45, "wide": 0.4, "wild": 0.3, "s0": 0.05, "s1": 0.01, "stretch": 1.4})
+	e.swarm(6, 14, -1.6, {"on": "feet", "r0": 0.5, "r1": 0.7, "ball": 0.0, "rise": 0.8, "turn": 3.0, "s0": 0.15, "s1": 0.08, "spin": 1.5})

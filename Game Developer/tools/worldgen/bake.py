@@ -45,6 +45,7 @@ def main():
     if "keep" in a: import pickle; os.makedirs(OUT, exist_ok=True); pickle.dump(L, open(os.path.join(OUT, "L.pkl"), "wb"))       # to look into with python
     if "look" in a: view.album(L, OUT, say)
     steep = slope(L.h); on = L.reach & ~L.water
+    n_ = len(KEPT); say("%d of %d places stand where they stood; sought anew: %s" % (n_ - len(L.moved), n_, ", ".join(L.moved) or "none"))
     say("land %.1f km2, of it %.0f %% on foot, %.0f %% of that steeper than 15 degrees; highest %.0f m" % (float((~L.water).mean()) * 9.44, 100 * float(on.sum() / (~L.water).sum()), 100 * float((steep[on] > np.tan(np.radians(15))).mean()), L.h.max()))
     soft = (~L.water) & (L.mount < 4)
     say("ground out of the mountains steeper than 15 degrees: " + ", ".join("%s %.0f %%" % (z, 100 * float((steep[soft & (L.zone == i)] > np.tan(np.radians(15))).mean())) for i, z in enumerate(ZONES)))

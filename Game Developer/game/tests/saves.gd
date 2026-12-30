@@ -6,6 +6,7 @@ func play() -> void:
 	await secs(0.3)
 	await _make("Asta")
 	want(Save.began and Ui.panel == "" and Save.place == 1, "a hero has stepped into the world, in the first place (%d)" % Save.place)
+	want(Combat.hero.share() == 1.0 and World.kind != "", "she is whole (%.0f of %.0f)" % [Combat.hero.hp, Combat.hero.hp_max])
 	var s := hero().at
 	await go(s.x + 6.0, s.z + 5.0)
 	Sheet.give(Items.make("potion_health_1"), 3)

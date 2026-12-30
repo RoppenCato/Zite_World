@@ -152,9 +152,10 @@ def grow(L, f):
 
     # ---- Stormbreaker Coast
     z = "stormcoast"; land_ = ss(4, 16, L.coast)
-    put(z, dict(windpine_a=1, windpine_b=1, windpine_c=1), 7.2, (wood * .52 + rim * .20 + inn * f["patch"] * ss(0, .3, f["n"]) * .24 + f["skirt"] * .16) * land_, **{**T, "far": BIG}); put(z, dict(seastack_a=1, seastack_b=1, seastack_c=1), 46, f["sea"] * (.10 + .5 * f["patch"]) * (L.cliff * .6 + .4), **{**K, "far": GIANT, "solid": 5, "free": 8, "size": (.7, 1.4), "deep": 1, "tilt": 0})
-    put(z, dict(cliff_a=1, cliff_b=1), 13, f["cliff"] * .15 + f["crag"] * near("screaming_cliffs", 130, 20) * .5, **{**K, "far": BIG, "solid": 4, "free": 4, "size": (.7, 1.4), "slope": 3}); put(z, dict(whalebone_a=1), 48, f["beach"] * .5, **{**K, "far": BIG, "free": 3, "slope": .3, "size": (.8, 1.3)})
-    put(z, dict(barnacle_rock_a=1), 8, f["beach"] * .12 + f["wade"] * .06, **{**K, "wet": 1}); put(z, dict(coral_a=1, coral_b=1, coral_c=1), 5, f["wade"] * f["patch"] * .30 + near("tidepools", 115, 10) * f["shore"] * .25, **{**K, "wet": 1, "solid": 0, "size": (.7, 1.6)})
+    put(z, dict(windpine_a=1, windpine_b=1, windpine_c=1), 7.2, (wood * .52 + rim * .20 + inn * f["patch"] * ss(0, .3, f["n"]) * .24 + f["skirt"] * .16) * land_, **{**T, "far": BIG}); put(z, dict(seastack_a=1, seastack_b=1, seastack_c=1), 30, f["sea"] * (.08 + .8 * f["patch"]) * (L.cliff * .7 + .3), **{**K, "far": GIANT, "solid": 5, "free": 8, "size": (.7, 1.4), "deep": 1, "tilt": 0})
+    put(z, dict(cliff_a=1, cliff_b=1), 13, f["cliff"] * .15 + f["crag"] * near("screaming_cliffs", 130, 20) * .5, **{**K, "far": BIG, "solid": 4, "free": 4, "size": (.7, 1.4), "slope": 3}); hd = f["skirt"] * .25 + ss(70, 24, L.coast) * ss(14, 26, L.coast) * L.cliff * op * .16; put(z, {"sunblossom/standing_stone_a": 1, "sunblossom/standing_stone_b": 1, "sunblossom/standing_stone_c": 1}, 12, hd * f["patch3"] * ss(8, 14, L.h), **{**K, "size": (.9, 1.35), "far": BIG, "slope": .4})
+    put(z, {"dragonspine/heather_a": 1}, 2.8, land_ * op * f["patch"] * ss(5, 12, L.h) * .42, **S); put(z, dict(whalebone_a=1), 40, f["beach"] * .5, **{**K, "far": BIG, "free": 3, "slope": .3, "size": (.8, 1.3)})
+    put(z, dict(barnacle_rock_a=1), 7, f["beach"] * .14 + f["wade"] * .08 + near("tidepools", 135, 10) * f["shore"] * .22, **{**K, "wet": 1}); put(z, dict(coral_a=1, coral_b=1, coral_c=1), 5, f["wade"] * f["patch"] * .30 + near("tidepools", 135, 10) * (f["shore"] * .3 + f["wade"] * .3), **{**K, "wet": 1, "solid": 0, "size": (.7, 1.6)})
     put(z, dict(shell_a=1, shell_b=1), 8, f["beach"] * .12 + f["shore"] * .06, **{**S, "size": (.6, 1.3)}); put(z, dict(driftwood_a=1, driftwood_b=1), 13, f["beach"] * .20 + f["shore"] * .05, **{**B, "size": (.8, 1.3)}); put(z, dict(kelp_a=1), 4, f["shore"] * f["patch2"] * .3, **{**S, "wet": 1})
     put(z, dict(seagrass_a=1), 3, land_ * op * f["patch"] * .14 + f["beach"] * f["patch3"] * .10, **S); put(z, dict(thrift_a=1), 3, land_ * op * f["patch2"] * .32, **S); put(z, dict(bush_a=1), 5.5, (rim * .22 + f["skirt"] * .2 + op * f["patch3"] * .07) * land_, **B)
     put(z, dict(boulder_a=1), 10, f["foot"] * .16 + f["shore"] * .05 + .016 * land_ + f["crag"] * .28 + f["skirt"] * .34, **{**K, "solid": 1.5, "free": 2, "far": 420, "wet": 1}); put(z, dict(rock_a=1, rock_b=1, rock_c=1), 6.5, f["stone"] * .22 + f["shore"] * .10 + .02 + f["skirt"] * .24, **{**K, "wet": 1})
@@ -176,7 +177,7 @@ def sow(L, say=print):
     f = fields(L); L.f = f; rng = np.random.default_rng(404); M = 1.0; n1 = int(SIZE / M) + 1; full = np.zeros((n1, n1), bool)
     # what is kept free from the start: ways, what Chuck builds, camps, lairs
     big = lambda m: np.kron(m[:-1, :-1], np.ones((2, 2), bool))
-    keep = (L.dr < 5.5) | (L.dt < 3.8) | (L.bare > .4) | L.taken | (L.dl < -10) | (np.hypot(X, Z) < 215); full[:-1, :-1] = big(keep)
+    keep = (L.dr < 5.5) | (L.dt < 3.8) | (L.bare > .4) | L.taken | (L.den < 37) | (np.hypot(X, Z) < 215); full[:-1, :-1] = big(keep)
     rows_ = grow(L, f); out = {}; total = 0; order = sorted(range(len(rows_)), key=lambda i: -rows_[i][4]["free"] - (.2 if rows_[i][4].get("solid", 0) else 0)); s = f["slope"]
     gx, gz, gs = (np.array(q, f32) for q in zip(*L.greats))                         # the great trees first, where their roots lie
     for q in range(3):
@@ -184,10 +185,10 @@ def sow(L, say=print):
     for x, z in zip(gx, gz): j, i_ = int(z + HALF), int(x + HALF); full[max(0, j - 5):j + 6, max(0, i_ - 5):i_ + 6] = True
     for i in order:
         zone, ids, gap, thick, k = rows_[i]; zi = ZI[zone]; jj, ii = np.nonzero(L.zone == zi); 
-        x0, x1, z0, z1 = AX[ii.min()], AX[ii.max()], AX[jj.min()], AX[jj.max()]; nx = int((x1 - x0) / gap) + 1; nz = int((z1 - z0) / gap) + 1
+        x0, x1, z0, z1 = AX[ii.min()] - 40, AX[ii.max()] + 40, AX[jj.min()] - 40, AX[jj.max()] + 40; nx = int((x1 - x0) / gap) + 1; nz = int((z1 - z0) / gap) + 1
         a, b = np.meshgrid(np.arange(nx), np.arange(nz)); jit = .5 * (1 - .28); x = x0 + (a + .5 * (b & 1) + rng.uniform(-jit, jit, a.shape)) * gap; z = z0 + (b + rng.uniform(-jit, jit, a.shape)) * gap; x = x.ravel(); z = z.ravel()
         ok = (np.abs(x) < HALF - 3) & (np.abs(z) < HALF - 3); x, z = x[ok], z[ok]
-        ok = (at(L.zone, x, z) == zi) & (rng.random(len(x)) < at(thick, x, z)); x, z = x[ok], z[ok]
+        ok = (at(L.zone, np.clip(x + rng.normal(0, 17, len(x)), -HALF, HALF), np.clip(z + rng.normal(0, 17, len(x)), -HALF, HALF)) == zi) & (rng.random(len(x)) < at(thick, x, z)); x, z = x[ok], z[ok]      # at a border the two mix
         dep = at(f["deep"], x, z); st = at(s, x, z)
         ok = st < k["slope"]
         if k.get("water"): ok &= dep > .12
@@ -213,7 +214,7 @@ def sow(L, say=print):
         for q, nm in enumerate(names):
             m = which == q
             if m.any():
-                id_ = "nature/%s/%s" % (zone, nm); a = np.column_stack([x, y, z, yaw, size, shade])[m].astype(f32); total += len(a)
+                id_ = nm if nm.count("/") > 1 else "nature/%s" % nm if "/" in nm else "nature/%s/%s" % (zone, nm); a = np.column_stack([x, y, z, yaw, size, shade])[m].astype(f32); total += len(a)
                 out[id_] = (np.vstack([out[id_][0], a]), out[id_][1]) if id_ in out else (a, k)
     L.plants = out; say("  %d plants of %d kinds" % (total, len(out)))
     return out

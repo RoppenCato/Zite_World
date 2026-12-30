@@ -8,7 +8,7 @@ def leafy(N, ang, row, L, w, c0=DARK, c1=GRN, c2=LIGHT, **k): q = tongue(N, ang,
 def legs(c):
     s = cone(c, flare(.36), .985, n=36, m=7, k=8, amp=.018, seed=2, rows=[0, .2, .42, .64, .82, .93, 1], hem=lambda a: .015 * math.sin(rad(a * 4))); lab = np.zeros((6, 36), int); lab[5] = 1; o = s.skin(DARK, lab, [DARK, YEL], ramp=[(0, DARK), (.6, DARK), (1, '#1f7a5e')], hem=.012); base = cone(c, flare(.36), .985, n=24, m=7, k=8, amp=0.0); L = []
     for i, a in enumerate(range(0, 360, 45)): L.append(leafy(base, a + 22, .7 if i % 2 else .9, .62 if i % 2 else .54, .25 if i % 2 else .22, out=[.022, .030, .030], curl=.030, cup=.018, lean=.02 * (-1) ** i))
-    return [trousers(c, col='#8a5a3a', tris=480), o, L]
+    return [trousers(c, col='#8a5a3a', tris=480, thigh='#3f9a3a'), o, L]
 def chest(c):
     b = body_(c, .020, 800, col=GRN); dye(b, DARK, ss(1.05, 1.25, b.p[:, 2]) * ss(.09, .13, np.abs(b.p[:, 0])) * .5); h = Hang(c, [(1.02, .20, .135, .150), (.90, .245, .175, .195), (.72, .290, .225, .245)], .045); t = cone(c, h, 1.02, n=30, m=4, k=0, amp=0, z1=.74); L = []
     for i, a in enumerate(range(0, 360, 30)): L.append(leafy(t, a, 0, .32 + .03 * (i % 2), .16, GRN if i % 2 else DARK, LIGHT if i % 2 else GRN, YEL if i % 2 else LIGHT, out=.010 * (i % 2) + .002, curl=.035, cup=.014, m=6))

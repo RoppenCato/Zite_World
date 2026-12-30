@@ -25,6 +25,8 @@ var _blown := 0.0
 var _gone := Vector2.ZERO           ## where the wind of all this time has carried what goes with it, in metres: never time times wind, or everything flies about when the wind changes after an hour
 var _grain := 1.0
 var _reach := 200.0
+var _coarse := false
+static var thrifty := true         ## off for a comparison (tests/woods.gd)
 
 func start() -> void:
 	it = self
@@ -200,6 +202,7 @@ func _shine(dt: float, jump: bool) -> void:
 	sun.light_color = colour(S / most)
 	sun.light_energy = most
 	sun.visible = most > 0.004
+	_edges(S.dot(GREY) / maxf(0.01, (M.up as Vector3).dot(GREY)))
 	_turn(jump)
 	var dark := 1.0 - smoothstep(0.22, 0.95, (M.up as Vector3).dot(Vector3(0.27, 0.62, 0.11)) + S.dot(Vector3(0.27, 0.62, 0.11)) * 0.8)
 	him.visible = dark > 0.02 and World.walkers.size() > 0
@@ -224,6 +227,17 @@ func _shine(dt: float, jump: bool) -> void:
 	env.adjustment_saturation = M.grade.x
 	env.adjustment_contrast = M.grade.y * 1.06
 	env.adjustment_brightness = M.grade.z
+
+const GREY := Vector3(0.27, 0.62, 0.11)
+## The soft edge of the sun's shadows is reckoned for every point of the picture, and twice where one shadow map is laid over the next: more than 3 ms at 3440x1440, whether the sun comes through or not. Where it is hardly brighter than
+## the shade (Moonwhisper always, 0.6 to 1.3 times; in the sun 3.5 to 6; elsewhere for a while at dusk) nobody sees the difference: there half the samples do, and one map. In the sun one does see it: a line across the steps of Aurenhal.
+func _edges(keen: float) -> void:
+	if World.level() != 2: return
+	var c := thrifty and keen < (2.0 if _coarse else 1.6)
+	if c == _coarse: return
+	_coarse = c
+	sun.directional_shadow_blend_splits = not c
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if c else RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
 
 ## The shadows glide. The engine lays the squares of its shadow picture out from the middle of the world: when the light turns, all of them slide past what stands here, and every edge crawls. So with each turn the light is also
 ## rolled about its own way a hair, and the squares made a hair larger or smaller, just so much that the square he stands in stays the same one. (From Skargard, where it was measured.)

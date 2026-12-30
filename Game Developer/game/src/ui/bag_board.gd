@@ -9,7 +9,6 @@ const HIGH_ := 4                 ## a hung bag's window is so many places high a
 const LEFT_END := 582.0          ## so far reaches the widest board at the left: the windows keep out of its way, also while it is shut, so that they never jump
 
 var _cells: UiCells
-var _sold: Button
 var _side: Control               ## the windows stand in it
 var _wins: Array[PanelContainer] = []
 var _laid := []
@@ -21,14 +20,12 @@ func make() -> void:
 	pauses = false
 	sound = "bag_open"
 	shuts = "bag_close"
-	_cells = _places(8, 48, 0)
+	_cells = _places(8, Sheet.BAG, 0)
 	put(_cells)
 	var r := begin_row(10)
 	r.custom_minimum_size.y = 40.0
 	put(UiCoins.new(-1, 0, "head")).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fill()
-	_sold = button("Sell the junk", func() -> void:
-		Ui.get_panel("shop").call("sell_junk"), "Chip", "")
 	button("Sort", UiBagTools.sort, "Chip", "drop")
 	end()
 	_side = Control.new()
@@ -56,12 +53,9 @@ func fresh() -> void:
 	_build()
 	_cells.fresh()
 	for w in _wins: (w.get_child(0) as UiCells).fresh()
-	_sold.visible = "shop" in Ui.shown
 	heading = "Bags" if UiBagTools.room() else "Bags (full)"
 
-func tick(_dt: float) -> void:
-	if _sold.visible != ("shop" in Ui.shown): fresh()
-	_lay_out()
+func tick(_dt: float) -> void: _lay_out()
 
 func come() -> void:
 	super()
@@ -69,7 +63,7 @@ func come() -> void:
 
 ## The windows, one for each hung bag; made anew only when a bag was hung on, taken off or changed.
 func _build() -> void:
-	var L := UiBagTools.windows()
+	var L := Sheet.windows()
 	if L == _laid: return
 	_laid = L
 	_cells.count = int(L[0].n)

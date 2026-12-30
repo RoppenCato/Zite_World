@@ -71,8 +71,10 @@ func _pegs() -> void:
 	c.use = UiBagTools.unhang
 	c.carry = "peg"
 	c.gives = func(i: int) -> Dictionary: return {"peg": i, "item": UiBagTools.peg(i), "icon": UiBagTools.icon(UiBagTools.peg(i))}
-	c.takes = func(_i: int, d: Dictionary) -> bool: return d.from == "bag" and UiBagTools.is_bag(d.get("item", {}))
-	c.take = func(i: int, d: Dictionary) -> void: UiBagTools.hang(int(d.i), i)
+	c.takes = func(_i: int, d: Dictionary) -> bool: return d.from == "peg" or d.from == "bag" and UiBagTools.is_bag(d.get("item", {}))
+	c.take = func(i: int, d: Dictionary) -> void:
+		if d.from == "peg": Sheet.swap_pegs(int(d.peg), i)
+		else: UiBagTools.hang(int(d.i), i)
 	_cells.append(c)
 
 static func _fits(it: Dictionary, slot: String) -> bool: return it.get("slot", "") != "" and slot.begins_with(str(it.slot))

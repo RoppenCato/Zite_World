@@ -17,6 +17,7 @@ func play() -> void:
 	say("the glass is %s units, the window %s, the unit %.3f" % [Ui.size(), get_window().size, Ui.unit])
 	await _spells()
 	await _things()
+	await _pegs()
 	await _stall()
 	await _real_stall()
 	await _wild()
@@ -133,6 +134,7 @@ func _spells() -> void:
 func _all() -> Array:
 	var o := []
 	for q: Variant in Sheet.bag: if q is Dictionary and q.has("item"): o.append("%s x%d" % [q.item.id, int(q.get("n", 1))])
+	for q: Dictionary in Sheet.bags: if q: o.append("%s x1" % q.id)
 	for q: Variant in Sheet.gear.values(): if q is Dictionary and q.has("id"): o.append("%s x1" % q.id)
 	o.sort()
 	return o
@@ -143,8 +145,16 @@ func _place(id: String) -> int:
 
 func _cells(n: String) -> Array: return Ui.get_panel(n).find_children("*", "Control", true, false).filter(func(q: Control) -> bool: return q is UiCells)
 func _in_bag(i: int) -> Vector2:
-	var c: UiCells = _cells("bag")[0]
-	return c.get_global_transform() * c.rect(i).get_center()
+	var W := Sheet.windows()
+	for k in range(W.size() - 1, -1, -1):      # in the main one, or in the window of a hung bag
+		if i < int(W[k].from): continue
+		var c: UiCells = _cells("bag")[0] if k == 0 else Ui.get_panel("bag")._wins[k - 1].get_child(0)
+		return c.get_global_transform() * c.rect(i - int(W[k].from)).get_center()
+	return Vector2.ZERO
+
+func _on_peg(k: int) -> Vector2:
+	var c: UiCells = Ui.get_panel("character")._cells[3]
+	return c.get_global_transform() * c.rect(k).get_center()
 
 func _on_him(slot: String) -> Vector2:
 	var B: UiPanel = Ui.get_panel("character")
@@ -194,6 +204,58 @@ func _things() -> void:
 	await _draw_to(_in_bag(_place("potion_health_1")), _bar(14))
 	want(Sheet.bar[14] == "potion:potion_health_1" and Sheet.count("potion_health_1") == int(Data.table("classes").warrior.first.bag.get("potion_health_1", 0)) + 4, "a potion is drawn to the bars, and none is lost")
 	want(_all() == all, "nothing was lost and nothing came of it (%d things)" % all.size())
+
+## Bags: laid on a peg, their places used, changed, taken off.
+func _pegs() -> void:
+	for id: String in ["bag_1", "bag_2", "bag_4"]: Sheet.give(Items.make(id))
+	await _frames(3)
+	var all := _all()
+	var hung: bool = await _draw_to(_in_bag(_place("bag_2")), _on_peg(1))
+	want(hung and Sheet.bags[1].get("id", "") == "bag_2" and Sheet.bag.size() == 56, "a bag is drawn onto the second peg, and he has eight places more")
+	await _frames(3)
+	want(Ui.get_panel("bag")._wins.size() == 1, "its window stands beside the main bag")
+	var a := _place("warrior_chest_06")
+	await _draw_to(_in_bag(a), _in_bag(50))
+	want(UiBagTools.item(50).get("id", "") == "warrior_chest_06" and UiBagTools.item(a).is_empty(), "a thing is drawn from the main bag into it")
+	await _right(_in_bag(50))
+	want(Sheet.gear.get("chest", {}).get("id", "") == "warrior_chest_06", "a right click in it wears the piece")
+	await _draw_to(_on_him("chest"), _in_bag(51))
+	want(Sheet.gear.get("chest", {}).get("id", "") != "warrior_chest_06" and _place("warrior_chest_06") >= 0, "and it is drawn off him again")
+	await _right(_in_bag(_place("bag_1")))
+	want(Sheet.bags[0].get("id", "") == "bag_1" and Sheet.bag.size() == 62, "a right click hangs a bag on the first free peg")
+	await _frames(3)
+	await _draw_to(_on_peg(0), _on_peg(3))
+	want(Sheet.bags[0].is_empty() and Sheet.bags[3].get("id", "") == "bag_1", "a bag goes from peg to peg")
+	await _frames(3)
+	await _draw_to(_in_bag(_place("bag_4")), _on_peg(3))
+	want(Sheet.bags[3].get("id", "") == "bag_4" and _place("bag_1") >= 0, "a larger one is laid on it, and the small one lies in the bag")
+	await _frames(3)
+	await _draw_to(_in_bag(_place("sword_00")) if _place("sword_00") >= 0 else _in_bag(_place("bag_1")), _on_peg(0) if _place("sword_00") >= 0 else _open_place())
+	want(Sheet.bags[0].is_empty(), "nothing but a bag hangs on a peg")
+	await _right(_on_peg(3))
+	want(Sheet.bags[3].is_empty() and Sheet.bag.size() == 56, "a right click takes one off")
+	await _frames(3)
+	var no := []
+	var hear := func(w: String) -> void: no.append(w)
+	Bus.it.refused.connect(hear)
+	var stuffed := []
+	for i in Sheet.bag.size(): if Sheet.bag[i].is_empty():
+		Sheet.bag[i] = {"item": Items.make("sword_00"), "n": 1}
+		stuffed.append(i)
+	Ui.fresh("bag")
+	await _frames(3)
+	await _right(_on_peg(1))
+	want(Sheet.bags[1].get("id", "") == "bag_2" and no == ["Empty it first"], "a full one stays, and that is said (%s)" % [no])
+	Bus.it.refused.disconnect(hear)
+	for i: int in stuffed: Sheet.bag[i] = {}
+	Ui.fresh("bag")
+	await _frames(3)
+	want(_all() == all, "and nothing was lost (%d things)" % all.size())
+	await _draw_to(_in_bag(_place("bag_4")), Ui.get_panel("character")._hero.get_global_rect().get_center())
+	want(Sheet.bags.any(func(q: Dictionary) -> bool: return q.get("id", "") == "bag_4"), "a bag let go on himself finds a peg")
+	await press_on("Sort")
+	await _frames(3)
+	want(_all() == all and not UiBagTools.item(0).is_empty() and UiBagTools.item(Sheet.bag.size() - 1).is_empty(), "sorted over all of them, nothing lost")
 
 ## At Dale's real stalls, as he meets them.
 func _real_stall() -> void:
@@ -274,6 +336,7 @@ func _wild() -> void:
 		for q in 8: o.append(_in_bag(randi() % Sheet.bag.size()))
 		for q: String in ["head", "chest", "legs", "feet", "weapon", "offhand"]: o.append(_on_him(q))
 		for q in 4: o.append(_bar(randi() % 24))
+		for q in 4: o.append(_on_peg(q))
 		return o
 	for n in 60:
 		var L: Array = spots.call()

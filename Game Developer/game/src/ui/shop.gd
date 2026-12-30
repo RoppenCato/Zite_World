@@ -106,6 +106,3 @@ func sell(i: int, n := -1) -> void:
 		Ui.sound("sell")
 	Ui.fresh("shop")
 	Ui.fresh("bag")
-
-func sell_junk() -> void:
-	for i in Sheet.bag.size(): if UiBagTools.item(i).get("kind", "") == "junk": sell(i)

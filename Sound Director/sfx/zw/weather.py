@@ -13,15 +13,19 @@ def gusts(b, r, many, db_, lo=300, hi=1600, sec=(3.0, 5.5), wide=1.3, pink=.6):
     for i in range(many):
         s = r.uniform(*sec); y = whoosh(s, r, (0, lo), (s * r.uniform(.4, .6), hi * r.uniform(.7, 1.2)), (s, lo), wide=wide, pink=pink, up=.5); y = y * lin(-20 - loud50(y)); at = (i + r.uniform(.1, .8)) * SEC / many; side = r.choice([-1, 1]); u = np.linspace(-1, 1, len(y)) * side
         for part, pan in ((y * np.clip(1 - np.abs(u + .7), 0, 1), -.7), (y * np.clip(1 - np.abs(u), 0, 1), 0), (y * np.clip(1 - np.abs(u - .7), 0, 1), .7)): b.add(part, at, db_ + r.uniform(-4, 0), pan)
+def held(x, most):
+    """No moment more than so many dB over what is usual: a knock in the rain is known again after 42 seconds, and then the bed is heard to go round."""
+    m = x if x.ndim == 1 else x.mean(1); e = db(frames(weighted(np.concatenate([m[-SR:], m, m[:SR]])), .06, .01) + 1e-9)[97:]; d = np.minimum(0, most - (e - np.median(e))); d = np.array([d[max(0, k - 6):k + 7].min() for k in range(len(d))]); d = np.convolve(d, np.hanning(13) / np.hanning(13).sum(), "same")
+    g = lin(np.interp(np.arange(len(m)) / SR, np.arange(len(d)) * .01, d)); return x * (g if x.ndim == 1 else g[:, None])
 def bits(b, r, make, many, db_, far=(.1, .6), var=8): b.some(make, many, db_, far, var)
 
 
 @snd("weather_rain", 1, -34, what="Rain, at full: on leaves and earth, a drop now and then close by. Bed, strength 0 to 1", **W_)
 def f(i, r):
     b = Bed(r); b.go(["rainleaf_1", "rainleaf_2", "rainleaf_3"], -4, 300, 8500, .3, .9, 1.5); b.go(["lib:weather/rain"], -3, 200, 7000, .3, .8, 1.5); bits(b, r, drip(r, 900, 2400), 22, -9, (.05, .3)); return b.out()
-@snd("weather_storm", 1, -31.5, what="Storm, at full: hard rain in gusts, wind that throws itself about. Bed, strength 0 to 1; the thunder comes by itself", **W_)
+@snd("weather_storm", 1, -33.5, what="Storm, at full: hard rain in gusts, wind that throws itself about. Bed, strength 0 to 1; the thunder comes by itself", **W_)
 def f(i, r):
-    b = Bed(r); b.go(["lib:weather/rain_hard"], -2, 150, 6500, .2, .9, 3); b.go(["rainleaf_2", "rainleaf_1"], -8, 400, 8000, .3, .9, 4); b.go(["lib:weather/wind_rising", "snowwind_4"], -5, 70, 1800, .3, .9, 4); gusts(b, r, 7, -5, 220, 1100); return b.out()
+    b = Bed(r); b.go(["lib:weather/rain_hard"], -2, 150, 6500, .2, .9, 3); b.go(["rainleaf_2", "rainleaf_1"], -8, 400, 8000, .3, .9, 4); b.go(["lib:weather/wind_rising", "snowwind_4"], -5, 70, 1800, .3, .9, 4); gusts(b, r, 7, -5, 220, 1100); return held(b.out(), 3.5)
 @snd("weather_snow", 1, -37, what="Snowfall, at full a storm of it: the wind low and soft, and everything else hushed. Bed, strength 0 to 1", **W_)
 def f(i, r):
     b = Bed(r); b.go(["lib:weather/snowfield", "own:snow_storm_1"], -2, 90, 2200, .4, .9, 3); b.go(["snowwind_1", "snowwind_6"], -8, 90, 1500, .6, .8, 3); gusts(b, r, 5, -8, 260, 900, (4, 7)); b.go(["own:snow_storm_3"], -17, 2500, 7000, .5, .9, 3); return b.out()

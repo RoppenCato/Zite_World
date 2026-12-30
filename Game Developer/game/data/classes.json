@@ -25,7 +25,7 @@
 		"base": {"intellect": [20, 1.06], "stamina": [16, 1.06], "strength": [5, 1.045]},
 		"hp": [16, 1.06],
 		"mana": [70, 1.06],
-		"regen": {"fight": 0.0, "calm": 0.05, "calm_after": 4, "mana_fight": 0.008, "mana_calm": 0.05},
+		"regen": {"fight": 0.0, "calm": 0.05, "calm_after": 4, "mana_fight": 0.003, "mana_calm": 0.025},
 		"_regen": "shares of the whole, a second; mana_fight while the fight goes on",
 		"kinds": ["staff", "wand", "orb"],
 		"trees": ["pyromancer", "cryomancer", "stormweaver"],

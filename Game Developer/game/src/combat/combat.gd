@@ -58,13 +58,18 @@ static func tick(dt: float) -> void:
 
 ## Another land, another save: the fight that was is over, and nothing of it flies on.
 static func let_go() -> void:
+	var left := _later
 	_later = []
+	for q in left: if q.key == "light": q.do.call()      # a light that waits for its end gets it now
 	Called.clear()
 	aim_at(null)
 	Does.let_go()
 	Heard.quiet()
 	for a in hero.auras.duplicate(): lift(hero, a.id)
-	for u in others.duplicate(): if u.has_method("gone"): u.call("gone")
+	for u: Unit in others.duplicate():
+		for a in u.auras: if a.get("fx") is Fx.Handle: a.fx.stop()
+		u.auras.clear()
+		if u.has_method("gone"): u.call("gone")
 	others = []
 	hero.in_fight = false
 	if _fighting: Bus.it.fight_ended.emit()

@@ -3,7 +3,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from nz import *
 from plan import *
-from paint import PAL
+import little
 
 S = 2048
 
@@ -50,12 +50,27 @@ def draw(L, path, say=print):
         if (kx, kz) in used: continue
         used.add((kx, kz)); take.append((z, x))
     f_ = S / SIZE
-    for z, x in sorted(take):
-        zn = ZONES[int(at(L.zone, x, z))]; st = stamps[zn][rng.integers(16)]; im.alpha_composite(st, (int(np.clip((x + HALF) * f_ - st.size[0] / 2, 0, S - st.size[0])), int(np.clip((z + HALF) * f_ - st.size[1] * .86, 0, S - st.size[1]))))
+    # peaks, where the land has them, drawn as a storybook draws them
+    hb = blur(h, 9); g = hb[::9, ::9]; q = np.pad(g, 1, mode="edge"); peak = (g >= np.maximum.reduce([q[i:i + g.shape[0], j:j + g.shape[1]] for i in range(3) for j in range(3)])) & (L.mount[::9, ::9] > 34) & (L.coast[::9, ::9] > 30); tops = []
+    rocks = dict(sunblossom=(170, 176, 130), moonwhisper=(104, 108, 150), dragonspine=(178, 146, 178), crownlands=(182, 178, 150), goldsands=None, mistveil=(130, 132, 104), frostfang=(170, 188, 226), stormcoast=(130, 146, 152), evernight=(112, 92, 158))
+    for j, i in np.argwhere(peak):
+        x, z = AX[i * 9], AX[j * 9]; zn = ZONES[int(at(L.zone, x, z))]; m = float(at(L.mount, x, z))
+        if rocks[zn] is None or min(at(L.dr, x, z), at(L.dt, x, z)) < 34 or min(abs(x), abs(z)) > 1488: continue
+        tops.append((z, x, zn, m, float(at(h, x, z))))
+    todo = [(z, x, None) for z, x in take]
+    for z, x, zn, m, y in tops: todo.append((z + 16, x, little.peak(np.clip(15 + m * .17, 17, 46) * rng.uniform(.88, 1.12), rng, zn == "frostfang" or zn == "dragonspine" and y > 190 or zn == "evernight" and y > 260, rocks[zn])))
+    for _, x, z, d_, k in little.places(): todo.append((z, x, d_ if k == 1 else d_.resize((int(d_.size[0] * k), int(d_.size[1] * k)), Image.LANCZOS)))
+    free = [(x, z, d_.size[0] * .5 / f_, d_.size[1] / f_) for _, x, z, d_, k in little.places()]
+    for z, x, st in sorted(todo, key=lambda q: q[0]):
+        if st is None:
+            if any(abs(x - a) < w * .8 and b - t * .8 < z < b + 14 for a, b, w, t in free): continue        # no tree before a house
+            st = stamps[ZONES[int(at(L.zone, x, z))]][rng.integers(16)]; foot = .86
+        else: foot = 1.0
+        im.alpha_composite(st, (int(np.clip((x + HALF) * f_ - st.size[0] / 2, 0, S - st.size[0])), int(np.clip((z + HALF) * f_ - st.size[1] * foot, 0, S - st.size[1]))))
     c = np.asarray(im.convert("RGB"), f32)
     # paper: its grain, a warm wash, a worn edge
     a = np.linspace(0, SIZE, S, dtype=f32); px, pz = np.meshgrid(a, a); g1 = fbm(px, pz, 300, 3, 411); g2 = noise(px, pz, 5, 414); g3 = fbm(px, pz, 40, 3, 415)
     c = c * (1 + g2 * .035 + g3 * .05)[..., None]; c = mix(c, np.array([250, 226, 176], f32), (.10 + .05 * g1)[..., None]); e = np.minimum(np.minimum(px, SIZE - px), np.minimum(pz, SIZE - pz)) + fbm(px, pz, 120, 4, 418) * 46
     paper = np.array([238, 214, 166], f32) * (1 + g3 * .10 + g1 * .08 + g2 * .03)[..., None]; c = mix(paper, c, ss(16, 74, e)[..., None]); c = mix(c, np.array([140, 96, 60], f32), (np.exp(-((e - 20) / 11) ** 2) * .30)[..., None])
     ed = np.minimum(np.minimum(px, SIZE - px), np.minimum(pz, SIZE - pz)); c = mix(c, np.array([128, 84, 50], f32), (ss(30, 0, ed) * .45)[..., None])
-    Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)).save(path, optimize=False); say("  the map")
+    Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)).quantize(256, dither=Image.Dither.FLOYDSTEINBERG).save(path, optimize=True)      # 256 colours: under 2 MB, every bake that is committed stays in the repo; say("  the map")

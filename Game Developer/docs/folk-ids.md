@@ -23,7 +23,7 @@ One trait each that is seen at thirty metres: `herb_woman` flowers in her apron,
 
 ## 2. Who draws and places what (Chuck, Ross)
 
-- **Chuck** moves people by `x z yaw` in `npcs.json`, or better names their places in `world/places/<hub>.json`: `"spots": {"inn": {"x", "z", "yaw", "y"}, "trainer_warrior": {...}}`. A person whose `spot` is named there stands there; two with one spot stand side by side. The waystone's spot is `waystone`.
+- **Chuck** moves people by `x z yaw` in `npcs.json`, or better names their places in `world/places/<hub>.json`: `"spots": {"inn": {"x", "z", "yaw", "y"}, "trainer_warrior": {...}}`. `y` is the height over the sea, only where one stands on a deck or a floor. A person whose `spot` is named there stands there; two with one spot stand side by side. The waystone's spot is `waystone`.
 - The game draws waystones, chests, herbs and quest things by itself: leave a level round of 4 m for the waystone, near the road.
 - **Ross**, `spots.json`: kind `waystone` (id = the hub), `chest` (6 a zone, ids `chest_<zone>_1` ...: found by looking, one near each lair), `herb` (14 a zone, ids `herb_<zone>_1` ...). Until then they are strewn by rule under the same ids.
 

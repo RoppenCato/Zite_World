@@ -61,9 +61,12 @@ def draw(L, path, say=print):
     for z, x, zn, m, y in tops: todo.append((z + 16, x, little.peak(np.clip(15 + m * .17, 17, 46) * rng.uniform(.88, 1.12), rng, zn == "frostfang" or zn == "dragonspine" and y > 190 or zn == "evernight" and y > 260, rocks[zn])))
     for _, x, z, d_, k in little.places(): todo.append((z, x, d_ if k == 1 else d_.resize((int(d_.size[0] * k), int(d_.size[1] * k)), Image.LANCZOS)))
     free = [(x, z, d_.size[0] * .5 / f_, d_.size[1] / f_) for _, x, z, d_, k in little.places()]
+    glades = [(*spot(q), PLACE[q]["r"]) for q in HUBS]
     for z, x, st in sorted(todo, key=lambda q: q[0]):
         if st is None:
             if any(abs(x - a) < w * .8 and b - t * .8 < z < b + 14 for a, b, w, t in free): continue        # no tree before a house
+            if min(float(min(at(L.dr, x, z - q) - 6, at(L.dt, x, z - q) - 4)) for q in (0, 6, 12, 18)) < 0: continue      # nor on a way: on the small map he goes by it
+            if any((x - a) ** 2 + (z - 6 - b) ** 2 < (r_ * .8) ** 2 for a, b, r_ in glades): continue        # a camp is a clearing
             st = stamps[ZONES[int(at(L.zone, x, z))]][rng.integers(16)]; foot = .86
         else: foot = 1.0
         im.alpha_composite(st, (int(np.clip((x + HALF) * f_ - st.size[0] / 2, 0, S - st.size[0])), int(np.clip((z + HALF) * f_ - st.size[1] * foot, 0, S - st.size[1]))))

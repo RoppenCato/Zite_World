@@ -1,0 +1,114 @@
+{
+ "_": "The mix, by what was measured in the running game (tools/mix/): how many dB each family goes up or down over what its render wrote. fixed: rows of the starter, whose own numbers these are. gap: seconds before the same name sounds again (read by snd.gd once it has the line in out/drop-8-mix/NOTES.md). pack.py lays it on. Melvin, SD, 2026-12-30",
+ "music": [
+  [
+   "boss_.*",
+   5.5,
+   "under the blows of a boss it was 13 dB down; with 7 it was only 4"
+  ],
+  [
+   ".*",
+   6,
+   "it lay no louder than the air of the place"
+  ]
+ ],
+ "sounds": [
+  [
+   "(?!hero|m_|w_|rare_).*_hurt",
+   -2,
+   "a mob's cry stood in the way of the spell that hit it"
+  ],
+  [
+   "(burn|bleed|poison)_tick",
+   5,
+   "never heard under a fight"
+  ],
+  [
+   "static_(charge|full)",
+   5,
+   "the magician is meant to hear his charges"
+  ],
+  [
+   "dazed|silenced|frozen|slowed",
+   3,
+   "the same"
+  ],
+  [
+   "mount_.*_step",
+   -3,
+   "four hooves a second lay as loud as the song on a long ride"
+  ]
+ ],
+ "fixed": {
+  "step_grass": {
+   "g": 0.1712
+  },
+  "step_sand": {
+   "g": 0.0758
+  },
+  "step_gravel": {
+   "g": 0.0645
+  },
+  "step_rock": {
+   "g": 0.145
+  },
+  "step_snow": {
+   "g": 0.1777
+  },
+  "step_cobble": {
+   "g": 0.1655
+  },
+  "step_water": {
+   "g": 0.1572
+  },
+  "step_wood": {
+   "g": 0.1467
+  },
+  "step_wetsand": {
+   "g": 0.1567
+  },
+  "step_mud": {
+   "g": 0.2648
+  },
+  "thunder": {
+   "g": 0.9583,
+   "far": 160
+  },
+  "crowd": {
+   "g": 0.5137
+  },
+  "wash": {
+   "g": 3.8354
+  },
+  "wave": {
+   "g": 0.229
+  }
+ },
+ "gap": [
+  [
+   "(@boss)_hurt",
+   2.5,
+   "Skarn cried out 40 times a minute"
+  ],
+  [
+   "(?!hero|m_|w_).*_hurt",
+   0.45,
+   "one cry for a flurry of blows"
+  ],
+  [
+   "(burn|bleed|poison)_tick",
+   0.3,
+   "several burning at once"
+  ],
+  [
+   "(?!hero|m_|w_).*_call",
+   0.45,
+   "a pack that wakes together was one great noise: two wolves 0.03 s apart"
+  ],
+  [
+   "(?!hero|m_|w_).*_(tell|attack|death)",
+   0.12,
+   "two at once are one, louder"
+  ]
+ ]
+}

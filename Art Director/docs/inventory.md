@@ -22,7 +22,7 @@
 | Mounts | finished | ridden and measured in the land (drop 36); lie along the slope once the game has taken `mounts.patch` |
 | Hearthglade, Millbrook, Lanternroot, props | finished | `goblin_hut` plain; the scars of `ram_stone` look laid on; `wonder_harp` 4,157 triangles (4,000 asked) |
 | Aurenhal and the land | finished | eight great buildings are over their triangles; smooth clouds |
-| Emberhall, Rime, Saffra, Stiltmere, Blackwake, Gullsrest, Lastlight, the tombs, all ruins | finished | see drops 20, 22, 26 and 32; `great_hall` 16,961 triangles (14,000 asked) |
+| Emberhall, Rime, Saffra, Stiltmere, Blackwake, Gullsrest, Lastlight, the tombs, all ruins | finished | see drops 20, 22, 26, 32 and 37 (six ruins made again); `great_hall` 16,961 triangles (14,000 asked) |
 | The Evernight's castle | finished, 18 pieces | seen from the court the front gable hides the keep's dragon |
 | Nature of all nine lands | finished |  |
 | Folk, 57 | finished | dwarves' beards go through their arms in some movements; north_chief's cloak stiff when she sits; lastlight_m and _f have quiet outlines |

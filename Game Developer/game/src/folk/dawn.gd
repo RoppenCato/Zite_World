@@ -180,7 +180,7 @@ class Small extends Unit:
 	func _hit(_src: Unit, dst: Unit, _n: float, how: Dictionary) -> void:
 		if dst != self or how.get("miss", false): return
 		if str(how.get("school", "")) == school: DawnScene.lit.call_deferred(school)
-		elif Combat.clock - _said > 5.0 or Combat.clock < _said:
+		elif how.get("id", "swing") != "swing" and (Combat.clock - _said > 5.0 or Combat.clock < _said):      # his staff's own bolts are no answer, and none is given
 			_said = Combat.clock
 			Ui.say(WANTS[school])
 	func gone() -> void:
@@ -235,7 +235,7 @@ static func _falls() -> void:
 	if Models.has(SHELL):
 		_shell = Models.make(SHELL, "built")
 		_root.add_child(_shell)
-		var w: Vector3 = _at.great + Vector3(-3.6, 1.0, 1.0)      # on his side of it
+		var w: Vector3 = _at.great + Vector3(-3.2, 1.0, 2.6)      # on his side of it, not where he stands ("great" in Chuck's place)
 		_shell.global_position = Vector3(w.x, World.floor_at(w.x, w.z, w.y), w.z)
 
 ## He went, or fell, or gave the quest back: it closes, and all of it can be done again. The small ones go on shining.

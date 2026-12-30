@@ -20,6 +20,7 @@ func start() -> void:
 	_crystal.set_shader_parameter("hazy", 0.42)
 	_crystal.set_shader_parameter("deep", 26.0)
 	_crystal.set_shader_parameter("glow", 1.15)
+	_crystal.set_shader_parameter("most", 9.0)      # the Zite may shine as bright as it likes: it is far off
 	_zite = _put("land/zite", _crystal)
 	_zite.position = Vector3(ZITE[0], Land.height(ZITE[0], ZITE[1]) + ZITE[2], ZITE[1])
 	_zite.scale = Vector3.ONE * ZITE[3]

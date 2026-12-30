@@ -18,7 +18,10 @@ func _all() -> void:
 	_people()
 	_passers()
 	_quests()
-	for c: String in ["warrior", "magician"]: _through(c)
+	_ways()
+	for c: String in ["warrior", "magician"]:
+		_book(c)
+		_through(c)
 	_bounties()
 	_stalls()
 	_save()
@@ -210,6 +213,69 @@ func _through(c: String) -> void:
 	var many := 0
 	for l: int in idle: many += int(idle[l])
 	print("%s: %d quests in order; besides them he fells %d mobs up to 60: %s" % [c, order.size(), many, str(idle)])
+
+# ---------------------------------------------------------------- no boss in the way, and never an empty book (Roland, GD, 2026-12-30)
+
+func _land(who: String) -> String: return str(Zones.one(str(Folk._of[who].hub)).zone)
+func _begins(zone: String) -> int: return int(Zones.one(zone).levels[0])
+
+## The first boss that stands behind a quest, however deep; "" if there is none.
+func _boss_behind(id: String, seen := {}) -> String:
+	if seen.has(id): return ""
+	seen[id] = true
+	if Quests.hard(id): return id
+	for a: String in Quests.row(id).after:
+		var b := _boss_behind(a, seen)
+		if b: return b
+	return ""
+
+## A way onward: a quest that sends him to somebody in a land of higher level. None hangs on a boss, and it is open before that land's own first level is reached.
+func _ways() -> void:
+	var led := {}
+	for id: String in Quests.table():
+		var r := Quests.row(id)
+		if Quests.hard(id):
+			want(Quests.first(id) >= int(r.level), "%s is a boss's, and nobody is sent to him before his level (%d, from %d)" % [id, int(r.level), Quests.first(id)])
+			want(Quests.HARD in Quests.card(id).say, "%s says that it is a hard one" % id)
+			for o: String in Quests.table():
+				var q := Quests.row(o)
+				if q.tasks.any(func(t: Dictionary) -> bool: return t.kind in ["kill", "gather"]) and not Quests.hard(o) and absi(int(q.level) - int(r.level)) <= 1: want(float(r.coins) >= 1.2 * float(q.coins), "%s pays better than %s (%s, %s)" % [id, o, str(r.coins), str(q.coins)])
+		for i: int in _each_of(r.giver).size():
+			var from := _land(_each_of(r.giver)[i])
+			var to := _land(_each_of(r.ender)[mini(i, _each_of(r.ender).size() - 1)])
+			if from == to or _begins(to) <= _begins(from): continue
+			led[to] = true
+			var b := _boss_behind(id)
+			want(b == "", "the way from %s to %s, %s, hangs on no boss: it hangs on %s" % [from, to, id, b])
+			want(Quests.first(id) <= _begins(to), "%s is given before he is ready for %s" % [id, to])
+	for z: Dictionary in Zones.zones(): want(led.has(z.id) or int(z.levels[0]) == 1, "somebody sends him to %s" % z.id)
+
+## One who does each quest as it comes, the easiest first, and never goes to a boss: at every level he comes to, two stand open at once somewhere he has been sent. Between them he fells what is of his level.
+const BOOK := 2
+func _book(c: String) -> void:
+	_start(c)
+	var been := {"sunblossom": true}
+	var most := {}
+	var at := {}
+	while true:
+		var l := Sheet.level
+		var open := Quests.table().keys().filter(func(id: String) -> bool: return Quests.state(id) == "open" and not Quests.hard(id) and been.has(_land(Quests.giver(id))))
+		if open.size() > int(most.get(l, 0)):
+			most[l] = open.size()
+			at[l] = open
+		if open.is_empty():
+			if l >= 60: break
+			Sheet.gain_xp(maxi(1, Rules.xp_for(l, l)))
+			continue
+		open.sort_custom(func(a: String, b: String) -> bool: return int(Quests.row(a).level) < int(Quests.row(b).level))
+		var n := _whole(open[0])
+		been[_land(Quests.ender(open[0]))] = true
+		if n and Sheet.level < 60: Sheet.gain_xp(n * Rules.xp_for(int(Quests.row(open[0]).level), Sheet.level))
+	var line := ""
+	for l in range(1, 61):
+		line += " %d:%d" % [l, int(most.get(l, 0))]
+		want(int(most.get(l, 0)) >= BOOK, "%s of level %d: at least %d quests open that are no boss's, there are %d %s" % [c, l, BOOK, int(most.get(l, 0)), str(at.get(l, []))])
+	print("%s, never at a boss, had open at once, level by level:%s" % [c, line])
 
 func _bounties() -> void:
 	_start("warrior", 20)

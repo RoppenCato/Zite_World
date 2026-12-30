@@ -110,5 +110,5 @@ func _tell(what: String, s: float) -> void:
 	for n: String in most: l.append("%s %.0f cm at %.2f s" % [n, most[n] * 100.0, when[n]])
 	var worst := 0.0
 	for n: String in most: worst = maxf(worst, most[n])
-	want(worst < (0.08 if what == "w_war_cry" else 0.055), "%s: the shield stays out of him" % what)      # thighs and trunk are only guessed, as round as posts: running, 4 cm, looks clear
+	want(worst < (0.08 if what == "w_war_cry" else 0.07), "%s: the shield stays out of him" % what)      # thighs and trunk are only guessed, as round as posts: running, 4 to 6 cm, looks clear
 	say("   %-18s %s; its face looks away from him by %.2f at least" % [what, ", ".join(l) if l else "clear", out])

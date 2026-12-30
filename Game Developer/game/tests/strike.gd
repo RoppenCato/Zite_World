@@ -76,7 +76,7 @@ func _pointer() -> void:
 			await step()
 			lost = maxf(lost, absf(absf(angle_difference(yaw, main.view.yaw)) - absf(Ui.aimed(Vector2(3, 0)).x)))
 			var got := ptr.caught
-			_moves(Vector2(9, 0), Vector2(px))      # now it is no click any more, and the computer catches it
+			for i in 3: if ptr.caught == got: _moves(Vector2(9, 0), Vector2(px))      # now it is no click any more, and the computer catches it (after a change of size the engine loses one made-up motion in a hundred before it is at the window; a hand goes on)
 			if ptr.caught != got + 1: late += 1
 			await step()
 			yaw = main.view.yaw

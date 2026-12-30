@@ -32,11 +32,10 @@ static func roll(mob_id: String, level: int, rank: String, dice: RandomNumberGen
 			var t: String = m.get("trinket", "")
 			if t:
 				var had := int(Sheet.promise.get(t, 0))
-				if dice.randf() < 0.5 or had == 1: 
+				if dice.randf() < 0.5 or had == 1 or had == 0 and mob_id == "zithrael":      # the last of them keeps nothing back: the heart of the Zite, the first time
 					o.items.append(Items.make(t))
 					Sheet.promise[t] = 2
 				elif had == 0: Sheet.promise[t] = 1
-			if mob_id == "zithrael" and Sheet.count("mount_starwyrm") == 0: o.items.append(Items.make("mount_starwyrm"))
 		"rare":
 			o.items.append(piece(level, "rare", dice, true, mob_id))
 			for t: String in Data.table("trinkets"):
@@ -200,7 +199,6 @@ static func of(mob_id: String) -> Dictionary:
 	var T := Data.table("trinkets")
 	for t: String in T: if T[t] is Dictionary and T[t]["from"] == mob_id: o.own.append(t)
 	if m.has("bag"): o.own.append(m.bag)
-	if mob_id == "zithrael": o.own.append("mount_starwyrm")
 	return o
 
 ## From which level to which it lives in the world.

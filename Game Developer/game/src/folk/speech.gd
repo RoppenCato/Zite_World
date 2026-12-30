@@ -42,7 +42,7 @@ static func _choices(who: String) -> Array:
 				if _makes(who): c.append(["Can you make me something?", craft.bind(who), "craft"])
 				if r.craft == "scribe" and not _scroll_for(who).is_empty(): c.append(["Read one of my scrolls for me", _reads.bind(who), "craft"])
 			"inn": if Stones.bound != r.hub: c.append(["Let this be my home", _bind.bind(who), "inn"])
-			"stable": c.append(["I should like to ride", Trade.stable.bind(who), "stable"])
+			"stable": c.append(["Which one comes when I call?" if Mounts.owned else "I should like to ride", stable.bind(who), "stable"])
 			"bounty": if Sheet.level >= Bounties.FROM: c.append(["What is on the board today?", _board.bind(who), "bounty"])
 	if who == "emrys" and Sheet.cls == "magician" and Sheet.level >= HUMS and Sheet.level < Quests.first("gs_sparks"): c.append(["What is it that hums?", show.bind({"text": HUM, "choices": [["I will come back", bye, "bye"]]}, who), ""])
 	if who == "emrys" and DawnScene.has_it(): c.append(["Another name for %s" % Dawnling.says_name(), Ui.open.bind("pet_name"), ""])
@@ -154,6 +154,20 @@ static func _board(who: String) -> void:
 static func _bind(who: String) -> void:
 	Stones.bind(Folk.who(who).hub)
 	show({"text": "Then it's settled. Your bed is that one, and your charm will know the way.", "choices": [["Thank you", bye, "bye"], ["Something else", _talk.bind(who), ""]]}, who)
+
+## The stables sell nobody: a mount comes to him by itself (waits.gd). Here he says which of his comes when he calls.
+static func stable(who: String) -> void:
+	var l := []
+	for id: String in Mounts.ALL: if Mounts.owned.has(id): l.append(["%s: %s%s" % [Mounts.row(id).name, Mounts.how_fast(id), "  (he comes now)" if Mounts.best() == id else ""], _chosen.bind(who, id), "stable"])
+	var n := Mounts.next()
+	var t := "Buy one? Oh, love. Nobody buys one. They choose you.\n" if l.is_empty() else "He knows your whistle. Tell him which of them you want, and he'll tell them. They talk.\n"
+	if n: t += "And when you're level %d, somebody will be waiting for you. I can smell it in the hay." % n.level
+	l.append_array([["Something else", _talk.bind(who), ""], ["Farewell", bye, "bye"]])
+	show({"text": t.strip_edges(), "choices": l}, who)
+
+static func _chosen(who: String, id: String) -> void:
+	Mounts.choose(id)
+	stable(who)
 
 static func trainer(who: String) -> void:
 	var r := Folk.who(who)

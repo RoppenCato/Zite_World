@@ -450,6 +450,7 @@ func hurt_him(much: float, what: String, school := "physical", o := {}) -> float
 	var h := him()
 	if h == null or h.dead: return 0.0
 	if what in ["bolt", "stone"]: much *= float(K.get("feet_swing", 1.0))
+	elif what != "swing": much *= float(K.get("feet_told", 1.0))
 	var how := {"id": what if what == "swing" else "%s_%s" % [id, what], "school": school}
 	how.merge(o, true)
 	var t1 := Time.get_ticks_usec() if Mobs.weighs else 0

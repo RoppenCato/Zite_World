@@ -53,6 +53,7 @@ static func _row() -> Dictionary:
 
 static func _wish() -> String:
 	if Ui.panel == "title": return "title"
+	if Voices.on: return "none"      # the Dawn Stair has a song of its own (DawnScene)
 	if boss != "": return boss
 	var z: String = Zones.one(place).get("zone", place)
 	for n: String in [place, "hub" if z != place else "", z]: if n and Snd.has_music(n): return n

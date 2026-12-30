@@ -12,6 +12,7 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `fight` * | both classes at sixty use every skill; casts broken, bars pressed | 40 s |
 | `gifts` * | every talent, trinket and element that changes how something behaves | 1 min |
 | `people` * | the first quests by a player's own keys; waystone, inn, mount, falling and rising, a save | 1 min |
+| `dawn` | the little dragon's quest and its scene on the Dawn Stair, and every way it can be broken off (`pics=1`: a picture every second and a half) | 3 min |
 | `people passers=all` | who has somewhere to go, in all ten towns by day and night; what the people cost. `T=900 MOST=880` before it. `squares=all`: a sheet of the squares | 8 min |
 | `people quests=sunblossom` | every quest of a land that is no boss's (or `quests=sb_ducks,sb_snore`), each by itself, by the keys. `T=900 MOST=880` before it | 2 to 5 min |
 | `errands` * | to every person and thing in every town, on foot | 1 min |
@@ -36,6 +37,7 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `glass` | the glass in a fight with real foes: a boss that wakes is to be seen, a new level in the middle of it | 1 min |
 | `faces` | the faces in the rings: every creature, boss and hat on sheets | 1 min |
 | `beasts` | the Book of Beasts: key and button, every land and creature, felled and not, the first joy, search, map, the save. A creature without a picture, a line or a home is a fault, one cut off by the edge of its picture too. Says how long the first opening takes. `T=600 MOST=580` | 2 min |
+| `stranger` | the towns as a stranger meets them, by eye: a picture of each step and every word on the boards. `only=millbrook,tibby,bags,others,bookish` a magician of 6, `only=aurenhal,elixir,scroll,piece` a warrior of 22, `only=checks,same,falls` single questions. `T=600 MOST=400 N=200` | 20 s each |
 | `beast_pics` | takes the pictures for that book, after every drop of creatures; then `python tools/ui/beasts.py`. `who=green_slime` only one, `lands=all` the lands. `T=800 MOST=780` | 3 min |
 | `afar` | whoever shoots or casts harms one who stands at its full reach | 1 min |
 | `arms` | at a run, with each kind of weapon and with nothing: neither upper arm hangs back more than 22 degrees in the middle of its swing, and his hands are never both behind him (from Skargard, Robin, 2026-12-30: "looks nice now") | |

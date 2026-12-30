@@ -10,7 +10,7 @@ extends RefCounted
 ##   kill    of: a mob's id or several; at: only in that area          boss   the same, one
 ##   gather  of: a row of "things"; from: [mobs], chance: it drops from them; or at: an area, where it lies on the ground
 ##   reach   of: an area, hub or a row of "places"; r: how near        talk   of: a person; says: what he answers
-##   do      of: wear learn talent mount bounty craft scroll; what: which one (or one for each class); by: the person with whom it is done, for the map
+##   do      of: wear learn talent mount bounty craft scroll, light dawn (DawnScene); what: which one (or one for each class); by: the person with whom it is done, for the map
 ##   have    of: a thing in his bag, from: [mobs] who carry it; "take": true: he hands it over at the end, and it must be there then. Without: it goes into the deed ("do") of the same quest
 ## Counted from the moment it is taken. What is told: Bus.quest(id, "taken" "step" "ready" "done" "dropped").
 
@@ -299,7 +299,7 @@ static func _bag() -> void:
 				_stale = true
 				Bus.it.quest.emit(q.id, "step")
 
-## He has done something: wear learn talent mount bounty craft scroll.
+## He has done something: wear learn talent mount bounty craft scroll light dawn.
 static func did(what: String, id := "") -> void:
 	_each(func(q: Dictionary, i: int, t: Dictionary) -> void:
 		if t.kind != "do" or t.of != what or t.has("what") and mine(t.what) != id: return
@@ -319,6 +319,7 @@ static func _has_it(q: Dictionary, i: int, t: Dictionary) -> void:
 	var so := false
 	if t.of == "talent": so = Sheet.points.values().any(func(p: Variant) -> bool: return int(p) > 0)
 	elif t.of == "learn": so = Sheet.known.has(mine(t.what)) if t.has("what") else Sheet.known.keys().any(func(a: String) -> bool: return first_level(a) > 1)
+	elif t.of in ["light", "dawn"]: so = DawnScene.has_it()      # the quest given back after the dragon had come: it does not come twice
 	if so: _step(q, i)
 
 ## The level at which an ability can be learnt first.
@@ -409,7 +410,8 @@ static func _where(id: String, t: Dictionary) -> Array:
 		return o
 	if t.kind == "do":
 		var by: Variant = Folk.place(mine(t.get("by", "")))
-		if by != null: o.append({"at": by, "r": 0.0, "kind": "?", "id": id, "dim": true, "words": keyed(t.words)})
+		if t.has("at"): o.append({"at": Vector3(place(str(t.at)).x, 0, place(str(t.at)).z), "r": float(place(str(t.at)).r), "kind": "area", "id": id, "dim": false, "words": keyed(t.words)})
+		elif by != null: o.append({"at": by, "r": 0.0, "kind": "?", "id": id, "dim": true, "words": keyed(t.words)})
 		return o
 	var l: Array = [place(str(t.at))] if t.has("at") else [place(str(t.of))] if t.kind == "reach" else homes(t.get("from", _list(t.of)), int(row(id).get("level", 99)))
 	for p: Dictionary in l: if p: o.append({"at": Vector3(p.x, 0, p.z), "r": float(p.r), "kind": "area", "id": id, "dim": false, "words": keyed(t.words)})

@@ -115,8 +115,16 @@ func _quests() -> void:
 				"talk": for who: String in _each_of(t.of): want(_npc(who), "%s: %s lives" % [where, who])
 				"reach": want(not Quests.place(t.of).is_empty(), "%s: there is a place %s" % [where, t.of])
 				"do":
-					want(t.of in ["wear", "learn", "talent", "mount", "bounty", "craft", "scroll"], "%s: a deed" % where)
+					want(t.of in ["wear", "learn", "talent", "mount", "bounty", "craft", "scroll", "light", "dawn"], "%s: a deed" % where)
+					if t.of == "light": want(t.what in DawnScene.SMALL and Rules.abilities("magician").any(func(a: String) -> bool: return Rules.ability(a).get("school", "") == t.what and Quests.first_level(a) <= int(r.level)), "%s: he has a spell of %s by then" % [where, str(t.what)])
 					if t.of in ["craft", "scroll"]: want(_npc(str(t.get("by", ""))) and Folk._of[t.by].has("craft"), "%s: somebody does it with him" % where)
+					if t.of == "craft":      # the piece has a name (Ross's find 39: a shield did for gloves), its maker makes it for this class, and out of what the quest asks for, no more and no less
+						want(t.has("what") and t.what in Craft.ids(Folk._of[t.by].craft) and Items.make(t.what).cls == r.get("cls", ""), "%s: %s makes %s" % [where, t.by, str(t.get("what", "nothing by name"))])
+						var asked := {}
+						for q: Dictionary in r.tasks: if q.kind == "have": asked[q.of] = int(q.n)
+						var goes := {}
+						if t.has("what"): for q: Dictionary in Craft.needs(t.what): goes[q.id] = int(q.n)
+						want(asked == goes, "%s: it is made of %s, he is asked for %s" % [where, str(goes), str(asked)])
 				"have":
 					want(Items.make(t.of).kind == "material" and Items.make(t.of).name in str(t.words) or str(t.words).contains(str(Items.make(t.of).name).left(8)), "%s: it is a %s, and is called so" % [where, Items.make(t.of).name])
 					for m: String in t.get("from", []):
@@ -175,11 +183,14 @@ func _do(id: String, i: int) -> int:
 				"learn": for q: Dictionary in Sheet.can_learn(60): if q.ok and open.call() and (not t.has("what") or Quests.mine(t.what) == q.id): Sheet.learn(q.id, int(q.rank))
 				"talent": for tr: String in Talents.rows(): if open.call(): Sheet.put_talent(tr)
 				"mount": Bus.it.mounted.emit(str(t.get("what", "mount_moonstag")))
+				"light", "dawn": Quests.did(t.of, str(t.get("what", "")))
 				"craft":
 					Sheet.gain_coins(200)
+					Bus.it.crafted.emit(Items.make("made_shield_01" if Sheet.cls == "warrior" else "made_magician_feet_01"))
+					want(open.call(), "%s: some other piece does not do" % id)
 					for q: Dictionary in Craft.list(Folk._of[t.by].craft, Sheet.cls):
 						if not open.call() or Sheet.level < Craft.at_level(q.id): break
-						if q.why != "": continue      # out of what the quest had him bring, and of nothing else
+						if q.why != "" or t.get("what", q.id) != q.id: continue      # out of what the quest had him bring, and of nothing else
 						want(Craft.make(q.id) == "", "%s: %s is made" % [id, q.id])
 				"scroll":
 					Sheet.give(Items.make("%s_feet_01" % Sheet.cls))

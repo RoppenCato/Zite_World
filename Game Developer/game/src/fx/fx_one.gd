@@ -433,7 +433,7 @@ func bolt(a: Vector3, b: Vector3, w: float, secs: float, p := {}) -> Part:
 ## The band behind what moves: 0 fire 1 light 2 crackling 3 steel 4 smoke.   p: on, w, life, blade (true: from the hand to the weapon's tip), low (that far from the tip it begins, 0..1)
 func trail(kind: int, w: float, life: float, p := {}) -> Dictionary:
 	var s := fx.take_trail(self)
-	var q := {"slot": s, "life": life, "a": [], "b": [], "on": p.get("on", ""), "at": p.get("at", Vector3.ZERO), "blade": p.get("blade", false), "low": p.get("low", 0.35), "live": true, "last": Vector3.INF, "gone": 0.0, "ends": p.get("secs", INF), "f": p.get("f", Callable())}
+	var q := {"slot": s, "life": life, "a": [], "b": [], "on": p.get("on", ""), "at": p.get("at", Vector3.ZERO), "blade": p.get("blade", false), "low": p.get("low", 0.35), "gap": float(p.get("gap", 0.0)), "live": true, "last": Vector3.INF, "gone": 0.0, "ends": p.get("secs", INF), "f": p.get("f", Callable())}
 	var c: Array = fx._pal(p.c) if p.has("c") else pal
 	var c0: Vector4 = c[0]; var c1: Vector4 = c[1]; var c2: Vector4 = c[2]
 	c0.w = p.get("hot", c0.w); c1.w = p.get("add", c1.w); c2.w = p.get("a", 1.0)
@@ -458,7 +458,23 @@ func _follow(q: Dictionary) -> void:
 			tip = unit.spot("weapon")
 			p = unit.spot("hand_r").lerp(tip, q.low)
 		else: p = place(q.on) + _basis * (q.at as Vector3) * k
-		if (tip if q.blade else p).distance_to(q.last) > 0.05 or a.is_empty():
+		if q.gap > 0.0:      # a long way in few points: the last of them is always where it is now
+			var d := p.distance_to(q.last) if a.size() else 0.0
+			if a.is_empty():
+				a.append(Vector4(p.x, p.y, p.z, fx.clock))
+				b.append(Vector4.ZERO)
+				q.last = p
+			if a.size() > 1:
+				a[-1] = Vector4(p.x, p.y, p.z, fx.clock)
+				b[-1] = Vector4(0, 0, 0, q.gone + d)
+			if a.size() == 1 or d > q.gap:
+				if a.size() > 1:
+					q.gone += d
+					q.last = p
+				a.append(Vector4(p.x, p.y, p.z, fx.clock))
+				b.append(Vector4(0, 0, 0, q.gone))
+			till = maxf(till, fx.clock + q.life)
+		elif (tip if q.blade else p).distance_to(q.last) > 0.05 or a.is_empty():
 			var now := tip if q.blade else p
 			if a.size(): q.gone += now.distance_to(q.last)
 			a.append(Vector4(p.x, p.y, p.z, fx.clock))

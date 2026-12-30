@@ -125,7 +125,7 @@ func _runs() -> void:
 		button(MOUSE_BUTTON_RIGHT, false, mid)
 		await step(2)
 		g = await _goes()
-		want(g[0] < 0.001 and g[1] > 1.0 and not Ui._held(main.hands), "%s: the button is let go over it: the eye rests (%.3f), he runs on (%.1f m)" % [n, g[0], g[1]])
+		want(g[0] < 0.001 and g[1] > 1.0 and not main.hands.holds(), "%s: the button is let go over it: the eye rests (%.3f), he runs on (%.1f m)" % [n, g[0], g[1]])
 		var P := Ui.get_panel(n)
 		var on := P.get_global_rect().position + Vector2(70, 22)      # on its glass, where nothing lies
 		var t := Combat.target
@@ -133,7 +133,8 @@ func _runs() -> void:
 		button(MOUSE_BUTTON_RIGHT, true, on)
 		await secs(0.3)
 		g = await _goes()
-		want(g[0] > 0.2 and g[1] > 1.0, "%s: pressed on the board itself it steers him (%.2f, %.1f m)" % [n, g[0], g[1]])
+		var own: bool = Ui._takes_right(P, on)      # on the map it zooms out
+		want(own == (n == "map") and (g[0] > 0.2 or own) and g[1] > 1.0, "%s: pressed on the board itself it %s (%.2f, %.1f m)" % [n, "does the board's own" if own else "steers him", g[0], g[1]])
 		button(MOUSE_BUTTON_RIGHT, false, on)
 		await step(1)
 		button(MOUSE_BUTTON_RIGHT, true, on)

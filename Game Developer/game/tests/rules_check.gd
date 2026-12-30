@@ -303,6 +303,11 @@ func _loot() -> void:
 	var plain := Unit.new()
 	plain.id = "mountain_troll"
 	plain.level = 20
+	for w: String in Items.ids():
+		var the := Items.make(w)
+		if the.get("slot", "") == "weapon" and str(the.name).begins_with("The "):
+			var hot: String = Items.make(w, "rare", null, "flaming").name
+			want(hot == "The Flaming " + str(the.name).trim_prefix("The "), "the article stays in front: %s" % hot)
 	want(is_equal_approx(Rules.against(100.0, {}, null, u).amount, 1.5 * float(Rules.against(100.0, {}, null, plain).amount)), "takes as a bare number is taken as all harm")
 	var got := 0
 	var his := 0

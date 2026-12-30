@@ -162,6 +162,10 @@ The rule (Roland, GD): one of his own level costs 15 to 35 % of his health, two 
 
 The hunters are under the rule and were left so: two of them felled Ross's magician of 9, for they stood so near each other that she got none alone. Three levels below them a warrior without a talent point fell to the marsh pair five times of five, on numbers a little harder than these; not tried again since. Ross's own player after the change: the hunters' task done without a fall, five yetis without a fall, in the marsh five Drowned Dead and four archers one after the other before an archer of 36 felled him.
 
+**The special comes once in a fight, also at one who stays at its heels** (2026-12-30, after Robin's first round, his harm halved): wolf, boar, harpy, scarab, lizardman, slinger and bandit archer needed two to four metres for theirs and never got them from the warrior. No common rush, leap or bomb has a least distance now; only the hunter's aimed shot has one (4 m). A fight with one of his own level lasts the warrior 7 to 17 s, the magician 2 to 12 (all 47 kinds, `hand=0 n=3 potions=0`, uncommon things), so the special comes about once. Fewer than one in two fights for the magician: siren, swamp witch, corrupted mage, sand spirit, mummy priest, scarab, drowned dead, lizardman shaman, bog troll, bone archer; she hushes the casters or fells them in 4 to 6 s. The green slime has none.
+
+After Norm's new numbers eight told blows took more than a quarter of him (frost giant 0.48, bog troll 0.45, mountain troll 0.43); `feet_told` brought them to 0.28 and less, the wolf's leap at the magician to 0.32 at 0.75, then turned to 0.65 and not measured since.
+
 ## A new kind, a new special
 
 A row in `mobs.json` (Norm) and one in `minds.json` (`"like": "meadow_wolf"` takes all of another's). A special is a row in `specials`: `id kind first told` and the kind's own fields; `part` is the share of Norm's `x` that one of its blows is worth. A boss's move of kind `own` is `do_<id>(v)` in its script; `act`: only from that act on.

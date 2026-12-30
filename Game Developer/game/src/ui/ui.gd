@@ -568,7 +568,7 @@ func _esc() -> void:
 	if panel:
 		sound("close")
 		return close()
-	if Combat.target: return Combat.aim_at(null)
+	if Combat.target: return Combat.choose(null)
 	open("menu")
 
 ## Whether a point lies on a board (what is pressed there is not meant for the world).

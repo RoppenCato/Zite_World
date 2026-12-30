@@ -4,6 +4,7 @@ extends Bot
 
 const LANDS := ["sunblossom", "moonwhisper", "dragonspine", "crownlands", "goldsands", "mistveil", "frostfang", "stormcoast", "evernight"]
 var M: UiMapPage
+var _roads: Array = []
 
 func play() -> void:
 	Save.began = true
@@ -268,6 +269,20 @@ func _log(ids: Array) -> void:
 		Quests.log.append({"id": id, "counts": no, "ready": false, "tracked": true, "dry": no.duplicate()})
 	Quests._stale = true
 
+## The compass rose lies on no sign and on no road.
+func _rose(l: String) -> void:
+	var r := M._rose(l)
+	want(r.has_area() and UiMapPage.piece("compass") != null, "%s has its compass rose" % l)
+	for o: Dictionary in M._things: if not o.kind in ["area", "home"] and r.grow(12.0).has_point(M.on(o.at) + o.off): want(false, "%s: the rose lies on %s" % [l, o.title])
+	if _roads.is_empty():
+		var t: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/land/roads.json"))
+		_roads = t.roads
+	var land_ := UiPages.outline("crownlands" if l == "aurenhal" else l) if l != "world" else PackedVector2Array()
+	for w: Dictionary in _roads:
+		for p: Array in w.pts:
+			var q := Vector2(p[0], p[2])
+			if r.has_point(M.on(q)) and (l == "world" or Geometry2D.is_point_in_polygon(q, land_)): return want(false, "%s: the rose lies on the road %s" % [l, w.id])
+
 ## No name on another, none past the edge.
 func _apart(l: String) -> void:
 	var R: Array[Rect2] = []
@@ -276,8 +291,9 @@ func _apart(l: String) -> void:
 		var r := Rect2(n[1].x - w * 0.5, n[1].y - n[2] * 0.72, w, n[2] * 0.9)
 		if not Rect2(Vector2.ZERO, M.size).encloses(r): want(false, "%s: %s is cut by the edge" % [l, n[0]])
 		for i in R.size(): if R[i].intersects(r): want(false, "%s: %s lies on %s" % [l, n[0], M._names[i][0]])
-		if r.intersects(M._ribbon()) or r.intersects(M._back()): want(false, "%s: %s lies under the ribbon or the way back" % [l, n[0]])
+		for q: Rect2 in [M._ribbon(), M._back(), M._rose(l)]: if r.intersects(q): want(false, "%s: %s lies under the ribbon, the way back or the rose" % [l, n[0]])
 		R.append(r)
+	_rose(l)
 	if l != "world": return
 	var S: Array[Rect2] = []
 	for q: Array in M._signs:
@@ -285,5 +301,5 @@ func _apart(l: String) -> void:
 		for n: String in q[2]: w = maxf(w, UiLook.wide(n, 30, UiLook.title))
 		var r := Rect2(q[1].x - w * 0.5, q[1].y - 23.0, w, q[2].size() * 28.0 + (20.0 if q[0].levels[0] != q[0].levels[1] else 0.0)).grow_individual(0, 8, 0, 8)
 		for i in S.size(): want(not S[i].intersects(r), "%s and %s keep apart" % [q[0].name, M._signs[i][0].name])
-		want(not r.grow(-4.0).intersects(M._ribbon()), "%s hangs clear of the ribbon" % q[0].name)
+		want(not r.grow(-4.0).intersects(M._ribbon()) and not r.intersects(M._rose(l)), "%s hangs clear of the ribbon and the rose" % q[0].name)
 		S.append(r)

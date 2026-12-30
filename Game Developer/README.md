@@ -12,13 +12,14 @@ Double-click **`Play.bat`**. It needs the free Godot program (4.8, godotengine.o
 | --- | --- |
 | **W A S D**, Space, **Q** | run, jump, dodge |
 | **Ctrl**, Space in the water | dive, come up: his breath lasts 12 seconds, with Gillwater far longer |
-| Mouse | hold the **right** button and draw: turn him and the eye. Hold the **left**: look about. The wheel: nearer, farther |
-| Left click, **Tab** | choose an enemy, choose the next one |
-| Right click, **F** | attack. On a person: talk. On the fallen: take what lies there (a left click too), from the moment it falls |
+| Mouse | the **left** button strikes: a click for one blow, held for as many as the weapon gives. Hold the **right** one and draw: turn him and the eye. The wheel: nearer, farther; held and drawn it turns the eye alone |
+| **Tab**, right click on an enemy | choose the next one, choose him: he turns to whom he has chosen |
+| Right click | on a person: talk. On the fallen: take what lies there (a left click too), from the moment it falls |
 | **1 2 3 … 0 - =** | the skills on the bar; with Shift the second bar. Drag skills onto it from the spellbook |
 | **E** | talk, take, open |
-| **C P N L M B J** | who he is, spellbook, talents, quests, map, bags, the Book of Beasts |
-| **Z**, **H**, **R** | ride, home to the last hearth, run on by himself |
+| **C P N L M J** | who he is, spellbook, talents, quests, map, the Book of Beasts |
+| **B**, **Shift + B** | the bag, all bags. **Shift** over a thing lays what he wears beside it |
+| **Z**, **H**, **R** or mouse4 | ride, home to the last hearth, run on by himself |
 | **Esc** | lets go of the enemy, then the menu (all keys can be changed there) |
 | **F8** | tell of a fault by voice |
 

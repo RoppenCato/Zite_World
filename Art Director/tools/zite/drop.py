@@ -21,7 +21,7 @@ def main(name, ask):
     L = ['| Model | Triangles | Wide x deep x high (m) | KB | Meshes | Movements (seconds) |', '| --- | --- | --- | --- | --- | --- |']; jobs = []
     for g, P in sorted(G.items()):
         L += [line(p) for p in P]
-        for i in range(0, len(P), 24): Q = P[i:i + 24]; jobs.append([sys.executable, os.path.join(HERE, 'look.py'), 'pieces', *Q, os.path.join(out, 'sheet_%s%s.png' % (g.replace('/', '_'), '_%d' % (i // 24 + 1) if len(P) > 24 else '')), 'cols=%d' % min(6, max(3, len(Q))), 'cell=310x290', 'view=-35:12'] + (['clip=idle'] if g.split('/')[0] in ('mobs', 'bosses', 'folk', 'mounts') else []) + (['lift=1', 'view=side'] if g == 'weapons' else []))
+        for i in range(0, len(P), 24): Q = P[i:i + 24]; jobs.append([sys.executable, os.path.join(HERE, 'look.py'), 'pieces', *Q, os.path.join(out, 'sheet_%s%s.png' % (g.replace('/', '_'), '_%d' % (i // 24 + 1) if len(P) > 24 else '')), 'cols=%d' % min(6, max(3, len(Q))), 'cell=310x290', 'view=-35:12'] + (['clip=idle'] if g.split('/')[0] in ('mobs', 'bosses', 'folk', 'mounts') else []) + (['lift=1', 'view=-20:6'] if g == 'weapons' else []))
     open(os.path.join(out, 'list.md'), 'w', encoding='utf8', newline='\n').write('\n'.join(L) + '\n'); R = []
     for j in jobs:      # two at once: look.py keeps to two places anyway
         R.append(subprocess.Popen(j, cwd=AD))

@@ -3,10 +3,10 @@ extends Node3D
 ## Light that is not the sky's: fires with their flames and smoke, lamps on posts, windows that shine of an evening. There may be hundreds; the few nearest the eye get one of some real lamps, which fades from one to the next.
 ## add(place, {"kind": "lamp" or "fire", "size": 1.0, "reach": 9.0, "strength": 1.0, "smoke": true}) gives a number; drop(number) takes it away; move(number, place) for a torch that is carried.
 
-const MOST := 7                   ## real lamps at once; two of them throw shadows
+const MOST := 10                  ## real lamps at once; two of them throw shadows
 const SHADOWS := 2
-const FIRE := Color("ffa462")
-const LAMP := Color("ffc994")
+const FIRE := Color("ff9a50")
+const LAMP := Color("ffc488")
 
 class Source:
 	var at := Vector3.ZERO
@@ -31,14 +31,13 @@ static func fresh() -> void: all = {}
 
 func start() -> void:
 	it = self
-	if Shade.low:
-		for n in ["uLa", "uLb", "uLc"]: Shade.put(n, Vector4.ZERO)
-	var most := 3 if Shade.low else MOST
+	var most := [4, 6, MOST][World.level()] as int
 	for i in most:
 		var o := OmniLight3D.new()
 		o.light_energy = 0.0
 		o.omni_attenuation = 1.35
 		o.shadow_enabled = i < SHADOWS and not Shade.low
+		o.light_specular = 0.0
 		o.shadow_blur = 1.6
 		o.visible = false
 		add_child(o)
@@ -119,24 +118,16 @@ func tick(dt: float, eye: Vector3) -> void:
 		_k[i] = move_toward(_k[i], want, dt / 0.35)
 		if s and _k[i] <= 0.0 and want <= 0.0: _of[i] = null
 		_real[i].visible = _k[i] > 0.0
-		if not _real[i].visible or s == null:
-			if Shade.low: Shade.put(["uLa", "uLb", "uLc"][i], Vector4.ZERO)
-			continue
+		if not _real[i].visible or s == null: continue
 		var t := Sky3.time + s.beat
 		var beat := 0.92 + 0.05 * sin(t * 7.3) * sin(t * 3.1) + 0.04 * sin(t * 13.7) if s.fire else 0.98 + 0.02 * sin(t * 5.0)
 		_real[i].position = s.at + Vector3.UP * (0.55 if s.fire else 0.0)
 		_real[i].light_color = FIRE if s.fire else LAMP
 		_real[i].omni_range = s.reach * (0.7 + 0.3 * night)
-		if Shade.low:      # the low picture's shaders reckon the lamps themselves
-			var c := Shade.lin("#" + _real[i].light_color.to_html(false)) * _much(i, s, beat, night) * PI
-			Shade.put(["uLa", "uLb", "uLc"][i], Vector4(_real[i].position.x, _real[i].position.y, _real[i].position.z, _real[i].omni_range))
-			Shade.put(["uLaC", "uLbC", "uLcC"][i], c)
-			_real[i].visible = false
-			continue
 		_real[i].light_energy = _much(i, s, beat, night)
 
 func _much(i: int, s: Source, beat: float, night: float) -> float:
-	return _k[i] * beat * s.much * (lerpf(0.9, 5.2, night) if s.fire else 3.4 * smoothstep(0.08, 0.5, night))
+	return _k[i] * beat * s.much * (lerpf(1.6, 5.5, night) if s.fire else 4.2 * smoothstep(0.04, 0.4, night))
 
 func _choose(eye: Vector3) -> void:
 	var L := all.values()

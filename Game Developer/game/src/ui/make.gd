@@ -141,12 +141,12 @@ func _look_side() -> void:
 		look.sex = s
 		_hero.show_look(cls, look)
 		_look_side.call_deferred())
-	_swatch("Skin", "skin", UiLooks.SKIN)
+	_swatch("Skin", "skin", UiLooks.dyes().SKIN)
 	_step("Face", "face", UiLooks.FACES)
 	_step("Hair", "hair", UiLooks.HAIRS)
-	_swatch("Colour of hair", "hair_colour", UiLooks.HAIR)
+	_swatch("Colour of hair", "hair_colour", UiLooks.dyes().HAIR)
 	if look.sex == "m": _step("Beard", "beard", UiLooks.BEARDS)
-	_swatch("Eyes", "eyes", UiLooks.EYES)
+	_swatch("Eyes", "eyes", UiLooks.dyes().EYES)
 	begin_row().alignment = BoxContainer.ALIGNMENT_CENTER
 	button("As chance will have it", func() -> void:
 		var s: String = look.sex

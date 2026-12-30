@@ -41,7 +41,9 @@ class Map_ extends Control:
 	func _init() -> void:
 		clip_contents = true
 		resized.connect(func() -> void:      # it knows its own size only when it is laid out: then what it was opened on is in the middle again
-			if _aim != null: _mid = _aim
+			if _aim != null:
+				_mid = _aim
+				if quest == "": _near = _least()      # first the whole land, then as near as he likes
 			_keep())
 		mouse_exited.connect(func() -> void:
 			_over = {}
@@ -55,6 +57,7 @@ class Map_ extends Control:
 				_near = 2.6
 				_mid = UiMap.uv(m.at.x, m.at.z)
 				break
+		if quest == "": _near = _least()
 		_aim = _mid
 		_keep()
 	func _least() -> float: return size.y / maxf(size.x * 0.80, size.y)      ## so far off that all of the land is seen

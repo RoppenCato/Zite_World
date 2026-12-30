@@ -33,6 +33,15 @@ func _begin() -> void:
 	await secs(1.5)
 	_whole("title")
 	await pic("title")
+	var T: UiPanel = Ui.get_panel("title")
+	var round_: float = TAU * T.SWING / T.PACE
+	for k: float in [0.0, 0.125, 0.25, 0.5, 0.75]:      # the whole swing of the eye
+		T._t = round_ * k
+		await secs(0.4)
+		var by := _clear(T.view(T._t)[0], 6.0)
+		want(by == "", "nothing stands within 6 m of the title's eye at %.3f of its round %s" % [k, by])
+		if k in [0.25, 0.75]: await pic("title_%d" % roundi(k * 100))
+	T._t = 0.0
 	want(Combat.hero != null, "there is somebody to play")
 	await press_on("New hero")
 	await secs(0.8)
@@ -69,6 +78,22 @@ func _begin() -> void:
 	want(Ui.panel == "" and Sheet.name == "Elowen", "and comes back out of the save")
 
 # ---------------------------------------------------------------- a hero of level 60 with everything
+
+## Nothing stands within r metres of the eye: every mesh of the world is asked, trees one by one.
+func _clear(at: Vector3, r: float) -> String:
+	for n: Node in main.find_children("*", "GeometryInstance3D", true, false):
+		if not (n as GeometryInstance3D).is_visible_in_tree(): continue
+		if n is MultiMeshInstance3D and n.multimesh and n.multimesh.mesh:
+			var M: MultiMesh = n.multimesh
+			var box := M.mesh.get_aabb()
+			if box.size.length() < 1.0: continue
+			for i in (M.instance_count if M.visible_instance_count < 0 else M.visible_instance_count):
+				var x: Transform3D = n.global_transform * M.get_instance_transform(i)
+				if x.origin.distance_to(at) < 60.0 and (x * box).grow(r).has_point(at): return "%s at %s" % [n.get_path(), x.origin]
+		elif n is MeshInstance3D and n.mesh:
+			var b: AABB = n.global_transform * n.mesh.get_aabb()
+			if b.size.length() < 200.0 and b.grow(r).has_point(at): return "%s" % n.get_path()
+	return ""
 
 func _great(c: String) -> void:
 	Ui.close()

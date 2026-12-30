@@ -9,6 +9,7 @@ var pressed := {}
 func play() -> void:
 	Save.began = true
 	seed(int(Main.args.get("seed", "1")))
+	if Sheet.known.is_empty(): Sheet.make("Monkey", ["warrior", "magician"].pick_random(), {})
 	var end := float(Main.args.get("minutes", "10")) * 60.0
 	var from := Time.get_ticks_msec()
 	while played < end:

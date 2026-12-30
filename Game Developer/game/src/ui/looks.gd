@@ -6,6 +6,13 @@ const SKIN := [Color("f7d9c4"), Color("eebf9b"), Color("d99f74"), Color("b87a4f"
 const HAIR := [Color("2a2326"), Color("5a3a26"), Color("8e5a30"), Color("c4833c"), Color("eac46a"), Color("f2ead2"), Color("b0402c"), Color("8a8f9c"), Color("4f8fd0"), Color("9a62c8"), Color("e07aa8"), Color("4fae8a")]
 const EYES := [Color("6b4a2e"), Color("4d8a4a"), Color("4a86d0"), Color("8a6ad0"), Color("e0a83a"), Color("2fc4c4")]
 const FACES := 4
+
+## The colours to choose among: {"SKIN", "HAIR", "EYES"}. The hero is dyed by Hero.dyes() (Percy's, models/hero/colours.json, else the ones above), so the board asks the same: what one picks is what one gets.
+static func dyes() -> Dictionary: return Ui.maybe(Hero, "dyes", [], {"SKIN": SKIN, "HAIR": HAIR, "EYES": EYES})
+static func dye(kind: String, i: Variant) -> Color:
+	var L: Array = dyes()[kind]
+	return L[int(i) % L.size()]
+
 const HAIRS := 6
 const BEARDS := 5            ## the first is none
 
@@ -16,8 +23,8 @@ static func ours() -> bool: return Fig.has("hero/hero_m")
 
 ## A figure of him in the first things of his class, standing by himself (his world is whoever's he is laid in). gear: slot -> item, else the first.
 static func figure(cls: String, look: Dictionary) -> Fig:
-	var skin: Color = SKIN[int(look.get("skin", 0)) % SKIN.size()]
-	var hair: Color = HAIR[int(look.get("hair_colour", 0)) % HAIR.size()]
+	var skin := dye("SKIN", look.get("skin", 0))
+	var hair := dye("HAIR", look.get("hair_colour", 0))
 	var man: bool = look.get("sex", "m") == "m"
 	if ours():
 		var file := "hero/hero_m" if man else "hero/hero_f"

@@ -3,7 +3,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from nz import *
 from plan import *
-import little
+import little, roofs
 
 S = 2048
 
@@ -62,6 +62,7 @@ def draw(L, path, say=print):
     for _, x, z, d_, k in little.places(): todo.append((z, x, d_ if k == 1 else d_.resize((int(d_.size[0] * k), int(d_.size[1] * k)), Image.LANCZOS)))
     free = [(x, z, d_.size[0] * .5 / f_, d_.size[1] / f_) for _, x, z, d_, k in little.places()]
     glades = [(*spot(q), PLACE[q]["r"]) for q in HUBS]
+    roofs.draw(im, f_)                                                        # the hubs as they are built
     for z, x, st in sorted(todo, key=lambda q: q[0]):
         if st is None:
             if any(abs(x - a) < w * .8 and b - t * .8 < z < b + 14 for a, b, w, t in free): continue        # no tree before a house

@@ -6,7 +6,7 @@ extends Bot
 ##     duel=4v5:goblin_scavenger,goblin_scavenger/5v5:meadow_wolf: he, of level 4, against just those two of level 5, ten times, then the next (rank=elite, dress=, n=)
 ##     tree=warlord: his points go down that tree, he presses his skills as it is played (plays.gd) and says at the end of each level or area what he used; the guardian carries his shield. Without it: the class's main tree, whatever is ready, the longest wait first
 ##     as=24 with taste: he is of that level in all those areas
-##     trees=warlord,berserker,guardian as=24,44,59: a row for each tree at each of those levels: taste= fights (10) in two areas, then the whole level lived; "| tree | level | ..." for the table in docs/state/rules.md
+##     trees=warlord,berserker,guardian as=24,44,59: a row for each tree at each of those levels: taste= fights (10) in two areas, then the whole level lived lives= times (2); "| tree | level | ..." for the table in docs/state/rules.md
 ## He is carried between areas; the way is reckoned at a run (5.4 m/s). What he cannot tell: whether it is fun.
 
 const LATE := {"w_second_wind": 0.5, "w_iron_skin": 0.5, "w_aegis": 0.45}      ## what he keeps until he has no more health than that
@@ -147,16 +147,24 @@ func _rows() -> void:
 				each.append("%s %.1f s %.0f %% %d falls" % [id, sums[1] / maxf(1.0, sums[0]), sums[2] / maxf(1.0, sums[0]) * 100.0, sums[3]])
 			var told := Plays.told(t)
 			only = {}
-			await _anew(t, level)
-			var t0 := played + walked
+			var n := int(Main.args.get("lives", "2"))
+			var time := 0.0
+			var on_way := 0.0
 			var fell := falls
-			var did := kills
-			var guard := 0
-			while Sheet.level == level and guard < 260 and falls - fell < 9:
-				guard += 1
-				await _hunt()
-			if Sheet.level == level: say("!! %s %d: the level does not end, %d falls, %s" % [t, level, falls - fell, _where()])
-			say("| %s | %d | %.1f s | %.0f %% | %d of %d | %.1f min | %d of %d | %s |" % [t, level, all[1] / maxf(1.0, all[0]), all[2] / maxf(1.0, all[0]) * 100.0, all[3], all[0], (played + walked - t0) / 60.0, falls - fell, kills - did, "; ".join(each)])
+			var did := 0
+			for i in n:
+				await _anew(t, level)
+				var t0 := played + walked
+				var w0 := walked
+				var guard := 0
+				while Sheet.level == level and guard < 260 and falls - fell < 9 * n:
+					guard += 1
+					await _hunt()
+				if Sheet.level == level: say("!! %s %d: the level does not end, %d falls, %s" % [t, level, falls - fell, _where()])
+				time += (played + walked - t0) / 60.0 / n
+				on_way += (walked - w0) / 60.0 / n
+				did += kills
+			say("| %s | %d | %.1f s | %.0f %% | %d of %d | %.1f min | %d of %d | %s | %.1f min of it on the way |" % [t, level, all[1] / maxf(1.0, all[0]), all[2] / maxf(1.0, all[0]) * 100.0, all[3], all[0], time, falls - fell, did, "; ".join(each), on_way])
 			for x: String in told: say("   %s %d: %s" % [t, level, x])
 
 ## Another hero: of that tree and level, whole, in uncommon things of it, with coins for food and potions.
@@ -179,6 +187,7 @@ func _anew(t: String, level: int) -> void:
 	Extras._waits.clear()
 	kinds.clear()
 	places.clear()
+	kills = 0      # he is there already: the first way does not count
 	Combat.hero.auras.clear()
 	Combat.hero.hp = Combat.hero.hp_max
 	if Combat.hero.power_kind == "mana": Combat.hero.power = Combat.hero.power_max
@@ -290,7 +299,7 @@ func _hunt() -> void:
 	var a := _area()
 	if Vector2(hero().at.x - a.x, hero().at.z - a.z).length() > float(a.r) + 25.0:
 		var way := Vector2(hero().at.x - a.x, hero().at.z - a.z).length()
-		if kills > 0 or Main.args.get("from", "1") == "1": walked += way / 5.4      # who begins at level 30 is there already
+		if kills > 0 or Main.args.get("from", "1") == "1" and not Main.args.has("trees"): walked += way / 5.4      # who begins at level 30 is there already
 		var hubs := Zones.hubs().duplicate()      # he has been in the next town on his way, so its stone is where he rises
 		hubs.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return Vector2(p.x - a.x, p.z - a.z).length() < Vector2(q.x - a.x, q.z - a.z).length())
 		Stones.been[hubs[0].id] = true
@@ -375,7 +384,7 @@ func bout(first: Unit, most := 45.0) -> Dictionary:
 			for u in Mobs.list: if not u.dead and u.foe and u.in_fight and u.far(h) < 30.0 and (to == null or not to.in_fight or u.far(h) < to.far(h)): to = u
 		if to == null: break
 		if Combat.target != to: Combat.aim_at(to)
-		blind = blind + F if not to.in_fight and not Combat.sees(h, to) else 0.0
+		blind = blind + F if not to.in_fight and (t > 10.0 or not Combat.sees(h, to)) else 0.0
 		if blind > 8.0:
 			_keys(Vector3.ZERO)
 			return {"t": t, "blind": true}
@@ -388,7 +397,7 @@ func bout(first: Unit, most := 45.0) -> Dictionary:
 		var go_ := Vector3.ZERO
 		if danger and heeds and reacts > 0.35: go_ = Trial.step(to.at + (h.at - to.at).normalized() * (reach + to.r))
 		elif not warrior and to.is_("root") and to.far(h) < 9.0 and h.cast.is_empty(): go_ = (h.at - to.at).normalized()      # it is frozen to the ground: away from it
-		elif to.far(h) > reach or not warrior and to.far(h) > 4.0 and not Combat.sees(h, to): go_ = (to.at - h.at).normalized()      # he goes where he sees it
+		elif to.far(h) > (reach if warrior or t < 5.0 else 28.0) or not warrior and to.far(h) > 4.0 and not Combat.sees(h, to): go_ = (to.at - h.at).normalized()      # he goes where he sees it
 		_keys(go_)
 		if go_ == Vector3.ZERO or warrior:
 			if not Does.attacking: Combat.attack(true)
@@ -439,7 +448,7 @@ func _dress() -> void:
 	for q: Dictionary in Sheet.bag: if q.is_empty(): room += 1
 	if room < 8:      # to the seller and back
 		walked += 90.0
-		Trade.sell_junk()
+		Sheet.sell_junk()
 		for p in Sheet.bag.size():
 			var q: Dictionary = Sheet.bag[p]
 			if q and q.item.has("slot"):

@@ -29,6 +29,9 @@ Owner: Curt. Code `game/src/mobs/`, tables `game/data/minds.json` (how each look
 - **Beside the roads** between the areas somebody stands every 45 to 75 m, 15 to 24 m off, of the kind that lives nearest (`wayside` in `spawns.json`), so that no way is empty. Where a road leads through an area and nobody of it stands within 28 m for some 60 m, one of its own stands by the way, alone, 14 to 24 m off (Ross's find B11). So the longest lonely stretch outside the Crownlands is 119 m, 22 s on foot (`camps lonely=1`); the Crownlands have no beasts at all, up to 426 m from Millbrook to the city. In areas under level 8 the roads stay as they were, and the near side has only single ones.
 - **They wait their turn to aim** (`Minds.may_aim`, Roland, GD after Ross's find B8): at most two of a kind aim at him at once, bolts too, and only one of them with a red shape. Five archers about him: one fan of three lines at a time, each gets his turn (`mobs many=5`).
 - **Who shoots stands apart**: `apart` in `spawns.json` is the least way from one group to the next (24 m on Hunter's Rise, 20 m in the Sunken Graves, 13 m elsewhere), so that one can be had alone; pairs are the fewer there.
+- **The first boars come one at a time** (Roland, GD after Ross's find 37): `"one": true` on an area in `spawns.json` (Bramble Run only). Who lives there leaves him alone while another is at him and 8 s after (`Minds.BREATH`), none charges while another is on him, and there are no pairs. Whom he strikes himself comes all the same.
+- **Bristle Hollow** (find 34): 16 places instead of 18, 25 m from one to the next, wolves mostly single, one pair left on the far side.
+- **Measured with Ross's own player** (`first_camps`: a whole errand, in what he wears for real, three small potions at 2 to 4, two at 6; how many of 20 errands felled him, before and now): first boars (7 of them) magician of 2: 12, 0; of 3: 12, 0; of 4: 0, 0; warrior of 2: now 0. Bristle Hollow (10 beasts) magician of 6: 6, 0 (1 of 20 with blows at .60); warrior of 6: 20, 4. By `feet_swing` .64 for wild boar and meadow wolf, `feet_hp` .95 for the wolf. It is a steep edge for the warrior: .60 fells him in none, .72 in 17, for this player walks to the next beast before the fight is over and never sits down.
 - **Nobody stands in a trunk**: a body wider than a metre keeps 0.8 of its own width from what is solid, and one that rushes into a stone is dazed by it though he strikes it off the middle.
 - **A blow lights** a small one white; one over 3 m and every boss only round the edge, at most four times a second.
 - **Never in a hub**, nor within 26 m of one, nor within 11 m of a road.
@@ -55,28 +58,28 @@ Before, the same player: King Gloop 1 of 6 and 2 of 5, Old Bristleback 0 of 10 a
 
 ## Who wins, at seven of ten warnings
 
-Real fights by the keys (`bosses how=real n=5 hand=0.7`): of the boss's level, all his things uncommon and of his tier, all skills, three potions. Tries won, the mean time, and in brackets the commit. The aim (Roland, GD): three of five or better for each class; 80 to 150 s for the first ones, 2 to 4 minutes for the last; what is told fells him, not the plain blows.
+Real fights by the keys (`bosses how=real n=5 hand=0.7`): of the boss's level, all his things uncommon and of his tier, all skills, three potions, **the talent points of his level in the main tree of his class (berserker, pyromancer), and played in the order one plays them** (Norm, 2026-12-30). Tries won, the mean time, and in brackets the commit. The aim (Roland, GD): three to four of five for each class in 90 to 180 s; the last King two to four, in about four minutes; what is told fells him, not the plain blows.
 
-Fought afresh by Roland, GD on one version (2026-12-30, 190 fights, 8cfce2b9); seven were too hard then (Ankhamet: the warrior won none) and were eased at the one blow that did it, in `hit` of their rows, and fought again. Five tries are few: a row of 3 of 5 may be 2 or 4 the next time. **All of these heroes had not one talent point** (Norm, 2026-12-30): with the points of his level a player is stronger than this table, most of all late in the game. Norm measures how much.
+From level 20 on every boss has more health by its level, strikes 1.1 times as hard and grows angry after 360 s (the King 480): `boss_more` in `curves.json`, with a number of its own for nine of them, over the row and the `feet_` numbers. A boss too hard or too easy is turned there. Five tries are few: a row of 3 of 5 may be 2 or 4 the next time. The longest fight seen took 273 s. **Where one class wins all and the other just enough** (Sekhar, Dreadmoor, Thalassor for the warrior, Ankhamet, Murkroot, Mawgrim for the magician) one number for both cannot mend it: harder blows cost the other class its three of five. Dreadmoor and Thalassor were won by the magician 4 and 3 times of five in the round before.
 
 | Boss | Level | Warrior | what hurts him most | Magician | what hurts her most |
 | --- | --- | --- | --- | --- | --- |
-| `gorrok` | 20 | 4 of 5, 102 s (8cfce2b9) | king_slam, plain blows, throw_rock | 5 of 5, 108 s (8cfce2b9) | king_slam, plain blows, throw_rock |
-| `skarn` | 22 | 5 of 5, 153 s (8cfce2b9) | beams, plain blows, colossal_stomp | 5 of 5, 134 s (8cfce2b9) | beams, plain blows, colossal_stomp |
-| `vyrathax` | 23 | 5 of 5, 111 s (8cfce2b9) | plain blows, dive, lightning_rings | 5 of 5, 120 s (8cfce2b9) | dive, plain blows, lightning_rings |
-| `sekhar` | 28 | 3 of 5, 123 s (8cfce2b9) | poison_pool, plain blows, burrow | 5 of 5, 112 s (8cfce2b9) | burrow, poison_pool, plain blows |
-| `ankhamet` | 31 | 5 of 5, 152 s (a5de65a4) | sun_beams, plain blows, bolt | 5 of 5, 100 s (a5de65a4) | sun_beams, royal_curse, bolt |
-| `mother_murkroot` | 37 | 4 of 5, 233 s (8cfce2b9) | bolt, bog_pools, image_bolt | 5 of 5, 96 s (8cfce2b9) | bog_pools, bolt, image_bolt |
-| `mawgrim` | 39 | 3 of 5, 133 s (a5de65a4) | head_slam, plain blows, frost_breath | 5 of 5, 119 s (a5de65a4) | plain blows, frost_breath, head_slam |
-| `hrimgar` | 45 | 4 of 5, 150 s (a5de65a4) | axe_throw, avalanche, plain blows | 3 of 5, 132 s (a5de65a4) | ring_slam, plain blows, avalanche |
-| `isolde` | 47 | 3 of 5, 203 s (8cfce2b9) | frost_lances, bolt, ice_floor | 5 of 5, 114 s (8cfce2b9) | frost_lances, bolt, ice_floor |
-| `dreadmoor` | 52 | 5 of 5, 158 s (a5de65a4) | cannon_rows, plain blows, pistol | 3 of 5, 132 s (a5de65a4) | plain blows, pistol, cannon_rows |
-| `thalassor` | 54 | 5 of 5, 171 s (8cfce2b9) | sea_breath, bolt, tidal_wave | 5 of 5, 137 s (8cfce2b9) | sea_breath, tidal_wave, bolt |
-| `morvane` | 57 | 5 of 5, 190 s (8cfce2b9) | fire_turn, thunder_turn, bolt | 4 of 5, 132 s (8cfce2b9) | fire_turn, bolt, thunder_turn |
-| `nyxaroth` | 59 | 4 of 5, 180 s (a5de65a4) | breath_lanes, tail_sweep, plain blows | 4 of 5, 128 s (a5de65a4) | breath_lanes, plain blows, tail_sweep |
-| `zithrael` | 60 | 5 of 5, 247 s (8cfce2b9) | plain blows, great_cleave, falling_sky | 3 of 5, 243 s (8cfce2b9) | falling_sky, plain blows, great_cleave |
+| `gorrok` | 20 | 4 of 5, 89 s (eb9b0ccb) | king_slam, plain blows, throw_rock | 5 of 5, 95 s (eb9b0ccb) | king_slam, throw_rock, plain blows |
+| `skarn` | 22 | 5 of 5, 124 s (eb9b0ccb) | plain blows, beams, colossal_stomp | 4 of 5, 160 s (eb9b0ccb) | beams, plain blows, colossal_stomp |
+| `vyrathax` | 23 | 4 of 5, 98 s (eb9b0ccb) | dive, lightning_rings, plain blows | 4 of 5, 127 s (820f2514) | dive, lightning_rings, storm_breath |
+| `sekhar` | 28 | 5 of 5, 105 s (eb9b0ccb) | plain blows, burrow, poison_pool | 3 of 5, 113 s (820f2514) | burrow, poison_pool, poison |
+| `ankhamet` | 31 | 5 of 5, 127 s (eb9b0ccb) | sun_beams, plain blows, royal_curse | 5 of 5, 113 s (eb9b0ccb) | sun_beams, royal_curse, bolt |
+| `mother_murkroot` | 37 | 2 of 5, 181 s (eb9b0ccb) | bog_pools, bolt, image_bolt | 5 of 5, 96 s (eb9b0ccb) | bog_pools, bolt, great_hex |
+| `mawgrim` | 39 | 3 of 5, 117 s (eb9b0ccb) | head_slam, frost_breath, plain blows | 5 of 5, 102 s (820f2514) | plain blows, head_slam, frost_breath |
+| `hrimgar` | 45 | 5 of 5, 119 s (eb9b0ccb) | avalanche, axe_throw, plain blows | 4 of 5, 133 s (820f2514) | avalanche, ring_slam, plain blows |
+| `isolde` | 47 | 5 of 10, 168 s (eb9b0ccb) | frost_lances, bolt, ice_floor | 3 of 5, 107 s (820f2514) | frost_lances, bolt, ice_floor |
+| `dreadmoor` | 52 | 5 of 5, 118 s (eb9b0ccb) | cannon_rows, plain blows, pistol | 2 of 5, 108 s (820f2514) | cannon_rows, pistol, plain blows |
+| `thalassor` | 54 | 5 of 5, 124 s (eb9b0ccb) | sea_breath, tidal_wave, bolt | 2 of 5, 111 s (820f2514) | sea_breath, bolt, tidal_wave |
+| `morvane` | 57 | 3 of 5, 129 s (eb9b0ccb) | fire_turn, thunder_turn, bolt | 3 of 5, 158 s (820f2514) | fire_turn, bolt, frost_turn |
+| `nyxaroth` | 59 | 3 of 5, 136 s (eb9b0ccb) | breath_lanes, tail_sweep, plain blows | 4 of 5, 148 s (820f2514) | breath_lanes, darkness, plain blows |
+| `zithrael` | 60 | 6 of 10, 200 s (eb9b0ccb) | great_cleave, plain blows, falling_sky | 4 of 5, 239 s (820f2514) | plain blows, falling_sky, great_cleave |
 
-**Nine of ten warnings** (65ca839, two tries each, both classes): 76 of 76 won. **None heeded**, striking and drinking all the same (two tries each): Gorrok, Ankhamet, Hrimgar and Zithrael always fell him; Thalassor lost once in four. King Gloop as he is now (85ac38a): the heedless warrior wins 1 of 5; the heedless magician was not tried again on these numbers.
+Before the points and `boss_more`: **nine of ten warnings** (65ca839, two tries each, both classes): 76 of 76 won. **None heeded**, striking and drinking all the same (two tries each): Gorrok, Ankhamet, Hrimgar and Zithrael always fell him; Thalassor lost once in four. King Gloop as he is now (85ac38a): the heedless warrior wins 1 of 5; the heedless magician was not tried again on these numbers.
 
 ## The rare ones
 

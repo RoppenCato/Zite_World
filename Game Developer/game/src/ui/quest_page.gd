@@ -65,10 +65,16 @@ static func lay(p: UiPanel, c: Dictionary, how: String) -> void:
 		p.gap(3)
 		for t: Dictionary in c.tasks:
 			var r := p.begin_row(8)
-			p.drawn(Vector2(16, 22), func(k: Control) -> void: UiLook.put(k, "gem", Vector2(8, 12), 11.0, Color.WHITE if t.done else Color(0.55, 0.5, 0.6, 0.75)))
+			if t.get("icon", ""):      # a thing he is to bring: its picture, with the small crystal once he has it
+				p.drawn(Vector2(34, 34), func(k: Control) -> void:
+					Icons.draw(k, t.icon, Rect2(1, 1, 32, 32))
+					UiBox.nine(k.get_canvas_item(), "cell_rim", Rect2(0, 0, 34, 34), UiLook.hue("metal"))
+					if t.done: UiLook.put(k, "gem", Vector2(30, 30), 13.0))
+			else: p.drawn(Vector2(16, 22), func(k: Control) -> void: UiLook.put(k, "gem", Vector2(8, 12), 11.0, Color.WHITE if t.done else Color(0.55, 0.5, 0.6, 0.75)))
 			var w := p.note("%s%s" % [t.words, "" if int(t.n) < 2 and how == "offer" else "   %d / %d" % [t.have, t.n] if how != "offer" else "   %d" % t.n], "InkHead" if false else "Ink")
 			w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			w.add_theme_font_override("font", UiLook.strong)
 			if t.done: w.add_theme_color_override("font_color", UiLook.hue("ink_good"))
 			p.end()

@@ -32,12 +32,12 @@ def keep():
     o = np.array([(-20.5, -14.5), (-17.5, -17.4), (17.5, -17.4), (20.5, -14.5), (20.5, 14.5), (17.5, 17.4), (-17.5, 17.4), (-20.5, 14.5)]); rg = lambda k, z: np.concatenate([o + np.sign(o) * k, np.full((8, 1), z)], 1); s = crisp(loft([rg(.25, -3), rg(.25, .3), rg(0, .5), rg(0, 1.0)], C('#5b4ab4'), (False, True)), 30); dye(s, '#7f8af0', ss(.7, .95, s.n[:, 2]) * .8); s.a[:] = .84; L.append(s); L.append(shine(sweep(np.concatenate([o + np.sign(o) * .12, np.full((8, 1), .86)], 1), .5, .30, (0, 0, 1), 'trim', closed=True), .76))
     g = rng(2)
     for i in range(8):
-        a, b = o[i] + np.sign(o[i]) * .25, o[(i + 1) % 8] + np.sign(o[(i + 1) % 8]) * .25; l = np.linalg.norm(b - a); m = max(1, round(l / 3.4)); d = unit(b - a); r = math.degrees(math.atan2(d[1], d[0]))
+        a, b = o[i] + np.sign(o[i]) * .25, o[(i + 1) % 8] + np.sign(o[(i + 1) % 8]) * .25; l = np.linalg.norm(b - a); m = max(1, round(l / 4.4)); d = unit(b - a); r = math.degrees(math.atan2(d[1], d[0]))
         for j in range(m): p = a + d * l * (j + .5) / m; L.append(at(block((l / m - .12, .5, 1.15 + .2 * ((i + j) % 2)), (0, 0, -.55), pick(g, ST['plinth']), (.97, .7), wob=.03, seed=i * 40 + j, a=.86), (p[0], p[1], 0), (0, 0, r)))
     L.append(at(steps(8.4, 5, .2, .5, 'stone', 1), (0, -17.3, 0)))
     # the hall and its front
     L += [house(31, 24, .8, H0, seed=1), ledge(30, 23.2, H0 - .1, .7, .55), house(12.4, 7, .8, 22.6, (0, -12.3), .97, 3), ledge(12.0, 6.8, 11.0, .45, .28, (0, -12.3)), ledge(12.0, 6.8, 22.6, .6, .5, (0, -12.3))]
-    r, zf = barn(23.4, 30.4, 10.8, .9, .7, .9, 1.45, 2.0, seed=2, n_stars=24, starr=.46, fin='moon'); L.append(at(r, (0, 0, H0), (0, 0, 90)))
+    r, zf = barn(23.4, 30.4, 10.8, .9, .7, .9, 1.45, 2.0, seed=2, n_stars=20, starr=.48, fin='moon'); L.append(at(r, (0, 0, H0), (0, 0, 90)))
     for sg in (-1, 1): L += [at(shine(gablewall(23.4, zf, .5, '#6f78dc', n=5), .78), (sg * 14.95, 0, H0), (0, 0, 90 * sg)), at(rosewin(2.4, 8, ((CYAN, '#b0fff4'), ('#7a5cff', '#d0c0ff')), seed=sg, d=.4, plain=True), (sg * 15.1, 0, H0 + 4.0), (0, 0, 90 * sg))]
     r, zf = barn(12.2, 6.6, 8.8, .7, .8, .8, 1.4, 1.7, cols=ROOF2, seed=4, n_stars=12, starr=.40, fin='star', back=False); L += [at(r, (0, -12.3, 22.8)), at(shine(gablewall(12.2, zf, .5, '#7a84e8', n=5), .78), (0, F + .12, 22.8)), at(moon(1.35, .18, '#fff0b8', .08, 300, 105, .5), (0, F - .1, 25.8))]
     # the rose, the moons, the door
@@ -50,7 +50,7 @@ def keep():
     for x in (-8.8, -4.4, 4.4, 8.8): L.append(at(lancet(1.8, 8.0, 'amber', f=.26, d=.3, bars=(1, 2), n=3), (x, 11.92, 3.8), (0, 0, 180)))
     L.append(at(rosewin(2.3, 8, ((CYAN, '#b0fff4'), (ROSE, '#ffc0e0')), plain=True), (0, 11.95, 11.2), (0, 0, 180)))
     # the towers: each its own height, its own way of leaning
-    K = dict(far=True, stones=5, tile=1.7, starr=.40, n=10, rings=(.30,))
+    K = dict(far=True, stones=8, tile=1.7, starr=.40, n=10, rings=(.30,))
     L += [spire(2.15, 26.5, 9.6, (-7.9, -13.7), (-.5, -.2), (-1.2, .1), wins=((4, -20), (11, 0), (17.0, -10)), top=5, seed=1, fin='star', z0=.6, **K), spire(2.15, 24.5, 8.8, (7.9, -13.7), (.5, -.2), (1.4, .3), wins=((4, 20), (11, 0), (16.2, 10)), top=5, seed=2, fin='star', z0=.6, **K)]
     L += [spire(2.7, 20.5, 9.6, (-16.6, -11), (-.7, -.5), (-1.5, -.3), wins=((3.5, -20), (9.0, 0), (11, -70)), top=6, seed=3, cols=ROOF2, fin='moon', wh=3.2, **K), spire(2.7, 17.5, 8.4, (16.6, -11), (.6, -.6), (1.6, -.6), wins=((3.5, 20), (8.5, 0), (9.4, 70)), top=6, seed=4, cols=ROOF2, fin='ball', wh=3.2, **K)]
     L += [spire(2.8, 26, 11, (-16.6, 12), (-.6, .7), (-1.3, .8), wins=((6, 200), (12, 270), (17, 230)), top=6, seed=5, fin='star', wh=3.2, **K), spire(2.8, 29.5, 11.6, (16.6, 12), (.6, .7), (1.8, .5), wins=((6, 160), (12, 90), (20, 30)), top=6, seed=6, fin='moon', wh=3.2, **K)]
@@ -63,9 +63,9 @@ def keep():
     for i in range(9): a = i * 40 + g.uniform(-14, 14); L.append(at(block(g.uniform(.6, 1.5, 3), col=pick(g, ('#7f8af0', '#a07ae0', '#c4caff')), sit=False, wob=.15, seed=i, a=.82), pol(a, 0, g.uniform(3.6, 5.6)) + V(*c, g.uniform(34.8, 39.4)), g.uniform(-50, 50, 3)))
     L.append(adrift([*[V(lerp(-13.4, -5.6, t) - 1.5 * math.sin(t * 3), lerp(9.0, 1.0, t) - 2.4 * math.sin(t * math.pi), lerp(28.6, 40.6, t)) for t in np.linspace(0, 1, 9)]], (1.9, 1.4, .8), 11, 3))
     # the one who sleeps there
-    Q = np.concatenate([[(5.6, -7.6, 21.0), (7.0, -5.0, 22.4), (7.0, -1.0, 24.0)], coil(c, 5.55, 24.8, 28.6, -8, .92, 9), [(4.6, -.9, 29.5), (2.4, -2.0, 30.0), (.2, -2.0, 30.4)]]); L.append(sleeper(Q, [.05, .30, .60, .85, 1.0, 1.08, 1.1, 1.05, .95, .80, .66, .56, .50], 3, seg=38, sides=8, head_yaw=-52, k=1.8, plates=20))
+    Q = np.concatenate([[(5.6, -7.6, 21.0), (7.0, -5.0, 22.4), (7.0, -1.0, 24.0)], coil(c, 5.55, 24.8, 28.6, -8, .92, 9), [(4.6, -.9, 29.5), (2.4, -2.0, 30.0), (.2, -2.0, 30.4)]]); L.append(sleeper(Q, [.05, .30, .60, .85, 1.0, 1.08, 1.1, 1.05, .95, .80, .66, .56, .50], 3, seg=34, sides=7, head_yaw=-52, k=1.8, plates=18))
     # crystals through the roof and the terrace
-    L += [cluster((-10.2, -5.6, 19.6), (-.35, -.7, 1), 1.5, 21, 5, 0), cluster((15.3, 5.0, 13.0), (1, .1, .8), 1.1, 22, 5, 1), cluster((-14.0, -16.4, .9), (-.2, -.4, 1), .95, 23, 5, 2), cluster((13.6, -16.2, .9), (.3, -.4, 1), .85, 24, 4, 1)]
+    L += [cluster((-10.2, -5.6, 19.6), (-.35, -.7, 1), 1.5, 21, 5, 0), cluster((15.3, 5.0, 13.0), (1, .1, .8), 1.1, 22, 5, 1), cluster((-14.0, -16.4, .9), (-.2, -.4, 1), .95, 23, 4, 2, rubble=3), cluster((13.6, -16.2, .9), (.3, -.4, 1), .85, 24, 4, 1, rubble=3)]
     for sx in (-1, 1): r_, q = flagcloth(1.8, 7.2, 4 + sx, 2 if sx < 0 else 3); L.append(at(r_, (sx * 7.9, F - .55, 11.2))); cl.append(at(q, (sx * 7.9, F - .55, 11.2)))
     return T + 'castle_keep', L, cl
 MAKE['castle_keep'] = keep
@@ -74,14 +74,13 @@ def gate():
     """a way through 7.4 wide and 10.2 high between two towers that lean apart; a dragon lies along the top of it with her chin over the edge, asleep, a paw hanging down"""
     L = []; cl = []; W, D, top = 9.6, 6.2, 14.7; v = wallarch(W, top, D, 7.4, 10.2, 'point', BLUE, n=8); v.p[:, 1] -= D / 2; v = crisp(moonlit(v, 0, top, seed=3), 35); L.append(v); L += [block((1.1, D, 3.2), (sg * 4.25, 0, -3.1), 'plinth') for sg in (1, -1)]
     for q in (0, 180):
-        S = [at(frame(archline(7.4, 10.2, 9, 'point'), .72, .5, 'trim'), (0, -D / 2, 0)), at(frame(np.array([(x * 1.20, z + .80 * (z > .1)) for x, z in archline(7.4, 10.2, 9, 'point')]), .34, .30, PLUM), (0, -D / 2, 0)), at(rosewin(1.42, 8, d=.36), (0, -D / 2 - .02, 12.65))]
+        S = [at(frame(archline(7.4, 10.2, 9, 'point'), .72, .5, 'trim'), (0, -D / 2, 0)), at(frame(np.array([(x * 1.20, z + .80 * (z > .1)) for x, z in archline(7.4, 10.2, 9, 'point')]), .34, .30, PLUM), (0, -D / 2, 0)), at(rosewin(1.36, 8, d=.36), (0, -D / 2 - .02, 12.5))]
         for sx in (-1, 1): S += [at(star(.40), (sx * 2.7, -D / 2 - .12, 12.4)), at(lamp_(1.9), (sx * 2.55, -D / 2 - .95, 7.2)), gold(sweep([(sx * 3.2, -D / 2 - .3, 7.8), (sx * 3.0, -D / 2 - .9, 8.2), (sx * 2.55, -D / 2 - .95, 7.7), (sx * 2.55, -D / 2 - .95, 7.15)], .13, .13, (1, 0, 0)))]
         L.append(at(fuse(S), (0, 0, 0), (0, 0, q)))
     L += [ledge(W, D, top + .1, .7, .4)] + [at(tooth(1.5, 1.35, .6), (x, y, top + .1)) for y in (2.9,) for x in (-3.2, -1.6, 0, 1.6, 3.2)] + [at(tooth(1.3, 1.2, .6), (3.4, -2.9, top + .1))]
-    K = dict(stones=14, tile=1.15, starr=.34, n=14, w=.95, wh=2.9, lip=True, head=1.22, over=1.18); L += [spire(2.75, 16.2, 7.6, (-7.4, 0), (-.6, -.2), (-1.5, .2), wins=((3.2, 0), (8.4, 20), (8.4, -40), (3.2, 180), (8.4, 200)), top=7, seed=11, fin='moon', **K), spire(2.75, 14.8, 7.0, (7.4, 0), (.6, -.2), (1.7, -.2), wins=((3.2, 0), (7.6, -20), (7.6, 40), (3.2, 180), (7.6, 160)), top=7, seed=12, fin='star', cols=ROOF2, **K)]
-    dz = V(0, 0, -1.9); P = np.array([(4.3, -4.1, 9.6), (4.5, -3.9, 12.4), (4.2, -3.5, 15.4), (3.6, -2.0, 17.5), (2.2, .2, 17.8), (-.2, 1.0, 17.95), (-2.6, .5, 17.9), (-3.3, -1.0, 17.75), (-2.2, -2.3, 17.6), (-.9, -2.8, 17.45)]) + dz; L.append(sleeper(P, [.05, .20, .38, .66, .92, 1.02, .92, .70, .50, .44], 5, seg=38, sides=10, head_yaw=28, k=1.25, plates=20, wing=(.56, 5.2, 12, 1.1), wingside=-1))
-    paw = lambda x, y: [pipe([V(x, y + .9, 17.6) + dz, V(x - .1, y - .2, 17.5) + dz, V(x - .1, y - .62, 16.7) + dz, V(x, y - .60, 16.2) + dz], [.34, .28, .20, .22], 6, 5, '#25a8c0')] + [horn([V(x + dx, y - .70, 16.2) + dz, V(x + dx * 1.3, y - .86, 15.95) + dz, V(x + dx * 1.4, y - .74, 15.7) + dz], .10, 5, '#ffe6b0', 2) for dx in (-.16, 0, .16)]
-    L += paw(-1.9, -3.0)
+    K = dict(stones=18, tile=1.15, starr=.34, n=14, w=.95, wh=2.6, lip=True, head=1.22, over=1.18); L += [spire(2.75, 16.2, 7.6, (-7.4, 0), (-.6, -.2), (-1.5, .2), wins=((3.3, 0), (9.7, 20), (9.7, -40), (3.3, 180), (9.7, 200)), top=7, seed=11, fin='moon', **K), spire(2.75, 14.8, 7.0, (7.4, 0), (.6, -.2), (1.7, -.2), wins=((3.3, 0), (8.8, -20), (8.8, 40), (3.3, 180), (8.8, 160)), top=7, seed=12, fin='star', cols=ROOF2, **K)]
+    P = [(4.3, -4.1, 7.6), (4.5, -3.9, 10.4), (4.2, -3.6, 13.4), (3.7, -2.2, 15.5), (2.6, .2, 15.85), (.2, 1.3, 16.05), (-2.4, 1.0, 16.0), (-3.4, -.4, 15.85), (-2.9, -1.7, 15.8), (-2.2, -2.5, 15.75)]; L.append(sleeper(P, [.06, .22, .42, .72, 1.02, 1.14, 1.02, .78, .58, .50], 5, seg=38, sides=10, head_yaw=10, k=1.75, plates=20, wing=(.56, 5.4, 6, 1.3), wingside=-1))
+    x, y, z = 2.1, -3.15, 15.3; L += [pipe([(x, y + 1.6, z + .3), (x, y - .1, z + .1), (x + .05, y - .55, z - .7), (x, y - .50, z - 1.4)], [.40, .32, .22, .26], 6, 5, '#2fbccc')] + [horn([(x + dx, y - .60, z - 1.4), (x + dx * 1.3, y - .80, z - 1.68), (x + dx * 1.4, y - .66, z - 1.95)], .11, 5, '#ffe6b0', 2) for dx in (-.18, 0, .18)]
     L += [cluster((-9.7, -2.0, 5.6), (-.8, -.5, .5), .85, 31, 5, 0), cluster((8.9, -2.9, .1), (.4, -.6, 1), .75, 32, 5, 1)]
     for sx in (-1, 1): r_, q = flagcloth(1.6, 5.0, 7 + sx, 0 if sx < 0 else 9); p = (sx * 7.75, -3.35, 12.6 if sx < 0 else 12.0); L += [at(r_, p), gold(bar((sx * 7.75, -2.3, p[2]), (sx * 7.75, -3.35, p[2]), .12))]; cl.append(at(q, p))
     return T + 'castle_gate', L, cl
@@ -89,7 +88,7 @@ MAKE['castle_gate'] = gate
 # ---------------------------------------------------------------- the tower
 def tower_():
     """leans a little; a smaller one grows out of its side like a bud; round its hat lies a ring of gold with stars on it, as round a planet"""
-    L = [spire(4.55, 22.0, 10.0, (0, 0), (.8, -.5), (2.2, .4), 16, wins=((4.2, 0), (4.2, 180), (9.4, 40), (9.4, 220), (12.4, -30), (12.4, 130)), top=9, seed=22, tile=1.25, n_stars=16, starr=.38, lip=True, fin='star', head=1.20, over=1.18, stones=26, w=1.2, wh=3.8, rings=(.13, .50))]
+    L = [spire(4.55, 22.0, 10.0, (0, 0), (.8, -.5), (2.2, .4), 16, wins=((4.4, 0), (4.4, 180), (12.2, 40), (12.2, 220), (12.2, -45), (12.2, 130), (4.4, 90)), top=9, seed=22, tile=1.25, n_stars=16, starr=.38, lip=True, fin='star', head=1.20, over=1.18, stones=34, w=1.2, wh=3.7, rings=(.14, .50))]
     b = spire(1.35, 8.2, 5.4, n=10, foot=-.2, base=1.0, top=5, seed=5, tile=.95, n_stars=6, starr=.24, cols=ROOF2, fin='moon', stones=0, rings=(), head=1.22, w=.8, tip=(-1.0, -.3), lip=True); f = crisp(moonlit(turn([(.12, -3.0), (.45, -2.3), (1.0, -1.0), (1.36, 0)], 10, C(PLUM)), -3, 6), 40); L.append(at(fuse([b, f, collar(1.35, .1, .35, .18, 10), round_at(lancet(.75, 2.4, 'amber', n=3, bars=(0, 2)), 1.33, 1.6, -45)]), (-3.9, -2.0, 9.4)))
     L.append(at(fuse([gold(hoop(6.0, .55, .16, 44, GOLD, 1)), stars([(math.cos(a) * 6.0, math.sin(a) * 6.0, .10) for a in np.arange(9) * TAU / 9], [(0, 0, 1)] * 9, .30, '#ffffff', .05, 1), stars([(math.cos(a) * 6.0, math.sin(a) * 6.0, -.10) for a in np.arange(9) * TAU / 9], [(0, 0, -1)] * 9, .30, '#ffffff', .05, 1), at(shine(ball((0, 0, 0), .62, '#d8f8ff', 10, 7), .15), (math.cos(4.3) * 6.0, math.sin(4.3) * 6.0, .1))]), (1.2, -.45, 25.2), (13, -15, 0)))
     L += [cluster((3.6, -2.2, 6.9), (.75, -.6, .55), 1.15, 41, 6, 0, rubble=6), cluster((-2.6, 4.3, 1.0), (-.5, .7, .8), .9, 42, 5, 1)]
@@ -107,7 +106,7 @@ def wall():
             S += [at(lancet(1.35, 5.6, 'amber', f=.24, d=.26, bars=(1, 3), n=4), (sx * 4.15, -1.38, 2.3)), block((.62, .62, 9.6), (sx * 6.69, -1.50, 0), '#7a84ea', (1, .62)), block((.62, .85, 1.2), (sx * 6.69, -1.62, -.3), 'plinth', (1, .82)), at(star(.36), (sx * 4.15, -1.40, 8.9))]
             S.append(gold(block((.62, .16, .30), (sx * 6.69, -1.80, 7.2), (1, 1)))) if 0 else None
         for i in range(5): S.append(block((2.35, .40, 1.05 + .2 * (i % 2)), (-4.9 + i * 2.45, -1.80, -.35), pick(g, ST['plinth']), (.97, .7), wob=.03, seed=i + q, a=.86))
-        S.append(at(lancet(1.0, 2.2, 'moon', n=3, bars=(0, 0)), (0, -1.40, 1.7))); S.append(stone(7, on_flat(-6, 6, 1.6, 9.6, -1.30), 60 + q, (1.1, .5))); L.append(at(fuse([x for x in S if x is not None]), (0, 0, 0), (0, 0, q)))
+        S.append(at(lancet(1.0, 2.2, 'moon', n=3, bars=(0, 0)), (0, -1.40, 1.7))); S.append(stone(14, on_flat(-5.7, 5.7, 1.6, 9.4, -1.30), 61 + q, (1.1, .5))); L.append(at(fuse([x for x in S if x is not None]), (0, 0, 0), (0, 0, q)))
         S = [at(tooth(1.75 if i % 2 else 1.35, 1.45, .55, i % 2 == 1), (-6 + 2 * i, -1.36, 11.6)) for i in range(7)] if q == 0 else [shine(block((14, .5, .55), (0, -1.36, 11.6), 'trim'), .76)]; L += S if q == 0 else [at(S[0], (0, 0, 0), (0, 0, q))]
     L.append(cluster((3.2, -1.7, .6), (.25, -.6, 1), .72, 51, 5, 1, rubble=4)); L.append(cluster((-2.6, 1.6, .4), (-.2, .6, 1), .6, 52, 4, 0, rubble=4))
     L.append(vine([(-2.4, -1.95, 0), (-2.0, -1.70, 1.7), (-3.1, -1.62, 3.4), (-2.3, -1.56, 5.0), (-3.4, -1.55, 7.2), (-2.6, -1.5, 9.4)], 70, .40, .26, 7, share=.34, bloom=(ROSE, '#ff9ac8', '#ffe6f2')))

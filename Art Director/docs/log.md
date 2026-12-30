@@ -20,3 +20,4 @@
 - For Baldr: a shot judged from a slanting view hid guns that aimed forty degrees beside the target: look at every aim from straight above.
 - For Baldr: when one file holds his and her mesh, a photograph for an icon must choose one, or both lie on top of each other and look like a blur in the shape.
 - For Baldr: measure the speed at which planted feet hold still for every creature and give the game the table (`models\mobs\paces.json`), or everything slides.
+- 2026-12-30, night: everything looked at in the running game (`tools\zite\see\ingame.py`, a copy in `work\play` for trials). For Baldr: do this after the first creature, not after the last. Four that looked splendid in the studio vanished against their own land; a fault in the game had hidden all eight rares; and a copy of the game in which the artist may change light and code turns "too violet" into numbers one can hand over.

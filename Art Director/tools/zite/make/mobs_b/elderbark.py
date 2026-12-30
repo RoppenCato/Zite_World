@@ -3,7 +3,8 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from zw import *; from rig import *; from many import *; from aid import *
 OUT = args()[0]
 b = Many(h=2.25, body=(2.0, 2.0, 1.4), abdomen=None, pairs=3, reach=(2.35, 2.30, 2.35), knee=2.15, fan=(56, 2, -52), prof=[(.27, 1.13), (.57, .90), (.82, .38), (1, 0)], hips=.86, head=.9, jaw=.6)
-BK, SH, BL, DP, MS, MG, GL, WH, RO, GO = '#b9a3cf', '#6b4f98', '#efe2f4', '#3a2a6c', '#2fae9c', '#94f0bc', '#48c8ff', '#dffcff', '#ff7fb8', '#ffc46a'
+# bark in rose and cream, not mauve: in the violet wood he sank into his own forest (looked at in the game)
+BK, SH, BL, DP, MS, MG, GL, WH, RO, GO = '#efbfa2', '#b0607c', '#fff2da', '#3a2a6c', '#2fae9c', '#94f0bc', '#48c8ff', '#dffcff', '#ff7fb8', '#ffc46a'
 b.head['head'], b.tip['head'] = V(0, .08, 3.45), V(0, .05, 5.3)
 for s, x in (('L', 1), ('R', -1)): b.head['jaw' + s] = V(.60 * x, -.98, 4.86); b.tip['jaw' + s] = V(.78 * x, -1.18, 3.2)
 b.bone('face', 'head', (0, -.10, 5.02), (0, -.80, 5.60), .5); b.bone('brow', 'face', (0, -.75, 5.78), (0, -1.1, 5.86), .2); b.bone('mouth', 'face', (0, -.45, 4.98), (0, -1.10, 4.74), .2)

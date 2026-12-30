@@ -8,7 +8,7 @@ Owner: Chuck. How everything built stands on the land, and how it is changed. Th
 - `game/src/world/places.gd` (`Places`): reads all of it at the start, gives `World` every solid and every floor one can step on, draws many of one thing in one go, near ones finer, lights the lamps that are near, moves what turns or floats.
 - `main.gd` starts it (`Places.start`) and tells it the time (`Places.tick`).
 - **Footpaths:** a hub's `"trod"` says where the grass is worn away and the road's own earth lies (`"earth"`: where it is taken from). `Places` changes the land's maps in the memory alone; under tents, rugs and stalls no grass grows either (`OPEN`). The map has a point every 2 m, so nothing finer shows.
-- **The squares** (Roland, GD: "the squares are bare"): `tools/places/squares.py` sets small groups about the middle of eight hubs that tell something (a cart being unloaded, a game of chess left standing, nets and fish, a cat on the crates), tubs of flowers round the lamps, green in the joints of the paving; round Aurenhal's Zite a ring of stalls, seats and banners. A new group: one line in `STORIES`; where it goes: one `S.tell(...)` in the hub's layout, which finds the room by itself.
+- **The squares** (Roland, GD: "the squares are bare"): `tools/places/squares.py` sets small groups about the middle of nine hubs (Hearthglade has its fire) that tell something (a cart being unloaded, a game of chess left standing, nets and fish, a cat on the crates), tubs of flowers round the lamps, green in the joints of the paving; round Aurenhal's Zite a ring of stalls, seats and banners. A new group: one line in `STORIES`; where it goes: one `S.tell(...)` in the hub's layout, which finds the room by itself.
 - Who stands where: `"spots"` in a hub's file; `Places.spot(hub, word)` and `Places.turn(hub, word)`.
 
 ## How a place is changed
@@ -28,7 +28,7 @@ python tools/places/make.py props/cat         makes my own small pieces again (s
 ```
 
 Each layout prints what floats, what sinks, whose door is blocked and which spot cannot be reached on foot, and draws a picture from above into `tools/places/out/`.
-**When the land is baked anew, run all of them again** (a minute and a half): the heights go in by themselves.
+**When the land is baked anew, run all of them again** (three minutes): the heights go in by themselves.
 
 ## A line of a file
 
@@ -41,6 +41,8 @@ The ways it walks are written by the layouts into `tools/places/ways/<hub>.json`
 
 ## Rules that hold
 
+- Behind him who arrives (`hub <id>`: 9 m south of the middle, looking north) no lamp, post or trunk stands within 6 m to each side: `Square` moves the lamps aside by itself.
+- One or two real lights a thing: seven on a lantern string burnt a patch into the ground.
 - 4 m stay free to everybody who stands there, 5 m before him, and 10 m of what is higher than 1.35 m, for the eye behind the hero (`squares.py` says so when somebody loses it).
 - Treads: two of them together stay under 0.35 m, heights in millimetres (rounded to centimetres they stopped his foot on the tree house's stair).
 - A floor whose lower edge is said to lie over its top (`y0 > y1`) carries him and never stops the head of him who climbs under it: decks over winding stairs.
@@ -54,5 +56,4 @@ The ways it walks are written by the layouts into `tools/places/ways/<hub>.json`
 
 ## Wanted from others
 
-- Percy, AD: the landing of `lanternroot/spiral_stair` lies 1.4 m from its last tread; `stair_walk` of mine bridges it.
-- Keith, `Lamps.add`: a colour of one's own (`color`), for green, violet and blue lamps.
+- Keith, `moods.json`: the paving of each land in a colour of its own, the seventh colour of `ground` (tried in a copy, seen in all ten towns): sunblossom `#d2b48c` honey, moonwhisper `#8c84c4`, dragonspine `#b48cb0` rose, crownlands `#ecc4bc`, goldsands `#f6d8a0` cream, mistveil `#8e9c62`, frostfang `#90b0e4`, stormcoast `#6c90b8` slate, evernight `#a49cd8`. The plaza of Aurenhal is a model and keeps its colours; Stiltmere stands on boards.

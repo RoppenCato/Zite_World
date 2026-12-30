@@ -90,20 +90,49 @@ func _fell(mob: String, n: int, l := 1) -> void:
 		Bus.it.felled.emit(u, Combat.hero)
 	await step(2)
 
+## One of Curt's, met where it lives and fought with the blade: it must count for the quest that asks for it.
+func _fights(mob: String) -> void:
+	var camp := Zones.one("dewdrop_glade")
+	await tp(camp.x, camp.z)
+	await secs(2.0)
+	var l := Mobs.list.filter(func(u: Unit) -> bool: return u.id == mob and not u.dead)
+	if not want(not l.is_empty(), "some %s live in the glade (%d)" % [mob, l.size()]): return
+	l.sort_custom(func(a: Unit, b: Unit) -> bool: return dist(a.at.x, a.at.z) < dist(b.at.x, b.at.z))
+	var u: Unit = l[0]
+	var had := int(Quests.entry("sb_drops").counts[0])
+	await tp(u.at.x + 5.0, u.at.z)
+	Combat.aim_at(u)
+	Combat.attack(true)
+	var t := 0.0
+	while not u.dead and not hero().down and t < 45.0:
+		if dist(u.at.x, u.at.z) > 1.8: await go(u.at.x, u.at.z, 1.6, 3.0)
+		look_at_(u.at.x, u.at.z)
+		await secs(0.25)
+		t += 0.25
+	want(u.dead, "he fells it himself (%s, he has %d of %d left)" % [u.name, int(Combat.hero.hp), int(Combat.hero.hp_max)])
+	await step(4)
+	want(int(Quests.entry("sb_drops").counts[0]) > had, "and the quest counts it")
+	await pic("felled")
+
 ## Presses the first of these words that stands on the board.
 func _choose(words: Array) -> bool:
 	for i in 40:      # the words may still be running in
+		var l := _buttons()
 		for w: String in words:
-			for c: String in _choices():
-				if w in c:
-					await press_on(c)
-					await step(8)
-					return true
+			for b: Button in l:
+				if not w in _words_of(b): continue
+				if b.disabled:      # he must say first which piece he will have
+					var pick := l.filter(func(q: Button) -> bool: return q.has_meta("pick"))
+					if pick.is_empty(): continue
+					await _press(pick[0])
+				if b.disabled: continue
+				await _press(b)
+				return true
 		await step(2)
 	return want(false, "one may choose %s: there is %s on '%s'" % [str(words), str(_choices()), Ui.panel])
 
-const TAKE := ["I'll do it", "Accept", "Take"]
-const GIVE := ["Thank you", "Hand in", "Finish", "Complete", "(common)", "(uncommon)", "(rare)"]
+const TAKE := ["I will do it", "I'll do it"]
+const GIVE := ["Thank you", "(common)", "(uncommon)", "(rare)"]
 
 func _shut() -> void:
 	for i in 6:
@@ -134,7 +163,8 @@ func _first_quests() -> void:
 	await _choose(TAKE)
 	_is("sb_drops", "taken")
 	await _shut()
-	await _fell("green_slime", 3)
+	await _fights("green_slime")
+	await _fell("green_slime", 3 - int(Quests.entry("sb_drops").counts[0]))
 	want(int(Quests.entry("sb_drops").get("counts", [0])[0]) == 3, "three of five")
 	# herbs
 	await _to("maela")
@@ -173,7 +203,8 @@ func _first_quests() -> void:
 	await _choose(TAKE)
 	_is("sb_dress", "taken")
 	await _shut()
-	for b in Sheet.BAG: if not Sheet.bag[b].is_empty() and Sheet.bag[b].item.slot == "feet": want(Sheet.wear(b) == "", "he puts the boots on")
+	var boots := range(Sheet.BAG).filter(func(b: int) -> bool: return not Sheet.bag[b].is_empty() and Sheet.bag[b].item.slot == "feet" and Sheet.why_not(Sheet.bag[b].item) == "")      # a slime may have dropped a pair that is not for him
+	if want(not boots.is_empty(), "Odrin's boots are in his bag"): want(Sheet.wear(boots[0]) == "", "he puts the boots on")
 	await _hand_in("sb_dress")
 	# learn, and a talent
 	if Sheet.level < 2: Sheet.gain_xp(Rules.xp_to(1) - Sheet.xp)
@@ -187,8 +218,7 @@ func _first_quests() -> void:
 	var who := Quests.ender("sb_teacher")
 	await _to(who)
 	await pic("trainer")
-	if Ui.panel == "quest" or "Something else" in str(_choices()): await _choose(["Something else", "Teach", "Back"])
-	if Ui.panel != "trainer": await _choose(["Teach me"])
+	for i in 3: if Ui.panel != "trainer": await _choose(["Teach me", "Something else", "I am on my way", "Not now"])
 	await step(4)
 	await pic("skills")
 	say("he has %d coins; %s" % [Sheet.coins, str(Sheet.can_learn(8).slice(0, 4))])
@@ -262,6 +292,7 @@ func _places() -> void:
 	Folk.mount()
 	await secs(0.3)
 	want(Folk.riding() == "" and hero().fixed == null, "and gets off")
+	await _mounts_heard()
 	# falling
 	Combat.fell(Combat.hero, null)
 	await secs(1.0)
@@ -272,6 +303,30 @@ func _places() -> void:
 	want(not hero().down and dist(to.x, to.z) < 6.0, "he has risen at the stone (%.1f m)" % dist(to.x, to.z))
 	await _shut()
 	await _trade()
+
+## Each of the three calls as he gets on, is heard walking, says something standing, and the wyrm beats its wings in a jump.
+func _mounts_heard() -> void:
+	for id: String in Mounts.ALL:
+		Mounts.owned[id] = true
+		await secs(0.5)
+		Snd.heard.clear()
+		Folk.mount(id)
+		await secs(1.6)
+		if not want(Folk.riding() == id, "he rides %s" % id): continue
+		Mounts._still = 0.2      # it would be a while
+		await secs(0.6)
+		hold("forward")
+		await secs(0.8)
+		act("jump")
+		await secs(1.2)
+		let("forward")
+		await secs(0.4)
+		var l: Array = ["_call", "_idle", "_step"] + (["_wing"] if id == "mount_starwyrm" else [])
+		var none := l.filter(func(q: String) -> bool: return not id + q in Snd.heard or not Snd.has(id + q))
+		want(none.is_empty(), "and it is heard: %s, %d steps%s" % [", ".join(l), Snd.heard.count(id + "_step"), "" if none.is_empty() else ", but not " + str(none)])
+		if id != "mount_starwyrm": want(not "mount_starwyrm_wing" in Snd.heard, "no wings on it")
+		Folk.mount()
+		await secs(0.3)
 
 # ---------------------------------------------------------------- a stall, the inn, a bounty, a chest, an herb
 
@@ -320,10 +375,10 @@ func _trade() -> void:
 	hero().visible = true
 	for l: String in Finds._nodes.keys(): if l.begins_with("show "): Finds._lose(l)
 	for k: String in ["chest", "herb"]:
-		var s: Array = Finds.spots().filter(func(q: Dictionary) -> bool: return q.kind == k and absf(float(q.x)) < 200.0 and absf(float(q.z)) < 200.0 and Finds._good(float(q.x), float(q.z)))
-		if s.is_empty():
-			say("(no %s lies on this land)" % k)
-			continue
+		var s: Array = Finds.spots().filter(func(q: Dictionary) -> bool: return q.kind == k and Finds._good(float(q.x), float(q.z)))
+		s.sort_custom(func(a: Dictionary, c: Dictionary) -> bool: return dist(a.x, a.z) < dist(c.x, c.z))
+		if not want(not s.is_empty(), "there is a %s on the land" % k): continue
+		say("the nearest %s: %s, %.0f m from the camp" % [k, s[0].id, dist(s[0].x, s[0].z)])
 		await tp(float(s[0].x) + 5.0, float(s[0].z))
 		await secs(0.6)
 		await go(float(s[0].x), float(s[0].z), 1.3, 8.0)
@@ -335,11 +390,21 @@ func _trade() -> void:
 		if k == "chest": want(Sheet.coins > had, "with coins in it (%d)" % (Sheet.coins - had))
 	await _shut()
 
-func _choices() -> Array:
-	var o := []
+## The buttons one can see, by the hand of the glass; a row that draws its words itself keeps them in "words".
+func _buttons() -> Array[Button]:
+	var o: Array[Button] = []
 	_gather(get_tree().root, o)
 	return o
-func _gather(n: Node, o: Array) -> void:
+func _gather(n: Node, o: Array[Button]) -> void:
 	if n is CanvasItem and not n.is_visible_in_tree(): return
-	if n is Button and n.text: o.append(n.text)
+	if n is Button and not n.is_queued_for_deletion(): o.append(n)
 	for c in n.get_children(): _gather(c, o)
+func _words_of(b: Button) -> String: return b.text if b.text else str(b.get_meta("words", ""))
+func _choices() -> Array: return _buttons().map(_words_of).filter(func(w: String) -> bool: return w != "")
+func _press(b: Button) -> void:
+	var s := b.get_parent()
+	while s and not s is ScrollContainer: s = s.get_parent()
+	if s: (s as ScrollContainer).ensure_control_visible(b)
+	await get_tree().process_frame
+	click(b.get_global_rect().get_center())
+	await step(8)

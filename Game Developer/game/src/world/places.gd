@@ -1,0 +1,430 @@
+class_name Places
+## Everything that was built: the hubs, the great city, lairs, ruins, bridges, signposts, down to barrels, lamps and laundry. Owner: Chuck.
+## What stands where: world/places/<id>.json, written by tools/places/*.py. What each model is like (size, how far it is seen, what is solid, lights, smoke): world/places/kit.json.
+## A model is Percy, AD's (models/<id>.glb) if he has made it, else its stand-in (world/places/standin/<id>.glb).
+##     start(main)                 after World.build: reads all, and makes everything solid at once
+##     tick(dt, eye)               each frame: brings what is near enough to be seen, takes away what is far, turns what turns
+##     spot(hub, word) -> Vector3  a named place ("inn", "smith", "waystone"), INF if there is none;  turn(hub, word) the way one looks there;  words(hub) all of them
+##     solid(m, at, yaw, s, sx)    makes a model of the kit solid at a place (for whoever sets one down himself);  gives what World.gone takes, each
+##     ground(at) -> String        what he treads on where he stands on something built ("wood", "cobble"), "" on the land itself
+##     near(at, r) -> Array        the ids of the places within r
+
+const BLOCK := 64.0
+const MINE := ["ruin", "grave", "bones", "skull", "ribs", "standing", "hedge", "topiary", "giant", "floating"]      ## of nature/: what my own stand-ins do better
+const STONE := ["rock", "boulder", "ruin", "column", "stone", "statue", "grave", "bones", "skull", "ribs", "drift"]
+const GLASS := ["crystal", "shard", "ice"]
+
+## So many of one mesh in one square: one draw.
+class Lot:
+	var m := ""
+	var xf: Array[Transform3D] = []
+	var mid := Vector3.ZERO
+	var r := 0.0                  ## how far its things reach from its middle
+	var far := 100.0
+	var node: Node3D
+	var lights: Array = []        ## [at, kind, colour, reach, strength, size]
+	var smokes: Array = []
+	var lit: Array[int] = []
+	var puffs: Array[Node3D] = []
+
+class Mover:
+	var m := ""
+	var at := Vector3.ZERO
+	var base := Basis.IDENTITY
+	var axis := Vector3.UP
+	var rate := 0.0
+	var bob := 0.0
+	var beat := 0.0
+	var far := 100.0
+	var node: Node3D
+
+class Words:
+	var say := ""
+	var at := Vector3.ZERO
+	var yaw := 0.0
+	var size := 0.0
+	var wide := 1.0
+	var both := false
+	var node: Node3D
+
+static var it: Node3D
+static var kit := {}
+static var places := {}               ## id -> {"id", "x", "z", "r", "spots"}
+static var lots: Array[Lot] = []
+static var movers: Array[Mover] = []
+static var words_: Array[Words] = []
+static var made := {}                 ## how much there is: things, lots, solids, ms
+static var _meshes := {}              ## model -> [[mesh, its place in the model, its material]], null while it is being read
+static var _on := -1                  ## World.built when this was laid out
+static var _k := 0
+static var _was := Vector3.INF
+static var _cloth: ShaderMaterial
+static var _treads := {}              ## solids one walks on -> wood or cobble
+static var _time := 0.0
+static var _keith: GDScript            ## his plants by rule, for what has no model yet
+
+static func start(main: Node) -> void:
+	if is_instance_valid(it): it.free()
+	it = Node3D.new()
+	it.name = "Places"
+	main.add_child(it)
+	lots = []
+	movers = []
+	words_ = []
+	places = {}
+	_treads = {}
+	_k = 0
+	_was = Vector3.INF
+	_on = World.built
+	var t := Time.get_ticks_msec()
+	if kit.is_empty(): kit = _read("res://world/places/kit.json")
+	var by := {}
+	var n := 0
+	var solids := 0
+	for f in DirAccess.get_files_at("res://world/places"):
+		if f == "kit.json" or not f.ends_with(".json"): continue
+		var d := _read("res://world/places/" + f)
+		if not d.has("things"): continue
+		places[str(d.id)] = {"id": str(d.id), "x": float(d.x), "z": float(d.z), "r": float(d.r), "spots": d.get("spots", {})}
+		for q: Dictionary in d.things:
+			n += 1
+			solids += _lay(q, by)
+	for key: String in by: _close(by[key])
+	made = {"things": n, "lots": lots.size(), "solids": solids, "ms": Time.get_ticks_msec() - t}
+	if World.args.has("quiet"): print("the places stand after %d ms: %s" % [made.ms, made])
+
+## The two long arms of light a lighthouse sends round.
+static func _beam(to: Node3D) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 20:
+		var a := TAU * i / 20.0
+		var b := TAU * (i + 1) / 20.0
+		for q: Array in [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]]:
+			var u := Vector3(cos(q[0]), sin(q[0]), 0)
+			var end: float = q[1]
+			st.set_normal(u)
+			st.set_uv(Vector2(0, end))
+			st.add_vertex(u * lerpf(0.5, 9.0, end) + Vector3(0, 0, end * 130.0))
+	var mesh := st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://world/places/beam.gdshader")
+	for k in 2:
+		var n := MeshInstance3D.new()
+		n.mesh = mesh
+		n.material_override = mat
+		n.rotation.y = PI * k
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		to.add_child(n)
+
+static func _read(f: String) -> Dictionary:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(f))
+	if d is Dictionary: return d
+	push_warning("Places: %s cannot be read" % f)
+	return {}
+
+# ---------------------------------------------------------------- laid out
+
+static func _lay(q: Dictionary, by: Dictionary) -> int:
+	var m := str(q.m)
+	var k: Dictionary = kit.get(m, {})
+	if k.is_empty():
+		push_warning("Places: the kit knows no '%s'" % m)
+		return 0
+	var x := float(q.x)
+	var z := float(q.z)
+	var y := float(q.Y) if q.has("Y") else World.height(x, z) + float(q.get("y", 0.0))
+	var yaw := float(q.get("yaw", 0.0))
+	var s := float(q.get("s", 1.0))
+	var sx := float(q.get("sx", 1.0))
+	var at := Vector3(x, y, z)
+	var lean := float(q.get("lean", 0.0))
+	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, lean, 1)) * Basis.from_scale(Vector3(s * sx, s, s))
+	var far := float(k.far) * maxf(1.0, s)
+	if q.has("say"): _say(q, m, at, yaw, s)
+	if q.has("spin") or q.has("bob"):
+		var v := Mover.new()
+		v.m = m
+		v.at = at
+		v.base = b
+		v.far = far
+		v.beat = fposmod(x * 0.37 + z * 0.71, TAU)
+		v.bob = float(q.get("bob", 0.0))
+		if q.has("spin"):
+			v.axis = {"x": Vector3.RIGHT, "y": Vector3.UP, "z": Vector3.BACK}[q.spin[0]]
+			v.rate = float(q.spin[1])
+		movers.append(v)
+	else:
+		var size := BLOCK if far < 700.0 else BLOCK * 2.0 if far < 3000.0 else BLOCK * 4.0
+		var key := "%s|%d|%d" % [m, floori(x / size), floori(z / size)]
+		var l: Lot = by.get(key)
+		if l == null:
+			l = Lot.new()
+			l.m = m
+			l.far = far
+			by[key] = l
+		l.far = maxf(l.far, far)
+		l.xf.append(Transform3D(b, at))
+		for o: Array in k.get("lights", []): l.lights.append([at + b * Vector3(o[0], o[1], o[2]), str(o[3]), str(o[4]), float(o[5]), float(o[6]), float(o[7]) * s])
+		for o: Array in k.get("smokes", []):
+			if fposmod(x * 1.37 + z * 2.11, 1.0) < 0.55: l.smokes.append([at + b * Vector3(o[0], o[1], o[2]), float(o[3])])
+	return 0 if str(q.get("solid", "")) == "no" else solid(m, at, yaw, s, sx, lean).size()
+
+static func _close(l: Lot) -> void:
+	for t in l.xf: l.mid += t.origin
+	l.mid /= l.xf.size()
+	for t in l.xf: l.r = maxf(l.r, t.origin.distance_to(l.mid))
+	lots.append(l)
+
+## The kit's solids of a model: boxes and rounds; a slope is a row of low steps until Solid knows slopes (docs/state/places.md).
+static func solid(m: String, at0: Vector3, yaw := 0.0, s := 1.0, sx := 1.0, lean := 0.0) -> Array[Solid.One]:
+	var out: Array[Solid.One] = []
+	var c := cos(yaw)
+	var n := sin(yaw)
+	var tread := "wood" if "bridge_wood" in m or "footbridge" in m or "rope" in m or "plank" in m or "treehouse" in m or "platform" in m or "spiral" in m or "walkway" in m or "jetty" in m or "stilt" in m or "galleon" in m or "ship" in m or "great_hall" in m else "cobble"
+	for q: Array in kit.get(m, {}).get("solids", []):
+		var px := float(q[1]) * s * sx
+		var pz := float(q[2]) * s
+		var at := at0 + Vector3(0, lean * pz, 0)
+		var x := at.x + px * c + pz * n
+		var z := at.z - px * n + pz * c
+		if q[0] == "r":
+			var r := float(q[3]) * s
+			var o := Solid.round_(x, z, r, at.y + float(q[4]) * s, at.y + float(q[5]) * s, false, r > 0.45 and float(q[5]) > 1.2, m)
+			_treads[o] = tread
+			out.append(o)
+			continue
+		var a := float(q[3])
+		var across := absf(sin(deg_to_rad(a))) > 0.7
+		var hx := float(q[4]) * s * (1.0 if across else sx)
+		var hz := float(q[5]) * s * (sx if across else 1.0)
+		var y0 := at.y + float(q[6]) * s
+		var y1 := at.y + float(q[7]) * s
+		var w := yaw + deg_to_rad(a)
+		if lean != 0.0 and not across:
+			if q[0] == "b": y0 = y1
+			y0 += lean * hz
+			y1 -= lean * hz
+		elif q[0] == "b":
+			var o := Solid.box(x, z, w, hx, hz, y0, y1, minf(hx, hz) > 0.2 and y1 - at.y > 1.2, m)
+			_treads[o] = tread
+			out.append(o)
+			continue
+		var up := absf(y1 - y0)
+		var to := -1.0 if y1 >= y0 else 1.0               # it rises towards its -z, or the other way: each step reaches to the slope's end
+		var low := minf(y0, y1)
+		var steps := maxi(1, ceili(up / 0.16))
+		for i in steps:
+			var h := hz * (1.0 - float(i) / steps)
+			var back := (hz - h) * to
+			var o := Solid.box(x + back * sin(w), z + back * cos(w), w, hx, h, low - 0.4, low + up * (i + 1.0) / steps, false, m)
+			_treads[o] = tread
+			out.append(o)
+	return out
+
+static func _say(q: Dictionary, m: String, at: Vector3, yaw: float, s: float) -> void:
+	var w := Words.new()
+	w.say = str(q.say)
+	w.yaw = yaw
+	var off := Vector3(0.64, 0.0, 0.0)
+	w.both = true
+	w.size = 0.17
+	w.wide = 1.02
+	if "sign_a" in m and not "arm" in m:
+		off = Vector3(0, 1.65, 0.15)
+		w.both = false
+		w.wide = 1.2
+	elif "gate" in m:
+		off = Vector3(0, 4.47, 0.2)
+		w.both = false
+		w.size = 0.34
+		w.wide = 1.75
+	w.at = at + Basis(Vector3.UP, yaw) * off * s
+	words_.append(w)
+
+# ---------------------------------------------------------------- each frame
+
+static func tick(dt: float, eye: Vector3) -> void:
+	if not is_instance_valid(it): return
+	if World.built != _on: start(it.get_parent())
+	_time += dt
+	if eye.distance_to(_was) > 60.0:      # he was set down somewhere: all of it at once
+		for l in lots: _see(l, eye, true)
+		_reads(eye)
+	else:
+		var n := ceili(lots.size() / 12.0)      # the whole land is looked through in twelve frames
+		for i in n:
+			if lots.is_empty(): break
+			_k = (_k + 1) % lots.size()
+			_see(lots[_k], eye, false)
+		if Engine.get_process_frames() % 20 == 0: _reads(eye)
+	_was = eye
+	for v in movers:
+		var on := eye.distance_to(v.at) < v.far
+		if on and v.node == null: v.node = _one(v.m)
+		if v.node == null: continue
+		v.node.visible = on
+		if not on: continue
+		var turn_ := Basis(v.axis, v.rate * _time + (v.beat if v.axis == Vector3.UP else 0.0)) if v.rate != 0.0 else Basis.IDENTITY
+		v.node.transform = Transform3D(v.base * turn_, v.at + Vector3.UP * (sin(_time * 0.7 + v.beat) * v.bob))
+
+static func _see(l: Lot, eye: Vector3, now: bool) -> void:
+	var d := eye.distance_to(l.mid) - l.r
+	if l.node == null:
+		if d < l.far * 1.06 + 8.0:
+			var got := _mesh(l.m, now and d < 260.0)
+			if got.size(): l.node = _many(l, got)
+	elif d > l.far * 1.2 + 24.0:
+		l.node.queue_free()
+		l.node = null
+	if l.lights.size():
+		if l.lit.is_empty() and d < 110.0:
+			for o: Array in l.lights: l.lit.append(Lamps.add(o[0], {"kind": "fire" if o[1] == "fire" else "lamp", "reach": o[3], "strength": o[4], "size": o[5], "always": o[1] == "glow", "color": Color(o[2]) if o[2] else Lamps.FIRE, "smoke": o[1] == "fire" and o[5] > 0.45}))
+		elif l.lit.size() and d > 140.0:
+			for n in l.lit: Lamps.drop(n)
+			l.lit = []
+	if l.smokes.size():
+		if l.puffs.is_empty() and d < 120.0:
+			for o: Array in l.smokes:
+				var p := Fire.smoke(o[1])
+				p.position = o[0]
+				it.add_child(p)
+				l.puffs.append(p)
+		elif l.puffs.size() and d > 160.0:
+			for p in l.puffs: p.queue_free()
+			l.puffs = []
+
+static func _many(l: Lot, got: Array) -> Node3D:
+	var n := Node3D.new()
+	for q: Array in got:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = q[0]
+		mm.instance_count = l.xf.size()
+		for i in l.xf.size():
+			var t: Transform3D = l.xf[i] * (q[1] as Transform3D)
+			t.origin -= l.mid
+			mm.set_instance_transform(i, t)
+		var o := MultiMeshInstance3D.new()
+		o.multimesh = mm
+		o.material_override = q[2]
+		o.visibility_range_end = l.far + l.r
+		if l.far < 80.0: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(o)
+	n.position = l.mid
+	it.add_child(n)
+	return n
+
+static func _one(m: String) -> Node3D:
+	var got := _mesh(m, true)
+	var n := Node3D.new()
+	for q: Array in got:
+		var o := MeshInstance3D.new()
+		o.mesh = q[0]
+		o.transform = q[1]
+		o.material_override = q[2]
+		n.add_child(o)
+	it.add_child(n)
+	return n
+
+# ---------------------------------------------------------------- the models
+
+## Trees, bushes, flowers and rocks without a model are the same that grow in the land about (Keith's StandIn).
+static func _grown(m: String) -> bool:
+	if not m.begins_with("nature/") or Models.has(m): return false
+	if _keith == null:
+		if not ResourceLoader.exists("res://src/world/standin.gd"): return false
+		_keith = load("res://src/world/standin.gd")
+	for w: String in MINE: if w in m: return false
+	return true
+
+static func path(m: String) -> String: return "res://models/%s.glb" % m if Models.has(m) else "res://world/places/standin/%s.glb" % m
+
+## A model's meshes, [] while it is still being read (now: wait for it).
+static func _mesh(m: String, now := false) -> Array:
+	var got: Variant = _meshes.get(m)
+	if got != null: return got
+	if _grown(m):
+		var t := Transform3D.IDENTITY.scaled(Vector3.ONE * (1.8 if "flowerbed" in m else 1.0))
+		_meshes[m] = [[_keith.call("mesh", m), t, _mat(m, "")]]
+		return _meshes[m]
+	var f := path(m)
+	if not _meshes.has(m) and not now:
+		_meshes[m] = null
+		ResourceLoader.load_threaded_request(f)
+		return []
+	if not now and ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return []
+	var p: PackedScene = ResourceLoader.load_threaded_get(f) if _meshes.has(m) else load(f)
+	var L := []
+	if p:
+		var n := p.instantiate()
+		for q: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			var t := Transform3D.IDENTITY
+			var up: Node = q
+			while up != n and up is Node3D:
+				t = (up as Node3D).transform * t
+				up = up.get_parent()
+			L.append([q.mesh, t, _mat(m, str(q.name))])
+		n.free()
+	_meshes[m] = L
+	return L
+
+static func _mat(m: String, part: String) -> Material:
+	if part.begins_with("cloth"):
+		if _cloth == null:
+			_cloth = ShaderMaterial.new()
+			_cloth.shader = load("res://world/places/cloth.gdshader")
+		return _cloth
+	if not m.begins_with("nature/") or not (Models.has(m) or _grown(m)): return Look.mat("thing")
+	var name := m.get_slice("/", 2)
+	for w: String in STONE: if w in name: return Look.mat("thing")
+	for w: String in GLASS: if name.begins_with(w): return Look.mat("crystal")
+	return Look.mat("plant")
+
+# ---------------------------------------------------------------- words on signs
+
+static func _reads(eye: Vector3) -> void:
+	for w in words_:
+		var on := eye.distance_to(w.at) < 70.0
+		if on == (w.node != null): continue
+		if not on:
+			w.node.queue_free()
+			w.node = null
+			continue
+		w.node = Node3D.new()
+		w.node.position = w.at
+		w.node.rotation.y = w.yaw
+		for side in 2 if w.both else 1:
+			var l := Label3D.new()
+			l.text = w.say
+			l.font_size = 64
+			l.outline_size = 0
+			l.pixel_size = minf(w.size / 64.0, w.wide / (l.font.get_string_size(w.say, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x if l.font else w.say.length() * 34.0))
+			l.modulate = Color("5a3820")
+			l.double_sided = false
+			l.shaded = false
+			l.position.z = 0.055 if side == 0 else -0.055
+			l.rotation.y = 0.0 if side == 0 else PI
+			w.node.add_child(l)
+		it.add_child(w.node)
+
+# ---------------------------------------------------------------- asked
+
+static func spot(hub: String, word: String) -> Vector3:
+	var s: Variant = places.get(hub, {}).get("spots", {}).get(word)
+	if s == null: return Vector3.INF
+	var x := float(s.x)
+	var z := float(s.z)
+	var y := float(s.y) if s.has("y") else World.height(x, z)
+	return Vector3(x, World.floor_at(x, z, y + 0.3), z)
+
+static func turn(hub: String, word: String) -> float: return float(places.get(hub, {}).get("spots", {}).get(word, {}).get("yaw", 0.0))
+static func words(hub: String) -> Array: return places.get(hub, {}).get("spots", {}).keys()
+
+static func near(at: Vector3, r: float) -> Array:
+	return places.keys().filter(func(k: String) -> bool: return Vector2(at.x - places[k].x, at.z - places[k].z).length() < r + places[k].r)
+
+static func ground(at: Vector3) -> String:
+	for o: Solid.One in Solid.cells.get(floori(at.x / Solid.CELL) * 65536 + floori(at.z / Solid.CELL), []):
+		if absf(o.y1 - at.y) < 0.12 and _treads.has(o) and Solid._top(o, at.x, at.z) > -INF: return _treads[o]
+	return ""

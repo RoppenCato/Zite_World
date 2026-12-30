@@ -72,12 +72,17 @@ func one(n: String, secs: float, hold := false) -> void:
 	if c == "" or _dead: return
 	_one = {"clip": c, "t": 0.0, "of": maxf(0.05, secs), "at": 0.0, "hold": hold, "new": true}
 
-## [from, to] of what happens in it, in seconds; both the same for a blow.
+## [from, to] of what happens in it, in seconds; both the same for a blow. A movement whose length is no longer the one its moment was noted for (`of`) was made anew, and there every blow falls at .45 (Percy, AD).
 func moment(c: String) -> Array:
-	var w: Variant = (K.get("when", {}) as Dictionary).get(c.trim_suffix(form) if form != "" else c)
+	var plain := c.trim_suffix(form) if form != "" else c
+	var w: Variant = (K.get("when", {}) as Dictionary).get(plain)
+	if w != null and absf(float((K.get("of", {}) as Dictionary).get(plain, _span(c))) - _span(c)) > 0.04: w = null
 	if w is Array: return [float(w[0]), float(w[1])]
 	var a: float = float(w) if w != null else _span(c) * float(K.get("lands", 0.45))
 	return [a, a]
+func _noted(c: String) -> bool:
+	var plain := c.trim_suffix(form) if form != "" else c
+	return (K.get("when", {}) as Dictionary).has(plain) and absf(float((K.get("of", {}) as Dictionary).get(plain, _span(c))) - _span(c)) <= 0.04
 func long(n: String) -> float: return _span(find(n))
 ## The second at which the blow falls when it is played at its own pace.
 func blow_at(n: String) -> float: return clampf(moment(find(n))[0], 0.05, long(n))
@@ -109,7 +114,7 @@ func breathes(n: String, secs: float, lasts: float) -> bool:
 func holds(n: String) -> void:
 	var c := find(n)
 	if c == "" or _dead: return
-	if not (K.get("when", {}) as Dictionary).has(c.trim_suffix(form) if form != "" else c):
+	if not _noted(c):
 		keep(n)
 		return
 	var w := moment(c)
@@ -122,7 +127,7 @@ func comes_up(n: String, secs: float, from: float, blow: float) -> void:
 	_one = {"clip": c, "t": 0.0, "of": secs + maxf(0.3, _span(c) - blow), "at": 0.0, "hold": false, "new": true, "x": [from, blow, _span(c)], "y": [0.0, secs, secs + maxf(0.3, _span(c) - blow)]}
 ## It hangs on and goes on with what is held, at once.
 func hangs(n: String) -> bool:
-	if not _has(n) or not (K.get("when", {}) as Dictionary).has(n): return false
+	if not _has(n) or not _noted(n): return false
 	var w := moment(n)
 	_kept = ""
 	_one = {"clip": n, "t": w[0], "of": _span(n), "at": 0.0, "hold": false, "new": true, "sway": w}
@@ -233,7 +238,7 @@ class Glb extends MobFig:
 	var spots := {}
 	var _was := [-1.0, -1.0, Color.WHITE]
 	const ROUND := ["idle", "walk", "run", "trot", "cast", "fly", "float_idle", "float_go", "dazed", "hang", "swim"]      ## these go round (their last pose passes into the first); so does whatever keep() is asked for
-	const BONES := {"hand_r": ["hand_r", "HandR", "RightHand", "hand.R", "claw_r", "arm_r"], "hand_l": ["hand_l", "HandL", "LeftHand", "hand.L", "claw_l", "arm_l"], "mouth": ["mouth", "jaw", "Jaw", "head", "Head"], "weapon": ["tip", "weapon", "hand_r", "RightHand", "HandR"], "chest": ["chest", "Spine2", "spine2", "body"]}
+	const BONES := {"hand_r": ["hand_r", "HandR", "RightHand", "hand.R", "claw_r", "arm_r", "handR", "hand1R", "clawR", "haR", "hR", "mitR", "foreR"], "hand_l": ["hand_l", "HandL", "LeftHand", "hand.L", "claw_l", "arm_l", "handL", "hand1L", "clawL", "haL", "hL", "mitL", "foreL"], "mouth": ["mouth", "jaw", "Jaw", "head", "Head", "mouth_a", "jawL"], "weapon": ["tip", "weapon", "wand", "hand_r", "RightHand", "HandR", "handR", "hand1R", "clawR", "haR", "hR", "mitR", "sting"], "chest": ["chest", "Spine2", "spine2", "body"]}
 	func _init(id: String) -> void:
 		var n := Models.make(id, "figure")
 		add_child(n)

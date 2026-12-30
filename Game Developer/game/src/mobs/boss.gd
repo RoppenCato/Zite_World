@@ -190,7 +190,7 @@ func rain(v: MobMove, n: int, r_: float, secs: float, gap: float, spread: float,
 			if i % 3 != 0 and spread > 0.0: p += Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * spread
 			p = MobMove.ground(p)
 			v.mark("circle", {"at": p, "r": r_, "t": secs})
-			if more.get("falls", true): v.fx("_fly", {"from": spot("hand_r") if more.get("throws", false) else p + Vector3(3, 16, 2), "to": p, "t": secs, "arc": 4.0 if more.get("throws", false) else 0.0})
+			if more.get("falls", true): v.fx("_fly", {"from": spot(more.throws if more.throws is String else "hand_r") if more.has("throws") else p + Vector3(3, 16, 2), "to": p, "t": secs, "arc": 4.0 if more.get("throws", false) else 0.0})
 			v.after(s + i * gap + secs, func() -> void:
 				v.fx("", {"at": p, "r": r_})
 				Mobs.heard("%s_%s_land" % [id, v.o.id], p, 1.0, 1.0, v.school())

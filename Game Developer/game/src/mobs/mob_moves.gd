@@ -469,9 +469,10 @@ class Blink extends MobMove:
 		var l := h.r + m.r + 0.7 if not back else 11.0
 		to = MobMove.ground((h.at if not back else m.at) + Vector3(sin(a), 0, cos(a)) * l)
 		if m._stands(to, to) == Vector3.INF: to = m.at
-		if m.fig.has("blink"):
-			m.fig.one("blink", m.fig.long("blink"))
-			goes = m.fig.blow_at("blink")
+		var clip := str(o.get("anim", "blink"))
+		if m.fig.has(clip):
+			goes = m.fig.blow_at(clip) if clip == "blink" else 0.45
+			m.fig.meets(clip, goes)
 			sound("tell")
 		after(goes, func() -> void:
 			fx("_out", {"at": m.at + Vector3(0, 0.6, 0), "r": m.r * 1.5})

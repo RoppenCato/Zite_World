@@ -1,6 +1,6 @@
 extends Bot
 ## Each creature beside the hero: as it stands, as it comes, in the very moment its plain blow lands, in the moment each of its specials strikes, and as it lies. For the eye: is it the right size, are its feet on the ground, do blow and harm fall together?
-## sh tools/play.sh looks C:/folder who=green_slime,wild_boar [on=old_bristleback]      Owner: Curt.
+## sh tools/play.sh looks C:/folder who=green_slime,wild_boar [on=old_bristleback] (a boss: in his own lair)      Owner: Curt.
 
 var struck := ""
 var one_ := ""
@@ -13,7 +13,8 @@ func play() -> void:
 	var at := World.spot("start")
 	if Main.args.has("on"): at = Camps.lair(str(Main.args.on)).at
 	Bus.it.hit.connect(func(s: Unit, u: Unit, _n: float, how: Dictionary) -> void: if u == Combat.hero and s is Mob: struck = str(how.get("id", "?")))
-	for id: String in str(Main.args.get("who", "green_slime")).split(","): await _one(id, at)
+	for id: String in str(Main.args.get("who", "green_slime")).split(","):
+		await _one(id, Camps.lair(id).at if Mobs.is_boss(id) and not Main.args.has("on") and not Camps.lair(id).is_empty() else at)
 
 func _snap(m: Mob, what: String) -> void:
 	look_at_(m.at.x, m.at.z)

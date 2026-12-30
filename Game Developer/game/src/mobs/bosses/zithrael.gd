@@ -66,10 +66,10 @@ func do_falling_sky(v: MobMove) -> void:
 
 func do_night_lances(v: MobMove) -> void:
 	v.sound("tell")
-	fig.holds("cast")
 	var a := rng.randf() * TAU
 	for w in 3:
 		v.after(w * 1.5, func() -> void:
+			v.tell(1.35, v.own("sword_wave" if fig.has("sword_wave") else "cast"))
 			var n := 9
 			var free: Array = range(n).filter(func(i: int) -> bool: return i % 2 == w % 2)
 			lanes(v, middle(), a + (PI * 0.5 if w == 1 else 0.0 if w == 0 else PI * 0.25), n, (float(lair.r) * 2.0 + 4.0) / n, free, 1.6))

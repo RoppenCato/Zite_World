@@ -12,7 +12,7 @@ func arena() -> void:
 		posts.append(n)
 
 func do_beams(v: MobMove) -> void:
-	v.tell(told_(1.6), "cast")
+	v.tell(told_(1.6), v.own("cast"))
 	v.light("_cast", {"t": 1.6})
 	v.sound("tell")
 	var waves := 2 if act == 0 else 3
@@ -39,7 +39,7 @@ func _net(v: MobMove, n: int) -> void:
 			v.hit_line(a, yaw_, long, 2.2))
 
 func do_shield_crystals(v: MobMove) -> void:
-	v.tell(1.3, "cast")
+	v.tell(1.3, v.own("cast"))
 	v.sound("tell")
 	v.after(1.3, func() -> void:
 		for i in 3:
@@ -58,7 +58,7 @@ func while_fighting(_dt: float) -> void:
 
 func do_colossal_stomp(v: MobMove) -> void:
 	var secs := told_(2.0)
-	v.tell(secs, "attack2")
+	v.tell(secs, v.own("attack2"))
 	v.sound("tell")
 	v.light("_cast", {"t": secs})
 	v.after(rings(v, [[0.0, 9.0]] if act == 0 else [[0.0, 9.0], [9.0, 16.0]], secs, 1.2) + 0.3, v.done)

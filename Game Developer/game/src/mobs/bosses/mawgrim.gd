@@ -14,7 +14,7 @@ func do_fire_breath(v: MobMove) -> void:
 	v.after(secs, func() -> void:
 		h.stop()
 		v.sound()
-		var b := v.light("", {"at": at, "yaw": a - way_ * 0.7, "wide": 0.9, "r": 18.0, "from": spot("mouth"), "t": 2.6})
+		var b := v.light("", {"at": at, "yaw": a - way_ * 0.7, "wide": 0.9, "r": 18.0, "from": spot("mouth_a"), "t": 2.6})
 		var bite := [0.0]
 		v.each = func(dt: float) -> void:
 			var y := a + way_ * lerpf(-0.7, 1.1, clampf((v.t - secs) / 2.6, 0.0, 1.0))
@@ -38,7 +38,7 @@ func do_frost_breath(v: MobMove) -> void:
 				var b := a + (i - (n - 1) * 0.5 + (0.5 if w == 1 else 0.0)) * 0.42
 				v.mark("line", {"at": at, "yaw": b, "long": 24.0, "wide": 2.2, "t": secs})
 				v.after(s + secs, func() -> void:
-					v.fx("", {"at": at, "yaw": b, "long": 24.0, "wide": 2.2, "from": spot("mouth"), "to": ahead(24.0, b)})
+					v.fx("", {"at": at, "yaw": b, "long": 24.0, "wide": 2.2, "from": spot("mouth_b"), "to": ahead(24.0, b)})
 					v.hit_line(at, b, 24.0, 2.2))
 			v.after(s + secs, func() -> void: v.sound()))
 	v.after(1.3 + secs + 0.4, v.done)
@@ -46,7 +46,7 @@ func do_frost_breath(v: MobMove) -> void:
 func do_venom_breath(v: MobMove) -> void:
 	v.sound("tell")
 	if not fig.breathes("venom_breath", 0.9, 2.0): v.tell(0.9, "cast")
-	v.after(rain(v, 5 if act == 0 else 7, 3.0, 1.4, 0.4, 7.0, -1.0, {"throws": true, "lie": {"for": 11.0, "much": 0.5, "every": 0.8}}) + 0.2, v.done)
+	v.after(rain(v, 5 if act == 0 else 7, 3.0, 1.4, 0.4, 7.0, -1.0, {"throws": "mouth_c", "lie": {"for": 11.0, "much": 0.5, "every": 0.8}}) + 0.2, v.done)
 
 func do_head_slam(v: MobMove) -> void:
 	v.sound("tell")
@@ -75,7 +75,7 @@ func do_all_heads(v: MobMove) -> void:
 		var school_: String = ["fire", "frost", "nature", "shadow"][i]
 		v.mark("cone", {"at": at, "yaw": a, "wide": deg_to_rad(72.0), "r": 24.0, "t": secs, "school": school_})
 		v.after(secs, func() -> void:
-			v.fx("", {"at": at, "yaw": a, "wide": deg_to_rad(72.0), "r": 24.0, "school": school_, "from": spot("mouth"), "t": 1.0})
+			v.fx("", {"at": at, "yaw": a, "wide": deg_to_rad(72.0), "r": 24.0, "school": school_, "from": spot("mouth_" + "abcd"[i]), "t": 1.0})
 			v.hit_cone(at, a, deg_to_rad(72.0), 24.0))
 	v.after(secs, func() -> void: v.sound("", 1.5))
 	v.after(secs + 0.9, v.done)

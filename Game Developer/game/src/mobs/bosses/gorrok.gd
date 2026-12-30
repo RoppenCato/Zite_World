@@ -6,7 +6,7 @@ func do_throw_rock(v: MobMove) -> void:
 	var n := 3 if act == 0 else 4
 	for i in n:
 		v.after(i * 1.0, func() -> void:
-			v.tell(0.5, "attack")
+			v.tell(0.5, v.own("attack"))
 			var s := v.t
 			v.after(s + 0.45, func() -> void:
 				var p := MobMove.where_he_goes(1.2) if i % 2 == 0 else MobMove.ground(him().at)
@@ -26,7 +26,7 @@ func do_king_slam(v: MobMove) -> void:
 		var w: float = secs[i]
 		var first := s
 		v.after(first, func() -> void:
-			v.tell(w, "attack2")
+			v.tell(w, v.own("attack2"))
 			v.sound("tell")
 			yaw = lerp_angle(yaw, yaw_to(him().at), 0.8)
 			face = yaw

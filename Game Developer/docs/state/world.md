@@ -37,7 +37,8 @@ Robin: "There should be weather effects" (2026-12-30). The kinds, the shares and
 
 - **Dealt, not thrown.** An hour is twelve pieces of time of 200 to 400 s. `moods.json`, a zone's "weather", says how many of the twelve each kind has; `Weather.card` shuffles them, so that every hour has some of everything, clear is the most common and nothing else comes twice running. Which it is goes by the day and the hour: a game opened again has the weather it had. The first hour in Sunblossom is laid by hand (`FIRST`): clear, petal wind, clear, a shower with its rainbow.
 - It comes and goes over half a minute (`SLOW`: roofs dry in two minutes, snow gathers in two).
-- `weather=<kind>` holds one. A sound for each: `weather_<kind>`, as loud as the kind is strong here; one that has no file yet is silent.
+- `weather=<kind>` holds one; in `play=` the words `weather heat; hour 23`. Its sound (Melvin, SD's beds, `BEDS` in `weather.gd`) is as loud as it is strong here; the beams and the heat have none, for they are light. The thunder comes as late after its flash as it is far; under 400 m it is the near one.
+- It takes no foe away: at 25 m the air takes under 40 % of him, in every kind, seen from the usual height of the eye; it costs no health (`weather` in `docs/tests.md`).
 
 | kind | where | what one sees |
 | --- | --- | --- |
@@ -52,12 +53,13 @@ Robin: "There should be weather effects" (2026-12-30). The kinds, the shares and
 | `crownlight` | Crownlands | beams of the sun stand where the clouds let it through, and go over the land with them |
 | `heat` | Golden Sands | far things tremble (nothing within 36 m), and the sky lies on the sand as water; not on low |
 | `witchlight` | Mistveil | the low mist shines from within, in slow waves |
-| `diamonds` | Frostfang | ice dust glitters, and a ring with two dogs stands round the sun |
+| `diamonds` | Frostfang | ice dust glitters, and a ring with two dogs stands round the sun; by night a pillar of its own light stands over every lamp (`pillar.gdshader`, the 26 nearest) |
 | `starfall` | Evernight | stars come down slowly, near and far; each goes out in a ring of light on the ground |
 
 - **Gusts** are seen: silver over the grass, the pale side of the leaves, a dark breath over the water (`gust` in `light.gdshaderinc`, from a wind of about 1.3 on).
 - **What goes with the wind goes by `w_own.zw`**, how far it has blown, never by time times wind: after an hour of play a change of the wind made all that floats fly about at tens of metres a second, and the clouds' shadows race.
-- **The Dawn Stair**: `Fx.gold` (Stan) takes the sky to `scenes.dawn_stair` in `moods.json`, whatever the hour is, and calms the weather. The sun does not walk there, or every shadow would sweep: its light goes out at 0.38 and comes up again in the east. `gold=0.7` tries it without the scene.
+- **What shines through is air**: the background is the colour of the air, not black (`background_color`, `sky.gd`), for the shimmer takes from a picture that has no sky in it yet.
+- **The Dawn Stair**: `Fx.gold` (Stan) takes the sky to `scenes.dawn_stair` in `moods.json`, whatever the hour is, and calms the weather. The sun does not walk there, or every shadow would sweep: its light goes out at 0.38 and comes up again in the east. `Fx.hush` takes that light back to a third, blue, without a sun: the breath before the first bird. `gold=0.7`, `hush=1` try them without the scene.
 
 ## Low, middle, high
 

@@ -122,7 +122,10 @@ static func tick(dt: float, jump := false) -> void:
 	Weather.tick(dt, M, jump, gold)
 	if gold > 0.0: Moods.over(M, "dawn_stair", gold)
 	var hush := maxf(0.0, _hush)      # Fx.hush: the breath before the first bird, a third of the light is left
-	if hush > 0.0: for k: String in Moods.COLOURS + Moods.LIGHTS + Moods.PAIRS: M[k] = (M[k] as Vector3) * Vector3.ONE.lerp(Vector3(0.26, 0.31, 0.46), hush)      # bluer, as before the sun
+	if hush > 0.0:
+		for k: String in Moods.COLOURS + Moods.LIGHTS + Moods.PAIRS:      # bluer, and the sun has not come yet
+			var c: Vector3 = M[k]
+			M[k] = c.lerp(Vector3(0.80, 0.92, 1.45) * c.dot(Vector3(0.27, 0.62, 0.11)), 0.55 * hush) * (1.0 - (0.90 if k == "sun" else 0.64) * hush)
 	# the light's way: each zone's own, laid together
 	var d := Vector3.ZERO
 	var lit := 0.0
@@ -153,7 +156,7 @@ static func tick(dt: float, jump := false) -> void:
 		if gold >= TURNS:
 			now.d = DAWN
 			now.disc = DAWN
-	now.dim *= 1.0 - 0.85 * hush
+	now.dim *= 1.0 - hush
 	now.luna = luna.normalized() if luna.length() > 0.01 else Vector3.DOWN
 	now.night = M.stars
 	now.dusk = clampf(1.0 - absf(M.stars - 0.4) / 0.4, 0.0, 1.0)
@@ -207,6 +210,7 @@ func _shine(dt: float, jump: bool) -> void:
 		him.light_color = colour(((M.up as Vector3).normalized() + Vector3(0.45, 0.5, 0.6)) * 0.62)
 	env.ambient_light_color = colour(((M.up + M.side) * 0.5).clamp(Vector3.ZERO, Vector3.ONE))
 	env.ambient_light_energy = 1.0
+	env.background_color = colour((M.fog as Vector3).min(Vector3.ONE))      # what shines through a hole one pixel wide between two slivers: air, not a black dot
 	env.fog_light_color = colour((M.fog as Vector3).clamp(Vector3.ZERO, Vector3.ONE))
 	env.fog_density = M.fog_ * 1.1
 	if env.volumetric_fog_enabled:

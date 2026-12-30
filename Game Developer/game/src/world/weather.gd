@@ -169,8 +169,8 @@ static func _own(M: Dictionary) -> void:
 	M.shadow = lerpf(M.shadow, 0.80, now.crownlight)
 	for k: String in ["up", "side", "mid", "top"]: M[k] = (M[k] as Vector3) * (1.0 - 0.30 * now.crownlight)      # what is not in the beams stands back a little
 	M.galaxy *= 1.0 + 0.5 * now.starfall
-	M.clear = lerpf(M.clear, 15.0, now.witchlight)
-	M.clear = lerpf(M.clear, 9.0, now.sporelight)
+	M.clear = lerpf(M.clear, maxf(M.clear, 15.0), now.witchlight)
+	M.clear = lerpf(M.clear, maxf(M.clear, 9.0), now.sporelight)
 	M.air.wisps = M.air.get("wisps", 0.0) + 0.6 * now.witchlight
 	M.air.pollen = M.air.get("pollen", 0.0) + 0.6 * now.crownlight * (1.0 - M.stars)
 	if now.cloudsea > 0.004:      # the valleys fill: its face lies some way under the land he stands on, however high that is, and never comes near him

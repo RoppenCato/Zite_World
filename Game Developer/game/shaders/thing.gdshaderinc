@@ -11,7 +11,7 @@ instance uniform float melt = 0.;
 #endif
 uniform float glow = 1.7;
 varying vec3 vW; varying vec3 vN;
-void vertex(){ vW=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; vN=normalize(mat3(MODEL_MATRIX)*NORMAL); }
+void vertex(){ vW=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; if(!(dot(NORMAL,NORMAL)>1e-6)) NORMAL=vec3(0.,1.,0.); vN=normalize(mat3(MODEL_MATRIX)*NORMAL); }      // a sliver without a way it looks would be a black dot
 #ifdef BUILT
 vec3 built(vec3 c,vec3 p,vec3 n,vec3 face,float d,out float foot){
   float l=grey(c), hi=max(c.r,max(c.g,c.b)), sat=(hi-min(c.r,min(c.g,c.b)))/max(hi,.01), pale=smoothstep(.26,.50,l)*(1.-smoothstep(.45,.75,sat)); foot=0.;
@@ -32,7 +32,7 @@ void fragment(){
 #endif
 #ifdef BUILT
   if(!IN_SHADOW_PASS&&between(vW,wn,d,CAMERA_POSITION_WORLD,FRAGCOORD.xy)) discard;
-  float foot; c=built(c,vW,wn,normalize(cross(dFdx(vW),dFdy(vW))+vec3(0.,1e-7,0.)),d,foot); sky=mix(vec3(1.),under(crown_at(vW.xz).x),foot*.6);
+  float foot; vec3 face=cross(dFdx(vW),dFdy(vW)); float fl=dot(face,face); face=fl>1e-18&&fl<1e12?face/sqrt(fl):wn; c=built(c,vW,wn,face,d,foot); sky=mix(vec3(1.),under(crown_at(vW.xz).x),foot*.6);
 #endif
   weather_on(c,vW,wn,1.); vWet=0.; vec3 thrown=vec3(0.); if(w_wet.x>.02&&d<140.){ vWet=smoothstep(.55,.98,wn.y)*w_wet.x*(1.-own); if(vWet>.01){ vec3 look=(vW-CAMERA_POSITION_WORLD)/max(d,.01); float film=smoothstep(.36,.60,textureLod(w_noise,vW.xz*.13,1.).r*.75+textureLod(w_noise,vW.xz*.31,2.).r*.25)*smoothstep(.90,.99,wn.y); vWet*=.35+.65*film; thrown=wet_sky(look,wn)*vWet*(.10+.75*wet_look(wn,look)); vec3 drops=rings(vW.xz,w_wet.z*film,d); thrown+=(w_up*.35+w_sun.rgb*.10)*drops.z*.45; c*=1.-.38*film*w_wet.x; } }
   ALBEDO=c*(1.-own); EMISSION=COLOR.rgb*own*glow+thrown; ROUGHNESS=1.; SPECULAR=0.;

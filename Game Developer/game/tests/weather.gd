@@ -117,6 +117,7 @@ func see(k: String) -> void:
 	var s := World.spot(WHERE[k])
 	await tp(s.x, s.z)
 	Mobs.clear()
+	main.view.pitch = 0.24
 	var hp: float = hero().hp
 	for h: float in [13.0, 23.0]:
 		World.set_weather(k, true)
@@ -174,15 +175,19 @@ func dear(k: String) -> void:
 	var v := get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(v, true)
 	var got := {k: [], "clear": []}
+	var drawn := {}
 	for turn in 6:
 		for w: String in ["clear", k]:
 			World.set_weather(w, true)
 			for i in 90:
+				await step(1)      # the world must go on, or both turns draw the same
 				await get_tree().process_frame
+				drawn[w] = Vector2(Weather.strong.get(k, 0.0), Weather.strong.get("clear", 0.0))
 				if i > 25: got[w].append(RenderingServer.viewport_get_measured_render_time_gpu(v))
 	var mid := func(l: Array) -> float:
 		l.sort()
 		return l[l.size() / 2]
+	want(drawn.clear.distance_to(drawn[k]) > 0.0, "the two turns are not the same picture")
 	var a: float = mid.call(got.clear)
 	var b: float = mid.call(got[k])
 	say("  the card: %.2f ms clear, %.2f ms with %s: %+.2f" % [a, b, k, b - a])

@@ -6,6 +6,7 @@ extends Node3D
 
 const RISE := 5.8
 const SET := 20.8
+const REACH := [70.0, 130.0, 190.0]      ## so far real shadows are drawn; past it the map of shade stands for them (crown.gd)
 static var it: Sky3
 static var hour := 9.0
 static var day := 1
@@ -26,7 +27,9 @@ func start() -> void:
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][L]
-	_reach = [70.0, 130.0, 190.0][L]
+	_reach = REACH[L]
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][L])
+	sun.light_angular_distance = 0.9 if L == 2 else 0.0      # sharp at the foot, softer the further from what throws it
 	sun.directional_shadow_split_1 = 0.07 if L else 0.25
 	sun.directional_shadow_split_2 = 0.20
 	sun.directional_shadow_split_3 = 0.48
@@ -57,10 +60,11 @@ func start() -> void:
 	env.glow_hdr_scale = 2.0
 	for i in 7: env.set_glow_level(i, [0.0, 0.6, 0.9, 1.0, 0.8, 0.5, 0.2][i])
 	env.ssao_enabled = L > 0
-	env.ssao_radius = 1.4
-	env.ssao_intensity = 2.2
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_HIGH if L == 2 else RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, 0.5, 2, 60.0, 260.0)
+	env.ssao_radius = 1.9
+	env.ssao_intensity = 2.7
 	env.ssao_power = 1.4
-	env.ssao_light_affect = 0.08
+	env.ssao_light_affect = 0.22      # the corners stay dark in the sun too
 	env.adjustment_enabled = true
 	env.fog_enabled = true          # only for what has a plain material of its own; our shaders bring their air with them
 	env.fog_sky_affect = 0.0

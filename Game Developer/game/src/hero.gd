@@ -18,7 +18,8 @@ const RUNS := 3.6                ## from this on he runs, and is heard running
 const SPRINTS := 6.6             ## and from this on he goes with a long stride, his body forward: something makes him quicker
 const DASH_T := 0.34             ## how long the dodge carries him
 const DASH_WAIT := 6.0           ## and how long until the next
-const STEEP := 1.45              ## steeper than this he does not get up: a slope over his whole next PACE; a ledge within it he steps up on
+const STEEP := 1.25              ## steeper than this he does not get up: a slope over his whole next PACE; a ledge within it he steps up on
+const SLIDES := 1.22             ## and where the land is steeper than this (51 degrees) he finds no foothold: he slides down, and has one low jump, not another till he has stood on something level
 const PACE := 0.8
 const LEDGE := 0.45
 ## Where in its round each of these begins, so that one passes into the other on the same foot.
@@ -40,6 +41,10 @@ var yaw := 0.0                   ## the way he faces: he looks along (sin, cos)
 var drawn := 0.0                 ## the height he is shown at: his feet's, smoothed over steps
 var ground := true
 var swim := false
+var slid := 0.0                  ## he slides down a steep place: so fast, m/s along it
+var _hops := 1                   ## the one jump he has there
+var _held := 0.0                 ## something holds him there: so long already
+var _hold_at := Vector3.INF      ## and where: a foothold
 var hill := 0.0                  ## how steeply it goes up (or down, under nought) the way he goes
 var wet := 0.0                   ## how deep he stands
 var speed := 0.0                 ## how fast he means to go
@@ -74,6 +79,7 @@ var aloud := true                ## his feet are heard
 var fig: Fig
 var body: Body
 var grip := ""                   ## what is in his hands, as data/moves.json says it: 1h 2h staff wand, "" nothing
+var _stowed := false             ## what he holds is on his back
 var in_hand := {}                ## what is where: "R", "L", "arm" (the shield)
 var held := {}                   ## and the thing itself
 var tip := Vector3(0, 0.95, 0)   ## the end of his weapon, in its own measure
@@ -157,6 +163,9 @@ func _figure(file: String) -> void:
 	fig.body = body
 	fig.over = true
 	hang = Hang.new(fig)
+	hang.between = true      # a cape is held off his legs, which run under it
+	hang.weight = 0.35
+	_stowed = false
 	fig.position = at
 	_out_of_the_movements()
 
@@ -430,6 +439,7 @@ func wield(w: Dictionary, o := {}) -> void:
 	_give("R", w)
 	_give("arm", o if o.get("kind") == "shield" and grip != "2h" and grip != "staff" else {})
 	_give("L", o if o.get("kind") == "orb" and grip != "2h" and grip != "staff" else {})
+	_stowed = false
 	fists()
 	Extras.glow(str(w.get("element", "")))
 
@@ -468,12 +478,24 @@ static func arm(n: String) -> Node3D:
 		if Models.has(id): return Models.make(id)
 	return Node3D.new()
 
+## Nobody swims with a sword in his fist: in the water what he holds hangs on his back, and the orb is put away.
+func _stows() -> void:
+	if _stowed == swim: return
+	_stowed = swim
+	for q: Array in [["R", "back"], ["arm", "shieldBack"], ["L", ""]]:
+		var m: Node3D = held.get(q[0])
+		if m == null: continue
+		var to: Node3D = (fig.place(q[1]) if q[1] else null) if swim else fig.place(q[0])
+		m.visible = to != null
+		if to: m.reparent(to, false)
+	fists()
+
 func bears() -> bool: return in_hand.has("arm")
 
 ## Each hand has three shapes, one shown: round what it holds, or as `palm` says ("open", "loose", "fist").
 func fists() -> void:
 	for s in ["R", "L"]:
-		var full: bool = in_hand.has(s) or s == "L" and (bears() or _both)
+		var full: bool = not _stowed and (in_hand.has(s) or s == "L" and (bears() or _both))
 		var k: String = "fist" if full else palm[s]
 		for q: Array in [["arm", "open"], ["loose", "loose"], ["fist", "fist"]]: if fig.parts.has(q[0] + s): fig.parts[q[0] + s].visible = k == q[1]
 
@@ -572,14 +594,16 @@ func tick(dt: float) -> void:
 	var flies := not flight.is_empty()
 	if flies: w = flight.v
 	_turn(dt, face, w, sp, eye)
+	if rush.is_empty() and not flies: w = _slides(dt, w, dry or sea or swim)
 	if ground or swim or flies:
 		v.x = w.x
 		v.z = w.z
 	elif still:      # a jump keeps the way it began; a jump on the spot may be nudged
 		v.x = w.x * 0.45
 		v.z = w.z * 0.45
-	if I.jump and (ground or swim) and not flies and rush.is_empty():
-		v.y = 4.2 if swim else float(MOVE.jump)
+	if I.jump and (ground or swim) and not flies and rush.is_empty() and (slid <= 0.0 or _hops > 0):
+		v.y = 4.2 if swim else float(MOVE.jump) if slid <= 0.0 else 2.4
+		if slid > 0.0: _hops -= 1
 		ground = false
 		still = sp == 0.0
 		air = 0.0
@@ -678,6 +702,28 @@ func _turn(dt: float, face: bool, w: Vector3, sp: float, eye: float) -> void:
 	yaw = wrapf(yaw + d, -PI, PI)
 	if dt > 0.0: turned = toward(turned, d / dt, 8.0, dt)
 
+## Where the land is too steep to stand on: down it, quicker and quicker; across it he may still steer, up it he may not. What he stands on himself (a stone, a stair) holds him, and so does what stops his slide.
+func _slides(dt: float, w: Vector3, firm: bool) -> Vector3:
+	if firm: _hops = 1
+	if firm or not ground:
+		slid = 0.0 if firm else slid
+		return w
+	var q := World.normal(at.x, at.z)
+	var steep := sqrt(maxf(0.0, 1.0 - q.y * q.y)) / maxf(0.01, q.y)
+	if slid > 1.5 and got < 0.35: _held += dt
+	else: _held = 0.0
+	if _held > 0.3: _hold_at = at
+	var holds := _hold_at.distance_to(at) < 0.5
+	if holds or steep < (SLIDES if slid <= 0.0 else 1.0):
+		slid = 0.0
+		if holds or steep < 1.0: _hops = 1
+		return w
+	slid = minf(10.0, slid + 14.0 * dt)
+	var down := Vector3(q.x, 0, q.z).normalized()
+	w = (w - down * minf(0.0, w.dot(down))) * 0.5
+	if fmod(Main.it.clock, 0.16) < dt: Bits.burst("dust", at + Vector3(0, 0.05, 0), 2, 0.4)
+	return w + down * slid / sqrt(1.0 + steep * steep)
+
 ## Where he goes, in steps no longer than a hand, sliding along what he meets.
 func _go(dt: float, dry: bool) -> void:
 	var far := Vector2(v.x, v.z).length() * dt
@@ -696,6 +742,16 @@ func _go(dt: float, dry: bool) -> void:
 				nx -= q.x / m * out
 				nz -= q.z / m * out
 				if _too_steep(nx, nz, h0, run):
+					nx = at.x
+					nz = at.z
+		elif not ground and flight.is_empty() and run > 1e-5 and World.height(nx, nz) > at.y + 0.02:      # in the air a wall of the land stops him too: a jump at it does not set him on it
+			var q := World.normal(nx, nz)
+			if q.y < 1.0 / sqrt(1.0 + SLIDES * SLIDES):
+				var m := maxf(0.001, Vector2(q.x, q.z).length())
+				var out := minf(0.0, ((nx - at.x) * q.x + (nz - at.z) * q.z) / m)
+				nx -= q.x / m * out
+				nz -= q.z / m * out
+				if World.height(nx, nz) > at.y + 0.02:
 					nx = at.x
 					nz = at.z
 		at.x = nx
@@ -974,6 +1030,7 @@ func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 		L.act("leap").set_part(q)
 		if up == "leap": U.act("leap").set_part(q)
 	elif lo == up and not gc and not (acts and not tracked) and not h.has("at") and dash.is_empty(): U.act(up).t = L.act(lo).t
+	_stows()
 	L.advance(dt)
 	U.advance(dt)
 	fig.sample()
@@ -982,6 +1039,8 @@ func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 	fig.write()
 	fig.pale(real)
 	hang.swing_hair(dt)
+	hang.coat = 0.12 if mount else 0.05 if not ground else 0.02      # off the saddle, off his legs as he jumps
+	hang.swing_cape(dt, swim, func(x: float, z: float) -> float: return World.height(x, z)) if down else hang.swing_cape(dt, swim)
 	_face(dt)
 
 ## How far on its way his leap is: up by his own speed, down by how soon he will meet what lies under him there, a ledge or a slope.

@@ -9,6 +9,7 @@ from foe import *; from many import *; from man import *; import foe, man
 from aid import lay as sign_on, stroke, moon, star, curl, dot, sign, gem_eye, chained, fastest, near as near_ix, aim_face, fan_
 from aid import ring as hoop, shine as spark
 from foe import near, ring, shine
+from mathutils import Vector as Vec
 S_ = lambda u, a=0.0: math.sin(TAU * (u + a))
 LAPIS, LAP2, LAP0, TURQ, CORAL, SAND, IVORY, IVO2, GLOW = '#2b57d9', '#6fa4ff', '#23309a', '#2fd8cc', '#ff6a4d', '#f6cf86', '#fbeccb', '#e2bf93', '#5ffbe8'
 def shell(x, L, W, H, thick=.022, ribs=4, col=LAPIS, lite=LAP2, dark=LAP0, trim='gold', round_=1.0, nu=11, nv=9, down=104, point=.72):
@@ -58,10 +59,10 @@ def E0_(side): return V(1, 0, 0) if side == 'Left' else unit(V(-.940, .340, 0))
 def grip(side, d, e=(0, 0, 1)):
     """how the hand is turned (in the world) for what it holds to point along d, its edge as near e as may be"""
     d0, e0 = D0(side), E0_(side); d = unit(np.asarray(d, float)); e = np.asarray(e, float); e = e - d * (e @ d); e = unit(e) if np.linalg.norm(e) > 1e-4 else unit(np.cross(d, V(0, 1, .1))); return np.stack([d, e, np.cross(d, e)], 1) @ np.stack([d0, e0, np.cross(d0, e0)], 1).T
-def skirt(m, z0, z1, r0, r1, a0=-180, a1=180, n=22, k=6, col=CORAL, back=None, thick=.014, fold=.02, folds=9, sq=.82, c=(0, 0), top=None, legs=.8, seed=0, flare=1.3, under='Hips', rear=1.0):
+def skirt(m, z0, z1, r0, r1, a0=-180, a1=180, n=22, k=6, col=CORAL, back=None, thick=.014, fold=.02, folds=9, sq=.82, c=(0, 0), top=None, legs=.8, seed=0, flare=1.3, under='Hips', rear=1.0, rows=None):
     """cloth hanging round the hips from height z0 down to z1, from a0 to a1 degrees (0 the front, 90 his left); its weights: it goes with the thighs"""
     A = np.radians(np.linspace(a0, a1, n)); net = []; g = rng(seed); ph = g.uniform(0, 6)
-    for v in np.linspace(0, 1, k):
+    for v in (np.linspace(0, 1, k) if rows is None else rows):
         r = lerp(r0, r1, v ** flare); net.append([(c[0] + math.sin(a) * (r + fold * v * math.sin(a * folds + ph)), c[1] - math.cos(a) * (r + fold * v * math.sin(a * folds + ph)) * sq, lerp(z0, z1, v) + .012 * math.sin(a * 3 + ph) * v) for a in A])
     s = cloth(np.array(net), col, thick, back); v = np.clip((z0 - s.p[:, 2]) / max(1e-6, z0 - z1), 0, 1); l = ss(-.09, .09, s.p[:, 0] - c[0]); w = ss(0, 1, v * 1.1) * legs * (1 - (1 - rear) * ss(1.0, 2.2, np.abs(np.arctan2(s.p[:, 0] - c[0], c[1] - s.p[:, 1])))); W = m.share(s, {under: 1 - w, 'LeftUpLeg': w * l, 'RightUpLeg': w * (1 - l)}); s.v = v; s.net = np.array(net); return s, W
 def flags(s, W, w=.06, h=.08, cols=('gold', TURQ), row=-1, every=1, off=.006):
@@ -134,3 +135,24 @@ def arrow(L=.66, col=CORAL, shaft='#8a5a3a', head='gold'):
 def lie(d, n):
     """a leaf or feather (made along -y, its face up) laid along d with its face to n"""
     d = unit(d); n = np.asarray(n, float); n = unit(n - d * (n @ d)); return np.stack([np.cross(-d, n), -d, n], 1)
+# ---------------------------------------------------------------- the wrapped dead
+def winding(t, c, d, h, thick=.012, col=IVORY, col2=IVO2, tilt=0.0, roll=0.0, n=14, off=.002, seed=0, rmax=.4, grow=1.0):
+    """one turn of bandage round the axis d through c, laid on the skin (tree t) and slanted by tilt degrees (towards roll)"""
+    d = unit(d); _, x, y = foe.frame_of(d); A = np.arange(n) / n * TAU; M = np.stack([x, y, np.cross(x, y)], 1); sg = 1 if M[:, 2] @ d > 0 else -1; T_ = math.tan(math.radians(tilt)); R0 = []
+    up_ = [T_ * math.cos(a - math.radians(roll)) for a in A]
+    for a, k in zip(A, up_):
+        w = unit(x * math.cos(a) + y * math.sin(a) + d * k); best = 0
+        for e in (-.5, 0, .5):
+            q = t.ray_cast(Vec(np.asarray(c, float) + d * h * e), Vec(w)); best = max(best, q[3] if q[0] is not None and q[3] < rmax else 0)
+        R0.append(best)
+    R0 = np.array(R0); m_ = np.median(R0[R0 > 0]) if (R0 > 0).any() else .05; R0 = np.where(R0 <= 0, m_, np.minimum(R0, m_ * 1.7)); R0 = np.maximum(R0, (np.roll(R0, 1) + np.roll(R0, -1)) / 2); rows = []
+    for e, o in ((-.5, -thick * .5), (-.40, thick), (.40, thick * .7), (.5, -thick * .5)): rows.append(np.array([np.asarray(c, float) + unit(x * math.cos(a) + y * math.sin(a) + d * k) * (r_ * grow + off + o) + d * h * e for a, k, r_ in zip(A, up_, R0)]))
+    s = loft(np.array(rows if sg > 0 else rows[::-1]), mix(C(col), C(col2), np.array(rng(seed).uniform(0, .8))), (False, False)); streaks(s, col2, seed, 2, 16, .35); return s
+def wound(m, t, A, B, hs, n=12, tilt=12, seed=0, bones=None, tau=.02, gap=.12, thick=.012, miss=(), grow=1.0, col=IVORY, col2=IVO2):
+    """a limb wound from A to B with bandages about hs high, now and then a gap where the light within shows: [(skin, weights)]"""
+    g = rng(seed); L = float(np.linalg.norm(np.asarray(B, float) - A)); z = 0; o = []; i = 0
+    while z < L - hs * .3:
+        h = hs * g.uniform(.8, 1.25); c = lerp(np.asarray(A, float), np.asarray(B, float), min(1, (z + h / 2) / L))
+        if i not in miss: k = winding(t, c, np.asarray(B, float) - A, h, thick * g.uniform(.8, 1.3), col, col2, tilt * g.uniform(.5, 1.3) * (-1) ** i, g.uniform(0, 360), n, .002, seed * 17 + i, .4, grow); o.append((k, m.weigh(k.p, bones, tau) if not isinstance(bones, str) else bones))
+        z += h * (1 + g.uniform(-.06, gap * 2)); i += 1
+    return o

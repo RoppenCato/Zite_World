@@ -33,6 +33,7 @@ func busy() -> bool: return not _now.is_empty()
 func tick(dt: float) -> void:
 	if _now:
 		_now.t += dt
+		if Combat.hero and Combat.hero.in_fight: _now.for = minf(_now.for, 2.5)      # out of the way of a fight
 		if _now.t > _now.for: _now = {}
 		queue_redraw()
 	elif _next:
@@ -45,7 +46,7 @@ func _draw() -> void:
 	var t: float = _now.t
 	var a := clampf(t * 6.0, 0.0, 1.0) * clampf((_now.for - t) * 1.8, 0.0, 1.0)
 	var great: bool = _now.kind == "legendary"
-	var c := Vector2(s.get_center().x, 218.0)
+	var c := Vector2(s.get_center().x, 190.0 if Ui.it.hud.frames.boss() else 145.0)      # under a boss's bar when there is one
 	var hue: Color = _now.colour
 	var pop := 1.0 + 0.35 * maxf(0.0, 1.0 - t * 7.0)
 	draw_texture_rect(UiLook.pic("strip"), Rect2(c.x - 460.0, c.y - 44.0, 920.0, 170.0), false, Color(1, 1, 1, 0.75 * a))

@@ -5,6 +5,7 @@ render_mode cull_disabled, world_vertex_coords, shadows_disabled;
 #include "res://shaders/light.gdshaderinc"
 #include "res://shaders/land.gdshaderinc"
 #include "res://shaders/grass.gdshaderinc"
+uniform float low = 0.;         // 1: short ones in the turf: daisies, buttercups, clover, each in its own patches
 uniform float simple = 0.;      // 1: far off, only a spot
 varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vOwn; varying float vT;
 /* petals' colour, heart's colour; how high it stands, how wide, how closed (0 flat, 1 a cup, 2 a bell that hangs), how it glows */
@@ -14,9 +15,10 @@ const vec4 FORM[18]={vec4(0.),vec4(.42,.060,.05,0.),vec4(.50,.066,.35,0.),vec4(.
 void vertex(){
   vec4 own=CUSTOM0; vec2 r=root_of(VERTEX.xz,UV2); float d=distance(r,w_eye.xz), k=stands(own.r,d); vec4 G=vec4(0.); if(k>0.&&on_land(r)) G=texelFetch(w_grass,ivec2(land_uv(r)*w_land.z),0); int f=int(G.b*255./14.+.5);
   float here=G.a*smoothstep(.28,.62,textureLod(w_noise,r*.043+.3,0.).r)*1.5;
+  if(low>.5&&k>0.&&on_land(r)){ float z[9]; zones_at(r,z); float green=z[0]+z[3]+.7*z[2]+.7*z[7], u=textureLod(w_noise,r*.031+.6,0.).r, a=smoothstep(.04,.2,textureLod(w_tint,land_uv(r),0.).a); vec2 l=lots(floor(r/2.6)); if(l.y<green){ f=u<.40?10:(l.x<.52?1:(l.x<.76?4:6)); here=a*(.10+.75*smoothstep(.40,.66,textureLod(w_noise,r*.067+.15,0.).r)); } else here*=.6; }
   if(k>0.) k*=smoothstep(.9,3.,distance(vec3(r.x,land_at(clamp(r,vec2(-w_land.x),vec2(w_land.x)))+.4,r.y),w_eye)); if(k>0.&&on_land(r)) here=max(here,.085*smoothstep(.05,.5,textureLod(w_tint,land_uv(r),0.).a));
   if(k<=0.||f<=0||f>17||own.g>here){ VERTEX=vec3(0.,-1e6,0.); vW=VERTEX; vN=vec3(0.,1.,0.); vC=vec3(0.); vOwn=0.; vT=0.; }
-  else { vec4 F=FORM[f]; float y=land_at(r); vec3 bend=bent(r,own,.8), foot=trodden(r,y); float h=F.x*(.72+.5*own.b)*mix(.8,1.25,G.g)*k*foot.y*1.12; vec2 lean=bend.xy*.8+foot.xz; vec3 head=vec3(r.x,y,r.y)+vec3(lean.x*h,h*(1.-.25*min(dot(lean,lean),1.)),lean.y*h);
+  else { vec4 F=FORM[f]; if(low>.5) F.xy=vec2(min(F.x,.34)*.42,F.y*.66); float y=land_at(r); vec3 bend=bent(r,own,.8), foot=trodden(r,y); float h=F.x*(.72+.5*own.b)*mix(.8,1.25,G.g)*k*foot.y*1.12; vec2 lean=bend.xy*.8+foot.xz; vec3 head=vec3(r.x,y,r.y)+vec3(lean.x*h,h*(1.-.25*min(dot(lean,lean),1.)),lean.y*h);
     float s=F.y*(.8+.5*own.a)*k*pow(left(d),-.55)*mix(1.,1.25,simple); vec3 p; vec3 n=vec3(0.,1.,0.); vec3 c; vec3 tint=paint(textureLod(w_tint,land_uv(r),0.).rgb);
     if(COLOR.r<.25){ p=mix(vec3(r.x,y-.02,r.y),head,UV.y); vec2 to=normalize(w_eye.xz-r+vec2(1e-4)); p.xz+=vec2(-to.y,to.x)*UV.x*.005*pow(left(d),-.5); c=mix(tint*.6,tint*1.3,UV.y); vT=.4; vOwn=0.; }
     else { float a=NORMAL.x*6.2832+own.b*6.28; vec2 w=vec2(cos(a),sin(a)); float t=NORMAL.y, cup=F.z; float ang=cup<=1.?mix(.25,1.35,cup):mix(1.35,-1.25,min(cup-1.,1.)); vec3 out_=normalize(vec3(w.x*cos(ang),sin(ang),w.y*cos(ang))); vec3 side=vec3(-w.y,0.,w.x);

@@ -173,7 +173,7 @@ def stones(L, seed, col=STONE, moss=MOSS, t=9): return fuse([tones(at(rock(z, se
 def small(x, y, h, r, i): return at(cap(h, r, ('#23a8c0', '#d04cb8')[i % 2], '#cfd0f4', None, (TEAL, PINK)[i % 2], 7, (.1 * (-1) ** i, -.1), i, .6 + .4 * (i % 2), .45, .10), (x, y, 0))
 def rock_a(): b = stones([((1.4, 1.15, 1.2), (0, 0), (9, -12, 0), 420, .5), ((.65, .55, .45), (-.80, -.35), 40, 150, .5)], 281); return fuse([b, small(.55, -.62, .26, .12, 0), small(.74, -.50, .17, .085, 2), at(crystals_(3, .42, 281), (-.28, -.66, -.05)), skirt(b, 6, 1, .28, TUFT)])
 MAKE['rock_a'] = rock_a
-def rock_b(): b = stones([((.9, .8, 1.8), (.1, .05), (5, 13, 10), 360, .4), ((.8, .7, .8), (-.6, -.1), (0, -10, 60), 240, .5)], 284); r = runes(b, [(.02, .75)], .42, PINK, .10, .16, seed=4); return fuse([b, r, small(-.35, -.62, .22, .10, 1), skirt(b, 6, 2, .30, TUFT)])
+def rock_b(): b = stones([((.9, .8, 1.8), (.1, .05), (5, 13, 10), 360, .4), ((.8, .7, .8), (-.6, -.1), (0, -10, 60), 240, .5)], 284); r = signs(b, [(.13, .74)], (1,), .56, PINK, .10); return fuse([b, r, small(-.35, -.62, .22, .10, 1), skirt(b, 6, 2, .30, TUFT)])
 MAKE['rock_b'] = rock_b
 def rock_c():      # flat; a glowing snail is on its way over it
     b = stones([((1.9, 1.4, .8), (0, 0), (0, 8, 0), 440, .5), ((.5, .45, .4), (.95, -.45), 70, 130, .5)], 287); p, n = onto(b)((.1, -.15, 9), (0, 0, -1)); s = snail(1.05, '#4fe0d8', '#b8a8f0'); s.a = np.where(s.c[:, 1] > .75, .30, 1.0); return fuse([b, at(s, p, aim(n) @ R(0, 0, 160)), skirt(b, 6, 3, .28, TUFT)])
@@ -189,21 +189,21 @@ MAKE['stump_a'] = stump_a
 def crystal(n, h, r, cols, seed): b = rock((h * .95, h * .8, h * .42), seed, STONE, 260, 9, .08, MOSS, .5, .35, light='#d0ccff'); return fuse([b, at(crystals(n, h, r, cols[0], .55, seed, 6, .30, .2, cols), (0, 0, .02)), skirt(b, 5, seed, .24, TUFT)])
 MAKE['crystal_a'] = lambda: crystal(6, 1.15, .20, ['#4fe4e0', '#3fb4f0', '#7af5d8'], 301)
 MAKE['crystal_b'] = lambda: crystal(7, 2.0, .32, ['#ff7ad8', '#c06af0', '#ff9ce8'], 306)
-def fairy(blocks, tris, seed, places, h, col, heads=(), nh=0): b = hewn(blocks, tris, '#a09ce0', .055, .05, .04, '#dcd6ff', MOSS, .5, 32, None, seed, 8, -.7, (.80, .98)); return fuse([b, runes(b, places, h, col, .08, .17, .018, seed), skirt(b, 6, seed, .26, TUFT)]), b
-def fairy_a(): s, b = fairy([((0, 0, .85), (.42, .26, 1.45), (0, 9, 8), 41, .35), ((.45, -.2, 0), (.28, .24, .35), (0, 0, 30), 42)], 420, 311, [(-.08, .55), (.0, 1.05), (.08, 1.55)], .34, PINK); return fuse([s, small(-.52, -.25, .24, .11, 1), small(-.68, -.12, .15, .08, 3)])
+def fairy(blocks, tris, seed, places, h, col, which): b = hewn(blocks, tris, '#a09ce0', .055, .05, .04, '#dcd6ff', MOSS, .5, 32, None, seed, 8, -.7, (.80, .98)); return fuse([b, signs(b, places, which, h, col), skirt(b, 6, seed, .26, TUFT)]), b
+def fairy_a(): s, b = fairy([((0, 0, .85), (.42, .26, 1.45), (0, 9, 8), 41, .35), ((.45, -.2, 0), (.28, .24, .35), (0, 0, 30), 42)], 420, 311, [(.07, 1.12)], .60, PINK, (0,)); return fuse([s, small(-.52, -.25, .24, .11, 1), small(-.68, -.12, .15, .08, 3)])
 MAKE['fairy_stone_a'] = fairy_a
 def fairy_b():      # somebody lives in it
-    s, b = fairy([((0, 0, .62), (.62, .48, 1.15), (0, -5, 5), 43, .30)], 440, 312, [(.02, 1.30)], .30, TEAL); hit = onto(b); p, n = hit((-.05, -9, .34), (0, 1, 0)); M = facing(n); D = [turn([(.23, 0), (.23, .05), (.17, .06), (.17, .03), (0, .03)], 10, '#c07a4a')]; d = at(D[0], (0, 0, 0), R(90, 0, 0)); d.c = np.where((np.hypot(d.p[:, 0], d.p[:, 2]) < .19)[:, None], C('#a5503a'), C('#e2b373')); q = hit((.30, -9, .62), (0, 1, 0)); L = [at(d, p, M, (1, 1, 1.15)), at(ball((.08, -.06, 0), .025, 'gold', 5, 4), p, M)]
+    s, b = fairy([((0, 0, .62), (.62, .48, 1.15), (0, -5, 5), 43, .30)], 440, 312, [(.02, 1.24)], .44, TEAL, (3,)); hit = onto(b); p, n = hit((-.05, -9, .34), (0, 1, 0)); M = facing(n); D = [turn([(.23, 0), (.23, .05), (.17, .06), (.17, .03), (0, .03)], 10, '#c07a4a')]; d = at(D[0], (0, 0, 0), R(90, 0, 0)); d.c = np.where((np.hypot(d.p[:, 0], d.p[:, 2]) < .19)[:, None], C('#a5503a'), C('#e2b373')); q = hit((.30, -9, .62), (0, 1, 0)); L = [at(d, p, M, (1, 1, 1.15)), at(ball((.08, -.06, 0), .025, 'gold', 5, 4), p, M)]
     if q is not None: v = turn([(.10, 0), (.10, .03), (0, .03)], 7, '#ffd86a'); v.a[:] = .06; L.append(at(at(v, (0, 0, 0), R(90, 0, 0)), q[0], facing(q[1])))
     return fuse([s, L, at(rock((.34, .22, .10), 5, '#b0a8e4', 70, 6, .1), (-.02, -.72, -.02)), small(.60, -.45, .30, .14, 0)])
 MAKE['fairy_stone_b'] = fairy_b
-def fairy_c(): s, b = fairy([((0, 0, 1.0), (.36, .30, 1.35), (0, -10, 0), 45, .25), ((-.50, .05, 1.95), (.55, .26, .28), (0, -24, 6), 46), ((.40, -.15, .1), (.30, .28, .5), (0, 0, 20), 47)], 520, 313, [(.10, .50), (.02, 1.0), (-.08, 1.5)], .34, TEAL); L = []; hit = onto(b); k = hit((-.85, 0, 1.2), (0, 0, 1)); L = [ribbon([k[0] + [0, 0, .03], k[0] - [0, 0, .42]], .03, '#2f4a90', '#6fd8d0', (0, -1, 0), (0, .8), .4, False), spark(k[0] - [0, 0, .50], .085, '#ffe6b0', .05, .8)] if k is not None else []; return fuse([s, L, small(.62, -.42, .22, .10, 1)])
+def fairy_c(): s, b = fairy([((0, 0, 1.0), (.36, .30, 1.35), (0, -10, 0), 45, .25), ((-.50, .05, 1.95), (.55, .26, .28), (0, -24, 6), 46), ((.40, -.15, .1), (.30, .28, .5), (0, 0, 20), 47)], 520, 313, [(.02, 1.02)], .72, TEAL, (4,)); L = []; hit = onto(b); k = hit((-.85, 0, 1.2), (0, 0, 1)); L = [ribbon([k[0] + [0, 0, .03], k[0] - [0, 0, .42]], .03, '#2f4a90', '#6fd8d0', (0, -1, 0), (0, .8), .4, False), spark(k[0] - [0, 0, .50], .085, '#ffe6b0', .05, .8)] if k is not None else []; return fuse([s, L, small(.62, -.42, .22, .10, 1)])
 MAKE['fairy_stone_c'] = fairy_c
 def fairy_arch():      # two horns of stone that hold a light between their tips; flowers have climbed them
     B = []; n = 6
     for sd in (-1, 1):
         for i in range(n): t = i / (n - 1); a = math.radians(8 + 72 * t ** 1.1); x = sd * (2.1 * math.cos(a * .98) + .08); z = -.35 + 4.35 * math.sin(a) ** .92; q = .44 * (1 - .46 * t); B.append(((x, .05 * sd, z), (q, q * .9, .58 - .10 * t), (0, -sd * (math.degrees(a) * .95 - 6), 6 * sd * (i % 2)), 50 + i + (n if sd > 0 else 0)))
-    b = hewn(B, 1100, '#a09ce0', .065, .05, .04, '#dcd6ff', MOSS, .5, 32, None, 321, 8, -.8, (.84, 1.0)); r = runes(b, [(-1.95, 1.0), (-1.78, 1.75), (1.95, 1.0), (1.78, 1.75), (-1.35, 2.75), (1.35, 2.75)], .34, TEAL, .08, .17, .018, 6); c = at(gem(.95, .22, 6, PINK, .4, .5, seed=3, a=.12, foot=.35), (0, 0, 3.75)); hit = onto(b); L = []; g = rng(4)
+    b = hewn(B, 1100, '#a09ce0', .065, .05, .04, '#dcd6ff', MOSS, .5, 32, None, 321, 8, -.8, (.84, 1.0)); r = signs(b, [(-1.92, 1.30), (1.88, 1.30)], (0, 1), .68, TEAL); c = at(gem(.95, .22, 6, PINK, .4, .5, seed=3, a=.12, foot=.35), (0, 0, 3.75)); hit = onto(b); L = []; g = rng(4)
     for sd in (-1, 1):
         for i in range(13):
             t = i / 12; a = math.radians(6 + 64 * t); x = sd * (2.15 * math.cos(a) + .1); z = .1 + 4.0 * math.sin(a); q = hit((x + sd * .16 * math.sin(i * 1.4), -9, z), (0, 1, 0))

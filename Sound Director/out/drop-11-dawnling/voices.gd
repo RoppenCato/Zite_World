@@ -58,7 +58,7 @@ static func end(secs := 4.0) -> void:
 
 static func _new(secs := 4.0) -> Voices:
 	end(secs)
-	it = Voices.new()
+	it = new()
 	it.bus = "Music"
 	Snd.it.add_child(it)
 	on = true

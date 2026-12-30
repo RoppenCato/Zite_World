@@ -47,3 +47,5 @@ Zite World's own, in Python (2026-12-30):
 | `mix\measure.py` | weighs a recording: music, air and effects against each other, what is drowned, the limiter, repeats, names without a sound; `--mp3` for listening | `python tools\mix\measure.py mage60 after_mage60 [--mp3 out\<drop>\x.mp3]` |
 | `mix\mix.json` | the mix: how much each family goes up or down over its render; the starter's own rows; the gaps. `pack.py` lays it on | (edited by hand) |
 | `mix\songs.py` | from a recording: which song from when to when, how much of the fighting has one, and whether a voice comes sooner than its pause allows | `python tools\mix\songs.py grind boss_zithrael` |
+| `mix\test_over.py` | is a sound heard over a fight: lays it on an old recording at 40 places and says how far its best octave stands out | `python tools\mix\test_over.py after_warrior5 "drop_.*"` |
+| `mix\story.py` | a listening file told in order, over a recording of the game or over nothing | `from story import tell` (its head shows how) |

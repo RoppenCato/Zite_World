@@ -9,7 +9,7 @@ By Melvin, SD, 2026-12-30. **Nobody has heard it.** Measured; the choices are mi
 | Bed (42 s, two channels, goes round) | What | A foe's cry over it, usually / the softest |
 | --- | --- | --- |
 | `weather_rain` | on leaves and earth, a drop close by | 32 / 8 dB |
-| `weather_storm` | hard rain in gusts, wind that throws itself about | 15 / -1 |
+| `weather_storm` | hard rain in gusts, wind that throws itself about | 15 / -1.5 |
 | `weather_snow` | the wind low and soft, all else hushed | 19 / 7 |
 | `weather_sand` | a dry roar, sand that hisses over stone | 17 / 3 |
 | `weather_mist` | still air, drops from what one cannot see | 40 / 19 |

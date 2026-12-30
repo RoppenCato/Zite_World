@@ -214,6 +214,9 @@ def windblades(P, n, h, w, cols, way=(1, 0, 0), lean=.75, seed=0, spread=.3, seg
         b = P[g.randint(len(P))] + V(g.normal() * spread, g.normal() * spread, 0) * .6; hh = h * g.uniform(.6, 1.12); l = lean * hh * g.uniform(.55, 1.2); d = unit(d0 + V(g.normal() * .28, g.normal() * .28, 0)); T = np.linspace(0, 1, seg + 1); Q = [b + d * l * t ** 1.9 + V(0, 0, hh * (t - .34 * t ** 2.4)) for t in T]; L.append(ribbon(Q, [w * .6, w, w * .7, 0], cols[0], tone(C(cols[1]), g.uniform(.9, 1.08), 1, g.uniform(-8, 8)), V(-d[1], d[0], 0) + V(0, 0, .15) if g.rand() < .35 else d - V(0, 0, .3), (0, 1), g.rand() if k0 is None else k0, True))
         if L[-1].n[0][2] < 0: L[-1].n = -L[-1].n
     return fuse(L)
+def block(size, col, c=(0, 0, 0)):
+    """twelve faces: what is only seen through the joints"""
+    h = np.asarray(size, float) / 2; p = np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]) * h + np.asarray(c, float); f = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]; s = Skin(p, f).facet(); s.normals(); return paint_(s, col)
 def wall(w, h, t, sw, sh, col, seed=0, only=None, light=None, moss=None, much=.4, shine=None, share=.4, dark=None, gap=.045, out=.05, x0=0.0):
     """a wall of through-stones standing on nought from -w / 2 to w / 2; only(x, z): where a stone lies; shine: the light that comes out of `share` of its joints"""
     g = rng(seed); L = []; z = 0; row = 0
@@ -221,7 +224,7 @@ def wall(w, h, t, sw, sh, col, seed=0, only=None, light=None, moss=None, much=.4
         hh = sh * g.uniform(.88, 1.15); x = -w / 2; first = True
         while x < w / 2 - sw * .3:
             ww = sw * g.uniform(.75, 1.3) * (.55 if first and row % 2 else 1); ww = w / 2 - x if w / 2 - x - ww < sw * .5 else ww; first = False; c = (x + ww / 2, z + hh / 2)
-            if only is None or only(*c): L.append(brick((x0 + c[0], g.uniform(-out, out) * .5, c[1]), (ww - gap, t + g.uniform(0, out), hh - gap), (g.uniform(-1, 1), g.uniform(-1.5, 1.5), g.uniform(-1.5, 1.5)), seed * 7 + len(L), col, light, moss, much, bevel=.05, wob=.018)); q = shine is not None and g.rand() < share and (only is None or all(only(c[0] + i * ww * .95, c[1] + j * hh) for i, j in ((1, 0), (-1, 0), (0, 1), (1, 1), (-1, 1)))) and abs(c[0]) + ww * .6 < w / 2 and row > 0; k = box((ww + gap * .6, t * .86, hh + gap * .6), .01, shine if q else (dark or dusky(C(col), 1.2)), at_=(x0 + c[0], 0, c[1])); k.a[:] = .12 if q else 1; L.append(k)
+            if only is None or only(*c): L.append(brick((x0 + c[0], g.uniform(-out, out) * .5, c[1]), (ww - gap, t + g.uniform(0, out), hh - gap), (g.uniform(-1, 1), g.uniform(-1.5, 1.5), g.uniform(-1.5, 1.5)), seed * 7 + len(L), col, light, moss, much, bevel=.05, wob=.018)); q = shine is not None and g.rand() < share and (only is None or all(only(c[0] + i * ww * .95, c[1] + j * hh) for i, j in ((1, 0), (-1, 0), (0, 1)))) and abs(c[0]) + ww * .6 < w / 2 and row > 0; k = block((ww + gap * .6, t * .86, hh + gap * .6), shine if q else (dark or dusky(C(col), 1.2)), (x0 + c[0], 0, c[1])); k.a[:] = .12 if q else 1; L.append(k)
             x += ww
         z += hh; row += 1
     return fuse(L)

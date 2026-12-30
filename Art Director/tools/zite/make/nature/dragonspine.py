@@ -20,8 +20,8 @@ def pine_b():      # the wind has combed it all to one side; it holds on with on
     return tree(511, P, [.52, .40, .33, .25, .17, .08], B, PINE, 2050, .54, '#84566a', 7, 2.0, 720, [(3.9, .1, 9.9, 1.55, 1.2, .55), (2.6, .5, 8.9, 1.3, 1.1, .5)], light='#d08f6a', dark='#4a3a72', moss=MOSS, twist=1.3, crown_=crown, lift=.2)
 MAKE['pine_b'] = pine_b
 def pine_c():      # father and son
-    a = conifer(521, [(0, 0, 0), (-.2, 0, 4), (.1, .1, 9), (0, 0, 16.0)], [.48, .36, .24, .05], spread(10, .16, 2.5, .50, 2.1, 1.5, .8, .25), PINE, **BARK, twigs=[(.10, 160, 14, 1.3, .09)], snow=.04, wood=440, teeth=5)
-    b = conifer(523, [(1.9, -.9, 0), (2.2, -1.0, 2.4), (2.55, -1.1, 5.5), (2.5, -1.1, 9.4)], [.30, .22, .15, .04], spread(7, .20, 1.75, .42, 1.7, 1.3, .6, .2), ('#2a3a86', '#1d6c78', '#2f9f78', '#70c870', '#c6ec8c'), **BARK, roots=5, wood=260, teeth=5)
+    a = conifer(521, [(0, 0, 0), (-.2, 0, 4), (.1, .1, 9), (0, 0, 16.0)], [.48, .36, .24, .05], spread(10, .16, 2.5, .50, 2.1, 1.5, .8, .25), PINE, **BARK, twigs=[(.10, 160, 14, 1.3, .09)], snow=.04, wood=440, teeth=6)
+    b = conifer(523, [(1.9, -.9, 0), (2.2, -1.0, 2.4), (2.55, -1.1, 5.5), (2.5, -1.1, 9.4)], [.30, .22, .15, .04], spread(7, .20, 1.75, .42, 1.7, 1.3, .6, .2), ('#2a3a86', '#1d6c78', '#2f9f78', '#70c870', '#c6ec8c'), **BARK, roots=5, wood=260, teeth=6)
     s = fuse([a, b]); s.hand = a.hand; return s
 MAKE['pine_c'] = pine_c
 SNOWPINE = ('#262f80', '#1c5a80', '#2b8c8c', '#5fb8a0', '#b4e8c4')

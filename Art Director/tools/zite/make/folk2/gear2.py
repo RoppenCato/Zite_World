@@ -442,3 +442,9 @@ def starjar(k=1.0):
     for x in (1, -1): o.append(pipe([(x * .014, -.0145, -.082), (x * .009, -.0150, -.086), (x * .004, -.0145, -.082)], .0020, 3, 3, 'ink'))
     return at(fuse(o), k=k)
 def shard(h=.20, r=.040, col='#c8b0ff', a=.12, seed=1): s = gem(h, r, 6, col, .36, .30, seed=seed, a=a); return at(s, (0, 0, -h * .5))
+def puff_body(p, zs=(1.345, 1.262, 1.180, 1.090), n=22, depth=.020, out=.034, col=DYE):
+    """rolls of quilting round the chest, under the arms"""
+    th = np.arange(n) / n * 360; P = []
+    for i in range(len(zs) - 1):
+        for t, d in ((0, 0), (.28, depth * .86), (.62, depth), (.92, depth * .4)): z = lerp(zs[i], zs[i + 1], t); r = p.c.torso(th, np.full(n, z)) + out + d; P.append(np.stack([np.sin(rad(th)) * r, .012 - np.cos(rad(th)) * r, np.full(n, z)], 1))
+    P = np.array(P); N = Net(P, p.c.wear(P - np.stack([np.sin(rad(th)), -np.cos(rad(th)), th * 0], 1)[None] * out), True, False, th); N.fold = np.repeat([-.9 if i % 4 == 0 else .35 if i % 4 in (1, 2) else -.2 for i in range(len(P))], n).reshape(len(P), n) * 1.0; return N.skin(col, fold=.75)

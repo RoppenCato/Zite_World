@@ -18,7 +18,7 @@ static var _root: Node3D
 static var _nodes := {}              ## hub: {"node", "core", "shaft", "motes", "t"}
 static var _go := {}                 ## under way: {"to", "t", "light", "set"}
 static var _lies := -1.0
-static var _hears := false
+static var _was_down := false
 static var _at := {}
 
 static func start(root: Node3D) -> void:
@@ -28,10 +28,8 @@ static func start(root: Node3D) -> void:
 	_at = {}
 	_lies = -1.0
 	_fresh()
+	_was_down = false
 	Save.keep("folk", _give, _take, 1)
-	if _hears: return
-	_hears = true
-	Bus.it.felled.connect(func(u: Unit, _by: Unit) -> void: if u != null and u == Combat.hero: _fall())
 
 static func _fresh() -> void:
 	known = {"hearthglade": true}
@@ -124,6 +122,8 @@ static func travel(id: String) -> void:
 	Snd.play("waystone_travel")
 	h.fixed = {"x": h.at.x, "y": h.at.y, "z": h.at.z, "yaw": h.yaw, "clip": "idle"}
 	_go = {"to": id, "t": 0.0, "light": light, "set": false}
+
+static func under_way() -> bool: return not _go.is_empty()
 
 static func _travels(dt: float) -> void:
 	if _go.is_empty(): return
@@ -218,11 +218,14 @@ static func rise() -> void:
 static func tick(dt: float) -> void:
 	_wait = maxf(0.0, _wait - dt)
 	_travels(dt)
-	if _lies >= 0.0:
+	if _lies < 0.0:
+		if Hero.it.down and not _was_down: _fall()
+	else:
 		if not Hero.it.down: _lies = -1.0      # somebody has raised him (a phoenix)
 		else:
 			_lies = maxf(0.0, _lies - dt)
 			if _lies == 0.0: rise()
+	_was_down = Hero.it.down
 	var e := Hero.it.at
 	for h: Dictionary in Zones.hubs():
 		var d := Vector2(float(h.x) - e.x, float(h.z) - e.z).length()

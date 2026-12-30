@@ -231,8 +231,8 @@ static func _open(id: String, q: Dictionary) -> void:
 	var lvl := roundi(lerpf(float(z.levels[0]), float(z.levels[1]), randf()))
 	Fx.play("chest_open", {"at": q.at})
 	Snd.play("chest_open")
-	Sheet.gain_coins(roundi(Bounties.kill_coins(lvl) * randf_range(4.0, 8.0)))
-	var tier := clampi(floori(lvl / 5.0), 0, 12)
+	Sheet.gain_coins(roundi(Rules.coins(lvl) * randf_range(4.0, 8.0)))
+	var tier := Items.tier_of(lvl)
 	if randf() < 0.55:
 		var kinds := ["head", "shoulders", "chest", "hands", "legs", "feet", "weapon"]
 		Sheet.give(Quests.make({"slot": kinds[randi() % kinds.size()], "hand": 1 + randi() % 2, "tier": tier, "rarity": "rare" if randf() < 0.18 else "uncommon"}, id + str(World.day)))

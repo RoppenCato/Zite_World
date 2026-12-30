@@ -34,7 +34,7 @@ static func list(hub: String) -> Array:
 		if i == PLACES and int(boss_day.get(hub, -1)) == World.day: continue
 		if Quests.log.any(func(q: Dictionary) -> bool: return q.id.begins_with("b.%s.%d." % [hub, i])): continue
 		var id := "b.%s.%d.%d.%d" % [hub, i, int(t[i]), Sheet.level]
-		if row(id): o.append(id)
+		if row(id) and Sheet.level >= Quests.first(id): o.append(id)
 	return o
 
 static func over(id: String) -> void:
@@ -62,7 +62,7 @@ static func row(id: String) -> Dictionary:
 		else:
 			for m: Dictionary in a.get("mobs", []):
 				var top := int(m.levels[-1])
-				if m.id != "ancient_dragon" and (not city or int(m.levels[0]) <= lvl + 1 and top >= lvl - 5): l.append([m.id, top, a])
+				if m.id != "ancient_dragon" and (not city or int(m.levels[0]) <= lvl + 1 and top >= lvl - 5): l.append([m.id, clampi(lvl, int(m.levels[0]), top), a])
 	if l.is_empty(): return {}
 	# the three beside each other want different things
 	var w: Array = l[(dice.randi() if boss else int(p[2]) * 7 + hash(p[1] + p[3])) % l.size()]
@@ -72,12 +72,10 @@ static func row(id: String) -> Dictionary:
 	var say: String = (BOSS if boss else SAY)[dice.randi() % (BOSS if boss else SAY).size()]
 	var r := {"name": ("Wanted: %s" if boss else "Bounty: %s") % name_, "zone": w[2].zone, "level": int(w[1]), "giver": giver, "ender": giver, "after": [],
 		"say": say.replace("%s", name_), "wait": "Still on the board. So are you, in a way.", "done": DONE[dice.randi() % DONE.size()],
-		"tasks": [{"kind": "boss" if boss else "kill", "of": w[0], "n": many, "words": "%s felled" % name_}], "xp": (0.18 if boss else 0.11) * far, "coins": roundi((14.0 if boss else 9.0) * kill_coins(int(w[1])))}
+		"tasks": [{"kind": "boss" if boss else "kill", "of": w[0], "n": many, "words": "%s felled" % name_}], "xp": (0.18 if boss else 0.11) * far, "coins": 12.0 if boss else 5.0}
 	_rows[id] = r
 	return r
 
-## The coins one ordinary mob of a level leaves, as the rules have it.
-static func kill_coins(level: int) -> float: return 1.0 + level * 0.8 + level * level * 0.03
 
 static func mob_name(id: String, many := false) -> String:
 	var n := str(Data.table("bosses" if Zones.areas().any(func(a: Dictionary) -> bool: return a.get("boss", "") == id) else "mobs").get(id, {}).get("name", "")) if _there(id) else ""

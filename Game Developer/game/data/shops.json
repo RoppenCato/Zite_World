@@ -1,7 +1,5 @@
 {
-"_": "The stalls. Owner: Dale; read by src/folk/trade.gd. sells: things that are always there, by their id in Norm's tables. tiers: weapons (\"arms\") and armour (\"armour\") of these tiers, common, of the hero's class: the best tier he can wear is laid out, not all (a stall, not a list of eighty). buys: the share of a thing's worth he is paid; times: what a thing costs, in its worth.",
-"_buys": 1.0,
-"_times": 4.0,
+"_": "The stalls. Owner: Dale; read by src/folk/trade.gd. sells: things that are always there, by their id in Norm's tables. tiers: weapons (\"arms\") and armour (\"armour\") of these tiers, common, of the hero's class: the best tier he can wear is laid out, not all (a stall, not a list of eighty). What things cost and what he is paid: Items.price, Sheet.sell.",
 "camp": {"title": "Pim's Blanket", "words": "Nearly new. Nearly everything.", "sells": ["potion_health_1", "potion_mana_1"], "arms": true, "armour": true, "tiers": [0]},
 "inn_1": {"title": "Food and Drink", "words": "Hot, and mostly what it says.", "sells": ["food_1", "drink_1"]},
 "inn_2": {"title": "The Quiet Cup", "words": "(She points. She whispers the price.)", "sells": ["food_1", "drink_1", "food_2", "drink_2"]},

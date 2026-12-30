@@ -2,7 +2,7 @@ extends Bot
 ## Pictures from the command line, for whoever wants to see one thing now:
 ##     sh tools/run.sh looks="a:0,0,45,10/b:start/c:house,90" out=C:/folder clock=20 world=snow        name:x,z[,way he looks and the eye behind him, degrees[,how high the eye looks[,how far off]]], or a place's name instead of x,z
 ##     sh tools/run.sh play="tp 0,0; hold forward; secs 1; act jump; secs 0.2; snap up; foe wolf 4; strip blow 8,3; open bag; snap bag" out=C:/folder
-## In play= : tp x,z | go x,z | look degrees | hold act | let act | act act | key K | secs s | foe kind metres [metres to his left] [still] | foes (what each is about) | clear | fight secs well (or mash, stand) | aim secs | skill stroke | wield weapon shield away | give thing n | open board | shut | say words | snap name | strip name pictures,frames between | side 1.6,0.3,3.6 (the pictures are taken from beside him: Bot.side; side off) | tell | hud off
+## In play= : tp x,z | go x,z | look degrees | hold act | let act | act act | key K | secs s | foe kind metres [metres to his left] [still] | foes (what each is about) | clear | fight secs well (or mash, stand) | aim secs | skill stroke | wield weapon shield away | give thing n | open board | shut | say words | snap name | strip name pictures,frames between | side 1.6,0.3,3.6 (the pictures are taken from beside him: Bot.side; side off) | tell | hud off | hub hearthglade (or somebody's id: he stands before him) | quest sb_drops [ready, done, or the number of a task]
 ## W= and H= the size, hud=0 nothing on the glass, theme= and clock= as ever.
 
 func play() -> void:
@@ -72,6 +72,10 @@ func do(q: String) -> void:
 		"open": Ui.open(x)
 		"shut": Ui.close()
 		"say": Ui.say(q.trim_prefix("say "))
+		"hub":      # hub <id of a hub, or of one of the people>: he stands there (Dale)
+			Folk.to(x)
+			await secs(1.0)
+		"quest": Quests.test(x, w[2] if w.size() > 2 else "")
 		"hud": Ui.it.hud.unseen = x == "off"
 		"snap": await pic(x)
 		"strip": await strip(x, int(w[2].get_slice(",", 0)), int(w[2].get_slice(",", 1)))

@@ -2,8 +2,8 @@ class_name Quests
 extends RefCounted
 ## Quests: what is asked, how far he is, what it gives. Owner: Dale. The words and numbers: data/quests.json; the endless ones: bounties.gd; what lies on the ground for them: finds.gd.
 ##
-## A row of data/quests.json, "quests": id: {"name", "zone", "level" (it can be taken from two below), "giver", "ender" (a person's id, or one for each class: {"warrior": .., "magician": ..}), "after": [ids that must be done],
-##   "say" (the offer), "wait" (asked about it meanwhile), "done" (the thanks), "tasks": [...], "xp" (a share of the level's own), "coins", "pick": [he chooses one], "gift": [he gets all], "with": [he gets when he takes it],
+## A row of data/quests.json, "quests": id: {"name", "zone", "level" (it can be taken from two below, or "from"), "giver", "ender" (a person's id, or one for each class: {"warrior": .., "magician": ..}), "after": [ids that must be done],
+##   "say" (the offer), "wait" (asked about it meanwhile), "done" (the thanks), "tasks": [...], "xp" (a share of the level's own), "coins" (in kills of its level), "pick": [he chooses one], "gift": [he gets all], "with": [he gets when he takes it],
 ##   "fragment": the how-manieth piece of the Zite it brings}
 ## Things given: {"slot": "chest", "tier": 2, "rarity": "rare"}, {"slot": "weapon", "hand": 1 or 2, ...}: of his class; or {"id": "trk_...", "rarity"}; {"id": "food_1", "n": 3}.
 ## A task: {"kind", "of", "n", "words"} and
@@ -89,11 +89,14 @@ static func state(id: String) -> String:                     ## "", "open" (can 
 	var q := entry(id)
 	if q: return "ready" if q.ready else "taken"
 	if done.has(id): return "done"
-	return "open" if _may(id) and Sheet.level >= int(row(id).level) - EARLY else ""
+	return "open" if _may(id) and Sheet.level >= first(id) else ""
 
 ## Nothing but his level is still in the way, and not much of that.
 static func soon(id: String) -> bool:
-	return state(id) == "" and _may(id) and Sheet.level >= int(row(id).level) - EARLY - SOON
+	return state(id) == "" and _may(id) and Sheet.level >= first(id) - SOON
+
+## The level from which it can be taken.
+static func first(id: String) -> int: return int(row(id).get("from", int(row(id).level) - EARLY))
 
 static func _may(id: String) -> bool:
 	var r := row(id)
@@ -161,7 +164,7 @@ static func track(id: String, on := true) -> void:
 static func xp(id: String) -> int:
 	var r := row(id)
 	return roundi(Rules.xp_to(clampi(int(r.level), 1, Rules.MAX_LEVEL - 1)) * float(r.xp))
-static func coins(id: String) -> int: return int(row(id).get("coins", 0))
+static func coins(id: String) -> int: return roundi(float(row(id).get("coins", 0.0)) * Rules.coins(int(row(id).level)))
 
 ## The things he may choose between, made: the same ones however often he looks.
 static func picks(id: String) -> Array:
@@ -247,7 +250,7 @@ static func _counts_fell(q: Dictionary, i: int, t: Dictionary, who: String, at: 
 static func found(q: Dictionary, i: int, at: Vector3) -> void:
 	var t: Dictionary = row(q.id).tasks[i]
 	var th := thing(t.of)
-	Ui.got(th.get("name", t.of), th.get("icon", ""), 1, "quest")
+	if Ui.it: Ui.got(th.get("name", t.of), th.get("icon", ""), 1, "quest")
 	Snd.play("quest_find", 0.8)
 	Finds.flies(at, Color(str(th.get("glow", "#ffe9a0"))))
 	_step(q, i)
@@ -308,6 +311,21 @@ static func wants(mob: String) -> bool:
 
 ## How many of the eight pieces he carries.
 static func fragments() -> int: return table().keys().reduce(func(n: int, id: String) -> int: return maxi(n, int(table()[id].get("fragment", 0))) if done.has(id) else n, 0)
+
+# ---- for tests (src/shot.gd) ----
+
+## quest <id>: taken, with all that must go before it done; quest <id> ready; quest <id> done; quest <id> <n>: the n-th task (from 0) goes one on.
+static func test(id: String, how := "") -> void:
+	for a: String in row(id).get("after", []): if not done.has(a): test(a, "done")
+	if entry(id).is_empty() and not done.has(id):
+		if Sheet.level < first(id): Sheet.set_level(first(id))
+		take(id)
+	var q := entry(id)
+	if q.is_empty(): return
+	if how.is_valid_int(): _step(q, int(how))
+	elif how:
+		for i: int in q.counts.size(): _step(q, i, 9999)
+		if how == "done": finish(id, 0)
 
 # ---- for the maps ----
 

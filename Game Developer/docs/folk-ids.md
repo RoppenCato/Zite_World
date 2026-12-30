@@ -40,7 +40,7 @@ Nothing below needs a board to exist: without `quest` or `trainer` in `Ui.it.boa
 | the map, travelling | `Ui.open("map", {"travel": true})`; `Folk.waystones()` | `Folk.travel(id)` |
 | fallen | `Folk.rises()` -> `{"id", "name", "in": seconds}` | `Folk.rise()`; he rises by himself after 8 s |
 
-- **Over heads**: `Folk.list`: `{"id", "name", "words", "at", "tall", "yaw", "node", "mark": "!" / "?" / "", "dim": bool (grey: its level is to come, or it is not done yet), "line": what he says in passing, or ""}`. Until the plates read it I set `Ui.plate` myself; say when to stop (`Folk.PLATES`).
+- **Over heads**: `Folk.list`: `{"id", "name", "words", "at", "tall", "yaw", "node", "mark": "!" / "?" / "", "dim": bool (grey: its level is to come, or it is not done yet), "line": what he says in passing, or ""}`. Until there is a `src/ui/plates.gd` I set `Ui.plate` myself; from then on I stop by myself.
 - **E**: `Folk.near()` -> `{"id", "kind": "person waystone chest thing herb", "name", "do": "Talk to Maela Fern"}`; `Folk.speak(id)`. Folk sets `Ui.prompt` and reads `hands.use` itself when nobody else took it.
 - **Maps**: `Quests.marks()`; **the tracker**: `Quests.log` with `Quests.card(id).tasks`; `Quests.track(id, on)`.
 - **The bar**: `"mount:<id>"` calls `Folk.mount(id)`, H `Folk.home()`; `Folk.charm()` -> `{"left", "of", "hub"}`.

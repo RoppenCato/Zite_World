@@ -6,7 +6,6 @@ extends RefCounted
 ## The parts behind it, in this folder: person.gd (one of them, what he does all day), speech.gd (what is said, and what may be chosen), quests.gd, bounties.gd, trade.gd (stalls), stones.gd (waystones, the charm, falling and
 ## rising), mounts.gd, finds.gd (things to gather, chests, herbs), casting.gd (what takes a moment and may be broken off), glow.gd (their light).
 
-const PLATES := true                                         ## names over heads through Ui.plate, until the plates read Folk.list themselves
 const REACH := 3.4
 
 static var list: Array[Dictionary] = []                      ## those near: {"id", "name", "words", "at", "yaw", "tall", "node", "mark" ("!" "?" ""), "dim", "line", "kind", "d", "hub"}
@@ -19,6 +18,7 @@ static var _marked := 0.0
 static var _where := {"zone": "", "area": "", "hub": ""}
 static var _look := 0.0
 static var _plated := {}
+static var _plate_them := false                              ## names over heads through Ui.plate, as long as there are no plates (src/ui/plates.gd) that read Folk.list themselves
 
 static func start(main: Node3D) -> void:
 	list.clear()
@@ -26,6 +26,7 @@ static func start(main: Node3D) -> void:
 	_of = {}
 	_near = {}
 	_plated = {}
+	_plate_them = not ResourceLoader.exists("res://src/ui/plates.gd")
 	with = ""
 	_where = {"zone": "", "area": "", "hub": ""}
 	_root = Node3D.new()
@@ -95,7 +96,7 @@ static func tick(dt: float) -> void:
 	if with != "" and (Ui.panel == "" or people.has(with) and people[with].d > REACH + 3.0): _part()
 	_near = _nearest(h)
 	_prompt()
-	if PLATES: _plates()
+	if _plate_them: _plates()
 
 ## Where he has come: a zone, an area, a hub, told once each.
 static func _places(dt: float, at: Vector3) -> void:
@@ -148,7 +149,7 @@ static func _nearest(h: Hero) -> Dictionary:
 
 static func _prompt() -> void:
 	var hands: Hands = Main.it.hands
-	if Ui.panel != "" or Casting.now or _near.is_empty():
+	if Ui.panel != "" or Casting.now or Stones.under_way() or _near.is_empty():
 		Ui.prompt("")
 		return
 	Ui.prompt(str(_near.do))

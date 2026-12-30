@@ -142,6 +142,7 @@ func tick(dt: float, h: Vector3, into: Node3D, speaks: bool, may_make: bool) -> 
 		if _line_t <= 0.0: line = ""
 	_next_line -= dt
 	_speaks = speaks
+	if speaks: line = ""
 	node.visible = d < FAR
 	if d >= FAR: return made
 	_due += dt

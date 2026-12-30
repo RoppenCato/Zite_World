@@ -1,20 +1,21 @@
 class_name Mounts
 extends RefCounted
-## Riding. Owner: Dale; called through Folk.mount(id) (on, or off again), Folk.riding(). Which there are: ALL; bought at the stables in Aurenhal (trade.gd), the last one is King Zithrael's gift.
+## Riding. Owner: Dale; called through Folk.mount(id) (on, or off again), Folk.riding(). Which there are: ALL (name, level, price, speed: data/goods.json); bought at the stables in Aurenhal (trade.gd), the last one is King Zithrael's gift.
 ## He is on in GETS seconds, never in battle, off at once: by the key, by an ability, in deep water. While he rides this moves him: the same keys and the same ground as on foot, at RUN times the mount's share, with a little weight in it.
 ## **Numbers to turn:** RUN (his own run, which the share multiplies), PULL (how soon it is at full speed), TURN, JUMP.
 ## Until game/models/mounts/<id>.glb is there the starter's deer carries him.
 
 const ALL := {
-	"mount_moonstag": {"name": "Moonstag", "level": 20, "run": 1.6, "seat": 1.38, "rarity": "rare", "text": "Runs six tenths faster than you do. Bows to nobody.", "hue": "8fa8ff", "tall": 1.55},
-	"mount_emberlion": {"name": "Emberlion", "level": 40, "run": 2.0, "seat": 1.45, "rarity": "epic", "text": "Twice as fast as you. Ate the last saddle.", "hue": "ff9a4a", "tall": 1.7},
-	"mount_starwyrm": {"name": "Starwyrm", "level": 60, "run": 2.2, "seat": 1.6, "rarity": "legendary", "text": "Carried a king through a night of three hundred years. Would like to see a morning.", "hue": "c08aff", "tall": 1.9}}
+	"mount_moonstag": {"seat": 1.62, "hue": "8fa8ff", "tall": 1.55},
+	"mount_emberlion": {"seat": 1.74, "hue": "ff9a4a", "tall": 1.7},
+	"mount_starwyrm": {"seat": 1.92, "hue": "c08aff", "tall": 1.9}}
 const GETS := 1.2
 const RUN := 5.4
 const PULL := 7.0
 const TURN := 9.0
 const JUMP := 7.6
 const G := 17.6
+const BACK := 0.16               ## and so far behind its middle he sits
 const SITS := 0.50               ## how high his hips are over his feet's level in the movement he sits with
 
 static var owned := {}
@@ -44,25 +45,33 @@ static func start(root: Node3D) -> void:
 	var b := Bus.it
 	b.used.connect(func(_id: String) -> void: off())
 	b.cast_began.connect(func(u: Unit, _id: String, _s: float) -> void: if u == Combat.hero: off())
-	b.felled.connect(func(u: Unit, _by: Unit) -> void:
-		if u != null and u.id == "zithrael" and not owned.has("mount_starwyrm"):
-			owned["mount_starwyrm"] = true
-			Ui.say("The Starwyrm is free, and has decided to stay with you"))
+	b.felled.connect(func(u: Unit, _by: Unit) -> void: if u != null and u.id == "zithrael": _his("mount_starwyrm", "The Starwyrm is free, and has decided to stay with you"))
+	b.got.connect(func(i: Dictionary, _n: int) -> void: if i.get("kind", "") == "mount": _out_of_bag.call_deferred(i.id))
+
+static func row(id: String) -> Dictionary: return Data.table("goods").get(id, {})
+static func pace(id: String) -> float: return 1.0 + float(row(id).get("speed", 0.6))
+
+## His from now on, and on the bar where there is room.
+static func _his(id: String, say := "") -> void:
+	if owned.has(id): return
+	owned[id] = true
+	var i := Sheet.bar.find("", 12)
+	if i >= 0 and not "mount:" + id in Sheet.bar: Sheet.set_bar(i, "mount:" + id)
+	Ui.say(say if say else "%s is yours" % row(id).name)
+
+## A mount does not live in a bag.
+static func _out_of_bag(id: String) -> void:
+	Sheet.take(id)
+	_his(id)
 
 static func buy(w: Dictionary) -> String:
 	var id: String = w.mount
 	if owned.has(id): return Trade._no("He is yours already")
-	if Sheet.level < int(ALL[id].level): return Trade._no("From level %d" % int(ALL[id].level))
+	if Sheet.level < int(row(id).level): return Trade._no("Needs level %d" % int(row(id).level))
 	if Sheet.coins < int(w.cost): return Trade._no("Not enough coins")
 	Sheet.gain_coins(-int(w.cost))
-	owned[id] = true
+	_his(id)
 	w.why = "He is yours already"
-	for i in Sheet.bar.size():      # onto the bar, where there is room
-		if Sheet.bar[i] == "" and i >= 12:
-			Sheet.bar[i] = "mount:" + id
-			Bus.it.bar_changed.emit()
-			break
-	Ui.say("%s is yours" % ALL[id].name)
 	Snd.play("ui_buy")
 	return ""
 
@@ -81,7 +90,7 @@ static func mount(id := "") -> void:
 	if Combat.hero and Combat.hero.in_fight:
 		Bus.it.refused.emit("Not while you are fighting")
 		return
-	Casting.begin("mount", ALL[id].name, GETS, _get_on.bind(id))
+	Casting.begin("mount", row(id).name, GETS, _get_on.bind(id))
 
 static func _get_on(id: String) -> void:
 	var h := Hero.it
@@ -149,7 +158,7 @@ static func tick(dt: float) -> void:
 		I.dodge = false
 	var eye: float = Main.it.view.yaw
 	var push := minf(1.0, I.run.length())
-	var most := RUN * float(ALL[on].run) * (0.35 if I.walk else 1.0)
+	var most := RUN * pace(on) * (0.35 if I.walk else 1.0)
 	var want := Vector2.ZERO
 	if push > 0.05: want = (Vector2(sin(eye), cos(eye)) * I.run.y + Vector2(-cos(eye), sin(eye)) * I.run.x).normalized() * most * push
 	var g0 := World.height(_p.x, _p.z)
@@ -208,7 +217,7 @@ static func _sit() -> void:
 	var rides := h.fig != null and h.fig.has_clip(clip)
 	var seat := float(ALL[on].seat)
 	var bob := (0.0 if _air else 0.045 * sin(Main.it.clock * 13.0) * clampf(v / 8.0, 0.0, 1.0))
-	h.fixed = {"x": _p.x, "y": _p.y + seat - (0.0 if rides else SITS) + bob, "z": _p.z, "yaw": _yaw, "clip": clip if rides else "sit", "rate": clampf(v / 8.0, 0.6, 1.5) if clip == "ride_run" else 1.0, "tilt": clampf(v * 0.012, 0.0, 0.12), "k": 9.0}
+	h.fixed = {"x": _p.x - sin(_yaw) * BACK, "y": _p.y + seat - (0.0 if rides else SITS) + bob, "z": _p.z - cos(_yaw) * BACK, "yaw": _yaw, "clip": clip if rides else "sit", "rate": clampf(v / 8.0, 0.6, 1.5) if clip == "ride_run" else 1.0, "tilt": clampf(v * 0.012, 0.0, 0.12), "k": 9.0}
 	if Combat.hero: Combat.hero.at = _p
 
 ## The mount is drawn where he is drawn: he was moved before this (Main.step), so both are of the same frame.

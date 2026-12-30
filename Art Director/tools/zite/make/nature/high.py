@@ -7,8 +7,8 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from grow import *
-SNOW = ('#93a4f0', '#c9dcff', '#f7faff', '#fff6ee')       # in the shade, low light, light, the sun's kiss
-FROST = ('#8a86ee', '#93d8ff', '#eef6ff', '#ffc0e0')
+SNOW = ('#8a96ee', '#b4c8fa', '#e6eeff', '#fff0e4')       # in the shade, low light, light, the sun's kiss
+FROST = ('#8480ec', '#86cdfb', '#e2effF', '#ffbfdf')
 def full(c, s): return np.broadcast_to(C(c), s.p.shape)
 def snowy(s, pal=SNOW, sun=(-.62, -.48, .62), kiss=.85):
     """the colours of snow by the way it looks: violet and blue in the shade, white, warm or pink where the low sun is"""
@@ -34,7 +34,7 @@ def snow_on(s, n, r=.5, thick=.2, seed=0, up=.62, z0=.1, tris=500, pal=SNOW, sky
     return pillows([(p - m * thick * .10, (r * g.uniform(.8, 1.2), r * g.uniform(.8, 1.2), thick * g.uniform(.8, 1.25)), aim(unit(m + [0, 0, flat]))) for p, m in P], tris, pal, vox)
 # ================================================================ needles
 def fine(puffs, cols, n, size, seed, **kw): return cloud(puffs, cols, n, size, seed, **{**dict(shape='kite', heart=.87, heartlit=.88, aspect=.62, sides=8), **kw})
-def conifer(seed, path, R, tiers, cols, bark='bark', roots=6, reach=None, wood=520, snow=0.0, pal=SNOW, thick=.15, ragged=.16, sway=.40, more=None, light=None, dark=None, moss='#6f9f4c', mossy=.3, twigs=(), rise=.30, tint=0.0, tintcol='#dff2ff', lee=None, vox=None, sun=.24, rootth=.46, gnarl=.10, teeth=6, curl=.16, many=1.0, wide=1.0, bend=0.0, hang=None):
+def conifer(seed, path, R, tiers, cols, bark='bark', roots=6, reach=None, wood=520, snow=0.0, pal=SNOW, thick=.15, ragged=.16, sway=.40, more=None, light=None, dark=None, moss='#6f9f4c', mossy=.3, twigs=(), rise=.30, tint=0.0, tintcol='#dff2ff', lee=None, vox=None, sun=.24, rootth=.46, gnarl=.10, teeth=5, curl=.16, many=1.25, wide=1.12, bend=0.0, hang=None):
     """tiers: [(where on the trunk 0..1, radius, how high the bough springs over its tip, how far the tip hangs[, (dx, dy)])]. Each tier is two rings of drooping boughs with toothed edges. snow: the share of boughs that carry a saddle of snow; lee: the yaw it does not reach; twigs: dead boughs [(t, yaw, up, length, r)]; tint: how much frost lies on the tips; bend: how far all tips are blown to +x"""
     g = rng(seed); P = np.asarray(path, float); w = Wood(seed); w.limb(np.concatenate([[P[0] - [0, 0, .5]], P]), [R[0], *R], n=max(10, len(P) * 4)); w.roots(roots, R[0], reach or R[0] * 2.6, seed, 1.0, g.uniform(0, 360), thick=rootth)
     for t, yaw, up, l, r in twigs: w.limb(bow(along(P, t), yaw, up, l, .1), [r, r * .7, r * .45, r * .2], r, 6)
@@ -54,8 +54,8 @@ def conifer(seed, path, R, tiers, cols, bark='bark', roots=6, reach=None, wood=5
                 tp = rd(np.array([.80, 1.13])); pts = np.array([tp[0] + S * W * .34 - Z * W * .1, tp[0] - S * W * .34 - Z * W * .1, tp[1], tp[0] + Z * .02]); N = np.tile(unit(Nn + D * .3), (4, 1)); BP.append(pts); BN.append(N); BC.append(tone(pick(np.clip(lvl(pts, N, np.array([.85, .85, 1.25, .8])), 0, 1)), li, 1, hu)); BW.append(sway * np.array([.75, .75, 1.1, .75])); BK.append(np.full(4, k)); BF.append(np.array([(0, 3, 2), (3, 1, 2)]) + m); m += 4
                 far = lee is not None and math.cos(math.radians(y - lee)) > .45
                 if g.rand() < snow * (.25 if far else 1) * (1.15 if q else .85):
-                    ts = np.array([.14, .42, .72, .96]) if q == 0 else np.array([.10, .38, .70, .95]); e = rd(ts); hw = W * prof(ts) * g.uniform(.62, .92, 4) * np.array([.9, 1, 1, 1.15]); th = thick * (.55 + .28 * r) * g.uniform(.8, 1.25) * np.array([.8, 1.05, 1.1, .85]); xs, ys = np.array([-1, -.52, .10, .62, 1.0]), np.array([-.30, .78, 1.0, .70, -.30]); v = (e[:, None] + np.einsum('i,j,k->ijk', hw, xs, S) - np.einsum('i,j,k->ijk', hw * .42, np.abs(xs), Z) + np.einsum('i,j,k->ijk', th, ys, Z)).reshape(-1, 3); ends = rd(np.array([.02, 1.07])) + Z * th[0] * .3; v = np.concatenate([v, ends]); f = [((a_ * 5 + b_), (a_ * 5 + b_ + 5), (a_ * 5 + b_ + 6)) for a_ in range(3) for b_ in range(4)] + [((a_ * 5 + b_), (a_ * 5 + b_ + 6), (a_ * 5 + b_ + 1)) for a_ in range(3) for b_ in range(4)] + [(20, b_, b_ + 1) for b_ in range(4)] + [(21, 15 + b_ + 1, 15 + b_) for b_ in range(4)]
-                    SP.append(v); SF.append(np.array(f) + ms); SW.append(sway * np.concatenate([np.repeat(ts ** 1.4, 5), [0, 1.0]])); SK.append(np.full(22, k)); ms += 22
+                    t0 = g.uniform(.20, .40); ts = np.array([t0, lerp(t0, .93, .36), lerp(t0, .93, .70), g.uniform(.86, .96)]); e = rd(ts); hw = W * prof(ts) * g.uniform(.58, .86, 4) * np.array([.8, 1, 1, 1.1]); th = thick * (.62 + .28 * r) * g.uniform(.65, 1.3, 4) * np.array([.75, 1.05, 1.2, .9]); xs, ys = np.array([-1, -.52, .10, .62, 1.0]), np.array([-.30, .78, 1.0, .70, -.30]); v = (e[:, None] + np.einsum('i,j,k->ijk', hw, xs, S) - np.einsum('i,j,k->ijk', hw * .42, np.abs(xs), Z) + np.einsum('i,j,k->ijk', th, ys, Z)).reshape(-1, 3); ends = rd(np.array([ts[0] - .13, min(1.06, ts[3] + .10)])) + Z * th[0] * .1; v = np.concatenate([v, ends]); f = [((a_ * 5 + b_), (a_ * 5 + b_ + 5), (a_ * 5 + b_ + 6)) for a_ in range(3) for b_ in range(4)] + [((a_ * 5 + b_), (a_ * 5 + b_ + 6), (a_ * 5 + b_ + 1)) for a_ in range(3) for b_ in range(4)] + [(20, b_, b_ + 1) for b_ in range(4)] + [(21, 15 + b_ + 1, 15 + b_) for b_ in range(4)]
+                    SP.append(v); SF.append(np.array(f) + ms); SW.append(sway * np.concatenate([np.repeat(ts ** 1.4, 5), [(ts[0] - .13) ** 1.4, 1.0]])); SK.append(np.full(22, k)); ms += 22
         if j == len(tiers) - 1:
             top = c0 + Z * H * .5; e = along(P, 1.0); up = e + unit(e - along(P, .94)) * r * .7 if hang is None else None; h = horn([top, lerp(top, up, .5), up] if up is not None else [top, *hang], r * .30, 6, cols[-2], 3); h.c = mix(np.broadcast_to(C(cols[-3]), h.p.shape), np.broadcast_to(C(cols[-1]), h.p.shape), ss(top[2], top[2] + H + .5, h.p[:, 2])); h.w[:] = sway * .5; h.k[:] = .9; L.append(h)
             if snow > .4: L.append(pillows([(lerp(top, up if up is not None else np.asarray(hang[-1]), .55), (r * .26, r * .26, r * .38), None)], 40, pal, r * .13, .05, sway * .5))

@@ -60,7 +60,7 @@ class Dragon(Four):
             r = []
             for v in np.linspace(0, 1, nv2 + 1):
                 arm = lerp(S0, E, v * 2) if v < .5 else lerp(E, W, v * 2 - 1); trail = lerp(bk, b.fpt(n, 1), v); sc = 1 - scallop * 1.25 * math.sin(math.pi * v) * u ** 1.5 - (tear(n, v) * u ** 2 if tear else 0); uu = u * sc; q = lerp(arm, trail, uu) + v * (b.fpt(n, uu) - lerp(W, b.fpt(n, 1), uu)); q = q - V(0, 0, sag * 1.4 * h * math.sin(math.pi * v) * math.sin(math.pi * min(1, u * .8 + .1))); r.append(q); d = {}; k = float(ss(.40, .60, v)); add = lambda nm, w: d.__setitem__(nm, d.get(nm, 0) + w)
-                e = float(ss(0, .55, uu)); body = max(0, 1 - v * 1.6) * e; fin = v * e; arm_ = max(0, 1 - body - fin); add('wingL', arm_ * (1 - k)); add('foreL', arm_ * k); add('chest' if u < .4 else 'spine', body * .6 + 1e-6); add('hips', body * .4 * u); [add(k_, w * fin) for k_, w in b._fw(n, uu).items()]
+                e = float(ss(0, .55, uu)); body = (1 - v) ** 1.25 * e; fin = v * e; arm_ = max(0, 1 - body - fin); add('wingL', arm_ * (1 - k)); add('foreL', arm_ * k); add('chest' if u < .4 else 'spine', body * .6 + 1e-6); add('hips', body * .4 * u); [add(k_, w * fin) for k_, w in b._fw(n, uu).items()]
                 wt.append(d)
             net.append(r)
         sheet(np.array(net), wt, n, None); net, wt = [], []
@@ -85,6 +85,12 @@ class Dragon(Four):
         J = b.J; Q = [J['head'] + V(0, .10 * b.hd, .10 * b.hd), J['neck3'], J['neck2'], J['neck1'], J['chest'], J['spine'], J['hips']] + [J['tail%d' % (i + 1)] for i in range(b.nt)] + [b.tip['tail%d' % b.nt]]; B = ['neck3', 'neck2', 'neck1', 'chest', 'spine', 'hips', 'hips'] + ['tail%d' % (i + 1) for i in range(b.nt)]; Q = np.array(Q); l = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]); o = []
         for t in np.linspace(.0, .985, n): d = t * l[-1]; i = min(len(Q) - 2, int(np.searchsorted(l, d, 'right') - 1)); k = (d - l[i]) / (l[i + 1] - l[i]); c = lerp(Q[i], Q[i + 1], k); a = unit(Q[i + 1] - Q[i]); up_ = unit(V(0, 0, 1) - a * a[2]); o.append((c, up_, a, B[i], t))
         return o
+    def onto(b, s, c, up_, al, wide=.07):
+        """where the line from c (within) along up_ leaves the body s: things on the back stand on the skin, not in it"""
+        q = s.p - c; h = q @ up_; a = q @ al; l = np.linalg.norm(q - h[:, None] * up_ - a[:, None] * al, axis=1); m = (np.abs(a) < wide * b.h * b.th) & (l < wide * b.h * b.th) & (h > 0); return c + up_ * (h[m].max() if m.any() else 0)
+    def tailend(b, s):
+        """where the flesh of the tail really ends, and which way it points"""
+        e = b.tip['tail%d' % b.nt]; d = unit(e - b.J['tail%d' % b.nt]); q = s.p - e; m = np.linalg.norm(q - (q @ d)[:, None] * d, axis=1) < .12 * b.h; return e + d * (q[m] @ d).max(), d
     # ------------------------------------------------ movements; w: the wing's pose
     def necks(b, p, a1=0, a2=0, a3=0, hd=0, yaw=0, roll=0): p.rot('neck1', a1, yaw * .25); p.rot('neck2', a2, yaw * .25); p.rot('neck3', a3, yaw * .25); p.rot('head', hd, yaw * .25, roll)
     def rest(b, secs=5.0, also=None):
@@ -132,7 +138,7 @@ class Dragon(Four):
     def air(b, p, k=1.0):
         """the legs laid back, the neck stretched, as in flight"""
         p.rot('neck1', 20 * k); p.rot('neck2', 22 * k); p.rot('neck3', -8 * k); p.rot('head', -28 * k)
-        for s in 'LR': p.rot('fUp' + s, 34 * k); p.rot('fLo' + s, -52 * k); p.rot('fFt' + s, 46 * k); p.rot('hUp' + s, 40 * k); p.rot('hLo' + s, 26 * k); p.rot('hFt' + s, 40 * k); p.rot('hTo' + s, 20 * k)
+        for s in 'LR': p.rot('fUp' + s, 66 * k); p.rot('fLo' + s, -14 * k); p.rot('fFt' + s, 42 * k); p.rot('hUp' + s, 40 * k); p.rot('hLo' + s, 26 * k); p.rot('hFt' + s, 40 * k); p.rot('hTo' + s, 20 * k)
     def soar(b, name='fly', secs=1.6, beat=1.0, also=None, bank=0):
         def f(u, p):
             a = S(u); d = S(u, -.18); k = b.h; b.air(p); p.move('hips', 0, 0, -.055 * k * beat * S(u, -.02) + (.03 * k * S(u) if not beat else 0)); p.rot('hips', 3 * beat * S(u, .2)); p.rot('chest', -2 * beat * S(u, .2)); p.rot('neck1', -3 * beat * S(u, .1)); p.rot('head', 3 * beat * S(u, .05)); b.tail_(p, u, 4 if beat else 7, -8, .09, 1, 3 * beat); p.rot('jaw', 5)
@@ -150,7 +156,7 @@ class Dragon(Four):
     def die(b, name='death', secs=3.4, also=None):
         """it rears once more, its fore legs give way, the neck falls along the ground, a wing spreads over it"""
         def f(u, p):
-            k = b.h; r = bump(u, .0, .16, .36); a = key(u, (0, 0), (.20, 0), (.46, .8), (.52, .76), (.64, 1), (1, 1)); n = key(u, (0, 0), (.32, 0), (.66, 1.04), (.72, .97), (.78, 1), (1, 1)); drop = b.J['hips'][2] - .30 * k * b.th; p.move('hips', .10 * k * a, 0, -drop * a * .86 - .03 * k * r); p.rot('hips', -10 * r + 4 * bump(u, .25, .42, .64), 0, 14 * a); p.rot('spine', 0, 4 * a, 0); p.rot('chest', 2 * a - 6 * r, 8 * a, 4 * a); dn = math.degrees(math.atan2(b.J['head'][2] - b.J['neck1'][2], b.hd)) * 0; b.necks(p, -20 * r + 40 * n, -18 * r + 34 * n, 6 * r - 8 * n, 10 * r - 40 * n, 46 * n, 10 * n); p.rot('jaw', 34 * r + 12 * n); b.tail_(p, u, 5 * (1 - a), -6 * a); [p.rot('tail%d' % (i + 1), 0, 9 * a) for i in range(b.nt)]
+            k = b.h; r = bump(u, .0, .16, .36); a = key(u, (0, 0), (.20, 0), (.46, .8), (.52, .76), (.64, 1), (1, 1)); n = key(u, (0, 0), (.32, 0), (.66, 1.04), (.72, .97), (.78, 1), (1, 1)); drop = b.J['hips'][2] - .30 * k * b.th; p.move('hips', .10 * k * a, 0, -drop * a * .86 - .03 * k * r); p.rot('hips', -10 * r + 4 * bump(u, .25, .42, .64), 0, 14 * a); p.rot('spine', 0, 4 * a, 0); p.rot('chest', 2 * a - 6 * r, 8 * a, 4 * a); dn = math.degrees(math.atan2(b.J['head'][2] - b.J['neck1'][2], b.hd)) * 0; b.necks(p, -20 * r + 40 * n, -18 * r + 34 * n, 6 * r - 8 * n, 10 * r - 64 * n, 46 * n, 10 * n); p.rot('jaw', 34 * r + 12 * n); b.tail_(p, u, 5 * (1 - a), -6 * a); [p.rot('tail%d' % (i + 1), 0, 9 * a) for i in range(b.nt)]
             wv = max(0, 1 - a); b.w.pose(p, {'fold': wv * (1 - r) + .001, 'mantle': wv * r, 'tuck': a * .5, 'down': a * .5}, flap=-6 * a + 20 * r, only=1); b.w.pose(p, {'fold': wv * (1 - r) + a * .55, 'mantle': wv * r, 'half': a * .30 + .001, 'down': a * .15}, flap=-4 * a, only=-1); F = {}
             for l, (x, y) in {'fL': (.16, -.22), 'fR': (-.12, -.40), 'hL': (.22, -.10), 'hR': (-.04, .02)}.items(): F[l] = (x * k * a, y * k * a, 0, 10 * a if l[0] == 'h' else 0)
             b.feet(p, F); also and also(u, p, u * secs)

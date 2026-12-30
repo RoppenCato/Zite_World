@@ -3,6 +3,7 @@
 A scene: way(x, y) metres from the path, hill(x, y) the ground's height, things: (name with its folder, x, y, turn, scale, height above the ground)."""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from craft import *
+from zw import _srgb
 from glb import Glb
 AD = os.path.normpath(os.path.join(MODELS, '..', '..', '..')); KEY = {v: k for k, v in FOLDER.items()}
 def load(f):

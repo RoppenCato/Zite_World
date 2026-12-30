@@ -45,7 +45,7 @@ def hands(c):
 def feet(c):
     b = boots(c, .39, .020, 700, toe=.045, up=.045, col=OB, sole=VIO, top=(.018, LIT), slant=.03); lum(b, 2, .15); L = []
     for sd in ('Left', 'Right'):
-        x = 1 if sd == 'Left' else -1; f = c.J[sd + 'Leg']; L.append((at(st4(.044), (f[0] * .965, -.068, .24), R(4, 0, 0)), sd + 'Leg')); L += [(gl(paint_(at(turn([(.066, -.006), (.075, 0), (.066, .006)], 9, LIT, (1, 1.15)), (f[0] * lerp(.93, .97, (z_ - .13) / .16), .016 + .012 * (z_ - .13) / .16, z_), (8, 0, 0)), LIT), .15), sd + 'Leg') for z_ in (.14, .33)]
+        x = 1 if sd == 'Left' else -1; f = c.J[sd + 'Leg']; L.append((at(st4(.044), (f[0] * .965, -.068, .24), R(4, 0, 0)), sd + 'Leg')); L += [(gl(paint_(at(turn([(.076, -.007), (.087, 0), (.076, .007)], 9, LIT, (1, 1.15)), (f[0] * lerp(.93, .97, (z_ - .13) / .16), .016 + .012 * (z_ - .13) / .16, z_), (8, 0, 0)), LIT), .15), sd + 'Leg') for z_ in (.14, .33)]
         for i in (0, 1): L.append((at(leafp(.13 - .03 * i, .040, .010, VIO, tip=LIT, wide=.3), (f[0] + x * .070, .045 + .03 * i, .17 + .02 * i), R(-30, x * 20, 0)), sd + 'Leg'))
     return [b, L]
 def head(c):

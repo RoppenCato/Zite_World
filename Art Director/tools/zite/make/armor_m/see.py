@@ -1,13 +1,15 @@
 """The clothes on him and on her.   python tools/zite/make/armor_m/see.py turn 00 out.png [m|f] [clip=idle t=0] [wear=chest,legs] [try]      six sides
    python .../see.py clips 00 out.png [m|f] [only=idle,run,cast,sit,death] [views=back,side] [n=5]      movements, five moments a row
-   python .../see.py row 00,01,.. out.png [m|f] [views=eye,front]                                        one picture of each tier, a row for each view"""
+   python .../see.py row 00,01,.. out.png [m|f] [views=eye,front]                                        one picture of each tier, a row for each view
+   the word hero: on the finished hero of out/, who has every movement; try: the rehearsal's files
+   python .../see.py mix head:magician_02,chest:warrior_06,.. out.png     pieces of several sets"""
 import os, sys
 H = os.path.dirname(os.path.abspath(__file__)); AD = os.path.abspath(os.path.join(H, '..', '..', '..', '..')); sys.path.insert(0, os.path.join(AD, 'tools', 'zite'))
 import look, tempfile, json
 from glb import Glb
 A = [a for a in sys.argv[1:] if '=' not in a]; K = dict(a.split('=', 1) for a in sys.argv[1:] if '=' in a); sx = 'f' if 'f' in A else 'm'; T = 'try' in A; mode, tiers, out = A[0], A[1].split(','), os.path.abspath(A[2])
 P = 'head shoulders chest hands legs feet'.split(); w, h = (int(q) for q in K.get('cell', '300x400').split('x')); tmp = tempfile.mkdtemp().replace('\\', '/'); cells, jobs = [], []
-man = os.path.join(AD, 'work', 'armor_m', 'man_%s.glb' % sx).replace('\\', '/'); heads = json.load(open(os.path.join(H, 'heads.json'))) if os.path.exists(os.path.join(H, 'heads.json')) else {}
+HERO = 'hero' in A; man = os.path.join(AD, *(('out', 'game', 'models', 'hero', 'hero_%s.glb') if HERO else ('work', 'armor_m', 'man_%s.glb'))).replace('\\', '/') % sx; heads = json.load(open(os.path.join(H, 'heads.json'))) if os.path.exists(os.path.join(H, 'heads.json')) else {}
 f = lambda t: os.path.join(AD, 'work/armor_m/try' if T else 'out/game/models/armor', '%s_%s.glb' % (K.get('set', 'magician'), t)).replace('\\', '/')
 def job(t, shots): wear = ['%s_%s' % (p, sx) for p in K.get('wear', ','.join(P)).split(',')] + ['body', 'face', 'eyes', 'iris', 'brows'] + ([] if heads.get('magician_' + t, {}).get('hides_hair') and 'head' in K.get('wear', 'head') else ['hair']); jobs.append({'glb': man, 'over': f(t), 'w': w, 'h': h, 'wear': wear, 'drop': [], 'dye': {}, 'far': [], 'hold': {k: [os.path.abspath(v).replace('\\', '/')] for k, v in (q.split(':', 1) for q in K['hold'].split(',')) } if 'hold' in K else {}, 'night': float(K.get('night', 0)), 'clear': False, 'air': False, 'post': False, 'lift': False, 'shots': shots})
 def shot(v, clip, t, label, high, mid): q = '%s/%03d.png' % (tmp, len(cells)); cells.append((q, label)); y, p = look.view(v); return {'file': q, 'clip': clip, 't': t, 'yaw': y, 'pitch': p, 'root': True, 'high': high, 'mid': mid}
@@ -42,4 +44,7 @@ else:
     V_ = K.get('views', 'eye,front').split(','); cols = int(K.get('cols', len(tiers)))
     for v in V_:
         for t in tiers: job(t, [shot(v, K.get('clip', 'idle'), float(K.get('t', 0)), t, hi, mi)])
+if HERO:     # the finished hero of out/ (all his movements) and not the trial figure
+    N_ = {'face': 'face_1', 'eyes': 'eyes_1', 'iris': 'iris_1', 'brows': 'brows_1', 'hair': 'hair_2'}
+    for j in jobs: j['wear'] = [N_.get(q, q) for q in j['wear']] + ['under']
 look.take(jobs); look.lay(cells, cols, out, w, h)

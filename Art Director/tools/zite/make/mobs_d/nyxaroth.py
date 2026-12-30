@@ -33,14 +33,14 @@ for i in range(3): a = TAU * i / 3; add(at(star(.055 * d, '#ffffff', .05, 4, .3,
 # the comet's mane, from the skull down the neck; shards of starlight on from the shoulders to the tail
 BL_ = b.backline(46)
 for i, (c, up_, al, bn, t) in enumerate(BL_):
-    T_ = h * b.th; hgt = np.interp(t, [0, .10, .20, .30, .38, .48, .56, .78, 1], [.02, .062, .082, .115, .170, .170, .12, .050, .01]) * T_; z = c + up_ * hgt * .80
-    if t < .32:
-        for k in range(2): sd = V((1 if k else -1) * g.uniform(.08, .30), 0, 0); l = (1.15 + .75 * math.sin(math.pi * min(1, t / .30))) * g.uniform(.8, 1.15); w = wisp([z + sd * .5 - up_ * .10, z + up_ * l * .42 + al * l * .28 + sd, z + up_ * l * .56 + al * l * .85 + sd * 1.8, z + up_ * l * .42 + al * l * 1.45 + sd * 2.2 + V(0, 0, .10 * math.sin(i * 1.7))], .185 * (.7 + .5 * math.sin(math.pi * min(1, t / .32))), '#5f48e0' if (i + k) % 3 else VI, CY if (i + k) % 2 else '#ffb8ff', .34, .55, 5, 7, foot=.9, start=.25); add(w, bn)
+    T_ = h * b.th; hgt = np.interp(t, [0, .10, .20, .30, .38, .48, .56, .78, 1], [.02, .062, .082, .115, .170, .170, .12, .050, .01]) * T_; z = b.onto(body, c, up_, al, .06)
+    if t < .33 and t > .012:
+        for k in range(2): sd = V((1 if k else -1) * g.uniform(.10, .34), 0, 0); l = (1.15 + .75 * math.sin(math.pi * min(1, t / .30))) * g.uniform(.8, 1.15); w = wisp([z + sd * .5 - up_ * .16, z + up_ * l * .42 + al * l * .28 + sd, z + up_ * l * .56 + al * l * .85 + sd * 1.8, z + up_ * l * .42 + al * l * 1.45 + sd * 2.2 + V(0, 0, .10 * math.sin(i * 1.7))], .27 * (.7 + .5 * math.sin(math.pi * min(1, t / .32))), '#5f48e0' if (i + k) % 3 else VI, CY if (i + k) % 2 else '#ffb8ff', .34, .55, 5, 7, foot=.9, start=.25); add(w, bn)
     elif t < .93 and i % 1 == 0:
-        s = .30 + 1.0 * math.exp(-((t - .40) / .08) ** 2) + .35 * math.exp(-((t - .60) / .14) ** 2); s *= 1.18 if i % 2 else .74; m_ = glint(None, .135 * s * 1.1, 1.05 * s, '#5a48e8' if i % 3 else '#a55cf0', CY if i % 3 else '#ffc0ff', .42, i); add(at(m_, z - up_ * .10, aim(unit(up_ + al * .75))), bn)
+        s = .30 + 1.0 * math.exp(-((t - .40) / .08) ** 2) + .35 * math.exp(-((t - .60) / .14) ** 2); s *= 1.18 if i % 2 else .74; m_ = glint(None, .135 * s * 1.1, 1.05 * s, '#5a48e8' if i % 3 else '#a55cf0', CY if i % 3 else '#ffc0ff', .42, i); add(at(m_, z - up_ * .16, aim(unit(up_ + al * .75))), bn)
         if s > .8 and i % 2: [add(at(glint(None, .09 * s, .62 * s, '#7d6bff', CY, .42, i + 50), z + V(x * .22 * s, .05, -.06), aim(unit(up_ * .8 + al * .6 + V(x * .55, 0, 0)))), bn) for x in (1, -1)]
 # the tail ends in a sickle of light and a comet's train
-e = b.tip['tail8']; dr = unit(e - J['tail8']); A = np.radians(np.linspace(-118, 118, 15)); o = np.array([(-math.cos(a) * .86 + .86, math.sin(a) * .98) for a in A] + [(-math.cos(a) * .60 + .98, math.sin(a) * .86) for a in A[::-1][1:-1]]); s = slab(o, .12, .04, SIL, .05, True, 0); s = at(s, e - dr * .10, np.stack([dr, np.cross(V(1, 0, 0), dr) * -1, V(1, 0, 0)], 1)); u = np.clip((s.p - e) @ dr / 1.4, 0, 1); dye(s, '#8d86e8', ss(.35, .0, u)); s.a = 1 - .55 * ss(.2, .9, u); add(s, 'tail8')
+e, dr = b.tailend(body); e = e - dr * .22; A = np.radians(np.linspace(-118, 118, 15)); o = np.array([(-math.cos(a) * .86 + .86, math.sin(a) * .98) for a in A] + [(-math.cos(a) * .60 + .98, math.sin(a) * .86) for a in A[::-1][1:-1]]); s = slab(o, .12, .04, SIL, .05, True, 0); s = at(s, e - dr * .10, np.stack([dr, np.cross(V(1, 0, 0), dr) * -1, V(1, 0, 0)], 1)); u = np.clip((s.p - e) @ dr / 1.4, 0, 1); dye(s, '#8d86e8', ss(.35, .0, u)); s.a = 1 - .55 * ss(.2, .9, u); add(s, 'tail8')
 for i in range(9): a = TAU * i / 9; o = V(math.cos(a) * .16, 0, math.sin(a) * .16); l = g.uniform(1.3, 2.4); w = wisp([e - dr * .6 + o, e + dr * .4 + o * 2.4, e + dr * l * .7 + o * 3.0 + V(0, 0, .10), e + dr * l + o * 2.2 + V(0, 0, .25)], .115, '#5f48e0', (CY, VI, '#ffb8ff')[i % 3], .34, .6, 5, 6, foot=.9); add(w, 'tail8')
 # the wings: the galaxy itself
 def paint(s):
@@ -51,7 +51,7 @@ tr = lambda i, v: .05 * math.sin(v * 9 + i * 2) ** 2
 for k_, (s, w) in enumerate(b.membranes(nu=9, nv=6, scallop=.20, paint=paint, tear=tr)):
     add(s, w)
     if s.pan == 0 if hasattr(s, 'pan') else k_ >= 10: continue
-    q = stars_on(s, 13 if k_ < 8 else 26, .30, '#fffbe8', .05, None, 40 + k_, vary=.7); add(q, w[:, q.root])
+    q = stars_on(s, 9 if k_ < 8 else 18, .24, '#fffbe8', .05, None, 40 + k_, vary=.7); add(q, w[:, q.root])
 for s, w in b.ribs(TOP, .025, '#a48cff', 6, SIL): add(s, w)
 for l in LEGS: k = b.paw(l, SK, 1.25, SIL, 380, 3); dye(k, LOW, ss(.5, .0, k.p[:, 2]) * .5); add(k, b.weigh(k.p, [l[0] + 'Ft' + l[1], l[0] + 'To' + l[1]], .08))
 for l, x in (('fL', 1), ('fR', -1), ('hL', 1), ('hR', -1)):      # shards behind elbow and heel

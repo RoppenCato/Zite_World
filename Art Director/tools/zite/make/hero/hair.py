@@ -101,7 +101,7 @@ def m2(m):
     return done(m, L)
 def rim(L, r, sex, azs, D, l, out=(.001, .013, .017, .013, .006), w=.0180, th=.0085):
     """locks that begin at the hairline itself, so that no bare cap is seen over the brow"""
-    for i, az in enumerate(azs): L.append(strand(lay(edge(az, .001), D, l * r.uniform(.92, 1.08), list(out), 6, 1.0, sex), w, th, (.6, -.4, .3, -.6, .5, -.2)[i % 6], sex, seg=6))
+    for i, az in enumerate(azs): L.append(strand(lay(edge(az, .001), D, l * r.uniform(.92, 1.08), list(out), 6, 1.0, sex), w, th, (.6, -.4, .3, -.6, .5, -.2)[i % 6], sex, seg=6, wp=(.18, .72, 1, .95, .75, .45)))
 def fall(L, r, xs, y0, z0, end, sex, w=.030, th=.013, tone=.9, wave=0.0, out=.016, lift=.0):
     """locks from the crown back and down behind the shoulders"""
     for i, x in enumerate(xs):
@@ -114,8 +114,8 @@ def m3(m):
     """long: parted near the middle, behind the ears, down on his shoulders"""
     r = rng(21); L = [cap(460, .016, .010)]; e = lambda x: 1.435 + abs(x) * .35
     L.append(heart([(0, .080, 1.70), (0, .062, 1.60), (0, .060, 1.54)], [.070, .052, .030], .45))
-    for x, l, w, tn, s, o in ((-.062, .450, .0400, -.5, -.5, .016), (-.022, .560, .0430, .4, .35, .024), (.022, .490, .0410, -.3, -.3, .020), (.062, .410, .0390, .6, .5, .014), (-.044, .300, .0300, .7, .6, .032), (.004, .345, .0310, -.6, -.5, .036), (.046, .275, .0290, .3, -.6, .032)):      # they follow the neck, no two of one length
-        L.append(strand(lay(V(x * .6, .030, 1.835 - abs(x) * .4), lambda p, t: V((x * .95 - p[0]) * 7 + s * math.sin(t * 5.5), .9 * ss(.30, .10, t) + .10, .15 - 2.2 * ss(.0, .30, t)), l, [.010, o * .9, o, o, o * .9, o * .8, o * .7 + .004, o * .6 + .010], 11, 1.0, 'm'), w, .0145, tn, 'm', seg=10, wp=(.5, .9, 1, 1, .95, .85, .62, .08), tp=(.4, .9, 1, 1, 1, .9, .6, .12)))
+    for x, l, w, tn, s, o in ((-.080, .420, .0390, -.5, -.35, .015), (-.030, .520, .0430, .4, .30, .023), (.028, .455, .0410, -.3, -.30, .019), (.080, .385, .0390, .6, .35, .014), (-.056, .345, .0310, .7, .45, .030), (.002, .385, .0320, -.6, -.4, .034), (.056, .310, .0300, .3, -.45, .030)):      # they follow the neck, no two of one length
+        L.append(strand(lay(V(x * .5, .030, 1.835 - abs(x) * .3), lambda p, t: V((x * (1.0 + .30 * ss(.45, .8, t)) - p[0]) * 11 + s * math.sin(t * 5.5), .9 * ss(.30, .10, t) + .10, .15 - 2.2 * ss(.0, .30, t)), l, [.010, o * .9, o, o, o * .9, o * .8, o * .7 + .004, o * .6 + .008], 11, lambda t: 1 - .72 * ss(.32, .44, t) + .55 * ss(.62, .80, t), 'm'), w, .0145, tn, 'm', seg=10, wp=(.5, .9, 1, 1.05, 1.05, .98, .78, .18), tp=(.4, .9, 1, 1, 1, .9, .7, .15)))
     for s in (1, -1):
         for i, (x0, y, l) in enumerate(((.012, -.070, .235), (.012, -.035, .260), (.014, .002, .275))): L.append(strand(lay(V(x0 * s + .006, y, 1.83), lambda p, t: V(s * 1.0 * ss(.7, .1, t) - s * .15 * ss(.6, 1, t), -.10 + 1.25 * ss(.15, .6, t), .25 - 1.6 * t), l, [.002, .022, .026, .022, .017, .016, .012], 9, lambda t: 1 - ss(.75, .95, t)), .0245, .0120, (.6, -.4, .3)[i] * s, seg=9))
         rim(L, r, 'm', [s * a + 5 for a in (5, 20, 36, 52)], lambda p, t: V(s * (1.0 - .6 * t), .05 + 1.2 * t, .35 - 1.2 * t), .120, (.001, .013, .018, .016, .012), .0190)

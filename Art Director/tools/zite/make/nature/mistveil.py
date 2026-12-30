@@ -2,7 +2,7 @@
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from grow2 import *
 MAKE = {}
-GREEN, VIOLET, GOLD = '#b8ff6e', '#cf8dff', '#ffe27a'
+GREEN, VIOLET, GOLD = '#66f268', '#a05cff', '#ffc84a'
 BARK, BLIGHT, BDARK = '#7b6790', '#cdbb94', '#433a78'; PALE, PLIGHT, PDARK = '#9a8db8', '#e4d9c0', '#54488c'; MOSS = '#96b53a'; TUFT = ('#2c6a56', '#b4cc4e')
 STONE, SLIGHT = '#8d93b8', '#dadfb8'
 WIL_A = ('#27446e', '#2f7460', '#6fa444', '#b6cc4c', '#eef08c'); WIL_B = ('#2c3c74', '#2b7a74', '#58ae70', '#a4d880', '#e4f6b0'); WIL_C = ('#4a3f7a', '#7c8244', '#b4ac3e', '#e6cc54', '#fff0a0')
@@ -66,11 +66,13 @@ def mangrove_b():      # it is walking: two legs of plaited roots, leaning into 
     return crowned(w, C_, ('#2a3a78', '#2a7266', '#62a04a', '#aec84c', '#e8ee80'), 1050, .42, 522, 1500, BARK, BLIGHT, BDARK, MOSS, .45, vox=.05, gnarl=0, tops=.10, shape='blunt', aspect=.75, more=lambda b, q: fuse([drape(b, 16, 1.2, 522, 1.6, 8, .18, lights=.35, light=VIOLET), veil(q, 30, 1.9, 522, ('#2a7266', '#8ab04a', '#e8ee80'), .26, 2, 2), at(lantern(GOLD, 1.1), (-1.15, -.05, 4.35))]))
 MAKE['mangrove_b'] = mangrove_b
 # ---------------------------------------------------------------- what stands in the water
+def plume(e, a, l, w, cols, k, n=9):
+    """a heavy feather of seed, bowing along the way a"""
+    T = (np.arange(n) + .5) / n; P = [e, e + pol(a, 50, l * .5), e + pol(a, 22, l)]; q = np.array([along(P, t) for t in T]); sg = np.where(np.arange(n) % 2, 1, -1); x = pol(a + 90); D = np.array([x * s_ * .75 + pol(a, 40 - 60 * t) for s_, t in zip(sg, T)]); s = kites(q, D, [unit(V(0, 0, 1) - pol(a) * .5)] * n, w * (1.15 - .5 * T), l * .52 * (1.1 - .5 * T), np.array([mix(cols[0], cols[1], t) for t in T]), cols[1], .5, .15, 1, .85, k); return s
 def reeds_a():      # with plumes that catch the light
-    g = rng(531); L = [blades(scatter(8, .36, 531), 20, 1.75, .085, ('#2c6458', '#c2cc58'), .26, 531, .12, 3, .8)]; L[0].p[:, 2] -= .25 * (L[0].p[:, 2] < .01)
-    for i, p in enumerate(scatter(5, .30, 532)):
-        a = g.uniform(0, 360); e = p + pol(a, 0, .20) + V(0, 0, g.uniform(1.65, 2.0)); k = g.rand(); D = np.array([pol(a + j * 46 - 46, 62 - abs(j - 1) * 22) for j in range(3)] + [pol(a, 5)]); L += [ribbon([p - V(0, 0, .3), p + V(0, 0, 1.0), e], .032, '#3c6a56', '#b0a868', pol(a + 90), (0, .85), k, False), kites(np.repeat([e - V(0, 0, .07)], 4, 0), D, -D + [0, 0, 1.2], .13, [.40, .46, .38, .30], '#b87ab8', '#fff0c4', .45, .2, 1, k=k)]
-    return fuse(L), BLOOM
+    g = rng(531); L = [blades(scatter(8, .36, 531), 20, 1.6, .10, ('#2c6458', '#c2cc58'), .30, 531, .12, 3, .8)]; L[0].p[:, 2] -= .25 * (L[0].p[:, 2] < .01)
+    for i, p in enumerate(scatter(5, .30, 532)): a = -30 + g.uniform(-55, 55); e = p + pol(a, 0, .12) + V(0, 0, (1.75, 1.45, 1.6, 1.3, 1.85)[i]); k = g.rand(); L += [ribbon([p - V(0, 0, .3), p + V(0, 0, 1.0), e], .036, '#3c6a56', '#c0b068', pol(a + 90), (0, .85), k, False), plume(e - V(0, 0, .05), a, .62, .17, ('#c86ab8', '#ffeec0'), k)]
+    return fuse(L), dict(BLOOM, ao=.3)
 MAKE['reeds_a'] = reeds_a
 def reeds_b():      # broken over by the wind, small violet lights on their bowed heads
     g = rng(533); L = [blades(scatter(8, .40, 533), 17, 1.55, .11, ('#33527a', '#8cc47a'), .55, 533, .12, 3, .9)]; L[0].p[:, 2] -= .25 * (L[0].p[:, 2] < .01)
@@ -88,12 +90,12 @@ def cattail():
 MAKE['cattail_a'] = cattail
 def pitcher(h, r, seed, col, lip, inner, bow_=.18, n=8, lid=True):
     """a jug that eats flies: it stands on the nought and leans its mouth to -y"""
-    pr = [(.18, -.12), (.22, .02), (.62, .22), (.98, .42), (.90, .62), (.66, .80), (.98, .93), (1.36, .98), (1.30, 1.03), (.86, .99), (.62, .84)]; s = turn([(q * r, z * h) for q, z in pr], n, col); s.f = s.f; k = np.minimum(np.arange(len(s.p)) // n, len(pr) - 1); z = s.p[:, 2] / h; s.c = mix(np.broadcast_to(dusky(C(col), .35), s.p.shape), np.broadcast_to(sunny(C(col), .5), s.p.shape), ss(-.05, .7, z)); m = (k >= 5) & (k <= 6); dye(s, lip, (k == 6) * .6); dye(s, lip, ((k == 7) | (k == 8)) * 1.0); dye(s, inner, (k >= 9) * 1.0); s.a = np.select([k >= 9, (k >= 7), (k >= 2) & (k <= 5)], [.06, .5, .62], 1.0); g = rng(seed); streaks(s, lip, seed, 2, 14 / (r * 6), .34, .10, .5 * 1) if r > .1 else None
+    pr = [(.18, -.12), (.22, .02), (.62, .22), (.98, .42), (.90, .62), (.66, .80), (.98, .93), (1.36, .98), (1.30, 1.03), (.86, .99), (.62, .84)]; s = turn([(q * r, z * h) for q, z in pr], n, col); s.f = s.f; k = np.minimum(np.arange(len(s.p)) // n, len(pr) - 1); z = s.p[:, 2] / h; s.c = mix(np.broadcast_to(dusky(C(col), .35), s.p.shape), np.broadcast_to(sunny(C(col), .5), s.p.shape), ss(-.05, .7, z)); m = (k >= 5) & (k <= 6); dye(s, lip, (k == 6) * .6); dye(s, lip, ((k == 7) | (k == 8)) * 1.0); dye(s, inner, (k >= 9) * 1.0); s.a = np.select([k >= 9, (k >= 7), (k >= 2) & (k <= 5)], [.06, .6, .80], 1.0); g = rng(seed); streaks(s, lip, seed, 2, 14 / (r * 6), .34, .10, .5 * 1) if r > .1 else None
     s = bend(s, lambda p: p + np.stack([0 * p[:, 0], -bow_ * h * (np.clip(p[:, 2] / h, 0, 2) ** 2) + .5 * bow_ * h * np.clip(p[:, 2] / h, 0, 2), 0 * p[:, 0]], 1)); s.w = np.clip(s.p[:, 2] / h, 0, 1) * .45; s.k[:] = g.rand(); L = [s]
-    if lid: q = leaf(r * 2.5, r * 2.3, lip, .35, .25, 3, sunny(C(lip), .8), .5, .5); q.w[:] = .5; L.append(at(q, (0, -.5 * bow_ * h + r * 1.15, h * 1.0), R(0, 0, 0) @ R(-48, 0, 0)))
+    if lid: q = leaf(r * 3.1, r * 2.7, lip, .55, .10, 4, sunny(C(lip), .8), .55, .5); q.w[:] = .5; L.append(at(q, (0, -.5 * bow_ * h + r * 1.25, h * .98), R(-42, 0, 0)))
     return fuse(L)
 def pitcher_a():
-    L = [at(pitcher(1.12, .21, 1, '#a8d048', '#e0489c', '#e8ff7a'), (-.08, .10, 0), (0, 0, -14)), at(pitcher(.80, .165, 2, '#c4d850', '#b04cd0', '#e8ff7a'), (.36, -.10, 0), (0, 0, 34)), at(pitcher(.54, .125, 3, '#9ccc50', '#e0489c', '#e8ff7a', n=7), (-.40, -.22, 0), (0, 0, -42))]
+    L = [at(pitcher(1.12, .21, 1, '#6cb83c', '#d83a90', '#8cff5a'), (-.08, .10, 0), (0, 0, -14)), at(pitcher(.80, .165, 2, '#92b83a', '#9a40d0', '#8cff5a'), (.36, -.10, 0), (0, 0, 34)), at(pitcher(.54, .125, 3, '#5cae48', '#d83a90', '#8cff5a', n=7), (-.40, -.22, 0), (0, 0, -42))]
     for i in range(8): a = i * 45 + 12; p = pol(a, 0, .12); L.append(ribbon([p - V(0, 0, .06), p + pol(a, 48, .30), p + pol(a, 16, .62)], [.05, .17, .02], '#2c6a56', '#b0d45a', pol(a + 180, 40), (0, .7), i / 8, True))
     c = pipe([(.62, .30, -.1), (.62, .32, .5), (.52, .22, .74), (.42, .14, .66), (.44, .14, .58)], [.03, .022, .014, .010], 4, 7, '#8cc04c', ends=(None, None)); c.w = np.clip(c.p[:, 2], 0, 1) * .8; L += [c, spark((.45, .14, .52), .05, '#ff9cd8', .05, .8), at(dragonfly(.8, '#ffb84a'), (-.12, -.55, 1.22), (0, 0, 20))]; return fuse(L), dict(sun=.28, ao=.6)
 MAKE['pitcher_a'] = pitcher_a
@@ -194,8 +196,8 @@ def ruin_arch_a():      # the window of a drowned church; what is left of the gl
     s = at(fuse([b] + T), (0, 0, -.12), (0, 5, 0)); hit = onto(s); return fuse([s, drape(s, 14, 1.5, 7, 2.2, 9, .20, lights=.3, light=GREEN, down=.0), ivy(s, [(-1.75, .1), (-1.6, 1.0), (-1.8, 1.9), (-1.6, 2.9), (-1.3, 3.8)], 5, .36), skirt(s, 9, 6, .40, TUFT), at(crow(1.5), hit((-1.0, 0, 9), (0, 0, -1))[0], (0, 0, 40))])
 MAKE['ruin_arch_a'] = ruin_arch_a
 def ruin_column_a():
-    c = column(3.35, .42, 181, STONE, SLIGHT, 8, 4, .7, 0, .88, .10, MOSS, .45, True, True); c = at(c, (0, 0, -.05), (4, 9, 0)); r = fuse([brick((-.95, -.55, .0), (.7, .6, .55), (12, 10, 20), 5, STONE, SLIGHT, MOSS, .7), at(column(.8, .38, 184, STONE, SLIGHT, 8, 1, 0, .4, .95, 0, MOSS, .5, False), (1.15, -.45, .22), (0, 84, 24))]); b = fuse([c, r]); P = [(.45 * math.sin(t * 5.2) * (1 - t * .15) + .5 * t, .1 + t * 3.2) for t in np.linspace(0, 1, 9)]; hit = onto(b); L = []; g = rng(2)
-    for i in range(24): t = i / 23; a = 200 + t * 560; z = .15 + t * 3.2; q = hit(V(.52 * z / 3.4, 0, z) + pol(a, 0, 4), -pol(a)); L.append(kites([q[0] + q[1] * .05], [V(*(np.cross(q[1], (0, 0, 1)) * (-1) ** i * .8)) + V(0, 0, .5 - (i % 3) * .4)], [unit(q[1] + [0, 0, .3])], .30, .36, '#1f6a5c', '#8ccf58', .45, .15, .3, .1, .3, .3)) if q is not None and np.hypot(*(q[0] - V(.52 * z / 3.4, 0, z))[:2]) < .7 else None
-    return fuse([b, L, wisp((.62, 0, 4.42), .20, GREEN, .03, .4), drape(b, 7, .9, 3, 2.9, 9, .18, down=.0), skirt(b, 8, 3, .36, TUFT)])
+    c = column(3.2, .52, 181, STONE, SLIGHT, 8, 4, .7, 0, .86, .12, MOSS, .45, True, True); c = at(c, (0, 0, -.05), (4, 9, 0)); r = fuse([brick((-.95, -.55, .0), (.7, .6, .55), (12, 10, 20), 5, STONE, SLIGHT, MOSS, .7), at(column(.8, .38, 184, STONE, SLIGHT, 8, 1, 0, .4, .95, 0, MOSS, .5, False), (1.15, -.45, .22), (0, 84, 24))]); b = fuse([c, r]); P = [(.45 * math.sin(t * 5.2) * (1 - t * .15) + .5 * t, .1 + t * 3.2) for t in np.linspace(0, 1, 9)]; hit = onto(b); L = []; g = rng(2)
+    for i in range(24): t = i / 23; a = 200 + t * 560; z = .15 + t * 3.2; q = hit(V(.52 * z / 3.4, 0, z) + pol(a, 0, 4), -pol(a)); L.append(kites([q[0] + q[1] * .05], [V(*(np.cross(q[1], (0, 0, 1)) * (-1) ** i * .8)) + V(0, 0, .5 - (i % 3) * .4)], [unit(q[1] + [0, 0, .3])], .30, .36, '#1f6a5c', '#8ccf58', .45, .15, .3, .1, .3, .3)) if q is not None and np.hypot(*(q[0] - V(.52 * z / 3.4, 0, z))[:2]) < .8 else None
+    return fuse([b, L, wisp((.62, 0, 4.32), .20, GREEN, .03, .4), drape(b, 7, .9, 3, 2.9, 9, .18, down=.0), skirt(b, 8, 3, .36, TUFT)])
 MAKE['ruin_column_a'] = ruin_column_a
 if __name__ == '__main__': run2('mistveil', MAKE)

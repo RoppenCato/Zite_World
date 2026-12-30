@@ -9,9 +9,9 @@ TUFT = ('#23706a', '#7cc56e')
 BARK = dict(bark='#84566a', light='#d08f6a', dark='#4a3a72')
 PINE = ('#27337f', '#1b6278', '#25907a', '#58bb7a', '#b2e48c')
 # ---------------------------------------------------------------- trees
-def spread(n, t0, r0, r1, H0, H1, d0, d1, p=.85, t1=.985, z=.90): return [(lerp(t0, t1, (i / (n - 1)) ** z), lerp(r1, r0, (1 - i / (n - 1)) ** p), lerp(H0, H1, i / (n - 1)), lerp(d0, d1, i / (n - 1))) for i in range(n)]
+def spread(n, t0, r0, r1, H0, H1, d0, d1, p=.85, t1=.975, z=.80): return [(lerp(t0, t1, (i / (n - 1)) ** z), lerp(r1, r0, (1 - i / (n - 1)) ** p), lerp(H0, H1, i / (n - 1)), lerp(d0, d1, i / (n - 1))) for i in range(n)]
 def pine_a():      # the tall one, straight as a mast after one old bend; two dead boughs under its skirts
-    return conifer(501, [(0, 0, 0), (.45, 0, 3.2), (.05, .1, 7.5), (-.05, 0, 11.5), (.15, 0, 15.2)], [.46, .36, .27, .17, .05], spread(9, .24, 2.85, .50, 1.6, 1.0, .75, .22), PINE, **BARK, twigs=[(.13, 200, 10, 1.5, .10), (.17, 20, 22, 1.2, .08)], snow=.05)
+    return conifer(501, [(0, 0, 0), (.45, 0, 3.2), (.05, .1, 7.5), (-.05, 0, 11.5), (.15, 0, 15.2)], [.46, .36, .27, .17, .05], spread(9, .24, 2.85, .55, 1.95, 1.35, .75, .25), PINE, **BARK, twigs=[(.13, 200, 10, 1.5, .10), (.17, 20, 22, 1.2, .08)], snow=.05)
 MAKE['pine_a'] = pine_a
 def pine_b():      # the wind has combed it all to one side; it holds on with one great root
     P = [(0, 0, 0), (-.55, 0, 1.6), (-.35, .05, 3.6), (.75, 0, 5.8), (2.3, -.05, 7.8), (3.5, 0, 9.4)]
@@ -20,17 +20,17 @@ def pine_b():      # the wind has combed it all to one side; it holds on with on
     return tree(511, P, [.52, .40, .33, .25, .17, .08], B, PINE, 2050, .54, '#84566a', 7, 2.0, 720, [(3.9, .1, 9.9, 1.55, 1.2, .55), (2.6, .5, 8.9, 1.3, 1.1, .5)], light='#d08f6a', dark='#4a3a72', moss=MOSS, twist=1.3, crown_=crown, lift=.2)
 MAKE['pine_b'] = pine_b
 def pine_c():      # father and son
-    a = conifer(521, [(0, 0, 0), (-.2, 0, 4), (.1, .1, 9), (0, 0, 16.0)], [.48, .36, .24, .05], spread(9, .16, 2.5, .45, 1.75, 1.0, .8, .22), PINE, **BARK, twigs=[(.10, 160, 14, 1.3, .09)], snow=.04, wood=440, teeth=5)
-    b = conifer(523, [(1.9, -.9, 0), (2.2, -1.0, 2.4), (2.55, -1.1, 5.5), (2.5, -1.1, 9.4)], [.30, .22, .15, .04], spread(6, .20, 1.75, .40, 1.45, .8, .6, .2), ('#2a3a86', '#1d6c78', '#2f9f78', '#70c870', '#c6ec8c'), **BARK, roots=5, wood=260, teeth=5)
+    a = conifer(521, [(0, 0, 0), (-.2, 0, 4), (.1, .1, 9), (0, 0, 16.0)], [.48, .36, .24, .05], spread(10, .16, 2.5, .50, 2.1, 1.5, .8, .25), PINE, **BARK, twigs=[(.10, 160, 14, 1.3, .09)], snow=.04, wood=440, teeth=5)
+    b = conifer(523, [(1.9, -.9, 0), (2.2, -1.0, 2.4), (2.55, -1.1, 5.5), (2.5, -1.1, 9.4)], [.30, .22, .15, .04], spread(7, .20, 1.75, .42, 1.7, 1.3, .6, .2), ('#2a3a86', '#1d6c78', '#2f9f78', '#70c870', '#c6ec8c'), **BARK, roots=5, wood=260, teeth=5)
     s = fuse([a, b]); s.hand = a.hand; return s
 MAKE['pine_c'] = pine_c
 SNOWPINE = ('#262f80', '#1c5a80', '#2b8c8c', '#5fb8a0', '#b4e8c4')
 def snowpine_a():      # carries its load with a straight back; only the tip nods
-    return conifer(531, [(0, 0, 0), (.2, 0, 3), (-.1, 0, 7), (.10, 0, 10.6), (.55, 0, 12.4)], [.42, .33, .22, .10, .05], spread(7, .17, 2.75, .60, 1.7, 1.0, 1.0, .35), SNOWPINE, **BARK, snow=.74, thick=.19, tint=.30, lee=60)
+    return conifer(531, [(0, 0, 0), (.2, 0, 3), (-.1, 0, 7), (.10, 0, 10.6), (.55, 0, 12.4)], [.42, .33, .22, .10, .05], spread(8, .17, 2.75, .60, 1.85, 1.25, .95, .35), SNOWPINE, **BARK, snow=.62, thick=.20, tint=.30, lee=60)
 MAKE['snowpine_a'] = snowpine_a
 def snowpine_b():      # leans on nobody; an owl has the driest bough
     def more(b): return at(owl(1.9, '#8f7fc8', '#fff4e2', 'amber'), (.80, -1.28, 2.62), (0, 0, 25))
-    return conifer(541, [(0, 0, 0), (-.5, 0, 2.5), (-.55, .05, 5.5), (.2, 0, 9), (.55, 0, 12.4)], [.50, .38, .27, .16, .05], [(.31, 2.8, 1.7, 1.05), (.44, 2.4, 1.6, .95), (.57, 2.05, 1.5, .85, (-.2, 0)), (.69, 1.65, 1.4, .7), (.80, 1.25, 1.25, .55), (.90, .88, 1.1, .42), (.98, .55, 1.0, .3)], SNOWPINE, **BARK, snow=.70, thick=.20, tint=.30, lee=200, twigs=[(.17, -62, 6, 1.75, .12)], more=more)
+    return conifer(541, [(0, 0, 0), (-.5, 0, 2.5), (-.55, .05, 5.5), (.2, 0, 9), (.55, 0, 12.4)], [.50, .38, .27, .16, .05], [(.31, 2.8, 1.9, 1.0), (.44, 2.45, 1.85, .95), (.56, 2.1, 1.75, .85, (-.2, 0)), (.67, 1.75, 1.65, .7), (.77, 1.38, 1.5, .55), (.87, .98, 1.4, .42), (.965, .62, 1.25, .3)], SNOWPINE, **BARK, snow=.60, thick=.21, tint=.30, lee=200, twigs=[(.17, -62, 6, 1.75, .12)], more=more)
 MAKE['snowpine_b'] = snowpine_b
 def stones(L, seed=0, snow=.5, tris=1.0, col=STONE): return fuse([tones(at(rock(z, seed + i, tone(C(col), 1, 1, 0), int(t * tris), 10, .06, None, .4, .25, edge=30, light=SLIT), (*p, 0), r if isinstance(r, tuple) else (0, 0, r)), seed + i, .06) for i, (z, p, r, t) in enumerate(L)])
 def dwarfpine_a():      # older than all of them, and as high as a door

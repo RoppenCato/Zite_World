@@ -1,0 +1,2 @@
+class_name FxBosses
+extends RefCounted

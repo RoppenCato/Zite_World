@@ -2,7 +2,7 @@ extends Boss
 ## Captain Dreadmoor: his ghost ship fires over the deck in rows, and between two rows there is room; the crew comes when he whistles; the pistol is aimed along a line, and at half the hook comes after it.
 
 func do_cannon_rows(v: MobMove) -> void:
-	v.tell(1.2, "cast")
+	v.tell(1.2, v.own("cast"))
 	v.sound("tell")
 	var waves := 2 if act == 0 else 4
 	var a: float = lair.yaw + (0.0 if rng.randf() < 0.5 else PI * 0.5)
@@ -15,10 +15,10 @@ func do_cannon_rows(v: MobMove) -> void:
 	v.after((waves - 1) * 1.7 + told_(1.7) + 0.5, v.done)
 
 func do_ghost_crew(v: MobMove) -> void:
-	v.tell(1.0, "cast")
+	v.tell(1.0, v.own("cast"))
 	v.sound("tell")
 	v.after(1.0, func() -> void:
-		for i in mini(3, 5 - alive(helpers).size()): helper("pirate_cutthroat", on_floor(yaw + PI + (i - 1) * 0.8, 5.0, at), level - 1, {"name": "Drowned Hand", "hp": 0.024, "ghost": 0.45, "specials": []})
+		for i in mini(3, 5 - alive(helpers).size()): helper("pirate_cutthroat", on_floor(yaw + PI + (i - 1) * 0.8, 5.0, at), level - 1, {"name": "Drowned Hand", "hp": 0.022, "dmg": 0.16, "ghost": 0.45, "specials": []})
 		v.after(1.6, v.done))
 
 func do_pistol(v: MobMove) -> void:
@@ -29,7 +29,7 @@ func do_pistol(v: MobMove) -> void:
 			var a := yaw_to(him().at)
 			yaw = a
 			face = a
-			v.tell(0.95, "attack")
+			v.tell(0.95, v.own("attack"))
 			v.sound("tell")
 			v.mark("line", {"at": at, "yaw": a, "long": 30.0, "wide": 1.5, "t": 0.95})
 			v.after(s + 0.95, func() -> void:

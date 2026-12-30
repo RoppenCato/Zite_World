@@ -1,10 +1,10 @@
 """scarab, Goldsands: a beetle of lapis and gold that pushes a carved sun before it, and rolls with it as one ball; its child rides on its back with a sun of its own.   scarab.py out.glb
-   scarab.py out.glb khepri     rare_khepri: black gold, no wheel: the sun itself burns between its horns, and wings of painted feathers stand from its shell"""
+   scarab.py out.glb khepri     rare_khepri: all of gold with edges of lapis (the game calls him Khepri-Gold), no wheel: the sun itself burns between its horns, and wings of painted feathers stand from its shell"""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dune import *
 OUT = args()[0]; K = 'khepri' in args()
 b = Many(h=.40, body=(.46, .62, .34), abdomen=(.70, .74, .56), pairs=3, reach=(.46, .50, .56), knee=.44, fan=(52, 2, -48), lift=3, head=.22, jaw=.08); J = b.J; H, D, A = J['body'], J['head'], J['abdomen']
-SH, S2, S0, TR = ('#3a2c78', '#8a78e8', '#1f1850', 'gold') if K else (LAPIS, LAP2, LAP0, 'gold')
+SH, S2, S0, TR = ('#ffb62e', '#ffe69a', '#c8641e', LAPIS) if K else (LAPIS, LAP2, LAP0, 'gold')
 RR = .27; DC = V(0, -.735, RR)
 if not K: b.bone('disc', 'root', DC)
 HG = V(0, .165, .60); b.pair('ely', 'abdomen', HG + V(.05, 0, 0), HG + V(.20, .5, .0), .1); b.pair('wing', 'abdomen', HG + V(.06, .01, -.03), HG + V(.5, .3, 0), .05); b.pair('wtip', 'wing', HG + V(.36, .05, 0), HG + V(.8, .4, .0), .05); b.pair('lid', 'head', D + V(.165, -.12, .10))
@@ -30,7 +30,7 @@ for x in (1, -1):
     an = [D + V(.09 * x, -.14, .16), D + V(.15 * x, -.20, .27), D + V(.25 * x, -.24, .31)]; parts.append((pipe(an, [.013, .010, .010], 5, 6, 'gold'), 'head')); parts += [(at(leaf(.085, .040, CORAL if not K else '#ffcf4a', .1, .2, 3, None, .5, 0, .008), an[2], R(0, 0, 58 * x + 26 * (i - 1)) @ R(-14, 0, 0)), 'head') for i in range(3)]
 # ---- the wing cases
 for x, s in ((1, 'L'), (-1, 'R')):
-    e = shell(x, .74, .385, .300, .022, 4, SH, S2, S0); u, v = e.gu; E0 = V(0, .150, .485); gold = np.maximum(ss(.085, .055, v), np.maximum(ss(.06, .035, u), ss(.945, .975, v))); dye(e, '#ffc83a', gold); e.p = e.p @ R(-3, 0, 0).T + E0; parts.append((e, 'ely' + s))
+    e = shell(x, .74, .385, .300, .022, 4, SH, S2, S0); u, v = e.gu; E0 = V(0, .150, .485); gold = np.maximum(ss(.085, .055, v), np.maximum(ss(.06, .035, u), ss(.945, .975, v))); dye(e, LAPIS if K else '#ffc83a', gold); e.p = e.p @ R(-3, 0, 0).T + E0; parts.append((e, 'ely' + s))
     for v_, u0, u1 in ((.30, .10, .90), (.56, .06, .92), (.80, .10, .88)):      # gold wires in the furrows
         uu = np.linspace(u0, u1, 7); i_ = np.arange(len(u)); far_ = np.abs(e.p[:, 0]) + e.p[:, 2]; outer = (i_ < 99) == (far_[:99].mean() > far_[99:198].mean()); W_ = np.array([e.p[int(((u - a) ** 2 * 4 + (v - v_) ** 2 + ~outer * 9).argmin())] for a in uu]); n0 = unit(W_ - (E0 + V(.12 * x, .35, -.05))); parts.append((metal(pipe(W_ + n0 * .006, [.004] + [.0095] * 5 + [.004], 5, 8, 'gold'), 'gold'), 'ely' + s))
     te = e; es = lambda s_, at_, out, **kw: (lambda q: parts.append((q, 'ely' + s)) if q is not None else None)(sign_on(te, s_, at_, out, **{**dict(lift=.007, up=(0, 1, 0)), **kw}))

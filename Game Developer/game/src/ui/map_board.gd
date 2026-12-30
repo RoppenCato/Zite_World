@@ -87,17 +87,20 @@ class Map_ extends Control:
 				for q: Dictionary in Zones.hubs():      # over its hub's mark, never across it
 					var hp := _on(UiMap.uv(q.x, q.z))
 					if absf(hp.x - p.x) < 130.0 and hp.y - p.y > -30.0 and hp.y - p.y < 64.0: p.y = hp.y - 46.0
-				_ink(z.name, p, roundi(23 * minf(k, 1.25)), UiLook.title)
+				var size_ := roundi(23 * minf(k, 1.25))
+				while size_ > 13 and UiLook.wide(z.name, size_, UiLook.title) > s / 3.0 - 14.0: size_ -= 1      # never into the next zone
+				_ink(z.name, p, size_, UiLook.title)
 				var lv := "%d - %d" % [z.levels[0], z.levels[1]] if int(z.levels[0]) != int(z.levels[1]) else "%d" % int(z.levels[0])
 				var here := Sheet.level >= int(z.levels[0]) - 1 and Sheet.level <= int(z.levels[1]) + 1
 				_ink("Level " + lv, p + Vector2(0, 19), 15, UiLook.strong, Color("2d7a2a") if here else Color("9c2f22") if int(z.levels[0]) > Sheet.level else Color("4b4256"))
 		else:
 			for a: Dictionary in Zones.areas(): _ink(a.name, _on(UiMap.uv(a.x, a.z)), 15, UiLook.strong)
+		var he := _on(UiMap.uv(Main.it.hero.at.x, Main.it.hero.at.z))
 		for h: Dictionary in Zones.hubs():
 			var p := _on(UiMap.uv(h.x, h.z))
 			draw_circle(p, 5.0 * minf(k, 1.3), Color("3a2a30"), true, -1.0, true)
 			draw_circle(p, 3.2 * minf(k, 1.3), Color("f6e3ae"), true, -1.0, true)
-			_ink(h.name, p + Vector2(0, 20), 14, UiLook.strong, Color("51343a"))
+			_ink(h.name, p + Vector2(0, 38 if p.distance_to(he) < 30.0 else 20), 14, UiLook.strong, Color("51343a"))
 		for m: Dictionary in _few():
 			var p := _on(UiMap.uv(m.at.x, m.at.z))
 			if m.kind == "waystone":

@@ -414,6 +414,13 @@ func _menu() -> void:
 		await secs(0.3)
 		_whole("settings")
 		await pic("settings_" + part.to_lower())
+	await press_on("Picture")
+	for q: String in ["Low", "High"]:
+		await secs(0.2)
+		await press_on(q)
+		await until(func() -> bool: return Save.settings.picture == q.to_lower() and not Ui.get_panel("settings")._drawing, 6.0)
+		want(Save.settings.picture == q.to_lower() and World.level() == (0 if q == "Low" else 2), "the world is drawn anew: %s (level %d)" % [q, World.level()])
+	await pic("settings_drawn")
 	Ui.bind("bag", KEY_G)
 	want(Ui.key_of("bag") == "G", "a key is bound anew")
 	Ui.keys_as_they_were()

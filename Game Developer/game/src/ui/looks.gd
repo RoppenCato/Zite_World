@@ -29,7 +29,8 @@ static func figure(cls: String, look: Dictionary) -> Fig:
 	if ours():
 		var file := "hero/hero_m" if man else "hero/hero_f"
 		var M: Dictionary = Fig.src(file).meshes
-		var w := ["body", "face_%d" % (int(look.get("face", 0)) + 1), "hair_%d" % (int(look.get("hair", 0)) + 1)]
+		var w := ["body", "hair_%d" % (int(look.get("hair", 0)) + 1)]
+		for n: String in ["face", "eyes", "iris", "brows"]: w.append("%s_%d" % [n, int(look.get("face", 0)) + 1])
 		if man and int(look.get("beard", 0)) > 0: w.append("beard_%d" % int(look.beard))
 		var f := Fig.person({"file": file, "wear": w.filter(func(n: String) -> bool: return M.has(n)), "tint": {}})
 		var c := "armor/%s_00" % cls
@@ -38,7 +39,7 @@ static func figure(cls: String, look: Dictionary) -> Fig:
 			for m: String in Fig.src(c).meshes: if m.ends_with(end_): f.put_on(m, Fig.src(c))
 		else:
 			for m: String in M: if m.begins_with("under"): f.put_on(m)
-		_dye(f, skin, hair)
+		_dye(f, skin, hair, dye("EYES", look.get("eyes", 2)))
 		return f
 	# the starter's people, until Percy's heroes are there
 	var head := ("head_m%d" if man else "head_f%d") % (1 + int(look.get("face", 0)) % 3)
@@ -48,7 +49,9 @@ static func figure(cls: String, look: Dictionary) -> Fig:
 	f.tint(head, skin.lightened(0.15))
 	return f
 
-static func _dye(f: Fig, skin: Color, hair: Color) -> void:
+static func _dye(f: Fig, skin: Color, hair: Color, eyes: Color) -> void:
 	for n: String in f.parts:
 		if n.begins_with("hair") or n.begins_with("beard"): f.tint(n, hair)
 		elif n == "body" or n.begins_with("face"): f.tint(n, skin)
+		elif n.begins_with("brows"): f.tint(n, hair.darkened(0.15))
+		elif n.begins_with("iris"): f.tint(n, eyes)

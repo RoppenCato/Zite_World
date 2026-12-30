@@ -1,6 +1,6 @@
 class_name Dive
 extends Node3D
-## Under water, what is seen and heard of his breath: the ring of bubbles beside him, one gone every two seconds (no number: Robin's rule for the glass is that a thing shows itself), and the bubbles from his
+## Under water, what is seen and heard of his breath: the ring of bubbles beside him, ten for a whole breath (no number: Robin's rule for the glass is that a thing shows itself), and the bubbles from his
 ## mouth. How he swims there, and that he rises by himself when it is out, is in hero.gd (_dives, _stand); that the eye goes under with him, in view.gd. The names: docs/state/combat.md. Owner: Neil.
 
 const RING := 10               ## bubbles in the ring: BREATH / RING seconds each
@@ -58,7 +58,7 @@ static func tick(dt: float) -> void:
 	if h.under:
 		_next -= dt
 		if _next <= 0.0:
-			_next = randf_range(0.5, 1.6) if h.breath > 5.0 else randf_range(0.2, 0.6)
+			_next = randf_range(0.5, 1.6) if h.breath > Hero.BREATH * 0.3 else randf_range(0.2, 0.6)
 			puff(h.spot("mouth") + Vector3(sin(h.yaw), 0, cos(h.yaw)) * 0.12, randi_range(1, 4), 0.05)
 			if randf() < 0.5: Feel.sound("bubbles", null, 0.35, randf_range(0.9, 1.2), "swim")
 	it._rise(dt)

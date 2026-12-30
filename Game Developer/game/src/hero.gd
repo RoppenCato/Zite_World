@@ -73,7 +73,7 @@ var grown := 1.0                 ## how large he is, all together
 var grows := 1.0                 ## so large a skill makes him (grow)
 var build := 1.0                 ## and so large an elixir (Unit.times("size")); the eye goes with this one only
 var _swells := 1.0
-const BREATH := 20.0             ## seconds under water (Robin's additions, 5)
+static var BREATH := float(Data.table("moves").dive.breath)      ## seconds under water; the number is in data/moves.json
 const SINKS := 2.9               ## metres a second up or down by the keys; out of breath he rises a little faster
 var under := false               ## he has dived
 var below := 0.0                 ## 0 to 1, gently: for the eye and how he lies in the water
@@ -884,7 +884,7 @@ func _breathes(dt: float) -> void:
 	if under and not Combat.hero.has("gills"):
 		var was := breath
 		breath = maxf(0.0, breath - dt)
-		if was > 5.0 and breath <= 5.0: Feel.sound("breath_low", null, 0.8, 1.0, "swim")
+		if was > BREATH * 0.3 and breath <= BREATH * 0.3: Feel.sound("breath_low", null, 0.8, 1.0, "swim")
 		if breath <= 0.0 and not spent:
 			spent = true
 			Does.no("Out of breath")

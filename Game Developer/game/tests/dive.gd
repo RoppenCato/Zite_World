@@ -132,9 +132,9 @@ func _breath() -> void:
 		await step()
 		t += F
 		if Main.args.has("pics"):
-			if absf(t - 9.0) < F * 0.6: await pic("half")
-			if absf(t - 17.5) < F * 0.6: await pic("few")
-	want(absf(t - 20.0) < 1.0, "his breath lasts %.1f s" % t)
+			if absf(t - Hero.BREATH * 0.45) < F * 0.6: await pic("half")
+			if absf(t - Hero.BREATH * 0.87) < F * 0.6: await pic("few")
+	want(absf(t - Hero.BREATH) < 0.5, "his breath lasts %.1f s" % t)
 	want(hero().at.y >= World.height(hero().at.x, hero().at.z) - 0.02, "he did not go through the bottom (%.2f over it)" % (hero().at.y - World.height(hero().at.x, hero().at.z)))
 	var from := _lies()
 	t = 0.0
@@ -159,7 +159,7 @@ func _gills() -> void:
 	if Main.args.has("pics"): await pic("gills")
 	Combat.lift(Combat.hero, "gills")
 	await secs(3.0)
-	want(hero().under and hero().breath < 17.5 and hero().breath > 16.0, "when it is over he has one breath left, and not none (%.1f)" % hero().breath)
+	want(hero().under and absf(hero().breath - Hero.BREATH + 3.0) < 0.5, "when it is over he has one breath left, and not none (%.1f)" % hero().breath)
 
 ## Along the bottom to the shore: he comes to stand, and walks out.
 func _shore() -> void:
@@ -221,20 +221,34 @@ func _chests() -> void:
 	say("    %d chests under water" % l.size())
 	var one_ := 0
 	for q: Dictionary in l:
-		tp(q.at.x, q.at.z)
-		await secs(1.0)
-		var t := 0.0
-		hold("dive")
-		while Folk.near().get("id", "") != q.id and t < 30.0:
-			await step()
-			t += F
-		let("dive")
-		var got := t < 30.0
-		hold("jump")
-		while hero().under and t < 60.0:
-			await step()
-			t += F
-		let("jump")
-		want(got, "%s, %.0f m down: reached and up again in %.0f s" % [q.id, World.water(q.at.x, q.at.z) - q.at.y, t])
-		if t < Hero.BREATH: one_ += 1
-	if l: say("    %d of them in one breath" % one_)
+		var deep := World.water(q.at.x, q.at.z) - float(q.at.y)
+		var t := await _to(q)
+		if t > 0.0: one_ += 1
+		else:      # too deep for one breath: Gillwater is for that
+			Sheet.give(Items.make("elixir_gillwater"))
+			Combat.use("potion:elixir_gillwater")
+			t = await _to(q)
+			Combat.lift(Combat.hero, "gills")
+			await secs(2.5)
+		want(t > 0.0, "%s, %.0f m down: reached in %.0f s" % [q.id, deep, t])
+	if l: say("    %d of %d in one breath" % [one_, l.size()])
+
+## Straight down to it from the top: the seconds until his hand is on it, 0 if his breath does not last.
+func _to(q: Dictionary) -> float:
+	tp(q.at.x, q.at.z)
+	await secs(1.0)
+	var t := 0.0
+	hold("dive")
+	while Folk.near().get("id", "") != q.id and not hero().spent and t < 40.0:
+		await step()
+		t += F
+	let("dive")
+	var got := not hero().spent and t < 40.0
+	hold("jump")
+	var u := 0.0
+	while hero().under and u < 40.0:
+		await step()
+		u += F
+	let("jump")
+	await secs(1.0)
+	return t if got else 0.0

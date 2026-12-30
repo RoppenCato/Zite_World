@@ -17,7 +17,7 @@ func play() -> void:
 		look()
 		if hero().down:
 			await until(func() -> bool: return Ui.panel == "over", 6.0)
-			await press_on("Rise again")
+			await press_on("Rise ")
 			await secs(0.5)
 	say("pressed: %s" % ", ".join(pressed.keys()).left(400))
 	say("%.0f minutes of play in %.0f s; %d nodes, %d things" % [played / 60.0, (Time.get_ticks_msec() - from) / 1000.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT)])

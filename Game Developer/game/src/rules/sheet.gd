@@ -5,7 +5,8 @@ extends RefCounted
 ## Experience comes by itself out of Bus.felled. Coins and pieces come from whoever lays them down (Loot.roll: gain_coins, give).
 
 const SLOTS := ["head", "shoulders", "chest", "hands", "legs", "feet", "weapon", "offhand", "trinket1", "trinket2"]
-const BAG := 48
+const BAG := 48                             ## the main bag; how long the row is with what hangs on the pegs: bag.size()
+const PEGS := 4
 const BAR := 24
 const VERSION := 1
 
@@ -17,7 +18,9 @@ static var level := 1
 static var xp := 0
 static var coins := 0
 static var gear := {}                        ## slot -> item
-static var bag: Array = _blank(BAG, {})      ## BAG places: {} or {"item": item, "n": 1}
+static var bag: Array = _blank(BAG, {})      ## places: {} or {"item": item, "n": 1}. The main bag's 48 first, then those of each hung bag in the order of the pegs
+static var bags: Array = _blank(PEGS, {})    ## what hangs on the pegs: {} or the bag's item
+static var felled := {}                      ## mob id -> how many he has felled
 static var known := {}                       ## ability id -> rank
 static var points := {}                      ## talent id -> points
 static var bar: Array = _blank(BAR, "")      ## 24 places: "" or an ability id, "item:<id>", "potion:<id>", "mount:<id>"
@@ -32,6 +35,7 @@ static func start() -> void:
 	if not Bus.it.felled.is_connected(_felled): Bus.it.felled.connect(_felled)
 	if not Bus.it.aura_on.is_connected(_aura): Bus.it.aura_on.connect(_aura)
 	if not Bus.it.aura_off.is_connected(_aura): Bus.it.aura_off.connect(_aura)
+	for q: Signal in [Bus.it.fight_began, Bus.it.fight_ended]: if not q.is_connected(_calm): q.connect(_calm)
 	if _began and Save.parts.has("sheet"): return
 	_began = true
 	_empty()
@@ -53,6 +57,8 @@ static func _empty() -> void:
 	coins = 0
 	gear = {}
 	bag = _blank(BAG, {})
+	bags = _blank(PEGS, {})
+	felled = {}
 	known = {}
 	points = {}
 	bar = _blank(BAR, "")
@@ -98,6 +104,9 @@ static func _changed() -> void:
 static func _aura(u: Unit, a: Dictionary) -> void:
 	if u != null and u == Combat.hero and (a.has("stats") or a.has("mods") or a.has("shield")): _changed()
 
+## Some elixirs help only out of battle ("calm" in their aura).
+static func _calm() -> void: if auras().any(func(a: Dictionary) -> bool: return a.get("calm", false)): _changed()
+
 ## What lies on the hero now.
 static func auras() -> Array[Dictionary]:
 	if Combat.hero: return Combat.hero.auras
@@ -120,8 +129,8 @@ static func stats() -> Dictionary:
 	_stats_at = stamp
 	var T := Data.table("classes")
 	var C: Dictionary = T[cls]
-	var s := {"strength": 0.0, "intellect": 0.0, "stamina": 0.0, "armour": 0.0, "crit": float(T.crit), "haste": 0.0, "crit_harm": 0.0, "leech": 0.0, "guard": 0.0, "guard_spell": 0.0, "luck": 0.0, "run": 0.0, "swing_haste": 0.0, "rage_swing": 0.0, "rage_taken": 0.0, "ebb": 0.0, "reach": 0.0, "block": 0.0, "mana_fight": 0.0,
-		"strength_pct": 0.0, "intellect_pct": 0.0, "stamina_pct": 0.0, "armour_pct": 0.0}
+	var s := {"strength": 0.0, "intellect": 0.0, "stamina": 0.0, "armour": 0.0, "crit": float(T.crit), "haste": 0.0, "crit_harm": 0.0, "leech": 0.0, "guard": 0.0, "guard_spell": 0.0, "luck": 0.0, "run": 0.0, "swing_haste": 0.0, "rage_swing": 0.0, "rage_taken": 0.0, "ebb": 0.0, "reach": 0.0, "block": 0.0, "mana_fight": 0.0, "mend": 0.0,
+		"strength_pct": 0.0, "intellect_pct": 0.0, "stamina_pct": 0.0, "armour_pct": 0.0, "hp_pct": 0.0}
 	for k: String in C.base: s[k] += float(C.base[k][0]) * pow(float(C.base[k][1]), level - 1)
 	var dps := 1.0
 	var speed := 2.0
@@ -139,9 +148,9 @@ static func stats() -> Dictionary:
 			for k: String in row.stats: s[k] += float(row.stats[k]) * Talents.of(t)
 	if ch > 0: s.haste += Talents.of("surge") * ch
 	for a in auras():
-		if a.has("stats"): for k: String in a.stats: s[k] = float(s.get(k, 0.0)) + float(a.stats[k]) * float(a.get("stacks", 1))
+		if a.has("stats") and not (a.get("calm", false) and Combat.hero.in_fight): for k: String in a.stats: s[k] = float(s.get(k, 0.0)) + float(a.stats[k]) * float(a.get("stacks", 1))
 	for k: String in ["strength", "intellect", "stamina", "armour"]: s[k] = roundf(s[k] * (1.0 + s[k + "_pct"] / 100.0))
-	var o := {"hp": roundf(float(C.hp[0]) * pow(float(C.hp[1]), level - 1) + s.stamina * float(T.hp_each)), "mana": 0.0}
+	var o := {"hp": roundf((float(C.hp[0]) * pow(float(C.hp[1]), level - 1) + s.stamina * float(T.hp_each)) * (1.0 + s.hp_pct / 100.0)), "mana": 0.0}
 	if C.power == "mana": o.mana = roundf(float(C.mana[0]) * pow(float(C.mana[1]), level - 1) + s.intellect * float(T.mana_each))
 	o.power = dps + float(s[C.main]) * float(T.power_each)
 	o.crit_mult = float(T.crit_mult) + s.crit_harm / 100.0
@@ -151,6 +160,7 @@ static func stats() -> Dictionary:
 	var shield: bool = gear.get("offhand", {}).get("kind", "") == "shield"
 	o.block = {"chance": 10.0 + s.block if shield else 0.0, "share": 0.4}
 	o.regen = C.regen.duplicate()
+	o.regen.calm = float(o.regen.calm) * (1.0 + s.mend / 100.0)      # out of battle: his wounds close so much faster
 	if C.power == "mana": o.regen.mana_fight = float(o.regen.mana_fight) + s.mana_fight
 	for k: String in ["strength", "intellect", "stamina", "armour", "crit", "haste", "leech", "guard", "guard_spell", "luck", "swing_haste", "rage_swing", "rage_taken", "ebb", "reach"]: o[k] = s[k]
 	_stats = o
@@ -168,6 +178,7 @@ static func holds(what: String) -> bool:
 
 static func _felled(u: Unit, _by: Unit) -> void:
 	if not made or u == null or not u.foe or u.id == "hero" or Rules._row(u.id).is_empty(): return
+	felled[u.id] = int(felled.get(u.id, 0)) + 1
 	var x := roundi(Rules.xp_for(u.level, level, u.rank) * Rules.weight(u.id))
 	if x > 0: gain_xp(x, u.name)
 
@@ -220,7 +231,7 @@ static func _lay_in(item: Dictionary, n: int) -> void:
 				var k := mini(n, most - int(p.n))
 				p.n = int(p.n) + k
 				n -= k
-	for i in BAG:
+	for i in bag.size():
 		if n <= 0: return
 		if bag[i].is_empty():
 			var k := mini(n, most)
@@ -230,9 +241,12 @@ static func _lay_in(item: Dictionary, n: int) -> void:
 ## Out of the bag, by id; false: he has not so many (then none is taken).
 static func take(id: String, n := 1) -> bool:
 	if n <= 0 or count(id) < n: return false
+	Bus.it.lost.emit(_out(id, n), n)
+	return true
+static func _out(id: String, n: int) -> Dictionary:
 	var left := n
 	var what := {}
-	for i in range(BAG - 1, -1, -1):
+	for i in range(bag.size() - 1, -1, -1):
 		if left <= 0: break
 		if bag[i].is_empty() or bag[i].item.id != id: continue
 		what = bag[i].item
@@ -240,8 +254,7 @@ static func take(id: String, n := 1) -> bool:
 		left -= k
 		bag[i].n = int(bag[i].n) - k
 		if int(bag[i].n) <= 0: bag[i] = {}
-	Bus.it.lost.emit(what, n)
-	return true
+	return what
 
 static func count(id: String) -> int:
 	var c := 0
@@ -255,7 +268,7 @@ static func bag_free() -> int:
 
 ## One place laid onto another (dragging).
 static func move(from: int, to: int) -> void:
-	if from == to or from < 0 or to < 0 or from >= BAG or to >= BAG or bag[from].is_empty(): return
+	if from == to or from < 0 or to < 0 or from >= bag.size() or to >= bag.size() or bag[from].is_empty(): return
 	var a: Dictionary = bag[from]
 	var b: Dictionary = bag[to]
 	if not b.is_empty() and a.item.id == b.item.id and int(a.item.get("stack", 1)) > 1:
@@ -271,12 +284,158 @@ static func move(from: int, to: int) -> void:
 ## Sorted: pieces by slot and tier, then potions, food, the rest.
 static func sort_bag() -> void:
 	var L: Array = bag.filter(func(p: Dictionary) -> bool: return not p.is_empty())
-	var K := ["mount", "charm", "quest", "trinket", "potion", "food", "drink", "junk"]
+	var K := ["mount", "charm", "quest", "trinket", "potion", "elixir", "food", "drink", "scroll", "bag", "material"]
 	var key := func(p: Dictionary) -> String: return "%02d%02d%d%s" % [K.find(p.item.kind) if p.item.kind in K else 20 + SLOTS.find(p.item.slot), 20 - int(p.item.tier), 9 - Items.RARITY.find(p.item.rarity), p.item.id]
 	L.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return key.call(a) < key.call(b))
-	bag = _blank(BAG, {})
+	bag = _blank(_places(), {})
 	for p: Dictionary in L: _lay_in(p.item, int(p.n))
 	Bus.it.got.emit({}, 0)
+
+# ---------------------------------------------------------------- bags on pegs
+
+static func _places() -> int:
+	var n := BAG
+	for b: Dictionary in bags: n += int(b.get("places", 0))
+	return n
+
+## The windows of the bag, in order: {"peg": -1 the main one, "from": its first place in `bag`, "n": how many}.
+static func windows() -> Array:
+	var L := [{"peg": -1, "from": 0, "n": BAG}]
+	var at := BAG
+	for i in PEGS:
+		var n := int(bags[i].get("places", 0))
+		if n <= 0: continue
+		L.append({"peg": i, "from": at, "n": n})
+		at += n
+	return L
+
+## Hangs the bag that lies in a place on a peg; -1: the first free one, else that of the smallest bag if the new one is larger. A bag that hung there comes into the bag, what was in it stays in the new one.
+## Gives why not, or ""; if not, nothing has changed.
+static func hang(place: int, peg := -1) -> String:
+	if place < 0 or place >= bag.size() or bag[place].is_empty(): return "Nothing there"
+	var new_one: Dictionary = bag[place].item
+	if int(new_one.get("places", 0)) <= 0: return "That is not a bag"
+	if peg < 0:
+		for i in PEGS: if peg < 0 and bags[i].is_empty(): peg = i
+	if peg < 0:
+		peg = 0
+		for i in PEGS: if int(bags[i].places) < int(bags[peg].places): peg = i
+		if int(new_one.places) <= int(bags[peg].places): return "The bags you have are no smaller"
+	if peg >= PEGS: return "There is no such peg"
+	var was := _as_it_is()
+	var old: Dictionary = bags[peg]
+	bag[place] = {}
+	var parts := _parts()
+	var inside: Array = parts[peg + 1]
+	var n := int(new_one.places)
+	var full := inside.filter(func(p: Dictionary) -> bool: return not p.is_empty())
+	if full.size() > n: return _back(was, "Empty it first")
+	if inside.size() > n and inside.slice(n).any(func(p: Dictionary) -> bool: return not p.is_empty()): inside = full
+	inside.resize(mini(inside.size(), n))
+	while inside.size() < n: inside.append({})
+	parts[peg + 1] = inside
+	bags[peg] = new_one
+	_joined(parts)
+	if old:
+		if bag_free() < 1: return _back(was, "Your bag is full")
+		if place < bag.size() and bag[place].is_empty(): bag[place] = {"item": old, "n": 1}
+		else: _lay_in(old, 1)
+	return _hung()
+
+## Takes a bag off its peg into the bag; what is in it goes where there is room. Why not, or "".
+static func unhang(peg: int) -> String:
+	if peg < 0 or peg >= PEGS or bags[peg].is_empty(): return "Nothing there"
+	var was := _as_it_is()
+	var old: Dictionary = bags[peg]
+	var parts := _parts()
+	var inside: Array = parts[peg + 1]
+	parts[peg + 1] = []
+	bags[peg] = {}
+	_joined(parts)
+	inside.append({"item": old, "n": 1})
+	for p: Dictionary in inside:
+		if p.is_empty(): continue
+		if _room(p.item) < int(p.n): return _back(was, "Empty it first")
+		_lay_in(p.item, int(p.n))
+	return _hung()
+
+## Two pegs changed, each bag with what is in it.
+static func swap_pegs(a: int, b: int) -> void:
+	if a == b or a < 0 or b < 0 or a >= PEGS or b >= PEGS: return
+	var parts := _parts()
+	var q: Array = parts[a + 1]
+	parts[a + 1] = parts[b + 1]
+	parts[b + 1] = q
+	var h: Dictionary = bags[a]
+	bags[a] = bags[b]
+	bags[b] = h
+	_joined(parts)
+	_hung()
+
+## The row cut into the main bag and one part for each peg, and put together again.
+static func _parts() -> Array:
+	var L := [bag.slice(0, BAG)]
+	var at := BAG
+	for b: Dictionary in bags:
+		var n := int(b.get("places", 0))
+		L.append(bag.slice(at, at + n))
+		at += n
+	return L
+static func _joined(parts: Array) -> void:
+	bag = []
+	for p: Array in parts: bag.append_array(p)
+static func _as_it_is() -> Array: return [bag.map(func(p: Dictionary) -> Dictionary: return p.duplicate()), bags.duplicate()]
+static func _back(was: Array, why: String) -> String:
+	bag = was[0]
+	bags = was[1]
+	return why
+static func _hung() -> String:
+	Bus.it.bags_changed.emit()
+	Bus.it.got.emit({}, 0)
+	return ""
+
+# ---------------------------------------------------------------- scrolls
+
+## Why this scroll does not go on that piece, or "".
+static func scroll_fits(scroll_: Dictionary, piece: Dictionary) -> String:
+	if scroll_.get("kind", "") != "scroll": return "That is not a scroll"
+	if piece.is_empty() or not Items.takes_scrolls(piece): return "No scroll holds on that"
+	var q := Items.scrolls(piece)
+	if scroll_.id == "scroll_clean": return "" if int(q.lost) > 0 else "Nothing has failed on it"
+	if Items.scroll_said(scroll_.id, piece) == "": return "That scroll is for armour" if piece.slot == "weapon" else "That scroll is for weapons"
+	if int(piece.level) > int(scroll_.upto): return "Too strong a piece: this scroll serves up to level %d" % scroll_.upto
+	return "" if int(q.left) > 0 else "It has no free place"
+
+## Lays the scroll from a place of the bag on a piece: {"bag": place} or {"gear": slot}. It is used up whether it takes or not; the piece is never hurt. dice: for tests.
+static func scroll(place: int, where: Dictionary, dice: RandomNumberGenerator = null) -> Dictionary:
+	if place < 0 or place >= bag.size() or bag[place].is_empty(): return {"why": "Nothing there", "took": false}
+	var s: Dictionary = bag[place].item
+	var in_bag := int(where.get("bag", -1))
+	var slot: String = where.get("gear", "")
+	var piece: Dictionary = gear.get(slot, {}) if slot else bag[in_bag].get("item", {}) if in_bag >= 0 and in_bag < bag.size() else {}
+	var no := scroll_fits(s, piece)
+	if no: return {"why": no, "took": false}
+	var q: Dictionary = Items.scrolls(piece).duplicate(true)
+	var took := true
+	if s.id == "scroll_clean":
+		q.lost = int(q.lost) - 1
+		q.left = int(q.left) + 1
+	else:
+		took = (dice.randf() if dice else randf()) < float(Items._sc().strengths[s.id.get_slice("_", 2)].takes)
+		q.left = int(q.left) - 1
+		if took: q.took.append(str(s.id).trim_prefix("scroll_"))
+		else: q.lost = int(q.lost) + 1
+	bag[place].n = int(bag[place].n) - 1
+	if int(bag[place].n) <= 0: bag[place] = {}
+	var thin := Items.thin(piece)
+	thin.scrolls = q
+	var new_one := Items.whole(thin)
+	if slot: gear[slot] = new_one
+	else: bag[in_bag].item = new_one
+	Bus.it.lost.emit(s, 1)
+	if slot: _changed()
+	Bus.it.scrolled.emit(new_one, took)
+	return {"why": "", "took": took}
 
 # ---------------------------------------------------------------- wearing
 
@@ -288,7 +447,7 @@ static func why_not(item: Dictionary) -> String:
 
 ## From a place in the bag; gives why not, or "". slot: only for a trinket ("trinket2").
 static func wear(place: int, slot := "") -> String:
-	if place < 0 or place >= BAG or bag[place].is_empty(): return "Nothing there"
+	if place < 0 or place >= bag.size() or bag[place].is_empty(): return "Nothing there"
 	var item: Dictionary = bag[place].item
 	if item.slot == "": return "That is not worn"
 	var no := why_not(item)
@@ -338,7 +497,7 @@ static func outfit(at_level: int, rarity := "common", two_hands := true, element
 
 ## Sells what lies in a place; gives what he got for it (0: nobody buys that).
 static func sell(place: int, n := 0) -> int:
-	if place < 0 or place >= BAG or bag[place].is_empty() or int(bag[place].item.worth) <= 0: return 0
+	if place < 0 or place >= bag.size() or bag[place].is_empty() or int(bag[place].item.worth) <= 0: return 0
 	var item: Dictionary = bag[place].item
 	n = int(bag[place].n) if n <= 0 else mini(n, int(bag[place].n))
 	bag[place].n = int(bag[place].n) - n
@@ -346,10 +505,10 @@ static func sell(place: int, n := 0) -> int:
 	Bus.it.lost.emit(item, n)
 	gain_coins(int(item.worth) * n)
 	return int(item.worth) * n
-## All junk at once; gives what he got.
+## All materials at once; gives what he got.
 static func sell_junk() -> int:
 	var c := 0
-	for i in BAG: if not bag[i].is_empty() and bag[i].item.kind == "junk": c += sell(i)
+	for i in bag.size(): if not bag[i].is_empty() and bag[i].item.kind == "material": c += sell(i)
 	return c
 ## Buys; gives why not, or "". cost: for one, or what Items.price says.
 static func buy(item: Dictionary, n := 1, cost := -1) -> String:
@@ -367,7 +526,7 @@ static func can_learn(trainer_level: int) -> Array:
 	for id in Rules.abilities(cls):
 		var a := Rules.ability(id)
 		var r := int(known.get(id, 0)) + 1
-		if a.has("talent") or r > a.ranks.size(): continue
+		if a.has("talent") or a.has("quest") or r > a.ranks.size(): continue
 		var at := int(a.ranks[r - 1].level)
 		if at > trainer_level: continue
 		var cost := Rules.learn_cost(at)
@@ -381,6 +540,7 @@ static func learn(id: String, rank: int) -> String:
 	var a := Rules.ability(id)
 	if a.is_empty() or a.cls != cls: return "Not a skill of your class"
 	if a.has("talent"): return "That comes from a talent"
+	if a.has("quest"): return "Nobody can teach you that"
 	if rank != int(known.get(id, 0)) + 1 or rank > a.ranks.size(): return "Not that rank"
 	var at := int(a.ranks[rank - 1].level)
 	if at > level: return "Needs level %d" % at
@@ -405,10 +565,22 @@ static func _know(id: String, rank: int) -> void:
 static func learn_all() -> void:
 	for id in Rules.abilities(cls):
 		var a := Rules.ability(id)
-		if a.has("talent"): continue
+		if a.has("talent") or a.has("quest"): continue
 		var r := 0
 		for q: Dictionary in a.ranks: if int(q.level) <= level: r += 1
 		if r > int(known.get(id, 0)): _know(id, r)
+
+## A skill that nobody teaches: a quest gives it (m_dragon). Why not, or "". Its rank grows with his level by itself.
+static func gain_skill(id: String) -> String:
+	var a := Rules.ability(id)
+	if a.is_empty() or a.cls != cls: return "Not a skill of your class"
+	if known.has(id): return "You know that already"
+	_know(id, _rank_now(a))
+	return ""
+static func _rank_now(a: Dictionary) -> int:
+	var r := 0
+	for q: Dictionary in a.ranks: if int(q.level) <= level: r += 1
+	return maxi(1, r)
 
 static func set_bar(i: int, what: String) -> void:
 	if i < 0 or i >= BAR: return
@@ -455,6 +627,7 @@ static func _given_skills() -> void:
 	var gone := false
 	for id in Rules.abilities(cls):
 		var a := Rules.ability(id)
+		if a.has("quest") and known.has(id) and int(known[id]) != _rank_now(a): _know(id, _rank_now(a))
 		if not a.has("talent"): continue
 		if talent(a.talent) <= 0:
 			if known.erase(id):
@@ -463,9 +636,7 @@ static func _given_skills() -> void:
 						bar[i] = ""
 						gone = true
 			continue
-		var r := 0
-		for q: Dictionary in a.ranks: if int(q.level) <= level: r += 1
-		r = maxi(1, r)
+		var r := _rank_now(a)
 		if int(known.get(id, 0)) != r: _know(id, r)
 	if gone: Bus.it.bar_changed.emit()
 
@@ -476,7 +647,8 @@ static func _give() -> Dictionary:
 	for s: String in gear: g[s] = Items.thin(gear[s])
 	var b := []
 	for i in bag.size(): if not bag[i].is_empty(): b.append([i, Items.thin(bag[i].item), int(bag[i].n)])
-	return {"made": made, "name": name, "cls": cls, "look": look.duplicate(true), "level": level, "xp": xp, "coins": coins, "gear": g, "bag": b, "known": known.duplicate(), "points": points.duplicate(), "bar": bar.duplicate(), "promise": promise.duplicate()}
+	return {"made": made, "name": name, "cls": cls, "look": look.duplicate(true), "level": level, "xp": xp, "coins": coins, "gear": g, "bag": b, "known": known.duplicate(), "points": points.duplicate(), "bar": bar.duplicate(), "promise": promise.duplicate(),
+		"bags": bags.map(Items.thin), "felled": felled.duplicate(), "brews": auras().filter(func(a: Dictionary) -> bool: return a.get("keeps", false) and a.has("good")).map(func(a: Dictionary) -> Array: return [a.good, float(a.get("left", 0.0))])}
 
 static func _take(d: Dictionary) -> void:
 	_empty()
@@ -488,7 +660,17 @@ static func _take(d: Dictionary) -> void:
 	xp = int(d.get("xp", 0))
 	coins = int(d.get("coins", 0))
 	for s: String in d.get("gear", {}): if s in SLOTS: gear[s] = Items.whole(d.gear[s])
-	for q: Array in d.get("bag", []): if int(q[0]) < BAG: bag[int(q[0])] = {"item": Items.whole(q[1]), "n": int(q[2])}
+	var hung: Array = d.get("bags", [])
+	for i in mini(PEGS, hung.size()):
+		var b_ := Items.whole(hung[i])
+		if int(b_.get("places", 0)) > 0: bags[i] = b_
+	bag = _blank(_places(), {})
+	var over := []      # a bag has become smaller since: what lay behind its last place goes where there is room
+	for q: Array in d.get("bag", []):
+		if int(q[0]) < bag.size(): bag[int(q[0])] = {"item": Items.whole(q[1]), "n": int(q[2])}
+		else: over.append(q)
+	for q: Array in over: _lay_in(Items.whole(q[1]), int(q[2]))
+	felled = (d.get("felled", {}) as Dictionary).duplicate()
 	known = (d.get("known", {}) as Dictionary).duplicate()
 	for id: String in known.keys(): if Rules.ability(id).is_empty(): known.erase(id)
 	points = (d.get("points", {}) as Dictionary).duplicate()
@@ -508,6 +690,15 @@ static func _take(d: Dictionary) -> void:
 	_new_hero()
 	Bus.it.talents_changed.emit()
 	Bus.it.bar_changed.emit()
+	_brew_again.call_deferred(d.get("brews", []))
+
+## The elixirs that were at work when the game was saved, with what was left of them; a moment later, when he stands.
+static func _brew_again(L: Array) -> void:
+	for q: Array in L:
+		var a: Dictionary = Rules.use_of(q[0]).get("aura", {})
+		if a.is_empty() or Combat.hero == null or float(q[1]) <= 0.0: continue
+		Combat.lay(Combat.hero, a)
+		for b in Combat.hero.auras: if b.id == a.id: b.left = float(q[1])
 
 ## "Level 4 warrior": for the list of saved games.
 static func about() -> String: return "%s, level %d %s" % [name, level, cls]

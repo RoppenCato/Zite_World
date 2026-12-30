@@ -7,7 +7,7 @@ extends RefCounted
 const MAIN := {"warrior": "berserker", "magician": "pyromancer"}
 const SECOND := {"warlord": "berserker", "berserker": "warlord", "guardian": "berserker", "pyromancer": "cryomancer", "cryomancer": "pyromancer", "stormweaver": "pyromancer"}
 const FILL := {"pyromancer": "m_fireball", "cryomancer": "m_frostbolt", "stormweaver": "m_thunderbolt"}
-const LATE := {"w_second_wind": 0.5, "w_iron_skin": 0.5, "w_aegis": 0.6}      ## what he keeps until he has no more health than that
+const LATE := {"w_second_wind": 0.5, "w_iron_skin": 0.5, "w_aegis": 0.75}      ## what he keeps until he has no more health than that
 const NEVER := ["w_attack", "m_wand", "m_crystal_tomb", "m_blink", "w_hamstring"]
 
 ## The tree that was asked for with tree=, or the main one of the class; "" for tree=none: no points at all.
@@ -23,7 +23,8 @@ static func points(t: String) -> int:
 		var leads := {}
 		for q: Dictionary in l: if q.get("needs", "") != "": leads[q.needs] = true
 		var by_row := {}
-		for first: bool in [true, false]: for q: Dictionary in l: if leads.has(q.id) == first: by_row.get_or_add(int(q.row), []).append(q)
+		for want: int in [0, 1, 2]:      # a new skill before all, then what leads on, then the rest
+			for q: Dictionary in l: if (0 if q.has("gives") else 1 if leads.has(q.id) else 2) == want: by_row.get_or_add(int(q.row), []).append(q)
 		var again := true
 		while again and Sheet.points_free() > 0:
 			again = false
@@ -104,7 +105,7 @@ static func _m(id: String, t: String, to: Unit, near: int, many: int) -> float:
 		"m_discharge": return 92.0 if Combat.charges() >= Does.most else 83.0 if Combat.charges() >= 3 and lasts < 3.5 else 0.0
 		"m_cataclysm", "m_phoenix": return 90.0 if lasts > 8.0 or many > 2 else 0.0
 		"m_frost_ward": return 88.0 if near > 0 and h.shield <= 0.0 else 0.0
-		"m_frost_ring": return 87.0 if near > 1 or near > 0 and h.share() < 0.65 and to.share() > 0.2 else 79.0 if t == "cryomancer" and near > 0 and lasts > 5.0 else 0.0
+		"m_frost_ring": return 87.0 if near > 1 or near > 0 and h.share() < 0.65 and to.share() > 0.2 else 79.0 if near > 0 and lasts > (5.0 if t == "cryomancer" else 4.0) and (t == "cryomancer" or not boss) else 0.0
 		"m_ice_lance": return 85.0 if Rules.is_so(to, "frozen") else 75.0 if Rules.is_so(to, "slowed") and (Extras._ice > 0 or lasts < 3.0) else 0.0
 		"m_blizzard": return 84.0 if t == "cryomancer" and many > (1 if Sheet.talent("absolute_zero") else 2) else 0.0
 		"m_meteor": return 82.0 if (many > 2 or lasts > 9.0) and (t != "stormweaver" or many > 1 or boss) else 0.0

@@ -22,6 +22,12 @@ func _init() -> void:
 	_talents()
 	_growing()
 	_loot()
+	_bags()
+	_scrolls()
+	_craft()
+	_book()
+	_brews()
+	_dragon()
 	_save()
 	print("RULES: %d tried, %d faults" % [tried, faults])
 	quit(1 if faults else 0)
@@ -382,3 +388,252 @@ func _save() -> void:
 	Sheet._take({})
 	want(not Sheet.made and Sheet.level == 1, "a save that knows nothing of him: no hero")
 	DirAccess.remove_absolute("user://rules_check.save")
+
+# ---------------------------------------------------------------- Robin's additions of 2026-12-30
+
+func _all() -> Dictionary:      # what lies in the bag, counted; the hung ones too
+	var o := {}
+	for q: Dictionary in Sheet.bag: if q: o[q.item.id] = int(o.get(q.item.id, 0)) + int(q.n)
+	for b: Dictionary in Sheet.bags: if b: o[b.id] = int(o.get(b.id, 0)) + 1
+	return o
+
+func _bags() -> void:
+	Sheet.make("Test", "warrior", {})
+	var told := [0, 0]
+	var count_ := func() -> void: told[0] += 1
+	Bus.it.bags_changed.connect(count_)
+	want(Sheet.bag.size() == 48 and Sheet.windows().size() == 1 and Sheet.bags.size() == 4, "one main bag of 48 and four empty pegs")
+	for id: String in ["bag_1", "bag_2", "bag_3", "bag_4", "bag_5"]: Sheet.give(Items.make(id))
+	var had := _all()
+	want(Sheet.hang(_place("sword_00") if Sheet.count("sword_00") else _place("food_1")) == "That is not a bag", "bread does not hang on a peg")
+	for id: String in ["bag_2", "bag_1", "bag_3", "bag_4"]: want(Sheet.hang(_place(id)) == "", "%s is hung" % id)
+	want(Sheet.bag.size() == 48 + 8 + 6 + 10 + 12 and told[0] == 4, "84 places (%d)" % Sheet.bag.size())
+	want(str(Sheet.windows().map(func(w: Dictionary) -> int: return w["from"])) == str([0, 48, 56, 62, 72]), "five windows one after the other: %s" % str(Sheet.windows()))
+	want(_all() == had, "nothing is lost by it")
+	# the smallest gives way to a larger one, and what lay in it stays
+	Sheet.give(Items.make("junk_slime_1"), 3)
+	Sheet.move(_place("junk_slime_1"), 58)
+	want(Sheet.bag[58].get("item", {}).get("id", "") == "junk_slime_1", "laid into the second peg's bag")
+	had = _all()
+	want(Sheet.hang(_place("bag_5")) == "" and Sheet.bags[1].id == "bag_5" and Sheet.count("bag_1") == 1, "the sack of 6 gives way to the chest of 14")
+	want(Sheet.bag[58].get("item", {}).get("id", "") == "junk_slime_1" and Sheet.bag.size() == 48 + 8 + 14 + 10 + 12 and _all() == had, "and what lay in it lies there still")
+	want(Sheet.hang(_place("bag_1")) == "The bags you have are no smaller", "but not to a smaller one")
+	# pegs changed
+	Sheet.swap_pegs(0, 1)
+	want(Sheet.bags[0].id == "bag_5" and Sheet.bag[50].get("item", {}).get("id", "") == "junk_slime_1" and _all() == had, "two pegs change places with all that is in them")
+	# taken off: what is in it goes elsewhere if there is room, else nothing happens
+	want(Sheet.unhang(0) == "" and Sheet.bags[0].is_empty() and _all() == had and Sheet.bag.size() == 78, "taken off, and nothing lost")
+	want(Sheet.unhang(0) == "Nothing there", "an empty peg gives nothing")
+	while Sheet.bag_free() > 0: Sheet.give(Items.make("axe_00"))
+	had = _all()
+	var before := var_to_str(Sheet.bag)
+	want(Sheet.unhang(1) == "Empty it first" and var_to_str(Sheet.bag) == before and Sheet.bags[1].id == "bag_2", "with no room it stays, and nothing has moved")
+	want(Sheet.hang(_place("bag_1"), 3) == "Empty it first" and var_to_str(Sheet.bag) == before, "nor does a small one take a full larger one's peg")
+	want(Sheet.hang(_place("bag_5"), 1) == "" and _all() == had, "a larger one does, even with a full bag")
+	# through a save
+	var was := var_to_str(Sheet._give())
+	var row := var_to_str(Sheet.bag)
+	Sheet.make("Other", "warrior", {})
+	want(Sheet.bag.size() == 48 and Sheet.bags[1].is_empty(), "another hero has no bags")
+	Sheet._take(str_to_var(was))
+	want(var_to_str(Sheet._give()) == was and var_to_str(Sheet.bag) == row, "bags and all that lies in them come out of a save")
+	var old: Dictionary = str_to_var(was)
+	for k: String in ["bags", "felled", "brews"]: old.erase(k)
+	old.bag = [[0, {"id": "food_1", "rarity": "common", "seed": 0, "element": ""}, 3], [47, {"id": "axe_00", "rarity": "common", "seed": 0, "element": ""}, 1]]
+	Sheet._take(old)
+	want(Sheet.bag.size() == 48 and Sheet.count("food_1") == 3 and not Sheet.bag[47].is_empty() and Sheet.felled.is_empty(), "a save from before there were bags opens as it was")
+	Bus.it.bags_changed.disconnect(count_)
+
+func _scrolls() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	Sheet.make("Test", "warrior", {})
+	Sheet.set_level(60)
+	Sheet.outfit(60, "uncommon")
+	var plain: float = Sheet.stats().power
+	want(Items.scrolls(Sheet.gear.chest).left == 5 and Items.title(Sheet.gear.chest) == Sheet.gear.chest.name, "five free places on what has never seen a scroll")
+	Sheet.give(Items.make("scroll_heart_sure_6"), 6)
+	var strength: float = Sheet.stats().strength
+	var said := Items.scroll_said("scroll_heart_sure_6", Sheet.gear.chest)
+	want(said.begins_with("+") and said.ends_with(" Strength"), "it is said beforehand what it gives: %s" % said)
+	for i in 5: want(Sheet.scroll(_place("scroll_heart_sure_6"), {"gear": "chest"}, dice) == {"why": "", "took": true}, "a sure one takes")
+	want(Items.title(Sheet.gear.chest).ends_with(" +5") and Sheet.stats().strength > strength and Items.scrolls(Sheet.gear.chest).left == 0, "+5, and stronger by it (%.0f, %.0f)" % [strength, Sheet.stats().strength])
+	want(Sheet.scroll(_place("scroll_heart_sure_6"), {"gear": "chest"}).why == "It has no free place" and Sheet.count("scroll_heart_sure_6") == 1, "a sixth does not go on, and is kept")
+	want(str(Items.whole(Items.thin(Sheet.gear.chest))) == str(Sheet.gear.chest), "a piece with scrolls comes out of a save as it went in")
+	# who goes on what
+	Sheet.give(Items.make("scroll_might_bold_1"))
+	Sheet.give(Items.make("scroll_clean"), 2)
+	want(Sheet.scroll_fits(Items.make("scroll_might_bold_6"), Sheet.gear.weapon) == "" and Sheet.scroll_fits(Items.make("scroll_might_bold_6"), Sheet.gear.head) == "That scroll is for weapons" and Sheet.scroll_fits(Items.make("scroll_wind_mad_6"), Sheet.gear.weapon) == "That scroll is for armour", "each on its own")
+	want(Sheet.scroll_fits(Items.make("scroll_might_bold_1"), Sheet.gear.weapon).begins_with("Too strong"), "a small scroll does not serve a great sword")
+	want(Sheet.scroll_fits(Items.make("scroll_heart_sure_6"), Items.make("trk_gloop_crown")) != "" and Sheet.scroll_fits(Items.make("scroll_clean"), Sheet.gear.chest) == "Nothing has failed on it", "no trinket, and no clean page for what is clean")
+	# bold and mad ones: so often as they say, the piece never hurt, a clean page gives a place back
+	for q: Array in [["bold", 0.6], ["mad", 0.1]]:
+		var took := 0
+		for i in 400:
+			Sheet.gear.head = Items.make("warrior_head_12", "uncommon")
+			Sheet.bag[40] = {"item": Items.make("scroll_vigour_%s_6" % q[0]), "n": 1}
+			if Sheet.scroll(40, {"gear": "head"}, dice).took: took += 1
+			else: want(Sheet.gear.head.stats == Items.make("warrior_head_12", "uncommon").stats and Items.scrolls(Sheet.gear.head).lost == 1, "a failed one leaves the piece as it was")
+		want(absf(took / 400.0 - q[1]) < 0.06, "%s ones take %d of 400" % [q[0], took])
+	while int(Items.scrolls(Sheet.gear.head).lost) == 0:
+		Sheet.gear.head = Items.make("warrior_head_12", "uncommon")
+		Sheet.bag[40] = {"item": Items.make("scroll_vigour_mad_6"), "n": 1}
+		Sheet.scroll(40, {"gear": "head"}, dice)
+	want(Sheet.scroll(_place("scroll_clean"), {"gear": "head"}).why == "" and Items.scrolls(Sheet.gear.head) == {"left": 5, "took": [], "lost": 0}, "a clean page gives the lost place back")
+	# on a piece in the bag too
+	Sheet.bag[41] = {"item": Items.make("warrior_feet_12"), "n": 1}
+	Sheet.bag[42] = {"item": Items.make("scroll_stone_sure_6"), "n": 2}
+	want(Sheet.scroll(42, {"bag": 41}).took and Items.plus(Sheet.bag[41].item) == 1 and int(Sheet.bag[42].n) == 1, "a piece in the bag takes one as well")
+	# a whole suit of bold ones, three of five taken: about a tenth stronger
+	for c: String in ["warrior", "magician"]:
+		for l: int in [10, 20, 30, 40, 50, 60]:
+			Sheet.make("Test", c, {})
+			Sheet.set_level(l)
+			Sheet.outfit(l, "uncommon")
+			var a: float = Sheet.stats().power
+			var hp: float = Sheet.stats().hp
+			for s: String in Sheet.gear:
+				var t := Items.thin(Sheet.gear[s])
+				var k := "might" if s == "weapon" else "heart"
+				t.scrolls = {"left": 0, "took": [k + "_bold_1", k + "_bold_1", k + "_bold_1"], "lost": 2}
+				Sheet.gear[s] = Items.whole(t)
+			Sheet.stale()
+			var by: float = Sheet.stats().power / a
+			want(by > 1.07 and by < 1.14, "a suit of bold scrolls makes a %s of %d %.0f %% stronger" % [c, l, (by - 1.0) * 100.0])
+	want(plain > 0.0, "")
+
+func _craft() -> void:
+	var G := Data.table("goods")
+	var lives := {}      # material -> the levels of those who drop it
+	for a: Dictionary in Data.table("zones").areas:
+		for w: Dictionary in a.get("mobs", []):
+			for l in range(int(w.levels[0]), int(w.levels[1]) + 1):
+				var kind: String = Data.table("mobs")[w.id].loot
+				for g: String in G: if G[g] is Dictionary and G[g].get("loot", "") == kind and l >= int(G[g].levels[0]) and l <= int(G[g].levels[1]): lives.get_or_add(g, {})[l] = true
+	var asked := {}
+	for who: String in ["smith", "tailor", "scribe"]:
+		for id in Craft.ids(who):
+			var i := Items.make(id)
+			var at := Craft.at_level(id)
+			want(Craft.who_makes(id) == who and i.name != "" and (i.kind == "bag" or i.rarity == "uncommon"), "%s makes %s" % [who, id])
+			want(Craft.needs(id).size() in [2, 3] and Craft.coins(id) > 0, "%s wants two or three things" % id)
+			for q: Dictionary in Craft.needs(id):
+				asked[q.id] = true
+				want(lives.has(q.id) and lives[q.id].keys().any(func(l: int) -> bool: return l >= at - 5 and l <= at + 4), "%s for %s (%d) falls from somebody of that level: %s" % [q.id, id, at, str(lives.get(q.id, {}).keys())])
+				want(who in Craft.users(q.id) and id in Craft.made_of(q.id), "%s is known to go into %s" % [q.id, id])
+	for g: String in G: if g.begins_with("junk_"): want(asked.has(g), "somebody wants %s" % g)
+	for id in Items.made_ids():
+		var i := Items.make(id)
+		var found := Items.make(id.trim_prefix("made_"), "uncommon")
+		want(Craft.who_makes(id) != "" and i.stats == found.stats and i.level == found.level and i.name != found.name, "%s is as strong as a green one of its tier" % id)
+	for c: String in ["warrior", "magician"]:
+		Sheet.make("Test", c, {})
+		var who := "smith" if c == "warrior" else "tailor"
+		var id := "made_%s_hands_02" % c
+		want(Craft.make(id) == "Needs level 10", "too early for %s" % id)
+		Sheet.set_level(10)
+		want(Craft.make(id) == "Not enough materials", "no work without stuff")
+		for q: Dictionary in Craft.needs(id): Sheet.give(Items.make(q.id), int(q.n) + 1)
+		Sheet.coins = 0
+		want(Craft.make(id) == "Not enough coins", "nor without coins")
+		Sheet.coins = 9999
+		var row: Dictionary = Craft.list(who, c).filter(func(r: Dictionary) -> bool: return r.id == id)[0]
+		want(row.why == "" and row.item.id == id and row.needs[0].have == int(row.needs[0].n) + 1, "the list says he can")
+		want(Craft.make(id) == "" and Sheet.count(id) == 1 and Sheet.coins == 9999 - Craft.coins(id) and Craft.needs(id).all(func(q: Dictionary) -> bool: return Sheet.count(q.id) == 1), "made, paid, and the rest left over")
+		want(Sheet.wear(_place(id)) == "" and Sheet.gear.hands.id == id, "and worn")
+	Sheet.make("Test", "warrior", {})
+	want(Craft.make("made_magician_hands_02") == "Only a magician can use that" and Craft.list("scribe", "warrior").is_empty() and Craft.list("tailor", "warrior").size() == 6, "to a warrior the tailor sells bags only")
+
+func _book() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 3
+	Sheet.make("Test", "magician", {})
+	Sheet.set_level(60)
+	Sheet.outfit(60, "legendary")
+	var slots := {}
+	for table: String in ["mobs", "bosses"]:
+		for m: String in Data.table(table):
+			if m.begins_with("_"): continue
+			var o := Loot.of(m)
+			for k: String in ["level", "leans", "gear", "odds", "chance", "things", "own"]: want(o.has(k), "%s says its %s" % [m, k])
+			want(o.gear.size() > 0 and int(o.level[0]) <= int(o.level[1]) and int(o.level[0]) > 0, "%s lives somewhere and leaves something" % m)
+			for t: Dictionary in o.things: want(Items.make(t.id).name != "" and float(t.share) > 0.0, "%s leaves %s" % [m, t.id])
+			for t: String in o.own: want(Items.make(t).id == t, "%s has its own %s" % [m, t])
+			if table == "mobs":
+				want(o.leans.size() >= 2 and o.things.size() > 0, "%s leans to something" % m)
+				if Data.table("mobs")[m].get("rank", "") == "": for q: String in Data.table("mobs")[m].leans: for t in range(Items.tier_of(o.level[0]), Items.tier_of(o.level[1]) + 1): slots.get_or_add(t, {})[q] = true
+	for t in range(0, 12): want(slots.get(t, {}).size() >= 4, "of tier %d one can go out for %s" % [t, str(slots.get(t, {}).keys())])
+	# what the Book says is what falls
+	var n := 0
+	var leaned := 0
+	var gear: Array = Loot.of("wild_boar").gear
+	for i in 6000:
+		for q: Dictionary in Loot.roll("wild_boar", 5, "", dice).items:
+			if q.slot in ["", "trinket"]: continue
+			n += 1
+			if q.slot in ["hands", "feet"]: leaned += 1
+			want(q.id in gear or int(q.tier) <= 1, "a boar leaves nothing the Book does not know: %s" % q.id)
+	want(n > 500 and absf(float(leaned) / n - 0.7) < 0.08, "boars lean to hands and feet (%d of %d)" % [leaned, n])
+	var had_bag := 0
+	Sheet.promise = {}
+	for i in 3: for q: Dictionary in Loot.roll("king_gloop", 6, "", dice).items: if q.id == "bag_gloop": had_bag += 1
+	want(had_bag >= 1, "the third Gloop at the latest gives his bag")
+	for b: String in Data.table("bosses"):
+		if b.begins_with("_"): continue
+		for i in 40: for q: Dictionary in Loot.roll(b, int(Data.table("bosses")[b].level), "", dice).items: if q.slot != "": want(q.rarity in ["rare", "epic", "legendary"], "%s left a %s piece" % [b, q.rarity])
+	# counted
+	var u := Unit.new()
+	u.id = "wild_boar"
+	u.level = 5
+	u.foe = true
+	for i in 3: Sheet._felled(u, null)
+	want(Sheet.felled == {"wild_boar": 3}, "three boars felled are three: %s" % str(Sheet.felled))
+
+func _brews() -> void:
+	for c: String in ["warrior", "magician"]:
+		Sheet.make("Test", c, {})
+		Sheet.set_level(50)
+		Sheet.outfit(50, "uncommon")
+		var plain := Sheet.stats()
+		var h := Unit.new()
+		for g: String in Data.table("goods"):
+			if not g.begins_with("elixir_"): continue
+			var u := Rules.use_of(g)
+			want(u.has("aura") and float(u.lasts) in [600.0, 1800.0] and u.aura.has("icon") and float(u.aura.of) == float(u.lasts) and u.aura.good == g, "%s lays something" % g)
+			want(not Items.card(Items.make(g)).text.contains("{"), "a hole in the words of %s" % g)
+		h.auras = [Rules.use_of("elixir_might_3").aura]
+		var was := Combat.hero
+		Combat.hero = h
+		Sheet.stale()
+		var by: float = Sheet.stats().power / float(plain.power)
+		want(by > 1.035 and by < 1.07, "an elixir of Might: %.1f %% stronger" % ((by - 1.0) * 100.0))
+		h.auras = [Rules.use_of("elixir_lightfoot").aura]
+		Sheet.stale()
+		want(absf(Sheet.stats().run - float(plain.run) - 0.2) < 0.001, "light feet out of battle")
+		h.in_fight = true
+		Sheet.stale()
+		want(absf(Sheet.stats().run - float(plain.run)) < 0.001, "and none in it")
+		h.auras = [Rules.use_of("elixir_bigly").aura]
+		Sheet.stale()
+		want(absf(Sheet.stats().hp / float(plain.hp) - 1.05) < 0.002, "Bigly: a twentieth more health")
+		h.auras[0].left = 77.0
+		want(Sheet._give().brews == [["elixir_bigly", 77.0]], "a save knows what is left of it")
+		Combat.hero = was
+		Sheet.stale()
+
+func _dragon() -> void:
+	Sheet.make("Test", "magician", {})
+	Sheet.set_level(60)
+	Sheet.learn_all()
+	want(not Sheet.known.has("m_dragon") and Sheet.can_learn(60).all(func(q: Dictionary) -> bool: return q.id != "m_dragon") and Rules.dragon().is_empty(), "nobody teaches the dragon")
+	Sheet.make("Test", "magician", {})
+	Sheet.set_level(30)
+	Sheet.outfit(30, "uncommon")
+	want(Sheet.gain_skill("m_dragon") == "" and Sheet.known.m_dragon == 1 and "m_dragon" in Sheet.bar, "a quest gives it")
+	var a := Rules.dragon("fire")
+	want(a.min > 0.0 and a.lays.size() == 1 and a.lays[0].dot > 0.0 and Rules.dragon("frost").lays[0].slow > 0.0 and Rules.dragon("thunder").jump.n == 1, "it burns, slows and leaps")
+	Sheet.set_level(60)
+	want(Sheet.known.m_dragon == 4 and Rules.dragon("fire").max > a.max, "and grows with her")
+	want(Sheet.gain_skill("m_dragon") != "", "once only")
+	Sheet.make("Test", "warrior", {})
+	want(Sheet.gain_skill("m_dragon") == "Not a skill of your class", "no dragon for a warrior")

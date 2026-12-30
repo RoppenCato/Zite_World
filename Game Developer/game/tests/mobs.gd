@@ -184,6 +184,8 @@ func one(id: String, at: Vector3) -> void:
 					swing = 2.0
 					Combat.harm(h, m, Rules.curve("par_power", level) * 2.0 * 0.35, {"id": "swing", "school": "fire" if far else "physical"})
 				elif not far and m.d < 25.0: main.hero.place(main.hero.at.move_toward(m.at, 3.0), main.view.yaw)      # he walks up to it
+			if far and t > L * 0.4 and m.d > 3.5 and not m.dead and m.specials.any(func(q: Dictionary) -> bool: return q.get("away", false) and not moves.has(q.id)):
+				main.hero.place(m.at.move_toward(main.hero.at, 2.5), main.view.yaw)      # what leaps away from him does so only when he stands before it
 			if m.dead and fell_at == 0.0: fell_at = t
 		var special: Array = m.specials.map(func(s: Dictionary) -> String: return s.id)
 		var missing := special.filter(func(k: String) -> bool: return not moves.has(k) and not m.specials.any(func(q: Dictionary) -> bool: return q.id == k and q.get("behind", false)))      # what strikes behind it he never sees, for he stands before it: tests/looks.gd

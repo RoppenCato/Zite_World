@@ -584,6 +584,7 @@ func _each_quest(which: String) -> void:
 	for id: String in l:
 		if not want(Quests.table().has(id), "there is a quest %s" % id): continue
 		var r := Quests.row(id)
+		if r.get("cls", Sheet.cls) != Sheet.cls: continue
 		await _shut()
 		Quests.log.clear()
 		Quests.done = {}
@@ -611,7 +612,33 @@ func _each_quest(which: String) -> void:
 
 func _does(id: String, i: int, t: Dictionary) -> void:
 	var there := func() -> bool: return int(Quests.entry(id).get("counts", [99, 99, 99])[i]) >= int(t.n)
-	if t.kind == "talk" or t.kind == "do": return
+	if t.kind == "talk": return
+	if t.kind == "have":      # what falls and from whom is tried by folk.sh; here he has it
+		want(not Quests._where(id, t).is_empty(), "%s: the map shows where a %s is to be had" % [id, Items.make(t.of).name])
+		Sheet.give(Items.make(t.of), int(t.n))
+		await step(3)
+		want(there.call(), "%s: he has %d %s" % [id, int(t.n), Items.make(t.of).name])
+		return
+	if t.kind == "do":
+		if t.of not in ["craft", "scroll"]: return
+		Sheet.gain_coins(200)
+		await _shut()
+		await _to(t.by)
+		if t.of == "craft":
+			await _choose(["Can you make me something?"])
+			await secs(0.6)
+			await pic(id + "_b", true)
+			if Ui.panel == "craft": Craft.make(Craft.list(Folk.who(t.by).craft, Sheet.cls).filter(func(q: Dictionary) -> bool: return q.why == "")[0].id)      # its own board is tried by Glenn
+			else: await _choose([" coins)"])
+		else:
+			await _choose(["Read one of my scrolls for me"])
+			await secs(0.6)
+			await pic(id + "_b", true)
+			for k in int(t.n) - 1: await _choose(["Another one"])
+		await step(4)
+		want(there.call(), "%s: it is done (%s)" % [id, t.of])
+		await _shut()
+		return
 	if t.kind == "reach":
 		var p := Quests.place(t.of)
 		var r := float(t.get("r", p.r))

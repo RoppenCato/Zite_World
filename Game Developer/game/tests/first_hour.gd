@@ -38,6 +38,8 @@ var _crossed := false        ## he has stood in Moonwhisper Woods
 var _book := ""              ## what his book holds: "plain", "only bosses", "empty"; with "(more on the map)" when somebody has a plain task for him
 var _book_since := 0.0
 var _books := {}             ## and for how many seconds in all
+var _laid := {}              ## every piece that sprang out of somebody: id -> its rarity
+var _took: Array = []        ## [level, rarity, name] of those he has taken from the ground
 
 func play() -> void:
 	cls = str(Main.args.get("cls", "warrior"))
@@ -57,11 +59,13 @@ func play() -> void:
 		if _fell >= 0.0 and not hero().down:
 			note("back in a fight %.0f s after the fall, %.0f m from where he fell" % [played - _fell, _fell_at.distance_to(Vector2(hero().at.x, hero().at.z))])
 			_fell = -1.0)
-	Bus.it.got.connect(func(_i: Dictionary, _n: int) -> void: _event = played)
+	Bus.it.got.connect(func(i: Dictionary, _n: int) -> void:
+		_event = played
+		if i and Ui.panel == "" and Drops.belongs(i): _took.append([Sheet.level, str(i.rarity), str(i.name)]))
 	Bus.it.quest.connect(func(id: String, s: String) -> void:
 		_event = played
 		if s != "step": note("quest %s: %s" % [id, s]))
-	Bus.it.level_up.connect(func(l: int) -> void: note("LEVEL %d; he has on: %s" % [l, _has_on()]))
+	Bus.it.level_up.connect(func(l: int) -> void: note("LEVEL %d; he has on: %s; %s" % [l, _has_on(), _carries()]))
 	Bus.it.felled.connect(func(u: Unit, _by: Unit) -> void:
 		if u == Combat.hero:
 			falls += 1
@@ -91,6 +95,8 @@ func play() -> void:
 	_reads("the end")
 	note("his book, in seconds: %s" % str(_books))
 	for b: String in _tries: note("%s, %d times: %s" % [b, _tries[b].size(), " | ".join(_tries[b])])
+	note("he has on at the end: %s; %s" % [_has_on(), _carries()])
+	note("from the ground: %d pieces sprang out (%s), he took %d: %s; %d lie there still" % [_laid.size(), _by_rarity(_laid.values()), _took.size(), str(_took), Drops.list.size()])
 	note("the end: level %d, %d coins, %d falls, King Gloop %s" % [Sheet.level, Sheet.coins, falls, "felled" if gloop else "still sits there"])
 
 # ---------------------------------------------------------------- what he sees
@@ -101,6 +107,7 @@ func step(n := 1) -> void:
 		if _own_places and is_instance_valid(Places.it): Places.tick(F, main.view.cam.global_position)
 		_well = Combat.hero.share()
 		if _busy: continue
+		for q in Drops.list: if not _laid.has(q.id): _laid[q.id] = str(q.item.rarity)
 		if played - _last >= every: await shot()
 		if played - _event > 60.0 and not _told.has(int(_event)):
 			_told[int(_event)] = true
@@ -124,8 +131,24 @@ func _later(l: int) -> void:
 	tp(76, 908, 80, 900)
 	note("(he begins in Millbrook at level %d, in %s)" % [l, _has_on()])
 
+## How full his bags are, what he has in coins, what a vendor would give for the clothes and arms in them, and what the trainer asks for all that is open to him at his level.
+func _carries() -> String:
+	var full := 0
+	var sells := 0
+	for q: Dictionary in Sheet.bag:
+		if q.is_empty(): continue
+		full += 1
+		if str(q.item.get("slot", "")) != "": sells += int(q.item.get("worth", 0))
+	return "his bags %d of %d full; %d coins (and %d for the gear in them); %s" % [full, Sheet.bag.size(), Sheet.coins, sells, _asks()]
+
+func _asks() -> String:
+	var L := Sheet.can_learn(12).filter(func(q: Dictionary) -> bool: return int(q.level) <= Sheet.level)
+	return "the trainer asks %d for %d that are open to him" % [L.reduce(func(n: int, q: Dictionary) -> int: return n + int(q.cost), 0), L.size()]
+
+func _by_rarity(l: Array) -> String: return ", ".join(Items.RARITY.filter(func(r: String) -> bool: return r in l).map(func(r: String) -> String: return "%d %s" % [l.count(r), r]))
+
 func _has_on() -> String:
-	return ", ".join(Sheet.gear.values().filter(func(i: Dictionary) -> bool: return not i.is_empty()).map(func(i: Dictionary) -> String: return str(i.name)))
+	return ", ".join(Sheet.gear.values().filter(func(i: Dictionary) -> bool: return not i.is_empty()).map(func(i: Dictionary) -> String: return "%s (%s)" % [i.name, i.get("rarity", "")]))
 
 ## Has this place felled him twice as strong as he is now? Then he leaves it, as anybody does, until he has grown.
 func _shuns(a: String) -> bool: return int(_lost.get(a, [0, 0])[0]) >= 2 and int(_lost[a][1]) == Sheet.level
@@ -260,6 +283,9 @@ func _next() -> bool:
 		await _talks(who)
 		_asked[who] = str(Quests.of(who))
 		return true
+	if Zones.hub_at(H.x, H.y) and not _told.has("asks%d" % Sheet.level):
+		_told["asks%d" % Sheet.level] = true
+		note("in %s at level %d with %d coins: %s" % [Zones.hub_at(H.x, H.y).id, Sheet.level, Sheet.coins, _asks()])
 	# a trainer with something new he can pay for
 	if Zones.hub_at(H.x, H.y) and int(_asked.get("trainer", 0)) < Sheet.level and Sheet.can_learn(12).any(func(q: Dictionary) -> bool: return q.get("ok", false)):
 		var tr := {"warrior": {"hearthglade": "brannoc", "millbrook": "kester", "lanternroot": "jorun"}, "magician": {"hearthglade": "ilsabet", "millbrook": "linnet", "lanternroot": "celandine"}}
@@ -329,6 +355,9 @@ func _where_to(q: Dictionary) -> Dictionary:
 				var at: Variant = Folk.place(Quests.mine(t.of))
 				return {} if at == null else {"kind": "give", "who": Quests.mine(t.of), "at": Vector2(at.x, at.z), "id": q.id}
 			"do":
+				if t.of in ["craft", "scroll"]:
+					var by: Variant = Folk.place(str(t.by))
+					return {} if by == null else {"kind": t.of, "who": t.by, "at": Vector2(by.x, by.z), "id": q.id, "n": int(t.n) - int(q.counts[i])}
 				if t.of == "learn" and not Sheet.can_learn(12).any(func(s: Dictionary) -> bool: return s.get("ok", false)): return {}      # he cannot pay for it yet
 				return {"kind": t.of, "at": Vector2(hero().at.x, hero().at.z), "id": q.id}
 			"boss":
@@ -380,6 +409,36 @@ func _does_quest(w: Dictionary) -> void:
 			doing = "'%s': a talent" % n
 			await _puts_talents()
 			await step(5)
+		"craft":      # the maker's board: he looks for the gloves the quest speaks of and has them made; are there none, the first thing that can be made
+			doing = "'%s': has it made" % n
+			if await _says(w.who, ["Can you make me something?"]):
+				await shot("has it made")
+				if Ui.panel == "craft":
+					var can := Craft.list(Folk.who(w.who).craft, cls).filter(func(m: Dictionary) -> bool: return m.why == "")
+					var pair := can.filter(func(m: Dictionary) -> bool: return str(m.item.get("slot", "")) == "hands")
+					if pair.is_empty(): note("no gloves can be made here; what can: %s" % str(can.map(func(m: Dictionary) -> String: return str(m.item.name))))
+					var it_: Dictionary = {} if can.is_empty() else (pair if pair else can)[0]
+					for b in _buttons(): if it_ and _words_of(b) == str(it_.item.name):
+						await _press(b)
+						break
+					await secs(1.0)
+					await shot("what he wants made, on himself")
+					for b in _buttons(): if _words_of(b) == "Make" and not b.disabled:
+						await _press(b)
+						break
+					await until(func() -> bool: return it_ and Sheet.count(str(it_.id)) > 0, 6.0)
+					if it_: note("%s has made him %s for %d coins" % [Folk.people[w.who].row.name, it_.item.name, it_.coins] if Sheet.count(str(it_.id)) > 0 else "the board does not make %s" % it_.item.name)
+				else:
+					for b in _buttons(): if " coins)" in _words_of(b):
+						await _press(b)
+						break
+			await _shut()
+			await _wears(true)
+		"scroll":
+			doing = "'%s': has it read" % n
+			await _says(w.who, ["Read one of my scrolls for me", "Another one"].slice(0, w.n))
+			await shot("has it read")
+			await _shut()
 		_: note("he does not know what '%s' asks for" % n)
 
 # ---------------------------------------------------------------- people
@@ -469,12 +528,13 @@ func _learns(who: String) -> void:
 	await secs(2.0)
 	await shot("the trainer's board")
 	var had := Sheet.known.size()
+	var purse := "%d coins, %s" % [Sheet.coins, _asks()]
 	for b in _buttons(): if _words_of(b).begins_with("Learn all") and not b.disabled:
 		await _press(b)
 		break
 	await secs(1.0)
 	await shot("learnt")
-	note("learnt %d new; the bar: %s" % [Sheet.known.size() - had, str(Sheet.bar.slice(0, 12))])
+	note("learnt %d new; before: %s; after: %d coins; the bar: %s" % [Sheet.known.size() - had, purse, Sheet.coins, str(Sheet.bar.slice(0, 12))])
 	await _shut()
 
 func _shut() -> void:
@@ -568,9 +628,7 @@ func _buys(who: String) -> void:
 	await secs(2.0)
 	if not _met.has("stall " + who): await shot("the stall of %s" % who)
 	_met["stall " + who] = true
-	for b in _buttons(): if _words_of(b) == "Sell the junk" and not b.disabled:
-		await _press(b)
-		break
+	await _sells()
 	var got := []
 	for round_ in 9:
 		var best := ""
@@ -602,6 +660,26 @@ func _buys(who: String) -> void:
 	if got: note("bought of %s: %s; %d coins left" % [who, ", ".join(got), Sheet.coins])
 	await _shut()
 
+## At an open stall: a right click on each piece of gear that is no better than what he wears. Materials he keeps, for the smith and the tailor.
+func _sells() -> void:
+	var had := Sheet.coins
+	var names := []
+	for p in Sheet.BAG:
+		var q: Dictionary = Sheet.bag[p]
+		if q.is_empty() or str(q.item.get("slot", "")) == "" or int(q.item.get("worth", 0)) <= 0: continue
+		var slot := "trinket1" if q.item.slot == "trinket" else str(q.item.slot)
+		if Sheet.why_not(q.item) == "" and _worth(q.item) > _worth(Sheet.gear.get(slot, {})): continue
+		var board := Ui.get_panel("bag")
+		if board == null or not board.is_visible_in_tree(): return note("no bag stands beside the stall: nothing can be sold")
+		var c: UiCells = board.find_children("*", "UiCells", true, false)[0]
+		var name_ := str(q.item.name)
+		var before := Sheet.coins
+		click(c.get_global_transform() * c.rect(p).get_center(), MOUSE_BUTTON_RIGHT)
+		await secs(0.5)
+		if Sheet.coins == before: note("a right click at the stall does not sell %s" % name_)
+		else: names.append(name_)
+	if names: note("sold %s for %d coins" % [", ".join(names), Sheet.coins - had])
+
 # ---------------------------------------------------------------- what he carries
 
 func _worth(i: Dictionary) -> float:
@@ -613,8 +691,9 @@ func _worth(i: Dictionary) -> float:
 
 func _wears(must := false) -> void:
 	var l := []
-	for p in Sheet.BAG:
+	for p in Sheet.bag.size():
 		var q: Dictionary = Sheet.bag[p]
+		if not q.is_empty() and str(q.item.get("kind", "")) == "bag" and Sheet.bags.any(func(b: Dictionary) -> bool: return b.is_empty()) and p < Sheet.BAG: l.append(p)
 		if q.is_empty() or str(q.item.get("slot", "")) == "" or Sheet.why_not(q.item) != "": continue
 		var slot := str(q.item.slot)
 		var now: Dictionary = Sheet.gear.get("trinket1" if slot == "trinket" else slot, {})
@@ -636,10 +715,12 @@ func _wears(must := false) -> void:
 		await secs(0.8)
 		if first: await shot("the bag, a card beside the pointer")
 		var name_ := str(Sheet.bag[p].item.name)
-		var slot_ := str(Sheet.bag[p].item.slot)
+		var slot_ := str(Sheet.bag[p].item.get("slot", ""))
+		var places := Sheet.bag.size()
 		click(at, MOUSE_BUTTON_RIGHT)
 		await secs(0.4)
-		if str(Sheet.gear.get("trinket1" if slot_ == "trinket" else slot_, {}).get("name", "")) != name_ and str(Sheet.gear.get("trinket2", {}).get("name", "")) != name_: note("a right click does not put on %s (%s)" % [name_, slot_])
+		if slot_ == "": note("he hangs up %s: %d places before, %d now" % [name_, places, Sheet.bag.size()])
+		elif str(Sheet.gear.get("trinket1" if slot_ == "trinket" else slot_, {}).get("name", "")) != name_ and str(Sheet.gear.get("trinket2", {}).get("name", "")) != name_: note("a right click does not put on %s (%s)" % [name_, slot_])
 		else: _event = played
 		if first: await shot("worn")
 		if must: break
@@ -891,9 +972,33 @@ func _rests() -> void:
 	if hero().sits(): act("sit")
 	doing = was
 
+## What has sprung out of them: he walks onto each piece, the nearest first, as soon as it lies.
+func _picks_up() -> void:
+	var tried := {}
+	for i in 10:
+		if hero().down or _foe_near(14.0): return
+		var q: Drops.Piece = null
+		for p in Drops.list: if not tried.has(p.id) and dist(p.to.x, p.to.z) < 30.0 and (q == null or dist(p.to.x, p.to.z) < dist(q.to.x, q.to.z)): q = p
+		if q == null: return
+		tried[q.id] = true
+		await until(func() -> bool: return q.lain >= 0.0, 6.0)
+		if not _met.has("piece " + str(q.item.rarity)):
+			_met["piece " + str(q.item.rarity)] = true
+			look_at_(q.to.x, q.to.z)
+			await secs(0.5)
+			await shot("a piece on the ground: %s, %s" % [q.item.name, q.item.rarity])
+		await go(q.to.x, q.to.z, 0.6, 10.0)
+		await until(func() -> bool: return not q in Drops.list, 1.5)
+		if q in Drops.list:
+			act("use")
+			await secs(0.5)
+		if q in Drops.list: note("%s lies at %.0f, %.0f and does not come into his bag (he stands %.1f m off, %s)" % [q.item.name, q.to.x, q.to.z, dist(q.to.x, q.to.z), "his bags are full" if q.full else "there is room"])
+
 func _loots() -> void:
+	await secs(0.6)
+	await _picks_up()
 	for i in 4:
-		if Combat.hero.in_fight or hero().down: return
+		if hero().down or _foe_near(14.0): return
 		await secs(1.0)
 		var c := Mobs.corpse(hero().at, 30.0)
 		if c == null: return

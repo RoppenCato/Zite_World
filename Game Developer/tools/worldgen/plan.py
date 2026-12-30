@@ -10,7 +10,7 @@ DATA = json.load(open(os.path.join(GAME, "data", "zones.json"), encoding="utf-8"
 ZONES = [z["id"] for z in DATA["zones"]]
 ZI = {z: i for i, z in enumerate(ZONES)}
 HUBS = {h["id"]: h for h in DATA["hubs"]}
-AREAS = {a["id"]: a for a in DATA["areas"]}
+AREAS = {a["id"]: a for a in DATA["areas"] if a.get("mobs") or "boss" in a}      # a place to look at and nothing more (the Dawn Stair) makes its own ground: stair.py
 LAIRS = [a["id"] for a in DATA["areas"] if "boss" in a]
 FIELDS = [a["id"] for a in DATA["areas"] if "boss" not in a]
 PLACE = {**HUBS, **AREAS}
@@ -217,3 +217,9 @@ FLOOR = 29.0            # so far from its middle a lair is level and clear (a fi
 CRAGS = {"wreckers_beach": (4, 5, 9, 3, 6, 1), "tidepools": (5, 4, 7, 1.6, 3.4, 1), "siren_skerries": (5, 6, 10, 4, 9, 1), "serpent_sound": (4, 5, 9, 3, 7, 1), "blackwake_cove": (4, 5, 9, 3, 6, 1), "screaming_cliffs": (3, 6, 9, 4, 7, 1)}
 import json as _j, os as _o
 KEPT = _j.load(open(_o.path.join(_o.path.dirname(_o.path.abspath(__file__)), "kept.json")))      # where camps, herbs, chests, views and waystones stand: they stay there as long as the ground is good (delete a line to have it sought anew)
+
+# Sixteen chests on the bottom of lakes and sea (Robin's additions, 5): x, z, how deep it is there. Five lie within a breath (to 6 m). Each water has a low shore one comes to on foot: the two tarns of the Dragonspine have none, and Frostfang's lake is ice
+SUNKEN = {
+    "sunblossom": [(82, 1476, 4.6), (224, 1486, 10.4)], "moonwhisper": [(-1008, 932, 3.0), (-898, 1482, 8.9)], "crownlands": [(238, 190, 5.8), (26, -304, 7.5)], "goldsands": [(1486, 514, 13.6), (1488, -484, 9.4)],
+    "mistveil": [(1488, 672, 4.2), (724, 1486, 11.0), (1460, 1486, 9.1)], "stormcoast": [(994, -1028, 4.8), (1376, -1322, 12.7), (904, -1288, 17.3), (766, -1412, 25.8)], "evernight": [(524, -1172, 9.1)],
+}

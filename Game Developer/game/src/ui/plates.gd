@@ -62,6 +62,7 @@ func _people(eye: Vector3) -> void:
 		if p != null and q[2]:
 			var r := _room(f, p)
 			room = f.get("mark", "") != "" or not took.any(func(o: Rect2) -> bool: return o.intersects(r))
+			if Drops.covers(f.at, r) and f.get("mark", "") == "": room = false      # beside a piece that lies there he lets its name be read
 			if room and f.at.distance_to(eye) < PEOPLE: took.append(r)
 		var k := clampf(float(was.get(f.id, 0.0)) + (step if room else -step), 0.0, 1.0)
 		if k <= 0.0: continue

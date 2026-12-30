@@ -2,7 +2,7 @@ extends Bot
 ## He walks every road and every trail of world/land/roads.json with his own legs, over the game's own ground and round what stands there, and says where he sticks, swims or falls. A bridge counts only when his feet were on its deck.
 ## At the end: to which hubs and lairs an unbroken way leads from Hearthglade.   29 km, so in parts at once:
 ##     for p in 1 2; do FLAGS="--headless" PLACES=2 T=1700 MOST=1680 sh tools/play.sh ways C:/folder/$p part=$p/2 & done; wait; sh tools/play.sh ways C:/folder/sum sum=C:/folder/1,C:/folder/2
-##     only=troll,gorrok  these alone      jump=1  he may jump where he sticks      trace=1  every step      Owner: Ross
+##     only=troll,gorrok  these alone      jump=1  he may jump where he sticks      trace=1  every step      back=1  and the way back      Owner: Ross
 
 const LOOK := 4.0            ## so far ahead on the way he looks
 const SLACK := 9.0           ## ends of ways nearer than this to another way are joined
@@ -32,6 +32,13 @@ func play() -> void:
 		before += _long(w)
 		if not mine or only.size() and not w.id in only: continue
 		came[w.id] = await _walk(w)
+		if only.size(): say("%s: %d m, from %.1f to %.1f high, %.1f s on foot" % [w.id, roundi(_long(w)), w.pts[0][1], w.pts[-1][1], took])
+		if Main.args.has("back"):
+			var r := w.duplicate(true)
+			r.pts.reverse()
+			var l := await _walk(r)
+			came[w.id].append_array(l)
+			say("%s back: %.1f s" % [w.id, took])
 		for s: Array in came[w.id]: say("%s, %d m along, at %.0f, %.0f: %s" % [w.id, s[0], s[1], s[2], s[3]])
 	if out:
 		var f := FileAccess.open(out + "/ways.json", FileAccess.WRITE)
@@ -46,7 +53,9 @@ func _long(w: Dictionary) -> float:
 	return s
 
 ## One way from its first point to its last. Where he cannot go on he is set down a little further, so that every fault is found in one go.
+var took := 0.0      ## seconds, the last one
 func _walk(w: Dictionary) -> Array:
+	took = 0.0
 	var P := PackedVector2Array()
 	var S := PackedFloat32Array()
 	for q: Array in w.pts:
@@ -69,6 +78,7 @@ func _walk(w: Dictionary) -> Array:
 		main.view.yaw = atan2(to.x - here.x, to.y - here.y) + ([0.0, 0.0, 0.9, -0.9, 1.4, -1.4][tried] if since > 0.9 else 0.0)
 		await step()
 		since += F
+		took += F
 		if Main.args.has("trace") and _n % 10 == 0: print("   %5.1f m  at %.1f, %.1f  y %.1f, the land %.1f%s%s" % [s, here.x, here.y, hero().at.y, World.height(hero().at.x, hero().at.z), "" if hero().ground else "  in the air", "  swims" if hero().swim else ""])
 		if s > best + 0.6:
 			best = s

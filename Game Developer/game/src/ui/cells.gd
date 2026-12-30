@@ -2,7 +2,7 @@ class_name UiCells
 extends Control
 ## Places for things, side by side: the bags, what he wears, a page of the spellbook, a row at a stall. It draws them, shows the card of the one under the pointer, and things are drawn from one place to another. Owner: Glenn.
 ##
-##     var c := cells(8, 48, func(i): return UiBagTools.cell(i))      # columns, how many, what lies in each: {} or {"icon", "n" how many, "rarity", "dim" (true: grey), "left" and "of" its wait, "on" lit, "new" a small star, "up" better than what he wears, "sign" at a stall: "quest" or "maker" wants it, "coin" it is only to sell}
+##     var c := cells(8, 48, func(i): return UiBagTools.cell(i))      # columns, how many, what lies in each: {} or {"icon", "n" how many, "rarity", "dim" (true: grey), "left" and "of" its wait, "on" lit, "new" a small star, "up" better than what he wears, "sign" at a stall: "quest", "smith", "tailor", "scribe" want it, "coin" it is only to sell}
 ##     c.card = func(i): return UiCard.item(...)               # its card (card.gd)
 ##     c.press = func(i): ...                                  # the left button
 ##     c.use = func(i): ...                                    # the right button, a double press
@@ -102,11 +102,11 @@ static func arrow(c: CanvasItem, p: Vector2, s := 8.0, a := 1.0) -> void:
 		c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -w), p + Vector2(w, w * 0.72), p + Vector2(-w, w * 0.72)]), q[1])
 
 const UP := Color("7dff7a")
-const SIGN := {"quest": ["mark", "coin"], "maker": ["anvil", "hud"], "coin": ["coin", "coin"]}
+const SIGN := {"quest": ["mark", "coin"], "smith": ["hammer", "hud"], "tailor": ["needle", "hud"], "scribe": ["quill", "hud"], "coin": ["coin", "coin"]}      ## the makers' as on the small map
 
 static func _sign(c: CanvasItem, n: String, p: Vector2, k: float) -> void:
 	c.draw_circle(p, 9.0 * k, Color(0.02, 0.03, 0.10, 0.86), true, -1.0, true)
-	Icons.draw_sign(c, SIGN[n][0], p, (17.0 if n == "maker" else 14.0) * k, UiLook.hue(SIGN[n][1]))
+	Icons.draw_sign(c, SIGN[n][0], p, (14.0 if n in ["quest", "coin"] else 17.0) * k, UiLook.hue(SIGN[n][1]))
 
 ## The dark that turns away from it as a clock's hand while it waits.
 static func sweep(c: CanvasItem, r: Rect2, k: float) -> void:

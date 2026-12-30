@@ -100,7 +100,7 @@ static func for_quest(id: String) -> int:
 
 static func _sign(it: Dictionary) -> String:
 	var id := str(it.get("id", ""))
-	return "quest" if for_quest(id) == 2 else "maker" if makers(id) else ""
+	return "quest" if for_quest(id) == 2 else str(makers(id)[0]) if makers(id) else ""
 
 ## Of no use to him: a material that nobody wants of him, and common gear that is not better than what he wears. What will be better at a higher level, what he laid a scroll on, and all from uncommon up is kept.
 static func no_use(it: Dictionary) -> bool:

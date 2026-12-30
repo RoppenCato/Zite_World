@@ -36,8 +36,7 @@ func fresh() -> void:
 	foot.visible = not U.is_empty()
 	if not what is Dictionary: return
 	heading = str(what.get("title", "Shop"))
-	if what.get("words", ""): note(what.words, "Small").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	chips("", [[false, "For sale"], [true, "Sold by you  (%d)" % _sold().size()]], _back, func(v: bool) -> void:
+	if _sold() or _back: chips("", [[false, "For sale"], [true, "Sold by you  (%d)" % _sold().size()]], _back, func(v: bool) -> void:
 		_back = v
 		fresh.call_deferred()).alignment = FlowContainer.ALIGNMENT_CENTER
 	var L: Array = _sold() if _back else what.get("sells", [])
@@ -53,8 +52,6 @@ func fresh() -> void:
 		if not w.has("cost"): w.cost = maxi(1, int(w.item.get("worth", 1)) * 4)
 		_row(i, w)
 	into = body
-	if L.is_empty(): note("Nothing lies here.").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	else: note("A click buys one, with Shift five." if not _back else "A click brings it back.", "Small").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_scroll.set_deferred("scroll_vertical", roll)
 
 func _row(i: int, w: Dictionary) -> void:
@@ -75,7 +72,7 @@ func _row(i: int, w: Dictionary) -> void:
 		UiCoins.coin(b, Vector2(71, 41), 17.0)
 		UiLook.write(b, UiLook.num(int(w.cost)), Vector2(83, 46), 15, UiLook.hue("bad" if poor else "coin"), UiLook.strong)
 		if why: UiLook.write_in(b, why, Vector2(b.size.x - 10, 46), b.size.x - 160, 13, UiLook.hue("bad"), UiLook.soft, 1.0))
-	b.mouse_entered.connect(func() -> void: Ui.it.tip.lay(UiCard.item(w.item, "", 0), b, self))
+	b.mouse_entered.connect(func() -> void: Ui.it.tip.lay(UiCard.price(UiCard.item(w.item, "Click: have it back" if _back else "Click: buy one   Shift: five" if int(w.item.get("stack", 1)) > 1 else "Click: buy it"), w.item, 0), b, self))
 	b.mouse_exited.connect(func() -> void: Ui.it.tip.away(b))
 
 func _buy(i: int) -> void:

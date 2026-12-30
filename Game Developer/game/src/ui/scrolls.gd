@@ -9,7 +9,7 @@ const LONG := 0.85              ## the answer over the piece, in seconds
 static var place := -1          ## where in the bag the scroll lies that hangs on the pointer; -1: none
 static var _id := ""
 static var _pic: Control = null
-static var _moment := {}        ## {"at": Rect2, "from", "where", "id", "icon", "piece", "t", "told", "took", "words"}
+static var _moment := {}        ## {"at": Rect2, "from", "where", "id", "light", "piece", "t", "told", "took", "words"}
 static var _over: Control = null
 
 static func is_scroll(it: Dictionary) -> bool: return it.get("kind", "") == "scroll"
@@ -39,6 +39,7 @@ static func pick(i: int) -> void:
 	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Ui.it.over_.add_child(_pic)
 	Ui.it.tip.away()
+	if not "character" in Ui.shown and not Ui.narrow(): Ui.open("character")      # there lie the pieces it is for
 	Ui.sound("drag")
 	_boards()
 	tick(0.0)
@@ -65,19 +66,22 @@ static func lay(from: int, where: Dictionary, at: Rect2) -> void:
 		Bus.it.refused.emit(no)
 		return
 	Snd.play("scroll_read")
-	_moment = {"at": at, "from": from, "where": where, "id": scroll.id, "icon": UiBagTools.icon(scroll), "piece": it, "t": 0.0, "told": false, "took": false, "words": ""}
+	var light := FxBoard.play("scroll_read", Ui.it.over_, at, {"secs": READ})
+	_moment = {"light": light, "at": at, "from": from, "where": where, "id": scroll.id, "piece": it, "t": 0.0, "told": false, "took": false, "words": ""}
 	if _over == null or not is_instance_valid(_over):
 		_over = Control.new()
 		_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_over.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_over.draw.connect(_draw)
 		Ui.it.over_.add_child(_over)
+	_over.move_to_front()      # its words over the light
 	_boards()
 
 static func _tell() -> void:
 	var m := _moment
 	var it := _piece(m.where)
 	if UiBagTools.item(m.from).get("id", "") != m.id or it != m.piece or not ["bag", "character"].any(func(n: String) -> bool: return n in Ui.shown):      # he has moved one of them, or shut the board: it is broken off
+		if is_instance_valid(m.light): m.light.queue_free()
 		_moment = {}
 		if is_instance_valid(_over): _over.queue_redraw()
 		return
@@ -91,6 +95,8 @@ static func _tell() -> void:
 	m.took = r.took
 	m.words = said if r.took else "It did not take"
 	Snd.play("scroll_took" if r.took else "scroll_lost")
+	FxBoard.play("scroll_took" if r.took else "scroll_lost", Ui.it.over_, m.at, {"strong": maxi(0, ["sure", "bold", "mad"].find(str(m.id).get_slice("_", 2)))})
+	_over.move_to_front()
 	if place >= 0 and UiBagTools.item(place).get("id", "") != _id: away()
 	_boards()
 
@@ -104,53 +110,30 @@ static func tick(dt: float) -> void:
 		elif _moment.t > READ + LONG * 1.6: _moment = {}
 		_over.queue_redraw()
 
-## Light that opens over the piece and its words that rise; or a short grey breath.
+## What it gave, rising over the piece. The light on the piece is Stan's (FxBoard).
 static func _draw() -> void:
-	if _moment.is_empty(): return
+	if _moment.is_empty() or not _moment.told: return
 	var r: Rect2 = _moment.at
 	var m := r.get_center()
-	if not _moment.told:      # the scroll sinks into it, and small lights wind inwards
-		var q := clampf(_moment.t / READ, 0.0, 1.0)
-		UiLook.put(_over, "glow", m, r.size.x * (1.0 + 1.1 * q), Color(UiLook.hue("accent"), 0.7 * q))
-		var s := r.size.x * (0.95 - 0.55 * q)
-		UiLook.draw_icon(_over, _moment.icon, m + Vector2(0, -r.size.y * 0.75 * pow(1.0 - q, 2.0)), s, Color(1, 1, 1, minf(1.0, (1.0 - q) * 2.2)))
-		for i in 7:
-			var a := i * TAU / 7.0 + q * 5.0
-			UiLook.put(_over, "gem", m + Vector2.from_angle(a) * r.size.x * (1.15 - 0.95 * q), 9.0, Color(1, 1, 1, minf(1.0, q * 4.0)))
-		return
 	var k := clampf((_moment.t - READ) / LONG, 0.0, 1.0)
-	var out := 1.0 - k
 	var up := 1.0 - pow(1.0 - k, 3.0)
-	if _moment.took:
-		var gold := UiLook.hue("coin")
-		UiLook.put(_over, "glow", m, r.size.x * (1.6 + 2.2 * up), Color(gold, 0.95 * out))
-		for i in 8:
-			var a := i * TAU / 8.0 + 0.2
-			UiLook.put(_over, "gem", m + Vector2.from_angle(a) * r.size.x * (0.35 + 0.75 * up), 11.0 * out + 2.0, Color(1, 1, 1, out))
-		UiBox.nine(_over.get_canvas_item(), "cell_on", r.grow(8.0 * up), Color(gold, out))
-	else:
-		_over.draw_rect(r.grow(-2.0), Color(0.02, 0.02, 0.08, 0.72 * out))
-		for i in 6:
-			var a := i * TAU / 6.0 + 0.5
-			_over.draw_circle(m + Vector2.from_angle(a) * r.size.x * (0.15 + 0.4 * up) + Vector2(0, -10.0 * up), 5.0 * out, Color(0.55, 0.55, 0.66, 0.55 * out))
 	var fade := clampf((READ + LONG * 1.6 - _moment.t) * 3.0, 0.0, 1.0)
 	UiLook.write(_over, str(_moment.words), Vector2(m.x, r.position.y - 8.0 - 20.0 * up), 18, Color(UiLook.hue("good" if _moment.took else "dim"), fade), UiLook.strong, 0.5, 3.5)
 
-## Five small stars: gold it took, dark it failed, hollow it is free. s: Items.scrolls(item). Drawn from the left, their middle at at.y.
-static func stars(c: CanvasItem, at: Vector2, s: Dictionary, w := 15.0) -> void:
+## Five small round sockets: a golden stone where one took, a grey one with a crack where one failed, open where there is room. s: Items.scrolls(item). Drawn from the left, their middle at at.y.
+static func sockets(c: CanvasItem, at: Vector2, s: Dictionary, w := 15.0) -> void:
 	for i in 5:
-		var m := at + Vector2(w * 0.5 + i * (w + 3.0), 0)
+		var m := at + Vector2(w * 0.5 + i * (w + 4.0), 0)
+		var r := w * 0.5
 		var took: bool = i < s.took.size()
-		var lost: bool = not took and i < s.took.size() + int(s.lost)
-		var p := _star(m, w * 0.5)
+		c.draw_circle(m, r, Color("7a86c8") if not took else Color("8a6420"), true, -1.0, true)
+		c.draw_circle(m, r - 1.6, Color(0.03, 0.04, 0.13), true, -1.0, true)
 		if took:
-			c.draw_colored_polygon(p, UiLook.hue("coin"))
-			c.draw_colored_polygon(_star(m + Vector2(-0.4, -0.8), w * 0.27), Color(1, 0.97, 0.80))
-		elif lost: c.draw_colored_polygon(p, Color(0.30, 0.29, 0.38))
-		c.draw_polyline(p + PackedVector2Array([p[0]]), Color("8a6420") if took else Color(0.05, 0.05, 0.12) if lost else Color(0.72, 0.78, 1.0, 0.85), 1.2, true)
-		if lost: c.draw_polyline(PackedVector2Array([m + Vector2(-0.5, -1.0) * w * 0.4, m + Vector2(0.16, -0.25) * w * 0.4, m + Vector2(-0.2, 0.2) * w * 0.4, m + Vector2(0.4, 0.9) * w * 0.4]), Color(0.03, 0.03, 0.09), 1.8, true)      # a crack
-
-static func _star(m: Vector2, r: float) -> PackedVector2Array:
-	var p := PackedVector2Array()
-	for i in 10: p.append(m + Vector2.from_angle(-PI * 0.5 + i * PI * 0.2) * (r if i % 2 == 0 else r * 0.48))
-	return p
+			c.draw_circle(m, r - 2.0, UiLook.hue("coin").darkened(0.12), true, -1.0, true)
+			c.draw_circle(m + Vector2(-0.3, -0.7), r - 3.4, UiLook.hue("coin").lightened(0.25), true, -1.0, true)
+			c.draw_circle(m + Vector2(-1.6, -2.0), 1.5, Color(1, 1, 0.94), true, -1.0, true)
+		elif i < s.took.size() + int(s.lost):
+			c.draw_circle(m, r - 2.0, Color("8b8a99"), true, -1.0, true)
+			c.draw_circle(m + Vector2(-0.5, -0.8), r - 3.8, Color("a6a5b2"), true, -1.0, true)
+			c.draw_polyline(PackedVector2Array([m + Vector2(-0.5, -5.4), m + Vector2(1.2, -1.8), m + Vector2(-1.6, 0.8), m + Vector2(1.4, 5.4)]), Color(0.04, 0.03, 0.10), 2.0, true)
+			c.draw_line(m + Vector2(-1.6, 0.8), m + Vector2(-4.6, 2.4), Color(0.04, 0.03, 0.10), 1.6, true)

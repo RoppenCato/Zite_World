@@ -72,11 +72,37 @@ static func marks() -> Array:
 
 ## In the town he is in: who teaches him, sells, keeps an inn, a stable or the board of bounties has a sign on both maps (Ross: in Aurenhal nobody could find them).
 static func serves(f: Person) -> String:
-	if f.row.hub == Ui.place.hub: for d: String in ["stable", "train", "bounty", "inn", "sell"]: if d in f.row.does and (d != "train" or f.row.cls == Sheet.cls): return "shop" if d == "sell" else d
-	return ""
+	if f.row.hub != Ui.place.hub: return ""
+	for d: String in ["stable", "train", "bounty", "inn"]: if d in f.row.does and (d != "train" or f.row.cls == Sheet.cls): return d
+	if f.row.get("craft", ""): return f.row.craft
+	if not "sell" in f.row.does: return ""
+	var s := str(f.row.get("shop", ""))
+	return "potions" if s.begins_with("goods") else "bread" if s.get_slice("_", 0) in ["bread", "fruit", "cheese"] else "shop"
 
-const SIGN := {"quest": "mark", "done": "ask", "!": "mark", "?": "ask", "waystone": "crystal", "shop": "coin", "train": "book", "inn": "drink", "stable": "horseshoe", "bounty": "scroll", "way": "compass", "home": "home", "boss": "skull", "star": "star"}
+## Marks that would lie in a heap, pushed apart until each can be read. P: where they would stand; hard: these stay. Gives where each stands.
+static func apart(P: PackedVector2Array, hard: Array, gap: float) -> PackedVector2Array:
+	var o := P.duplicate()
+	for turn in 14:
+		var still := true
+		for i in o.size():
+			for j in i:
+				var d := o[i] - o[j]
+				var l := d.length()
+				if l >= gap or hard[i] and hard[j]: continue
+				var n := d / l if l > 0.5 else Vector2.from_angle(i * 2.4)
+				var by := (gap - l) * n
+				still = false
+				if hard[i]: o[j] -= by
+				elif hard[j]: o[i] += by
+				else:
+					o[i] += by * 0.5
+					o[j] -= by * 0.5
+		if still: break
+	return o
 
+const SIGN := {"quest": "mark", "done": "ask", "!": "mark", "?": "ask", "waystone": "crystal", "shop": "coin", "smith": "hammer", "tailor": "needle", "scribe": "quill", "potions": "potion", "bread": "food", "train": "book", "inn": "drink", "stable": "horseshoe", "bounty": "scroll", "way": "compass", "home": "home", "boss": "skull", "star": "star"}
+
+const SERVES := ["stable", "train", "bounty", "inn", "shop", "smith", "tailor", "scribe", "potions", "bread"]
 static func draw_mark(c: CanvasItem, m: Dictionary, at: Vector2, s := 1.0) -> void:
 	var k := str(m.get("kind", "star"))
 	var hue := Color("ffd23c")
@@ -84,10 +110,10 @@ static func draw_mark(c: CanvasItem, m: Dictionary, at: Vector2, s := 1.0) -> vo
 	elif k == "boss": hue = UiLook.hue("bad")
 	elif not k in ["!", "?", "quest", "done", "star"]: hue = UiLook.hue("hud")
 	if m.get("dim", false): hue = Color("b9bfd0")
-	if k in ["stable", "train", "bounty", "inn", "shop"]:
+	if k in SERVES:
 		c.draw_circle(at, 12.0 * s, Color("e8c36a"), true, -1.0, true)
 		c.draw_circle(at, 10.6 * s, Color("1c2456"), true, -1.0, true)
-		return Icons.draw_sign(c, SIGN[k], at, 16.0 * s, hue)
+		return Icons.draw_sign(c, SIGN[k], at, 18.0 * s, hue)
 	Icons.draw_sign(c, SIGN.get(k, "star"), at, 21.0 * s, hue)
 
 ## He himself: a small golden arrow that points where he looks.

@@ -19,7 +19,7 @@ One trait each that is seen at thirty metres: `herb_woman` flowers in her apron,
 
 **Things** (`props/`): `waystone` (a standing crystal over a ring of rune stones, 3.2 high, its middle hovers: a mesh `core`), `chest` (0.9 x 0.6 x 0.7, the lid a mesh `lid` with its hinge at its origin), `herb_1 herb_2 herb_3` (a plant that shines a little, 0.5 high), `notice_board`, and what quests let one pick up, 0.3 to 0.6 high: `quest/dewcup quest/ringcap quest/singing_shard quest/spice_box quest/clay_tablet quest/green_wisp quest/song_page quest/false_light quest/powder_keg`.
 **Mounts** (`mounts/`): `mount_moonstag mount_emberlion mount_starwyrm`, movements `idle walk run jump`, a node `seat` where he sits.
-**Icons**: `quest_<id>` for the 23 first things in `game/data/quests.json` under `things` (all there); the 28 after them borrow one that is there (`icon` in the row) until they have their own; `mount_moonstag mount_emberlion mount_starwyrm`, `homeward_charm`.
+**Icons**: `quest_<id>` for all 51 things in `game/data/quests.json` under `things` (all there, Percy, AD); `mount_moonstag mount_emberlion mount_starwyrm`, `homeward_charm`.
 
 ## 2. Who draws and places what (Chuck, Ross)
 

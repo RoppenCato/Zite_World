@@ -648,6 +648,7 @@ func _does(id: String, i: int, t: Dictionary) -> void:
 			var had := int(Quests.entry(id).counts[i])
 			act("use")
 			await secs(0.9)
+			if n == 0: await pic(id + "_got", true)
 			if int(Quests.entry(id).get("counts", [0])[i]) == had: say("%s: one at %.0f, %.0f is not to be had (%s)" % [id, q.at.x, q.at.z, str(Folk.near().get("do", "nothing near"))])
 			n += 1
 		want(there.call(), "%s: he has them all" % id)

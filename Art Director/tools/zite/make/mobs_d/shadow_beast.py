@@ -6,7 +6,9 @@ if PALE: b = Four(h=1.46, long=1.42, wide=.23, neck=(.50, .30), head=.66, tail=(
 else: b = Four(h=1.40, long=1.26, wide=.31, neck=(.46, .10), head=.70, tail=(1.2, 5), leg=.56, rump=.80, knee=1.1, thick=1.12, ear=.20)
 J, H, d, h = b.J, b.J['head'], b.hd, b.h; g = rng(3)
 if PALE: BASE, TOP, LOW, TIP, HOT, EYE, BONE = '#c3cdfb', '#f3f5ff', '#8088dc', '#8ff4ff', '#c8fbff', '#4fe0ff', '#fff3d6'
-else: BASE, TOP, LOW, TIP, HOT, EYE, BONE = '#432c88', '#6f49cc', '#2c2166', '#b566ff', '#ff9cf4', '#d873ff', '#e9ccff'
+# Evernight is violet and blue all over: he is told from it by a hide near black, a mane rimmed with the moon, and one colour that nothing else there has, in eyes, throat, rents and claws
+else: BASE, TOP, LOW, TIP, HOT, EYE, BONE = '#1a1238', '#33256e', '#0d0920', '#e6ecff', '#b4ff24', '#b4ff24', '#f0ffd0'
+CLAW, RENT, DIM = (BONE, '#5fe6ff', TIP) if PALE else ('#b4ff24', '#b4ff24', '#3f35a4')      # DIM: the tongues of smoke on his sides; only the line along the back is pale, or he is a hedgehog and no shadow
 b.bone('smA', 'chest', J['chest'] + V(0, -.05, .26 * h), J['chest'] + V(0, .35, .55 * h), .1); b.bone('smB', 'spine', J['spine'] + V(0, .0, .2 * h), J['spine'] + V(0, .4, .4 * h), .1); b.bone('smN', 'neck2', J['neck2'] + V(0, .05, .14 * h), J['neck2'] + V(0, .40, .30 * h), .1)
 SM = ('smA', 'smB', 'smN', 'jaw', 'earL', 'earR')
 def more(f, b):
@@ -32,10 +34,10 @@ def flame_eye(c, r, look):
     e = at(ball((0, 0, 0), (r * 1.45, r * .55, r * .72), EYE, 10, 7), c, aim(look) @ R(90, 0, 0)); e.a[:] = .08; k = at(ball((0, 0, 0), (r * .60, r * .34, r * .42), '#ffffff', 8, 5), np.asarray(c) + unit(look) * r * .34, aim(look) @ R(90, 0, 0)); k.a[:] = .0; return fuse([e, k])
 eyes = [flame_eye(Hv(.215 * x, -.45, .085), .105 * d, (x * .8, -.75, .22)) for x in (1, -1)]; small = [flame_eye(Hv(.315 * x, -.17, .085), .058 * d, (x, -.35, .25)) for x in (1, -1)] if not PALE else []
 parts = [(body, W), (skull, 'head'), (jaw, 'jaw'), *[(k, 'head') for k in teeth + eyes + small], *[(k, 'jaw') for k in low]]
-def smoke(root, D, ln, r, bone, own, seed, curl=.25, col=None, start=.25, seg=5):
+def smoke(root, D, ln, r, bone, own, seed, curl=.25, col=None, start=.25, seg=5, tip=None):
     """a tongue rooted at `root`, blowing along D; its outer half goes with the smoke's own bone"""
     k = rng(seed); D = unit(D); side = unit(np.cross(D, (k.uniform(-.3, .3), .2, 1))); u = unit(np.cross(side, D)); u = u if u[2] > 0 else -u; P = [root - D * r * .6, root + D * ln * .33 + u * ln * curl * .20, root + D * ln * .68 + u * ln * curl * .10 + side * ln * .08 * k.uniform(-1, 1), root + D * ln + u * ln * curl * 1.05]
-    s = wisp(P, r, col or BASE, TIP, .28, .62, 6, seg, u, start=start); t = ss(.12, .75, s.t) * (.75 if own != bone else 0); parts.append((s, b.share(s, {bone: 1 - t, own: t} if own != bone else {bone: 1})))
+    s = wisp(P, r, col or BASE, tip or DIM, .28 if (tip or DIM) == TIP else .62, .62, 6, seg, u, start=start); t = ss(.12, .75, s.t) * (.75 if own != bone else 0); parts.append((s, b.share(s, {bone: 1 - t, own: t} if own != bone else {bone: 1})))
 # horns: swept back from the brow
 for x in (1, -1):
     c = horn([Hv(.23 * x, .00, .24), Hv(.40 * x, .22, .46), Hv(.46 * x, .60, .56), Hv(.38 * x, .98, .78)], .085 * d, 6, LOW if not PALE else '#8f8fe0', 9, ridges=0); t = np.linspace(0, 1, len(c.p)); q = (c.p[:, 1] - H[1]) / d; glow(c, TIP, .25, ss(.45, .95, q)); parts.append((c, 'head'))
@@ -45,7 +47,7 @@ if PALE:
 # the mane of flames: three rows down neck and withers, then thinner along the back
 N = [H + V(0, .08, .20 * d), J['neck2'] + V(0, .02, .165 * h), J['neck1'] + V(0, .0, .20 * h), J['chest'] + V(0, -.20, .28 * h), J['chest'] + V(0, .06, .27 * h), J['spine'] + V(0, .02, .20 * h), J['spine'] + V(0, .26, .17 * h), J['hips'] + V(0, .02, .15 * h)]; k_ = 1.0 if not PALE else .72
 for i, (c, l, r, bn, own) in enumerate(zip(N, (.50, .72, .92, 1.02, .82, .56, .42, .34), (.085, .11, .14, .155, .13, .10, .085, .07), ('head', 'neck2', 'neck1', 'chest', 'chest', 'spine', 'spine', 'hips'), ('smN', 'smN', 'smA', 'smA', 'smA', 'smB', 'smB', 'smB'))):
-    bn_ = bn if bn != 'head' else 'head'; smoke(c, (0, 1, .62 - .07 * i), l * k_, r * k_, bn_, own if bn != 'head' else 'head', i, .30, TOP if i % 2 else BASE)
+    bn_ = bn if bn != 'head' else 'head'; smoke(c, (0, 1, .62 - .07 * i), l * k_, r * k_, bn_, own if bn != 'head' else 'head', i, .30, TOP if i % 2 else BASE, start=.25 if PALE else .40, tip=TIP)
     if i < 6:
         for x in (1, -1): smoke(c + V(x * (.12 + .012 * i) * h * (.72 if PALE else 1), .03, -.075 * h), (x * .55, 1, .28), l * .80 * k_, r * .85 * k_, bn, own if bn != 'head' else 'head', 20 + i * 2 + x, .22)
     if 0 < i < 5:
@@ -53,20 +55,20 @@ for i, (c, l, r, bn, own) in enumerate(zip(N, (.50, .72, .92, 1.02, .82, .56, .4
 for x in (1, -1):      # beard of the jaw, elbows, heels
     smoke(Hv(.20 * x, -.02, -.26), (x * .3, 1, -.35), .36 * k_, .075, 'jaw', 'jaw', 70 + x); s = 'L' if x > 0 else 'R'
     smoke(J['fLo' + s] + V(0, .06, .06), (x * .2, 1, .25), .42 * k_, .085 * k_, 'fUp' + s, 'fUp' + s, 80 + x); smoke(J['hFt' + s] + V(0, .02, .02), (x * .15, 1, .35), .36 * k_, .07 * k_, 'hLo' + s, 'hLo' + s, 90 + x); smoke(J['fFt' + s] + V(0, .02, .06), (x * .2, 1, .30), .26 * k_, .055 * k_, 'fLo' + s, 'fLo' + s, 95 + x)
-tf = fur_on(body, 62, .30, .125, lambda P_, N_: np.stack([N_[:, 0] * .3, np.full(len(P_), .9), np.full(len(P_), -.30)], 1), None, TIP, lambda P_, N_: ss(.36 * h, .50 * h, P_[:, 2]) * ss(-.35, -.05, P_[:, 1]) * (ss(.95, .5, N_[:, 2])) + .8 * ss(-.35, -.8, N_[:, 2]) * ss(.4 * h, .5 * h, P_[:, 2]), 5, .5, 2)
+tf = fur_on(body, 62, .30, .125, lambda P_, N_: np.stack([N_[:, 0] * .3, np.full(len(P_), .9), np.full(len(P_), -.30)], 1), None, DIM, lambda P_, N_: ss(.36 * h, .50 * h, P_[:, 2]) * ss(-.35, -.05, P_[:, 1]) * (ss(.95, .5, N_[:, 2])) + .8 * ss(-.35, -.8, N_[:, 2]) * ss(.4 * h, .5 * h, P_[:, 2]), 5, .5, 2)
 tf.a = np.where(np.arange(len(tf.p)) % 7 == 6, .45, 1.0); parts.append((tf, W[:, tf.root]))
 # three rents in the hide on each side, light burns behind them
 for x in (1, -1):
     for i, (y, z, t, l) in enumerate(((-.10, .02, 24, .20), (.06, .05, 20, .25), (.22, .02, 16, .19))):
-        c = J['chest'] + V(0, y + .16, z - .20 * h); k = np.argmin(((body.p - c) * [.0, 1, 1]) @ [0, 1, 1] ** 2 if False else np.abs(body.p[:, 1] - c[1]) + np.abs(body.p[:, 2] - c[2]) + 9 * (body.p[:, 0] * x < .05)); e = star(l * .8, '#c653ff' if not PALE else '#5fe6ff', .22, 2, .20, .05); parts.append((at(e, body.p[k] + body.n[k] * .012, aim(body.n[k], (0, 0, 1)) @ R(0, 0, 90 + t * x)), W[:, np.full(len(e.p), k)]))
+        c = J['chest'] + V(0, y + .16, z - .20 * h); k = np.argmin(((body.p - c) * [.0, 1, 1]) @ [0, 1, 1] ** 2 if False else np.abs(body.p[:, 1] - c[1]) + np.abs(body.p[:, 2] - c[2]) + 9 * (body.p[:, 0] * x < .05)); e = star(l * (.8 if PALE else 1.3), RENT, .22, 2, .20, .05); parts.append((at(e, body.p[k] + body.n[k] * .012, aim(body.n[k], (0, 0, 1)) @ R(0, 0, 90 + t * x)), W[:, np.full(len(e.p), k)]))
 # spikes of dark glass down the back
 if not PALE:
     for i, (c, l, bn) in enumerate(((J['chest'] + V(.02, -.26, .25 * h), .34, 'chest'), (J['chest'] + V(-.02, -.02, .26 * h), .42, 'chest'), (J['spine'] + V(.02, -.02, .20 * h), .34, 'spine'), (J['spine'] + V(-.01, .22, .16 * h), .27, 'spine'), (J['hips'] + V(.01, -.02, .15 * h), .23, 'hips'))):
-        s = gem(l, .058, 5, '#7d55ff', .5, .8, (.05, .30), i, a=.34, foot=.08); parts.append((at(s, c), bn))
+        s = gem(l, .058, 5, '#cfd8ff', .5, .8, (.05, .30), i, a=.34, foot=.08); parts.append((at(s, c), bn))
 # the tail: a rope of smoke that splits in three
 T = [J['tail%d' % i] for i in range(1, 6)] + [b.tip['tail5']]; core = wisp([T[0] - V(0, .06, 0), *T[1:]], .088 * h * (1 if not PALE else .8), BASE, TIP, .3, .9, 7, 10, foot=.95, body=.18); parts.append((core, b.weigh(core, ['hips'] + ['tail%d' % i for i in range(1, 6)])))
-for i, (a, x, l) in enumerate(((2, .5, .62), (2, -.6, .55), (3, .25, .60), (4, -.35, .45))): bn = 'tail%d' % (a + 1); smoke(T[a], (x, .9, .35 - .2 * i), l * k_, .075 * k_, bn, 'tail5' if a < 4 else bn, 100 + i, .35)
-for l in LEGS: k = b.paw(l, LOW, 1.45 if not PALE else 1.3, BONE, 200); q = k.p; parts.append((k, b.weigh(k.p, [l[0] + 'Ft' + l[1], l[0] + 'To' + l[1]], .02)))
+for i, (a, x, l) in enumerate(((2, .5, .62), (2, -.6, .55), (3, .25, .60), (4, -.35, .45))): bn = 'tail%d' % (a + 1); smoke(T[a], (x, .9, .35 - .2 * i), l * k_, .075 * k_, bn, 'tail5' if a < 4 else bn, 100 + i, .35, start=.25 if PALE else .45, tip=TIP)
+for l in LEGS: k = b.paw(l, LOW, 1.45 if not PALE else 1.3, CLAW, 200); q = k.p; parts.append((k, b.weigh(k.p, [l[0] + 'Ft' + l[1], l[0] + 'To' + l[1]], .02)))
 if PALE:      # the Rider's collar, its chain broken; a little bell that has lost its tongue
     c0 = lerp(J['neck1'], J['neck2'], .45); ax = unit(J['neck2'] - J['neck1']); ring = at(metal(turn([(.215, -.05), (.235, -.045), (.24, 0), (.235, .045), (.215, .05)], 14, 'gold', (.92, 1)), 'gold'), c0, aim(ax)); parts.append((ring, 'neck1')); parts += [(at(gem(.10, .03, 5, 'cyan', a=.15, seed=i), c0 + aim(ax) @ (R(0, 0, a) @ V(0, -.23, 0)), aim(ax) @ R(0, 0, a) @ R(90, 0, 0)), 'neck1') for i, a in enumerate((-70, 0, 70))]
     lk = at(turn([(.030, -.012), (.046, 0), (.030, .012)], 8, 'gold', (1, 1.5)), (0, 0, 0)); metal(lk, 'gold'); c1 = c0 + V(0, -.16, -.20); parts += [(at(lk, c1 + V(.01 * (i % 2), -.012 * i, -.085 * i), (90, 0, 90 * (i % 2))), 'neck1') for i in range(5)]

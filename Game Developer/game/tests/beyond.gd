@@ -1,13 +1,15 @@
 extends "res://tests/first_hour.gd"
 ## The zones beyond the first, as a player has them who has grown up to them: he comes down the road into the hub, asks who has work, goes where the tasks send him, fights, learns, falls, buys, rides. By the real keys and the mouse, a picture every 17 seconds (tests/first_hour.gd, whose hands these are).
 ##     W=1920 H=1080 T=900 MOST=880 N=300 sh tools/play.sh beyond C:/folder trip=woods        until=660 seconds of play   lvl=9  cls=magician  hub=lanternroot: others than the trip's own      look=vexweave: that boss at the end, from the edge of his lair ("" none)
-## Trips: woods city marsh peaks night. He is dressed in uncommon things of his level, has learnt all and put his talents; what lies before the zone is behind him.      Owner: Ross
+## Trips: woods city sands marsh peaks coast night. He is dressed in uncommon things of his level, has learnt all and put his talents; what lies before the zone is behind him.      Owner: Ross
 
 const TRIPS := {
 	"woods": {"cls": "magician", "lvl": 9, "hub": "lanternroot", "from": "millbrook", "look": "vexweave", "undone": []},
 	"city": {"cls": "warrior", "lvl": 20, "hub": "aurenhal", "from": "anvilrest", "look": "", "undone": ["ds_candles", "ds_feathers", "ds_toll", "ds_crown"]},
+	"sands": {"cls": "magician", "lvl": 26, "hub": "saffra", "from": "aurenhal", "look": "sekhar", "undone": []},
 	"marsh": {"cls": "warrior", "lvl": 33, "hub": "stiltmere", "from": "saffra", "look": "mother_murkroot", "undone": []},
 	"peaks": {"cls": "magician", "lvl": 44, "hub": "emberhall", "from": "anvilrest", "look": "hrimgar", "undone": []},
+	"coast": {"cls": "warrior", "lvl": 50, "hub": "gullsrest", "from": "lastlight", "look": "dreadmoor", "undone": []},
 	"night": {"cls": "warrior", "lvl": 56, "hub": "lastlight", "from": "aurenhal", "look": "morvane", "undone": []}}
 const LATE := {"w_second_wind": 0.5, "w_iron_skin": 0.5, "w_aegis": 0.45, "m_crystal_tomb": 0.25, "m_wellspring": 0.0, "m_blink": 0.0}      ## what he keeps until he has no more health than that
 const CELL := 1.5
@@ -251,42 +253,6 @@ func _does_quest(w: Dictionary) -> void:
 		_: await super._does_quest(w)
 
 # ---------------------------------------------------------------- the city: stalls, the board, the stables, the stone
-
-## Speaks with somebody and chooses these words one after the other (a word is enough). True if all of them were there.
-func _says(who: String, words: Array) -> bool:
-	var p: Person = Folk.people[who]
-	doing = "to %s" % p.row.name
-	if not await _travels(p.at.x, p.at.z, 2.2): return false
-	look_at_(p.at.x, p.at.z)
-	await step(3)
-	await shot("before %s" % p.row.name)
-	act("use")
-	await step(10)
-	if Ui.panel == "":
-		note("the key opens no talk with %s (near: %s)" % [p.row.name, str(Folk.near().get("name", "nobody"))])
-		Folk.speak(who)
-		await step(6)
-	for w: String in words:
-		await secs(1.2)
-		var hit := false
-		for turn_ in 4:
-			for b in _buttons(): if w in _words_of(b) and not b.disabled:
-				await _press(b)
-				hit = true
-				break
-			if hit: break
-			var past := false      # a task lies before it: not now
-			for b in _buttons(): if _words_of(b) in ["Not now", "Something else"] and not b.disabled:
-				await _press(b)
-				past = true
-				break
-			if not past: break
-			await secs(0.8)
-		if not hit:
-			note("no '%s' with %s; there is %s" % [w, p.row.name, str(_choices())])
-			return false
-	await secs(1.0)
-	return true
 
 func _city() -> void:
 	for i in 7:      # first the letters and whoever calls him

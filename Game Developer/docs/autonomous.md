@@ -16,13 +16,15 @@ Installs, downloads, costs, publishing anywhere but the repo he gave, deleting, 
 
 ## Where I am
 
-2026-12-30, morning. Everything of the list is built and on `main`: nine zones, ten towns with dressed squares and 70 passers-by, 56 kinds of creature, 19 bosses, both classes, 152 quests, music and sound. What is left is what playing it showed.
+2026-12-30, afternoon. The first list is built. Robin has added ten things (`additions.md`; how far each is: `plan-chapter-1.md`). On `main` and looked at:
 
-- **Done and proved:** all errands in all ten towns on foot, 120 of 120; real lives of both classes (`state/rules.md`); he rises outside the lair he fell in, all nineteen (`rises`).
-- **Found by Ross from the title on** (`first-hour.md`): at level 6 only bosses were left, and the way onward hung on one that is too hard. Dale: quests for 6 and 7, no way onward behind a boss. Curt: the first five bosses for what a hero really has, and a lair's edge one can see.
-- **Norm:** the bosses were fought without talent points; measured again with them, then the other four trees.
-- **Stan:** Frostfang's crystals burn white and hide the hero. **Chuck:** Aurenhal's market, the harbour of Gullsrest. **Neil:** the eye with a wall behind him. **Keith:** songs read beside the game, not in the frame they begin.
-- **After that:** Ross plays the first hour once more; the whole test round on the last commit, frame rate with the card free, the packed program, worktrees away (`team.sh done`), the report.
+- drops that fly out in their light, bosses give rare or better; the smith, the tailor and the scribe in nine towns with their board; 96 pieces of made gear with a look of their own; bags on pegs; scrolls, five places on a piece; the Book of Beasts (J); the little dragon at his side; the Dawn Stair in Golden Sands.
+
+Still under way:
+
+- **Keith:** the weather, then the look under water. **Neil:** what the elixirs do to him, then diving. **Dale:** the dragon's quest, then the sunken chests. **Stan:** the dragon's breath, scrolls, the scene at dawn. **Curt:** Scarab Dunes, too hard for the warrior of 24. **Chuck:** the last steps of the Dawn Stair.
+- **Looking at it afresh:** Norm (everything used at once: is a fight still a fight; coins), Vera (does a stranger find the new things), Ross (the first hour, with loot).
+- **Then I:** all of it from `Try.bat`, the whole test round on the last commit, the frame rate, the packed program, worktrees away (`team.sh done`), the report.
 
 ## The last report
 

@@ -206,7 +206,7 @@ static func _make() -> void:
 	_button(t, "Bare", "", "", "", Vector4(0, 0, 0, 0), "text", text, size)
 	for k: String in ["Button", "Go"]: t.set_stylebox("disabled", k, box("button_off", Vector4(24, 10, 24, 12)))
 	t.set_stylebox("panel", "PanelContainer", box("board", Vector4(30, 26, 30, 28)))
-	for q: Array in [["Low", "low", Vector4(24, 20, 24, 22)], ["Parch", "parch", Vector4(26, 20, 26, 22)], ["Well", "well", Vector4(12, 10, 12, 12)], ["Tip", "tip", Vector4(18, 14, 18, 16)]]:
+	for q: Array in [["Low", "low", Vector4(24, 20, 24, 22)], ["Parch", "parch", Vector4(26, 20, 26, 22)], ["Well", "well", Vector4(12, 10, 12, 12)], ["Tip", "tip", Vector4(18, 14, 18, 16)], ["Slip", "tip", Vector4(13, 13, 13, 13)]]:
 		t.set_type_variation(q[0], "PanelContainer")
 		t.set_stylebox("panel", q[0], box(q[1], q[2]))
 	t.set_stylebox("normal", "LineEdit", box("field", Vector4(14, 7, 14, 8)))

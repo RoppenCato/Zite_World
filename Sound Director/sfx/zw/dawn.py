@@ -26,7 +26,7 @@ room_ = lambda x, wet=-17: hall(x, .5, wet, 6000)
 def f(i, r): return room_(says(r, *[[("a", "A5", 0, -2), ("b", "D6", .24, 0)], [("e", "D6", 0, -2), ("a", "D6", .15, -1), ("i", "E6", .34, 0)], [("b", "D6", 0, 0), ("g", "A5", .33, -3)], [("n", "E6", 0, 0)], [("f", "A5", 0, -3), ("h", "D6", .12, -2), ("j", "F#6", .26, 0)], [("c", "D6", 0, 0)]][i]))
 @snd("dawnling_happy", 5, -29.5, far=14, spread=.03, what="It is happy: the call of the Zite in half a second, and it turns over")
 def f(i, r): return room_(mix((says(r, *[[("f", "D6", 0, -3), ("e", "A5", .1, -2), ("h", "E6", .2, -1), ("b", "F#6", .31, 0)], [("d", "D6", 0, -1), ("d", "E6", .17, -1), ("i", "F#6", .34, 0)], [("h", "A5", 0, -2), ("g", "D6", .13, -1), ("a", "F#6", .29, 0), ("e", "D6", .56, -3)], [("f", "D6", 0, -2), ("f", "E6", .09, -2), ("f", "D6", .18, -2), ("f", "E6", .27, -1), ("j", "A6", .37, 0)], [("n", "F#6", 0, 0), ("h", "A6", .62, -2)]][i], halo=-12), 0, 0), (dust(.5, r, 6), .2, -19)), -15)
-@snd("dawnling_hatch", 1, -25, far=24, spread=.0, what="The first sound it ever makes: too small a breath, one weak tone, another, and then it finds its voice")
+@snd("dawnling_hatch", 1, -22, far=24, spread=.0, what="The first sound it ever makes: too small a breath, one weak tone, another, and then it finds its voice")
 def f(i, r): return hall(mix((dust(1.0, r, 14), 0, -12), (says(r, ("l", "A5", .5, -13), ("m", "A5", 1.05, -10), ("m", "D6", 1.32, -8), ("o", "D6", 1.95, -5), ("j", "E6", 2.42, -2), ("n", "F#6", 2.86, 0), halo=-10), 0, 0), (ref("breath_2", r=1.9, lo=700, hi=7000), .12, -20)), 1.4, -11, 6500)
 @snd("dawnling_sleep", 4, -35, far=8, spread=.03, what="It sleeps on the shoulder: one small purring breath, now and then a tone from a dream")
 def f(i, r): a = [.05, 2.0, .6, 3.0][i]; b = ref("catpurr_%d" % (1 + i), a=a if i < 1 else .2, b=(a if i < 1 else .2) + 1.7, r=1.35, lo=60, hi=3200); return mix((env(b, (0, -26), (.45, 0), (.8, -4), (1.25, -24)), 0, 0), (tone("e", "A5"), .9, -19) if i % 2 else (tone("g", "D6"), .95, -40), sec=1.5)
@@ -35,11 +35,11 @@ def f(i, r): L = events("own:dawn_wing_3", -20, .06, .05); q = (lambda x: x[int(
 def small_breath(i, r, note_): return (says(r, (("a", "d", "g")[i], note_, 0, 0), halo=-20), 0, -9)      # it draws itself up, and lets go
 
 
-@snd("dawnling_breath_fire", 4, -26, far=16, spread=.05, what="It breathes fire, a small one: a tone of effort, a whoof, sparks")
+@snd("dawnling_breath_fire", 4, -23, far=16, spread=.05, what="It breathes fire, a small one: a tone of effort, a whoof, sparks")
 def f(i, r): return mix((says(r, ("adgb"[i], ("D6", "E6", "D6", "A5")[i], 0, 0), halo=-22), 0, -7), (whoosh(.5, r, (0, 500), (.12, 1900), (.5, 800), wide=1.5, pink=.5, up=.2), .1, 0), (env(fire(.55, i, r, 260), (0, -8), (.08, 0), (.55, -24)), .12, -3), (crackle(.4, r, 14), .14, -14))
-@snd("dawnling_breath_frost", 4, -26.5, far=16, spread=.05, what="It breathes frost: a tone of effort, cold air, small ice")
+@snd("dawnling_breath_frost", 4, -23.5, far=16, spread=.05, what="It breathes frost: a tone of effort, cold air, small ice")
 def f(i, r): return mix((says(r, ("adgb"[i], ("E6", "D6", "A5", "D6")[i], 0, 0), halo=-22), 0, -7), (whoosh(.5, r, (0, 2200), (.1, 5200), (.5, 2600), wide=1.0, pink=.2, up=.2), .1, -1), (twinkle(.45, r, ["A6", "B6", "D7", "E7", "A7"], 16, when=lambda u: u ** 1.4, fall=.12), .1, -5), (ref("lib:magic/cold:%d" % i, lo=900), .1, -10), sec=.95)
-@snd("dawnling_breath_thunder", 4, -26, far=16, spread=.05, what="It breathes thunder: a tone of effort, a spit of sparks, a small clap")
+@snd("dawnling_breath_thunder", 4, -23, far=16, spread=.05, what="It breathes thunder: a tone of effort, a spit of sparks, a small clap")
 def f(i, r): return mix((says(r, ("adgb"[i], ("D6", "A5", "E6", "D6")[i], 0, 0), halo=-22), 0, -7), (zap(.3, r, 4200, 420, .4, .07), .1, -3), (arcs(.4, r, 26, 1500, 8000, lambda u: u ** 1.5), .1, -2), (strike(lowpass(ref("impactPunch_heavy_00%d" % i, r=1.6), 2600), .05), .1, 0), sec=.75)
 
 
@@ -54,4 +54,4 @@ def f(i, r): return hall(mix((lit("A4", r), .06, -1), (note("glasses", "A5", .7,
 def f(i, r): return hall(mix((lit("E4", r), .06, -1), (note("choirm", "E3", .8, 3.0), .08, 0), (note("choirm", "E4", .7, 3.0), .1, -5), (strike(lowpass(skin("warsoft", 0), 300)[:SR], .4), 0, 0), (arcs(.5, r, 22, 1500, 8000, lambda u: u ** 1.5), .02, -12)), 2.6, -9, 5000)
 
 
-if __name__ == "__main__": run()
+if __name__ == "__main__": import kit; kit.FLAT = True; kit.run()

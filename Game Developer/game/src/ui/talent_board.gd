@@ -81,6 +81,18 @@ class Tree_ extends Control:
 		if _on: _tell()
 	func _why(q: String) -> String:
 		return Talents.why_not(q)
+	## Everything that keeps a talent shut, for its card, with how far he is.
+	func missing(q: String) -> Array:
+		var t: Dictionary = by[q]
+		var o := []
+		if Sheet.talent(q) >= int(t.max): return o
+		var asks := Talents.asks(int(t.row))
+		var has := Talents.spent(id, int(t.row))
+		if has < asks: o.append("Needs %d points in the rows above: you have %d" % [asks, has])
+		var n: String = t.get("needs", "")
+		if by.has(n) and Sheet.talent(n) < int(by[n].max): o.append("Needs %s: %d of %d" % [by[n].name, Sheet.talent(n), int(by[n].max)])
+		if o.is_empty() and why.get(q, ""): o.append(why[q])
+		return o
 	func _rect(q: Dictionary) -> Rect2:
 		var x := size.x * 0.5 + (int(q.col) - (_cols - 1) * 0.5) * DX * (1.18 if _cols < 4 else 1.0)
 		return Rect2(roundf(x - PX * 0.5), 62.0 + int(q.row) * DY, PX, PX)
@@ -124,7 +136,7 @@ class Tree_ extends Control:
 		return ""
 	func _tell() -> void:
 		if _on == "": return Ui.it.tip.away(self)
-		Ui.it.tip.lay(UiCard.talent(by[_on], T, why.get(_on, "")), self)
+		Ui.it.tip.lay(UiCard.talent(by[_on], T, missing(_on)), self)
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseMotion:
 			var q := _at(e.position)

@@ -3,6 +3,7 @@ extends UiPanel
 
 const WORDS := {"smith": "Bring me the makings and I bring the hammer", "tailor": "Bring me the makings and I bring the needle", "scribe": "Bring me the makings and I bring the patience"}
 const EYE := {"head": [3.0, 1.55], "shoulders": [2.6, 1.34], "chest": [3.0, 1.14], "hands": [3.2, 0.96], "legs": [3.0, 0.70], "feet": [2.6, 0.34]}      ## how near the eye stands, and how high it looks
+const SHOWS := 1.35            ## so long the hammer, the needle, the pen goes before the piece shows: Melvin, SD's sounds go by it
 const ORDER := ["weapon", "offhand", "head", "shoulders", "chest", "hands", "legs", "feet"]
 
 var _asked := {}               ## who it is, kept while the Book of Beasts lies open over it
@@ -17,6 +18,7 @@ var _left: VBoxContainer
 var _right: VBoxContainer
 var _shown := ""
 var _glow := 0.0               ## the moment after it was made
+var _work := -1.0              ## since when they are at it; -1: nobody is
 
 func make() -> void:
 	wide = 900.0
@@ -38,6 +40,7 @@ func make() -> void:
 	_light.draw.connect(func() -> void:
 		var m := _hero.size * Vector2(0.5, 0.5)
 		UiLook.put(_light, "glow", m, 420.0, Color(0.42, 0.62, 1.0, 0.75))
+		if _work >= 0.0: UiLook.put(_light, "glow", m, 120.0 + 200.0 * _work / SHOWS, Color(UiLook.hue("coin"), 0.75 * _work / SHOWS))
 		if _glow > 0.0: UiLook.put(_light, "glow", m, 300.0 + 320.0 * (1.0 - _glow), Color(UiLook.hue("coin"), _glow))
 		if _bags: UiLook.draw_icon(_light, UiBagTools.icon(_one().get("item", {})), m, 150.0))
 	_hero.add_child(_light)
@@ -160,7 +163,7 @@ func _page() -> void:
 		no.autowrap_mode = TextServer.AUTOWRAP_OFF      # else it is measured with no width, and the board grows
 		no.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var b := button("Make", _make, "Go", "")
-	b.disabled = q.why != ""
+	b.disabled = q.why != "" or _work >= 0.0
 	end()
 	into = body
 
@@ -185,6 +188,7 @@ func _need(w: Dictionary) -> void:
 func _dress(it: Dictionary) -> void:
 	var key := "%s %s" % [it.get("id", ""), Sheet.stamp]
 	if _shown == key: return
+	if _work >= 0.0 and not _shown.begins_with(str(it.get("id", "")) + " "): _stop()      # he looks at another: this one is broken off, and nothing is paid
 	_shown = key
 	_light.show_behind_parent = not _bags
 	_light.queue_redraw()
@@ -201,15 +205,35 @@ func _dress(it: Dictionary) -> void:
 	_hero.turn = 0.35
 
 func _make() -> void:
-	var q := _one()
-	var no: String = Craft.make(_id)
-	if no: Bus.it.refused.emit(no)
-	else:
-		_glow = 1.0
-		Ui.sound("craft_" + str(_asked.who))
+	if _work >= 0.0: return
+	var no := Craft.why_not(_id)
+	if no:
+		Bus.it.refused.emit(no)
+		return
+	_work = 0.0
+	Ui.sound("craft_" + str(_asked.who))
 	Ui.fresh("craft")
 
+func _stop() -> void:
+	_work = -1.0
+	_hero.modulate = Color.WHITE
+
+## It lies in his bag and shows: only now is it paid.
+func _done() -> void:
+	_stop()
+	var no := Craft.make(_id)
+	if no: Bus.it.refused.emit(no)
+	else: _glow = 1.0
+	Ui.fresh("craft")
+
+func gone() -> void: _stop()
+
 func tick(dt: float) -> void:
-	if _glow > 0.0:
+	if _work >= 0.0:      # in half the light while they are at it
+		_work += dt
+		_hero.modulate = Color.WHITE.lerp(Color(0.34, 0.40, 0.62), minf(1.0, _work * 5.0))
+		_light.queue_redraw()
+		if _work >= SHOWS: _done()
+	elif _glow > 0.0:
 		_glow = maxf(0.0, _glow - dt / 0.9)
 		_light.queue_redraw()

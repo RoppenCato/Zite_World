@@ -80,7 +80,9 @@ func _scrolls() -> void:
 		for t in 5:      # until it goes as it should for the picture
 			if (Items.scrolls(Sheet.gear.weapon).took.size() if q[1] == "took" else int(Items.scrolls(Sheet.gear.weapon).lost)) > 0: break
 			UiScrolls.lay(i, {"gear": "weapon"}, C.glass_rect(0))
-			for f in 6: Ui.step(0.05)
+			for f in 9: Ui.step(0.05)
+			if t == 0: await pic("scroll_read_" + q[1])
+			for f in 12: Ui.step(0.05)
 			said = true
 			if (Items.scrolls(Sheet.gear.weapon).took.size() if q[1] == "took" else int(Items.scrolls(Sheet.gear.weapon).lost)) > 0: await pic("scroll_" + q[1])
 			await secs(1.6)
@@ -121,7 +123,10 @@ func _craft() -> void:
 		Bus.it.crafted.connect(hear)
 		var had := Sheet.coins
 		click(_go_of(P).get_global_rect().get_center())
-		for i in 4: Ui.step(0.05)
+		for i in 16: Ui.step(0.05)
+		want(made.is_empty() and Sheet.coins == had, "while they are at it nothing is paid yet")
+		await pic("craft_%s_%s_work" % [q[1], q[0]])
+		for i in 14: Ui.step(0.05)
 		await pic("craft_%s_%s_made" % [q[1], q[0]])
 		Bus.it.crafted.disconnect(hear)
 		want(made == [one.id] and Sheet.count(one.id) == 1 and Sheet.coins == had - int(one.coins), "%s is made and lies in his bag, %d coins paid" % [one.item.name, int(one.coins)])
@@ -146,7 +151,10 @@ func _craft() -> void:
 			mouse(Vector2(20, 400))
 		if Ui.it.boards.has("beasts"):
 			for i in Sheet.bag.size(): Sheet.bag[i] = {}
-			await secs(0.3)
+			Ui.fresh("craft")      # emptied behind its back
+			for i in 4:      # and laid out before anybody presses on it: that wants real frames
+				Ui.step(0.02)
+				await get_tree().process_frame
 			var need: Array = _rows_of(P._right)
 			click(need[0].get_global_rect().get_center())
 			await secs(0.4)

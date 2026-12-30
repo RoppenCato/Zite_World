@@ -15,6 +15,7 @@ func play() -> void:
 	Combat.lay(Combat.hero, {"id": "straw", "undying": true, "hidden": true})
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
+	await _figures()
 	Mounts.owned["mount_emberlion"] = true
 	Mounts._get_on("mount_emberlion")
 	var names: Array = Array(str(Main.args.towns).split(",")) if Main.args.has("towns") else Zones.hubs().map(func(h: Dictionary) -> String: return h.id)
@@ -59,6 +60,18 @@ func play() -> void:
 		var mid := _loops.duplicate()
 		mid.sort()
 		say("a plain loop: the middle one %.1f ms, the longest %.1f; %d of %d were held up for more than 6 ms" % [mid[mid.size() / 2], mid[-1], _loops.filter(func(q: float) -> bool: return q > mid[mid.size() / 2] + 6.0).size(), _loops.size()])
+
+## Folk reads all figures while the title stands: he waits for that before he rides, as a player does, and says how long it took and what the longest frame of it was.
+func _figures() -> void:
+	var many := Folk._figures.size()
+	var most := 0.0
+	var from := Time.get_ticks_msec()
+	while (Folk._figure != "" or Folk._figures.size()) and Time.get_ticks_msec() - from < 60000:
+		var t := Time.get_ticks_usec()
+		_step(0.016)
+		await get_tree().process_frame
+		most = maxf(most, (Time.get_ticks_usec() - t) / 1000.0)
+	say("%d figures read in %.1f s, the longest whole frame of it %.0f ms" % [many, (Time.get_ticks_msec() - from) / 1000.0, most])
 
 ## The way into a town, from so far out to its middle: the longest road that ends there.
 func road(hub: String, far: float) -> PackedVector2Array:

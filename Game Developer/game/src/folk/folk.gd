@@ -19,6 +19,8 @@ static var _marked := 0.0
 static var _about: Array[Person] = []                         ## those within AHEAD of him: nobody else is looked at every frame
 static var _from := Vector3.INF
 static var _to_come: Array[String] = []                       ## models of those near whose movements are still to be laid ready (Lent)
+static var _figures: Array[String] = []                       ## all figures there are and nobody has asked for yet: _reads_all
+static var _figure := ""                                      ## the one being read
 static var _rush := 0.0                                       ## he was set down somewhere: for so many seconds they may cost more
 static var _where := {"zone": "", "area": "", "hub": ""}
 static var _look := 0.0
@@ -35,6 +37,10 @@ static func start(main: Node3D) -> void:
 	_from = Vector3.INF
 	_to_come = []
 	_rush = 0.0
+	_figure = ""
+	_figures = []
+	if DisplayServer.get_name() != "headless": for d: String in ["bosses", "mobs", "folk"]:
+		for f in ResourceLoader.list_directory("res://models/" + d): if f.ends_with(".glb"): _figures.append(d + "/" + f.get_basename())
 	_marked = 0.0
 	_plated = {}
 	_plate_them = not ResourceLoader.exists("res://src/ui/plates.gd")
@@ -57,6 +63,13 @@ static func start(main: Node3D) -> void:
 	Stones.start(_root)
 	Mounts.start(_root)
 	Finds.start(_root)
+
+## Every figure is read once from the first moment on, one after another beside the game, while the title stands: about 2 s, 60 MB on the card. Not for their own sake: when some 30 MB of figures have come the engine holds
+## everybody up once for 65 to 80 ms (why was not found; docs/state/world.md), and that shall not fall into a ride.
+static func _reads_all() -> void:
+	if _figure != "" and not Models.ready(_figure): return
+	_figure = "" if _figures.is_empty() else _figures.pop_back()
+	if _figure != "": Models.ahead(_figure)
 
 ## Who lays out a hub may name the places in it: world/places/<hub>.json, "spots".
 static func _spots() -> void:
@@ -124,6 +137,7 @@ static func tick(dt: float) -> void:
 	Person.eye = View.cam.global_position
 	Person.ahead = -View.cam.global_basis.z
 	list.clear()
+	if _figure != "" or _figures.size(): _reads_all()
 	Lent.left = 6000 if _rush > 0.0 else 700
 	for i in range(_to_come.size() - 1, -1, -1): if Lent.ready(_to_come[i]): _to_come.remove_at(i)
 	var may := true       # one new figure a frame at the most

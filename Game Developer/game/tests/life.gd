@@ -1,0 +1,198 @@
+extends Bot
+## Lives a whole life by itself: fells what is of his level where it lives, takes what it leaves, wears what is better, learns, puts his talents, and goes on to the next place; says for each level how long it took, how
+## near he came to falling and what he wears. Owner: Roland, GD. Not one of tools/all.sh: it takes minutes.
+##     T=900 MOST=880 sh tools/play.sh life C:/folder class=warrior to=15        class=warrior|magician  from=1  to=60  tree=warlord ...  quests=0.72 (what quests give beside each kill)  boss=1 (the bosses of his level too)
+## He is carried between areas; the way is reckoned at a run (5.4 m/s). What he cannot tell: whether it is fun.
+
+const TREES := {"warrior": "berserker", "magician": "pyromancer"}
+var walked := 0.0        ## seconds of way he was carried
+var kills := 0
+var falls := 0
+var least := 1.0
+var level_t := 0.0
+var level_kills := 0
+var worn := {}
+var found := {}
+var places := {}
+var kinds := {}          ## of each kind: [fights, seconds, share of his health lost, most foes at once, falls]
+
+func play() -> void:
+	var cls := str(Main.args.get("class", "warrior"))
+	var from := int(Main.args.get("from", "1"))
+	var to := int(Main.args.get("to", "60"))
+	Save.began = true
+	Sheet.make("Wanderer", cls, {})
+	if from > 1:
+		Sheet.set_level(from)
+		Sheet.outfit(from, "uncommon", true)
+		Sheet.learn_all()
+	Bus.it.felled.connect(_felled)
+	Bus.it.got.connect(func(i: Dictionary, _n: int) -> void: if i.has("rarity") and i.has("slot"): found[i.rarity] = int(found.get(i.rarity, 0)) + 1)
+	_grow()
+	while Sheet.level < to:
+		var was := Sheet.level
+		var t0 := played + walked
+		level_kills = kills
+		least = 1.0
+		var fell := falls
+		var guard := 0
+		while Sheet.level == was and guard < 260:
+			guard += 1
+			await _hunt()
+			if falls - fell > 6:
+				say("!! level %d: he falls again and again (%s)" % [was, _where()])
+				for k: String in kinds: say("      %-22s %2d fights, %4.1f s, costs %3.0f %%, %3.1f at once, %d falls" % [k, kinds[k][0], kinds[k][1] / kinds[k][0], kinds[k][2] / kinds[k][0] * 100.0, float(kinds[k][3]) / kinds[k][0], kinds[k][4]])
+				return
+		if Sheet.level == was: return say("!! level %d does not end: %d fights, xp %d of %d, %s" % [was, guard, Sheet.xp, Rules.xp_to(was), _where()])
+		if Main.args.has("kinds"):
+			for k: String in kinds: say("      %-22s %2d fights, %4.1f s, costs %3.0f %%, %3.1f at once, %d falls" % [k, kinds[k][0], kinds[k][1] / kinds[k][0], kinds[k][2] / kinds[k][0] * 100.0, float(kinds[k][3]) / kinds[k][0], kinds[k][4]])
+			kinds.clear()
+		_grow()
+		var m := (played + walked - t0) / 60.0
+		say("level %2d in %4.1f min, %2d felled, %d falls, least health %2.0f %%, coins %d, %s" % [was, m, kills - level_kills, falls - fell, least * 100.0, Sheet.coins, _wears()])
+	say("from %d to %d in %.1f hours; %d felled, %d falls; found %s" % [from, to, (played + walked) / 3600.0, kills, falls, str(found)])
+
+func _felled(u: Unit, _by: Unit) -> void:
+	if u == Combat.hero: falls += 1
+	elif u.foe:
+		kills += 1
+		var q := float(Main.args.get("quests", "0.72"))
+		if q > 0.0: Sheet.gain_xp(int(q * Rules.xp_for(u.level, Sheet.level, u.rank)), "quest")
+
+func _where() -> String: return "at %.0f, %.0f in %s" % [hero().at.x, hero().at.z, str(Zones.area_at(hero().at.x, hero().at.z).get("name", Zones.at(hero().at.x, hero().at.z)))]
+
+## The area whose mobs suit him: of his level, or one lower.
+func _area() -> Dictionary:
+	var best := {}
+	var least_ := INF
+	for a: Dictionary in Zones.areas():
+		for m: Dictionary in a.get("mobs", []):
+			var lo := int(m.levels[0])
+			var hi := int(m.levels[1])
+			var d := absf(clampf(Sheet.level, lo, hi) - Sheet.level) * 3.0 + absf((lo + hi) * 0.5 - Sheet.level) + (0.0 if hi <= Sheet.level + 2 else 1.5) + 0.8 * float(places.get(a.id, 0))
+			if d < least_:
+				least_ = d
+				best = a
+	return best
+
+func _hunt() -> void:
+	if hero().down or Combat.hero.dead:
+		await secs(1.0)
+		if hero().down or Combat.hero.dead:
+			Folk.rise()
+			await secs(1.0)
+		Combat.hero.hp = Combat.hero.hp_max
+	var a := _area()
+	if Vector2(hero().at.x - a.x, hero().at.z - a.z).length() > float(a.r) + 25.0:
+		var way := Vector2(hero().at.x - a.x, hero().at.z - a.z).length()
+		walked += way / 5.4
+		await tp(a.x, a.z)
+		await secs(0.6)
+	var to: Unit = null
+	var d := INF
+	for u in Mobs.list:
+		if u.dead or not u.foe or u.rank in ["boss", "rare"] or u.level > Sheet.level + 2: continue
+		var q := u.far(Combat.hero) + maxf(0.0, Sheet.level - 3 - u.level) * 30.0
+		if q < d:
+			d = q
+			to = u
+	if to == null or d > 140.0:      # nobody here: a little further on
+		places[a.id] = int(places.get(a.id, 0)) + (1 if to == null else 0)
+		var w := randf() * TAU
+		await tp(a.x + sin(w) * a.r * 0.6, a.z + cos(w) * a.r * 0.6)
+		walked += 8.0
+		await secs(1.5)
+		return
+	if Combat.hero.share() < 0.55 or (Combat.hero.power_kind == "mana" and Combat.hero.power < Combat.hero.power_max * 0.35):
+		await until(func() -> bool: return Combat.hero.share() > 0.9 and (Combat.hero.power_kind != "mana" or Combat.hero.power > Combat.hero.power_max * 0.85) or Combat.hero.in_fight, 40.0)
+	Combat.aim_at(to)
+	var near := 6.0 if Sheet.cls == "warrior" else 24.0
+	await go(to.at.x, to.at.z, near + to.r, 25.0, func() -> bool: return Combat.hero.in_fight or hero().down)
+	if to.far(Combat.hero) > 40.0 and not Combat.hero.in_fight:      # he found no way
+		walked += 5.0
+		var p := to.at + Vector3(hero().at.x - to.at.x, 0, hero().at.z - to.at.z).normalized() * near
+		await tp(p.x, p.z)
+	var before := Combat.hero.share()
+	var many := [1]
+	var count := func(_a: Unit, b: Unit, _n: float, _h: Dictionary) -> void:
+		if b == Combat.hero: many[0] = maxi(many[0], Mobs.list.filter(func(u: Unit) -> bool: return not u.dead and u.foe and u.in_fight).size())
+	Bus.it.hit.connect(count)
+	var r := await fight(45.0)
+	Bus.it.hit.disconnect(count)
+	least = minf(least, Combat.hero.share())
+	var K: Array = kinds.get_or_add("%s %+d" % [to.id, to.level - Sheet.level], [0, 0.0, 0.0, 0, 0])
+	K[0] += 1
+	K[1] += r.get("t", 0.0)
+	K[2] += before - (0.0 if hero().down else Combat.hero.share())
+	K[3] += many[0]
+	if hero().down: K[4] += 1
+	if r.get("t", 0.0) >= 44.0 and not to.dead:
+		say("!! level %d: %s (level %d) did not fall in 45 s, it has %.0f %% left, %.0f m off" % [Sheet.level, to.id, to.level, to.share() * 100.0, to.far(Combat.hero)])
+		Mobs.remove(to)
+	if hero().down: return
+	for i in 4:      # what lies there
+		var c := Mobs.corpse(hero().at, 40.0)
+		if c == null: break
+		walked += c.far(Combat.hero) / 5.4
+		if not Mobs.take(c): break
+	_dress()
+	await step(6)
+
+# ---- what he does with what he has ----
+
+func _worth(i: Dictionary) -> float:
+	var s := 0.0
+	var main_ := "strength" if Sheet.cls == "warrior" else "intellect"
+	for k: String in i.get("stats", {}): s += float(i.stats[k]) * (2.0 if k == main_ else 1.2 if k in ["crit", "haste"] else 1.0 if k == "stamina" else 0.05)
+	if i.has("dmg"): s += (float(i.dmg[0]) + float(i.dmg[1])) / 2.0 / maxf(0.5, float(i.get("speed", 2.0))) * 6.0
+	return s + float(i.get("armour", 0)) * 0.05
+
+func _dress() -> void:
+	for p in Sheet.bag.size():
+		var q: Dictionary = Sheet.bag[p]
+		if q.is_empty(): continue
+		var i: Dictionary = q.item
+		var slot := str(i.get("slot", ""))
+		if slot == "" or i.get("cls", Sheet.cls) not in ["", Sheet.cls] or int(i.get("level", 1)) > Sheet.level: continue
+		if slot == "trinket": slot = "trinket1" if Sheet.gear.get("trinket1", {}).is_empty() else "trinket2"
+		var now := _worth(Sheet.gear.get(slot, {}))
+		if slot == "weapon" and int(i.get("hands", 1)) == 2: now += _worth(Sheet.gear.get("offhand", {}))
+		if slot == "offhand" and int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2: continue
+		if _worth(i) > now * 1.02: Sheet.wear(p)
+	var room := 0
+	for q: Dictionary in Sheet.bag: if q.is_empty(): room += 1
+	if room < 8:      # to the seller and back
+		walked += 90.0
+		Trade.sell_junk()
+		for p in Sheet.bag.size():
+			var q: Dictionary = Sheet.bag[p]
+			if q and q.item.has("slot"):
+				Sheet.gain_coins(int(q.item.get("worth", 1)))
+				Sheet.bag[p] = {}
+
+## A new level: to the trainer, and his points into one tree, row by row.
+func _grow() -> void:
+	var paid := true
+	for q: Dictionary in Sheet.can_learn(60):
+		if not q.get("ok", true): continue
+		var why := Sheet.learn(q.id, int(q.rank))
+		if why: paid = false
+	if not paid: say("   level %d: not enough coins for all the trainer has" % Sheet.level)
+	walked += 40.0
+	var name_ := str(Main.args.get("tree", TREES[Sheet.cls]))
+	for round_ in 60:
+		if Sheet.points_free() <= 0: break
+		var put := false
+		for tree: Dictionary in Talents.trees(Sheet.cls):
+			if tree.get("id", "") != name_ and Data.table("talents").find_key(tree) != name_: continue
+			for t: Dictionary in tree.talents:
+				if Sheet.points_free() > 0 and Sheet.put_talent(t.id) == "": put = true
+		if not put: name_ = Talents.trees(Sheet.cls).map(func(t: Dictionary) -> String: return str(Data.table("talents").find_key(t))).filter(func(n: String) -> bool: return n != name_)[0]
+
+func _wears() -> String:
+	var tiers := []
+	for s: String in Sheet.gear: if Sheet.gear[s] and not s.begins_with("trinket"): tiers.append(int(Sheet.gear[s].get("level", 1)))
+	var sum := 0
+	for t: int in tiers: sum += t
+	var w: Dictionary = Sheet.gear.get("weapon", {})
+	return "%d pieces of level %.0f, %s (%s)" % [tiers.size(), sum / maxf(1.0, tiers.size()), w.get("name", "bare hands"), w.get("rarity", "")]

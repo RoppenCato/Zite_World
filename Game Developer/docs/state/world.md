@@ -60,6 +60,7 @@ Robin: "There should be weather effects" (2026-12-30). The kinds, the shares and
 | `starfall` | Evernight | stars come down slowly, near and far; each goes out in a ring of light on the ground |
 
 - **Gusts** are seen: silver over the grass, the pale side of the leaves, a dark breath over the water (`gust` in `light.gdshaderinc`, from a wind of about 1.3 on).
+- **What floats fades before the lens**: under a metre there is nothing of it, larger things go earlier (`motes.gdshaderinc`, `deep.gdshader`; weed too). A petal at half a metre was a pale sheet over the picture (found by Neil).
 - **What goes with the wind goes by `w_own.zw`**, how far it has blown, never by time times wind: after an hour of play a change of the wind made all that floats fly about at tens of metres a second, and the clouds' shadows race.
 - **What shines through is air**: the background is the colour of the air, not black (`background_color`, `sky.gd`), for the shimmer takes from a picture that has no sky in it yet.
 - **The Dawn Stair**: `Fx.gold` (Stan) takes the sky to `scenes.dawn_stair` in `moods.json`, whatever the hour is, and calms the weather. The sun does not walk there, or every shadow would sweep: its light goes out at 0.38 and comes up again in the east. `Fx.hush` takes that light back to a third, blue, without a sun: the breath before the first bird. `gold=0.7`, `hush=1` try them without the scene.

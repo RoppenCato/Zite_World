@@ -2,15 +2,18 @@ class_name Trade
 extends RefCounted
 ## The stalls: what is laid out, buying, selling, buying back; and the stables. Owner: Dale. Who has what: data/shops.json. The board shows Trade.now and calls what stands here; each deed gives why not, or "".
 
-const BACK := 8                      ## so many things he sold can be had again
 const MOUNTS := ["mount_moonstag", "mount_emberlion"]      ## what the stables sell; the price: data/goods.json
 
 static var now := {}                 ## the open stall: {"npc", "title", "words", "sells": [{"item", "cost", "why", "mount"?}], "back": [{"item", "n", "cost"}]}
-static var back: Array = []
+static var back: Array = []          ## all that he sold in this town, the last of it first: it can be had again until he leaves the town
+static var _hears := false
 
 static func start() -> void:
 	now = {}
 	back = []
+	if _hears: return
+	_hears = true
+	Bus.it.hub.connect(func(_id: String) -> void: back.clear())
 
 static func open(who: String) -> void:
 	var r := Folk.who(who)
@@ -67,15 +70,24 @@ static func buy(i: int, n := 1) -> String:
 
 static func sell(bag_place: int, n := -1) -> String:
 	if bag_place < 0 or bag_place >= Sheet.bag.size() or Sheet.bag[bag_place].is_empty(): return "There is nothing"
+	if _over(bag_place, n) <= 0: return _no("Nobody would pay for that")
+	Snd.play("ui_sell")
+	return ""
+
+## Many places of the bag at once, with one sound; what they brought.
+static func sell_all(places: Array) -> int:
+	var got := 0
+	for i: int in places: got += _over(i)
+	if got: Snd.play("ui_sell")
+	return got
+
+static func _over(bag_place: int, n := -1) -> int:
 	var p: Dictionary = Sheet.bag[bag_place]
 	var item: Dictionary = p.item
 	var m := int(p.n) if n < 1 else mini(n, int(p.n))
 	var got := Sheet.sell(bag_place, m)
-	if got <= 0: return _no("Nobody would pay for that")
-	back.push_front({"item": item, "n": m, "cost": got})
-	if back.size() > BACK: back.resize(BACK)
-	Snd.play("ui_sell")
-	return ""
+	if got > 0: back.push_front({"item": item, "n": m, "cost": got})
+	return got
 
 static func buy_back(i: int) -> String:
 	if i < 0 or i >= back.size(): return "It is gone"
@@ -92,7 +104,7 @@ static func stable(who: String) -> void:
 	for id: String in MOUNTS:
 		var i := Items.make(id)
 		l.append({"item": i, "cost": Items.price(i), "why": "He is yours already" if Mounts.owned.has(id) else Sheet.why_not(i), "mount": id})
-	now = {"npc": who, "title": "The Stables of Aurenhal", "words": "They choose you as well, you know.", "sells": l, "back": []}
+	now = {"npc": who, "title": "The Stables of Aurenhal", "words": "They choose you as well, you know.", "sells": l, "back": back}
 	Ui.shop(now)
 
 static func _so(why: String) -> String:

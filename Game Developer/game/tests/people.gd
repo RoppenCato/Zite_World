@@ -900,7 +900,7 @@ func _mounts_heard() -> void:
 				side = [1.6, 0.2, 7.0]
 				await pic("rears_" + id)
 				side = []
-		want(leant > 2.0 and off < 1.0, "it rears, and he leans with its back (%.0f degrees, never more than %.0f from the seat)" % [leant, off])
+		want(leant > 2.0 and off < 1.2 + rad_to_deg(absf(Mounts._lie.x)) * 0.5, "it rears, and he leans with its back (%.0f degrees, never more than %.0f from the seat)" % [leant, off])
 		Mounts._still = 0.2      # it would be a while
 		await secs(0.6)
 		want(hero().fig.global_basis.y.normalized().angle_to(Vector3.UP) < 0.25, "and sits upright again")

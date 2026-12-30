@@ -240,7 +240,9 @@ func tea(at: Vector3) -> void:
 		m.roam = 0.0
 		m.yaw = 0.0      # its face to him
 		Mobs.add(m)
-		if small: Combat.lay(Combat.hero, {"id": "tiny", "seen": 0.5, "of": 600.0})
+		if small:      # the real bottle, out of his bag
+			Sheet.give(Items.make("elixir_tiny_tea"))
+			want(Combat.use("item:elixir_tiny_tea"), "he drinks the Tiny Tea")
 		hold("forward")
 		await until(func() -> bool: return m.st != "calm", 12.0)
 		let("forward")

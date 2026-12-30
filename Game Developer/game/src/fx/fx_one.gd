@@ -382,6 +382,9 @@ func ground(kind: int, r: float, secs: float, p := {}) -> Part:
 	put(q, "H", Vector4(r, high, r if long == 0.0 else long * 0.5, long * 0.5))
 	put(q, "G", Vector4(kind, p.get("which", 0.0), p.get("grow", 0.25), p.get("turn", 0.35)))
 	_lie(q)
+	if p.has("hole"):      # nothing of it so far round its middle, where a stone stands
+		var l: Vector4 = RenderingServer.instance_geometry_get_shader_parameter(q.r, "L")
+		put(q, "L", Vector4(1.0 + float(p.hole), l.y, l.z, l.w))
 	RenderingServer.instance_set_custom_aabb(q.r, AABB(Vector3(-r, -high, -r if long == 0.0 else 0.0), Vector3(r * 2.0, high * 2.0, r * 2.0 if long == 0.0 else long)))
 	return q
 

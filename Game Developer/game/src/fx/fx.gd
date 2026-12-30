@@ -16,6 +16,10 @@ extends Node3D
 ## All goes by `clock` (fxT in the shaders): when the game stands, the sparks stand.
 
 static var it: Fx
+static var gold := 0.0                     ## how far the sky is gone over to the gold of the dawn scene, 0 to 1 (dawn_light); the sky reads it
+static var hush := 0.0                     ## how far the light of the world is taken back in it, 0 to 1: at 1 it is as before the first bird
+static var gold_to := 0.0
+static var hush_to := 0.0
 static var floor_: Variant = null          ## a test's own floor: its height; null: the land
 
 class Handle:
@@ -42,10 +46,10 @@ const POINTS := 32
 const LAMPS := 12
 const MOST := 140                          ## so many effects at once; then the oldest that is only for show ends
 ## What a part is drawn with: its shader, when it is drawn among the see-through things.
-const LOOKS := {"ground": ["ground", 1], "ground2": ["ground", 2], "low": ["flare", 2], "smoke": ["swarm", 3], "shell": ["shell", 4], "flame": ["flame", 5], "swarm": ["swarm", 6], "flare": ["flare", 6], "beam": ["beam", 6], "slash": ["slash", 7], "bird": ["bird", 6],
+const LOOKS := {"ground": ["ground", 1], "front": ["front", 1], "ground2": ["ground", 2], "low": ["flare", 2], "smoke": ["swarm", 3], "shell": ["shell", 4], "flame": ["flame", 5], "swarm": ["swarm", 6], "flare": ["flare", 6], "beam": ["beam", 6], "slash": ["slash", 7], "bird": ["bird", 6],
 	"bolt": ["bolt", 8], "ice": ["ice", 0], "glass": ["glass", 3], "rock": ["rock", 0], "mark": ["mark", 30]}
 const TEX := {"noise": "noise", "sprites": "sprites", "runes_a": "runes_a", "runes_b": "runes_b", "masks": "ground", "streak": "streak"}
-const SHADES := ["ground", "flare", "swarm", "shell", "flame", "beam", "slash", "bird", "bolt", "ice", "glass", "rock", "mark", "trail", "mote", "skin", "ghost"]
+const SHADES := ["ground", "front", "flare", "swarm", "shell", "flame", "beam", "slash", "bird", "bolt", "ice", "glass", "rock", "mark", "trail", "mote", "skin", "ghost"]
 
 var clock := 1.0
 var ones: Array[FxOne] = []
@@ -149,6 +153,10 @@ func _ready() -> void:
 	it = self
 	floor_ = null
 	FxBoard.list.clear()
+	gold = 0.0
+	hush = 0.0
+	gold_to = 0.0
+	hush_to = 0.0
 	FxMesh.fresh()
 	_scenario = get_world_3d().scenario
 	_land()
@@ -249,7 +257,7 @@ func _warm() -> void:
 	var at := cam.global_position - cam.global_basis.z * 6.0
 	for k: String in LOOKS:
 		var e := FxOne.new(self, "warm", {"at": at}, {})
-		var p := e.part(k, {"ground": "box", "ground2": "box", "mark": "box", "shell": "ball", "flame": "flame5", "swarm": "swarm12", "smoke": "swarm12", "beam": "strip24", "slash": "strip40", "bird": "bird", "bolt": "bolt", "ice": "crystals9", "glass": "crystals9", "rock": "rock"}.get(k, "quad"), Transform3D(Basis.from_scale(Vector3.ONE * 0.02), Vector3.ZERO), 0.4, {"a": 0.004})
+		var p := e.part(k, {"ground": "box", "ground2": "box", "front": "box", "mark": "box", "shell": "ball", "flame": "flame5", "swarm": "swarm12", "smoke": "swarm12", "beam": "strip24", "slash": "strip40", "bird": "bird", "bolt": "bolt", "ice": "crystals9", "glass": "crystals9", "rock": "rock"}.get(k, "quad"), Transform3D(Basis.from_scale(Vector3.ONE * 0.02), Vector3.ZERO), 0.4, {"a": 0.004})
 		p.free = true
 		ones.append(e)
 
@@ -382,6 +390,8 @@ func tick(dt: float) -> void:
 			RenderingServer.instance_set_visible(q.r, false)
 	_light(dt)
 	FxBoard.tick(dt)
+	gold = move_toward(gold, gold_to, dt * 0.5)      # never at once, whatever ends the scene
+	hush = move_toward(hush, hush_to, dt * 0.5)
 	_charm(dt)
 	if _later.size(): undress()
 

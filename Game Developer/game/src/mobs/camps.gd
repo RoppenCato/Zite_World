@@ -107,6 +107,16 @@ static func _waysides() -> void:
 				if long > 40.0 and piece.size() > 1: _wayside("way_%d_%d" % [i, k], piece, of)
 				piece = PackedVector2Array([p]) if empty_ else PackedVector2Array()
 				long = 0.0
+	var S := Data.table("spawns")
+	for id: String in S: if S[id] is Dictionary and S[id].has("quarrel"): _two(id, S[id])
+
+## Two by the wayside who quarrel ("quarrel" in spawns.json: [[kind, level], [kind, level]], x, z): each a place of its own, so neither calls the other to help; what they do is in Minds._quarrels. (Ross, for the road to Millbrook)
+static func _two(id: String, q: Dictionary) -> void:
+	var L: Array = []
+	var both := {"two": L, "turn": 0, "at": -9.0, "next": 0.0}
+	for i in 2: L.append({"area": id, "id": q.quarrel[i][0], "level": int(q.quarrel[i][1]), "rank": "", "x": float(q.x) + 1.8 * (i * 2 - 1), "z": float(q.z), "roam": 2.0, "back": 0.0, "mob": null, "new": true, "pack": [], "yaw": PI / 2.0 * (1 - i * 2),
+		"nr": i, "mid": Vector3(q.x, 0, q.z), "rival": both})
+	all[id] = {"row": {"id": id, "x": float(q.x), "z": float(q.z), "r": 5.0, "mobs": q.quarrel.map(func(k: Array) -> Dictionary: return {"id": k[0], "levels": [k[1], k[1]]})}, "line": PackedVector2Array(), "places": L, "made": true, "rare": {}, "rare_t": 1e9, "at": Vector3(q.x, 0, q.z)}
 
 static func _empty(p: Vector2) -> bool:
 	for q: Dictionary in Zones.hubs(): if Vector2(q.x, q.z).distance_to(p) < float(q.r) + 40.0: return false
@@ -216,6 +226,8 @@ static func _make(id: String, bit_by_bit := false) -> void:
 	dice.seed = hash(id)
 	var groups: Array = S.get("groups", [])
 	if groups.is_empty(): for q: Dictionary in a.mobs: groups.append({"of": Array([], TYPE_STRING, "", null) + [q.id], "w": 1.0})
+	var plain: Array = groups.filter(func(g: Dictionary) -> bool: return not g.has("off") and not g.get("open", false))
+	if plain.is_empty(): plain = groups
 	var n := int(S.get("n", clampi(roundi(float(a.r) * 0.2), 18, 32)))
 	var known := {}
 	for q: Dictionary in a.mobs: known[q.id] = q.levels
@@ -251,6 +263,7 @@ static func _make(id: String, bit_by_bit := false) -> void:
 		for q in centres: if q.distance_to(at) < apart: close = true
 		var wet: bool = Mobs.kind(g.of[0]).swims or float(Mobs.kind(g.of[0]).hover) > 0.0
 		var fine := not close and good(at.x, at.y, wet)
+		if fine and (g.has("off") and road(at.x, at.y) < float(g.off) or g.get("open", false) and not _open(at)): g = _pick(plain, dice)      # not here in that company
 		if bit_by_bit: _slice += Time.get_ticks_usec() - since
 		if not fine: continue
 		centres.append(at)
@@ -317,6 +330,16 @@ static func _through(A: Dictionary) -> Array:
 	var out_ := []
 	for k in _roads.size(): if _boxes[k].grow(-260.0).intersects(box): out_.append(_roads[k])
 	return out_
+
+## Whether whoever stands there is seen by one who comes, from 28 m and from nearly every side: no hill, no stone before them.
+static func _open(at: Vector2) -> bool:
+	var to := Vector3(at.x, World.height(at.x, at.y) + 0.6, at.y)
+	var hid := 0
+	for i in 8:
+		var p := at + Vector2.from_angle(i * TAU / 8.0) * 28.0
+		if World.clear(Vector3(p.x, World.height(p.x, p.y) + 1.6, p.y), to) < 0.95: hid += 1
+		if hid > 1: return false
+	return true
 
 static func _pick(groups: Array, dice: RandomNumberGenerator) -> Dictionary:
 	var sum := 0.0
@@ -503,7 +526,19 @@ static func fell(m: Mob) -> void:
 		all[p.area].rare = {}
 		all[p.area].rare_t = randf_range(900.0, 1800.0)
 
-## The rare one: the dice now and then while he is about; it stands in the place of nobody, in the middle of a camp.
+## Ground of its own for a rare one near such a place: OWN metres from everybody else, so that a fight with one of the others, or a fire that leaps, does not draw it in. He finds it, not it him.
+const OWN := 16.0
+static func _apart(A: Dictionary, at: Dictionary, wet: bool) -> Vector2:
+	var c := Vector2(at.x, at.z)
+	var turn := randf() * TAU
+	for far: float in [17.0, 21.0, 26.0, 32.0]:
+		for i in 12:
+			var p := c + Vector2.from_angle(turn + i * TAU / 12.0) * far
+			if p.distance_to(Vector2(A.at.x, A.at.z)) > float(A.row.r) or not good(p.x, p.y, wet): continue
+			if not A.places.any(func(q: Dictionary) -> bool: return Vector2(q.x - p.x, q.z - p.y).length() < OWN): return p
+	return c + Vector2(3.0, 3.0)
+
+## The rare one: the dice now and then while he is about; it stands in the place of nobody, among the camps of an area.
 static func _rare(A: Dictionary, d: float, h: Vector3) -> void:
 	if d > SHOWS: return
 	if not A.rare.is_empty():
@@ -526,8 +561,11 @@ static func rare_now(area: String, h := Vector3.INF) -> Dictionary:
 	if r.is_empty() or not A.rare.is_empty(): return A.rare
 	var L: Array = A.places.filter(func(q: Dictionary) -> bool: return h == Vector3.INF or Vector2(q.x - h.x, q.z - h.z).length() > 40.0)
 	if L.is_empty(): return {}
+	var lone: Array = L.filter(func(q: Dictionary) -> bool: return q.pack.size() < 2)      # not in the midst of a pack: he would have them all
+	if not lone.is_empty(): L = lone
 	var at: Dictionary = L[randi() % L.size()]
-	A.rare = {"area": area, "id": r.id, "level": int(r.level), "rank": "rare", "x": at.x + 3.0, "z": at.z + 3.0, "roam": 16.0, "back": 0.0, "mob": null, "new": true, "pack": [], "yaw": 0.0, "name": r.name, "rare": true, "until": Mobs.clock + RARE_STAYS}
+	var p := _apart(A, at, float(Mobs.kind(r.id).hover) > 0.0 or bool(Mobs.kind(r.id).swims))
+	A.rare = {"area": area, "id": r.id, "level": int(r.level), "rank": "rare", "x": p.x, "z": p.y, "roam": 6.0, "back": 0.0, "mob": null, "new": true, "pack": [], "yaw": 0.0, "name": r.name, "rare": true, "until": Mobs.clock + RARE_STAYS}
 	A.places.append(A.rare)
 	return A.rare
 

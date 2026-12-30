@@ -75,8 +75,8 @@ A scroll is kind "scroll". `Sheet.scroll_fits(scroll, piece) -> String` (why not
 
 - **One strong elixir at a time**, half an hour, stays through a save: Strength or Intellect, Stamina, Critical, Haste (`elixir_might elixir_vigour elixir_fortune elixir_wind`, three sizes each: 10, 30, 50), about a twentieth stronger.
 - **The odd ones, beside it**, ten minutes: **Gillwater** (breathes under water), **Lightfoot** (runs a fifth faster out of a fight), **Bigly** (a third larger, a deeper step, +5 % health), **Tiny Tea** (half his size, seen from half as far), **Firefly Syrup** (he shines, and fireflies come after him), **Feather Fizz** (falls slowly).
-- **He can dive.** In deep water he goes under with Ctrl and up with Space, looks where he swims, and has 20 seconds of breath (a ring of bubbles; no number). Out of breath he rises by himself; nobody drowns. With Gillwater he stays as long as it lasts.
-- **Sixteen sunken chests** in lakes and the sea, most too deep for one breath, with materials, coins and a chance of a rare piece.
+- **He can dive.** In deep water he goes under with Ctrl and up with Space, looks where he swims, and has 12 seconds of breath (a ring of bubbles; no number). Out of breath he rises by himself; nobody drowns. With Gillwater he stays as long as it lasts.
+- **Sixteen sunken chests** in lakes and the sea, all within a good dive from straight above, each with a rusty lock of 2.5 s; Gillwater is for looking about at leisure and going along the bottom, with materials, coins and a chance of a rare piece.
 
 `Rules.use_of(id)` as for potions, with `aura` and `lasts` (Norm); the aura has `icon`, `of` and `left` in seconds; swimming under water `src/hero.gd` (Neil); how it looks down there: teal light, rays, bubbles, fish (Keith); where the chests lie (Ross finds the places, Dale's `finds.gd` opens them).
 

@@ -11,6 +11,7 @@ var far_ := 0.0
 var worst := ""
 
 func play() -> void:
+	if DisplayServer.get_name() == "headless": get_window().size = Vector2i(1600, 900)      # else the bars cover all of the glass and nothing can be clicked
 	Save.began = true
 	Camps.on = false
 	Mobs.clear()
@@ -177,7 +178,8 @@ func _bag() -> void:
 	q = await _one("uncommon")
 	await _near(q, 5.0)
 	await secs(0.5)
-	click(main.view.cam.unproject_position(q.node.position))
+	var at: Vector2 = main.view.cam.unproject_position(q.node.position)
+	click(at)
 	await step(6)
 	want(not q in Drops.list, "a click on it from five metres off takes it")
 	by.click += 1

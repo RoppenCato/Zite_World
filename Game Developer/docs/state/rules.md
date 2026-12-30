@@ -17,13 +17,30 @@ Owner: Norm. Code `game/src/rules/`, tables `game/data/` (`abilities classes cur
 | the weapon's element | `Rules.element()`: `{}` or its numbers |
 | a trinket or potion used | `Rules.use_of(id)`: `wait`, `shared`, `heal`, `mana`, `own` (an aura, whole) ... |
 | a talent or trinket Combat plays itself | `Rules.hook(id)`: `{}` when he has it not |
-| quests, trainers, prices | `Rules.quest_xp(level, size)`, `quest_coins`, `Sheet.can_learn`, `Sheet.learn`, `Items.price(item)`, `Sheet.buy`, `Sheet.sell(place)`, `Sheet.sell_junk` |
+| quests, trainers, prices | `Rules.quest_xp(level, size)`, `quest_coins`, `Sheet.can_learn`, `Sheet.learn`, `Items.price(item)`, `Sheet.buy`, `Sheet.sell(place)`, `Sheet.sell_junk` (all materials) |
+| an elixir | `Rules.use_of(id)`: `aura`, whole for `Combat.lay`, and `lasts` |
+| what a smith, tailor or scribe makes | `Craft.list(who, cls)`, `Craft.make(id)`; for the Book also `Craft.users(material)`, `Craft.made_of(material)` |
+| what falls from whom | `Loot.of(mob_id)`; how many he has felled: `Sheet.felled` |
+| the little dragon's breath | `Rules.dragon(school)`, one breath rolled: `Rules.strike(it, whom, dice)`; a quest gives it: `Sheet.gain_skill("m_dragon")` |
 
 **Quest things** (Dale): `quests.json`, `things`: `Items.make(id)` finds them (name, icon, text), though they never go into the bag.
 **Prices**: a stall asks `Items.price(item)`, four times what it pays (`worth`); at the first levels the rounding makes it a little less or more.
 **Trinkets**: nineteen from the bosses, nine from quests (`from`). One he left lying at a quest may fall to him by chance from ten levels after it.
 **For the play words** (Roland, GD): `Sheet.make(name, cls, look)`, `Sheet.set_level(l)`, `Sheet.outfit(level, rarity, two_hands, element)`, `Sheet.learn_all()`.
 **`Sheet.start()`** at the start of every scene, after `Save.load_settings()` (`main.gd`): it listens to `Bus` and tells Save of "sheet"; called again it changes nothing. A test without the game needs no call: `Sheet.make` does it. Never out of a `_static_init`: Save may not stand yet, and the hero is not saved. Xp comes from `Bus.felled`; coins and pieces from whoever calls `Loot.roll` once for each fallen one.
+
+## Loot, materials, bags, scrolls (Robin's additions, 2026-12-30)
+
+What was promised stands in `docs/additions.md`; here is how it is made.
+
+- **What falls** (`loot.gd`): a piece from one in nine as before; six of ten of them of the two or three sorts its kind leans to (`leans` in `mobs.json`: `hands`, `weapon`, or a kind of weapon such as `axe`). What he lacks still comes first. A boss leaves two or three pieces, rare at least (74 % rare, 22 epic, 4 legendary). `Items.flies(item)`: what leaps out of the body.
+- **Materials**: kind `material`, ids `junk_...`, from six of ten, each kind of mob has two; so three of one material are about ten fells. They sell for what they sold before, taken together.
+- **Made pieces**: `made_` before the id of the found one, tiers 1 to 12, always uncommon, the same each time. Names in `items.json` (`made`), what they want in `recipes.json`. A piece wears the look and the icon of the found one until its own file is there (`models/armor/made_warrior_04.glb`, `models/weapons/made_sword_04.glb`, `ui/icons/made_sword_04.png`). `rules_check.gd` looks that every material falls from somebody of that level and that somebody wants every one.
+- **Bags**: `Sheet.bag` is one row, the main 48 first, then the places of each peg; `Sheet.BAG` is the main bag only, count to `Sheet.bag.size()`. `Sheet.windows()` says where each begins. What cannot be done changes nothing.
+- **Scrolls** (`items.json`, `scrolls`): `each` is what one plus adds, reckoned from the piece's tier; a sure one counts 1, a bold one 2, a mad one 6. A whole suit of bold ones, three of five taken: 7 to 14 % stronger. The bonus is laid in by `Items.whole`, so a new number reaches old saves.
+- **Elixirs** (`goods.json`): the strong ones all lay the aura `elixir`, so one at a time; the odd ones each their own. `keeps`: it stays through a save, the sheet lays it again. `calm`: its stats count only out of battle.
+- **The little dragon**: a tenth of her harm at 30, an eighth at 60, on the mean of the three schools; its ranks come by themselves.
+- **What it costs** (`sh tools/rules.sh sim coins`): an hour of play brings what 250 to 400 fells of that level leave in coins, if he sells all he finds. A whole suit of scrolls, 40 of them: sure ones 0.5 to 0.8 hours, bold ones 0.8 to 1.4, mad ones 1.1 to 2. An elixir 1 to 3 minutes, a made chest 2 to 4, a bag 2 to 7. Reckoned, not played.
 
 ## What `numbers` gives
 

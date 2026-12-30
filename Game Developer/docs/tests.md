@@ -6,7 +6,7 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | --- | --- | --- |
 | `sh tools/check.sh` | every script and shader parses; new files are taken in | 20 s |
 | `sh tools/rules.sh` | the numbers without the game: tables hold together, items, levels, talents, saves (46,000 looks) | 5 s |
-| `sh tools/rules.sh sim` | the balance in sums: six trees from 1 to 60 against mobs and packs (`only=warlord trees`: one of them, talent by talent). Bosses only when named, `sim loot`: what falls. `sim fit fitmobs fitboss` WRITE numbers and refuse without `anyway`: what stands was measured in the real game | 30 s |
+| `sh tools/rules.sh sim` | the balance in sums: six trees from 1 to 60 against mobs and packs (`only=warlord trees`: one of them, talent by talent). Bosses only when named, `sim loot`: what falls. `sim coins`: what an hour brings and what things cost in hours of it. `sim fit fitmobs fitboss` WRITE numbers and refuse without `anyway`: what stands was measured in the real game | 30 s |
 | `sh tools/survey.sh C:/folder [tree=warlord area=moonpool]` | **every area, both classes, in the real game**: seconds, health and falls a fight; `python tools/survey.py C:/folder page` makes the table for rules.md of it, `write` puts health and harm of the mobs right (then again, and look) | 25 to 60 min |
 | `walk` * | runs, jumps, dodges, swims, comes everywhere, never falls through | 40 s |
 | `fight` * | both classes at sixty use every skill; casts broken, bars pressed | 40 s |

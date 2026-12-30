@@ -64,6 +64,6 @@ All nine zones at dawn, noon, evening and night on high; six places on low and m
 ## Known weak
 
 - The far pictures come 2 to 9 s after the start (9 with other games running): until then far woods are missing.
-- Single steps of up to 10 ms when a new block of plants comes in.
+- Single steps of 10 to 20 ms when new plants come in; between lastlight and fallen_abbey each time. Which plant makes it was not found.
 - At the foot of Aurenhal's terrace walls the ground sticks out in teeth (told Chuck).
-- Triangles in sight are 3 to 9.5 million, over the 3 million of `contracts.md`, 7: the card has the time for it on high; low has 2.5.
+- Triangles in sight are 4 to 10 million, over the 3 million of `contracts.md`, 7: the card has the time for it on high; low has 2.5.

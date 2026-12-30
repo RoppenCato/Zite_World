@@ -219,7 +219,7 @@ func _swim(h: Dictionary, mine: Array[int]) -> void:
 		hold("forward")
 		var on := 0.0
 		while t < long[u] + 12.0:
-			while next[v] >= 0 and Vector2(at[v].x - hero().at.x, at[v].z - hero().at.z).length() < 0.9: v = next[v]
+			while next[v] >= 0 and Vector2(at[v].x - hero().at.x, at[v].z - hero().at.z).length() < 0.4: v = next[v]      # nearer than a step's width: at 0.9 he aimed through the flank of a stair
 			look_at_(at[v].x, at[v].z)
 			await step()
 			t += F

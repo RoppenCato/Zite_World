@@ -477,6 +477,7 @@ static func _stand(p: Dictionary) -> void:
 	m.face = p.yaw
 	m.home_yaw = p.yaw
 	m.spot_ = p
+	m.one = Data.table("spawns").get(p.get("area", ""), {}).get("one", false)
 	p.mob = m
 	p.new = false
 	if p.pack.size() > 1:

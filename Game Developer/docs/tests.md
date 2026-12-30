@@ -33,6 +33,7 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `traps` | where one falls in and has no way out, whom nobody can get to, who stands in a wall: every town and lair, or `hub=aurenhal`; judged by a true fall and a true leap (`LIGHT=1 FLAGS=--headless T=600 MOST=580`) | 5 min |
 | `first_hour`, `beyond` | **be the player**: from the title on, or a trip of a hero of the right level (`trip=woods`, `city`, `marsh`, `peaks`, `night`); a picture every 17 s and a diary, `shots.txt`. Somebody has to look at them. How, and what they found: `docs/first-hour.md` | 12 to 30 min |
 | `steep` | no foothold on ground steeper than about 52 degrees | 1 min |
+| `towns` | a ride along the road into each town, in real time: the dearest frames of our own code, by part, with what was made in them, and what came into being too late. `T=1000 MOST=980` before it; `towns=saffra,gullsrest`, `order=1` or `2` (what is first of its kind lies in another town: judge by three), `strict=1` a frame over 8 ms is a fault, `stand=200` he only stands | 6 min |
 | `frames` | frame time in every zone, in real time. The card must be free | 3 min |
 | `light`, `fx`, `kit`, `icons` | pictures: the light, every effect, every building, every icon | |
 | `report_test` | a voice report from a made voice file, never the microphone | |

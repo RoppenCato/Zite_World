@@ -14,6 +14,15 @@ Owner of the code: Roland, GD (`game/src/snd.gd`, `game/src/score.gd`). Owner of
 - **Small joys:** level, learning, coins, a find by its rarity, quests, waystones, rising again.
 - **His loudness:** four bars in the settings: all, effects, world, music (0.8, 0.8, 0.7, 0.35 to begin with; mine).
 
+## How the files are read
+
+- **No file is read in the middle of a frame** (Keith, 2026-12-30: a song or the first bird cost up to 40 ms on the way into a town). What is wanted and not there yet is read beside the game.
+- **A bed and a song** begin when they are read: 28 ms after they were asked for, in the test. A song is chosen and read as soon as its turn is known, so in a long fight it still comes after 28.6 s.
+- **What the hero, the fight and the boards use** is read in the first seconds of the game, the boards first (about 1,240 files). **A creature's voice** is read when he comes near its place (`camps.gd`).
+- **What warns is never left out:** if it is not read yet it is heard late. Only small life (`SMALL` in `snd.gd`: steps, birds, crickets, drops) is left out for once, when it would come more than 0.15 s late.
+- `Snd.ahead("name")`: read this sound, bed or piece now, it will be wanted. `Snd.waited` and `Snd.left_out` tell a test how long was waited and what was left out.
+- **What is read stays read until the game is shut, as before.** In memory: about 17 MB for the first reading, a zone's air 1 to 2 MB, a song about 2 MB, a creature's voice 0.2 MB; 118 MB at the very most, if he hears every sound there is in one sitting.
+
 ## Rules that hold
 
 - Never two songs at once; never silence cut hard: all goes over by itself.
@@ -22,7 +31,7 @@ Owner of the code: Roland, GD (`game/src/snd.gd`, `game/src/score.gd`). Owner of
 
 ## How it is tested
 
-`sh tools/play.sh sounds C:/folder`: every name asked for in the code and the data has a sound, every file opens, a fight, a boss, a town and a zone ask for what they should.
+`sh tools/play.sh sounds C:/folder`: every name asked for in the code and the data has a sound, every file opens, a fight, a boss, a town and a zone ask for what they should; a bed and a song nobody has read yet sound within a second, a warning a second late is still heard, the song in a long fight comes in time. `bosses` says of each boss whether every sound that warned was heard.
 
 ## Not tried
 

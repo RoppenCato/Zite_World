@@ -2,6 +2,7 @@ extends Bot
 ## Into each of the ten towns on a mount, along its road, in real time: does a frame of our own code stand out, in which part, and what was made in it?
 ##     T=520 MOST=500 sh tools/play.sh towns C:/folder        towns=saffra,gullsrest  order=1 (the other way round: what is read for the first time lies in another town)  most_ms=8  far=420
 ## The first of a kind is read only once in a run, so a second ride in the same run is an easier one: judge by several runs with another order.
+## stand=180: he only stands at the first town's road for so many seconds: what comes then comes with the clock and not with the way; and a plain loop tells how often the machine holds us up.
 ## A frame over most_ms of our own code is a fault only with strict=1. Owner: Keith.
 
 const PACE := 14.0
@@ -48,12 +49,16 @@ func play() -> void:
 		var w := worst.keys()
 		w.sort_custom(func(x: String, y: String) -> bool: return worst[x] > worst[y])
 		say("      the dearest frame of each part: %s" % ", ".join(w.slice(0, 9).map(func(k: String) -> String: return "%s %.1f" % [k, worst[k]])))
-		for q: Array in all.filter(func(q: Array) -> bool: return q[0] > 35.0): say("      a whole frame of %.0f ms (%.1f ours), %.0f m before it, %.0f s into the run; ways of drawing made in it: %d; weather %s | %s" % [q[0], q[1], q[4], q[6], q[5], Weather.kind if Weather.kind else "as the zone has it", ", ".join(q[3].slice(0, 6))])
+		for q: Array in all.filter(func(q: Array) -> bool: return q[0] > 35.0): say("      a whole frame of %.0f ms (%.1f ours), %.0f m before it, %.0f s into the run; ways of drawing made in it: %d; the card's memory %s; weather %s | %s" % [q[0], q[1], q[4], q[6], q[5], q[7], Weather.kind if Weather.kind else "as the zone has it", ", ".join(q[3].slice(0, 6))])
 		var late := []
 		for q: Array in all: for m: String in q[3]: if m.begins_with("LATE"): late.append(m.trim_prefix("LATE "))
 		say("      made when it could already be seen: %s" % (", ".join(late.slice(0, 12)) if late else "nothing"))
 		table.append("| %s | %.1f | %d |" % [n, ours[-1], over.size()])
 	for l in table: say(l)
+	if _loops:
+		var mid := _loops.duplicate()
+		mid.sort()
+		say("a plain loop: the middle one %.1f ms, the longest %.1f; %d of %d were held up for more than 6 ms" % [mid[mid.size() / 2], mid[-1], _loops.filter(func(q: float) -> bool: return q > mid[mid.size() / 2] + 6.0).size(), _loops.size()])
 
 ## The way into a town, from so far out to its middle: the longest road that ends there.
 func road(hub: String, far: float) -> PackedVector2Array:
@@ -84,6 +89,17 @@ func road(hub: String, far: float) -> PackedVector2Array:
 		if gone > far: break
 	o.reverse()
 	return o
+
+## Always the same small work, 1 to 2 ms: when it takes 6 ms longer the machine had something else to do. So often as that happens here it happens to the game too.
+var _loops: Array[float] = []
+func _loop() -> void:
+	var t := Time.get_ticks_usec()
+	var x := 0.0
+	for i in 30000: x += sin(i)
+	_loops.append((Time.get_ticks_usec() - t) / 1000.0)
+
+## What lies on the card, in MB: all of it, buffers.
+func _card() -> String: return "%.0f, %.0f" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576.0]
 
 func _took(what: String) -> void:
 	var now := Time.get_ticks_usec()
@@ -146,7 +162,8 @@ func ride(way: PackedVector2Array) -> Array:
 		var now := Time.get_ticks_usec()
 		var dt := minf((now - was) / 1e6, 0.1)
 		was = now
-		var go := PACE * dt
+		var go := 0.0 if Main.args.has("stand") else PACE * dt
+		if Main.args.has("stand") and played > float(Main.args.stand): break
 		while i < way.size() and go > 0.0:
 			var d := at.distance_to(way[i])
 			var s := minf(d, go)
@@ -163,6 +180,7 @@ func ride(way: PackedVector2Array) -> Array:
 		var t0 := Time.get_ticks_usec()
 		_step(dt)
 		var ours := (Time.get_ticks_usec() - t0) / 1000.0
+		if Main.args.has("stand"): _loop()
 		var made: Array = Places.told.duplicate()
 		Places.told.clear()
 		for u in Mobs.list: if not known.has(u.get_instance_id()):
@@ -184,8 +202,9 @@ func ride(way: PackedVector2Array) -> Array:
 		if not is_inside_tree(): return all
 		var pipes := 0
 		for k in PIPES: pipes += int(Performance.get_monitor(k))
-		all.append([(Time.get_ticks_usec() - now) / 1000.0, ours, _p, made, left, pipes - built, played])
+		all.append([(Time.get_ticks_usec() - now) / 1000.0, ours, _p, made, left, pipes - built, played, _card()])
 		built = pipes
+		if all[-1][0] > 35.0: print("LONG %.0f ms, %.0f m before it" % [all[-1][0], left])      # at once, so that with FLAGS=--verbose it stands among what the engine tells
 		played += dt
 	Places.tells = false
 	return all

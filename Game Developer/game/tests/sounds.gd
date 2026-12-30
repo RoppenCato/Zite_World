@@ -5,12 +5,14 @@ func play() -> void:
 	await unread()
 	Snd.play("tap")
 	var I: Dictionary = Snd.it.index
+	var mem := OS.get_static_memory_usage()
+	var had: int = Snd.it.streams.size()
 	for n: String in I.sounds:
 		for f: String in I.sounds[n].f:
 			var s := Snd.it._stream(f)
 			if s == null or s.get_length() < 0.01: say("!! %s of '%s' does not open" % [f, n])
 	for n: String in I.music: for f: String in I.music[n].f: if Snd.it._stream(f) == null: say("!! %s does not open" % f)
-	say("%d sounds, %d kinds of music" % [I.sounds.size(), I.music.size()])
+	say("%d sounds, %d kinds of music; the last %d files need %.1f MB" % [I.sounds.size(), I.music.size(), Snd.it.streams.size() - had, (OS.get_static_memory_usage() - mem) / 1048576.0])
 	var r := RegEx.create_from_string("Snd\\.(?:play|at|cut|bed)\\(\"([a-z_0-9]+)\"( \\+)?")
 	for f in _scripts("res://src"):
 		for m in r.search_all(FileAccess.get_file_as_string(f)): want_quiet(I.sounds.has(m.get_string(1)) if m.get_string(2) == "" else I.sounds.keys().any(func(n: String) -> bool: return n.begins_with(m.get_string(1))), "%s asks for '%s', and there is none" % [f, m.get_string(1)])

@@ -1,56 +1,52 @@
 extends UiPanel
-## Somebody speaks:  Ui.talk({"who": "Edda", "words": "Smith", "text": "...", "choices": [["Show me your wares", func(): ...], ["Farewell"]]})
-## A choice without an act ends the talk. An act that gives back a Dictionary goes on with that; one that opens another board leaves it to that. Keys 1 to 9 choose, E takes the first.
+## Somebody speaks, and he may answer. what: {"who", "words", "text", "choices": [[words, deed, kind], ...]}; 1 to 9 choose as well. Owner: Glenn.
 
-const FAST := 70.0        ## letters a second
-var _said: Label
-var _t := 0.0
-var _rows: Array = []
+const SIGN := {"quest_open": "mark", "quest_ready": "ask", "quest_taken": "ask", "train": "book", "sell": "coin", "inn": "home", "stable": "mount", "bounty": "scroll", "travel": "crystal", "bye": "", "": ""}
+
+var _all_: Array = []
 
 func make() -> void:
-	wide = 700.0 if Ui.small() else 500.0      # at the left, so that they are both seen; on a phone low, under them
-	side = 0.5 if Ui.small() else 0.05
-	high = 1.0 if Ui.small() else 0.55
+	wide = 520.0
+	place = "left"
 	pauses = false
-	dark = 0.0
-	sound = "page"
+	sound = "talk"
 
 func fresh() -> void:
 	clear()
-	_rows.clear()
-	_said = null
-	if what == null: return
-	heading = what.get("who", "")
-	if what.has("words"): note(what.words, "Small").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	begin_page()
-	_said = note(what.get("text", ""))
-	_said.custom_minimum_size.y = UiLook.size * 3.2
-	_said.visible_characters = 0
-	_t = 0.0
+	if not what is Dictionary: return
+	var t: Dictionary = what
+	heading = t.get("who", "")
+	if t.get("words", ""): note(t.words, "Small").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	begin_page("Parch")
+	var l := note(t.get("text", ""))
+	l.add_theme_constant_override("line_spacing", 5)
+	l.custom_minimum_size.y = 70.0
 	end()
-	for c: Array in what.get("choices", [["Farewell"]]):
-		var b := button("%d.  %s" % [_rows.size() + 1, c[0]], _take.bind(c), "Row", "page")
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_rows.append(c)
+	_all_ = t.get("choices", [])
+	for i in _all_.size():
+		var c: Array = _all_[i]
+		var kind := str(c[2]) if c.size() > 2 else ""
+		var sign_: String = SIGN.get(kind, kind)
+		var b := button("", _choose.bind(i), "Row")
+		b.text = ""
+		b.set_meta("words", str(c[0]))
+		b.custom_minimum_size = Vector2(0, 38)
+		b.draw.connect(func() -> void:
+			var h := b.size.y
+			if sign_: Icons.draw_sign(b, sign_, Vector2(23, h * 0.5), 23.0, Color("b9bfd0") if kind == "quest_taken" else Color("ffd23c") if kind.begins_with("quest") else UiLook.hue("crystal"))
+			else: UiLook.put(b, "gem", Vector2(23, h * 0.5), 9.0, Color(0.7, 0.75, 1.0, 0.8))
+			UiLook.write_in(b, str(c[0]), Vector2(44, h * 0.5 + 6), b.size.x - 74, 17, UiLook.hue("text"), UiLook.text, 0.0)
+			if i < 9: UiLook.write(b, str(i + 1), Vector2(b.size.x - 14, h * 0.5 + 5), 13, UiLook.hue("dim", 0.7), UiLook.soft, 0.5))
 
-func tick(dt: float) -> void:
-	_t += dt
-	if _said: _said.visible_characters = mini(int(_t * FAST), _said.get_total_character_count())
-
-func _take(c: Array) -> void:
-	if c.size() < 2 or not c[1] is Callable: return Ui.shut()
-	var was: Variant = what
-	var next: Variant = c[1].call()
+func _choose(i: int) -> void:
+	if i >= _all_.size(): return
+	var c: Array = _all_[i]
+	var before: Variant = what
+	var next: Variant = c[1].call() if c.size() > 1 and c[1] is Callable else null
 	if next is Dictionary: Ui.talk(next)
-	elif Ui.panel == "talk" and is_same(what, was): Ui.shut()
+	elif Ui.panel == "talk" and what == before: Ui.shut("talk")
 
 func key(e: InputEvent) -> bool:
-	if not (e is InputEventKey and e.pressed and not e.echo) or _said == null: return false
-	var i: int = 0 if e.is_action("use") else e.physical_keycode - KEY_1
-	if i < 0 or i >= _rows.size(): return false
-	if _said.visible_characters < _said.get_total_character_count() and e.is_action("use"): _t = 99.0      # the words first
-	else:
-		Snd.play("page", 0.5)
-		_take(_rows[i])
+	if not (e is InputEventKey and e.pressed and not e.echo) or not e.physical_keycode in range(KEY_1, KEY_9 + 1): return false
+	_choose(e.physical_keycode - KEY_1)
 	return true

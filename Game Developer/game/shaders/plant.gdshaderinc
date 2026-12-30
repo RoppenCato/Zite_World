@@ -19,7 +19,7 @@ void vertex(){
 }
 void fragment(){
   float d=distance(vW,CAMERA_POSITION_WORLD); if(!IN_SHADOW_PASS&&d<near_fade&&dither(FRAGCOORD.xy)>smoothstep(near_fade*.35,near_fade,d)) discard;
-  vec3 wn=normalize(vN); if(!FRONT_FACING&&vL.x<.02) wn=-wn; vec3 c=vC; float own=1.-COLOR.a;
+  vec3 wn=normalize(vN); vec3 c=vC; float own=1.-COLOR.a;
   c*=1.+(vOwn-.5)*.24*vL.y; weather_on(c,vW,wn,mix(1.,.7,vL.y));
   NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
   ALBEDO=c*(1.-own); EMISSION=c*own*glow; ROUGHNESS=1.; SPECULAR=0.; IRRADIANCE=vec4(shade(wn),1.); FOG=air_from(vW,CAMERA_POSITION_WORLD); }

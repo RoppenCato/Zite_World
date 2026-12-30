@@ -12,6 +12,7 @@ var _mesh: ArrayMesh
 var _have := {}
 var _free: Array[MeshInstance3D] = []
 var _at := Vector3.INF
+var changed := false      ## the squares are others than before: for water.gd
 var _low := {}            ## lowest and highest point of each square of 64 m
 
 static func material() -> ShaderMaterial:
@@ -75,7 +76,7 @@ func tick(eye: Vector3, jump := false) -> void:
 	var m := int(Land.BEYOND / TOP)
 	for j in range(-m - 1, m + 1):
 		for i in range(-m - 1, m + 1):
-			var x := Land.x0 + (i + 2) * TOP - 512.0 + 512.0
+			var x := Land.x0 + (i + 2) * TOP
 			var z := Land.x0 + (j + 2) * TOP
 			if absf(x + TOP / 2.0) > Land.BEYOND or absf(z + TOP / 2.0) > Land.BEYOND: continue
 			_split(x, z, TOP, eye, want)
@@ -87,6 +88,7 @@ func tick(eye: Vector3, jump := false) -> void:
 		_have.erase(k)
 	for k: Vector3 in want:
 		if _have.has(k): continue
+		changed = true
 		_have[k] = _lay(k)
 
 func _split(x: float, z: float, size: float, eye: Vector3, want: Dictionary) -> void:
@@ -106,10 +108,17 @@ func _lay(k: Vector3) -> MeshInstance3D:
 		o.mesh = _mesh
 		o.material_override = material()
 		add_child(o)
+	put(o, k)
+	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k.z <= 128.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	o.visible = true
+	return o
+
+func square() -> ArrayMesh: return _mesh
+func squares() -> Array: return _have.keys()
+func has_square(k: Vector3) -> bool: return _have.has(k)
+
+func put(o: MeshInstance3D, k: Vector3) -> void:
 	var s := k.z / CELLS
 	var y := _span(k.x, k.y, k.z)
 	o.transform = Transform3D(Basis.from_scale(Vector3(s, 1.0, s)), Vector3(k.x, 0.0, k.y))
 	o.custom_aabb = AABB(Vector3(0, y.x, 0), Vector3(CELLS, y.y - y.x, CELLS))
-	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k.z <= 128.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	o.visible = true
-	return o

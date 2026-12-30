@@ -14,7 +14,7 @@ float land_at(vec2 p){ int n=int(w_land.z); vec2 t=clamp((p+w_land.x)/w_land.y,v
   float b=texelFetch(w_height,i+ivec2(1,0),0).r, c=texelFetch(w_height,i+ivec2(0,1),0).r;
   if(f.x+f.y<1.){ float a=texelFetch(w_height,i,0).r; return a+(b-a)*f.x+(c-a)*f.y; } float d=texelFetch(w_height,i+ivec2(1),0).r; return d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y); }
 float land_height(vec2 p){ float h=land_at(clamp(p,vec2(-w_land.x),vec2(w_land.x))); vec2 o=max(abs(p)-w_land.x,0.); float e=length(o); if(e<=0.) return h;
-  vec2 q=textureLod(w_beyond,p/(2.*w_land.w)+.5,0.).rg; float r=1.-abs(textureLod(w_noise,p*.00043,0.).r*2.-1.), r2=1.-abs(textureLod(w_noise,p*.0013+.37,0.).r*2.-1.), g=textureLod(w_noise,p*.0041,0.).g;
+  vec2 q=textureLod(w_beyond,p/(2.*w_land.w)+.5,0.).rg; float r=1.-abs(textureLod(w_noise,p*.00031,3.).r*2.-1.), r2=1.-abs(textureLod(w_noise,p*.00093+.37,4.).r*2.-1.), g=textureLod(w_noise,p*.0019,5.).g;
   return mix(h,q.r+q.g*(r*r*.95+r2*r2*.35+g*.12-.25),smoothstep(0.,340.,e)); }
 vec3 land_normal(vec2 p,float e){ float l=log2(max(e/w_land.y,1.)); vec2 u=land_uv(p), k=vec2(e/w_land.y/w_land.z,0.); return normalize(vec3(textureLod(w_height,u-k.xy,l).r-textureLod(w_height,u+k.xy,l).r,2.*e,textureLod(w_height,u-k.yx,l).r-textureLod(w_height,u+k.yx,l).r)); }
 vec3 paint(vec3 c){ return pow(max(c,0.),vec3(2.2)); }      // a colour as painted, as the light reckons with it

@@ -126,3 +126,12 @@ static func grass() -> Array:
 		form.append(Vector4(g.root, g.much, g.high, g.glow))
 		for i in 4: fl.append(lin(t.zones[id].flowers[i]))
 	return [tip, form, fl]
+
+## For the water's shader: three a zone: shallow, deep, (how fast one stops seeing into it, glow, ice).
+static func water() -> PackedVector3Array:
+	var o := PackedVector3Array()
+	var t := Data.table("moods")
+	for id: String in Zones.zones().map(func(q: Dictionary) -> String: return q.id):
+		var w: Array = t.zones[id].water
+		o.append_array([lin(w[0]), lin(w[1]), Vector3(w[2], w[3], w[4])])
+	return o

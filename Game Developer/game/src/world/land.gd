@@ -16,6 +16,8 @@ static var share: Array[PackedByteArray] = []      ## how much of each zone a pl
 const Z := 193
 static var ids: PackedStringArray = []
 static var tex := {}
+static var wet := {}                      ## squares of 64 m with water in them: column * 4096 + row
+static var beyond_h: PackedFloat32Array   ## past the edge, two numbers a point, 97 a side
 static var made := false                  ## a real bake lies there
 static var folder := "res://world/land"
 const BEYOND := 6144.0                    ## half the width of what is drawn past the edge
@@ -130,8 +132,8 @@ static func _give() -> void:
 	zs.create_from_images(layers)
 	for k: String in ["ground", "ground2", "tint", "grass"]: (tex[k] as Image).generate_mipmaps()
 	tex = {"height": ImageTexture.create_from_image(H), "water": ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RF, w.to_byte_array())), "ground": ImageTexture.create_from_image(tex.ground),
-		"ground2": ImageTexture.create_from_image(tex.ground2), "tint": ImageTexture.create_from_image(tex.tint), "grass": ImageTexture.create_from_image(tex.grass), "flow": ImageTexture.create_from_image(tex.flow), "zones": zs, "beyond": _beyond()}
-	for k: String in ["height", "water", "ground", "ground2", "tint", "grass", "zones", "beyond"]: Shade.put("w_" + k, tex[k])
+		"ground2": ImageTexture.create_from_image(tex.ground2), "tint": ImageTexture.create_from_image(tex.tint), "grass": ImageTexture.create_from_image(tex.grass), "flow": ImageTexture.create_from_image(tex.flow), "zones": zs, "beyond": _beyond(), "face": _face()}
+	for k: String in ["height", "water", "ground", "ground2", "tint", "grass", "flow", "zones", "beyond", "face"]: Shade.put("w_" + k, tex[k])
 	Shade.put("w_land", Vector4(x1, step, n, BEYOND))
 
 ## Past the edge: mountains go on where the land ends high, the sea where it ends low. Two numbers a point: how high, and how much the ridges add.
@@ -157,7 +159,28 @@ static func _beyond() -> ImageTexture:
 			var far := smoothstep(200.0, 1500.0, e) * (1.0 - 0.75 * smoothstep(3200.0, 5200.0, e))
 			o[(j * m + i) * 2] = lerpf(-26.0, 40.0 + 120.0 * far, high)
 			o[(j * m + i) * 2 + 1] = lerpf(4.0, 90.0 + 520.0 * far, high)
+	beyond_h = o
 	return ImageTexture.create_from_image(Image.create_from_data(m, m, false, Image.FORMAT_RGF, o.to_byte_array()))
+
+## The water's face as a net that goes on under the land beside it: (face, 1) where there is water, (0, 0) where there is none, and coarser and coarser means of it: whoever finds none looks one coarser.
+static func _face() -> ImageTexture:
+	var m := (n - 1) / 2
+	var o := PackedFloat32Array()
+	o.resize(m * m * 2)
+	wet = {}
+	var b := roundi(32.0 / step)
+	for j in m:
+		var r := j * 2 * n
+		for i in m:
+			var k := r + i * 2
+			var y := maxf(maxf(w[k], w[k + 1]), maxf(w[k + n], w[k + n + 1]))
+			if y < -900.0: continue
+			o[(j * m + i) * 2] = y
+			o[(j * m + i) * 2 + 1] = 1.0
+			wet[(i / b) * 4096 + j / b] = true
+	var im := Image.create_from_data(m, m, false, Image.FORMAT_RGF, o.to_byte_array())
+	im.generate_mipmaps()
+	return ImageTexture.create_from_image(im)
 
 # ---------------------------------------------------------------- asked
 

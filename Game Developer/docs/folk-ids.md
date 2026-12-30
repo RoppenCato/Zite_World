@@ -35,7 +35,7 @@ Nothing below needs a board to exist: without `quest` or `trainer` in `Ui.it.boa
 | --- | --- | --- |
 | `Ui.talk` | `{"who", "words", "text", "npc", "choices": [[words, Callable, kind]]}`; kind: `quest_open quest_ready quest_taken train sell inn stable bounty bye`; a choice may give back the next talk | the choice |
 | `Ui.open("quest", ...)` | `{"id", "how": "offer" / "under_way" / "reward", "npc", "who", "next": Callable}`; `Quests.card(id)` -> `{"id", "name", "level", "zone", "say" (the words for how it stands), "tasks": [{"words", "have", "n", "done"}], "xp", "coins", "pick": [items], "gift": [[item, n]], "with": [items], "state", "bounty"}` | `Quests.take(id)`, `Quests.finish(id, pick)`, then `what.next.call()`, which opens what comes next or shuts |
-| `Ui.shop` | `{"npc", "title", "words", "sells": [{"item", "cost", "mount"?, "why" (he may not yet)}], "back": [{"item", "n", "cost"}]}` = `Trade.now` | `Trade.buy(i, n)`, `Trade.sell(bag place, n)`, `Trade.buy_back(i)` give why not, or ""; `Trade.sell_junk()` the coins; `Trade.price(item)` what is paid |
+| `Ui.shop` | `{"npc", "title", "words", "sells": [{"item", "cost", "mount"?, "why" (he may not yet)}], "back": [{"item", "n", "cost"}]}` = `Trade.now` | `Trade.buy(i, n)`, `Trade.sell(bag place, n)`, `Trade.buy_back(i)` give why not, or ""; `Trade.price(item)` what is paid |
 | `Ui.open("trainer", ...)` | `{"npc", "title", "words", "cls", "level"}` | `Sheet.can_learn(level)`, `Sheet.learn(id, rank)` |
 | the map, travelling | `Ui.open("map", {"travel": true})`; `Folk.waystones()` | `Folk.travel(id)` |
 | fallen | `Folk.rises()` -> `{"id", "name", "in": seconds}` | `Folk.rise()`; he rises by himself after 8 s |

@@ -448,7 +448,7 @@ func _dress() -> void:
 	for q: Dictionary in Sheet.bag: if q.is_empty(): room += 1
 	if room < 8:      # to the seller and back
 		walked += 90.0
-		Trade.sell_junk()
+		Sheet.sell_junk()
 		for p in Sheet.bag.size():
 			var q: Dictionary = Sheet.bag[p]
 			if q and q.item.has("slot"):

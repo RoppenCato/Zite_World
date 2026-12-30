@@ -589,7 +589,7 @@ func _each_quest(which: String) -> void:
 		Quests.done = {}
 		for q: String in Quests.table(): if q != id: Quests.done[q] = 1
 		Sheet.set_level(int(r.level))
-		for b in Sheet.BAG: Sheet.bag[b] = {}
+		for b in Sheet.bag.size(): Sheet.bag[b] = {}
 		Quests._stale = true
 		Finds._stale = true
 		await _to(Quests.giver(id))
@@ -721,7 +721,7 @@ func _first_quests() -> void:
 	await _choose(TAKE)
 	_is("sb_dress", "taken")
 	await _shut()
-	var boots := range(Sheet.BAG).filter(func(b: int) -> bool: return not Sheet.bag[b].is_empty() and Sheet.bag[b].item.slot == "feet" and Sheet.why_not(Sheet.bag[b].item) == "")      # a slime may have dropped a pair that is not for him
+	var boots := range(Sheet.bag.size()).filter(func(b: int) -> bool: return not Sheet.bag[b].is_empty() and Sheet.bag[b].item.slot == "feet" and Sheet.why_not(Sheet.bag[b].item) == "")      # a slime may have dropped a pair that is not for him
 	if want(not boots.is_empty(), "Odrin's boots are in his bag"): want(Sheet.wear(boots[0]) == "", "he puts the boots on")
 	await _hand_in("sb_dress")
 	# learn, and a talent

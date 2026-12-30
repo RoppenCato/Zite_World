@@ -1,7 +1,7 @@
 extends Bot
 ## The first hour as a player has it, from the title on: a hero is made, he wakes, talks, takes, fells, loots, wears, learns, puts his talents, walks to Millbrook and falls upon King Gloop. By the real keys and the mouse, on the roads, never carried.
 ## Every 17 seconds of play a picture of what is on his screen, and a line in shots.txt: when, where, what he was about. It says where nothing happened for more than a minute, how long the ways were and where he stuck.
-##     W=1920 H=1080 T=1500 MOST=1470 sh tools/play.sh first_hour C:/folder cls=magician        until=600 seconds of play      every=17      to=7 the level at which he goes home      Owner: Ross
+##     W=1920 H=1080 T=1500 MOST=1470 sh tools/play.sh first_hour C:/folder cls=magician        until=600 seconds of play      every=17      to=7 the level at which he goes home      from=4: not from the beginning, he starts in Millbrook at that level      Owner: Ross
 
 const NAMES := {"warrior": "Robin", "magician": "Elowen"}
 const TAKE := ["I will do it", "I'll do it"]
@@ -27,6 +27,7 @@ var _J: Array = []
 var _asked := {}             ## who has been spoken with at which level
 var gloop := false
 var falls := 0
+var _lost := {}              ## area: how often it has felled him, and at which level
 
 func play() -> void:
 	cls = str(Main.args.get("cls", "warrior"))
@@ -45,17 +46,21 @@ func play() -> void:
 	Bus.it.quest.connect(func(id: String, s: String) -> void:
 		_event = played
 		if s != "step": note("quest %s: %s" % [id, s]))
-	Bus.it.level_up.connect(func(l: int) -> void: note("LEVEL %d" % l))
+	Bus.it.level_up.connect(func(l: int) -> void: note("LEVEL %d; he has on: %s" % [l, _has_on()]))
 	Bus.it.felled.connect(func(u: Unit, _by: Unit) -> void:
 		if u == Combat.hero:
 			falls += 1
-			note("HE FELL")
+			var a: Dictionary = Zones.area_at(hero().at.x, hero().at.z)
+			var k := str(a.get("id", ""))
+			_lost[k] = [int(_lost.get(k, [0, 0])[0]) + 1 if int(_lost.get(k, [0, 0])[1]) == Sheet.level else 1, Sheet.level]
+			note("HE FELL in %s, felled by %s; %s about him" % [k, _by.name if _by else "-", Mobs.list.filter(func(m: Unit) -> bool: return m.in_fight and not m.dead).map(func(m: Unit) -> String: return "%s %d (%.0f%%)" % [m.name, m.level, m.share() * 100.0])])
 		elif u.id == "king_gloop":
 			gloop = true
 			note("KING GLOOP fell"))
 	Bus.it.refused.connect(func(why: String) -> void: note("refused: " + why))
 	await _title()
 	await _wakes()
+	if Main.args.has("from"): _later(int(Main.args.from))
 	while played < ends and not (Sheet.level >= level_end and gloop):
 		if hero().down or Combat.hero.dead:
 			await _rises()
@@ -80,6 +85,22 @@ func step(n := 1) -> void:
 			if not _seen_danger.has(k):
 				_seen_danger[k] = true
 				await shot("a shape on the ground")
+
+## Not from the beginning: he stands in Millbrook at that level, in the suit he would have by then, with the errands behind him that lead there.
+func _later(l: int) -> void:
+	Sheet.set_level(l)
+	Sheet.outfit(l, "common", false)
+	Sheet.gain_coins(60)
+	for q: String in Quests.table(): if q.begins_with("sb_") and int(Quests.row(q).level) < l: Quests.done[q] = 1
+	Quests._stale = true
+	tp(76, 908, 80, 900)
+	note("(he begins in Millbrook at level %d, in %s)" % [l, _has_on()])
+
+func _has_on() -> String:
+	return ", ".join(Sheet.gear.values().filter(func(i: Dictionary) -> bool: return not i.is_empty()).map(func(i: Dictionary) -> String: return str(i.name)))
+
+## Has this place felled him twice as strong as he is now? Then he leaves it, as anybody does, until he has grown.
+func _shuns(a: String) -> bool: return int(_lost.get(a, [0, 0])[0]) >= 2 and int(_lost[a][1]) == Sheet.level
 
 func note(t: String) -> void:
 	say(t)
@@ -200,8 +221,9 @@ func _next() -> bool:
 	for q: Dictionary in Quests.log:
 		var w := _where_to(q)
 		if w.is_empty(): continue
-		var c: float = H.distance_to(w.at) + (float(Quests.row(q.id).level) - Sheet.level) * 160.0 - (120.0 if q.ready else 0.0)
+		var c: float = H.distance_to(w.at) + (float(Quests.row(q.id).level) - Sheet.level) * 160.0
 		if w.kind == "boss" and Sheet.level < 6: c += 2000.0
+		if _shuns(str(w.get("area", {}).get("id", ""))): continue
 		if c < cost:
 			cost = c
 			best = w
@@ -222,6 +244,7 @@ func _area() -> Dictionary:
 	var least := INF
 	for a: Dictionary in Zones.areas():
 		if a.get("zone", "") != "sunblossom": continue
+		if _shuns(a.id): continue
 		for m: Dictionary in a.get("mobs", []):
 			var d := absf((float(m.levels[0]) + float(m.levels[1])) * 0.5 - Sheet.level)
 			if d < least:
@@ -252,9 +275,14 @@ func _where_to(q: Dictionary) -> Dictionary:
 				var l: Array = [Quests.place(t.at)] if t.has("at") else Quests.homes(mobs)
 				l = l.filter(func(a: Dictionary) -> bool: return not a.is_empty())
 				if l.is_empty(): continue
-				l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return dist(a.x, a.z) < dist(b.x, b.z))
+				l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return dist(a.x, a.z) + _too_much(a, mobs) < dist(b.x, b.z) + _too_much(b, mobs))
 				return {"kind": "gather" if t.kind == "gather" and t.has("at") and not t.has("from") else "hunt", "mobs": mobs, "at": Vector2(l[0].x, l[0].z), "area": l[0], "id": q.id, "i": i}
 	return {}
+
+## A place whose beasts are above him is as good as far away.
+func _too_much(a: Dictionary, mobs: Array) -> float:
+	for m: Dictionary in a.get("mobs", []): if m.id in mobs: return maxf(0.0, (float(m.levels[0]) + float(m.levels[1])) * 0.5 - Sheet.level) * 200.0
+	return 0.0
 
 func _does_quest(w: Dictionary) -> void:
 	var n := str(Quests.row(w.id).name)
@@ -527,7 +555,7 @@ func _way(a: Vector2, b: Vector2) -> PackedVector2Array:
 				if not D.has(v): open_.append(v)
 				D[v] = d
 				from[v] = u
-	if not D.has(e): return PackedVector2Array([b])
+	if not D.has(e) or D[e] > a.distance_to(b) * 1.7 and _open(a, b): return PackedVector2Array([b])      # as anybody does: straight over the field, when the road goes far about
 	var u2 := e
 	while u2 != s:
 		o.append(_P[u2])
@@ -536,6 +564,14 @@ func _way(a: Vector2, b: Vector2) -> PackedVector2Array:
 	o.reverse()
 	o.append(b)
 	return o
+
+## Can he go straight there: no deep water between, no wall of rock.
+func _open(a: Vector2, b: Vector2) -> bool:
+	var n := int(a.distance_to(b) / 2.0)
+	for i in n:
+		var p := a.lerp(b, float(i) / n)
+		if World.water(p.x, p.y) > World.height(p.x, p.y) + 1.0 or World.normal(p.x, p.y).y < 0.72: return false
+	return true
 
 ## There on foot, along the ways, turning the eye as a hand does. Who falls upon him is fought first. False: he did not come there.
 func _travels(x: float, z: float, r := 3.0, stop := Callable()) -> bool:
@@ -641,7 +677,7 @@ func _gathers(w: Dictionary) -> void:
 	if dist(w.at.x, w.at.y) > float(w.area.r) + 10.0:
 		await _travels(w.at.x, w.at.y, float(w.area.r) * 0.7)
 		return
-	var l := Finds._things.filter(func(t: Dictionary) -> bool: return t.get("quest", "") == w.id)
+	var l := Finds._things.filter(func(t: Dictionary) -> bool: return t.get("quest", "") == w.id and not Finds._gone(t.id))
 	if l.is_empty(): return note("nothing to gather lies there for %s" % w.id)
 	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return dist(a.at.x, a.at.z) < dist(b.at.x, b.at.z))
 	var t: Dictionary = l[0]
@@ -687,6 +723,10 @@ func _loots() -> void:
 
 # ---------------------------------------------------------------- fighting by the keys
 
+func _can_drink() -> bool:
+	var o := Extras.ready("potion:potion_health_1", {"can": true})
+	return o.left <= 0.0 and o.can
+
 func _fights(first: Unit) -> void:
 	var h := Combat.hero
 	var reacts := 0.0
@@ -718,14 +758,14 @@ func _fights(first: Unit) -> void:
 		else: reacts += F
 		var go_ := Vector3.ZERO
 		if danger and heeds and reacts > 0.4: go_ = Trial.step(to.at + (h.at - to.at).normalized() * (reach + to.r))
-		elif to.far(h) > reach: go_ = (to.at - h.at).normalized()
+		elif to.far(h) > reach or not Combat.sees(h, to): go_ = (to.at - h.at).normalized()
 		_keys(go_)
 		pressed -= F
 		if pressed <= 0.0 and h.cast.is_empty() and (go_ == Vector3.ZERO or warrior):
 			if warrior and not Does.attacking and to.far(h) < 12.0:
 				act("attack")
 				pressed = 0.2
-			if h.share() < 0.35 and Does.soon("potion:potion_health_1") <= 0.0 and Sheet.bar[9] == "potion:potion_health_1":
+			if h.share() < 0.35 and _can_drink() and Sheet.bar[9] == "potion:potion_health_1":
 				act("bar_10")
 				pressed = 0.4
 			else:

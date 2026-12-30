@@ -52,7 +52,7 @@ def flask(k, obj, bg):
     def f():
         fn, c, d, t = SIGN[k]; p = P(*bg, k=.8, cloud=.45); p.rays(0, -.1, 14, t, .5, .3, 1.6); p.obj(obj, 0, .0, 1.12, glow=1.0, aura=(t, .9, .08), key=('#ffffff', .78), rl=('#ffe0b0', 1.1), rr=('#c8d8ff', 1.0)); m = fn(-.05, -.36, .31); p.dark(blur(m, .05), .7, d); p.shape(m, '#fff4d8', shade=d, top='#ffffff', bevel=.05, relief=.9, gloss=.5, rim='#ffffff', shadow=.4, tex=.04); p.sparks(16, t, 1.5, 0, 0, 1.2); p.flare(-.34, .16, .22, '#ffffff', .8); return p
     return f
-for k_, o_, bg in (('might', 'flask_red', ('#1a0424', '#a83a7a')), ('vigour', 'flask_green', ('#04142a', '#2a7a9a')), ('fortune', 'flask_gold', ('#14062a', '#7a4ac8')), ('wind', 'flask_sky', ('#0a0a3a', '#4a5ad8'))): ICONS['elixir_' + k_] = flask(k_, o_, bg)
+for k_, o_, bg in (('might', 'flask_red', ('#1a0424', '#a83a7a')), ('vigour', 'flask_green', ('#04142a', '#2a7a9a')), ('fortune', 'flask_gold', ('#14062a', '#7a4ac8')), ('wind', 'flask_sky', ('#0a0a3a', '#4a5ad8')), ('intellect', 'flask_violet', ('#04143a', '#3a92d8'))): ICONS['elixir_' + k_] = flask(k_, o_, bg)
 def bubbles(p, L, col='#c8fbff'):
     for x, y, r in L: p.ring(x, y, r, .016, col, .9, glow=.02); p.glow(x - r * .35, y + r * .35, r * .30, '#ffffff', 1.2)
 put('elixir_gills', 'flask_gills', '#021a3a', '#1a9ad8', size=1.16, y=-.02, rays='#8af0ff', aura=('#6affe8', .9, .08), pre=lambda p: p.smoke(ss(-1, .9, Y), '#0a5ab8', .5, 2.0, lit='#6ae8ff'), post=lambda p: bubbles(p, ((-.70, .62, .12), (.74, .50, .09), (-.82, .20, .07), (.62, .80, .06), (-.44, .86, .05))), **COOL)

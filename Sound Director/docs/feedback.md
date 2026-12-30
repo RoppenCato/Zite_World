@@ -1,13 +1,14 @@
-# Feedback: every piece, Robin's words on it, what was done, what waits for his ear
+# Feedback: Robin's words on each piece, what was done, what waits for his ear
 
-One row per piece and per round of his words. His words are quoted as he wrote them; what was done is in plain words;
-what still waits for his ear is in bold. The rules drawn from his verdicts are written under the table, dated: Baldr's
-harvest carries them to `craft\music.md` and `craft\sound.md` for the next game.
+His words are quoted as he wrote them. The rules drawn from them stand under the table, for Baldr's harvest.
 
 | Piece | Date | Robin's words | What was done, what waits |
 | --- | --- | --- | --- |
-| The title theme, A, B, C | 2026-11-10 | asked for: "make the title music" | three candidates (A bells in G, 108; B a march in D, 120; C a horn in F, 96), each about a minute, on the phone page under Title and in the chat. **Waiting: a letter, or what is wrong with all three** |
+| Everything of the big first build | 2026-12-30 | "Dont stop to ask questions" (by Roland, GD's message) | one version of each. **All of it waits for his ear** |
 
 ## Rules that hold for every game (for the next harvest)
 
-- (date, his words, the rule)
+- 2026-12-30 (mine): read a song on paper before it is rendered: has each instrument the note, does a held note rub. It takes seconds, a render takes minutes.
+- 2026-12-30 (mine): a note stretched more than two or three half steps loses the instrument's body; put its overtones back where they were (`body` in `music\hall\band.py`).
+- 2026-12-30 (mine): do not trust the name of a sound a model made: measure that an owl lies where an owl lies.
+- 2026-12-30 (mine): the letters of origin in Baldr's library are its own: read what they mean in its `CREDITS.md`, never carry a letter over by its look.

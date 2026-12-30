@@ -1,4 +1,4 @@
-# Testing the Godot starter
+# Testing Zite World
 
 The game plays itself: scripts press the real keys, move the mouse and lay fingers on the glass, look for faults and take pictures.
 Every window is out of sight and silent, and a player's saves are never touched. All commands start in this folder.

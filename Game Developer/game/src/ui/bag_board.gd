@@ -47,7 +47,6 @@ func _places(columns: int, n: int, from: int) -> UiCells:
 		else: UiBagTools.unwear(d.slot)
 	c.use = func(i: int) -> void: UiBagTools.act(from + i)
 	c.card = func(i: int) -> Dictionary: return _card(from + i)
-	c.draw.connect(_ups.bind(c, from))
 	return c
 
 func fresh() -> void:
@@ -128,12 +127,3 @@ func _card(i: int) -> Dictionary:
 	elif it.get("slot", ""): foot_ = "Right click wears it"
 	elif UiBagTools.bar_id(it): foot_ = "Right click uses it; draw it to a bar"
 	return UiCard.price(UiCard.item(it, foot_), it, n)
-
-## A small green arrow on what is better than what he wears.
-func _ups(c: UiCells, from: int) -> void:
-	for i in c.count:
-		if not UiBagTools.cell(from + i).get("up", false): continue
-		var p := c.rect(i).position + Vector2(10, 11)
-		for k: Array in [[7.5, Color(0.02, 0.08, 0.04, 0.95)], [5.5, Color("7dff7a")]]:
-			var s: float = k[0]
-			c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -s), p + Vector2(s, s * 0.7), p + Vector2(-s, s * 0.7)]), k[1])

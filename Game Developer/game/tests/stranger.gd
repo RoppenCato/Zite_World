@@ -729,21 +729,44 @@ func _sells() -> void:
 	if not "shop" in Ui.shown: await press_words("Show me what you have")
 	await secs(0.4)
 	await look("stall")
-	await over(bagged("junk_spider_1"), "silk_at_stall")
-	words()
-	var n := 0
-	for i in Sheet.bag.size():
+	var had := Sheet.coins
+	var full := Sheet.bag.size() - Sheet.bag_free()
+	var seen := {}
+	for i in Sheet.bag.size():      # one of each sign, with what its card says
 		var it := UiBagTools.item(i)
-		if it.is_empty() or it.get("kind", "") != "material" and not (it.get("slot", "") and not UiBagTools.better(it)): continue
-		click(place_of(i), MOUSE_BUTTON_RIGHT)
-		await secs(0.12)
-		n += 1
-		if n == 1: await see("first_sold")
-	say("%d right clicks, he has %d coins, %d places are free" % [n, Sheet.coins, Sheet.bag_free()])
-	await look("all_sold")
-	await press_on("Sold by you  (%d)" % (Ui.get_panel("shop")._sold() as Array).size())
+		if it.is_empty(): continue
+		var k := "%s%s%s" % [UiBagTools.cell(i).get("sign", ""), "_arrow" if UiBagTools.better(it) else "", "_" + str(it.kind) if it.get("slot", "") == "" else "_gear"]
+		if seen.has(k): continue
+		seen[k] = true
+		await over(i, "sign_" + k)
+		words()
+	await press_on("Sell ")
+	await secs(0.4)
+	await look("after_the_button")
+	say("one press: %d coins, %d of %d things are gone, %d places are free" % [Sheet.coins - had, Trade.back.size(), full, Sheet.bag_free()])
+	for i in Sheet.bag.size(): if UiBagTools.item(i): say("   kept: %s x%d, %s, '%s'%s" % [UiBagTools.item(i).name, int(Sheet.bag[i].n), UiBagTools.item(i).get("rarity", ""), UiBagTools.cell(i).sign, ", better" if UiBagTools.better(UiBagTools.item(i)) else ""])
+	await press_on("Sold by you")
 	await secs(0.4)
 	await look("back")
+	Ui.close()
+	await secs(0.3)
+	var w := Stones.spot("lanternroot")
+	await speak("tamsin")
+	if not "shop" in Ui.shown: await press_words("Show me what you have")
+	var sold := Trade.back.size()
+	say("still in the town: %d lie there" % sold)
+	Ui.close()
+	await speak("bettany")      # robes are nothing for a warrior: she buys all the same
+	await look("bettany_for_him")
+	await press_words("I have something to sell")
+	await secs(0.4)
+	await look("bettany_buys")
+	want("shop" in Ui.shown and Trade.back.size() == sold and sold > 0 and Trade.now.sells.is_empty(), "she buys, and what he sold to Tamsin lies there too (%d)" % Trade.back.size())
+	Ui.close()
+	await tp(w.x + 260.0, w.z, w.x, w.z)
+	await secs(1.0)
+	say("out of it (%s): %d lie there" % [Zones.hub_at(hero().at.x, hero().at.z).get("id", "no town"), Trade.back.size()])
+	for p: Variant in Folk.people.values(): if "sell" in p.row.does and Zones.hub_at(p.at.x, p.at.z).get("id", "") != p.row.hub: say("!! %s sells outside of %s" % [p.id, p.row.hub])
 
 ## The three who make things: what could he have had of what he brought?
 func _makers() -> void:

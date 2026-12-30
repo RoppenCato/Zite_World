@@ -37,6 +37,16 @@ var all_out := false                ## great skills with long waits too
 var potions := 0
 var potion_at := 0.0
 var potion := ""
+var par := 0.0                      ## so strong he thinks he is when he chooses a skill; 0: as strong as he is. With it two of unlike strength play alike and can be compared
+var brews: Array = []               ## elixirs at work: goods' ids
+var does := {}                      ## what his trinkets do by themselves: {id: true}
+var uses: Array[String] = []        ## and those he uses
+var last := ""                      ## the skill before this one (the hollow star)
+var unlike := {}
+var school := "fire"                ## the dragon's: of what he last cast
+var breath := 2.4                   ## it goes only for one who is in the fight already, and has to fly there
+var wisp := 0.0
+var still := 0.0
 
 # counted
 var dealt := 0.0
@@ -59,7 +69,15 @@ func fresh() -> void:
 	hero.auras.clear()
 	hero.level = Sheet.level
 	Sheet.trial_charges = 0
+	does = {}
+	uses.clear()
+	for s: String in ["trinket1", "trinket2"]:
+		if not Sheet.gear.has(s): continue
+		var row: Dictionary = Data.table("trinkets").get(Sheet.gear[s].id, {})
+		if row.has("does"): does[row.does.id] = true
+		if row.has("use"): uses.append(Sheet.gear[s].id)
 	Sheet.stale()
+	for b: String in brews: _lay(hero, Rules.use_of(b).aura)
 	charges = 0
 	waits.clear()
 	going.clear()
@@ -101,6 +119,11 @@ func run(most := 60.0) -> Dictionary:
 	swing = 0.0
 	casting = {}
 	moved = false
+	breath = 2.4
+	wisp = 0.0
+	still = 0.0
+	last = ""
+	unlike = {}
 	while t < most and (hero.hp > 0.0 or sure) and not foes.is_empty(): step()
 	return {"won": hero.hp > 0.0 and foes.is_empty(), "t": t, "lost": taken / hero.hp_max, "blows": blows, "left": hero.hp / hero.hp_max, "power": hero.power / maxf(1.0, hero.power_max), "drunk": drunk}
 
@@ -133,6 +156,10 @@ func step() -> void:
 	_auras(hero)
 	for f in foes: _auras(f.u)
 	_going()
+	_dead()
+	if foes.is_empty(): return
+	_dragon()
+	_trinkets()
 	_dead()
 	if foes.is_empty(): return
 	gcd -= DT
@@ -208,6 +235,79 @@ func _struck(f: Mob1, x: float, spell: bool) -> void:
 	hero.hp -= a
 	if Sheet.cls == "warrior": hero.power = minf(100.0, hero.power + Rules.rage_taken(a))
 
+	if does.has("gloop_guard"):
+		var G := Rules.hook("gloop_guard")
+		if hero.share() * 100.0 < float(G.under) and hero.hp > 0.0 and float(waits.get("gloop_guard", 0.0)) <= clock:
+			waits["gloop_guard"] = clock + float(G.every)
+			_lay(hero, {"id": "gloop_guard", "of": float(G.of), "shield": hero.hp_max * float(G.shield_pct) / 100.0, "stacks": 1, "most": 1})
+	if does.has("rime_mirror"):
+		var R := Rules.hook("rime_mirror")
+		if a > hero.hp_max * float(R.over) / 100.0 and float(waits.get("rime_mirror", 0.0)) <= clock:
+			waits["rime_mirror"] = clock + float(R.every)
+			for o in foes: if o.d < float(R.r): _lay(o.u, {"id": "rime_mirror", "of": float(R.freeze), "stun": true, "root": true, "frozen": true, "stacks": 1, "most": 1})
+
+# ---------------------------------------------------------------- the little dragon and the trinkets (src/combat/dawnling.gd, extras.gd)
+
+func _dragon() -> void:
+	if not Sheet.known.has("m_dragon") or dealt + taken <= 0.0: return
+	breath -= DT
+	if breath > 0.0: return
+	var B := Rules.dragon(school)
+	breath = float(B.every)
+	var f := _nearest()
+	_deal(f, Rules.strike(B, f.u, dice), {"id": "m_dragon", "proc": true})
+	for a: Dictionary in B.lays: if f.u.hp > 0.0: _lay(f.u, a)
+	if B.jump.is_empty(): return
+	var left := int(B.jump.n)
+	for o in foes:
+		if o == f or left <= 0 or absf(o.d - f.d) > float(B.jump.r): continue
+		left -= 1
+		_deal(o, Rules.strike(B, o.u, dice, "", 0.0, float(B.jump.share)), {"id": "m_dragon", "proc": true})
+
+func _par(S: Dictionary) -> float: return par if par > 0.0 else float(S.power)
+
+func _nearest() -> Mob1:
+	var f0 := foes[0]
+	for f in foes: if f.d < f0.d: f0 = f
+	return f0
+
+func _proc(f: Mob1, x: float, id: String, of: String) -> void: _deal(f, {"amount": x, "crit": false, "school": of}, {"id": id, "proc": true})
+
+func _trinkets() -> void:
+	if does.is_empty() and uses.is_empty(): return
+	var f := _nearest()
+	if does.has("wisp"):
+		var W := Rules.hook("wisp")
+		wisp += DT
+		if wisp >= float(W.every) and f.d < float(W.r):
+			wisp = 0.0
+			_proc(f, W.dmg, "wisp", "nature")
+	if does.has("acorn_root"):
+		var A := Rules.hook("acorn_root")
+		var goes := busy > 0.0 or Sheet.cls == "warrior" and f.d > 2.6 or boss and dice.randf() < DT * (2.0 if Sheet.cls == "warrior" else 0.9)      # a boss keeps him going: in the real game he stood rooted for a hundredth of the fight, she for a sixth
+		still = 0.0 if goes else still + DT
+		if goes: hero.auras = hero.auras.filter(func(a: Dictionary) -> bool: return a.id != "acorn_root")
+		elif still >= float(A.still) and hero.aura("acorn_root").is_empty(): _lay(hero, {"id": "acorn_root", "of": 300.0, "tick": 1.0, "heal_pct": float(A.heal_pct), "stacks": 1, "most": 1, "mods": [{"to": "all", "what": "harm", "how": "%", "v": float(A.harm)}]})
+		if goes or still - float(A.still) < DT: Sheet.stale()
+	if not (boss or all_out): return
+	for id in uses:
+		if float(waits.get(id, 0.0)) > clock or f.d > 20.0: continue
+		var u := Rules.use_of(id)
+		match u.id:
+			"honey_jar", "frozen_tear": if hero.share() > 0.7: continue
+			"sprite_dust": if hero.power > hero.power_max * 0.5: continue
+			"sands": if waits.keys().filter(func(k: String) -> bool: return waits[k] > clock + 5.0 and Sheet.known.has(k) and float(Rules.numbers(k).cd) <= float(u.under)).size() < 3: continue
+		waits[id] = clock + float(u.wait)
+		if u.has("own"): _lay(hero, u.own)
+		match u.id:
+			"honey_jar": _lay(hero, {"id": "honey_jar", "of": float(u.of), "tick": 1.0, "heal_pct": float(u.heal_pct) / float(u.of), "stacks": 1, "most": 1})
+			"sprite_dust": hero.power = minf(hero.power_max, hero.power + (float(u.rage) if Sheet.cls == "warrior" else hero.power_max * float(u.mana_pct) / 100.0))
+			"sands": for k: String in waits.keys(): if Sheet.known.has(k) and float(Rules.numbers(k).cd) <= float(u.under): waits.erase(k)
+			"volley": going.append({"id": "volley", "left": float(u.shots) * float(u.every) + 0.4, "next": 0.4, "every": float(u.every), "raw": u.dmg, "r": 40.0, "most": 10, "school": "fire"})
+
+## A skill that is not the one before it.
+func _star(id: String) -> float: return 1.0 + float(Rules.hook("hollow_star").harm) / 100.0 if does.has("hollow_star") and unlike.get(id, false) else 1.0
+
 func _heal(x: float) -> void:
 	healed += x
 	hero.hp = minf(hero.hp_max, hero.hp + x)
@@ -280,9 +380,12 @@ func _deal(f: Mob1, r: Dictionary, how: Dictionary) -> void:
 	by_skill[how.id] = float(by_skill.get(how.id, 0.0)) + a
 	var S := Sheet.stats()
 	if S.leech > 0.0: _heal(a * S.leech / 100.0)
-	if r.crit and not how.get("dot", false): _critical(f, r, how, a)
+	if r.crit and not how.get("dot", false) and not how.get("proc", false): _critical(f, r, how, a)
 
 func _critical(f: Mob1, r: Dictionary, how: Dictionary, a: float) -> void:
+	if does.has("venom"):
+		var V := Rules.hook("venom")
+		_lay(f.u, {"id": "venom", "of": float(V.of), "tick": float(V.tick), "dot": float(V.dot), "most": int(V.most), "school": "nature", "stacks": 1})
 	if Sheet.cls == "warrior":
 		var h := Rules.hook("bloodthirst")
 		if h: _heal(hero.hp_max * h.v / 100.0)
@@ -321,6 +424,20 @@ func use(id: String, f: Mob1) -> bool:
 func _land(id: String, f: Mob1) -> void:
 	var n := Rules.numbers(id)
 	blows += 1
+	unlike[id] = last != "" and last != id
+	last = id
+	if n.school in ["fire", "frost", "thunder"]: school = n.school
+	if does.has("zite_wave") and n.great:
+		var Z := Rules.hook("zite_wave")
+		for o: Mob1 in foes.duplicate(): if o.d < float(Z.r): _proc(o, Z.dmg, "zite_wave", "holy")
+		_heal(hero.hp_max * float(Z.heal_pct) / 100.0)
+	if does.has("ember_ground") and id in Rules.hook("ember_ground").of:
+		var E := Rules.hook("ember_ground")
+		going.append({"id": "ember_ground", "left": float(E["for"]) + 0.05, "next": float(E.tick), "every": float(E.tick), "raw": E.dmg, "r": 40.0, "most": 10, "school": "fire"})
+	if does.has("pearl"):
+		var P := Rules.hook("pearl")
+		if Sheet.cls == "warrior": _heal(hero.hp_max * float(P.rage_heal_pct) * (minf(hero.power, float(n.cost) + float(n.extra.most)) if id == "w_headsman" else float(n.cost)) / 100.0)
+		elif id == "m_discharge": _heal(hero.hp_max * float(P.charge_heal_pct) * charges / 100.0)
 	if id == "w_crushing_blow" and free_blow: free_blow = false
 	else: hero.power -= float(n.cost)
 	hero.power = minf(hero.power_max, hero.power + float(n.gain))
@@ -363,7 +480,7 @@ func _land(id: String, f: Mob1) -> void:
 		var share := 1.0
 		for o in hit:
 			for k in int(n.get("hits", 1)):
-				var r := Rules.strike(n, o.u, dice, "", add, share)
+				var r := Rules.strike(n, o.u, dice, "", add, share * _star(id))
 				var was := o.u.hp
 				_deal(o, r, {"id": id})
 				if n.has("leech"): _heal((was - o.u.hp) * float(n.leech))
@@ -442,7 +559,7 @@ func _going() -> void:
 				left -= 1
 				if g.has("raw"): _deal(f, {"amount": g.raw, "crit": false, "school": g.get("school", "physical")}, {"id": g.id})
 				else:
-					_deal(f, Rules.strike(n, f.u, dice, g.get("part", "goes")), {"id": g.id})
+					_deal(f, Rules.strike(n, f.u, dice, g.get("part", "goes"), 0.0, _star(g.id)), {"id": g.id})
 					for a: Dictionary in g.get("lays", []): _lay(f.u, a)
 					if g.id == "m_blizzard":
 						var h := Rules.hook("avalanche")
@@ -489,6 +606,13 @@ func _warrior(f: Mob1, S: Dictionary) -> void:
 		_deal(f, r, {"id": "swing"})
 		hero.power = minf(100.0, hero.power + Rules.rage_swing(r.crit))
 		_mace(f, r)
+		if does.has("storm_swing"):
+			var s := Rules.hook("storm_swing")
+			if dice.randf() < float(s.chance):
+				var left := int(s.most)
+				for o: Mob1 in [f] + foes.filter(func(q: Mob1) -> bool: return q != f and absf(q.d - f.d) < float(s.r)):
+					if left > 0: _proc(o, s.dmg, "storm_swing", "thunder")
+					left -= 1
 		if Sheet.auras().any(func(a: Dictionary) -> bool: return a.id == "w_titan"):
 			var T := Rules.numbers("w_titan")
 			for o in foes: if o.d < 7.0: _deal(o, Rules.strike(T, o.u, dice, "goes"), {"id": "w_titan"})
@@ -498,7 +622,7 @@ func _warrior(f: Mob1, S: Dictionary) -> void:
 	for o in foes: if o.d < 5.5: near += 1
 	var big := boss or all_out
 	var rage := hero.power
-	var long: bool = f.u.hp > S.power * 12.0        # it will stand for a while yet
+	var long: bool = f.u.hp > _par(S) * 12.0        # it will stand for a while yet
 	if big:
 		use("w_titan", f)
 		if use("w_worldbreaker", f) or use("w_ancestors", f) or use("w_steelstorm", f): return
@@ -507,11 +631,11 @@ func _warrior(f: Mob1, S: Dictionary) -> void:
 	if use("w_shield_slam", f) or rage < 80.0 and use("w_blood_frenzy", f) or use("w_mortal_wound", f): return
 	if long and not Rules.is_so(f.u, "bleeding") and use("w_open_wounds", f): return
 	if near >= 2 and use("w_cyclone", f): return
-	if f.u.hp > S.power * 3.0 and use("w_skyfall", f): return
+	if f.u.hp > _par(S) * 3.0 and use("w_skyfall", f): return
 	if boss and Sheet.known.has("w_armorbreaker"):
 		var a := f.u.aura("w_armorbreaker")
 		if (a.is_empty() or int(a.stacks) < 5 or float(a.left) < 4.0) and use("w_armorbreaker", f): return
-	if f.u.hp > S.power * 3.0 and rage > 40.0 and use("w_faultline", f): return
+	if f.u.hp > _par(S) * 3.0 and rage > 40.0 and use("w_faultline", f): return
 	if rage > 75.0 and use("w_cyclone", f): return
 	use("w_crushing_blow", f)
 
@@ -554,7 +678,7 @@ func _mage(f: Mob1, S: Dictionary) -> void:
 	var mana := hero.power / maxf(1.0, S.mana)
 	var fill := {"pyromancer": "m_fireball", "cryomancer": "m_frostbolt", "stormweaver": "m_thunderbolt"}[tree] as String
 	if not Sheet.known.has(fill): fill = "m_fireball"
-	var stays: bool = f.u.hp > S.power * 9.0
+	var stays: bool = f.u.hp > _par(S) * 9.0
 	if mana < 0.25 and boss and use("m_wellspring", f): return
 	if near > 0 and hero.shield <= 0.0 and use("m_frost_ward", f): return
 	if big:
@@ -576,18 +700,18 @@ func _mage(f: Mob1, S: Dictionary) -> void:
 		"pyromancer":
 			if instant and use("m_fireball", f): return
 			if stays and f.u.aura("m_cinderbrand").is_empty() and use("m_cinderbrand", f): return
-			if (many >= 2 or boss or f.d < 12.0 and f.u.hp > S.power * 2.0) and Rules.is_so(f.u, "burning") and use("m_wildfire", f): return
+			if (many >= 2 or boss or f.d < 12.0 and f.u.hp > _par(S) * 2.0) and Rules.is_so(f.u, "burning") and use("m_wildfire", f): return
 			if many >= 3 and use("m_chain_lightning", f): return
 		"cryomancer":
 			if many >= 3 and use("m_blizzard", f): return
 			if Rules.is_so(f.u, "frozen") and use("m_ice_lance", f): return
 			if Rules.is_so(f.u, "slowed") and icicles > 0 and use("m_ice_lance", f): return
-			if Rules.is_so(f.u, "slowed") and f.u.hp < S.power * 3.0 and use("m_ice_lance", f): return
-			if near >= 1 and (boss or f.u.hp > S.power * 5.0) and use("m_frost_ring", f): return
+			if Rules.is_so(f.u, "slowed") and f.u.hp < _par(S) * 3.0 and use("m_ice_lance", f): return
+			if near >= 1 and (boss or f.u.hp > _par(S) * 5.0) and use("m_frost_ring", f): return
 		"stormweaver":
 			var most := Rules.charges_most()
 			if charges <= 1 and (stays or many > 1) and use("m_overload", f): pass
-			if (charges >= most or charges >= 3 and f.u.hp < S.power * 3.5) and use("m_discharge", f): return
+			if (charges >= most or charges >= 3 and f.u.hp < _par(S) * 3.5) and use("m_discharge", f): return
 			if (many >= 2 or mana > 0.4) and use("m_chain_lightning", f): return
 	if use(fill, f): return
 	# no mana left: sparks

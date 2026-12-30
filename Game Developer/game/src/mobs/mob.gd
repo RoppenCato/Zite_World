@@ -264,10 +264,22 @@ func set_st(s: String) -> void:
 
 ## Where a body may stand: out of walls and stones; the way there not too steep. Vector3.INF if not.
 func _stands(p: Vector3, from: Vector3) -> Vector3:
-	if air < 1.6: p = World.push(p, minf(r, 0.8))
+	if air < 1.6: p = _clear_of(p)
 	var step := maxf(0.02, Vector2(p.x - from.x, p.z - from.z).length())
 	p.y = World.floor_at(p.x, p.z, from.y + 0.7)
 	if air < 1.6 and p.y - from.y > maxf(0.35, step * 1.5): return Vector3.INF
+	return p
+
+## Out of what is solid with its whole body. What stands there answers for girths up to 0.8 m; a broader one asks for the ring of his own edge (0.8 of his width: legs and wings may lie over a stone).
+func _clear_of(p: Vector3) -> Vector3:
+	p = World.push(p, minf(r, 0.8))
+	var out_ := r * 0.8 - 0.8
+	if out_ < 0.15: return p
+	for i in 8:
+		var q := p + Vector3(sin(i * PI / 4.0), 0, cos(i * PI / 4.0)) * out_
+		var s := World.push(q, 0.8)
+		p.x += s.x - q.x
+		p.z += s.z - q.z
 	return p
 
 func _goes(dt: float) -> void:
@@ -403,7 +415,7 @@ func _open(a: float, m: float) -> bool:
 	for i in n:
 		var p := from + f * (m / n)
 		if air < 1.6:
-			var q := World.push(Vector3(p.x, from.y, p.z), minf(r, 0.8))
+			var q := _clear_of(Vector3(p.x, from.y, p.z))
 			if Vector2(q.x - p.x, q.z - p.z).length() > 0.25: return false
 		p.y = World.floor_at(p.x, p.z, from.y + 0.7)
 		if air < 1.6 and p.y - from.y > (m / n) * 1.3: return false

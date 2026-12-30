@@ -105,13 +105,13 @@ class Rush extends MobMove:
 			m.at.x = p.x
 			m.at.z = p.z
 			m.at.y = World.floor_at(p.x, p.z, m.at.y + 0.7) if m.hover <= 0.0 else maxf(World.height(p.x, p.z), World.water(p.x, p.z))
-		var got := m.flat(was)
+		var got := (m.at.x - was.x) * sin(yaw) + (m.at.z - was.z) * cos(yaw)      # how far on, not how far aside: he does not slide round a stone
 		went += v * dt
 		if not did and MobMove.in_line(him(), was, yaw, v * dt + m.r + 0.4, wide()):
 			did = true
 			hit()
 			fx("_hit", {"at": him().chest()})
-		if got < v * dt * 0.3 and went > 1.0:      # into a stone or a wall
+		if got < v * dt * 0.45 and went > 1.0:      # into a stone or a wall
 			if o.get("dazes", true) and m.hover <= 0.0:
 				_dazed()
 				return

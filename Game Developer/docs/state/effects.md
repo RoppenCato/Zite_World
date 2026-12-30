@@ -52,11 +52,11 @@ Owner: Stan. `game/src/fx/`, `game/data/fx.json` (368 rows), `game/shaders/`. Ev
 - `src/fx/book_ride.gd` looks at `Mounts.on` and at the animal's own bones; nobody need call it. A footfall is found from the foot itself: it came down and stands.
 - 20, the Moonstag: a pale print, silver dust and glints under each hoof, dust that falls from the moon in its antlers. 40, the Emberlion: every paw leaves a small fire that burns a second and a half (steam in water), sparks from the mane, a burning tail. 60, the Starwyrm: two bands of night sky with stars in them out of the ribbons at its wings (Percy, AD), a river of stars behind its tail, light under its wings.
 - Called, the wyrm comes as a star: it rises over the hills before him while he calls, falls to where he stands, and the ground rings with light. Each leaves in its own way.
-- `sh tools/play.sh ride C:/folder [ground=grass,night,sand,snow] [only=starwyrm]`; `cost=1` with `W=3440 H=1440` measures them: not done yet (30 December).
+- `sh tools/play.sh ride C:/folder [ground=grass,night,sand,snow] [only=starwyrm]`; `cost=1` with `W=3440 H=1440` measures them, by night, running: the wyrm about half a millisecond, the lion and the stag less than can be told from the noise (30 December, 50 turns with and without, while others used the card).
 
 ## The step aside
 
-- `Fx.play("dodge", {"unit", "way", "far", "t"})`, `air` or `wet` if it is there: three streaks in the class's own colour and a little dust where he stood, over in half a second; in shallow water drops instead of the dust (`book_ride.gd`; `hero.gd` calls it).
+- `Fx.play("dodge", {"unit", "way", "far", "t"})`, `air` or `wet` if it is there: three streaks out of his back in the class's own colour and a little dust where he stood, over in half a second; in shallow water drops instead of the dust (`book_ride.gd`; `hero.gd` calls it).
 - `sh tools/play.sh ride C:/folder ground=grass only=dodge,red [boss=gorrok]`: by the key, out of a run and out of the red of a boss's blow.
 
 ## Scrolls (Robin's additions, 4)

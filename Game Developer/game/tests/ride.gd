@@ -151,24 +151,35 @@ func _red(c: String) -> void:
 	Mobs.peace = true
 	Mobs.clear()
 
-## With it and without, in short turns; of both the quiet tenth, for others use the card too.
+## With it and without, in a hundred short turns, riding round in a circle; each turn against the two beside it, for others use the card too.
 func _cost(n: String) -> void:
 	var view := get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(view, true)
 	real = true
-	var l := {true: [], false: []}
-	for i in 240:
-		var on := i / 12 % 2 == 0
+	var turns: Array[float] = []
+	var l: Array[float] = []
+	for i in 1010:
+		var on := i / 10 % 2 == 1
+		main.view.yaw += 0.02
 		for e in Fx.it.ones: for p in e.parts: RenderingServer.instance_set_visible(p.r, on)
 		RenderingServer.instance_set_visible(Fx.it._mi, on)
 		for q in Fx.it._trails: if q.one: RenderingServer.instance_set_visible(q.r, on)
 		await step()
 		var m := RenderingServer.viewport_get_measured_render_time_gpu(view)
-		if i % 12 > 5 and m > 0.0: l[on].append(m)
-	for k: bool in l: l[k].sort()
+		if i % 10 > 3 and m > 0.0: l.append(m)
+		if i % 10 == 9:
+			l.sort()
+			turns.append(l[l.size() / 2] if not l.is_empty() else 0.0)
+			l.clear()
 	RenderingServer.instance_set_visible(Fx.it._mi, true)
-	var w: float = l[true][l[true].size() / 10]
-	var o: float = l[false][l[false].size() / 10]
-	say("%s costs: %.2f ms with it, %.2f without; the middle ones %.2f and %.2f, of %d pictures" % [n, w, o, l[true][l[true].size() / 2], l[false][l[false].size() / 2], l[true].size()])
-	want(w - o < 1.0, "%s costs less than 1 ms: %.2f" % [n, w - o])
 	real = false
+	var more: Array[float] = []
+	var less: Array[float] = []
+	for i in range(1, turns.size() - 1, 2):
+		more.append(turns[i] - (turns[i - 1] + turns[i + 1]) * 0.5)
+		less.append((turns[i - 1] + turns[i + 1]) * 0.5)
+	more.sort()
+	less.sort()
+	var k := more.size()
+	say("%s costs: %.2f ms more than %.2f without it; half of the %d turns lie between %.2f and %.2f" % [n, more[k / 2], less[k / 2], k, more[k / 4], more[k * 3 / 4]])
+	want(more[k / 2] < 1.0, "%s costs less than 1 ms: %.2f" % [n, more[k / 2]])

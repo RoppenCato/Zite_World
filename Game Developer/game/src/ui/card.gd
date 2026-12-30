@@ -42,6 +42,14 @@ func lay(q: Dictionary, by: Object = null, out: Control = null) -> void:
 		if l.get("colour") is Color: c = l.colour
 		elif l.get("colour"): c = UiLook.hue(str(l.colour))
 		_pair(str(l.get("l", "")), str(l.get("r", "")), c, UiLook.size - 1)
+	if q.get("scrolls"):      # its five places, and what each scroll on it gave
+		_gap(3)
+		var st := Control.new()
+		st.custom_minimum_size = Vector2(90, 20)
+		st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		st.draw.connect(func() -> void: UiScrolls.stars(st, Vector2(0, 9), q.scrolls))
+		_box.add_child(st)
+	for l: String in q.get("gave", []): _line(l, UiLook.hue("coin"), UiLook.soft, UiLook.size - 2)
 	if q.get("text", ""):
 		_gap(3)
 		_line(str(q.text), UiLook.hue("swing"), UiLook.text, UiLook.size - 1)
@@ -126,6 +134,15 @@ static func item(i: Dictionary, foot := "", worth := -1) -> Dictionary:
 	if not q.get("colour") is Color: q.colour = Items.colour(i)
 	q.colour = UiLook.legible(q.colour, false)
 	q.foot = foot
+	var gave := {}      # what each scroll gave
+	for t: String in q.get("scrolls", {}).get("took", []):
+		var s := Items.scroll_said("scroll_" + t, i)
+		gave[s] = int(gave.get(s, 0)) + 1
+	q.gave = gave.keys().map(func(s: String) -> String: return s if gave[s] == 1 else "%s  x%d" % [s, gave[s]])
+	if UiScrolls.place >= 0 and i.get("slot", ""):      # a scroll hangs on the pointer: what it would give this piece
+		var no := Sheet.scroll_fits(UiScrolls.in_hand(), i)
+		q.foot = no if no else "Click: " + Items.scroll_said(UiScrolls.in_hand().id, i)
+		q.compare = []
 	q.worth = maxi(0, worth)      # Items.card says itself what it sells for
 	return q
 

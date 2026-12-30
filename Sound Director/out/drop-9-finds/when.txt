@@ -1,4 +1,4 @@
-one-by-one.mp3 (6 dB louder than in the game)
+one-by-one.mp3 (4 dB louder than in the game)
  0.3 s common: springs out, lands, is taken
  2.6 s uncommon: springs out, lands, is taken
  6.4 s rare: springs out, lands, is taken

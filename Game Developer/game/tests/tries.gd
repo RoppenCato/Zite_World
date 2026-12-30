@@ -27,4 +27,11 @@ func play() -> void:
 		var at := hero().at
 		want(Sheet.level == T.level and Sheet.cls == T.cls and Sheet.gear.size() >= 7 and h.hp >= h.hp_max * 0.99, "%s: %s of %d, %d pieces, %d skills, whole" % [q[0], Sheet.cls, Sheet.level, Sheet.gear.size(), Sheet.known.size()])
 		want(hero().ground and not hero().swim and World.push(at, 0.4).distance_to(at) < 0.3 and not h.in_fight, "%s: on firm ground, in peace (%.0f, %.0f)" % [q[0], at.x, at.z])
+		var kinds := {}
+		for b in Sheet.bag: if not b.is_empty(): kinds[b.item.kind] = int(kinds.get(b.item.kind, 0)) + 1
+		var hung := Sheet.windows().size()
+		want(hung == 3 and kinds.get("bag", 0) == 1 and kinds.get("scroll", 0) >= 10 and kinds.get("elixir", 0) >= 6 and Sheet.bag_free() >= 4, "%s: %d windows, in the bag %s, %d places free" % [q[0], hung, kinds, Sheet.bag_free()])
+		var can := 0
+		for id: String in T.made_for(Sheet.cls, Sheet.level): if Craft.why_not(id) == "": can += 1
+		want(can == 2 or Sheet.level < 5, "%s: somebody can make him %d pieces out of what he has" % [q[0], can])
 		await pic(q[0], true)

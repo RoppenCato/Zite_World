@@ -30,7 +30,7 @@ x east, z south, y up, metres, sea level 0. A grid is **1537 x 1537** points, 2 
 | `spots.json` | | `spots`: id, `kind`, x, y, z, yaw (radians), r. Kinds: `hub` (`hub_<hub>`), `lair` (its id; yaw: towards the way in), `camp` (`<area>_<n>`, `area`; 20 and more an area, level, dry, off the ways, no plant in them), `herb` (`herb_<zone>_1` to 14), `chest` (`chest_<zone>_1` to 6, one by each lair), `waystone` (the hub's id), `view` (a place to stand still) |
 | `map.png` | 2048 x 2048, a palette of 256 colours | the storybook map, the same square as the world, no words |
 
-`water.bin` and `height.bin` are rounded to 1/128 m, so that git packs them small. **A committed bake adds about 20 MB to the repo for ever**: try things with `dry look`, commit the scripts often and the baked files only when the land is really better. The pictures are data: imported without compression (lossless), without mipmaps for `zone`, `grass`, `flow`.
+`water.bin` and `height.bin` are rounded to 1/128 m, so that git packs them small. **A committed bake adds about 20 MB to the repo for ever**: try things with `dry look`, commit the scripts often and the baked files only when the land is really better. **Paint for one place only** (the sand of Wreckers' Beach came so): bake, keep of `ground`, `ground2`, `tint`, `grass` and `map` (those that changed there) only what lies round the place, put the rest back with `git checkout`; heights, plants and spots stay as they are, and it adds 10 MB. A whole bake would now also move 24 spots, 16 of them chests, some by a kilometre, and sow every plant a little otherwise. The pictures are data: imported without compression (lossless), without mipmaps for `zone`, `grass`, `flow`.
 
 ## Ways to change it
 

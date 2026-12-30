@@ -52,9 +52,11 @@ An effect that goes on until it is stopped (`_cast _aura _loop`) is either kept 
 
 **Where he finds no foothold**: land steeper than `SLIDES` (52 degrees over 2 m) lets him slide down; he has one low jump there and gets the next on level ground, on a stone, or where something holds him. In the air such a wall stops him. What is built (`Solid`) always holds him.
 
-**What stops the eye**: the ground, houses, and plants-table things at least 2 m wide (cliffs, spires, mesas; `plants.gd _stands`). Trees and boulders thin out before it (`plant.gdshaderinc`), roofs, beams and awnings too (`between.gdshaderinc`, used by `thing.gdshaderinc` for what is built and by `cloth.gdshader`). It goes in at 14 a second and comes back at 3.2.
+**What stops the eye**: the ground, houses, and plants-table things at least 2 m wide (cliffs, spires, mesas; `plants.gd _stands`). Trees and boulders thin out before it (`plant.gdshaderinc`), roofs, beams and awnings too (`between.gdshaderinc`, used by `thing.gdshaderinc` for what is built and by `cloth.gdshader`). What is built also thins out within a metre of the eye. It goes in and out softly, never more than `LEAP` metres a second, unless he whips the mouse round.
 
-**Where it stands**: not straight behind him, or he hides whom he fights: for each metre it is off, `View.SIDE` to his right and `View.HIGH` up (up to 11 m), less where a wall is in the way (`_shoulder`). `View.pitch` is only how it begins; after that it is the mouse's.
+**Where it stands**: not straight behind him, or he hides whom he fights: for each metre it is off, `View.SIDE` to his right and `View.HIGH` up (up to 11 m), less where there is no room (`_step_aside`, `_shoulder`): it keeps `ELBOW` from a wall beside it. `View.pitch` is only how it begins; after that it is the mouse's.
+
+**With something at his back** (`_rise`): the eye goes up and over him, a hand's breadth before a bare wall (or the foe would sink under his bars), up to `LIFT` over a slope, a rock or a low wall, but only as far back as his head is still seen from there (`_sight`). Nearer than `THIN` he and what he holds thin out (`Fig.melt`; weapons wear `carried.gdshader`), his shadow stays. Close before a high wall he is therefore not in the glass, his foe is. Only height and distance give way: the eye does not tilt.
 
 **Static Charges** (`Does.spark`): a bead each round the hand that casts, thin arcs at hands and staff; they leak away `Does.LEAK` seconds after the fight, and at her fall.
 
@@ -65,6 +67,7 @@ An effect that goes on until it is stopped (`_cast _aura _loop`) is either kept 
 | run, back, dodge | `Hero.MOVE`, `DASH_WAIT` | 5.4 (Robin), 3.9, 11.5 m/s falling off over 0.33 s, 6 s wait |
 | the eye | `Save.settings.eye`, `FARTHEST` | 9 m, 19.5 |
 | its place | `View.SIDE HIGH pitch` | 0.12 and 0.10 m for each metre it is off; begins at 0.24 rad down |
+| his back to a wall | `View.LIFT THIN ELBOW LEAP` | 1.9 m, 1.4 m, 1.25 m, 10.5 m a second |
 | her charges | `Does.LEAK` | 6 s after the fight |
 | the held breath | `Feel.STOP` | swing 0.040, blow 0.065, critical 0.085, great 0.115 s |
 | a click | `Hands.CLICK SLACK` | under 0.24 s and 7 pixels |
@@ -77,4 +80,4 @@ Never: the eye shaking or turning by itself, a flash over the picture (Robin).
 ## Tried by
 
 `sh tools/run.sh play="cls warrior; lvl 40; gear 40 epic; learn all; dummy 4; target near; rage 100; use w_cyclone; strip c 12,2" out=C:/folder` (words: head of `src/shot.gd`; his looks: `him f hair 2 hair_colour 4 skin 3 face 1`). `sh tools/play.sh fight C:/folder`: both classes at 60, every ability used and looked after (`look=all`, or ids: twelve pictures of each from the side); `gifts`: every talent, trinket and weapon element; `walk`: his feet; `saves`.
-`steep` (eight walls jumped at, four hills walked), `eye` (how far off it can be, zone by zone, and what stops it), `hero` (pictures: both classes at 1, 20, 40, 60, run to fall; `rows= lvl= cls= turn= sex=`), `lairs` (pictures: narrow places with the eye as far off as the wheel goes, four ways round; `places= off= down=`), `foe` (pictures: how much of a goblin and a boar is to be seen past him; `ways= near= off=`), `click` (a foe seen through an awning, a tent or a roof is taken by a click).
+`steep` (eight walls jumped at, four hills walked), `eye` (how far off it can be, zone by zone, and what stops it), `hero` (pictures: both classes at 1, 20, 40, 60, run to fall; `rows= lvl= cls= turn= sex=`), `lairs` (pictures: narrow places with the eye as far off as the wheel goes, four ways round; `places= off= down=`), `back` (his back to a wall, a trunk, a rock, a corner at thirty places, turned right round: how much of the glass is covered, the largest step of the eye; `only= round=1 at=x,z/x,z who=warrior`), `foe` (pictures: how much of a goblin and a boar is to be seen past him; `ways= near= off=`), `click` (a foe seen through an awning, a tent or a roof is taken by a click).

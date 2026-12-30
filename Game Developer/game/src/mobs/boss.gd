@@ -46,6 +46,7 @@ func come(id_: String, at_: Vector3, level_: int, lair_: Dictionary) -> void:
 	lair = lair_
 	acts = K.get("acts", acts)
 	base_dmg = dmg
+	angry_t = float(Rules.mob(id, level, "boss").patience)
 	yaw = lair.yaw
 	face = yaw
 	home_yaw = yaw

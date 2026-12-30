@@ -1,10 +1,10 @@
 """Tier 6, level 30, of the Buried King: black and gold, scarabs, turquoise. The striped head cloth of a king, wings at his temples, a great winged scarab on his back."""
 from forge import *
-LEAN = 0.90      # round things and cloth with fewer faces: this tier has many small ones
+FEW = 0.90      # round things and cloth with fewer faces: this tier has many small ones
 BL, GO, TQ = ('#1c1748', '#3a3070', '#7668bc', '#dcd0ff'), ('#a4502e', '#f0a02c', '#ffd850', '#fff6c0'), '#25d3c4'
 BK, LN = '#2b2458', '#f6e6c2'; TQM = ('#0f5a7a', '#25c8c0', '#8dfff0', '#ffffff')
 def bands(seq): return {i: {'g': GO, 'b': BL, 't': TQM, 'l': LN}[c] for i, c in enumerate(seq)}
-def scr(L, **k): return scarab(L, gold=GO, **k)
+def scr(L, **k): return cull(scarab(L, gold=GO, **k))
 def wing2(L, n=6, W=.06, a0=0, a1=62, th=.014, cols=('gold', TQ, BK)):
     """a wing out to +x, three colours in bands: each feather gold at its root, turquoise, black at the tip"""
     o = []
@@ -26,7 +26,7 @@ def chest(u):
     for z in (1.115, 1.165, 1.215): u.add('chest', mat(u.tube('torso', [(z - .008, .030), (z - .006, .041), (z + .006, .041), (z + .008, .030)], 26), GO), 'Spine1')
     u.add('chest', u.wrap(scr(.135), 'torso', 1.325, 0, .050), 'Spine2')
     # the winged scarab on his back
-    u.add('chest', u.wrap(scr(.235), 'torso', 1.325, 180, .062), 'Spine2'); w = wing2(.330 - .03 * u.f, 6, .062, 6, 78); w = at(w, (.050, 0, -.045)); [u.add('chest', u.wrap(q, 'torso', 1.300, 180, lambda x, z: .052 + .55 * np.maximum(0, np.abs(x) - .11)), 'Spine2') for q in (w, mirror(w))]
+    u.add('chest', u.wrap(scr(.235), 'torso', 1.325, 180, .062), 'Spine2'); w = wing2(.330 - .03 * u.f, 5, .070, 6, 78); w = at(w, (.050, 0, -.045)); [u.add('chest', u.wrap(q, 'torso', 1.300, 180, lambda x, z: .052 + .55 * np.maximum(0, np.abs(x) - .11)), 'Spine2') for q in (w, mirror(w))]
     # belt, linen kilt, the long striped cloths before and behind
     u.add('chest', mat(u.tube('torso', [(.992, .028, 0), (.992, .044, 0), (1.004, .046, 0), (1.004, .043, 1), (1.036, .043, 1), (1.036, .046, 0), (1.050, .044, 0), (1.050, .028, 0)], 22), bands('gt')), 'Hips'); u.add('chest', u.wrap(scr(.095), 'torso', 1.018, 0, .056), 'Hips')
     sk = skirt(u, .660, 1.01, .032, .085, 32, .010, 14, None, (0, 1), .026, 1, 3); u.add('chest', mat(sk, {0: LN, 1: '#ffc63e', 9: '#c8a6a0'}, 40), u.skirtw)

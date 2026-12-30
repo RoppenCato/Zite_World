@@ -40,6 +40,7 @@ def _store(key, make):
     for n, (s, W) in o.items():
         s.n is None and s.normals(); d.update({n + '.p': s.p, n + '.f': s.f, n + '.c': s.c, n + '.a': s.a, n + '.w': s.w, n + '.k': s.k, n + '.n': s.n, n + '.W': W.astype(np.float32)})
     t = f + '.%d.npz' % os.getpid(); np.savez_compressed(t, **d); os.replace(t, f); return o
+def hexc(c): return '#%02x%02x%02x' % tuple(int(round(float(np.clip(q, 0, 1)) * 255)) for q in C(c))      # any colour as text
 def _key(*a): return hashlib.md5(json.dumps(a, sort_keys=True, default=str).encode()).hexdigest()[:10]
 def merged(a, b): return {**a, **{k: ({**a[k], **v} if isinstance(a.get(k), dict) and isinstance(v, dict) else v) for k, v in b.items()}}
 def face(sex, i, looks, tris=1500):
@@ -98,13 +99,12 @@ def beard_(i, lite=(5, 5)):
         s, W = HA.beard(B.hero('m'), i); HA.mass, HA.tuft = _m, _t; LITE[:] = [5, 5]; return {'beard': (s, W)}
     return _store('beard_%d_%s' % (i, _key(lite)), make)['beard']
 # ---------------------------------------------------------------- builds
-def two_(d): return d
 PLAIN = {}
 STOUT = dict(scale=dict(Hips=(1.16, 1.10, 1), Spine=(1.20, 1.16, 1), Spine1=(1.17, 1.13, 1), Spine2=(1.12, 1.10, 1), Arm=(1, 1.20, 1.20), ForeArm=(1, 1.13, 1.13), Hand=1.05, UpLeg=(1.14, 1.14, 1), Leg=(1.13, 1.13, 1), Foot=1.05, Neck=(1.18, 1.18, 1), Head=1.05), belly=.085, out=9)
 PLUMP = dict(scale=dict(Hips=(1.13, 1.10, 1), Spine=(1.22, 1.14, 1), Spine1=(1.14, 1.10, 1), Spine2=(1.08, 1.08, 1), Arm=(1, 1.18, 1.18), ForeArm=(1, 1.10, 1.10), UpLeg=(1.10, 1.10, 1), Leg=(1.08, 1.08, 1), Neck=(1.12, 1.12, 1), Head=1.05), belly=.035, bust=.028, seat=.03, out=7)
 THIN = dict(scale=dict(Hips=(.92, .92, 1), Spine=(.90, .90, 1), Spine1=(.88, .90, 1), Spine2=(.90, .90, 1.0), Arm=(1.02, .86, .86), ForeArm=(1.02, .88, .88), UpLeg=(.90, .90, 1), Leg=(.88, .88, 1), Neck=(.92, .92, 1.0)))
 BROAD = dict(scale=dict(Hips=(1.06, 1.06, 1), Spine=(1.12, 1.08, 1), Spine1=(1.18, 1.12, 1), Spine2=(1.22, 1.14, 1), Arm=(1, 1.24, 1.24), ForeArm=(1, 1.22, 1.22), Hand=1.12, UpLeg=(1.10, 1.10, 1), Leg=(1.10, 1.10, 1), Foot=1.06, Neck=(1.22, 1.16, .95), Head=1.0), out=5)
-CHILD = dict(scale=dict(Hips=(.90, .98, 1), Spine=(.98, 1.05, 1), Spine1=(.92, 1.0, .97), Spine2=(.84, .92, .93), Shoulder=(.86, 1, 1), Arm=(.84, 1.0, 1.0), ForeArm=(.84, 1.02, 1.02), Hand=1.02, UpLeg=(.98, .98, 1), Leg=(1.02, 1.02, 1), Foot=1.12, Neck=(.86, .86, .70), Head=1.42), belly=.018, out=3)
+CHILD = dict(scale=dict(Hips=(.92, 1.0, .96), Spine=(1.0, 1.08, .86), Spine1=(.94, 1.03, .84), Spine2=(.86, .95, .84), Shoulder=(.86, 1, 1), Arm=(.76, 1.02, 1.02), ForeArm=(.76, 1.04, 1.04), Hand=1.0, UpLeg=(1.0, 1.0, 1), Leg=(1.04, 1.04, 1), Foot=(1.14, 1.14, 1), Neck=(.86, .86, .62), Head=1.58), belly=.020, out=3)
 BENT = dict(scale=dict(Hips=(.96, 1.0, 1), Spine=(1.0, 1.06, .97), Spine1=(.96, 1.04, .94), Spine2=(.94, 1.0, .92), Shoulder=(.92, 1, 1), Arm=(.98, .90, .90), ForeArm=(.98, .90, .90), Hand=1.06, UpLeg=(.92, .92, 1), Leg=(.90, .90, 1), Neck=(.90, .90, .9), Head=1.08), move=dict(Spine1=(0, .02, 0), Spine2=(0, .0, 0), Neck=(0, -.055, -.018), Head=(0, -.055, -.020)), hump=.055, belly=.02)
 def build(base, **k):
     """a build with changes: build(STOUT, belly=.1, scale=dict(Head=1.1))"""
@@ -236,10 +236,14 @@ def skirt(p, col='linen', a=.33, z0=1.0, z1=.12, n=30, m=6, k=8, amp=.020, seed=
             for j, b in enumerate(bs):
                 if b[0] - 1e-6 <= T[i] and T[i + 1] <= b[1] + 1e-6: lab[i] = j + 1
     N = cone(p.c, H, z0, n, len(T), k=k, amp=amp, seed=seed, hem=hem, rows=T, z1=z1); N.hang = H; q = N.skin(col, lab, cols, fold=.65, hem=.014, ramp=ramp, lining=under); return (q if isinstance(q, list) else [q]), N
-def hose(p, col='#8a5a3a', out=.012, z0=.24, tris=480, puff=None, z1=1.03): return trousers(p.c, out, tris, col, z0, z1, puff)
+def parted(puff=None, top=.83, w=.022):
+    """wide trousers with daylight between the legs"""
+    return lambda X, Y, Z: (puff(X, Y, Z) if puff else 0) * (1 - np.exp(-(X / (w * 2)) ** 2) * ss(top + .03, top - .05, Z)) - .060 * np.exp(-(X / w) ** 2) * ss(top + .02, top - .04, Z)
+def pants(p, col, z0=.20, wide=.018, out=.020, tris=560, z1=1.05, full=.62): return trousers(p.c, out, tris, col, z0, z1, parted(lambda X, Y, Z: wide * ss(1.0, full, Z)))
+def hose(p, col='#8a5a3a', out=.012, z0=.24, tris=480, puff=None, z1=1.03): return trousers(p.c, out, tris, col, z0, z1, parted(puff))
 def slops(p, col, z0=.42, wide=.030, tris=520):
     """wide breeches gathered below the knee"""
-    return trousers(p.c, .014, tris, col, z0, 1.03, lambda X, Y, Z: wide * ss(z0, z0 + .09, Z) * ss(.98, .80, Z))
+    return trousers(p.c, .014, tris, col, z0, 1.03, parted(lambda X, Y, Z: wide * ss(z0, z0 + .09, Z) * ss(.98, .80, Z)))
 def shoes(p, col='leather', z1=.36, top=None, toe=.012, up=.010, wide=.006, tris=460, sole='#5a3a44', slant=0.0, out=.020): return boots(p.c, z1, out, tris, toe, up, sole, col, top, wide, 0, slant)
 def stockings(p, col, z0=.06, z1=.52, tris=300): return trousers(p.c, .006, tris, col, z0, z1)
 def belt(p, col='leather', z=1.02, h=.055, out=.030, buckle='gold', n=20, hang=None, ang=0, tilt=0.0, size=.045):
@@ -251,15 +255,15 @@ def on_waist(p, s, ang, z, out=.03, hang=None, bone='Hips', turn=0.0, up=(0, 0, 
     """a stiff thing made with its face to -y, its nought where it is fastened, set round his waist at an angle (0 before, 90 his left, 180 behind)"""
     r = float(p.c.torso(ang, z)) + out; r = max(r, float(hang.r(ang, z)) + .008) if hang else r; return (at(s, (r * math.sin(rad(ang)), .012 - r * math.cos(rad(ang)), z), R(0, 0, ang) @ R(0, turn, 0)), bone)
 def waist_pt(p, ang, z, out=.03): r = float(p.c.torso(ang, z)) + out; return V(r * math.sin(rad(ang)), .012 - r * math.cos(rad(ang)), z)
-def apron(p, N, col='cream', w=(.30, .42), z0=1.02, z1=.40, ang=0, out=.016, bib=None, rimcol=None, m=6, n=7, tip=0.0, tie='', pocket=None, bibw=(.20, .24), bibtop=1.36, straps=True, end=0):
+def apron(p, N, col='cream', w=(.30, .42), z0=1.02, z1=.40, ang=0, out=.030, bib=None, rimcol=None, m=6, n=7, tip=0.0, tie='', pocket=None, bibw=(.20, .24), bibtop=1.36, straps=True, end=0):
     """an apron over a skirt or over trousers (N: the skirt's net, or None); bib: with its breast piece and straps"""
     H = N.h if N is not None else Hang(p.c, [(1.02, .20, .135, .150), (.90, .220, .150, .185), (.60, .235, .165, .20), (.30, .25, .18, .21)], .036); f = flap(H, ang, z0, z1, list(w), out, m, n, tip=tip, end=end); o = []; lab = rimmed_(f) if rimcol else None; q = f.skin(col, lab, [col, rimcol] if rimcol else None, hem=.010, fold=.35); o += q if isinstance(q, list) else [q]
     if bib:
         b = breast(p, bibw, z0 - .03, bibtop, out + .018, n=5, m=5); q = b.skin(col, rimmed_(b, top=True) if rimcol else None, [col, rimcol] if rimcol else None, hem=None, fold=.0); o.append(q)
         if straps:
             for x in (1, -1): o.append(strip(p.c, [(x * bibw[1] * .42, -.10, bibtop - .02), (x * .092, -.055, 1.475), (x * .082, .04, 1.505), (x * .030, .115, 1.30), (-x * .06, .11, 1.10)], .026, out + .018, .006, rimcol or col, m=8))
-    if tie: h = waist_pt(p, 180 + ang, z0, out + .045); o.append((bow_tie(tie, .075), 'Hips')) if 0 else o.append(on_waist(p, bowknot(.070, tie), 180 + ang, z0, out + .030, N.h if N is not None else None))
-    f.H = H; return o, f
+    if tie: o.append(on_waist(p, bowknot(.070, tie), 180 + ang, z0, out + .030, N.h if N is not None else None))
+    f.H = H; f.out = out; return o, f
 def rimmed_(N, top=False): l = np.zeros((N.m - 1, N.nc), int); l[:, 0] = l[:, -1] = 1; l[-1] = 1; return l
 def breast(p, w, z0, z1, out=.030, n=5, m=5, back=False):
     """a net on his breast (or back), w wide below and above"""
@@ -282,7 +286,7 @@ def coat(p, col, z1=.55, gap=16, out=.024, a=.30, tris=640, amp=.018, k=7, hemco
     if hemcol: lab[:, 0] = lab[:, -1] = 1
     q = N.skin(col, lab, cols, hem=.012, fold=.6, lining=lining); return [b] + (q if isinstance(q, list) else [q]), N
 def collar_(p, col, h=.05, w=(.100, .098), open_=24, flare_=.03, tilt=.012, z=1.495, n=18, lining=None):
-    N = ruff(p.c, z, z + h, w, (w[0] + flare_, w[1] + flare_), n, 3, tilt, open_, .018); q = N.skin(col, lining=lining or dusky(C(col), .3), hem=.008); return q if isinstance(q, list) else [q]
+    N = ruff(p.c, z, z + h, w, (w[0] + flare_, w[1] + flare_), n, 3, tilt, open_, .018); q = N.skin(col, lining=lining or hexc(dusky(C(col), .3)), hem=.008); return q if isinstance(q, list) else [q]
 def mantle(p, col, front=-14, side=26, back=-24, n=28, m=5, k=7, amp=.012, seed=3, hem=None, hemcol=None, out=(.034, .054), behind=(.044, .072), ramp=None, top_=62, a0=0, a1=360):
     """a short cape over the shoulders; hem(angle): degrees added to its edge"""
     y = yoke(p.c, front, side, back, top_, out, behind, n=n, m=m if not hemcol else m + 1, k=k, amp=amp, seed=seed, hem=hem, rows=None if not hemcol else [*np.linspace(0, .86, m), 1], a0=a0, a1=a1); lab = None
@@ -291,7 +295,7 @@ def mantle(p, col, front=-14, side=26, back=-24, n=28, m=5, k=7, amp=.012, seed=
 def cloak(p, col, z1=.32, w0=.38, w1=.80, n=11, m=7, k=4, amp=.020, seed=0, lining=None, hem=None, hemcol=None, skirt_=None, out=.055):
     T = None if not hemcol else [*np.linspace(0, .88, m), 1]; N = cape(p.c, 1.45, z1, w0, w1, n, m, .05, k, amp, seed, hem, T, out, skirt_); lab = None
     if hemcol: lab = np.zeros((N.m - 1, N.nc), int); lab[-1] = 1
-    q = N.skin(col, lab, [col, hemcol] if hemcol else None, hem=.012, lining=lining or dusky(C(col) if isinstance(col, str) else col, .45), fold=.6); return q if isinstance(q, list) else [q]
+    q = N.skin(col, lab, [col, hemcol] if hemcol else None, hem=.012, lining=lining or hexc(dusky(C(col), .45)), fold=.6); return q if isinstance(q, list) else [q]
 def scarf(p, col, r=.034, z=1.500, stripes=None, tails=None, n=7, seed=1, wide=.106, side=-1, seg=14):
     """rolled round the neck; tails: how long its ends hang before"""
     a = np.linspace(0, TAU, 13)[:-1]; P = [(wide * math.sin(t), .018 - (wide - .006) * math.cos(t), z - .022 * math.cos(t) + .008 * math.sin(t * 2 + seed)) for t in a]; P.append(P[0]); s = pipe(P, [r * (1 + .15 * math.sin(i * 1.7 + seed)) for i in range(13)], n, seg, col, flat=1.15, ends=(None, None)); o = [(s, 'Spine2')]

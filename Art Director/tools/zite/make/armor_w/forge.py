@@ -24,11 +24,11 @@ def path(P, n=5, closed=True): return _pa(P, max(2, int(round(n * .55))), closed
 def plate(out, thick, edge=.03, lip=.15, holes=(), grid=.05, relief=None, col='steel', ang=14, step=None): return _pl(out, thick, edge, lip, holes, grid * 1.9, relief, col, ang, step)
 def line(P, w, y=0.0, col='gold', a=1.0, taper=(1, 1), h=None, seg=None, metal_=None, smooth=True): return _li(P, w, y, col, a, taper, h, seg or (max(2, (len(P) - 1) * (2 if smooth and len(P) > 2 else 1))), metal_, smooth)
 _ar.path, _ar.plate, _ar.line = path, plate, line; _ball = _ar.ball
-def shell(R_, thick=.05, spread=66, n=9, cols=('#ffe8d0', '#ff9f86'), deep=.35, both=True, a0=0.0):
+def shell(R_, thick=.05, spread=66, n=9, cols=('#ffe8d0', '#ff9f86'), deep=.35, both=True, a0=0.0, back=True):
     """a scallop, its hinge at the nought, its fan upward: ribs and hollows"""
     A = np.radians(np.linspace(-spread, spread, 2 * n + 1)); rib = np.arange(2 * n + 1) % 2 == 1; P = []
     for q, h in ((.10, .5), (.50, 1.0), (.84, .75), (1.0, .10)): r = R_ * q * (1 - .10 * (A / A[-1]) ** 2) * np.where(rib, 1.0, 1 - .07 * q); P.append(np.stack([np.sin(A) * r, -thick * (h * (.55 + .45 * np.cos(A * .9))) - thick * deep * np.where(rib, 1, -.4) * q ** .5 * (h > .2), np.cos(A) * r], 1))
-    s = net(np.array(P), 0, False, thick * .35, None, out=(0, -1, 0)); q = np.hypot(s.p[:, 0], s.p[:, 2]) / R_; a = (np.arctan2(s.p[:, 0], s.p[:, 2]) / A[-1] + 1) * n; c = np.cos((a - 1) * math.pi); s.w[:] = 0; paint_(s, cols[0]); dye(s, cols[1], ss(.15, 1, q) * .7); dye(s, cols[0], ss(0, 1, c) * .8); dye(s, dusky(C(cols[1]), .7), ss(0, -1, c) * .6); return crisp(s, 60)
+    s = net(np.array(P), 0, False, thick * .35, None, out=(0, -1, 0), back=back); q = np.hypot(s.p[:, 0], s.p[:, 2]) / R_; a = (np.arctan2(s.p[:, 0], s.p[:, 2]) / A[-1] + 1) * n; c = np.cos((a - 1) * math.pi); s.w[:] = 0; paint_(s, cols[0]); dye(s, cols[1], ss(.15, 1, q) * .7); dye(s, cols[0], ss(0, 1, c) * .8); dye(s, dusky(C(cols[1]), .7), ss(0, -1, c) * .6); return crisp(s, 60)
 def roof(a, b, w, h=None, col='#ffffff', w2=None):
     """a raised stroke from a to b (x, z): four faces, its back left out"""
     a, b = np.asarray(a, float), np.asarray(b, float); d = unit(b - a); n = V(-d[1], d[0]); h = h or w * .5; w2 = w if w2 is None else w2; q = lambda p, y: V(p[0], y, p[1]); s = Skin(np.array([q(a + n * w / 2, 0), q(a - n * w / 2, 0), q(a + d * w * .3, -h), q(b + n * w2 / 2, 0), q(b - n * w2 / 2, 0), q(b - d * w2 * .3, -h)]), np.array([(0, 2, 5), (0, 5, 3), (1, 5, 2), (1, 4, 5), (0, 1, 2), (3, 5, 4)])); s = paint_(s, col); f = s.p[s.f]; m = np.cross(f[:, 1] - f[:, 0], f[:, 2] - f[:, 0])[:, 1] > 0; s.f[m] = s.f[m][:, ::-1]; return crisp(s, 20)
@@ -363,7 +363,7 @@ class _leg:      # the left half of the body alone: where the thighs touch, each
 def trousers(u, col='linen', tris=640, seed=0, fold=.005, low=.24, fat=0.0):
     """each leg is made for itself and reaches a little past the middle, so that nothing shows between them in a wide stance"""
     g = folds(seed, fold, (12, 12, 9)); sh = lambda z: ss(.69, .75, z) * ss(1.04, .98, z); f = u.crop((-.08, -.29, low - .06), (.35, .29, 1.12), False); X, Y, Z = f.grid()[1:]      # sh: over the linen shorts
-    d = np.maximum(f.d, np.broadcast_to(-X, f.d.shape)) - (.010 + .006 * ss(.40, .46, Z) * ss(.68, .62, Z) + .016 * sh(Z) * (1 - .45 * ss(.86, .92, Z)) + (g(X, Y, Z) * (1 - .6 * sh(Z)) + fold * .8 + fat) * ss(.90, .82, Z) * ss(.40, .46, Z)); f.d = np.maximum(d, np.broadcast_to(np.maximum(low - Z, Z - 1.06), d.shape)).astype(np.float32)
+    d = np.maximum(f.d, np.broadcast_to(-X, f.d.shape)) - (.010 + .006 * ss(.34, .41, Z) * ss(.68, .62, Z) + .016 * sh(Z) * (1 - .45 * ss(.86, .92, Z)) + (g(X, Y, Z) * (1 - .6 * sh(Z)) + fold * .8 + fat) * ss(.90, .82, Z) * ss(.40, .46, Z)); f.d = np.maximum(d, np.broadcast_to(np.maximum(low - Z, Z - 1.06), d.shape)).astype(np.float32)
     s = f.mesh(int(tris * .46 * LEAN)); s.relax(1, .3); b = B.field(u.sex, False); m = s.p[s.f].mean(1); s = drop_(s, ~((b.at(m) < -.006) & (m[:, 2] > .885) & (m[:, 0] < .01))); s = u.clear(s, lambda q: .007 + .014 * sh(q[:, 2]) * (1 - .45 * ss(.86, .92, q[:, 2])), False, cap=lambda m: np.minimum(np.abs(m[:, 2] - low), np.abs(m[:, 2] - 1.06)) < .012, f=_leg(b)); paint_(s, col)
     if s.n is None: s.normals()
     t = fuse([s, mirror(s)]); t.sd = np.repeat([1, -1], len(s.p)); return t
@@ -443,7 +443,7 @@ def gorget(u, h=.05, off=.0, tags=(0, 1), n=18, flare=.006):
 import traceback
 def deliver(tier, q, sexes='mf', out=None, how=None, only=None):
     """q: a tier's module with a function for every piece (or one, set_)"""
-    global LEAN; LEAN = getattr(q, 'LEAN', 1.0) if 'q' in dir() else 1.0
+    global LEAN; LEAN = getattr(q, 'FEW', 1.0)
     r = B.hero('m'); bad = 0
     for sx in sexes:
         u = Suit(sx); n = {}

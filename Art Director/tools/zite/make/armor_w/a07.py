@@ -1,12 +1,12 @@
 """Tier 7, level 35, of the Drowned Oath: bronze gone green, bone and shell, a green light within. A great scallop stands behind his head, ribs on his back, weed for a cape."""
 from forge import *
-LEAN = 0.80      # round things and cloth with fewer faces: this tier has many small ones
+FEW = 0.72      # round things and cloth with fewer faces: this tier has many small ones
 GB, BO = ('#25485a', '#5f9a72', '#b0dc98', '#fbffe4'), ('#a07a86', '#e6d0b0', '#fff2d6', '#ffffff')
 SH, TL, WD, WD2, WI = ('#fff0dc', '#ff9a8a'), '#1f5f74', '#2a8f6a', '#7ccf5a', '#a8ff7a'
 def rust(s, seed=0): spots(s, '#c88a4a', seed, 11, .30, .08, .55); spots(s, '#3fc4a4', seed + 3, 8, .42, .10, .6); return s
 def gb(seed=0): return lambda s, k: (metal(s, GB, k), None)[1]
-def barn(r, seed=0): s = turn([(r, 0), (r * .52, r * .85), (r * .30, r * .85), (r * .26, r * .4)], 6, '#f4e6d4'); dye(s, '#7a6a9a', (s.p[:, 2] < r * .6).astype(float) * (np.hypot(s.p[:, 0], s.p[:, 1]) < r * .34)); return at(s, (0, 0, 0), (90, 0, 0))
-def bone(P, r, n=6, seg=7): n, seg = min(n, 5), min(seg, 5 if len(P) < 9 else 9); s = pipe(P, r, n, seg, 'bone', ends=('round', 'round')); s = crisp(s, 60); return steel_(s, BO)
+def barn(r, seed=0): s = turn([(r, 0), (r * .52, r * .85), (r * .30, r * .85), (r * .26, r * .4)], 5, '#f4e6d4'); dye(s, '#7a6a9a', (s.p[:, 2] < r * .6).astype(float) * (np.hypot(s.p[:, 0], s.p[:, 1]) < r * .34)); return at(s, (0, 0, 0), (90, 0, 0))
+def bone(P, r, n=6, seg=7): n, seg = min(n, 4), min(seg, 5 if len(P) < 9 else 9); s = pipe(P, r, n, seg, 'bone', ends=('round', 'round')); s = crisp(s, 60); return steel_(s, BO)
 def strip_(cp, x0, w, v1, col, col2, m=8, seed=0, th=.010, v0=0.0):
     """a ragged ribbon of weed hanging where a cape would"""
     g = rng(seed); v = np.linspace(v0, v1, m); P = np.stack([cp.at(np.array([x0 - w * q, x0 + .25 * w, x0 + w * q2]), np.full(3, t), .012 * math.sin(t * 9 + seed)) for t, q, q2 in zip(v, (1 - .75 * ((v - v0) / (v1 - v0)) ** 3) * g.uniform(.8, 1.15, m), (1 - .75 * ((v - v0) / (v1 - v0)) ** 3) * g.uniform(.8, 1.15, m))]); s = crisp(net(P, 0, False, th, None, out=(0, 1, 0)), 50); s.w[:] = 0; paint_(s, col); dye(s, col2, ss(.3, 1, noise(s.p[:, 0] * 30, s.p[:, 2] * 7, seed)) * .7); return s
@@ -38,7 +38,7 @@ def shoulders(u):
     A, k = u.A, u.k; c0, rl = (.044, 0, -.004), 34; pr = [(.150, -.030, 1), (.160, -.022, 1), (.155, -.004, 1), (.150, -.004, 0), (.140, .044, 0), (.106, .090, 0), (.056, .114, 0), (.002, .122, 0)]; dr = lambda a, r: .035 * r * math.exp(-((a - 90) / 60) ** 2); s = mat(pauldron(u, pr, c0, rl, drop=dr), {0: GB, 1: BO}, 44); u.add('shoulders', rust(s, 3), PW(.38), st=True, twin=True)
     M = tiltM(rl); s2 = mat(pauldron(u, [(.140, -.030, 1), (.150, -.022, 1), (.146, -.004, 1), (.142, -.004, 0), (.125, .050, 0)], (.062, 0, -.062), rl + 9, drop=dr), {0: GB, 1: BO}, 44); u.add('shoulders', rust(s2, 9), PW(.62), st=True, twin=True)
     # scallops laid over it, hinge at the neck, fan outward and down; one great one stands up behind
-    for R_, yaw, up, sp, o in ((.190, 90, 66, 180, .020), (.140, 176, 48, 180, .026), (.140, 4, 48, 180, .026)): q = shell(R_, .034, 64, 6 if R_ > .15 else 4, SH); q = at(q, (0, 0, -.05)); u.add('shoulders', on_dome(u, q, .150, .122, yaw, up, c0, rl, o, spin=sp, upv=(0, 0, 1) if up < 60 else (-1, 0, 0)), PW(.38), st=True, twin=True)
+    for R_, yaw, up, sp, o in ((.190, 90, 66, 180, .020), (.140, 176, 48, 180, .026), (.140, 4, 48, 180, .026)): q = shell(R_, .034, 64, 6 if R_ > .15 else 4, SH, back=False); q = at(q, (0, 0, -.05)); u.add('shoulders', on_dome(u, q, .150, .122, yaw, up, c0, rl, o, spin=sp, upv=(0, 0, 1) if up < 60 else (-1, 0, 0)), PW(.38), st=True, twin=True)
     for x, y, z, l, a in ((.118, -.035, .120, .17, 16), (.142, .030, .112, .22, 26), (.160, .085, .075, .15, 40)): d = V(math.sin(math.radians(a)), .15, math.cos(math.radians(a))); p = A + V(x, y, z - .03) * k; u.add('shoulders', bone([p, p + d * l * .5 * k + V(.012, 0, 0), p + d * l * k - V(.010, 0, 0)], [.020 * k, .016 * k, .004 * k], 6, 5), PW(.38), st=True, twin=True)
     [u.add('shoulders', on_dome(u, barn(r), .160, .122, yw, up, c0, rl, .004, stiff=True), PW(.38), st=True, twin=True) for yw, up, r in ((130, 14, .022), (142, 26, .015), (118, 24, .013))]; o = at(orbstone(.026, WI, .08), A + V(.052, .012, .150) * k); u.add('shoulders', o, PW(.38), st=True, twin=True)
 def head(u):

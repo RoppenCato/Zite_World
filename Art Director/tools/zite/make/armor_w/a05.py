@@ -1,11 +1,11 @@
 """Tier 5, level 25, of the Sunlion: white and gold, sun discs, lapis. The lion looks out over his brow, its mane falls down his neck; a sun rises on each shoulder."""
 from forge import *
-LEAN = 0.86      # round things and cloth with fewer faces: this tier has many small ones
+FEW = 0.83      # round things and cloth with fewer faces: this tier has many small ones
 WH, GO = ('#a8a2dc', '#efe7ee', '#fffaf0', '#ffffff'), ('#b0562a', '#f2a52c', '#ffd850', '#fff8c8')
 LA, LA2, M1, M2 = '#2f57e0', '#1f3aa8', '#f08a2c', '#ffd878'
 def ray(L, W, th=.014, **k): return leafp(L, W, th, 'gold', GO, wide=k.pop('wide', .28), **k)
 def sun(r, n=12, gem=True, th=.020, long=.62):
-    if r < .10: q = fuse([steel_(plate(rays_out(min(n, 8), r * .60, r, a0=math.pi / 2, w=.86, r_mid=r * .84), th * .8, r * .20, .2, grid=0, ang=10), GO), at(turned([(r * long, -.002), (r * .50, th * .9), (r * .22, th * .7)], GO, 8), (0, 0, 0), (90, 0, 0)), at(cut(r * .26, '#4f7bff', 6, .3, (1, .6, 1)), (0, -th * .7, 0))]); return q
+    if r < .10: q = fuse([steel_(plate(rays_out(min(n, 8), r * .60, r, a0=math.pi / 2, w=.86, r_mid=r * .84), th * .8, r * .20, .2, grid=0, ang=10), GO), at(turned([(r * long, -.002), (r * .50, th * .9), (r * .22, th * .7)], GO, 8), (0, 0, 0), (90, 0, 0)), at(cut(r * .26, '#4f7bff', 6, .3, (1, .6, 1)), (0, -th * .7, 0))]); return cull(q)
     """a sun's disc with rays, its face to -y"""
     o = [steel_(plate(rays_out(n, r * .60, r, a0=math.pi / 2, w=.86, r_mid=r * .84), th * .8, r * .20, .2, grid=0, ang=10), GO), at(turned([(r * long, -.002), (r * long, th * .55), (r * .50, th * .9), (r * .42, th * .62), (r * .30, th * .9), (.002, th * 1.25)], GO, 12 if r > .1 else 9), (0, 0, 0), (90, 0, 0))]
     if gem: o.append(at(cut(r * .24, '#4f7bff', 7, .3, (1, .6, 1)), (0, -th * .9, 0)))
@@ -49,4 +49,4 @@ def head(u):
         for i in range(n):
             a = 180 + lerp(a0, a1, i / (n - 1)) + g.uniform(-4, 4); p, nn = egg(c, r, a, up_ + g.uniform(-5, 5), -.012); d = unit(nn * out_ + V(0, .25, -dn)); l = L_ * g.uniform(.85, 1.15)
             if abs(math.sin(math.radians(a))) > .55 and w == 2: l *= .55
-            u.add('head', seat_(leafp(l, W_, .026, col, None, tip=M2 if w < 1 else '#ffb04a', wide=.45, curl=-.16, rings=3, soft=1), p, unit(np.cross(np.cross(d, nn), d)), d), 'Head', k=.7)
+            u.add('head', seat_(leafp(l, W_, .026, col, None, tip=M2 if w < 1 else '#ffb04a', wide=.45, curl=-.16, rings=2, soft=1), p, unit(np.cross(np.cross(d, nn), d)), d), 'Head', k=.7)

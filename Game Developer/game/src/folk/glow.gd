@@ -11,7 +11,7 @@ const SHAFT := "shader_type spatial; render_mode blend_add, unshaded, cull_disab
 instance uniform vec4 hue : source_color = vec4(1.); instance uniform float much = 1.;
 varying float up;
 void vertex(){ up=UV.y; }
-void fragment(){ float f=abs(dot(normalize(NORMAL),VIEW)); float a=smoothstep(.0,.9,f)*pow(1.-up,1.7)*(.82+.18*sin(TIME*2.1+up*9.)); ALBEDO=hue.rgb*a*much; }"
+void fragment(){ float f=abs(dot(normalize(NORMAL),VIEW)); float a=smoothstep(.0,.9,f)*pow(max(0., 1. - up), 1.7)*(.82+.18*sin(TIME*2.1+up*9.)); ALBEDO=hue.rgb*a*much; }"
 const MOTES := "shader_type spatial; render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 instance uniform vec4 hue : source_color = vec4(1.); instance uniform float much = 1.; uniform float high = 1.2;
 varying float lit_;

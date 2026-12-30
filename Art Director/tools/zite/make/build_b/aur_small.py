@@ -104,10 +104,10 @@ def stairs():
         o = [(-D / 2 - .55, -1.5), (D / 2, -1.5), (D / 2, 4.05), (D / 2 - .4, 4.05), (-D / 2 + .1, .42), (-D / 2 - .55, .42)]; s = slab(o, .62, .03, C(WHITE)); s = lit(crisp(s, 30)); L.append(at(s, (sg * 3.72, 0, 0), (0, 0, 90))); P = [(sg * 3.72, -D / 2 + .35, .55), (sg * 3.72, D / 2 - .3, 3.98)]; L.append(balus(P, .95, .62, False, r=.10, rail=.36)); L.append(sweep([(sg * 4.0, -D / 2 - .5, .15), (sg * 4.0, -D / 2 + .15, .22), (sg * 4.0, D / 2, 3.85)], .16, .22, (0, 0, 1)))
         L += [block((.86, .86, 2.2), (sg * 3.72, -D / 2 - .25, -.5), 'trim'), block((1.02, 1.02, .16), (sg * 3.72, -D / 2 - .25, 1.68), 'trim'), at(urn(.72, 26, 3 + sg), (sg * 3.72, -D / 2 - .25, 1.84)), block((.80, .62, 1.25), (sg * 3.72, D / 2 - .31, 3.9), 'trim'), gold(ball((sg * 3.72, D / 2 - .31, 5.3), .22, n=8, m=6))]
     return L, None
-def urn(k=1.0, n=40, seed=0, bloom=None):
+def urn(k=1.0, n=40, seed=0, bloom=None, near=False):
     """an urn of white stone, gold on its rim, full of flowers"""
-    g = rng(seed); return at(fuse([turned([(.36, 0), (.36, .10), (.15, .20), (.14, .34), (.42, .52), (.56, .82), (.60, 1.02), (.52, 1.0), (0, .96)], 12), gold(turned([(.56, .98), (.66, 1.04), (.66, 1.12), (.54, 1.12)], 12)), bush([(0, 0, 1.30, .44, .44, .34), (.30, .12, 1.18, .30, .30, .24), (-.26, -.18, 1.18, .32, .30, .24), (.02, -.30, 1.2, .3, .28, .22)], n * 3, .17, seed, bloom, .7), hang((-.42, -.38, 1.12), .8, .12, max(10, n // 2), seed), hang((.40, -.36, 1.12), .6, .12, max(10, n // 2), seed + 1)]), (0, 0, 0), (0, 0, 0), k)
-def flower_urn(): look(**CROWN); return [urn(1.0, 44, 2)], None
+    g = rng(seed); return at(fuse([turned([(.36, 0), (.36, .10), (.15, .20), (.14, .34), (.42, .52), (.56, .82), (.60, 1.02), (.52, 1.0), (0, .96)], 12), gold(turned([(.56, .98), (.66, 1.04), (.66, 1.12), (.54, 1.12)], 12)), bush([(0, 0, 1.22, .42, .42, .36), (.32, .14, 1.12, .28, .28, .24), (-.30, -.16, 1.12, .30, .28, .25), (.04, -.32, 1.12, .28, .26, .24), (-.10, .32, 1.12, .28, .26, .24)], n * (3 if near else 2), .22, seed, bloom, .50, near=near), hang((-.44, -.42, 1.14), .75, .10, max(8, n // 2), seed), hang((.42, -.40, 1.14), .55, .10, max(8, n // 2), seed + 1)]), (0, 0, 0), (0, 0, 0), k)
+def flower_urn(): look(**CROWN); return [urn(1.0, 44, 2, near=True)], None
 def balustrade(): look(**CROWN); return [balus([(-2.5, 0, 0), (2.5, 0, 0)], 1.0, .55, False, r=.11, rail=.34), block((5.0, .46, .7), (0, 0, -.6), 'stone')] + [fuse([block((.46, .46, 1.0), (x, 0, 0), 'trim'), block((.56, .56, .12), (x, 0, .94), 'trim')]) for x in (-2.27, 2.27)], None
 def arch():
     """a gateway that stands alone, 4 wide and 5.3 high within, wound with roses, the lily in gold over it"""
@@ -211,6 +211,34 @@ def swan_boat():
         L.append(eye((sg * .150, -2.38, 2.92), .040, (sg, -.5, .1), 'blue', glint=False))
         for i in range(5): s = slab([(-1.0 + i * .10, .10 * i), (.55 - i * .08, .06 + .02 * i), (1.45 - .10 * i, .46 + .16 * i), (1.85 - .16 * i, .95 + .20 * i), (1.0 - .10 * i, .66 + .16 * i), (-.5, .40 + .10 * i), (-1.05 + .06 * i, .30 + .08 * i)], .09, .03, C(('#ffffff', '#f0e8ff')[i % 2])); L.append(at(crisp(s, 40), (sg * (1.06 - .05 * i), .15, .10), (0, sg * 9, 90))) if i % 2 == 0 else None
     t = [horn([(x * .3, 2.0, .7), (x * .5, 2.55, 1.0), (x * .8, 2.8, 1.5)], .26, 6, 'white', flat=.5) for x in (-.6, 0, .6)]; L += t; L += [ball((0, .75, .28), (.70, .55, .18), '#e85f9a', 12, 6), ball((0, 1.30, .55), (.66, .22, .34), '#ff8fc0', 12, 6), block((1.4, .34, .08), (0, -.55, .22), 'palewood'), gold(sweep([(x, y, t_ + .03) for x, y, t_ in zip(W * .93, Y, top)], .12, .07)), gold(sweep([(-x, y, t_ + .03) for x, y, t_ in zip(W * .93, Y, top)], .12, .07)), gold(at(hoop(.24, .08, .14, 12, 'gold', 1), (0, -2.33, 1.35), (8, 0, 0))), at(lantern((0, 0, 0), .8), (0, -2.84, 2.62)), gold(at(hoop(.13, .05, .07, 10, 'gold', 1), (0, -2.24, 3.05), (-14, 0, 0)))] + [gold(at(horn([(0, 0, 0), (0, 0, .15)], .045, 4), V(math.cos(q) * .13, -2.24 + math.sin(q) * .13, 3.07 - math.sin(q) * .03))) for q in np.arange(5) / 5 * TAU + .3]; return L, None
+def terrace_walk():
+    """the paved strip on a terrace's edge, ten long, joins along x: a gutter of turquoise, a border of gold"""
+    from aur_great import paved
+    look(**CROWN); L = [block((10.04, 3.4, .48), (0, 2.6, 3.55), 'stone'), paved(-5.0, 5.0, 1.42, 4.28, 4.05, .84, .715, ('#fdf4e4', '#f6e8d6', '#ece2f0', '#fbeedd'))]; g = rng(3)
+    L += [block((10.04, .34, .07), (0, 1.12, 4.0), 'trim'), block((10.04, .07, .02), (0, 1.36, 4.045), 'gold')] + [block((.30, .16, .02), (-4.6 + i * 1.15, 1.12, 4.065), '#2fc4bd', rz=45) for i in range(9)]; return L, None
+def stream(w, l, z, seed=0, a=.35, m=5, n=9):
+    """a length of still water with a little light on it, w broad, l long along y"""
+    x, y = np.meshgrid(np.linspace(-w / 2, w / 2, m), np.linspace(-l / 2, l / 2, n), indexing='ij'); q = np.stack([x, y, z + .02 * np.sin(y / l * TAU * 2 + x * 2) * (1 - (2 * y / l) ** 8)], -1).reshape(-1, 3); f = [t for i in range(m - 1) for j in range(n - 1) for k in (i * n + j,) for t in ((k, k + n, k + n + 1), (k, k + n + 1, k + 1))]; s = Skin(q, f); s.normals(); v = noise(q[:, 0] * 1.6 + seed, np.sin(q[:, 1] / l * TAU) * 1.4, np.cos(q[:, 1] / l * TAU) * 1.4); s.c = mix(np.broadcast_to(C(WATER[0]), q.shape), np.broadcast_to(C(WATER[1]), q.shape), ss(.3, .7, v)); s.c = np.where((np.abs(q[:, 0]) > w * .45)[:, None], C(WATER[2]), s.c); s.a[:] = a; return s
+def pads(P, seed=0):
+    """water lilies: a few round leaves and a flower"""
+    g = rng(seed); L = []
+    for i, (x, y, r) in enumerate(P):
+        A = np.linspace(.35, TAU - .35, 8) + g.uniform(0, 6); s = Skin(np.array([(x, y, .0)] + [(x + r * math.cos(b), y + r * math.sin(b), .0) for b in A]), [(0, k, k + 1) for k in range(1, 8)]); s.paint(pick(g, ('#4fbf72', '#6fd07f', '#38a878'))); s.c[0] = sunny(s.c[0], 1); s.normals(); L.append(s)
+        if i % 2 == 0: L += [blooms([(x, y, .05)], (0, 0, 1), r * .62, '#ffb0dc', n=6, seed=i, cup=38, sway=0), blooms([(x, y, .10)], (0, 0, 1), r * .40, '#ffe6f6', n=5, seed=i + 3, cup=60, sway=0)]
+    return fuse(L)
+def canal():
+    """eight metres of water between white stone, joins along its length"""
+    look(**CROWN); g = rng(4); L = [stream(3.6, 8.04, .32, 2)]; L[0].p[:, 2] += 0
+    for sx in (1, -1): L += [block((.55, 8.04, 1.32), (sx * 2.0, 0, -.8), 'stone')] + [block((.72, 8.04 / 5 - .03, .13), (sx * 2.0, -4.02 + (i + .5) * 8.04 / 5, .49), pick(g, ('#fbf1e2', '#f4e6d8', '#efe4f2'), .03)) for i in range(5)]
+    p = pads([(-1.1, -2.2, .34), (-.6, -2.7, .26), (1.2, 1.5, .36), (.8, 2.1, .24), (-1.3, 2.9, .22)], 5); p.p[:, 2] += .36; L.append(p); return L, None
+def canal_basin():
+    """the round basin where canals meet, lilies in it"""
+    look(**CROWN); w = water(3.96, .32, 24, .35, seed=1, wave=.02); L = [w, turned([(4.62, -.8), (4.62, .42), (4.68, .50), (4.68, .62), (3.92, .62), (3.92, .10)], 28, 'trim'), gold(turned([(4.44, .622), (4.36, .632), (4.28, .622)], 28))]; p = pads([(2.0, -1.8, .42), (1.3, -2.4, .30), (-2.4, .8, .44), (-1.9, 1.6, .30), (.6, 2.8, .36), (-2.6, -.4, .24)], 3); p.p[:, 2] += .37; L.append(p); return L, None
+def bridge_pier():
+    """a round foot of white stone in the lake that the bridges lean on, its paved top level with the road"""
+    look(**CROWN); L = [turned([(3.62, -9.0), (3.3, -7.2), (2.75, -5.4), (2.55, -2.2), (2.75, -1.1), (3.1, -.62), (3.1, -.10), (2.98, 0)], 18, 'trim'), turned([(2.98, -.0), (0, .012)], 18, 'stone'), turned([(3.02, -.42), (3.18, -.36), (3.18, -.24), (3.02, -.18)], 18, '#2fc4bd'), gold(at(hoop(2.5, .10, .02, 24, 'gold', 1), (0, 0, .012)))]; g = rng(4)
+    for i in range(12): L.append(at(block((1.7, .5, 1.1), (0, -3.42, -9.0), pick(g, ST['plinth']), (.97, .8), wob=.03, seed=i), (0, 0, 0), (0, 0, i * 30)))
+    L += [at(at(zite_mark(1.5, .1, 'gold', 1), (0, -2.68, -3.9)), (0, 0, 0), (0, 0, a)) for a in (0, 180)]; return L, None
 FN = dict(banner=banner_)
-ALL = 'fountain statue_a statue_b plaza zite_anchor terrace_wall stairs balustrade arch lamp bench banner stall_a stall_b stall_c flower_urn sign_a sign_b sign_c sign_d canal_bridge pergola book_ring orrery swan_boat'.split()
+ALL = 'fountain statue_a statue_b plaza zite_anchor terrace_wall stairs balustrade arch lamp bench banner stall_a stall_b stall_c flower_urn sign_a sign_b sign_c sign_d canal_bridge pergola book_ring orrery swan_boat terrace_walk canal canal_basin bridge_pier'.split()
 def make(n): L, c = FN.get(n, globals()[n])(); done(T + n, L, c, ground=None if n in ('book_ring', 'orrery') else 0.0)

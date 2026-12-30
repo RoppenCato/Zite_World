@@ -63,6 +63,8 @@
 - `charge_run` is made for 7.6 m/s; at another speed change its pace, or the feet slide.
 - `spin_loop`: one turn in .5 s, to his left. `blink_out` ends folded together, `blink_in` begins so.
 - Loops that the importer did not know when this was written: `talk2 stir sweep cheer`.
-**What is weak:** in `blink_out`, `blink_in`, `leap_up`, `ground_cleave`, `slam_2h` an arm turns very fast for a moment: look at these first. The left hand leaves the shaft by 5 to 8 cm for a moment in `swing_2h_b`, `ground_cleave`, `slam_2h`. His jaw is still being made firmer.
+**Since drop 3b** (drop 3g, same day): his chin is firm and tapers, the eyes of both are a tenth larger, his long hair falls in seven locks, the great beard, his mane and her curls are mended. `hit` no longer walks 1.2 m backwards: it stays, with a jerk of about 20 cm. `lie`, `sleep`, `swim` are lent upright and `row` puts the legs under the ground: the game has to turn or place the figure for these.
+**Heavier than asked:** one hero with one face and one hair is 14.4k to 16.4k triangles (14k asked), a beard .6k to 2.6k more. The file holds all of them together (57k and 52k); the game shows a quarter.
+**What is weak:** the hairline is a little stepped close up (his short hair, her long hair); the tuft of `beard_3` stands slightly off the chin of face 3. in `blink_out`, `blink_in`, `leap_up`, `ground_cleave`, `slam_2h` an arm turns very fast for a moment: look at these first. The left hand leaves the shaft by 5 to 8 cm for a moment in `swing_2h_b`, `ground_cleave`, `slam_2h`.
 **Not tested:** nobody has seen any movement run; they were judged in eight still moments from two sides. Not seen in the game.
 **Origin:** bodies, faces, hair made here by script (`tools\zite\make\hero\`). The movements: 44 lent from the starter's hero (Mixamo, may be used: Robin, 2026-12-29, and Baldr's own), 51 made here (`tools\zite\make\moves\`).

@@ -24,7 +24,7 @@ func fresh() -> void:
 	_pic.travels = travels()
 	_pic.quest = str(what.quest) if what is Dictionary and what.has("quest") else ""
 	_pic.show_mob(str(what.mob) if what is Dictionary and what.has("mob") else "")
-	_words.text = _pic.told() if _pic.mob else "Click a waystone you know to travel there" if travels() else "The wheel goes nearer, a held button moves the map"
+	_words.text = _pic.told() if _pic.mob else "Click a waystone you know to travel there" if travels() else "The wheel goes nearer or farther, a held button moves the map"
 	_pic.begin()
 
 func tick(_dt: float) -> void: _pic.queue_redraw()
@@ -46,7 +46,7 @@ class Map_ extends Control:
 		resized.connect(func() -> void:      # it knows its own size only when it is laid out: then what it was opened on is in the middle again
 			if _aim != null:
 				_mid = _aim
-				if quest == "" and mob == "": _near = _least()      # first the whole land, then as near as he likes
+				if quest == "" and mob == "": _near = _first()
 			_keep())
 		mouse_exited.connect(func() -> void:
 			_over = {}
@@ -63,7 +63,7 @@ class Map_ extends Control:
 				least = d
 				_near = 2.6
 				_mid = UiMap.uv(m.at.x, m.at.z)
-		if quest == "": _near = _least()
+		if quest == "": _near = _first()
 		if _homes:
 			var box := Rect2(UiMap.uv(_homes[0].at.x, _homes[0].at.y), Vector2.ZERO)
 			for q: Dictionary in _homes: box = box.expand(UiMap.uv(q.at.x, q.at.y))
@@ -72,6 +72,7 @@ class Map_ extends Control:
 		_aim = _mid
 		_keep()
 	func _least() -> float: return size.y / maxf(size.x * 0.80, size.y)      ## so far off that all of the land is seen
+	func _first() -> float: return _least() if travels else size.x / maxf(size.x * 0.80, size.y)      ## it fills the board, no sea at its sides, and he drags it; to travel he sees the whole land
 	func _side() -> float: return maxf(size.x * 0.80, size.y) * _near
 	func _on(at: Vector2) -> Vector2: return size * 0.5 + (at - _mid) * _side()
 	func _keep() -> void:
@@ -120,8 +121,12 @@ class Map_ extends Control:
 		for m: Dictionary in _few():
 			var p := _on(UiMap.uv(m.at.x, m.at.z))
 			if m.kind == "waystone":
+				if m.unlit:
+					UiMap.hollow(self, p - Vector2(0, 3), 1.05 * minf(k, 1.25))
+					continue
 				var on: bool = not _over.is_empty() and _over.get("id", "") == m.get("id", "") and _over.kind == "waystone"
 				if travels: UiLook.put(self, "glow", p, 66.0 + 8.0 * sin(_t * 4.0), Color(0.2, 1.0, 0.95, 0.75 if on else 0.5))
+				else: UiLook.put(self, "glow", p - Vector2(0, 3), 46.0, Color(0.2, 1.0, 0.95, 0.6))
 				UiLook.put(self, "gem", p - Vector2(0, 3), 18.0 if not on else 23.0)
 				continue
 			UiMap.draw_mark(self, m, p - Vector2(0, 6), k * 0.95)
@@ -198,7 +203,8 @@ class Map_ extends Control:
 			var name_ := ""
 			if _over.get("id", "") and _over.kind in ["!", "?", "area"]: name_ = str(UiQuestTools.row(str(_over.id)).get("name", ""))
 			var w := str(_over.get("words", ""))
-			if _over.kind == "waystone": Ui.it.tip.lay(UiCard.words(w, "A waystone you know." + ("" if travels else "\nTouch any waystone to travel here."), "Click to travel" if travels else ""), self)
+			if _over.get("unlit", false): Ui.it.tip.lay(UiCard.words(w, "Touch it to travel here."), self)
+			elif _over.kind == "waystone": Ui.it.tip.lay(UiCard.words(w, "A waystone you know." + ("" if travels else "\nTouch any waystone to travel here."), "Click to travel" if travels else ""), self)
 			else: Ui.it.tip.lay(UiCard.words(name_ if name_ else w, w if w != name_ else ""), self)
 		elif e is InputEventMouseButton:
 			accept_event()
@@ -215,6 +221,6 @@ class Map_ extends Control:
 					if e.pressed: _moved = 0.0
 					elif _moved < 6.0:
 						var m := _under(e.position)
-						if travels and m and m.kind == "waystone":
+						if travels and m and m.kind == "waystone" and not m.unlit:
 							Ui.shut("map")
 							Folk.travel(m.id)

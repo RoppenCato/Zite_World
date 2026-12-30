@@ -399,7 +399,7 @@ class Names extends Control:
 			UiLook.write(self, q[0], q[1], q[2], q[3], UiLook.strong, 0.5, 3.0)
 			if q[4] is Vector2: UiCells.arrow(self, q[4], q[2] * 0.56, q[3].a)
 
-## The nearest first; one that would lie on another's goes up over it.
+## The nearest first; one that would lie on another's goes up over it. What a boss says is read before any of them: a name goes over his words (under them stand the key that takes and her cast).
 static func _tags(dt: float) -> void:
 	_tag_at.clear()
 	_names.l = []
@@ -407,7 +407,9 @@ static func _tags(dt: float) -> void:
 	var c := View.cam
 	var l := list.filter(func(q: Piece) -> bool: return q.lain >= 0.0 and q.node != null)
 	l.sort_custom(func(a: Piece, b: Piece) -> bool: return a.node.position.distance_squared_to(c.global_position) < b.node.position.distance_squared_to(c.global_position))
+	var words := Ui.it.hud.words_now()
 	var took: Array[Rect2] = []
+	if words.has_area(): took.append(words)
 	for q: Piece in l:
 		q.shown = move_toward(q.shown, 1.0 if not hide and q.to.distance_to(Hero.it.at) < TAG * (1.0 if q.rank < 3 else 1.6) else 0.0, dt * 4.0)
 		if q.shown <= 0.0: continue

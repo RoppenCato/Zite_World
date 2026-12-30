@@ -7,6 +7,8 @@ const MOST := 6
 
 var _rows: Array = []               ## [{id, name, ready, level, tasks}]
 var _at: Array = []                 ## [Rect2, id]
+var _all := Rect2()                 ## the ground under all of it; no size: nothing stands there
+var _hidden := false                ## a board stands where it stands
 var _over := ""
 var _wait := 0.0
 var _flash := {}                    ## id -> how fresh its last step is
@@ -25,6 +27,10 @@ func tick(dt: float) -> void:
 		_flash[id] -= dt * 0.9
 		if _flash[id] <= 0.0: _flash.erase(id)
 		queue_redraw()
+	var hidden := Ui.shown.any(func(n: String) -> bool: return Ui.get_panel(n).place != "left")
+	if hidden != _hidden:      # drawn anew as the board comes and goes: what changed under an open bag had it gone until the next step
+		_hidden = hidden
+		queue_redraw()
 	_wait -= dt
 	if _wait > 0.0: return
 	_wait = 0.5
@@ -37,6 +43,8 @@ func tick(dt: float) -> void:
 	if str(L) != str(_rows):
 		_rows = L
 		queue_redraw()
+
+func area() -> Rect2: return _all
 
 func _has_point(p: Vector2) -> bool: return _at.any(func(q: Array) -> bool: return q[0].has_point(p))
 
@@ -51,7 +59,8 @@ static func _tall(q: Dictionary) -> float:
 
 func _draw() -> void:
 	_at.clear()
-	if _rows.is_empty() or Ui.shown.any(func(n: String) -> bool: return Ui.get_panel(n).place != "left"): return      # a board stands there
+	_all = Rect2()
+	if _rows.is_empty() or _hidden: return
 	var s := Ui.stage()
 	var x := s.end.x - W - 12.0
 	var y := UiMini.LOW + 16.0
@@ -61,7 +70,8 @@ func _draw() -> void:
 		var h := _tall(q)
 		if y + high + 44.0 > low: break
 		high += h
-	UiLook.lay(self, "plate", Rect2(x - 12.0, y - 9.0, W + 16.0, high + 10.0), 0.80 - 0.30 * World.now.night)
+	_all = Rect2(x - 12.0, y - 9.0, W + 16.0, high + 10.0)
+	UiLook.lay(self, "plate", _all, 0.80 - 0.30 * World.now.night)
 	for i in mini(_rows.size(), MOST):
 		var q: Dictionary = _rows[i]
 		var top := y

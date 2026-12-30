@@ -1,11 +1,17 @@
-# Drop 7: the bosses' own moves, and what was still silent
+# Drop 7: the bosses' own moves, the mounts, and what was still silent
 
 By Melvin, SD, 2026-12-30. **Nobody has heard any of this yet.** It is measured; the choices are mine.
 
-**Hear it:** `boss-moves.mp3` (111 s) in this folder; the `.txt` says what comes when.
+**Hear it:** `boss-moves.mp3` (111 s) and `mounts.mp3` in this folder; the `.txt` beside each says what comes when.
 **The game's files:** all in `out/game/sounds/`; `sh tools/take.sh` takes them.
 
 **The names** are those that Curt's `src/mobs/boss.gd` and `src/mobs/bosses/` ask: `<boss>_<move>_tell` before, `<boss>_<move>` when it happens, `_land` for what rains down. Every tell rises until the deed: with closed eyes one should hear that something comes, and from where. Also here: herbs picked, a quest's thing found and shining, the travel by waystone.
+
+**The mounts** have a step for each foot that comes down, a call, a small sound to themselves: `mount_moonstag_step`, `_call`, `_idle`, the same for `mount_emberlion` and `mount_starwyrm`, and `mount_starwyrm_wing`. The game does not ask for them yet: it plays the hero's step in grass.
+
+**The rare mobs** (`rare_moonfang` and the others) and Murkroot's false images have their kin's voices: rows of their own on the same files, no weight.
+
+**Origin and licence:** name by name in `out/game/sounds/CREDITS.md`; free recordings and our own model's.
 
 **Not tested:** in a fight. A tell is as long as I judged; if a move's warning in the game is much shorter or longer, tell me the seconds.
 
@@ -160,3 +166,16 @@ By Melvin, SD, 2026-12-30. **Nobody has heard any of this yet.** It is measured;
 | `zithrael_night_lances_tell` | 2 | 1.4 | Lances of night stand round him |
 | `zithrael_sword_wave` | 3 | 1.4 | and lets it go across the hall |
 | `zithrael_sword_wave_tell` | 2 | 1.3 | The blade fills with night |
+
+| `mounts.py` | Takes | Seconds | What it is |
+| --- | --- | --- | --- |
+| `mount_emberlion_call` | 3 | 2.6 | The emberlion greets him: a roar not in anger, embers |
+| `mount_emberlion_idle` | 2 | 1.4 | The emberlion hums low in its chest |
+| `mount_emberlion_step` | 6 | 0.5 | The emberlion's paw: soft and heavy, a spark or two |
+| `mount_moonstag_call` | 3 | 2.8 | The moonstag calls as he gets on |
+| `mount_moonstag_idle` | 2 | 0.9 | The moonstag breathes out |
+| `mount_moonstag_step` | 6 | 0.9 | The moonstag's hoof comes down: a real hoof, and a little light in it |
+| `mount_starwyrm_call` | 3 | 4.1 | The starwyrm's voice: high for a dragon, and stars fall from it |
+| `mount_starwyrm_idle` | 2 | 2.3 | The starwyrm mutters |
+| `mount_starwyrm_step` | 6 | 0.8 | The starwyrm's claw: weight, and nails over the ground |
+| `mount_starwyrm_wing` | 4 | 1.0 | One beat of the starwyrm's wings |

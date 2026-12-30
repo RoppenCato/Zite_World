@@ -2,7 +2,7 @@
 
 By Melvin, SD, 2026-12-30. **Nobody has heard any of this yet.** The pieces are written, played and measured by machine; the choices are mine. No rounds of three this time, for Robin wanted no questions asked.
 
-**Hear it:** `lands.mp3` (6 min) in this folder: from each piece the start of its tune and its greatest place; `lands.txt` says what comes when. The whole pieces came to Robin in the chat, and lie in `out/game/sounds/music_<name>_0.ogg`.
+**Hear it:** `lands.mp3` (6 min) in this folder: from each piece the start of its tune and its greatest place; `lands.txt` says what comes when. `hubs.mp3`: the same for the hubs. The whole pieces came to Robin in the chat, and lie in `out/game/sounds/music_<name>_0.ogg`.
 
 **Why it sounds so.** "Wonder. Harp, wooden flute, strings, soft choir, celesta, hand drums; each zone has an instrument of its own and a tune one can hum; the same four-note call of the Zite is hidden in every piece" (Roland, GD). The call is D A E F#, and it lies on celesta or harp in each.
 
@@ -28,9 +28,14 @@ By Melvin, SD, 2026-12-30. **Nobody has heard any of this yet.** The pieces are 
 
 | Name in the game | The piece | Length | What it is |
 | --- | --- | --- | --- |
-| `millbrook` | Millbrook | 1:10 | G, six quick beats. Clarinet, then fiddle, a dulcimer turning like the mill |
+| `millbrook` | Millbrook | 1:36 | G, six quick beats. Clarinet, then fiddle, a dulcimer turning like the mill |
 | `lanternroot` | Lanternroot | 1:55 | E minor, in three. Tenor recorder and flute over harp and kalimba |
 | `anvilrest` | Anvilrest | 2:09 | C minor, 104. Bassoon and a men's choir over a hammered dulcimer and drums |
+| `saffra` | Saffra Oasis | 2:26 | D with a flat second, 92. Flute and oboe in the shade |
+| `stiltmere` | Stiltmere | 1:31 | B minor, in three. Clarinet, bassoon, plucked strings: crooked and kind |
+| `emberhall` | Emberhall | 1:47 | A, in three. Fiddle and horn, a hall that sings |
+| `gullsrest` | Gull's Rest | 1:40 | C, six quick beats. Whistle and fiddle, a harbour |
+| `lastlight` | Last Light | 2:57 | D flat, 76. Cello, recorder, piano; Zithrael's tune turned to major, for some still hope |
 
 **Measured:** each piece equally loud (about -20 before its row's `g`), nothing over full, left and right within 1.3 dB, no click at the join, the leading voice 5 to 8 dB over the rest.
 **Open:** whether the tunes are good. That only Robin's ear can tell: a name and "too slow", "too sad", "another instrument" is enough.

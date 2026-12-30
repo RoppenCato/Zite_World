@@ -5,8 +5,9 @@ All of it lies as the game wants it in `out\game\sounds\`. **Delivered** means m
 | Set | Made by | Notes and MP3 | State |
 | --- | --- | --- | --- |
 | Spells and steel | `sfx\zw\spells.py`, `steel.py` | `out\drop-1-spells-and-steel\` | delivered 2026-12-30 |
-| Mobs and bosses, their specials and moves | `sfx\zw\mobs.py`, `specials.py`, `lairs.py` | `out\drop-2-mobs-and-bosses\` | delivered 2026-12-30 |
+| Mobs and bosses, their specials | `sfx\zw\mobs.py`, `specials.py` | `out\drop-2-mobs-and-bosses\` | delivered 2026-12-30 |
+| The bosses' own moves, the mounts | `sfx\zw\lairs.py`, `mounts.py` | `out\drop-7-boss-moves\` | delivered 2026-12-30 |
 | The boards, finds, quests, levels, waystones | `sfx\zw\glass.py` | `out\drop-3-boards\` | delivered 2026-12-30 |
-| The songs of the title, the zones and the hubs | `music\hall\lands.py` | `out\drop-4-songs\` | delivered 2026-12-30 |
+| The songs of the title, the zones and the hubs | `music\hall\lands.py`, `homes.py` | `out\drop-4-songs\` | delivered 2026-12-30 |
 | The songs of the bosses, Zithrael, the ending | `music\hall\foes.py` | `out\drop-5-boss-songs\` | delivered 2026-12-30 |
 | The air of each zone | `sfx\zw\airs.py` | `out\drop-6-air\` | delivered 2026-12-30 |

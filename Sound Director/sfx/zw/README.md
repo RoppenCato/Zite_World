@@ -10,6 +10,7 @@
 | `mobs.py`, `specials.py` | 47 mobs and 19 bosses: voices; the mobs' specials with their tells |
 | `lairs.py` | the bosses' own moves |
 | `airs.py` | the air of each zone, by day and by night |
+| `mounts.py` | the mounts: steps, calls, wings |
 | `names.py` | the list of a set for its notes |
 
 One of them again: `python sfx\zw\spells.py m_fireball_hit "m_frost.*"`. Where the raw recordings lie stands at the top of `kit.py`; they belong to older games of Robin's, are read only and are not in this repo.

@@ -21,7 +21,7 @@ open('out/drop-4-songs/NOTES.md','w',encoding='utf-8',newline='\n').write("""# D
 
 By Melvin, SD, 2026-12-30. **Nobody has heard any of this yet.** The pieces are written, played and measured by machine; the choices are mine. No rounds of three this time, for Robin wanted no questions asked.
 
-**Hear it:** `lands.mp3` (6 min) in this folder: from each piece the start of its tune and its greatest place; `lands.txt` says what comes when. The whole pieces came to Robin in the chat, and lie in `out/game/sounds/music_<name>_0.ogg`.
+**Hear it:** `lands.mp3` (6 min) in this folder: from each piece the start of its tune and its greatest place; `lands.txt` says what comes when. `hubs.mp3`: the same for the hubs. The whole pieces came to Robin in the chat, and lie in `out/game/sounds/music_<name>_0.ogg`.
 
 **Why it sounds so.** "Wonder. Harp, wooden flute, strings, soft choir, celesta, hand drums; each zone has an instrument of its own and a tune one can hum; the same four-note call of the Zite is hidden in every piece" (Roland, GD). The call is D A E F#, and it lies on celesta or harp in each.
 

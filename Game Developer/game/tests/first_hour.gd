@@ -926,6 +926,10 @@ func _hunts(mobs: Array, area: Dictionary) -> void:
 	if dist(area.x, area.z) > float(area.r) + 10.0:
 		await _travels(area.x, area.z, float(area.r) * 0.75)
 		return
+	if Combat.hero.in_fight and _foe_near(30.0):      # who is at him comes before who still sleeps
+		await _fights(_foe_near(30.0))
+		await _loots()
+		return
 	await _rests()
 	var to: Unit = null
 	for u in Mobs.list:
@@ -968,7 +972,7 @@ func _gathers(w: Dictionary) -> void:
 
 func _rests() -> void:
 	var mana: bool = Combat.hero.power_kind == "mana"
-	if Combat.hero.share() > 0.55 and (not mana or Combat.hero.power > Combat.hero.power_max * 0.4) or Combat.hero.in_fight: return
+	if Combat.hero.share() > 0.65 and (not mana or Combat.hero.power > Combat.hero.power_max * 0.4) or Combat.hero.in_fight: return
 	var was := doing
 	doing += " (he rests)"
 	var t := played

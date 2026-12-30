@@ -212,7 +212,7 @@ func _next() -> bool:
 	for most: float in [900.0, 4000.0]: for q: Dictionary in Quests.log:      # what is far off only when nothing is near: then by the stones
 		if best and most > 900.0: break
 		var w := _where_to(q)
-		if w.is_empty() or w.kind == "boss" or _shuns(str(w.get("area", {}).get("id", ""))): continue
+		if w.is_empty() or w.kind == "boss" or not trip.has("only") and _shuns(str(w.get("area", {}).get("id", ""))): continue
 		if _told.has("cannot " + q.id): continue
 		var far: float = H.distance_to(w.at)
 		if far > most: continue

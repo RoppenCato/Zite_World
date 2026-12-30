@@ -1037,8 +1037,8 @@ def _(m, i):
             t = m.T.copy(); m.T = t @ M().on(s * w / 2, -deep / 2 - .1, run / 2, 0, 1, math.degrees(math.atan2(deep, run))).T; m.box(0, -.14, 0, .12, .28, math.hypot(run, deep), c, bev=.02); m.T = t
             for z in (-1.6, .3, 2.2, 4.1): m.lathe(s * (w / 2 - .12), -deep - 3, z, [(.14, 0, c), (.11, deep + 2.9 - deep * max(0, z) / run, c)], 7)
             for k in range(1, int(deep)): m.box(s * (w / 2 - .1), -k - .3, run * k / deep / 2 - .9, .07, .2, run * k / deep + 1.7, shade(c, .06 * (k % 2)), bev=.01)      # boarded up under the steps
-    x = w / 2 + .16; z = run - .3
-    for s in (-1, 1):      # painted in rings, as the marks of a harbour; outside of the steps: the shelf is open to three sides
+    x = w / 2 - .13; z = Z - .13
+    for s in (-1, 1):      # painted in rings, as the marks of a harbour, on the outer corners of the shelf: beside the steps they made a pocket in which he stuck
         for k in range(8): y = -sea - 1.6 + k * .5; m.lathe(s * x, y, z, [(.13, 0, [p, q][k % 2]), (.13, .5, [p, q][k % 2])], 9)
         y = -sea + 2.4; m.lathe(s * x, y, z, [(.2, 0, trim), (.2, .1, trim), (.17, .16, (lamp, .95)), (.2, .34, (lamp, .95)), (.15, .52, (lamp, .95)), (.22, .56, p), (.03, .8, p)], 9)
     m.light(0, -sea + 2.6, z, "lamp", lamp, 10, 1.)

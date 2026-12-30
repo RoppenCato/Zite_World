@@ -16,6 +16,7 @@
 | Creatures of Frostfang, Hrimgar, Isolde | finished | frost_giant 13,413 triangles (13,000 asked) |
 | Creatures of the Stormcoast, Dreadmoor, Thalassor | finished | see drop 27 |
 | Creatures of Evernight | finished, three in new colours | the dragons have no movement for taking off or landing; the guardian's pillar goes half into the ground |
+| Things to strike in boss fights: crystal, egg, sapling, ice_tomb | finished, drop 33 | the tomb stands beside the hero until the game lets it stand round him |
 | Mounts | finished |  |
 | Hearthglade, Millbrook, Lanternroot, props | finished | `goblin_hut` plain; the scars of `ram_stone` look laid on; `wonder_harp` 4,157 triangles (4,000 asked) |
 | Aurenhal and the land | finished | eight great buildings are over their triangles; smooth clouds |

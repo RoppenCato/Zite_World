@@ -9,6 +9,35 @@ static func item(i: int) -> Dictionary: return at(i).get("item", {})
 static func room() -> int:
 	return Sheet.bag_free()
 
+## The main bag first, then each peg's that has one: [{"peg": -1, "from": 0, "n": 48}, ...]
+static func windows() -> Array:
+	if mock: return _mock_windows()
+	return Ui.maybe(Sheet, "windows", [], [{"peg": -1, "from": 0, "n": Sheet.bag.size()}])
+static func peg(k: int) -> Dictionary:
+	if mock: return mock[k]
+	var L: Variant = (Sheet as Script).get("bags")
+	return L[k] if L is Array and k < L.size() else {}
+static func is_bag(it: Dictionary) -> bool: return it.get("kind", "") == "bag"
+
+static func hang(i: int, k := -1) -> void: _say(Ui.maybe(Sheet, "hang", [i, k], ""), "bag_open")
+static func unhang(k: int) -> void: _say(Ui.maybe(Sheet, "unhang", [k], ""), "bag_close")
+
+static func _say(no: Variant, snd: String) -> void:
+	if no is String and no: Bus.it.refused.emit(no)
+	else: Ui.sound(snd)
+	Ui.fresh("bag")
+	Ui.fresh("character")
+
+static var mock := []
+static func _mock_windows() -> Array:
+	var o := [{"peg": -1, "from": 0, "n": 48}]
+	var at_ := 48
+	for k in 4:
+		if mock[k].is_empty(): continue
+		o.append({"peg": k, "from": at_, "n": int(mock[k].places)})
+		at_ += int(mock[k].places)
+	return o
+
 static func cell(i: int) -> Dictionary:
 	var p := at(i)
 	if p.is_empty(): return {}
@@ -50,6 +79,7 @@ static func act(i: int) -> void:
 	var it := item(i)
 	if it.is_empty(): return
 	if "shop" in Ui.shown: return sell(i)
+	if is_bag(it): return hang(i)
 	if it.get("slot", ""):
 		wear(i)
 		return

@@ -516,7 +516,7 @@ func _esc() -> void:
 	open("menu")
 
 ## Whether a point lies on a board (what is pressed there is not meant for the world).
-static func over_glass(p: Vector2) -> bool: return shown.any(func(q: String) -> bool: return get_panel(q).get_global_rect().has_point(p))
+static func over_glass(p: Vector2) -> bool: return shown.any(func(q: String) -> bool: return get_panel(q).covers(p))
 
 ## How far the eye turns for so much of the mouse, as the settings have it.
 static func aimed(d: Vector2) -> Vector2: return d * View.LOOK * float(Save.settings.mouse) * Vector2(1.0, -1.0 if Save.settings.invert else 1.0)

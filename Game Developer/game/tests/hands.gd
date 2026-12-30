@@ -138,7 +138,7 @@ func _all() -> Array:
 	return o
 
 func _place(id: String) -> int:
-	for i in Sheet.BAG: if UiBagTools.item(i).get("id", "") == id: return i
+	for i in Sheet.bag.size(): if UiBagTools.item(i).get("id", "") == id: return i
 	return -1
 
 func _cells(n: String) -> Array: return Ui.get_panel(n).find_children("*", "Control", true, false).filter(func(q: Control) -> bool: return q is UiCells)
@@ -220,7 +220,7 @@ func _real_stall() -> void:
 	Sheet.give(Items.make(stone))
 	await _right(_in_bag(_place(stone)))
 	want(_place(stone) >= 0, "what nobody buys stays, and that is said")
-	for i in Sheet.BAG: if UiBagTools.item(i).get("id", "") == stone: Sheet.bag[i] = {}
+	for i in Sheet.bag.size(): if UiBagTools.item(i).get("id", "") == stone: Sheet.bag[i] = {}
 	Ui.close()
 
 func _stall() -> void:
@@ -271,7 +271,7 @@ func _wild() -> void:
 	var all := _all()
 	var spots := func() -> Array:
 		var o: Array = [_open_place(), Ui.get_panel("character")._hero.get_global_rect().get_center(), Ui.get_panel("bag").get_global_rect().position + Vector2(30, 20)]
-		for q in 8: o.append(_in_bag(randi() % Sheet.BAG))
+		for q in 8: o.append(_in_bag(randi() % Sheet.bag.size()))
 		for q: String in ["head", "chest", "legs", "feet", "weapon", "offhand"]: o.append(_on_him(q))
 		for q in 4: o.append(_bar(randi() % 24))
 		return o

@@ -1,5 +1,5 @@
 extends UiPanel
-## Himself with his ten places round him, and what his numbers do. A right click takes a piece off; one is drawn here from the bags to wear it. Owner: Glenn.
+## Himself with his ten places round him, the four pegs for bags under him, and what his numbers do. A right click takes a piece off; one is drawn here from the bags to wear it. Owner: Glenn.
 
 const LEFT := ["head", "shoulders", "chest", "hands"]
 const RIGHT := ["legs", "feet", "trinket1", "trinket2"]
@@ -22,15 +22,17 @@ func make() -> void:
 	_row(LEFT, 1)
 	var c := begin_column(1.0, 6)
 	_hero = UiHero.new()
-	_hero.custom_minimum_size = Vector2(300, 250)
+	_hero.custom_minimum_size = Vector2(300, 236)
 	var g := Control.new()
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	g.show_behind_parent = true      # light behind him, not over him: his armour may be as dark as the glass
 	g.draw.connect(func() -> void: UiLook.put(g, "glow", _hero.size * Vector2(0.5, 0.52), 400.0, Color(0.42, 0.62, 1.0, 0.75)))
 	_hero.add_child(g)
 	_hero.mouse_target = true      # a thing from the bags may be let go on himself: it finds its place
-	_hero.set_drag_forwarding(Callable(), func(_p: Vector2, d: Variant) -> bool: return d is Dictionary and d.get("from", "") == "bag" and d.get("item", {}).get("slot", "") != "",
-		func(_p: Vector2, d: Variant) -> void: UiBagTools.wear(int(d.i)))
+	_hero.set_drag_forwarding(Callable(), func(_p: Vector2, d: Variant) -> bool: return d is Dictionary and d.get("from", "") == "bag" and (d.get("item", {}).get("slot", "") != "" or UiBagTools.is_bag(d.get("item", {}))),
+		func(_p: Vector2, d: Variant) -> void:
+			if UiBagTools.is_bag(d.item): UiBagTools.hang(int(d.i))
+			else: UiBagTools.wear(int(d.i)))
 	c.add_child(_hero)
 	var r := begin_row(0)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -39,6 +41,7 @@ func make() -> void:
 	end()
 	_row(RIGHT, 1)
 	end()
+	_pegs()
 	begin_page()
 	_nums = into
 	end()
@@ -55,6 +58,21 @@ func _row(slots: Array, columns: int) -> void:
 	c.gives = func(i: int) -> Dictionary: return {"slot": slots[i], "item": Sheet.gear[slots[i]], "icon": UiBagTools.icon(Sheet.gear[slots[i]])}
 	c.takes = func(i: int, d: Dictionary) -> bool: return d.from == "bag" and _fits(d.get("item", {}), slots[i])
 	c.take = func(i: int, d: Dictionary) -> void: UiBagTools.wear(int(d.i), slots[i])
+	_cells.append(c)
+
+## Four pegs: a bag is laid on one or drawn off it. Each that hangs there has its window at the left of the main bag.
+func _pegs() -> void:
+	var c := cells(4, 4, func(i: int) -> Dictionary: return UiBagTools.cell_of(UiBagTools.peg(i)))
+	c.px = 42.0
+	c.sep = 10.0
+	c.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	c.empty = ["bag", "bag", "bag", "bag"]
+	c.card = func(i: int) -> Dictionary: return UiCard.item(UiBagTools.peg(i), "Right click takes it off", 0)
+	c.use = UiBagTools.unhang
+	c.carry = "peg"
+	c.gives = func(i: int) -> Dictionary: return {"peg": i, "item": UiBagTools.peg(i), "icon": UiBagTools.icon(UiBagTools.peg(i))}
+	c.takes = func(_i: int, d: Dictionary) -> bool: return d.from == "bag" and UiBagTools.is_bag(d.get("item", {}))
+	c.take = func(i: int, d: Dictionary) -> void: UiBagTools.hang(int(d.i), i)
 	_cells.append(c)
 
 static func _fits(it: Dictionary, slot: String) -> bool: return it.get("slot", "") != "" and slot.begins_with(str(it.slot))

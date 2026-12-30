@@ -177,7 +177,8 @@ func _auras(at: Vector2, u: Unit, turned: bool) -> void:
 	for bad: bool in ([true, false] if turned else [false, true]):
 		var x := at.x
 		var any := false
-		for a in u.auras:
+		var L: Array = u.auras.filter(func(a: Dictionary) -> bool: return a.has("good")) if not bad else []      # his elixirs first: they stay longest, so the short ones do not push them about
+		for a in L + u.auras.filter(func(q: Dictionary) -> bool: return not q in L):
 			if bool(a.get("bad", false)) != bad or a.get("hidden", false): continue
 			if x > at.x + W + (FACE if not turned else 10.0) - AURA:
 				x = at.x

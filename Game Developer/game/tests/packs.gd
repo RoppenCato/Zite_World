@@ -194,3 +194,60 @@ func _go_of(P: Control) -> Button: return P.find_children("*", "Button", true, f
 func _whole_board(P: UiPanel) -> void:
 	for i in 3: Ui.step(0.0)
 	want(Rect2(Vector2.ZERO, Ui.size()).encloses(P.get_global_rect()) and not P._scroll.get_v_scroll_bar().visible, "the board stands whole and nothing rolls (%s)" % P.get_global_rect())
+
+## Elixirs beside his other auras, and what the cards of small things say.
+func _elixirs() -> void:
+	Sheet.make("Robin", "warrior", {})
+	Sheet.set_level(40)
+	Sheet.outfit(40, "rare", false)
+	for i in Sheet.bag.size(): Sheet.bag[i] = {}
+	var h := Combat.hero
+	for a in h.auras.duplicate(): Combat.lift(h, a.id)
+	var B := ["elixir_might_2", "elixir_vigour_2", "elixir_bigly", "elixir_gillwater", "elixir_firefly", "elixir_might_3", "scroll_heart_bold_5", "scroll_clean", "scroll_wind_sure_5", "junk_slime_1"]
+	for id: String in B: Sheet.give(Items.make(id), 2)
+	Ui.open("bag")
+	await secs(0.5)
+	await _frames_()
+	var C: UiCells = Ui.get_panel("bag")._cells
+	var of := func(id: String) -> int:
+		for i in Sheet.bag.size(): if UiBagTools.item(i).get("id", "") == id: return i
+		return -1
+	var hear := []
+	var ear := func(w: String) -> void: hear.append(w)
+	Bus.it.refused.connect(ear)
+	Combat.lay(h, {"id": "short", "name": "A short one", "icon": "w_war_cry", "of": 30.0, "school": "nature"})
+	for id: String in ["elixir_might_2", "elixir_bigly", "elixir_gillwater", "elixir_firefly"]:
+		click(_at(C, of.call(id)), MOUSE_BUTTON_RIGHT)
+		await secs(2.4)
+		await _frames_()
+	var on := h.auras.filter(func(a: Dictionary) -> bool: return a.has("good")).map(func(a: Dictionary) -> String: return a.good)
+	want(on.size() == 4 and Sheet.count("elixir_might_2") == 1, "a right click drinks each of the four, and all four are on him (%s) %s" % [on, hear])
+	click(_at(C, of.call("elixir_vigour_2")), MOUSE_BUTTON_RIGHT)
+	await secs(2.4)
+	on = h.auras.filter(func(a: Dictionary) -> bool: return a.has("good")).map(func(a: Dictionary) -> String: return a.good)
+	want(on.size() == 4 and "elixir_vigour_2" in on and not "elixir_might_2" in on, "a second strong one takes the place of the first (%s)" % [on])
+	hear.clear()
+	click(_at(C, of.call("elixir_might_3")), MOUSE_BUTTON_RIGHT)
+	await secs(0.2)
+	want(hear == ["Needs level 50"] and Sheet.count("elixir_might_3") == 2, "one above his level is not drunk, and that is said (%s)" % [hear])
+	Bus.it.refused.disconnect(ear)
+	await pic("elixirs")
+	var F: Control = Ui.it.hud.frames
+	var S: Array = F._spots.filter(func(s: Array) -> bool: return s[0].size == Vector2(F.AURA, F.AURA))
+	want(S.size() >= 5 and S[0][1].call().title == h.auras.filter(func(a: Dictionary) -> bool: return a.has("good"))[0].name, "they stand first in the row")
+	mouse(F.get_global_transform() * S[0][0].get_center())
+	await secs(0.3)
+	await pic("elixir_card")
+	for id: String in ["scroll_heart_bold_5", "scroll_clean", "scroll_wind_sure_5", "junk_slime_1", "elixir_vigour_2"]:
+		var q := UiCard.item(Items.make(id))
+		say("   %s: %s | %s | %s" % [q.title, q.lines[0].l, q.lines[0].get("r", ""), q.text])
+	for id: String in ["scroll_heart_bold_5", "junk_slime_1"]:
+		mouse(_at(C, of.call(id)))
+		await secs(0.3)
+		await pic("card_" + id)
+	Ui.close()
+
+func _frames_() -> void:
+	for i in 4:
+		await get_tree().process_frame
+		Ui.step(0.0)

@@ -24,8 +24,12 @@ static func has_for_him(who: String) -> bool: return Data.table("shops").get(Fol
 const SCROLLS := ["might", "fortune", "heart", "vigour", "stone", "wind"]
 const STRENGTHS := ["sure", "bold", "mad"]
 
-## What is laid out for him.
+## What is laid out for him: nothing that his class can never use, and what he can use now before what is still to come (Vera's walk as a stranger).
 static func wares(s: Dictionary) -> Array:
+	var l := _all(s).filter(func(w: Dictionary) -> bool: return w.item.cls == "" or w.item.cls == Sheet.cls)
+	return l.filter(func(w: Dictionary) -> bool: return w.why == "") + l.filter(func(w: Dictionary) -> bool: return w.why != "")
+
+static func _all(s: Dictionary) -> Array:
 	var o := []
 	if s.has("scrolls"):
 		var z := size(s.scrolls)

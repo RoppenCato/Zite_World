@@ -20,12 +20,13 @@ static func lay(P: UiPanel, id: String) -> void:
 	var own: Array = L.get("own", [])
 	var p := UiBeastLore.pieces(id)
 	var plain := UiBeastLore.plainest(id)
+	var asked := str(P.get("thing"))      # what he came for shines
 	_head(P, "Drops", _often(id, L))
 	var first: Array = own + p[0]
 	if first:
 		var c := P.cells(8, first.size(), func(i: int) -> Dictionary:
-			if i < own.size(): return {"icon": UiBeastLore.thing(first[i]).icon, "rarity": UiBeastLore.thing(first[i]).rarity} if on else {}
-			return {"icon": UiBeastLore.thing(first[i]).icon, "rarity": plain})
+			if i < own.size(): return {"icon": UiBeastLore.thing(first[i]).icon, "rarity": UiBeastLore.thing(first[i]).rarity, "shine": first[i] == asked} if on else {}
+			return {"icon": UiBeastLore.thing(first[i]).icon, "rarity": plain, "shine": first[i] == asked})
 		c.px = BIG
 		c.sep = 5.0
 		if not on: for i in own.size(): c.empty.append(Icons.made(own[i])[0])      # its own things are dark shapes as long as it is one
@@ -34,7 +35,7 @@ static func lay(P: UiPanel, id: String) -> void:
 	if p[1]:
 		var rest: Array = p[1]
 		var most: bool = p[0].is_empty()      # a boss leaves any of them, so none is made small
-		var c := P.cells(10 if most else 13, rest.size(), func(i: int) -> Dictionary: return {"icon": UiBeastLore.thing(rest[i]).icon, "rarity": plain, "tint": Color.WHITE if most else Color(0.80, 0.83, 0.95)})
+		var c := P.cells(10 if most else 13, rest.size(), func(i: int) -> Dictionary: return {"icon": UiBeastLore.thing(rest[i]).icon, "rarity": plain, "tint": Color.WHITE if most else Color(0.80, 0.83, 0.95), "shine": rest[i] == asked})
 		c.px = 41.0 if most else LITTLE
 		c.sep = 4.0 if most else 3.5
 		c.card = func(i: int) -> Dictionary: return _piece(rest[i], plain)
@@ -43,7 +44,7 @@ static func lay(P: UiPanel, id: String) -> void:
 	var things: Array = L.get("things", [])
 	if things:
 		_head(P, "Materials and more" if things.any(func(t: Dictionary) -> bool: return UiBeastLore.thing(str(t.id)).kind != "material") else "Materials", "")
-		var c := P.cells(9, things.size(), func(i: int) -> Dictionary: return {"icon": UiBeastLore.thing(str(things[i].id)).icon})
+		var c := P.cells(9, things.size(), func(i: int) -> Dictionary: return {"icon": UiBeastLore.thing(str(things[i].id)).icon, "shine": str(things[i].id) == asked})
 		c.px = 44.0
 		c.sep = 5.0
 		c.card = func(i: int) -> Dictionary: return _stuff(things[i])
@@ -64,10 +65,10 @@ static func _often(id: String, L: Dictionary) -> String:
 	var c := float(L.get("chance", 0.0))
 	return "A piece from one in %d" % maxi(1, roundi(1.0 / c)) if c > 0.0 else ""
 
-static func _piece(id: String, plain: String) -> Dictionary: return UiCard.item(Items.make(id, plain), "The plainest of them. A better colour is stronger.")
+static func _piece(id: String, plain: String) -> Dictionary: return UiCard.item(Items.make(id, plain), "The plainest of them")
 
 static func _own(id: String, on: bool) -> Dictionary:
-	return UiCard.item(UiBeastLore.thing(id), "Only from this one") if on else {"title": "???", "colour": UiLook.hue("head"), "text": "Something only this one has. Fell it, and you will know."}
+	return UiCard.item(UiBeastLore.thing(id), "Only from this one") if on else {"title": "???", "colour": UiLook.hue("head"), "text": "Only this one has it"}
 
 static func _stuff(t: Dictionary) -> Dictionary:
 	var u := UiBeastLore.users(str(t.id))

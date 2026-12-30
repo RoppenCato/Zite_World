@@ -39,6 +39,7 @@ static func _menu(who: String) -> Dictionary:
 			"inn": if Stones.bound != r.hub: c.append(["Let this be my home", _bind.bind(who), "inn"])
 			"stable": c.append(["I should like to ride", Trade.stable.bind(who), "stable"])
 			"bounty": if Sheet.level >= Bounties.FROM: c.append(["What is on the board today?", _board.bind(who), "bounty"])
+	if who == "emrys" and DawnScene.has_it(): c.append(["Another name for %s" % Dawnling.says_name(), Ui.open.bind("pet_name"), ""])
 	c.append(["Farewell", bye, "bye"])
 	var text: String = Folk.people[who].says()
 	if "train" in r.does and r.cls != Sheet.cls and randf() < 0.5: text = "You carry a staff the way I carry a cow. Mine is the other kind of teaching." if r.cls == "warrior" else "All that iron! I would have to begin by taking it off you. Mine is the other kind of teaching."

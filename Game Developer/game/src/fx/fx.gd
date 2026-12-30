@@ -148,6 +148,7 @@ func start() -> void: name = "Fx"
 func _ready() -> void:
 	it = self
 	floor_ = null
+	FxBoard.list.clear()
 	FxMesh.fresh()
 	_scenario = get_world_3d().scenario
 	_land()
@@ -158,7 +159,7 @@ func _ready() -> void:
 	for i in TRAILS:
 		var m := _mat("trail", 6)
 		var r := _instance(FxMesh.of("strip60"), m)
-		RenderingServer.instance_set_custom_aabb(r, AABB(Vector3.ONE * -500, Vector3.ONE * 1000))
+		RenderingServer.instance_set_custom_aabb(r, AABB(Vector3(-4000, -600, -4000), Vector3(8000, 2400, 8000)))      # its points are places in the world: a box smaller than the land hides it out there
 		_trails.append({"r": r, "m": m, "one": null, "till": 0.0})
 	for i in LAMPS:
 		var l := OmniLight3D.new()
@@ -168,7 +169,7 @@ func _ready() -> void:
 		l.light_specular = 0.3
 		add_child(l)
 		_lamps.append(l)
-	books = [FxPlain.new(), FxMage.new(), FxWarrior.new(), FxMobs.new(), FxBosses.new(), FxWorld.new()]
+	books = [FxPlain.new(), FxMage.new(), FxWarrior.new(), FxMobs.new(), FxBosses.new(), FxWorld.new(), FxDawn.new()]
 	for b in books:
 		for m: Dictionary in (b.get_script() as Script).get_script_method_list():
 			if not str(m.name).begins_with("_"): _where[m.name] = Callable(b, m.name)
@@ -380,7 +381,25 @@ func tick(dt: float) -> void:
 			q.till = 0.0
 			RenderingServer.instance_set_visible(q.r, false)
 	_light(dt)
+	FxBoard.tick(dt)
+	_charm(dt)
 	if _later.size(): undress()
+
+## The scrolls that have taken on the weapon in his hand: from +5 it has a light of its own (weapon_plus). Looked at twice a second; nobody need call it.
+func _charm(dt: float) -> void:
+	_looks -= dt
+	if _looks > 0.0: return
+	_looks = 0.5
+	var u := Combat.hero
+	var n := Items.plus(Sheet.gear.get("weapon", {})) if u and not u.dead else 0
+	if n < 5: n = 0
+	if n == _plus and (n == 0 or _charmed and _charmed.one and not _charmed.one.gone and _charmed.one.unit == u): return
+	if _charmed: _charmed.stop()
+	_plus = n
+	_charmed = play("weapon_plus", {"unit": u, "n": n}) if n else null
+var _looks := 0.0
+var _plus := 0
+var _charmed: Handle
 
 ## Whom she has chosen is told to all that is drawn: nothing solid may stand between him and the eye (fx.gdshaderinc, `way`).
 func _whom() -> void:

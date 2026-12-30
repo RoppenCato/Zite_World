@@ -12,6 +12,7 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `fight` * | both classes at sixty use every skill; casts broken, bars pressed | 40 s |
 | `gifts` * | every talent, trinket and element that changes how something behaves | 1 min |
 | `people` * | the first quests by a player's own keys; waystone, inn, mount, falling and rising, a save | 1 min |
+| `dawn` | the little dragon's quest and its scene on the Dawn Stair, and every way it can be broken off (`pics=1`: a picture every second and a half) | 3 min |
 | `people passers=all` | who has somewhere to go, in all ten towns by day and night; what the people cost. `T=900 MOST=880` before it. `squares=all`: a sheet of the squares | 8 min |
 | `people quests=sunblossom` | every quest of a land that is no boss's (or `quests=sb_ducks,sb_snore`), each by itself, by the keys. `T=900 MOST=880` before it | 2 to 5 min |
 | `errands` * | to every person and thing in every town, on foot | 1 min |
@@ -37,6 +38,7 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `packs` | bags on their pegs, scrolls on a piece, the craft board (every maker in the towns), elixirs (`only=bags,scrolls,craft,elixirs`; without pictures `FLAGS=--headless`) | 30 s |
 | `faces` | the faces in the rings: every creature, boss and hat on sheets | 1 min |
 | `beasts` | the Book of Beasts: key and button, every land and creature, felled and not, the first joy, search, map, the save. A creature without a picture, a line or a home is a fault, one cut off by the edge of its picture too. Says how long the first opening takes. `T=600 MOST=580` | 2 min |
+| `stranger` | the towns as a stranger meets them, by eye: a picture of each step and every word on the boards. `only=millbrook,tibby,bags,others,bookish` a magician of 6, `only=aurenhal,elixir,scroll,piece` a warrior of 22, `only=checks,same,falls` single questions. `T=600 MOST=400 N=200` | 20 s each |
 | `beast_pics` | takes the pictures for that book, after every drop of creatures; then `python tools/ui/beasts.py`. `who=green_slime` only one, `lands=all` the lands. `T=800 MOST=780` | 3 min |
 | `afar` | whoever shoots or casts harms one who stands at its full reach | 1 min |
 | `arms` | at a run, with each kind of weapon and with nothing: neither upper arm hangs back more than 22 degrees in the middle of its swing, and his hands are never both behind him (from Skargard, Robin, 2026-12-30: "looks nice now") | |
@@ -48,6 +50,7 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `steep` | no foothold on ground steeper than about 52 degrees | 1 min |
 | `towns` | a ride along the road into each town, in real time: the dearest frames of our own code, by part, with what was made in them, and what came into being too late. `T=1000 MOST=980` before it; `towns=saffra,gullsrest`, `order=1` or `2` (what is first of its kind lies in another town: judge by three), `strict=1` a frame over 8 ms is a fault, `stand=200` he only stands | 6 min |
 | `frames` | frame time in every zone, in real time. The card must be free | 3 min |
+| `weather` | what each land is dealt in forty hours; how it comes and goes, the rainbow after rain; every kind that a land is dealt, at two places of it: how much of a foe the air takes at 25 m, the worst of sixteen ways he may look; each kind in its own land by day and night: no health lost, a row of four pictures; the sky of the Dawn Stair (`dawn=1` only that). `T=600 MOST=580` before it; `places=0` only the reckoning (20 s, without a card), `kinds=heat,snow`, `cost=1` what each takes of the card's time | 4 min |
 | `light`, `fx`, `kit`, `icons` | pictures: the light, every effect, every building, every icon | |
 | `report_test` | a voice report from a made voice file, never the microphone | |
 

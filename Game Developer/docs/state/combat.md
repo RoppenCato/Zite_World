@@ -63,6 +63,8 @@ An effect that goes on until it is stopped (`_cast _aura _loop`) is either kept 
 
 **How he moves**: `data/moves.json`, `moves`: `clip` is Percy's movement, `lands` the seconds from the key to the blow, `hits` (top of the file) the second of his clip at which it meets; between them the clip is stretched, after it it goes on at `pace`. `track`: what stands in when his file has no such clip. Stands and loops (`ready_*`, `cast_loop_*`, `charge_run`, `spin_loop`, `leap_air`) are chosen in `Moves.carry` through `hero.hold`. A cape hangs on springs (`Hang.swing_cape`), held off his legs and the saddle. In the water his weapon and shield hang on his back, the orb is put away (`hero._stows`).
 
+**The shield** hangs on the forearm (`Fig._hands`, `arm`; Percy, AD); where that arm is held: `Stance.SIDE ...`, a pose of its own on a mount (`SIDERIDE`). Test `shield` measures how deep it goes into him in each deed; 4 cm, as on the run, is not seen.
+
 **Where he finds no foothold**: land steeper than `SLIDES` (52 degrees over 2 m) lets him slide down; he has one low jump there and gets the next on level ground, on a stone, or where something holds him. In the air such a wall stops him. What is built (`Solid`) always holds him.
 
 **What stops the eye**: the ground, houses, and plants-table things at least 2 m wide (cliffs, spires, mesas; `plants.gd _stands`). Trees and boulders thin out before it (`plant.gdshaderinc`), roofs, beams and awnings too (`between.gdshaderinc`, used by `thing.gdshaderinc` for what is built and by `cloth.gdshader`). What is built also thins out within a metre of the eye. It goes in and out softly, never more than `LEAP` metres a second, unless he whips the mouse round.

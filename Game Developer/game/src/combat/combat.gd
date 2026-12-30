@@ -67,9 +67,9 @@ static func let_go() -> void:
 	Heard.quiet()
 	for a in hero.auras.duplicate(): lift(hero, a.id)
 	for u: Unit in others.duplicate():
-		for a in u.auras: if a.get("fx") is Fx.Handle: a.fx.stop()
-		u.auras.clear()
+		bare(u)
 		if u.has_method("gone"): u.call("gone")
+	Extras.let_go()
 	others = []
 	hero.in_fight = false
 	if _fighting: Bus.it.fight_ended.emit()
@@ -201,14 +201,14 @@ static func heal(src: Unit, dst: Unit, amount: float, how := {}) -> void:
 ##   "fear" (runs from src)   "frog" (may use nothing, hops)   "hot": health each tick, "power": rage or mana each   "more": 0.3 strikes harder, "weak": 0.2 weaker   "less": 0.5 takes less   "sealed": nothing touches it   "undying"   "gone": not there   "hidden": the glass does not show it
 ##   "on_tick": func(u, a), "on_end": func(u, how): how "over" "lifted" "broken" "fell"        A boss is not stunned, rooted, frightened or turned into a frog; what slows it does so by half.
 static func lay(dst: Unit, aura: Dictionary) -> void:
-	if dst == null or dst.dead: return
+	if dst == null or dst.dead: return _dark(aura)
 	var a := aura.duplicate()
 	var R := Rules.ability(a.id)
 	a.merge({"name": R.get("name", str(a.id).capitalize()), "icon": R.get("icon", a.id), "of": 0.0, "stacks": 1, "most": 1, "bad": false, "school": R.get("school", "physical"), "text": ""})
 	if a.get("bad") and dst.boss():
 		for k: String in ["stun", "root", "fear", "frog", "frozen"]: a.erase(k)
 		if a.has("slow"): a.slow *= 0.5
-	if a.get("bad") and dst == hero and Extras.shrugs(a): return
+	if a.get("bad") and dst == hero and Extras.shrugs(a): return _dark(a)
 	if a.has("takes") and not a.takes is Dictionary: a.takes = {"all": float(a.takes)}
 	a.left = float(a.of)
 	a.t = float(a.get("tick", 0.0))
@@ -217,7 +217,8 @@ static func lay(dst: Unit, aura: Dictionary) -> void:
 		a.stacks = mini(int(a.most), int(b.stacks) + int(a.stacks))
 		a.t = b.t if a.has("tick") else 0.0
 		if b.has("shield"): dst.shield = maxf(0.0, dst.shield - float(b.shield))
-		if b.get("fx") and not a.has("fx"): a.fx = b.fx
+		if a.get("fx"): _dark(b)
+		elif b.get("fx"): a.fx = b.fx
 		dst.auras.erase(b)
 		break
 	if a.has("shield"): dst.shield += float(a.shield)
@@ -225,6 +226,8 @@ static func lay(dst: Unit, aura: Dictionary) -> void:
 	if a.get("bad") and a.get("src"): _began(a.src, dst)
 	if (a.get("stun") or a.get("silence") or a.get("frog") or a.get("fear")) and dst.cast: break_cast(dst, 0.0)
 	Bus.it.aura_on.emit(dst, a)
+
+static func _dark(a: Dictionary) -> void: if a.get("fx") is Fx.Handle: a.fx.stop()
 
 static func lift(dst: Unit, id: String) -> void:
 	for a in dst.auras.duplicate(): if a.id == id: _off(dst, a, "lifted")
@@ -336,9 +339,14 @@ static func _off(u: Unit, a: Dictionary, how: String) -> void:
 	if not a in u.auras: return
 	u.auras.erase(a)
 	if a.has("shield"): u.shield = maxf(0.0, u.shield - float(a.shield))
-	if a.get("fx") is Fx.Handle: a.fx.stop()
+	_dark(a)
 	Bus.it.aura_off.emit(u, a)
 	if a.get("on_end") is Callable: a.on_end.call(u, how)
+
+## Everything that lies on it goes, its lights too, and nobody is told: for one who is taken out of the world. Before its node is freed.
+static func bare(u: Unit) -> void:
+	for a in u.auras: _dark(a)
+	u.auras.clear()
 
 static func _wear_shield(u: Unit, n: float) -> void:
 	u.shield = maxf(0.0, u.shield - n)

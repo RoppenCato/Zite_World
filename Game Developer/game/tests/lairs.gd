@@ -1,5 +1,5 @@
 extends Bot
-## The eye as far off as the wheel goes, in narrow places: four ways round in each of places=silk_cathedral,colossus_vault,throne_of_night,aurenhal; off=20. What stops it, and pictures: is he to be seen, and the head of whoever stands there?
+## The eye as far off as the wheel goes, in narrow places: four ways round in each of places=silk_cathedral,colossus_vault,throne_of_night,aurenhal; off=19.5. What stops it, and pictures: is he to be seen, and the head of whoever stands there?
 
 func play() -> void:
 	Save.began = true
@@ -22,7 +22,7 @@ func play() -> void:
 				await tp(World.spot(n).x, World.spot(n).z)
 		else: await tp(World.spot(n).x, World.spot(n).z)
 		await secs(1.5)
-		V.want = float(Main.args.get("off", 20.0))
+		V.want = float(Main.args.get("off", 19.5))
 		var way := V.yaw
 		for i in 4:
 			V.yaw = way + i * PI / 2.0

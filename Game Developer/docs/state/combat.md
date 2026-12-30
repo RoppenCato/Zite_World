@@ -59,7 +59,7 @@ An effect that goes on until it is stopped (`_cast _aura _loop`) is either kept 
 | What | Where | Now |
 | --- | --- | --- |
 | run, back, dodge | `Hero.MOVE`, `DASH_WAIT` | 5.4 (Robin), 3.9, 11.5 m/s falling off over 0.33 s, 6 s wait |
-| the eye | `Save.settings.eye`, `FARTHEST` | 9 m, 20 |
+| the eye | `Save.settings.eye`, `FARTHEST` | 9 m, 19.5 |
 | the held breath | `Feel.STOP` | swing 0.040, blow 0.065, critical 0.085, great 0.115 s |
 | a click | `Hands.CLICK SLACK` | under 0.24 s and 7 pixels |
 | a press kept | `Does.KEPT` | 0.4 s |

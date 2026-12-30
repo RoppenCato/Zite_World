@@ -114,4 +114,4 @@ It is a fight in sums (`tests/rules_fight.gd`): the same `Rules` as the game, te
 
 Level 2 in 3 minutes, 10 in 64, 20 in 3.2 hours, 40 in 8.4, 60 in 14.6 (a person is reckoned to fell 58 % of what the bot does, 42 % at the very first).
 
-**Known, and let be:** the cryomancer is hardly touched by a single mob (he slows it and walks), the magicians are far better than warriors against five at once, warriors quicker against one. One mob five levels over him is beaten about half the time by a bot that never errs. Zithrael: a careless hand mostly falls.
+**Known, and let be:** the cryomancer is hardly touched by a single mob (he slows it and walks), the magicians are far better than warriors against five at once, warriors quicker against one. One mob five levels over him is beaten about half the time by a bot that never errs. A mob five levels under him takes a warrior 4 to 6 blows, a magician 2 to 3. Zithrael is easiest for the guardian (even a careless one wins 8 of 8) and the berserker (6 of 8), hardest for the stormweaver (a sensible one wins 2 of 8, a good one all).

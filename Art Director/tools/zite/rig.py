@@ -124,7 +124,16 @@ class Rig:
             if only and not only(f / max(1, n - 1)): continue
             z = np.partition(s.posed(name, f)[:, 2], 8)[8]
             if both or z < at_: T[f, s.ix(root), 2] += at_ - z
+    def whole(s):
+        """before saving: a bone that moves in any clip gets a track in all of them, a hair (.06 degrees, .2 mm) off its rest. Godot's import throws away tracks that lie at rest, and the bone would stay where the clip before left it: a mouth open, a hat in the air (found by the helper of the marsh)"""
+        a = math.radians(.06); h = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]); E = np.eye(3); C = list(s.clips.values())
+        for i in range(len(s.order)):
+            turned = any(np.abs(Q[:, i] - E).max() > 2e-5 for Q, _ in C); moved = any(np.abs(T[:, i]).max() > 2e-5 for _, T in C)
+            for Q, T in C:
+                if turned and np.abs(Q[:, i] - E).max() <= 1e-3: Q[:, i] = h
+                if moved and np.abs(T[:, i]).max() <= 1e-4: T[:, i, 2] = 2e-4
     def save(s, path, small=False):
+        s.whole()
         b = _Bin(); ix = {n: i for i, n in enumerate(s.order)}; C_ = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float); nodes = []; H = {n: C_ @ s.head[n] for n in s.order}
         A = {n: s.axes.get(n, np.eye(3)) for n in s.order}; turned = bool(s.axes); Lr = {}
         for n in s.order: p = s.bones[n][0]; ap = A[p] if p else np.eye(3); Lr[n] = ap; nodes.append({'name': n, 'translation': (ap.T @ (H[n] - (H[p] if p else 0))).tolist(), **({'rotation': quats(ap.T @ A[n]).tolist()} if turned else {})})

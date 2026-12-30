@@ -154,7 +154,9 @@ func head() -> Vector3: return at + Vector3(0, air + tall, 0)
 func awake() -> bool: return not dead and st != "calm" and st != "wait"
 func sound(what: String, loud := 1.0, pitch := 1.0) -> void:
 	var n := "%s_%s" % [K.voice if K.voice != "" else id, what]
+	var t1 := Time.get_ticks_usec() if Mobs.weighs else 0
 	Snd.at(n, at, loud, pitch * K.pitch * (0.9 if rank != "" else 1.0))
+	if Mobs.weighs: Mobs.weigh("(sound)", t1)
 func flat(p: Vector3) -> float: return Vector2(p.x - at.x, p.z - at.z).length()
 func yaw_to(p: Vector3) -> float: return atan2(p.x - at.x, p.z - at.z)
 func ahead(m: float, a := yaw) -> Vector3:
@@ -167,6 +169,7 @@ func ahead(m: float, a := yaw) -> Vector3:
 ## dt may be the time of several frames for one that is far off.
 func tick(dt: float) -> void:
 	if fig == null: return      # taken away in this very frame
+	if Mobs.weighs: _t0 = Time.get_ticks_usec()
 	var h := him()
 	d = far(h)
 	t += dt
@@ -197,12 +200,31 @@ func tick(dt: float) -> void:
 	elif quiet: face = home_yaw
 	else:
 		fig.dazed = false
-		if move: move.step(dt)
-		elif not passive: thinks(dt)
+		_think += dt
+		if move:
+			var t1 := Time.get_ticks_usec() if Mobs.weighs else 0
+			move.step(dt)
+			if Mobs.weighs: Mobs.weigh("(move)", t1)
+		elif passive: pass
+		elif _think >= _every():
+			thinks(_think)
+			_think = 0.0
+			_go = go
+		else: go = _go      # as it meant to a moment ago
 	if move and move.over: stop_move(false)
 	if not blow.is_empty(): _swings(dt)
+	if Mobs.weighs:
+		var t1 := Mobs.weigh("think", _t0)
+		_goes(dt)
+		t1 = Mobs.weigh("goes", t1)
+		_shows(dt)
+		Mobs.weigh("shows", t1)
+		return
 	_goes(dt)
 	_shows(dt)
+
+## How often it thinks: ten to twenty times a second is as quick as anybody can see; what is told and struck goes on in every frame.
+func _every() -> float: return 0.0 if rank == "boss" else 0.05 * Mobs.crowd if d < 12.0 else 0.1 * minf(1.6, Mobs.crowd) if d < 35.0 else 0.16
 
 func thinks(dt: float) -> void:
 	Minds.think(self, dt)
@@ -267,7 +289,10 @@ func _goes(dt: float) -> void:
 			at.z = p.z
 		if want.length() > 0.8 and got < want.length() * dt * 0.35: stuck += dt
 		else: stuck = maxf(0.0, stuck - dt * 2.0)
-	# the ground, and the water, where it swims
+	# the ground, and the water, where it swims; whoever stands does not ask in every frame
+	if not move and v == Vector2.ZERO and fall_v == 0.0 and K.hops <= 0.0 and air == hover and (Mobs.beat + _n) % 8:
+		_turns(dt)
+		return
 	var y := World.floor_at(at.x, at.z, at.y + 0.7)
 	var w := World.water(at.x, at.z)
 	if w > y and hover <= 0.0: y = maxf(y, w - tall * (0.25 if K.swims else 0.6))
@@ -278,6 +303,9 @@ func _goes(dt: float) -> void:
 	else: at.y = y
 	if at.y <= y + 0.01: fall_v = 0.0
 	if not move and K.hops <= 0.0: air = move_toward(air, hover, dt * (4.0 if rank != "boss" else 11.0))
+	_turns(dt)
+
+func _turns(dt: float) -> void:
 	var e := angle_difference(yaw, face)
 	if not is_("stun") and st != "down": yaw = wrapf(yaw + clampf(e * minf(1.0, dt * 14.0), -turn * dt, turn * dt), -PI, PI)
 
@@ -328,7 +356,7 @@ func way(to: Vector3, dt: float) -> Vector2:
 	var straight := atan2(to.x - at.x, to.z - at.z)
 	_wit -= dt
 	_way_t -= dt
-	if _wit <= 0.0:
+	if _wit <= 0.0 and Mobs.may_ask(-_wit):
 		_wit = 0.16 + rng.randf() * 0.08
 		var far_ := minf(flat(to), 2.6 + r)
 		if stuck > 0.5:
@@ -354,6 +382,7 @@ func way(to: Vector3, dt: float) -> Vector2:
 
 ## Whether so many metres that way are free of walls and not too steep.
 func _open(a: float, m: float) -> bool:
+	Mobs.asks += 1
 	var from := at
 	var f := Vector3(sin(a), 0, cos(a))
 	var n := maxi(1, ceili(m / 1.1))
@@ -394,8 +423,9 @@ func _swings(dt: float) -> void:
 
 ## Whether nothing stands between it and him; asked anew five times a second.
 func sees_him() -> bool:
-	if Mobs.clock > _seen_t:
-		_seen_t = Mobs.clock + 0.2
+	if Mobs.clock > _seen_t and Mobs.may_ask(Mobs.clock - _seen_t):
+		Mobs.asks += 1
+		_seen_t = Mobs.clock + 0.2 + rng.randf() * 0.05
 		var h := him()
 		_seen = World.clear(at + Vector3(0, minf(2.2, tall * 0.7) + minf(air, 2.0), 0), h.at + Vector3(0, 1.2, 0)) > 0.97
 	return _seen
@@ -408,7 +438,10 @@ func hurt_him(much: float, what: String, school := "physical", o := {}) -> float
 	if h == null or h.dead: return 0.0
 	var how := {"id": what if what == "swing" else "%s_%s" % [id, what], "school": school}
 	how.merge(o, true)
-	return Combat.harm(self, h, dmg * much * rng.randf_range(0.92, 1.08), how)
+	var t1 := Time.get_ticks_usec() if Mobs.weighs else 0
+	var went := Combat.harm(self, h, dmg * much * rng.randf_range(0.92, 1.08), how)
+	if Mobs.weighs: Mobs.weigh("(harm)", t1)
+	return went
 
 # ---------------------------------------------------------------- struck, and falling
 
@@ -561,17 +594,40 @@ func _shows(dt: float) -> void:
 	fig.visible = d < 190.0 and hide < 1.0
 	if not fig.visible: return
 	var up := Vector2.ZERO
-	if K.lies_on_slopes > 0.0 and air < 0.4 and d < 60.0:
-		var n := World.normal(at.x, at.z)
+	if K.lies_on_slopes > 0.0 and air < 0.4 and d < 40.0:
+		if (Mobs.beat + _n) % 4 == 0: _slope = World.normal(at.x, at.z)
+		var n := _slope
 		up = Vector2(n.dot(Vector3(sin(yaw), 0, cos(yaw))), -n.dot(Vector3(cos(yaw), 0, -sin(yaw)))) * float(K.lies_on_slopes)
 	_lean = _lean.lerp(up, minf(1.0, dt * 8.0))
 	_place()
 	fig.goes(Vector2(vel.length(), angle_difference(yaw, atan2(vel.x, vel.y)) if vel.length() > 0.3 else 0.0), air - hover)
 	# far off its movements are drawn less often
 	_late += dt
-	if d < 45.0 or d < 90.0 and Mobs.beat % 3 == _n % 3 or Mobs.beat % 7 == _n % 7:
+	var near := Mobs.drawn < DRAWN and (d < 16.0 or not blow.is_empty() and d < 30.0) or rank == "boss"
+	if near or (Mobs.beat + _n) % (2 if d < 30.0 and Mobs.crowd < 2.0 else 3 if d < 60.0 else 6) == 0:
+		Mobs.drawn += 1
 		fig.step(_late)
 		_late = 0.0
+
+const DRAWN := 10            ## so many of the nearest move in every picture, the others in every second one
+var _slope := Vector3.UP
+var _think := randf() * 0.1
+var _go := Vector2.ZERO
+var _t0 := 0
+
+## Between two calls, when it is far off and at peace: its figure goes on as it went.
+func glides(dt: float) -> void: if fig and fig.visible: fig.position += Vector3(vel.x, 0, vel.y) * dt
+
+## So far away that nobody sees whether it moves: it stands, and only knows how far he is.
+func stands_far() -> void:
+	d = far(him())
+	if vel == Vector2.ZERO and air == hover: return
+	vel = Vector2.ZERO
+	air = hover
+	hop_t = 0.0
+	fig.goes(Vector2.ZERO, 0.0)
+	fig.step(0.1)
+	_place()
 
 static var _count := 0
 var _n := _tally()

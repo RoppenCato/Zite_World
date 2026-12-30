@@ -12,7 +12,7 @@ def legs(c):
     s = cone(c, flare(.335), .985, n=36, m=7, k=10, amp=.018, seed=11, hem=lambda a: .05 * abs(math.sin(rad(a * 5))) + .03 * math.sin(rad(a * 3 + 50))); o = s.skin(DARK, ramp=[(0, '#26406e'), (.6, DARK), (1, '#2f8a86')]); b = cone(c, flare(.335), .985, n=24, m=8, k=0, amp=0); L = []
     for j, (z, ln, w, n, cs, lit) in enumerate(((.56, .42, .135, 12, (DARK, BOG, MIST), .55), (.80, .44, .125, 11, ('#26566e', BOG, '#8ed8a4'), .25))):
         for i in range(n): L.append(rag(b, (i + .5 * j) / n * 360 + 5 * math.sin(i * 7), (.985 - z) / .865 * 7, ln * (1 + .24 * math.sin(i * 2.9 + j)), w, cs, lit, i + 20 * j, out=[.008 + .010 * j, .020 + .012 * j], curl=.05, cup=.012, lean=.05 * math.sin(i * 4.1)))
-    return [trousers(c, col='#2c4a5e', tris=480), o, L]
+    return [trousers(c, col='#2c4a5e', tris=480, thigh='#2f7a70'), o, L]
 def chest(c):
     b = body_(c, .022, 700, col=BOG); streaks(b, DARK, 3, 2, 12, .45, .15, .6); h = Hang(c, [(1.03, .20, .137, .152), (.90, .240, .175, .192), (.70, .285, .228, .242)], .045); t = cone(c, h, 1.02, n=30, m=4, k=8, amp=.012, z1=.76, seed=2); L = [t.skin(DARK, ramp=[(0, DARK), (1, BOG)])] + [rag(t, i * 36 + 12, 0, .30 + .08 * math.sin(i * 3.3), .12, (BOG, '#5fb488', MIST), .3, i, out=[.004, .016], curl=.03, cup=.01) for i in range(10)]
     sl = sleeve(c, [(.20, .022, .022), (.34, .024, .030), (.48, .040, .064), (.60, .056, .120), (.655, .070, .160)], n=16, m=7, droop=45, slant=.04, k=6, amp=.012, seed=4); sl_ = sl.skin(BOG, ramp=[(0, DARK), (.6, BOG), (1, '#7cc99a')], lining='#17405a'); fr = [rag(sl, i * 2, 4.8, .19 if i in (0, 1, 7) else .12, .085, (BOG, '#7cc99a', MIST), .5, i, m=5 if 0 else 7, out=.005, curl=.02) for i in range(8)]; inner = cuff(c, .49, .62, .008, .011, n=10, m=3).skin(REED)

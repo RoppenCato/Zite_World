@@ -46,5 +46,5 @@ else:
         for t in tiers: job(t, [shot(v, K.get('clip', 'idle'), float(K.get('t', 0)), t, hi, mi)])
 if HERO:     # the finished hero of out/ (all his movements) and not the trial figure
     N_ = {'face': 'face_1', 'eyes': 'eyes_1', 'iris': 'iris_1', 'brows': 'brows_1', 'hair': 'hair_2'}
-    for j in jobs: j['wear'] = [N_.get(q, q) for q in j['wear']] + ['under']
+    for j in jobs: j['wear'] = [N_.get(q, q) for q in j['wear']] + ([] if {'chest_' + sx, 'legs_' + sx} <= set(j['wear']) else ['under'])
 look.take(jobs); look.lay(cells, cols, out, w, h)

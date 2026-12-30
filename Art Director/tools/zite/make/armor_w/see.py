@@ -15,7 +15,7 @@ def merge(want, out):
     J = None; B = b''
     for nm, f in want.items():
         g = Glb(f); j = g.j
-        if J is None: J = json.loads(json.dumps(j)); B = bytes(g.bin); J['nodes'] = [q for q in J['nodes']]; drop = [i for i, q in enumerate(J['nodes']) if 'mesh' in q and q['name'] not in [n for n, k in want.items() if k == f]]; [J['nodes'][i].pop('mesh') and J['nodes'][i].pop('skin', None) for i in drop]; first = f; continue
+        if J is None: J = json.loads(json.dumps(j)); B = bytes(g.bin); J['nodes'] = [q for q in J['nodes']]; drop = [i for i, q in enumerate(J['nodes']) if 'mesh' in q and q['name'] not in [n for n, k in want.items() if k == f]]; [(J['nodes'][i].pop('mesh'), J['nodes'][i].pop('skin', None), J['nodes'][i].update(name='gone%d' % i)) for i in drop]; first = f; continue
         if f == first: continue
         i = next(i for i, q in enumerate(j['nodes']) if q.get('name') == nm); q = dict(j['nodes'][i]); m = json.loads(json.dumps(j['meshes'][q['mesh']])); av, bv = {}, {}
         def ac(k):

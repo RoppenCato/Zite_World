@@ -27,6 +27,7 @@ func start() -> void:
 	it = self
 	reach = [170.0, 230.0, 300.0][World.level()]
 	material().set_shader_parameter("reach", reach)
+	mat.set_shader_parameter("shadows", Sky3.REACH[World.level()])
 	_mesh = _square()
 
 func _square() -> ArrayMesh:

@@ -86,6 +86,7 @@ static func build(root: Node3D, args_: Dictionary) -> void:
 	it.name = "World"
 	Shade.put("w_noise", load("res://world/tex/mottle.png"))
 	Land.read()
+	Crown.plain()
 	_places()
 	took.land = Time.get_ticks_msec() - t0
 	Solid.start(Land.x1 - 2.0)
@@ -130,6 +131,7 @@ static func step(dt: float, eye_: Vector3) -> void:
 	var g := Land.height(eye.x, eye.z)
 	low = g if jump else lerpf(low, g, 1.0 - exp(-dt * 0.35))
 	Sky3.tick(dt, jump)
+	if dt > 0.0: Crown.tick(it)
 	_parts.heaven.tick()
 	_parts.terrain.tick(eye, jump)
 	_parts.plants.tick(eye, jump)

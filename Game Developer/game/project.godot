@@ -165,6 +165,10 @@ w_grass={
 "type": "sampler2D",
 "value": ""
 }
+w_crown={
+"type": "sampler2D",
+"value": ""
+}
 w_beyond={
 "type": "sampler2D",
 "value": ""

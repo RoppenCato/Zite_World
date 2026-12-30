@@ -1,0 +1,264 @@
+extends Bot
+## Records what the running game sounds like, silently: each scene to its own folder (scene=mage60,boss does both in one run), the whole and its three parts (effects, world, music) as raw numbers, with a list of every sound that began. Then measure.py weighs it.
+## Not the game's own test: it lies in the Sound Director's folder and is begun by tools/mix/record.sh. scene=camp, out= a folder, for= seconds, mine=1: with the levels of Sound Director/out/game/sounds instead of the game's.
+
+const PARTS := ["Master", "Effects", "World", "Music"]
+var tape := {}
+var ears := {}
+var list: FileAccess
+var on := false
+var t := 0.0
+var _said := {}
+var _most := 0
+var _beds_at := 0.0
+var _heard := {}
+var keep := false            ## he does not fall
+var turns := true
+
+func play() -> void:
+	Save.began = true
+	real = true
+	Snd.play("tap")
+	Save.settings.sound = Snd.LEVELS.duplicate()
+	Snd._volumes()
+	if Main.args.has("mine"): _mine()
+	for b: String in PARTS:
+		var c := AudioEffectCapture.new()
+		c.buffer_length = 2.0
+		AudioServer.add_bus_effect(AudioServer.get_bus_index(b), c)
+		ears[b] = c
+	for s: String in str(Main.args.get("scene", "camp")).split(","):
+		if has_method("_" + s): await _scene(s)
+		else: say("!! no scene " + s)
+
+func _scene(s: String) -> void:
+	var to := out.path_join(str(Main.args.get("as", "")) + s)
+	DirAccess.make_dir_recursive_absolute(to)
+	for b: String in PARTS: tape[b] = FileAccess.open(to.path_join(b.to_lower() + ".f32"), FileAccess.WRITE)
+	list = FileAccess.open(to.path_join("list.txt"), FileAccess.WRITE)
+	_most = 0
+	_beds_at = 0.0
+	_heard = {}
+	keep = false
+	await call("_" + s, float(Main.args.get("for", "60")))
+	on = false
+	for b: String in PARTS: tape[b].close()
+	list.store_line("most voices at once\t%d" % _most)
+	for n: String in Snd.it._told: list.store_line("missing\t" + n)
+	for n: String in _heard: if not Snd.it.index.sounds.has(n): list.store_line("asked, no row\t" + n)
+	list.close()
+	say("%s: %.1f s on tape, at most %d voices" % [s, t, _most])
+
+## The levels as they lie in the studio; a file that differs is heard as it lies there.
+func _mine() -> void:
+	var d := ProjectSettings.globalize_path("res://").path_join("../../Sound Director/out/game/sounds").simplify_path()
+	Snd.it.index = JSON.parse_string(FileAccess.get_file_as_string(d.path_join("index.json")))
+	var new := 0
+	for t_: String in ["sounds", "music"]: for n: String in Snd.it.index[t_]: for f: String in Snd.it.index[t_][n].f:
+		var here := FileAccess.open(d.path_join(f), FileAccess.READ)
+		if here == null: continue
+		var there := FileAccess.open("res://sounds/" + f, FileAccess.READ)
+		if there != null and there.get_length() == here.get_length(): continue
+		Snd.it.streams[f] = AudioStreamOggVorbis.load_from_file(d.path_join(f))
+		if Snd.it.index[t_][n].has("loop"): Snd.it.streams[f].loop = true
+		new += 1
+	say("the studio's own levels, %d files of its own" % new)
+
+func roll() -> void:
+	for b: String in PARTS: ears[b].clear_buffer()
+	_said = Snd.it.said.duplicate()
+	t = 0.0
+	on = true
+
+func step(n := 1) -> void:
+	for i in n:
+		await super.step(1)
+		if keep and Combat.hero and Combat.hero.share() < 0.55: Combat.hero.hp = Combat.hero.hp_max
+		if on: _pull()
+
+func _pull() -> void:
+	t += F
+	for b: String in PARTS:
+		var c: AudioEffectCapture = ears[b]
+		var k := c.get_frames_available()
+		if k > 0: tape[b].store_buffer(c.get_buffer(k).to_byte_array())
+	var S := Snd.it
+	var voices := 0
+	for a: Node in S.pool + S.pool3: if a.playing: voices += 1
+	_most = maxi(_most, voices)
+	for n: String in Snd.heard: _heard[n] = 1
+	for n: String in S.said:
+		if _said.get(n, -9.0) == S.said[n]: continue
+		_said[n] = S.said[n]
+		var best: Node = null
+		for a: Node in S.pool + S.pool3: if a.playing and a.get_meta("n", "") == n and (best == null or a.get_playback_position() < best.get_playback_position()): best = a
+		if best == null: continue
+		var far: float = best.position.distance_to(S.ear.position) if best is AudioStreamPlayer3D else 0.0
+		list.store_line("%.2f\t%s\t%.1f\t%.1f\t%s\t%d" % [t, n, best.volume_db, far, best.bus, voices])
+	if t >= _beds_at:
+		_beds_at = t + 1.0
+		var l := []
+		for n: String in S.beds: if S.beds[n].v > 0.001: l.append("%s=%.1f" % [n, S._db(S.beds[n].v * S.beds[n].g)])
+		list.store_line("%.2f\tbeds\t%s\tmusic %s" % [t, " ".join(l), ("%s %.2f" % [S.now.of, S.now.v]) if S.now else "-"])
+
+func goes(id: String) -> void:
+	Folk.to(id)
+	await secs(1.0)
+
+## He goes about for so long: runs a while, stands a while, turns.
+func about(s: float, x: float, z: float, r: float) -> void:
+	var end := t + s
+	while t < end:
+		var a := randf() * TAU
+		await go(x + sin(a) * r * randf_range(0.3, 1.0), z + cos(a) * r * randf_range(0.3, 1.0), 3.0, minf(9.0, end - t))
+		await secs(minf(randf_range(1.0, 3.0), maxf(0.0, end - t)))
+
+# ---- the scenes ----
+
+func _camp(s: float) -> void:
+	World.at_hour(10.0)
+	World.set_weather("clear", true)
+	await goes("hearthglade")
+	roll()
+	await about(s, -60, 1290, 34.0)
+
+func _city(s: float) -> void:
+	World.at_hour(13.0)
+	World.set_weather("clear", true)
+	await goes("aurenhal")
+	roll()
+	await about(s, hero().at.x, hero().at.z, 45.0)
+
+func _coast(s: float) -> void:
+	World.at_hour(23.5)
+	World.set_weather("storm", true)
+	warrior(50)
+	await goes("gullsrest")
+	await secs(4.0)
+	roll()
+	await about(s, hero().at.x, hero().at.z, 50.0)
+
+func _warrior5(s: float) -> void:
+	World.at_hour(12.0)
+	World.set_weather("clear", true)
+	warrior(5, true, "common")
+	keep = true
+	Trial.area("windmill_fields")
+	await secs(1.5)
+	roll()
+	await secs(3.0)
+	await battle(s, ["meadow_wolf", "meadow_wolf", "wild_boar", "goblin_scavenger"], 2, 5)
+
+func _mage60(s: float) -> void:
+	World.at_hour(15.0)
+	World.set_weather("clear", true)
+	magician(60, true, "epic")
+	for id in Rules.abilities("magician"):
+		Sheet.known[id] = maxi(1, int(Sheet.known.get(id, 0)))
+		if Rules.ability(id).has("talent"): Sheet.known[id] = Rules.ability(id).ranks.size()
+	Sheet.stale()
+	keep = true
+	Trial.area("knights_field")
+	await secs(1.0)
+	roll()
+	var all := ["m_fireball", "m_cinderbrand", "m_wildfire", "m_frostbolt", "m_frost_ring", "m_thunderbolt", "m_discharge", "m_meteor", "m_ice_lance", "m_blizzard", "m_chain_lightning", "m_ball_lightning", "m_glacier_orb", "m_combustion", "m_fireball", "m_stormcaller", "m_overload", "m_thunderbolt", "m_phoenix", "m_time_warp", "m_cataclysm", "m_frostbolt", "m_crystal_tomb"]
+	var i := 0
+	var waited := 0.0
+	var used := []
+	var missed := []
+	while t < s:
+		var near := Combat.near(Combat.hero.at, 30.0).filter(func(u: Unit) -> bool: return not u.dead)
+		if near.size() < 3:
+			for q: float in [-3.0, 0.0, 3.0]: Trial.mob(["dark_knight", "shadow_beast", "corrupted_mage"].pick_random(), 13.0 + absf(q), 60)
+			await step(3)
+			continue
+		var to := Combat.nearest(34.0)
+		Combat.aim_at(to)
+		main.view.yaw = lerp_angle(main.view.yaw, atan2(to.at.x - hero().at.x, to.at.z - hero().at.z), 0.5)
+		Combat.hero.power = Combat.hero.power_max
+		var id: String = all[i % all.size()]
+		waited += F
+		if Combat.hero.cast.is_empty() and Combat.ready(id).can and Does.shared_left() <= 0.0 and (Does.num(id).aim in ["self", "round", "free"] or to.far(Combat.hero) <= maxf(8.0, float(Does.num(id).range))):
+			if Combat.use(id, to.at if Does.num(id).aim in ["place", "line"] else null): used.append(id)
+			i += 1
+			waited = 0.0
+			await secs(0.15)
+		elif waited > 2.5 and Combat.hero.cast.is_empty():      # it will not be: the next
+			missed.append("%s (%s)" % [id, Combat.ready(id).why])
+			i += 1
+			waited = 0.0
+		await step()
+	say("cast: %s" % " ".join(used))
+	say("not cast: %s" % ", ".join(missed))
+
+func _boss(s: float) -> void:
+	World.at_hour(14.0)
+	World.set_weather("clear", true)
+	warrior(23, true, "epic")
+	keep = true
+	Trial.boss(str(Main.args.get("who", "skarn")))
+	await secs(0.5)
+	roll()
+	while t < s:
+		await fight(s - t)
+		await secs(0.5)
+
+## Whoever is there, and new ones when they are down.
+func battle(s: float, who: Array, many: int, level: int) -> void:
+	while t < s:
+		if Combat.near(Combat.hero.at, 16.0).filter(func(u: Unit) -> bool: return not u.dead).is_empty():
+			for k in many: Trial.mob(who.pick_random(), 9.0 + 2.0 * k, level)
+			await secs(0.6)
+		await fight(minf(12.0, s - t))
+		await secs(minf(0.8, maxf(0.0, s - t)))
+
+func _ride(s: float) -> void:
+	World.at_hour(9.0)
+	World.set_weather("clear", true)
+	warrior(45)
+	Mounts.owned["mount_moonstag"] = true
+	var road := _road("millbrook", "aurenhal").slice(12)
+	await tp(road[0][0], road[0][1], road[2][0], road[2][1])
+	await secs(1.0)
+	roll()
+	Folk.mount("mount_moonstag")
+	await secs(3.0)
+	if Folk.riding() == "": say("!! he does not ride")
+	await way(road, s)
+
+## From the camp to the city by the road, on foot, then riding: about three minutes and a half, whatever for= says.
+func _walk(s: float) -> void:
+	World.at_hour(8.0)
+	World.set_weather("clear", true)
+	warrior(60)
+	Mounts.owned["mount_moonstag"] = true
+	await goes("hearthglade")
+	roll()
+	await about(24.0, -60, 1290, 24.0)
+	await way(_road("hearthglade", "millbrook"), 60.0)
+	Folk.mount("mount_moonstag")
+	await secs(2.5)
+	var on_ := _road("hearthglade", "millbrook")
+	await way(on_.slice(_nearest(on_)), 60.0)
+	await way(_road("millbrook", "aurenhal"), 90.0)
+	if Folk.riding(): Folk.mount()
+	await go(0, 150, 4.0, 14.0)
+	await about(25.0, 0, 110, 40.0)
+
+func _nearest(p: Array) -> int:
+	var b := 0
+	for i in p.size(): if dist(p[i][0], p[i][1]) < dist(p[b][0], p[b][1]): b = i
+	return mini(b + 1, p.size() - 1)
+
+func way(p: Array, s: float) -> void:
+	var end := t + s
+	for q: Variant in p:
+		if t >= end: return
+		await go(q[0], q[1], 5.0, end - t)
+
+## The road as it lies in the land (world/land/roads.json), from a to b.
+func _road(a: String, b: String) -> Array:
+	for r: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://world/land/roads.json")).roads:
+		if r.id == a + "-" + b: return r.pts.map(func(p: Array) -> Array: return [p[0], p[2]])
+	say("!! no road %s-%s" % [a, b])
+	return []

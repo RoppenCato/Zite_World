@@ -26,8 +26,8 @@ func make() -> void:
 	note("Left puts a point in, right takes one back", "Small").size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fill()
 	button("Take all back", func() -> void:
-		if Combat.hero and Combat.hero.in_fight: return Bus.it.refused.emit("Not while you fight")
-		Sheet.reset_talents(), "", "talent_reset")
+		if Combat.hero and Combat.hero.in_fight: Bus.it.refused.emit("Not while you fight")
+		else: Sheet.reset_talents(), "", "talent_reset")
 	into = body
 
 func fresh() -> void:

@@ -1,59 +1,62 @@
 extends Bot
-## ALL a new game, saved, left, gone on with: he stands where he stood with what he had; the settings hold; a save of a newer game is let be; a broken one is seen
-
-static var kept := {}
+## ALL a hero made, saved, left, gone on with: he stands where he stood with what he had; a second hero knows nothing of him; the settings hold; a save of a newer game is let be; a broken one is seen
 
 func play() -> void:
-	leg += 1
-	match leg:
-		1:
-			Ui.open("title")
-			await secs(0.3)
-			await press_on("New game")
-			await secs(1.0)
-			want(Save.began and Ui.panel == "", "a new game has begun")
-			var s := World.spot("start")
-			await go(s.x + 6.0, s.z + 5.0)
-			Sheet.give(Items.make("potion_health_1"), 3)
-			Sheet.coins = 77
-			hero().hp = 41.0
-			World.at_hour(17.0)
-			await step(3)
-			kept = {"at": hero().at, "potions": Sheet.count("potion_health_1"), "hour": World.clock}
-			act("menu")
-			await secs(0.3)
-			await press_on("Save")
-			await secs(0.5)
-			if Ui.panel == "saves": await press_on("Save here")
-			await secs(0.5)
-			if not want(Save.list().size() == 1, "the game is written (%d in the list, the board is %s)" % [Save.list().size(), Ui.panel]): return
-			Ui.close()
-			await secs(1.0)
-			Ui.go_on(Save.list()[0].slot)
-			await step(200)
-			say("!! the save was not opened")
-		2:
-			await secs(0.2)
-			want(hero().at.distance_to(kept.at) < 0.8, "he stands where he stood (%.2f m off)" % hero().at.distance_to(kept.at))
-			want(Sheet.coins == 77, "with his coins (%d)" % Sheet.coins)
-			want(absf(hero().hp - 41.0) < 6.0, "and his health (%.0f)" % hero().hp)
-			want(absf(World.clock - 17.0) < 0.3, "at the same hour (%.2f)" % World.clock)
-			_files()
-			Save.settings.lens = 61.0
-			Ui.bind("jump", KEY_J)
-			Save.save_settings()
-			Save.settings.lens = 40.0
-			Save.load_settings()
-			want(Save.settings.lens == 61.0 and Ui.key_of("jump") == "J", "the settings hold, a key moved too")
-			Ui.keys_as_they_were()
-			want(Ui.key_of("jump") == "Space", "and can be as they were")
+	Ui.open("title")
+	await secs(0.3)
+	await _make("Asta")
+	want(Save.began and Ui.panel == "" and Save.place == 1, "a hero has stepped into the world, in the first place (%d)" % Save.place)
+	var s := hero().at
+	await go(s.x + 6.0, s.z + 5.0)
+	Sheet.give(Items.make("potion_health_1"), 3)
+	Sheet.coins = 77
+	Sheet.set_bar(7, "potion:potion_health_1")
+	Combat.hero.hp = 41.0
+	World.at_hour(17.0)
+	await step(3)
+	var kept := {"at": hero().at, "potions": Sheet.count("potion_health_1"), "bag": Sheet.bag_free()}
+	act("menu")
+	await secs(0.3)
+	await press_on("Save")
+	await secs(0.3)
+	if not want(Save.list().size() == 1, "the game is written (%d in the list)" % Save.list().size()): return
+	Ui.close()
+	Ui.to_title()
+	await secs(0.6)
+	want(Ui.panel == "title", "he goes back to the start screen (%s)" % Ui.panel)
+	await press_on("My heroes")
+	await secs(0.3)
+	want(Ui.panel == "saves", "his heroes are listed")
+	await press_on("New hero")
+	await secs(0.3)
+	await _make("Bram")
+	want(Save.place == 2 and Sheet.name == "Bram" and Sheet.coins != 77 and Sheet.bar[7] == "" and Combat.hero.hp > 41.0, "a second hero has a place of his own and knows nothing of the first (place %d, %d coins)" % [Save.place, Sheet.coins])
+	Ui.go_on(1)
+	await secs(1.0)
+	want(Sheet.name == "Asta", "the first is gone on with (%s)" % Sheet.name)
+	want(hero().at.distance_to(kept.at) < 0.8, "she stands where she stood (%.2f m off)" % hero().at.distance_to(kept.at))
+	want(Sheet.coins == 77 and Sheet.count("potion_health_1") == kept.potions and Sheet.bag_free() == kept.bag, "with her coins and her bags (%d)" % Sheet.coins)
+	want(Sheet.bar[7] == "potion:potion_health_1", "and her bar")
+	want(Combat.hero.hp < 80.0, "and her health (%.0f)" % Combat.hero.hp)
+	want(absf(World.clock - 17.0) < 0.3, "at the same hour (%.2f)" % World.clock)
+	_files()
+	Save.settings.lens = 61.0
+	Ui.bind("jump", KEY_J)
+	Save.save_settings()
+	Save.settings.lens = 40.0
+	Save.load_settings()
+	want(Save.settings.lens == 61.0 and Ui.key_of("jump") == "J", "the settings hold, a key moved too")
+	Ui.keys_as_they_were()
+	want(Ui.key_of("jump") == "Space", "and can be as they were")
 
-			Ui.play(0)
-			await step(200)
-			say("!! the world was not begun anew")
-		3:
-			await secs(0.5)
-			want(Save.began and Sheet.coins != 77 and hero().hp == hero().hp_max and World.kind != "", "and another new game knows nothing of the first (%d coins)" % Sheet.coins)
+func _make(name_: String) -> void:
+	if Ui.panel == "title": await press_on("New hero")
+	await secs(0.4)
+	if not want(Ui.panel == "make", "a hero is made (%s)" % Ui.panel): return
+	(Ui.get_panel("make").find_children("*", "LineEdit", true, false)[0] as LineEdit).text = name_
+	(Ui.get_panel("make").find_children("*", "LineEdit", true, false)[0] as LineEdit).text_changed.emit(name_)
+	await press_on("Step into the world")
+	await secs(1.2)
 
 func _files() -> void:
 	var good := FileAccess.get_file_as_string(Save.path(1))

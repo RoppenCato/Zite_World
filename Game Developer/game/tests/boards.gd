@@ -55,6 +55,7 @@ func _begin() -> void:
 	await secs(3.0)
 	want(Ui.panel == "" and Sheet.name == "Elowen" and Sheet.cls == "magician" and Save.place == 1, "she stands in the world (%s, %s, place %d)" % [Sheet.name, Sheet.cls, Save.place])
 	want(Save.list().any(func(q: Dictionary) -> bool: return q.slot == 1), "and is kept")
+	want(Combat.hero.hp > Combat.hero.hp_max - 1.0 and Combat.hero.power > Combat.hero.power_max - 1.0, "whole and with all her mana (%.0f of %.0f, %.0f of %.0f)" % [Combat.hero.hp, Combat.hero.hp_max, Combat.hero.power, Combat.hero.power_max])
 	await pic("first_steps")
 	Ui.open("title")
 	await secs(0.5)

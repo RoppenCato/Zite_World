@@ -309,6 +309,7 @@ static func begin(slot: int, name_: String, cls: String, look: Dictionary) -> vo
 	Sheet.make(name_, cls, look)
 	Sheet.made = true
 	Bus.it.made.emit()
+	Combat.left_with(1e9, 1e9 if Combat.hero.power_kind == "mana" else 0.0)      # whole: Save.anew has set him as he was before he was anybody
 	Save.write(slot)
 	it.create_tween().tween_callback(func() -> void: story("You wake in the woods with a splinter of the Zite in your hand, and it glows.")).set_delay(1.6))
 

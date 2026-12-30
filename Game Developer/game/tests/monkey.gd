@@ -1,7 +1,7 @@
 extends Bot
 ## ALL somebody who presses everything: runs about, fights, opens boards and presses what is on them, for minutes=10 of play. seed=3 is another round. Looks after every second for what must never be
 
-const SKIP := ["Quit", "Throw away", "To the start screen", "New game", "Open a game", "Open", "Stop", "Hear it", "The whole screen", "A window"]      ## what ends the run, or is for a person
+const SKIP := ["Leave the game", "To the start screen", "New hero", "Go on", "My heroes", "Play", "Let go", "Step into the world", "Stop", "Hear it", "The whole screen", "A window"]      ## what ends the run, or is for a person
 
 var was := {}
 var pressed := {}
@@ -51,10 +51,12 @@ func one() -> void:
 	await step(randi() % 10)
 
 func boards() -> void:
-	var all: Array = Ui.it.boards.keys().filter(func(n: String) -> bool: return not n in ["title", "ask", "over", "talk", "shop"])
+	var all: Array = Ui.it.boards.keys().filter(func(n: String) -> bool: return not n in ["title", "make", "saves", "ask", "over", "talk", "shop", "quest", "trainer"])
 	var n: String = all.pick_random()
-	if randf() < 0.15: Ui.shop({"title": "A stall", "sells": [{"it": "sword"}, {"it": "potion_red", "n": 2}]})
-	elif randf() < 0.15: Ui.talk({"who": "Somebody", "text": "Yes?", "choices": [["A shop", func() -> void: Ui.shop({"title": "A stall", "sells": [{"it": "axe"}]})], ["Farewell"]]})
+	if randf() < 0.15: stall()
+	elif randf() < 0.15: Ui.talk({"who": "Somebody", "text": "Yes?", "choices": [["A shop", stall], ["Farewell"]]})
+	elif randf() < 0.1: Ui.train({"title": "A trainer", "words": "Teaches", "level": randi() % 60 + 1})
+	elif randf() < 0.1: Ui.quest(Quests.table().keys().pick_random(), "offer", "Somebody")
 	else: Ui.open(n)
 	await secs(0.2)
 	for i in randi() % 8:
@@ -79,6 +81,8 @@ func boards() -> void:
 		await step(randi() % 8)
 	for i in 6: if Ui.panel and Ui.panel != "over": act("menu")
 	await step(2)
+
+func stall() -> void: Ui.shop({"title": "A stall", "words": "All sorts", "sells": ["food_1", "potion_health_1", "sword_1", "shield_1"].map(func(id: String) -> Dictionary: return {"item": Items.make(id)})})
 
 ## What must never be.
 func look() -> void:

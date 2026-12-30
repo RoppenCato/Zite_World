@@ -9,7 +9,7 @@ One file for each system, made the day it first runs, true today: what it does, 
 | _`world.md`_ | _land, places, light, weather; how it is made anew_ |
 | _`play.md`_ | _what he has, makes, buys, learns; quests; levels_ |
 | _`save.md`_ | _what is kept, versions, settings_ |
-| _`boards.md`_ | _menus, map, words on the screen; keys_ |
+| `boards.md` | everything on the glass: boards, frames, bars, map, cards, keys (Glenn) |
 | _`art.md`, `sound.md`_ | _what is in, where it lies, how it is shown or played, the budgets_ |
 | _`server.md`_ | _only when there is one: who decides what, messages with names and fields, the store_ |
 | _`tools.md`_ | _scripts, tests, pages for trying things, each with its command_ |

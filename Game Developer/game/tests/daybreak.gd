@@ -1,6 +1,6 @@
 extends Bot
 ## The light of the Dawn Stair from the player's own eye, on the stair itself: each small crystal answers, then the great one's 46 seconds; and what becomes of it when he goes away in the middle. The quest has a test of its own (dawn, Dale). Owner: Stan.
-##   sh tools/play.sh daybreak C:/folder [only=answers,scene,left] [clock=7.5] [back=1: he looks to the west, where the Zite answers]
+##   sh tools/play.sh daybreak C:/folder [only=answers,scene,left] [clock=7.5] [back=1: he looks to the west, where the Zite answers] [cost=1: what it costs the card, W=3440 H=1440 before it]
 ## ARGS W=1600 H=900 hud=0 most=900
 
 const M := "ruins/goldsands/dawn_"
@@ -38,6 +38,9 @@ func play() -> void:
 	if Main.args.has("back"): main.view.yaw += PI
 	Places.wake(M + "great", false)
 	await step(30)
+	if Main.args.has("cost"):
+		await _cost(at, small)
+		return
 	if "scene" in only:
 		_scene(at, small)
 		await _shots("dawn", SEEN)
@@ -75,3 +78,29 @@ func _shots(n: String, at: Array) -> void:
 			await step()
 			t += F
 		await pic("%s_%05.2f" % [n, s])
+
+## What the scene's own lights cost the card, in each part of it: with them and without, in short turns, and of both the quiet tenth, for others use the card too. The sky is in both.
+func _cost(at: Vector3, small: Array[Vector3]) -> void:
+	var view := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(view, true)
+	real = true      # else only every thirtieth step is drawn, and one picture is measured thirty times
+	await step(30)
+	_scene(at, small)
+	var worst := 0.0
+	var t := 0.0
+	for q: Array in [["wakes", 6.4], ["opens, the wave goes out", 12.0], ["the Zite answers", 19.0], ["it comes back", 26.5], ["falls", 33.0], ["flies", 40.0], ["ends", 45.5]]:
+		var l := {true: [], false: []}
+		for i in int((float(q[1]) - t) / F):
+			var on := i / 12 % 2 == 0
+			for e in Fx.it.ones: for p in e.parts: RenderingServer.instance_set_visible(p.r, on)
+			await step()
+			var m := RenderingServer.viewport_get_measured_render_time_gpu(view)
+			if i % 12 > 4 and m > 0.0: l[on].append(m)
+		t = q[1]
+		for k: bool in l: l[k].sort()
+		var a: float = l[true][l[true].size() / 10]
+		var b: float = l[false][l[false].size() / 10]
+		worst = maxf(worst, a - b)
+		say("%s: %.2f ms with it, %.2f without; the middle ones %.2f and %.2f, of %d pictures" % [q[0], a, b, l[true][l[true].size() / 2], l[false][l[false].size() / 2], l[true].size()])
+	real = false
+	want(worst < 2.0, "its lights cost no more than 2 ms: %.2f" % worst)

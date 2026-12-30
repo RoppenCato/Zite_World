@@ -1016,6 +1016,36 @@ def _(m, i): posts(m, (-4.8, -1.6, 1.6, 4.8), (3.2,), 4.2, "5a4a48", .2); m.box(
 def _(m, i): m.box(0, -5.5, 0, 8.05, 8.0, 4, "a8a4b0", bev=.1); m.box(0, 2.3, 0, 8.05, .22, 4.1, "c4c0c8", bev=.05); [m.box(-3 + 2 * k, -1.5 + 1.2 * (k % 2), 2.02, 1.4, .6, .1, "bcb8c4", bev=.03) for k in range(4)]; m.lathe(3, 2.5, 1.4, [(.22, 0, "3a3f4c"), (.18, .4, "3a3f4c"), (.3, .5, "3a3f4c"), (.28, .65, "3a3f4c")], 9); sb(m, 0, 0, 4.02, 2, -5.5, 2.5)
 
 
+# Out of the water: steps down along a quay, the top at y 0 (its landing towards -z), the foot towards +z. The foot is a shelf one metre under the water: a swimmer's feet hang at -1.18 m and he steps up .35;
+# he must stand there before the next step touches him, or it stops him (tests/swim.gd). Beside it two painted posts with lamps, seen from the water.
+WATER_STAIRS = {"town/gullsrest/sea_stair": (2.6, 7.0, 3.6, "aca6c0", "c6bcd6", "d8513f", "f6efe2", "ffc868"), "town/gullsrest/jetty_stair": (2.2, 7.0, 3.6, "5a5560", "a89a90", "d8513f", "f6efe2", "ffc868")}      # wide, long, so far the water lies under its top, stone, edge, post, post, lamp
+SHELF = 1.4
+
+
+@K(list(WATER_STAIRS), 500)
+def _(m, i):
+    w, run, sea, c, trim, p, q, lamp = WATER_STAIRS[i]; deep = sea + 1.; n = int(round(deep / .3)); h = deep / n; d = run / n; wood = "jetty" in i; Z = run + SHELF
+    if not wood: m.box(0, -deep - 3, -.9, w, deep + 2.9, 1.8, c, bev=.06); m.box(0, -deep - 3, run + SHELF / 2, w, 3, SHELF, c, bev=.05)
+    else: m.box(0, -deep - .12, run + SHELF / 2, w, .12, SHELF, trim, bev=.02)
+    m.box(0, -.14, -.9, w + .1, .14, 1.9, trim, bev=.04)
+    for k in range(n):
+        y = -h * (k + 1); z = d * (k + .5)
+        if wood: m.box(0, y - .1, z, w, .1, d * 1.02, shade(trim, .08 * math.sin(k * 2.3)), bev=.015)
+        else: m.box(0, -deep - 3, z, w, deep + 3 + y, d * 1.03, shade(c, .04 * (k % 2)), bev=.03); m.box(0, y - .02, z + d * .36, w + .04, .05, .12, trim, bev=.015)
+    if wood:
+        for s in (-1, 1):
+            t = m.T.copy(); m.T = t @ M().on(s * w / 2, -deep / 2 - .1, run / 2, 0, 1, math.degrees(math.atan2(deep, run))).T; m.box(0, -.14, 0, .12, .28, math.hypot(run, deep), c, bev=.02); m.T = t
+            for z in (-1.6, .3, 2.2, 4.1): m.lathe(s * (w / 2 - .12), -deep - 3, z, [(.14, 0, c), (.11, deep + 2.9 - deep * max(0, z) / run, c)], 7)
+            for k in range(1, int(deep)): m.box(s * (w / 2 - .1), -k - .3, run * k / deep / 2 - .9, .07, .2, run * k / deep + 1.7, shade(c, .06 * (k % 2)), bev=.01)      # boarded up under the steps
+    x = w / 2 - .13; z = Z - .13
+    for s in (-1, 1):      # painted in rings, as the marks of a harbour, on the outer corners of the shelf: beside the steps they made a pocket in which he stuck
+        for k in range(8): y = -sea - 1.6 + k * .5; m.lathe(s * x, y, z, [(.13, 0, [p, q][k % 2]), (.13, .5, [p, q][k % 2])], 9)
+        y = -sea + 2.4; m.lathe(s * x, y, z, [(.2, 0, trim), (.2, .1, trim), (.17, .16, (lamp, .95)), (.2, .34, (lamp, .95)), (.15, .52, (lamp, .95)), (.22, .56, p), (.03, .8, p)], 9)
+    m.light(0, -sea + 2.6, z, "lamp", lamp, 10, 1.)
+    sb(m, 0, -.9, w / 2, .95, -deep - 3, 0); ss(m, 0, run / 2, w / 2, run / 2, -deep, 0); sb(m, 0, run + SHELF / 2 - .1, w / 2, SHELF / 2 + .1, -deep - 1, -deep)
+    [sr(m, s * x, z, .13, -deep, -sea + 2.9) for s in (-1, 1)]
+
+
 @K("town/gullsrest/bollard", 200)
 def _(m, i): m.lathe(0, 0, 0, [(.24, -.3, "3a3f4c"), (.2, .45, "4a5060"), (.33, .55, "4a5060"), (.3, .75, "4a5060")], 9); sr(m, 0, 0, .28, 0, .7)
 

@@ -337,7 +337,7 @@ Every zone ends with its lair bosses. The thread: the splinter glows; each zone'
 
 - Falling: he rises at the nearest hub's waystone after a moment, whole, nothing lost (mine). At a boss's lair he rises just outside it, or in the town if he chooses (mine, 2026-12-30: Ross walked back for up to three minutes each time). Out of battle health comes back quickly, food quicker.
 - A day of 40 minutes, two thirds of it light; Evernight is always night, Moonwhisper always dusk under the trees.
-- About 15 hours to 60 for somebody who quests and grinds; a fight with a mob of his level 6 to 10 s, a boss 60 to 120 s, Zithrael about four minutes. Packs of two or three are a real fight, five are for great skills. A mob 5 levels below falls in two or three blows.
+- About 15 hours to 60 for somebody who quests and grinds; a fight with a mob of his level 6 to 10 s, a boss 60 to 120 s, from level 20 on 90 to 180 s, Zithrael about four minutes. Packs of two or three are a real fight, five are for great skills. A mob 5 levels below falls in two or three blows.
 - Something new every ten minutes: a level, a skill, a piece, a talent, a new place.
 
 ## 8. Keys

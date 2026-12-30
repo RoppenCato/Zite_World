@@ -16,7 +16,7 @@ func do_honey_pool(v: MobMove) -> void:
 	v.sound("tell")
 	v.tell(0.8, "honey" if fig.has("honey") else "cast")
 	v.light("_cast", {"t": 0.8})
-	v.after(rain(v, 3 if act == 0 else 5, 3.4, 1.5, 0.4, 7.0, -1.0, {"lie": {"for": 16.0, "much": 0.12, "every": 1.0, "aura": {"id": "honeyed", "name": "Honeyed", "of": 1.3, "slow": 0.55, "bad": true, "text": "Sweet, and hard to walk in."},
+	v.after(rain(v, 3 if act == 0 else 5, 3.4, 1.5, 0.4, 7.0, -1.0, {"lie": {"for": 16.0, "much": 0.08, "every": 1.0, "aura": {"id": "honeyed", "name": "Honeyed", "of": 1.3, "slow": 0.55, "bad": true, "text": "Sweet, and hard to walk in."},
 		"each": func(q: Lies.One, _dt: float) -> void:
 			for u: Mob in alive(helpers): if u.flat(q.at) < q.r and not u.has("honeyed"): Combat.lay(u, {"id": "honeyed", "of": 1.0, "slow": 0.6, "bad": true})}}) + 0.1, v.done)
 

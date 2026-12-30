@@ -4,7 +4,7 @@ extends Bot
 ## He has the points of his level, in the class's main tree: tree=warlord|guardian|cryomancer ... another one, tree=none none at all (as all fights before 2026-12-31 were); order=old: he presses whatever is ready, the longest wait first, not as his tree is played (tests/plays.gd).
 ## times_hp=1.0,1.8 times_told=1.0,1.1: to try them harder without touching a table: one factor for each of who=, on its health, and on what is told and what flies (the last goes for all that follow).
 ## how=real takes whoever is no boss too, in the middle of its area (who=rare_dewdrop,rare_khepri potions=0), and several at once, side by side and one pack (who=drowned_dead+bone_archer).
-## under=3: he is so many levels below them.      gear=common: what he wears.
+## under=3: he is so many levels below them (-2: over).      gear=common: what he wears; gear=real: what he really has on when he comes there by playing, and the hands of one who is new to it: a key in a third of a second, whatever is ready.
 ## sh tools/play.sh bosses C:/folder [who=king_gloop] [how=well] [cls=near|far] [pics=1] [dps=1.0]      Owner: Curt.
 
 const Plays := preload("res://tests/plays.gd")
@@ -16,6 +16,7 @@ var one_blow := 0.0
 var gave_up := 0
 var _since := 0.0
 var _came := {}
+var _said := false
 var _worst := {}          ## the heaviest single blow of each kind, a share of his health
 
 func play() -> void:
@@ -42,7 +43,8 @@ func play() -> void:
 	var who: Array = str(Main.args.who).split(",") if Main.args.has("who") else Array(Data.table("bosses").keys()).filter(func(k: String) -> bool: return not k.begins_with("_"))
 	for id: String in who:
 		if not Main.args.has("at"): at = Camps.lair(id).at if Mobs.is_boss(id) else _land_of(id.get_slice("+", 0))      # each on its own floor
-		if Main.args.get("how") == "real": await truly(id, at)
+		if Main.args.has("leash"): await leash(id)
+		elif Main.args.get("how") == "real": await truly(id, at)
 		else: await one(id, at)
 
 ## Every sound that warns was heard: what it said of its own, and the stand-ins for what it has none of. How long the slowest was waited for, in real time.
@@ -79,7 +81,7 @@ func one(id: String, at: Vector3) -> void:
 	var row := 0
 	var bad := 0.0
 	var next_pic := {}
-	var dps := Rules.curve("par_power", level) * float(Main.args.get("dps", "2.6"))
+	var dps := Rules.curve("par_power", level) * float(Main.args.get("dps", "2.6")) * float(Rules.boss_more(id, level).hp)
 	var pic_t := 0.0
 	var worst := 0.0
 	while not b.dead and t < 420.0:
@@ -147,12 +149,69 @@ func one(id: String, at: Vector3) -> void:
 	await secs(4.0)
 	ends = []
 	await tp(at.x + 90.0, at.z)
-	await secs(5.0)
+	await until(func() -> bool: return not ends.is_empty(), 14.0)
 	want(not ends.is_empty() and ends[0] == [id, false] and not b.began and b.act == 0, "%s lets him go (%s, act %d)" % [id, b.st, b.act]) if ends.is_empty() or b.began else null
 	for i in 18:
 		await secs(0.5)
 		if Main.args.has("trace"): say("      home %.1f s: %s for %.1f, %.1f m from home, at %s, vel %s, he %.0f m off" % [i * 0.5, b.st, b.t, b.flat(b.home), b.at, b.vel, b.d])
 	if b in Mobs.list and (b.share() < 0.99 or b.flat(b.home) > 3.0 and not b.get("_sat")): say("!! %s is not whole or not at home: %.2f, %.0f m (%s for %.1f s, he %.0f m off, at %s, going %s, stuck %.1f, %s, air %.1f, out %s)" % [id, b.share(), b.flat(b.home), b.st, b.t, b.d, b.at, b.go, b.stuck, b.auras.map(func(q: Dictionary) -> String: return q.id), b.air, b.out])
+
+## leash=1: he goes over the line round the lair and stays out: is it said, does the boss turn after four seconds, does he mend on the way, not at once, does nothing reach him meanwhile, and is he whole at home? With pics=1 the line from this side.
+func leash(id: String) -> void:
+	Mobs.clear()
+	Lies.clear()
+	Trial.reds.clear()
+	Trial.hand = 1.0
+	var L := Camps.lair(id)
+	await tp(L.at.x, L.at.z + 14.0, L.at.x, L.at.z)
+	warrior(int(L.row.level))
+	var h := Combat.hero
+	h.auras.clear()
+	Combat.lay(h, {"id": "straw", "undying": true, "hidden": true})
+	var b := Camps.stand_boss(id, L.at) as Boss
+	if not await until(func() -> bool: return b.st in ["fight", "move"], 8.0): return say("!! %s does not begin" % id)
+	Combat.harm(h, b, b.hp_max * 0.4, {"id": "swing", "sure": true})
+	var R := float(L.r) + Boss.LETS_GO
+	# the way out on which nothing stands
+	var a := 0.0
+	for i in 24:
+		var q := MobMove.ground(L.at + Vector3(sin(TAU * i / 24.0), 0, cos(TAU * i / 24.0)) * R)
+		if World.push(q, 0.5).distance_to(q) < 0.1 and World.normal(q.x, q.z).y > 0.85 and World.water(q.x, q.z) < q.y:
+			a = TAU * i / 24.0
+			break
+	var u := Vector3(sin(a), 0, cos(a))
+	ends = []
+	await tp(L.at.x + u.x * (R - 4.0), L.at.z + u.z * (R - 4.0), L.at.x + u.x * (R + 9.0), L.at.z + u.z * (R + 9.0))
+	var farthest := 0.0
+	for i in 40:
+		await step(6)
+		h.hp = h.hp_max
+		farthest = maxf(farthest, b.flat(L.at))
+	if Main.args.has("pics"): await pic("%s_edge" % id)
+	var was := b.share()
+	await tp(L.at.x + u.x * (R + 2.0), L.at.z + u.z * (R + 2.0), L.at.x, L.at.z)
+	await secs(1.0)
+	var word: Array = Ui.it.hud._said.map(func(q: Dictionary) -> String: return q.text)
+	if Main.args.has("pics"): await pic("%s_said" % id)
+	var turned := 1.0
+	while not b.turns_back and turned < 9.0:
+		await step(6)
+		h.hp = h.hp_max
+		turned += F * 6.0
+		if Main.args.has("trace"): say("   out %.1f s: %s %.2f, away %.1f" % [turned, b.st, b.share(), b.away_t])
+	var at_turn := b.share()
+	await secs(2.5)
+	var half := b.share()
+	Combat.harm(h, b, b.hp_max * 0.2, {"id": "swing", "sure": true})
+	var held := is_equal_approx(b.share(), half)
+	if Main.args.has("pics"): await pic("%s_mends" % id)
+	var took := 2.5
+	while b.turns_back and took < 20.0:
+		await step(6)
+		took += F * 6.0
+		if Main.args.has("trace"): say("   back %.1f s: %s %.2f, %.1f m from home, goes %.1f m/s, stuck %.1f" % [took, b.st, b.share(), b.flat(b.home), b.vel.length(), b.stuck])
+	var ok: bool = word.any(func(q: String) -> bool: return "will not leave" in q) and turned < 5.0 and (half < 0.97 or at_turn > 0.8) and half > at_turn and held and took < 12.0 and b.share() > 0.99 and ends == [[id, false]]
+	say("%s%-18s its floor %.0f m, the line at %.0f; he went %.1f m from the middle; said: %s; turned after %.1f s at %.0f %% (had %.0f), %.0f %% 2.5 s later, %s, whole and %s after %.1f s, ended %s" % ["" if ok else "!! ", id, float(L.r), R, farthest, word, turned, at_turn * 100.0, was * 100.0, half * 100.0, "a blow took nothing" if held else "COULD BE STRUCK", b.st, took, ends])
 
 # ---------------------------------------------------------------- as a player does
 
@@ -163,6 +222,7 @@ func truly(id: String, at: Vector3) -> void:
 		var tree := Plays.tree(cls)
 		if tree: Plays.listen(tree)
 		var won := 0
+		_said = false
 		var secs_ := 0.0
 		var lines := []
 		var sums := {}
@@ -181,6 +241,23 @@ func truly(id: String, at: Vector3) -> void:
 
 		if tree: for l: String in Plays.told(tree): say("   %s %s, %s: %s" % [id, cls, tree, l])
 		say("   %s %s, worst blow %s; came: %s; hurt by: %s" % [id, cls, _heaviest(), ", ".join(_came.keys().map(func(k: String) -> String: return "%s %d" % [k, _came[k]])), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k, sums[k]]))])
+
+## gear=real: what a hero has on who comes there by playing, after what Ross's heroes wore at level 6 and 7: he a mace and a shield, she a staff, the weapon of the own tier, some pieces of it, the others plain ones of the tier before.
+## At 6 that makes 342 health for him and 261 for her, as in Ross's hours. In the first level of a tier only the weapon is new.
+const OWN := {"warrior": ["weapon", "feet", "hands", "head", "legs", "chest", "shoulders", "offhand"], "magician": ["weapon", "feet", "hands", "legs", "head", "chest", "shoulders"]}
+const MANY := {"warrior": [1, 4, 4, 5, 6], "magician": [1, 3, 3, 4, 5]}      ## how many of them, when the tier has been open for 0, 1, 2 ... levels
+static func as_he_comes() -> String:
+	var t := Items.tier_of(Sheet.level)
+	var n: int = MANY[Sheet.cls][Sheet.level % 5]
+	var l: Array = OWN[Sheet.cls]
+	Sheet.gear.erase("offhand")
+	for i in l.size():
+		var tier := t if i < n else maxi(0, t - 1)
+		var kind := {"weapon": "mace" if Sheet.cls == "warrior" else "staff", "offhand": "shield"}.get(l[i], "%s_%s" % [Sheet.cls, l[i]]) as String
+		Sheet.gear[l[i]] = Items.make("%s_%02d" % [kind, tier], "uncommon" if i < n else "common")
+	Sheet._changed()
+	Combat.hero.hp = Combat.hero.hp_max
+	return "(as he really comes at level %d: %.0f health; %s)" % [Sheet.level, Combat.hero.hp_max, ", ".join(Sheet.gear.values().map(func(q: Dictionary) -> String: return "%s (%s)" % [q.name, q.rarity]))]
 
 ## The heaviest single blow he took: which, and what share of his health.
 func _heaviest() -> String:
@@ -211,8 +288,14 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	var level := int(Camps.lair(id).row.level) if boss else Trial.level_of(kinds[0])
 	if hero().down: Combat.rise(at + Vector3(0, 0, 14))
 	await tp(at.x, at.z + 16.0, at.x, at.z)
+	var gear := str(Main.args.get("gear", "uncommon"))
+	var as_he_is: bool = gear == "real"
 	var tree := Plays.tree(cls)
-	_be(cls, level - int(Main.args.get("under", "0")), Plays.hands(tree), str(Main.args.get("gear", "uncommon")))
+	_be(cls, maxi(1, level - int(Main.args.get("under", "0"))), Plays.hands(tree), "common" if as_he_is else gear)
+	if as_he_is:
+		var words := as_he_comes()
+		if not _said: say(words)
+		_said = true
 	if tree and Plays.points(tree) > 0: say("!! %d points could not be put" % Sheet.points_free())
 	var old: bool = tree == "" or Main.args.get("order", "") == "old"
 	var pot := 1
@@ -257,6 +340,7 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	var tick := 0
 	gave_up = 0
 	var was_ := {}
+	var pressed := 0.0      ## gear=real: one key in a third of a second, as Ross's player
 	var _on: Mob = null
 	var up := pack.duplicate()      # who still stands
 	while not up.is_empty() and not h.dead and t < 600.0 and gave_up == 0:
@@ -297,16 +381,20 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 		if h.share() < 0.42 and drunk < most and Combat.use("potion:potion_health_%d" % pot): drunk += 1
 		if u.is_("gone"): continue
 		if way == Vector3.ZERO and not Does.attacking: Combat.attack(true)
-		if tick % 5 != 0 or not h.cast.is_empty(): continue
+		pressed -= F
+		if (pressed > 0.0 if as_he_is else tick % 5 != 0) or not h.cast.is_empty(): continue
 		if u.cast and u.cast.get("can_break", true) and float(u.cast.get("t", 0.0)) > 0.4:
 			var k := "m_hush" if far else "w_pommel"
 			if Sheet.known.has(k) and Does.soon(k) <= 0.0 and Combat.use(k): continue
 		if h.share() < 0.5 and Sheet.known.has("w_second_wind") and Does.soon("w_second_wind") <= 0.0: Combat.use("w_second_wind")
-		for k: String in (all if old else Plays.turn(tree, all, u)):
+		if as_he_is and randf() < 0.5: all.reverse()      # who is new to his skills presses what comes to hand, and so does Ross's player
+		for k: String in (all if old or as_he_is else Plays.turn(tree, all, u)):
 			var N := Does.num(k)
 			if N.kind in ["cast", "channel"] and (way != Vector3.ZERO or hot) or h.has(k) or N.aim == "round" and u.far(h) > 4.0: continue
 			if k == "w_second_wind" or Does.soon(k) > 0.0 or Does.why_not(N, u): continue
-			if Combat.use(k, u.at if N.aim in ["place", "line"] else null): break
+			if Combat.use(k, u.at if N.aim in ["place", "line"] else null):
+				pressed = 0.35
+				break
 	_keys(Vector2.ZERO)
 	if gave_up > 0 and not h.dead: say("   !! %s gave up: he stood %.0f m from the middle" % [id, h.at.distance_to(mid)])
 	var took: float = (b as Boss).fight_t if boss else t

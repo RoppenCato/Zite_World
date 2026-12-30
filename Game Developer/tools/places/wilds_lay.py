@@ -73,6 +73,19 @@ def zone(seed):
     return deco
 
 
+WAYS = roads()["roads"]
+
+
+def aside(L, places, what="iceshard", far=8):
+    """What stands in the way there goes about `far` metres aside, off the roads and the mobs' places by its own width and more; nothing else is touched (a new throw of the dice would move all of them)."""
+    for x, z in places:
+        t = min((q for q in L.things if what in q["m"]), key=lambda q: math.hypot(q["x"] - x, q["z"] - z))
+        if math.hypot(t["x"] - x, t["z"] - z) > 2: print("   nothing to push aside at", x, z); continue
+        b = KIT[t["m"]]["box"]; r = max(b[1][0] - b[0][0], b[1][2] - b[0][2]) / 2 * t.get("s", 1); C = [(abs(high(X, Z) - high(t["x"], t["z"])) + abs(q - far) * .3, X, Z) for q in (far, far + 1.5, far - 1.5, far + 3) for k in range(24) for X, Z in [(t["x"] + q * math.cos(k * .2618), t["z"] + q * math.sin(k * .2618))] if not any(math.hypot(X - c[0], Z - c[2]) < w["wide"] / 2 + r + 4 for w in WAYS for c in w["pts"]) and not L.near(X, Z, r + 1.2) and not wet(X, Z)]
+        if not C: L.things.remove(t); print("   no place aside for", t["m"], x, z, ": left out"); continue
+        _, X, Z = min(C); print("   aside: %s %.0f, %.0f to %.1f, %.1f" % (t["m"].split("/")[-1], x, z, X, Z)); t["x"], t["z"] = round(X, 2), round(Z, 2)
+
+
 def fire(L, dx, dz, seats=("props/barrel_b",), n=4, r=2.6, f="props/campfire_a"):
     t = L.set(f, dx, dz, room=1.6)
     if t: o = L.o; L.o = (t["x"], t["z"]); L.round(list(seats), n, r, a0=L.g.random() * 90); L.o = o
@@ -167,6 +180,7 @@ def frostfang(L):
     L.at((-1270, -790)); [L.set("town/emberhall/giant_tent", x, z, look(x, z, 0, 0), s=q, reach=20, off=2) for x, z, q in ((18, 14, 1.2), (-20, 16, 1.3), (-4, -26, 1.1), (30, -14, 1.0))]; L.set("town/emberhall/giant_table", 0, 6, 40, s=1.2); L.group(["town/emberhall/brazier"], 5, 26, s=(1.4, 1.8), gap=1.4); L.group(["town/emberhall/totem"], 6, 36, s=(1.3, 1.7), gap=1.4); L.group(["town/emberhall/fur_rack"], 4, 28, s=(1.8, 2.2), gap=1.2); L.set("ruins/dragonspine/skull_gate", 0, 44, 180, s=.9, off=2.5, reach=26)
     castle_rime(L)
     L.at((-700, -1180)); L.set("town/rime/statue", 0, 0, 40, s=1.4); L.round(n_("frostfang", "iceshard_b", "iceshard_c"), 9, 7, s=1.2); L.at((-960, -620)); L.set("props/wonder_harp", 0, 0, 200, s=2); L.at((-1180, -1080)); L.set("town/blackwake/ship", 0, 0, 70, s=.9, sink=1.4, off=4.5, reach=60); L.at((-620, -700)); L.set("ruins/evernight/great_sword", 0, 0, 0, s=.6, off=1.5); L.group(n_("frostfang", "iceshard_a"), 7, 5)
+    aside(L, ((-888, -1109), (-898, -1114), (-1134, -1190), (-869, -1083), (-1085, -880), (-834, -1110)))      # on the road, or where mobs live (Roland, GD)
 
 
 def walls(L, cx, cz, r, step, wall, tower, gates, gate, Y=None, n=8, s=1., ts=1.):

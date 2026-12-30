@@ -91,6 +91,7 @@ def idle(u, p):
     p.rot('earL', 8 * k + 34 * bump(u, .40, .43, .48) - 14 * look_, 0); p.rot('earR', 34 * bump(u, .12, .15, .20) + 26 * bump(u, .90, .93, .98), 0); chime(p, u, 0, .35 + .5 * paw, 5); b.legs(p, {'fL': dict(y=-.13 * paw - .09 * strike, z=.17 * paw + .05 * strike, q=52 * paw, r=34 * paw)})
 b.clip('idle', 4.5, idle, True)
 b.pace('walk', 30, 1.8, .62, neck=(4, 2, -3), tail=(2, 9), also=lambda u, p, s: chime(p, u, s, .8))
+b.pace('step', 24, .15, .60, lift=(.15, .11), fold=(48, 30), sway=1.2, neck=(4, 2, -3), nod=2, tail=(2, 7), roll=12, also=lambda u, p, s: chime(p, u, s, .8))      # it turns where it stands
 b.go('run_slow', 21, 5.4, .30, lift=(.32, .22), fold=(66, 38), rise=.045, sink=.035, pitch=4, flex=4, neck=(12, 5, -10), also=lambda u, p, s: chime(p, u, s, 1.2, 1))
 b.go('run', 18, 8.64, .215, lift=(.42, .30), fold=(82, 48), rise=.055, sink=.055, pitch=4.5, flex=6, neck=(24, 8, -20), nod=5, tail=(38, 10), also=lambda u, p, s: chime(p, u, s, 1.5, 1))
 b.leap('jump', also=lambda u, p, s: chime(p, u, s, 1.2, 2), neck=(12, 4, -12), tail=40)

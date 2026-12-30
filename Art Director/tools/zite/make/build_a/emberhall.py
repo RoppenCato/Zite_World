@@ -32,11 +32,11 @@ def heap(p, r, h, seed=0): s = turn([(r, -.12), (r * .93, h * .35), (r * .62, h 
 def ice(P, seed=0, l=.5, r=.07):
     """icicles hanging from the points P"""
     g = rng(seed); L = []
-    for p in P: k = l * g.uniform(.4, 1.3); a = np.array([(math.cos(t) * r, math.sin(t) * r, 0) for t in (0, 2.1, 4.2)]) * (.6 + k * .7); q = np.concatenate([a, [(0, 0, -k)]]) + p; s = Skin(q, np.array([(0, 3, 1), (1, 3, 2), (2, 3, 0)])).paint('#d8f0ff'); s.a[:] = .75; L.append(s)
+    for p in P: k = l * g.uniform(.4, 1.3); a = np.array([(math.cos(t) * r, math.sin(t) * r, 0) for t in (0, 2.1, 4.2)]) * (.6 + k * .7); q = np.concatenate([a, [(0, 0, -k)]]) + p; s = paint_(Skin(q, np.array([(0, 3, 1), (1, 3, 2), (2, 3, 0)])), '#d8f0ff'); s.a[:] = .75; L.append(s)
     return L
 def cells(w, h, nx, nz, cols, seed=0, y=0.0, gap=.03, two=False, S=None):
     """a chequer of coloured squares facing -y, its foot at z 0: tiles, a quilt; S(x, z): laid on a bent thing"""
-    g = rng(seed); A, B = np.meshgrid(np.arange(nx), np.arange(nz), indexing='ij'); a, b = A.ravel(), B.ravel(); dx, dz = w / nx, h / nz; n = len(a); x0, x1, z0, z1 = -w / 2 + a * dx + gap, -w / 2 + (a + 1) * dx - gap, b * dz + gap, (b + 1) * dz - gap; X, Z = np.stack([x0, x1, x1, x0], 1).ravel(), np.stack([z0, z0, z1, z1], 1).ravel(); p = S(X, Z) if S else np.stack([X, 0 * X + y, Z], 1); f = np.arange(n)[:, None, None] * 4 + np.array([(0, 1, 2), (0, 2, 3)])[None]; s = Skin(p, f.reshape(-1, 3)); base = np.array([C(c) for c in cols]); i = (a * 2 + b * 3 + (g.rand(n) < .35) * g.randint(1, len(base), n)) % len(base); s.paint(CRM); s.c = np.repeat(np.array([tone(base[k], g.uniform(.93, 1.07)) for k in i]), 4, 0); return s
+    g = rng(seed); A, B = np.meshgrid(np.arange(nx), np.arange(nz), indexing='ij'); a, b = A.ravel(), B.ravel(); dx, dz = w / nx, h / nz; n = len(a); x0, x1, z0, z1 = -w / 2 + a * dx + gap, -w / 2 + (a + 1) * dx - gap, b * dz + gap, (b + 1) * dz - gap; X, Z = np.stack([x0, x1, x1, x0], 1).ravel(), np.stack([z0, z0, z1, z1], 1).ravel(); p = S(X, Z) if S else np.stack([X, 0 * X + y, Z], 1); f = np.arange(n)[:, None, None] * 4 + np.array([(0, 1, 2), (0, 2, 3)])[None]; s = Skin(p, f.reshape(-1, 3)); base = np.array([C(c) for c in cols]); i = (a * 2 + b * 3 + (g.rand(n) < .35) * g.randint(1, len(base), n)) % len(base); paint_(s, CRM); s.c = np.repeat(np.array([tone(base[k], g.uniform(.93, 1.07)) for k in i]), 4, 0); return s
 def flat_flower(p, r, col, heart='#ffd04a', n=5, y=0.0): t = np.arange(n * 3) / (n * 3) * TAU; k = r * (1 + .26 * np.cos(t * n)); return [plate(np.stack([np.cos(t) * k, np.sin(t) * k], 1) + p, col, y=y), plate(np.stack([np.cos(t[::3] + .3) * r * .34, np.sin(t[::3] + .3) * r * .34], 1) + p, heart, y=y - .008)]
 def folk(w=1.6, h=1.4, seed=0, cols=FOLK, y=-.02, green='#8ee07a'):
     """what they paint on blue wood: a heart, stems that curl from it, flowers and leaves; facing -y, its foot at z 0"""
@@ -56,7 +56,7 @@ def lit(w=1.0, h=1.3, seed=0, shut=True, kind='round'): return window(w, h, kind
 def quilt(w, d, seed=0, nx=5, nz=7, drop=.0, sag=.05, cols=QUILT):
     """a patched quilt lying along y (its middle at the nought), hanging down `drop` at its sides"""
     def S(x, z): e = np.maximum(np.abs(x) - w / 2 + drop, 0); return np.stack([np.sign(x) * np.minimum(np.abs(x), w / 2 - drop + .02 * e), z - d / 2, .02 - e + sag * np.sin(x * 5 + seed) * np.sin(z * 4)], -1)
-    s = cells(w, d, nx, nz, cols, seed, gap=.0, S=S); q = copy(s); q.p = q.p.copy() * [1.03, 1.03, 1] - [0, 0, .035]; q.paint(RED[1]); return [s, q] + twice_(s)
+    s = cells(w, d, nx, nz, cols, seed, gap=.0, S=S); q = copy(s); q.p = q.p.copy() * [1.03, 1.03, 1] - [0, 0, .035]; paint_(q, RED[1]); return [s, q] + twice_(s)
 def twice_(s): return []
 def tooth(o, col, y=0): return plate(o, col, y=y)
 # ---------------------------------------------------------------- the sleepers: heads that look to the front, their chins at z 0, about 2 m wide
@@ -206,7 +206,7 @@ def _():
     """quilts airing in the frost"""
     L = [pipe([(s * 1.15, 0, -.3), (s * 1.12, 0, 1.92)], [.07, .06], 7, 2, BLUE[0]) for s in (-1, 1)] + [ball((s * 1.12, 0, 1.98), .10, GOLD_[0], 7, 5) for s in (-1, 1)] + [pipe([(-1.35, 0, 1.72), (1.35, 0, 1.72)], .045, 6, 1, RED[1])]
     for x, w, h, k in ((-.52, .95, 1.25, 3), (.55, .88, 1.0, 6)):
-        n = 9; f = lambda X, Z, x=x, h=h, k=k: (lambda s: np.stack([X + x, np.where(s < 0, -.06, .06) * np.minimum(np.abs(s) / .06, 1) + np.sign(s) * .05 * np.sin(X * 7 + k) * np.abs(s), 1.77 - np.abs(s)], -1))(Z - h); q = cells(w, h * 1.85, 5, 10, QUILT, k, gap=0, S=f); t = copy(q); t.f = t.f[:, ::-1]; t.paint(RED[1]); L += [q, t]
+        n = 9; f = lambda X, Z, x=x, h=h, k=k: (lambda s: np.stack([X + x, np.where(s < 0, -.06, .06) * np.minimum(np.abs(s) / .06, 1) + np.sign(s) * .05 * np.sin(X * 7 + k) * np.abs(s), 1.77 - np.abs(s)], -1))(Z - h); q = cells(w, h * 1.85, 5, 10, QUILT, k, gap=0, S=f); t = copy(q); t.f = t.f[:, ::-1]; paint_(t, RED[1]); L += [q, t]
     L += [ball((x, 0, 1.80), (.35, .10, .06), SNOW, 7, 4) for x in (-.7, .6)] + [heap((s * 1.15, 0, 0), .38, .18, s) for s in (-1, 1)]; return done(L, reach=.35)
 @make('sled')
 def _():
@@ -222,7 +222,7 @@ def _():
 def _():
     """a giant's quilt thrown over crooked trunks: 8 m high, its mouth in front"""
     k = 11; A0, A1 = -90 + 27, 270 - 27; rr = lambda v: 4.35 * (.13 + .87 * v ** .80); S = lambda u, v: (lambda a, v: np.stack([np.cos(a) * rr(v) * (1 - .05 * np.cos((np.asarray(u) * k) * TAU)), np.sin(a) * rr(v) * (1 - .05 * np.cos((np.asarray(u) * k) * TAU)), 7.1 - 7.1 * v ** .92 + .12], -1))(np.radians(lerp(A0, A1, np.asarray(u, float))), np.asarray(v, float))
-    f = lambda X, Z: S(np.clip(X / 10 + .5, 0, 1), np.clip(1 - Z / 7, 0, 1)); q = cells(10, 7, k * 2, 9, QUILT, 5, gap=0, S=f); t = copy(q); t.f = t.f[:, ::-1]; t.p = t.p * [.985, .985, 1] - [0, 0, .04]; t.paint('#e0803a'); L = [q, t] + [pipe(S(np.full(8, u), np.linspace(0, 1, 8)) * [1.012, 1.012, 1], .05, 4, 8, CRM, ends=(None, None)) for u in np.arange(1, 11) / 11.] + [pipe(S(np.full(8, u), np.linspace(0, 1, 8)), .17, 6, 10, RED[0]) for u in (0, 1)]
+    f = lambda X, Z: S(np.clip(X / 10 + .5, 0, 1), np.clip(1 - Z / 7, 0, 1)); q = cells(10, 7, k * 2, 9, QUILT, 5, gap=0, S=f); t = copy(q); t.f = t.f[:, ::-1]; t.p = t.p * [.985, .985, 1] - [0, 0, .04]; paint_(t, '#e0803a'); L = [q, t] + [pipe(S(np.full(8, u), np.linspace(0, 1, 8)) * [1.012, 1.012, 1], .05, 4, 8, CRM, ends=(None, None)) for u in np.arange(1, 11) / 11.] + [pipe(S(np.full(8, u), np.linspace(0, 1, 8)), .17, 6, 10, RED[0]) for u in (0, 1)]
     L += [pipe([(math.cos(a) * 4.5, math.sin(a) * 4.5, -.5), (math.cos(a) * 1.9, math.sin(a) * 1.9, 4.6), (math.cos(a) * -.55, math.sin(a) * -.55, 8.4)], [.22, .18, .13], 7, 5, BLUE[1]) for a in np.radians((-63, -10, 40, 90, 140, 190, 243))] + [crisp(hoop([(.52, 6.85), (.72, 7.0), (.52, 7.2)], 12, GOLD_[0]), 40)] + [ball((math.cos(a) * .55, math.sin(a) * .55, 7.05), (.55, .55, .22), SNOW, 8, 5) for a in (.5, 2.4, 4.0)]
     m = lambda u, v: .30 - np.abs(v - .30) * 1.6; L += [snow(S, (0, 0, 2), m, .28, 24, 7, (.02, .75), (.02, .98), 3, .05), bank_(8.7, 8.7, 4, .55, .9, (-2.3, 2.3))][:1] + [heap((math.cos(a) * 4.35, math.sin(a) * 4.35, 0), 1.0, .5, i) for i, a in enumerate(np.radians((-25, 10, 48, 85, 122, 160, 200)))]
     L += rug(3.2, 4.6, (RED[0], CRM, '#3fb8a8'), z=.03) + [crisp(box((2.6, 4.2, .6), .1, RED[1], at_=(-.2, 1.4, .3)), 40)][:0] + put(quilt(2.2, 3.6, 7, 5, 8, .35, .06), (1.7, 1.2, .62), (0, 0, 8)) + [ball((1.45, 2.75, .75), (.85, .45, .30), CRM, 9, 6)] + put(stove(2.4, 1.2), (-1.9, 1.7, .02), (0, 0, 40)) + lamp_(.9, (0, 0, 6.0)) + [pipe([(0, 0, 7.0), (0, 0, 6.0)], .03, 4, 1, GOLD_[0])] + [q for s in (-1, 1) for q in put([cells(1.0, 1.5, 3, 4, QUILT, 3 + s, gap=0)], (s * 2.25, -3.95, 1.4), (0, 0, s * 25))][:0]; return done(L, reach=1.0)

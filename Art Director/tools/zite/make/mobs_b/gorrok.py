@@ -97,23 +97,25 @@ m.lend('walk', 'walk', slow=1.95, less=.85, also=life(1.6, 1, 2, more=lambda u, 
 m.lend('run', 'jog', slow=1.55, also=life(2.4, 1, 8, more=lambda u, p, s: (p.rot('Hips', 4, 0, 5 * S_(u)), p.rot('Head', -4, 0, -4 * S_(u)))))
 chained(m, 'attack', [('swing_1h_a', .0, .20, .66), ('swing_1h_a', .20, .33, .20), ('swing_1h_a', .33, .80, 1.04)], .08, also=life(1.8, 1, 0, more=lambda u, p, s: (p.rot('jaw', 24 * bump(u, .28, .46, .70)), p.rot('Hips', 0, 0, -5 * bump(u, .2, .34, .46) + 6 * bump(u, .38, .5, .8)))))
 def slam_(hop):
-    def f(u, p, s): p.rot('jaw', 26 * bump(u, .24, .44, .66)); blink(p, .6 * bump(u, .42, .47, .60)); p.move('Hips', 0, 0, hop * bump(u, .26, .38, .47)); p.rot('crown', 0); p.t['crown'] = V(0, 0, .30 * KH) * bump(u, .44, .54, .66); p.rot('crown', -14 * bump(u, .44, .56, .70))
+    def f(u, p, s): p.rot('jaw', 26 * bump(u, .24, .44, .66)); blink(p, .6 * bump(u, .42, .47, .60)); p.rot('crown', 0); p.t['crown'] = V(0, 0, .30 * KH) * bump(u, .44, .54, .66); p.rot('crown', -14 * bump(u, .44, .56, .70))
     return f
 SL = [('slam_2h', .0, .43, .60), ('slam_2h', .43, .62, .34), ('slam_2h', .62, .76, .17), ('slam_2h', .76, 1.10, .60), ('slam_2h', 1.10, 1.50, .60)]
-chained(m, 'attack2', SL, .08, also=life(1.8, 1, 0, more=slam_(.0))); chained(m, 'king_slam', [(a, b, c, d * k) for (a, b, c, d), k in zip(SL, (1.25, 1.45, 1, 1.2, 1.1))], .08, also=life(1.8, 1, 0, more=slam_(.55)))
+chained(m, 'attack2', SL, .08, also=life(1.8, 1, 0, more=slam_(.0))); chained(m, 'king_slam', [(a, b, c, d * k) for (a, b, c, d), k in zip(SL, (1.25, 1.45, 1, 1.2, 1.1))], .08, also=life(1.8, 1, 0, more=slam_(0)))
+Q, T_ = m.clips['king_slam']
+for f in range(len(Q)): T_[f, m.ix('Hips'), 2] += .75 * bump(f / (len(Q) - 1), .27, .385, .46)      # and he leaps
 chained(m, 'throw_rock', [('throw', .0, .22, .34), ('throw', .22, .36, .15), ('throw', .36, .50, .13), ('throw', .50, 1.10, .62)], .07, also=life(1.8, 1, 0, more=lambda u, p, s: p.rot('jaw', 20 * bump(u, .24, .42, .62))))
 def drum(u, p, s):
     """he beats his belly like a drum, left, right, left, right, and bellows"""
     G, P = where(m, p); o = P['Spine'] + G['Spine'] @ U(0, -.72, .30)
-    for q, x, ph in (('Left', 1, 0), ('Right', -1, .5)): t = (u * 2 + ph) % 1; h = key(t, (0, 0), (.42, 1), (.62, .9), (.80, 0), (1, 0)); g = G['Spine']; bring(m, p, [q + 'Arm', q + 'ForeArm'], o + g @ U((.34 + .30 * h) * x, -.10 - .52 * h, -.02 + .22 * h), g @ V(x, .2, -.6)); p.rot(q + 'Hand', 0, 10 * x, 0)
+    for q, x, ph in (('Left', 1, 0), ('Right', -1, .5)): t = (u * 2 + ph) % 1; h = key(t, (0, 0), (.42, 1), (.62, .9), (.80, 0), (1, 0)); g = G['Spine']; bring(m, p, [q + 'Arm', q + 'ForeArm'], o + g @ U((.92 + .22 * h) * x, .02 - .26 * h, -.04 + .20 * h), g @ V(x, .5, .1)); p.rot(q + 'Hand', 0, -24 * x, 0)
     p.rot('Head', -14 + 2 * S_(u * 8)); p.rot('jaw', 30 + 3 * S_(u * 8)); p.rot('Spine2', -4 + 2 * S_(u * 4, .1)); p.rot('Hips', 0, 0, 3 * S_(u * 2)); blink(p, .5)
 m.clip('cast', 1.8, lambda u, p: m.stand(p, 'idle', 0, u, u * 1.8, also=life(2.0, 2, 0, more=drum)))
 m.lend('hit', 'flinch', slow=1.35, less=.5, also=life(2, 1, 12, more=lambda u, p, s: (blink(p, bump(u, .02, .2, .7)), p.rot('crown', 14 * bump(u, .05, .25, .7)))))
 def fall(u, p):
     """he sways back, he sways forward, he falls on his belly, and rocks on it like a boat till he lies still"""
     sw = key(u, (0, 0), (.13, -9), (.24, 4), (.29, 8), (.45, 84), (1, 84)); r = key(u, (0, 0), (.45, 0), (1, 0)) + (u > .45) * 11 * math.exp(-(u - .45) * 6.0) * math.cos((u - .45) * 24 + math.pi) * (1 - ss(.80, 1, u)); a = ss(.28, .45, u); m.stand(p, 'idle', 0, 0, 0, also=None, feet=False); p.rot('Hips', sw + r, 0, 5 * bump(u, .0, .13, .3)); p.rot('Spine1', -8 * a); p.rot('Head', -16 * a + 10 * bump(u, .03, .13, .26) * -1); p.rot('jaw', 26 * bump(u, .02, .16, .5) + 7 * a); blink(p, max(.2, .9 * bump(u, .10, .2, .3), ss(.55, .72, u))); f = bump(u, .02, .15, .34)
-    for q, x in (('Left', 1), ('Right', -1)): p.lift(q + 'Arm', 50 * f + 34 * a); p.swing(q + 'Arm', -20 * f + 62 * a); p.lift(q + 'UpLeg', 10 + 8 * a); p.swing(q + 'UpLeg', -12 * a + r * .6); p.rot(q + 'Leg', 16 * a + 10 * bump(u, .45, .55, .75))
-    p.rot('beard', 20 * a); p.rot('tail', -40 * a); p.rot('flap', 30 * a); p.rot('pot', 0, 0, -40 * a); [p.lift('ear' + s, 24 * bump(u, .3, .4, .55)) for s in 'LR']
+    for q, x in (('Left', 1), ('Right', -1)): p.lift(q + 'Arm', 50 * f); p.swing(q + 'Arm', -20 * f); p.lift(q + 'UpLeg', 10 + 8 * a); p.swing(q + 'UpLeg', -12 * a + r * .6); p.rot(q + 'Leg', 16 * a + 10 * bump(u, .45, .55, .75))
+    G, P = where(m, p); [bring(m, p, [q + 'Arm', q + 'ForeArm'], P[q + 'Arm'] + V(1.42 * x, -.55, -.42), (x, .3, .8), a) for q, x in (('Left', 1), ('Right', -1))]; p.rot('beard', 20 * a); p.rot('tail', -40 * a); p.rot('flap', 30 * a); p.rot('pot', 0, 0, -40 * a); [p.lift('ear' + s, 24 * bump(u, .3, .4, .55)) for s in 'LR']
 m.clip('death', 2.7, fall, False); m.ground('death', 'Hips')
 c0 = world_of(m, 'death', 0)
 def crown_way(u, G, P):

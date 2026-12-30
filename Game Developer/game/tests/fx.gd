@@ -1,7 +1,7 @@
 extends Bot
 ## The effects, each by itself on a plain stage, in the evening and by day, six moments of its life in a row: sheets of pictures to look at.
 ##   sh tools/play.sh fx C:/folder only=m_fireball_hit,m_meteor_       names, or how they begin        rows=3 (effects a sheet)  shots=6  day=0 (evening alone)  far=9 (metres from the hero)  lv=60  secs=0.5 (only so much of its life)  crit=1  near=0 (from where he sees it in the game; else closer)
-##   sh tools/play.sh fx C:/folder cost=1                              what sixty at once cost: W=3440 H=1440 before it
+##   sh tools/play.sh fx C:/folder cost=1                              what sixty at once cost: W=3440 H=1440 before it (cost=near: all of them close to the eye)
 ##   sh tools/play.sh fx C:/folder only=loot_glow@rarity=4&scale=2     with more said to it
 ## ARGS W=640 H=360 most=600
 const Y := 400.0
@@ -231,9 +231,16 @@ func _cost() -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	World.at_hour(20.7)
 	real = true
+	_place(16.0, false)
+	var close: bool = str(Main.args.cost) == "near"      # all of them 5 to 11 m before the eye, those on a foe 3 m before the hero
+	if close: _place(3.0, false)
+	cam.make_current()      # without it nothing of them stands in the picture, and they cost nothing
+	for f in 30: await get_tree().process_frame
 	var ids: Array = Fx.ids().filter(func(i: String) -> bool: return i.ends_with("_hit") or i.ends_with("_aura") or i.ends_with("_fly"))
-	for pass_ in 3:
-		var many: int = [0, 60, 0][pass_]
+	for pass_ in 5:
+		var many: int = [0, 60, 0, 60, 0][pass_]
+		var calls := 0
+		var most := 0.0
 		Fx.it.clear()
 		var card := 0.0
 		var own := 0.0
@@ -244,14 +251,18 @@ func _cost() -> void:
 			while Fx.it.ones.size() < many:
 				var id: String = ids[(i * 7) % ids.size()]
 				i += 1
-				var p := Vector3(sin(i * 2.4) * 9.0, Y, -4.0 - fposmod(i * 3.7, 18.0))
+				var p := Vector3(sin(i * 2.4) * 4.0, Y, 2.0 - fposmod(i * 3.7, 6.0)) if close else Vector3(sin(i * 2.4) * 9.0, Y, -4.0 - fposmod(i * 3.7, 18.0))
 				Fx.play(id, {"at": p + Vector3(0, 1, 0), "from": a.chest(), "to": p + Vector3(0, 1, 0), "unit": b} if not id.ends_with("_hit") else {"at": p + Vector3(0, 1, 0), "from": a.chest(), "to": p})
 			var t := Time.get_ticks_usec()
 			Fx.it.tick(F)
 			own += (Time.get_ticks_usec() - t) / 1000.0
 			await get_tree().process_frame
 			if f > 40:
-				card += RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
+				var one := RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
+				card += one
+				most = maxf(most, one)
+				calls += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 				n += 1
 				parts += Fx.it.tell().parts
-		say("%d effects, %d parts: the card %.2f ms a picture, our own code %.2f ms, %d calls" % [many, parts / n, card / n, own / 240.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+		get_viewport().get_texture().get_image().save_jpg(out.path_join("cost_%d.jpg" % pass_), 0.9)      # the proof that they were in sight
+		say("%d effects, %d parts: the card %.2f ms a picture, %.2f at most, our own code %.2f ms, %d calls" % [many, parts / n, card / n, most, own / 240.0, calls / n])

@@ -11,6 +11,7 @@ static func _all() -> Dictionary:
 			for q: Dictionary in t[k]: _of[k][q.id] = q
 	return _of
 
+static func start() -> Dictionary: return Data.table("zones").get("start", {"x": 0.0, "z": 0.0})      ## where a new hero wakes: x, z, yaw
 static func zones() -> Array: return _all().zones.values()
 static func hubs() -> Array: return _all().hubs.values()
 static func areas() -> Array: return _all().areas.values()

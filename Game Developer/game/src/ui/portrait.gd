@@ -24,7 +24,7 @@ func _init(layer_: int) -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.86, 0.88, 1.0)
-	e.ambient_light_energy = 0.9
+	e.ambient_light_energy = 1.7
 	_cam.environment = e
 	_cam.compositor = Compositor.new()
 	add_child(_cam)
@@ -54,8 +54,8 @@ func tick(dt: float) -> void:
 	for m: VisualInstance3D in _node.find_children("*", "VisualInstance3D", true, false): if not m is Light3D: m.layers |= layer
 	var tall := maxf(0.4, unit_.tall)
 	var man := tall > 1.4 and unit_.r < 0.75
-	var wide := tall * 0.24 if man else maxf(tall, unit_.r * 2.0) * 0.62
-	var mid := unit_.at + Vector3(0, tall * (0.90 if man else 0.55), 0)
+	var wide := tall * 0.155 if man else maxf(tall, unit_.r * 2.0) * 0.62
+	var mid := unit_.at + Vector3(0, tall * (0.905 if man else 0.55), 0)
 	var far := wide / tan(deg_to_rad(_cam.fov * 0.5))
 	var a := unit_.yaw + (0.38 if layer == 1 << 16 else -0.38)
 	_cam.look_at_from_position(mid + Vector3(sin(a) * far, wide * 0.18, cos(a) * far), mid)

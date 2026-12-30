@@ -32,7 +32,7 @@ def make(kind, OUT):
     def put(sh, at_, out, **kw): o = lay(body, sh, at_, out, **{**dict(lift=.009), **kw}); mk.extend([o] if o is not None else [])
     for x in (1, -1):
         sg = K['runes']; R4 = [(-.02, .71, .175, sg[0]), (.165, .75, .150, sg[1]), (.37, .74, .19, sg[2]), (-.375, .58, .13, sg[3])]
-        for y0, z0, h_, i_ in R4: put(sign(i_, h_, .15, K['rune'], .10), (.2 * x, y0, z0), (x, 0, .12), roll=-6 * x)
+        for y0, z0, h_, i_ in R4: put(sign(i_, h_ * 1.12, .12, K['rune'], .10), (.2 * x, y0, z0), (x, 0, .12), roll=-6 * x)
         for y0, z0, r_ in ((.055, .84, .034), (.24, .62, .030), (.44, .58, .040), (.30, .88, .026), (-.13, .86, .026), (.05, .58, .024), (.40, .43, .028), (.47, .84, .022), (-.40, .43, .026), (-.16, .56, .032), (.17, .88, .018), (.33, .52, .018)): y1 = y0 + g.uniform(-.02, .02); put(star(r_, 4, .30, K['star'], .04, g.uniform(-20, 20)), (.2 * x, y1, z0), (x, .1, .15))
     fs = []
     if mo:      # the moon on the brow, two small ones at the shoulders

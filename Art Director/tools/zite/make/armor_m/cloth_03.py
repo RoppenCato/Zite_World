@@ -22,8 +22,8 @@ def chest(c):
     k = cape(c, 1.46, .56, .34, .72, 13, 9, .055, 4, .016, 3, skirt=h, out=.050, clear=.075); ks = k.skin(DEEP, ramp=[(0, '#2a4f7a'), (1, DEEP)]); LV = []
     for j, (r, n) in enumerate(((6.1, 7), (4.7, 6), (3.3, 6), (1.9, 5), (.5, 4))):
         for i in range(n): u = (i + .5) / n * 12; LV.append(leafs(k, u, r, .235, .175 if j < 3 else .16, *[('#1a6a78', DEEP, '#2fbf9a'), (DEEP, '#2a9a6a', '#58cf6a'), (DEEP, LEAFG, '#8fdc55'), ('#2f8f57', LEAFG, TIP), ('#2f8f57', '#66c04a', '#d8f56a')][j], out=[.006, .022], curl=.035, cup=.010, lean=.02 * math.sin(i * 3 + j), m=4))
-    ri = fuse([halo(.092, .108, .014, 26), *[at(rune_(i, .054, .22, SAP), (math.sin(i * TAU / 5) * .052, 0, math.cos(i * TAU / 5) * .052)) for i in range(5)]]); glow(ri, SAP, .1); ri.k[:] = 1
-    return [worn(c, b), L, pair(sl_), pair(fr), pair(inner), bl, kn, ks, LV, k.on(ri, 6, z=1.16, out=.036)]
+    ri = fuse([halo(.092, .108, .014, 26), *[at(rune_((0, 3, 4, 8, 9)[i], .060, .15, SAP), (math.sin(i * TAU / 5) * .052, 0, math.cos(i * TAU / 5) * .052)) for i in range(5)]]); glow(ri, SAP, .1); ri.k[:] = 1
+    return [worn(c, b), L, pair(sl_), pair(fr), pair(inner), bl, kn, ks, LV, k.on(ri, 6, z=1.16, out=0.054)]
 def shoulders(c):
     y = yoke(c, -2, 30, -10, 58, (.036, .050), (.046, .066), n=30, m=5); base = y.skin(MOSS, ramp=[(0, '#4f9a3c'), (1, MOSS)], hem=.012); f = furry(base[0] if isinstance(base, list) else base, 90, .05, .045, MOSS, TIP, lambda p, n: unit(p - [0, .015, 1.6]) * [1, 1, .4] - [0, 0, .5], None, 2, .6); L = []
     for i in range(12): L.append(leafs(y, i * 30 + 15, 2.0, .20, .135, DEEP, LEAFG, TIP, out=[.008, .016], curl=.03, cup=.010))

@@ -125,6 +125,10 @@ static func carry(h: Hero, dt: float) -> void:
 			return
 		h.stance = Strokes.without(Deeds.POSE.rush, "L") if h.bears() or h.in_hand.has("L") else Deeds.POSE.rush
 		return
+	if h.slid > 1.5 and h.ground and o.is_empty() and h.fig.has_clip("leap_land"):      # down a steep place: low, his arms out
+		h.reach = {"R": null, "L": null}
+		h.hold = {"name": "leap_land", "at": 0.30, "legs": true, "k": 12.0}
+		return
 	if Combat.hero and Combat.hero.is_("still"):
 		h.stance = Deeds.POSE.tomb
 		return

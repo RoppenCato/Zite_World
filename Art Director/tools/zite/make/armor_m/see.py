@@ -1,7 +1,7 @@
 """The clothes on him and on her.   python tools/zite/make/armor_m/see.py turn 00 out.png [m|f] [clip=idle t=0] [wear=chest,legs] [try]      six sides
    python .../see.py clips 00 out.png [m|f] [only=idle,run,cast,sit,death] [views=back,side] [n=5]      movements, five moments a row
    python .../see.py row 00,01,.. out.png [m|f] [views=eye,front]                                        one picture of each tier, a row for each view
-   the word hero: on the finished hero of out/, who has every movement; try: the rehearsal's files
+   the word hero: on the finished hero of out/, who has every movement (hair=1..6); try: the rehearsal's files
    python .../see.py mix head:magician_02,chest:warrior_06,.. out.png     pieces of several sets"""
 import os, sys
 H = os.path.dirname(os.path.abspath(__file__)); AD = os.path.abspath(os.path.join(H, '..', '..', '..', '..')); sys.path.insert(0, os.path.join(AD, 'tools', 'zite'))
@@ -45,6 +45,7 @@ else:
     for v in V_:
         for t in tiers: job(t, [shot(v, K.get('clip', 'idle'), float(K.get('t', 0)), t, hi, mi)])
 if HERO:     # the finished hero of out/ (all his movements) and not the trial figure
-    N_ = {'face': 'face_1', 'eyes': 'eyes_1', 'iris': 'iris_1', 'brows': 'brows_1', 'hair': 'hair_2'}
+    N_ = {'face': 'face_1', 'eyes': 'eyes_1', 'iris': 'iris_1', 'brows': 'brows_1', 'hair': 'hair_' + K.get('hair', '2')}
+    for j in jobs: j['dye'] = {'hair_' + K.get('hair', '2'): 'b4543a' if sx == 'f' else 'c98b4a', 'brows_1': 'a06a3a'}
     for j in jobs: j['wear'] = [N_.get(q, q) for q in j['wear']] + ([] if {'chest_' + sx, 'legs_' + sx} <= set(j['wear']) else ['under'])
 look.take(jobs); look.lay(cells, cols, out, w, h)

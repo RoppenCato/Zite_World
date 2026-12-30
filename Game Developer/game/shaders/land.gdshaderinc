@@ -7,6 +7,7 @@ global uniform sampler2D w_tint : filter_linear_mipmap, repeat_disable;        /
 global uniform sampler2D w_grass : filter_linear_mipmap, repeat_disable;       // which grass, how high, which flowers, how many
 global uniform sampler2DArray w_zones : filter_linear, repeat_disable;         // how much of each zone a place is: three layers of three
 global uniform sampler2D w_beyond : filter_linear, repeat_disable;             // past the edge of the map: how high, how rough
+global uniform sampler2D w_crown : filter_linear, repeat_disable;              // seen from above: r how much of the sky is left under trees and beside walls, g 1 less how much blossom hangs over a place (src/world/crown.gd)
 global uniform vec4 w_land;                                                    // half the land's width, metres between points, points a side, half the width of what lies beyond
 vec2 land_uv(vec2 p){ return ((p+w_land.x)/w_land.y+.5)/w_land.z; }
 bool on_land(vec2 p){ return max(abs(p.x),abs(p.y))<=w_land.x; }
@@ -18,6 +19,10 @@ float land_height(vec2 p){ float h=land_at(clamp(p,vec2(-w_land.x),vec2(w_land.x
   return mix(h,q.r+q.g*(r*r*.95+r2*r2*.35+g*.12-.25),smoothstep(0.,340.,e)); }
 vec3 land_normal(vec2 p,float e){ float l=log2(max(e/w_land.y,1.)); vec2 u=land_uv(p), k=vec2(e/w_land.y/w_land.z,0.); return normalize(vec3(textureLod(w_height,u-k.xy,l).r-textureLod(w_height,u+k.xy,l).r,2.*e,textureLod(w_height,u-k.yx,l).r-textureLod(w_height,u+k.yx,l).r)); }
 vec3 paint(vec3 c){ return pow(max(c,0.),vec3(2.2)); }      // a colour as painted, as the light reckons with it
+/* under a crown, at the foot of a wall: x how much of the sky's light is left, y how much blossom hangs over it. under(): what that does to the light that is not the sun's: less of it, and cooler. crown_sun(): past where real shadows are drawn, the crowns' shade stands for them */
+vec2 crown_at(vec2 p){ if(!on_land(p)) return vec2(1.,0.); vec2 c=textureLod(w_crown,(p/w_land.x)*.5+.5,0.).rg; return vec2(c.r,1.-c.g); }
+vec3 under(float c){ return mix(vec3(.40,.43,.54),vec3(1.),c); }
+float crown_sun(vec2 p,float d,float reach){ float k=smoothstep(reach*.72,reach*.98,d); if(k<=0.) return 1.; return mix(1.,mix(.30,1.,crown_at(p+w_sun_dir.xz/max(w_sun_dir.y,.28)*3.5).x),k); }
 /* the zones of a place: fills nine numbers that make one together */
 void zones_at(vec2 p,out float z[9]){ vec2 u=(p/w_land.x)*.5+.5; vec3 a=textureLod(w_zones,vec3(u,0.),0.).rgb, b=textureLod(w_zones,vec3(u,1.),0.).rgb, c=textureLod(w_zones,vec3(u,2.),0.).rgb; float s=1./max(dot(a+b+c,vec3(1.)),.001);
   z[0]=a.r*s; z[1]=a.g*s; z[2]=a.b*s; z[3]=b.r*s; z[4]=b.g*s; z[5]=b.b*s; z[6]=c.r*s; z[7]=c.g*s; z[8]=c.b*s; }

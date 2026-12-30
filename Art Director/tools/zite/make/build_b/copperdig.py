@@ -90,17 +90,24 @@ def _rails(f, n=7):
     L += [metal(block((.10, .10, .07), (f(t)[0] + s * .53, f(t)[1], .05), '#7a80a8'), 'iron') for t in np.linspace(.06, .94, n)[::2] for s in (-1, 1)]; return L
 def rails(): return _rails(lambda t: (0.0, 2 - 4 * t, 0.0)), None
 def rails_bend(): return _rails(lambda t: (1.2 * t * t, 2 - 4 * t, math.degrees(math.atan2(2.4 * t, 4)))), None
+def heap(R_, cols, seed, w=1.1, d=.95):
+    """stones heaped in rings [(how many, how far out, how high, how big)], the lowest ones sunk in the ground"""
+    g = rng(seed); L = []; k = 0
+    for n, q, z, r in R_:
+        for i in range(n): a = (i + g.uniform(-.18, .18)) / n * TAU + z * 2; e = r * g.uniform(.82, 1.18); L.append(nugget(e, (math.cos(a) * q * w, math.sin(a) * q * d, z if z > .3 else e * .45), pick(g, cols, .06), seed * 40 + k)); k += 1
+    return L
+RINGS = ((8, .92, .16, .34), (3, .45, .20, .40), (5, .52, .52, .33), (3, .22, .82, .30), (1, 0, 1.06, .26))
 def ore_pile_a():
     """copper ore, a pick left in it"""
-    look(**MINE); g = rng(2); L = [nugget(g.uniform(.24, .46) * (1.15 - k / 40), ((g.rand() - .5) * 2.3 * (1 - k / 20), (g.rand() - .5) * 2.0 * (1 - k / 20), .12 + k * .052), pick(g, (ORE, '#d8703a', '#c05c34', '#f7a862', '#8c7cb4'), .06), k) for k in range(18)]; L += [cluster(3, .7, .12, (.5, -.4, .4), 'amber', 3, 30, .2), pole((-.2, .1, .7), (.5, -.5, 1.55), .04, 4, crook=.01), metal(crisp(at(pipe([(-.40, 0, -.10), (-.2, 0, .05), (0, 0, .08), (.2, 0, .05), (.40, 0, -.10)], [.01, .045, .055, .045, .01], 5, 6), (.5, -.5, 1.5), (0, 0, 40)), 40), 'steel')]; return L, None
+    look(**MINE); L = heap(RINGS, (ORE, '#d8703a', '#c05c34', '#f7a862', '#8c7cb4'), 2); L += [cluster(3, .7, .12, (.62, -.62, .50), 'amber', 3, 30, .2), pole((-.2, .1, .7), (.5, -.5, 1.55), .04, 4, crook=.01), metal(crisp(at(pipe([(-.40, 0, -.10), (-.2, 0, .05), (0, 0, .08), (.2, 0, .05), (.40, 0, -.10)], [.01, .045, .055, .045, .01], 5, 6), (.5, -.5, 1.5), (0, 0, 40)), 40), 'steel')]; return L, None
 def ore_pile_b():
     """violet rock with pink crystals in it"""
-    look(**MINE); g = rng(5); L = [nugget(g.uniform(.24, .46) * (1.15 - k / 40), ((g.rand() - .5) * 2.1 * (1 - k / 20), (g.rand() - .5) * 2.0 * (1 - k / 20), .12 + k * .052), pick(g, ('#8c7cb4', '#786aa4', '#a394c8', '#6a5a98'), .06), k + 30) for k in range(17)]; L += [cluster(4, .95, .15, (-.1, .0, .6), 'pink', 6, 32, .3), cluster(3, .6, .10, (.6, -.5, .2), 'blue', 7, 34, .2), candle(.24, .06, (-.75, -.6, .3), 4)]; return L, None
+    look(**MINE); L = heap(RINGS, ('#8c7cb4', '#786aa4', '#a394c8', '#6a5a98'), 5, 1.05, .95); L += [cluster(4, .95, .15, (-.1, -.1, .92), 'pink', 6, 32, .3), cluster(3, .6, .10, (.70, -.72, .34), 'blue', 7, 34, .2), candle(.24, .06, (-.42, -.62, .74), 4)]; return L, None
 def lamp():
     look(**MINE); L = [pole((0, 0, -.5), (.06, .05, 2.3), .10, 3), pole((.05, .1, 2.12), (-.02, -.56, 2.42), .065, 4), bind((.05, .04, 2.12), .13), lantern((0, -.5, 2.36), 1.3, 0, AMBER), board((.34, .30, .09), (0, .02, 2.28), 5), candle(.24, .06, (.05, .05, 2.36), 2), nugget(.2, (.2, -.12, .05), ROCK, 3), nugget(.16, (-.16, -.14, .04), '#786aa4', 5)]; return L, None
 def candles_a():
     """a kobold's heap of candles in one great puddle of wax, on and round a dented hat; at its foot a bit of cheese, for luck"""
-    look(**MINE); g = rng(3); L = [crisp(turn([(.60, -.1), (.56, .05), (.42, .12), (.16, .17), (0, .17)], 13, C('#ffeccb')), 40)]; L[0].p[:, :2] *= (1 + .12 * np.sin(3 * np.arctan2(L[0].p[:, 1], L[0].p[:, 0])))[:, None]; L[0].a[:] = .8
+    look(**MINE); g = rng(3); L = [crisp(turn([(.60, -.1), (.56, .05), (.42, .12), (.16, .17), (0, .17)], 13, C('#e8b878')), 40)]; L[0].p[:, :2] *= (1 + .12 * np.sin(3 * np.arctan2(L[0].p[:, 1], L[0].p[:, 0])))[:, None]; 
     h = metal(crisp(turn([(.30, .12), (.31, .15), (.20, .19), (.18, .34), (.10, .42), (0, .44)], 10), 40), 'brass'); h.p += [.06, .06, 0]; L.append(h)
     for i in range(12): a = i * 2.4; q = .10 + .036 * i; x, y = q * math.cos(a), q * math.sin(a); k = i == 0; L.append(candle(.30 if k else g.uniform(.12, .44), g.uniform(.042, .062), (.06 if k else x, .06 if k else y, .42 if k else .10), i))
     ch = crisp(slab([(0, 0), (.22, 0), (.22, .12), (.0, .10)], .13, .01, C('#ffc93a')), 40); L += [at(ch, (.24, -.46, .06), (0, 0, 30)), ball((.30, -.50, .11), .022, '#d8902a', 5, 3)]; return L, None

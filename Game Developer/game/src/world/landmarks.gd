@@ -41,9 +41,8 @@ func start() -> void:
 		_isles.append([o, o.position.y, q[5]])
 
 func _put(id: String, m: Material) -> Node3D:
-	var o: Node3D
-	if Models.has(id): o = Models.make(id)
-	else:
+	var o: Node3D = Models.make(id) if Models.has(id) else null
+	if o == null:
 		o = Node3D.new()
 		var q := MeshInstance3D.new()
 		q.mesh = StandIn.mesh(id)

@@ -55,7 +55,8 @@ func start() -> void:
 		var q: Dictionary = d.models[id]
 		var k := Kind.new()
 		k.id = id
-		k.mesh = Models.mesh(id) if Models.has(id) else StandIn.mesh(id)
+		k.mesh = Models.mesh(id) if Models.has(id) else null
+		if k.mesh == null: k.mesh = StandIn.mesh(id)      # not made yet, or it will not load: one such must not take all others with it
 		var name := id.get_slice("/", 2)
 		k.mat = mats[1] if GLASS.any(func(g: String) -> bool: return name.begins_with(g)) else mats[0]
 		k.far = float(q.far)

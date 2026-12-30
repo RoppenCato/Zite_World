@@ -20,5 +20,5 @@ void fragment(){
 	if(vK<.5||vK>2.5){ float e=1.-y*y-s*s*.75+(n-.5)*1.1*s+(m-.5)*.6*s; d=smoothstep(.0,.28,e)*smoothstep(0.,.06,s); v=clamp(e*.75+.18*(1.-s)+exp(-y*y*40.)*.35*(1.-s*.6),0.,1.); }
 	else if(vK<1.5){ float e=1.-y*y-s*.65+(n-.5)*1.0*s+(m-.5)*.5; d=smoothstep(.0,.3,e); float eye=exp(-(sq((s-.82)/.06)+y*y*3.)); v=clamp(e*.75+eye*.7,0.,1.); d=max(d,eye*.9); }
 	else { d=smoothstep(1.,.75,y); v=clamp(.62+.4*(1.-y)-.25*n,0.,1.); }
-	d=clamp(d*going()*coming(.4)*(when.y>0.?1.-smoothstep(.75,1.,part01()):1.)*near(VERTEX.z),0.,1.); PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(v)*d*c2.a; ALPHA=d*c2.a*(1.-c1.a);
+	d=clamp(d*going()*coming(.4)*(when.y>0.?1.-smoothstep(.75,1.,part01()):1.)*near(VERTEX.z),0.,1.); PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(v)*d*c2.a; ALPHA=d*c2.a*(1.-lit());
 }

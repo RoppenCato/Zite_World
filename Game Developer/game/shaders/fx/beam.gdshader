@@ -22,5 +22,5 @@ void fragment(){
 	else if(k==4){ d=exp(-y*y*10.)*smoothstep(1.,.6,y); v=d*.8; }
 	else { float w=.9*sqrt(max(q.x,0.))+.001, n=texture(noise,vec2(x*.12-T*2.,q.y*.3+K.w)).g; d=smoothstep(w,w*.2,y)*q.x*q.x*(.5+.8*n); v=d*1.05; }
 	d=clamp(d*fade*going()*coming(.12)*soft(SCREEN_UV,VERTEX.z,INV_PROJECTION_MATRIX,.25)*near(VERTEX.z),0.,1.);
-	PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(clamp(v,0.,1.))*d*c2.a; ALPHA=d*c2.a*(1.-c1.a);
+	PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(clamp(v,0.,1.))*d*c2.a; ALPHA=d*c2.a*(1.-lit());
 }

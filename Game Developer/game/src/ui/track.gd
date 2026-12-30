@@ -1,9 +1,10 @@
 class_name UiTrack
 extends Control
-## The quests he follows, at the right under the small map: their names, and what is still to do with its counts. A click opens the quest log. Owner: Glenn.
+## The quests he follows, right of the middle and a little under it, below the frame of whom he has chosen (Robin, 2026-12-30: "further down in the middle so its easy to see"): their names, and what is still to do with its counts. What moved lights up. A click opens the quest log. Owner: Glenn.
 
 const W := 268.0
-const MOST := 6
+const MOST := 3                     ## so many at once: it stands where he fights
+const ASIDE := 250.0                ## so far right of the middle
 
 var _rows: Array = []               ## [{id, name, ready, level, tasks}]
 var _at: Array = []                 ## [Rect2, id]
@@ -11,7 +12,8 @@ var _all := Rect2()                 ## the ground under all of it; no size: noth
 var _hidden := false                ## a board stands where it stands
 var _over := ""
 var _wait := 0.0
-var _flash := {}                    ## id -> how fresh its last step is
+var _flash := {}                    ## id, or "id number of the task" -> how fresh its last step is
+var _have := {}                     ## the same -> how many he had
 
 func start() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -24,7 +26,7 @@ func start() -> void:
 
 func tick(dt: float) -> void:
 	for id: String in _flash.keys():
-		_flash[id] -= dt * 0.9
+		_flash[id] -= dt * 0.55
 		if _flash[id] <= 0.0: _flash.erase(id)
 		queue_redraw()
 	var hidden := Ui.shown.any(func(n: String) -> bool: return Ui.get_panel(n).place != "left")
@@ -42,6 +44,12 @@ func tick(dt: float) -> void:
 	L.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ready and not b.ready)
 	if str(L) != str(_rows):
 		_rows = L
+		var now := {}
+		for q: Dictionary in L: for i in q.tasks.size():
+			var k := "%s %d" % [q.id, i]
+			now[k] = int(q.tasks[i].have)
+			if now[k] > int(_have.get(k, now[k])): _flash[k] = 1.0
+		_have = now
 		queue_redraw()
 
 func area() -> Rect2: return _all
@@ -51,32 +59,35 @@ func _has_point(p: Vector2) -> bool: return _at.any(func(q: Array) -> bool: retu
 static func _words(t: Dictionary) -> String: return "%s%s" % [t.words, "" if int(t.n) < 2 else "  %d/%d" % [t.have, t.n]]
 
 ## How high one of them stands, with the gap under it.
-static func _tall(q: Dictionary) -> float:
+func _tall(q: Dictionary) -> float:
 	var n := 0
 	if q.ready: n = UiLook.broken(q.leads, W - 24.0, 15, UiLook.strong).size()
-	else: for t: Dictionary in q.tasks: n += UiLook.broken(_words(t), W - 24.0, 15, UiLook.text).size()
-	return 29.0 + 18.0 * n
+	else: for t: Dictionary in _open(q): n += UiLook.broken(_words(t), W - 24.0, 15, UiLook.strong).size()
+	return 27.0 + 18.0 * n
+## What is still to do of it, and what was done this moment.
+func _open(q: Dictionary) -> Array: return range(q.tasks.size()).filter(func(i: int) -> bool: return not q.tasks[i].done or _flash.has("%s %d" % [q.id, i])).map(func(i: int) -> Dictionary: return q.tasks[i].merged({"key": "%s %d" % [q.id, i]}))
 
 func _draw() -> void:
 	_at.clear()
 	_all = Rect2()
 	if _rows.is_empty() or _hidden: return
 	var s := Ui.stage()
-	var x := s.end.x - W - 12.0
-	var y := UiMini.LOW + 16.0
-	var low := s.end.y - 210.0
+	var x := s.get_center().x + ASIDE
+	var y := roundf(s.size.y * 0.61)
+	var low := s.end.y - 142.0
 	var high := 0.0      # a dark soft ground under all of it, or it is lost in bright grass
+	var many := 0
 	for q: Dictionary in _rows.slice(0, MOST):
 		var h := _tall(q)
-		if y + high + 44.0 > low: break
+		if many and y + high + h > low: break
 		high += h
-	_all = Rect2(x - 12.0, y - 9.0, W + 16.0, high + 10.0)
-	UiLook.lay(self, "plate", _all, 0.80 - 0.30 * World.now.night)
-	for i in mini(_rows.size(), MOST):
+		many += 1
+	_all = Rect2(x - 12.0, y - 9.0, W + 16.0, high + 8.0 + (16.0 if _rows.size() > many else 0.0))
+	UiLook.lay(self, "plate", _all, 0.62 - 0.22 * World.now.night)
+	for i in many:
 		var q: Dictionary = _rows[i]
 		var top := y
 		var f: float = _flash.get(q.id, 0.0)
-		if y + 44.0 > low: break
 		UiLook.write_in(self, q.name, Vector2(x + 18.0, y + 14.0), W - 20.0, 17, UiHud.danger(q.level).lightened(0.15) if q.id != _over else UiLook.hue("hud"), UiLook.strong, 0.0, 2.8)
 		UiLook.put(self, "gem", Vector2(x + 6.0, y + 9.0), 9.0, Color.WHITE if q.ready else Color(0.75, 0.8, 1.0, 0.85))
 		y += 20.0
@@ -85,13 +96,17 @@ func _draw() -> void:
 				UiLook.write(self, l, Vector2(x + 18.0, y + 13.0), 15, UiLook.hue("crit").lightened(0.25), UiLook.strong, 0.0, 2.5)
 				y += 18.0
 		else:
-			for t: Dictionary in q.tasks:
-				var c := UiLook.hue("good", 0.85) if t.done else UiLook.hue("hud").lerp(UiLook.hue("crit"), f)
-				for l in UiLook.broken(_words(t), W - 24.0, 15, UiLook.text):
-					UiLook.write(self, l, Vector2(x + 18.0, y + 13.0), 15, c, UiLook.text, 0.0, 2.5)
+			for t: Dictionary in _open(q):
+				var new: float = maxf(f, _flash.get(t.key, 0.0))
+				var c := UiLook.hue("good") if t.done else UiLook.hue("hud").lerp(UiLook.hue("crit"), minf(1.0, new * 2.0))
+				var lines := UiLook.broken(_words(t), W - 24.0, 15, UiLook.strong)
+				if new > 0.0: UiBox.nine(get_canvas_item(), "cell_glow", Rect2(x + 6.0, y - 4.0, W - 10.0, 18.0 * lines.size() + 9.0), Color(1.0, 0.86, 0.45, minf(1.0, new * 1.6) * 0.8))
+				for l in lines:
+					UiLook.write(self, l, Vector2(x + 18.0, y + 13.0), 15, c, UiLook.strong, 0.0, 2.5)
 					y += 18.0
 		_at.append([Rect2(x, top, W, y - top), q.id])
-		y += 9.0
+		y += 7.0
+	if _rows.size() > many: UiLook.write(self, "and %d more" % (_rows.size() - many), Vector2(x + 18.0, y + 9.0), 13, UiLook.hue("dim"), UiLook.soft, 0.0, 2.0)
 
 func _gui_input(e: InputEvent) -> void:
 	if not e is InputEventMouse: return

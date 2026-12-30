@@ -54,6 +54,8 @@ func _span(_clip: String) -> float: return 1.0
 func _pose(_n: String, _u: float, _fade: float, _dt: float) -> void: pass
 func look(_flash: float, _fade: float, _tint: Color) -> void: pass
 func spot(_what: String) -> Variant: return null
+## Where its limbs are just now, each from here to there: what a pointer meets of it.
+func limbs_now() -> Array: return [[global_position + Vector3(0, 0.3, 0), global_position + Vector3(0, maxf(0.4, float(K.get("tall", 1.0)) * (0.35 if _dead else 0.9)), 0)]]
 
 # ---------------------------------------------------------------- what is asked of it
 
@@ -281,6 +283,16 @@ class Glb extends MobFig:
 			else: m.set_instance_shader_parameter("flash", flash)
 			m.set_instance_shader_parameter("fade", fade)
 			m.set_instance_shader_parameter("tint", tint)
+	func limbs_now() -> Array:
+		if sk == null: return super.limbs_now()
+		var o := []
+		var by := sk.global_transform
+		for i in sk.get_bone_count():
+			var up := sk.get_bone_parent(i)
+			if up < 0: continue
+			var p := by * sk.get_bone_global_pose(i).origin
+			o.append([p if sk.get_bone_parent(up) < 0 else by * sk.get_bone_global_pose(up).origin, p])      # not from the root: that lies on the ground under it
+		return o if not o.is_empty() else super.limbs_now()
 	func spot(what: String) -> Variant:
 		if not spots.has(what):
 			spots[what] = null

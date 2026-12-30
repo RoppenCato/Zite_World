@@ -62,6 +62,7 @@ func _still() -> void:
 	Sheet.learn_all()
 	var me: UiPortrait = Ui.it.hud.frames._me
 	var it: UiPortrait = Ui.it.hud.frames._it
+	me.take(Combat.hero)      # his own stands nowhere on the glass now, the test alone asks for it
 	await _drawn(me)
 	var was := me.get_texture().get_image()
 	var n := me.taken

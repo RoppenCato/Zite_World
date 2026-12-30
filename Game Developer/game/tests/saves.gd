@@ -12,15 +12,14 @@ func play() -> void:
 			await press_on("New game")
 			await secs(1.0)
 			want(Save.began and Ui.panel == "", "a new game has begun")
-			Foes.peace = true
 			var s := World.spot("start")
 			await go(s.x + 6.0, s.z + 5.0)
-			Bag.give({"it": "gem"}, 3, false)
-			Bag.coins = 77
+			Sheet.give(Items.make("potion_health_1"), 3)
+			Sheet.coins = 77
 			hero().hp = 41.0
 			World.at_hour(17.0)
 			await step(3)
-			kept = {"at": hero().at, "gems": Bag.has("gem") if Bag.has("gem") is int else 3, "hour": World.clock}
+			kept = {"at": hero().at, "potions": Sheet.count("potion_health_1"), "hour": World.clock}
 			act("menu")
 			await secs(0.3)
 			await press_on("Save")
@@ -36,7 +35,7 @@ func play() -> void:
 		2:
 			await secs(0.2)
 			want(hero().at.distance_to(kept.at) < 0.8, "he stands where he stood (%.2f m off)" % hero().at.distance_to(kept.at))
-			want(Bag.coins == 77, "with his coins (%d)" % Bag.coins)
+			want(Sheet.coins == 77, "with his coins (%d)" % Sheet.coins)
 			want(absf(hero().hp - 41.0) < 6.0, "and his health (%.0f)" % hero().hp)
 			want(absf(World.clock - 17.0) < 0.3, "at the same hour (%.2f)" % World.clock)
 			_files()
@@ -54,7 +53,7 @@ func play() -> void:
 			say("!! the world was not begun anew")
 		3:
 			await secs(0.5)
-			want(Save.began and Bag.coins != 77 and hero().hp == hero().hp_max and World.kind != "", "and another new game knows nothing of the first (%d coins)" % Bag.coins)
+			want(Save.began and Sheet.coins != 77 and hero().hp == hero().hp_max and World.kind != "", "and another new game knows nothing of the first (%d coins)" % Sheet.coins)
 
 func _files() -> void:
 	var good := FileAccess.get_file_as_string(Save.path(1))

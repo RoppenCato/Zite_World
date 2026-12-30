@@ -1,8 +1,7 @@
 extends Bot
-## ALL he runs, sprints, jumps, dodges, swims if there is water, walks to every place of the world, and never falls through it
+## ALL he runs, sidesteps, goes back slower, jumps, dodges and must wait for the next one, swims if there is water, walks to every place of the world, and never falls through it
 
 func play() -> void:
-	Foes.peace = true
 	var s := World.spot("start")
 	await tp(s.x, s.z)
 	var was := hero().at
@@ -10,11 +9,7 @@ func play() -> void:
 	await secs(3.0)
 	var run := hero().at.distance_to(was)
 	want(run > 9.0, "he runs %.1f m in 3 s" % run)
-	was = hero().at
-	hold("sprint")
-	await secs(3.0)
-	want(hero().at.distance_to(was) > run * 1.2, "and sprints %.1f m" % hero().at.distance_to(was))
-	let("sprint")
+	want(absf(run / 3.0 - 5.4) < 0.4, "at %.2f m/s" % (run / 3.0))
 	let("forward")
 	await secs(0.6)
 	was = hero().at
@@ -34,6 +29,14 @@ func play() -> void:
 	await secs(0.7)
 	let("left")
 	want(hero().at.distance_to(was) > 1.5, "he dodges %.1f m" % hero().at.distance_to(was))
+	want(hero().dash_wait > 4.0, "and must wait for the next (%.1f s)" % hero().dash_wait)
+	was = hero().at
+	button(MOUSE_BUTTON_RIGHT)
+	hold("back")
+	await secs(2.0)
+	let("back")
+	button(MOUSE_BUTTON_RIGHT, false)
+	want(hero().at.distance_to(was) < 5.4 * 1.7, "he goes back slower: %.1f m in 2 s" % hero().at.distance_to(was))
 	# round the world by the keys
 	var n := 0
 	var got := 0

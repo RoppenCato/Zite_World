@@ -549,5 +549,4 @@ func die(from := Vector3.ZERO, force := 1.0, going := Vector3.ZERO) -> void:
 	u.y = 0.0
 	fall = Fall.new(self, going, u.normalized(), minf(1.8, force))
 	if man:
-		man.rest()
 		for k in ["R", "L", "arm"]: fall.drop(k, going)

@@ -129,6 +129,8 @@ func _draw() -> void:
 		var from := 1.0 if mine and Ui.it.hud.vitals.here > 0.5 else 0.5
 		var box: Variant = Ui.it.hud.plates.of.get(q.who)
 		if box and not mine:      # his name stands there: beside it, at the right, the left, and farther right
+			var more := maxf(0.0, (176.0 - box.size.x) * 0.5)      # whom he has chosen has no name there: as far out all the same, others' names lie round it
+			box = (box as Rect2).grow_individual(more, 0.0, more, 0.0)
 			p = Vector2(box.end.x + 12.0 if q.lane != 1 else box.position.x - 12.0, box.get_center().y + 30.0)
 			x = (maxf(54.0, float(_mid.get(q.who, [0.0])[0]) + 10.0) if q.lane == 2 else 0.0) + 10.0 * up * (1.0 if q.lane != 1 else -1.0)
 			from = 0.0 if q.lane != 1 else 1.0

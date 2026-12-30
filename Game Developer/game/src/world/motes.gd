@@ -1,4 +1,145 @@
 class_name Motes
 extends Node3D
-func start() -> void: pass
-func tick(_dt: float, _eye: Vector3) -> void: pass
+## What floats in the air (shaders/motes.gdshaderinc): pollen, petals, leaves, fireflies, snow, sand, embers, will-o'-the-wisps, spores, mist, rain, as each zone and the weather have it (data/moods.json, "air"; Moods and Weather give the amounts).
+## And the shafts of light between trees (shaft.gdshader), where a wood is thick (Plants.thick) and the hour has them ("rays").
+
+## which form of the shader, how many on high, the box they fill, their colours where a zone says nothing else
+const KINDS := {
+	"pollen":    [0, 700, Vector3(26, 9, 26), "#fff0a8", "#fffbe0"],
+	"petals":    [1, 420, Vector3(34, 12, 34), "#ff9ccc", "#ffe0ee"],
+	"leaves":    [1, 200, Vector3(34, 12, 34), "#b8cc58", "#d8b04c"],
+	"fireflies": [2, 260, Vector3(54, 4, 54), "#ffd860", "#d8ff78"],
+	"snow":      [3, 3200, Vector3(24, 14, 24), "#ffffff", "#ffffff"],
+	"snowfar":   [3, 2600, Vector3(70, 26, 70), "#ffffff", "#ffffff"],
+	"sand":      [4, 1300, Vector3(44, 4, 44), "#ffdc9c", "#f0bc78"],
+	"embers":    [5, 320, Vector3(40, 14, 40), "#ff9440", "#ffc860"],
+	"wisps":     [6, 34, Vector3(110, 4, 110), "#8cffd0", "#a8c8ff"],
+	"spores":    [7, 480, Vector3(38, 10, 38), "#6cf0ff", "#c08cff"],
+	"mist":      [8, 90, Vector3(130, 4, 130), "#ffffff", "#ffffff"],
+	"rain":      [9, 3400, Vector3(26, 16, 26), "#ffffff", "#ffffff"],
+	"splash":    [10, 900, Vector3(22, 1, 22), "#ffffff", "#ffffff"]}
+## a zone's own colours for a kind
+const OWN := {
+	"moonwhisper": {"fireflies": ["#7cfff0", "#ff9cf0"], "wisps": ["#9c8cff", "#6cf0ff"]},
+	"mistveil": {"fireflies": ["#c8ff6c", "#f0ff9c"], "wisps": ["#8cffb0", "#d8ff9c"]},
+	"evernight": {"embers": ["#ff6cf0", "#a06cff"], "wisps": ["#7cc0ff", "#d88cff"], "spores": ["#d07cff", "#6cc8ff"]},
+	"stormcoast": {"leaves": ["#8cc47c", "#d8e0a0"]}}
+const SHAFTS := 90
+
+var _of := {}
+var _shafts: MultiMeshInstance3D
+var _ray: ShaderMaterial
+var _at := Vector3.INF
+var _hues := {}
+
+func start() -> void:
+	var share: float = [0.4, 0.7, 1.0][World.level()]
+	for k: String in KINDS:
+		var q: Array = KINDS[k]
+		var o := MeshInstance3D.new()
+		o.mesh = _mesh(int(q[1] * share), hash(k))
+		var m := Shade.file("res://shaders/%s.gdshader" % ("motes_soft" if q[0] == 8 else "motes"))
+		m.set_shader_parameter("kind", float(q[0]))
+		m.set_shader_parameter("box", q[2])
+		m.render_priority = 20 + int(q[0])
+		o.material_override = m
+		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		o.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+		o.visible = false
+		add_child(o)
+		_of[k] = o
+	for z: String in Data.table("moods").zones:
+		var f: Array = Data.table("moods").zones[z].get("flowers", ["#ffffff", "#ffffff"])
+		_hues[z] = {"petals": [f[0], f[1]]}
+		_hues[z].merge(OWN.get(z, {}), true)
+	_ray = Shade.file("res://shaders/shaft.gdshader")
+	_ray.render_priority = 18
+	_shafts = MultiMeshInstance3D.new()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = QuadMesh.new()
+	mm.instance_count = SHAFTS
+	mm.visible_instance_count = 0
+	_shafts.multimesh = mm
+	_shafts.material_override = _ray
+	_shafts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shafts.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+	add_child(_shafts)
+
+static func _mesh(n: int, dice: int) -> ArrayMesh:
+	var R := RandomNumberGenerator.new()
+	R.seed = dice
+	var at := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var cu := PackedFloat32Array()
+	var ix := PackedInt32Array()
+	at.resize(n * 4)
+	for i in n:
+		var own := [R.randf(), R.randf(), R.randf(), (i + 0.5) / n]
+		for c in 4:
+			uv.append(Vector2(c % 2, c / 2))
+			cu.append_array(own)
+		ix.append_array([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = at
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_CUSTOM0] = cu
+	a[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return m
+
+func tick(_dt: float, eye: Vector3) -> void:
+	var M: Dictionary = Sky3.now.get("M", {})
+	if M.is_empty(): return
+	var air: Dictionary = M.air
+	var under := eye.y < Land.height(eye.x, eye.z) - 1.0
+	for k: String in KINDS:
+		var a := float(air.get({"snowfar": "snow", "splash": "rain"}.get(k, k), 0.0))
+		var o: MeshInstance3D = _of[k]
+		o.visible = a > 0.012 and not under
+		if not o.visible: continue
+		var m: ShaderMaterial = o.material_override
+		m.set_shader_parameter("much", minf(a, 1.0))
+		var c := [Vector3.ZERO, Vector3.ZERO]
+		var sum := 0.0
+		for z: String in Sky3.now.share:
+			var w: float = Sky3.now.share[z]
+			var h: Array = _hues.get(z, {}).get(k, [KINDS[k][3], KINDS[k][4]])
+			for i in 2:
+				var q := Color(h[i]).srgb_to_linear()
+				c[i] += Vector3(q.r, q.g, q.b) * w
+			sum += w
+		m.set_shader_parameter("hue", c[0] / maxf(sum, 0.01))
+		m.set_shader_parameter("hue2", c[1] / maxf(sum, 0.01))
+	var S: Vector3 = Sky3.now.sun
+	_shafts.visible = M.rays > 0.02
+	_ray.set_shader_parameter("much", M.rays)
+	_ray.set_shader_parameter("hue", (S * 0.055 + (M.glow as Vector3) * 0.05))
+	if eye.distance_squared_to(_at) > 25.0:
+		_at = eye
+		_lay(eye)
+
+## Shafts stand on a net of places that is always the same, so none jumps when he walks.
+func _lay(eye: Vector3) -> void:
+	var mm := _shafts.multimesh
+	var n := 0
+	const G := 9.0
+	var ci := floori(eye.x / G)
+	var cj := floori(eye.z / G)
+	for j in range(cj - 7, cj + 8):
+		for i in range(ci - 7, ci + 8):
+			if n >= SHAFTS: break
+			var h := hash(Vector2i(i, j))
+			var x := (i + 0.15 + 0.7 * ((h & 1023) / 1023.0)) * G
+			var z := (j + 0.15 + 0.7 * (((h >> 10) & 1023) / 1023.0)) * G
+			if (h >> 20) % 100 > 55: continue
+			var t := Plants.thick(x, z)
+			if t < 0.18: continue
+			var own := ((h >> 5) & 511) / 511.0
+			mm.set_instance_transform(n, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * minf(1.0, t * 1.4)), Vector3(x, Land.height(x, z), z)))
+			mm.set_instance_custom_data(n, Color(lerpf(1.4, 4.5, own * own), lerpf(13.0, 22.0, 1.0 - own), own, 0))
+			n += 1
+	mm.visible_instance_count = n

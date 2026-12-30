@@ -305,6 +305,7 @@ static func go_on(slot: int) -> void: _behind(func() -> void:
 ## A new hero steps into the world. slot: where he is kept.
 static func begin(slot: int, name_: String, cls: String, look: Dictionary) -> void: _behind(func() -> void:
 	close()
+	it.hud.hush()
 	Save.anew(slot)
 	Sheet.make(name_, cls, look)
 	Sheet.made = true

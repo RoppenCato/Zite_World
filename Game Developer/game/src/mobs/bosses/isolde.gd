@@ -2,7 +2,7 @@ extends Boss
 ## Isolde, the Rime Queen: ice grows over the floor from where she lets it fall, so that there is less and less room; lances fly in a fan; and whoever is caught in her tomb must break it from within.
 
 func do_ice_floor(v: MobMove) -> void:
-	v.tell(1.2, "cast")
+	v.tell(1.2, v.own("cast"))
 	v.light("_cast", {"t": 1.2})
 	v.sound("tell")
 	for i in (2 if act == 0 else 3):
@@ -23,7 +23,7 @@ func do_frost_lances(v: MobMove) -> void:
 	for w in waves:
 		var s := w * 1.2
 		v.after(s, func() -> void:
-			v.tell(secs, "attack")
+			v.tell(secs, v.own("attack"))
 			v.sound("tell")
 			var a := yaw_to(him().at)
 			for i in 5:
@@ -36,7 +36,7 @@ func do_frost_lances(v: MobMove) -> void:
 	v.after((waves - 1) * 1.2 + secs + 0.4, v.done)
 
 func do_ice_tomb(v: MobMove) -> void:
-	v.tell(1.6, "cast")
+	v.tell(1.6, v.own("cast"))
 	v.light("_cast", {"t": 2.6})
 	v.sound("tell")
 	var ring := v.mark("circle", {"at": him().at, "r": 2.6, "t": 2.7})

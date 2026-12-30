@@ -151,12 +151,21 @@ func _place(i: int) -> void:
 	else: _ready.erase(i)
 	if glow: UiBox.nine(get_canvas_item(), "cell_glow", r.grow(16.0 * PX / 56.0), Color(1.0, 0.82, 0.30, 0.75 + 0.25 * sin(_t * 6.0)))
 	UiCells.draw_place(self, r, q, i == _over)
-	var label := UiBars.short(Ui.key_of(("bar_%d" % (i + 1)) if i < 12 else ("bar2_%d" % (i - 11))))
+	var k := Ui.key_of(("bar_%d" % (i + 1)) if i < 12 else ("bar2_%d" % (i - 11)))
+	var label := UiBars.short(k)
+	if k.begins_with("Shift "): _shift(Vector2(r.end.x - 9.0 - UiLook.wide(label, 12, UiLook.strong), r.position.y + 8.5), 0.95 if q else 0.45)
 	UiLook.write(self, label, Vector2(r.end.x - 4.0, r.position.y + 13.0), 12, UiLook.hue("hud", 0.95 if q else 0.45), UiLook.strong, 1.0, 2.2)
 	if _flash.has(i): UiBox.nine(get_canvas_item(), "cell_on", r.grow(4.0 * (1.0 - _flash[i])), Color(1, 1, 1, _flash[i]))
 
-## "Shift 1" -> "s1": there is little room on a place.
-static func short(k: String) -> String: return k.replace("Shift ", "s").replace("Ctrl ", "c").replace("Alt ", "a")
+## The arrow that stands on the key itself.
+func _shift(at_: Vector2, a: float) -> void:
+	var l := PackedVector2Array([Vector2(0, -5), Vector2(5, 0), Vector2(2.2, 0), Vector2(2.2, 4.5), Vector2(-2.2, 4.5), Vector2(-2.2, 0), Vector2(-5, 0)])
+	for i in l.size(): l[i] += at_
+	draw_polyline(l + PackedVector2Array([l[0], l[1]]), Color(0.03, 0.04, 0.12, 0.85 * a), 3.4, true)
+	draw_colored_polygon(l, UiLook.hue("hud", a))
+
+## "Shift 1" -> "1", with the arrow before it: there is little room on a place.
+static func short(k: String) -> String: return k.replace("Shift ", "").replace("Ctrl ", "c").replace("Alt ", "a")
 
 func _small(i: int) -> void:
 	var r := _button(i)
@@ -184,16 +193,11 @@ func _xp() -> void:
 	var k := clampf(Sheet.xp / need, 0.0, 1.0)
 	if _xp_shown < 0.0 or k < _xp_shown: _xp_shown = k if _xp_shown < 0.0 else 0.0
 	_xp_shown = move_toward(_xp_shown, k, _dt * maxf(0.04, absf(k - _xp_shown) * 3.0))
-	var rest := _rest()
 	UiBox.nine(get_canvas_item(), "bar", r)
 	var i := r.grow(-1.8)
-	if rest > 0.0: UiBox.nine(get_canvas_item(), "fill", Rect2(i.position, Vector2(i.size.x * clampf(k + rest / need, 0.0, 1.0), i.size.y)), Color(UiLook.hue("rest"), 0.42))
-	if _xp_shown > 0.002: UiBox.nine(get_canvas_item(), "fill", Rect2(i.position, Vector2(maxf(3.0, i.size.x * _xp_shown), i.size.y)), UiLook.hue("rest" if rest > 0.0 else "xp").lightened(0.10 + 0.35 * _xp_flash))
+	if _xp_shown > 0.002: UiBox.nine(get_canvas_item(), "fill", Rect2(i.position, Vector2(maxf(3.0, i.size.x * _xp_shown), i.size.y)), UiLook.hue("xp").lightened(0.10 + 0.35 * _xp_flash))
 	for j in range(1, 10): draw_line(Vector2(i.position.x + i.size.x * j / 10.0, i.position.y), Vector2(i.position.x + i.size.x * j / 10.0, i.end.y), Color(0, 0, 0.05, 0.55), 1.2)
 	UiBox.nine(get_canvas_item(), "bar_rim", r)
-
-static func _rest() -> float:
-	return float(Ui.maybe(Sheet, "rested", [], 0.0))
 
 func _charges(x: float, y: float) -> void:
 	var n := Combat.charges()
@@ -231,7 +235,7 @@ func _casting(x: float, y: float) -> void:
 func _card(i: int) -> Dictionary:
 	if i >= 200:
 		if Sheet.level >= Rules.MAX_LEVEL: return UiCard.words("Level 60", "There is no higher.")
-		return UiCard.words("Level %d" % Sheet.level, "%s of %s experience to level %d." % [UiLook.num(Sheet.xp), UiLook.num(Rules.xp_to(Sheet.level)), Sheet.level + 1] + ("\nRested: twice as much from the next kills." if _rest() > 0.0 else ""))
+		return UiCard.words("Level %d" % Sheet.level, "%s of %s experience to level %d." % [UiLook.num(Sheet.xp), UiLook.num(Rules.xp_to(Sheet.level)), Sheet.level + 1])
 	if i >= 100:
 		var n: String = BOARDS[i - 100][0]
 		if n == "home": return charm()

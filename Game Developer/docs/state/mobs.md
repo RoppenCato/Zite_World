@@ -10,7 +10,8 @@ Owner: Curt. Code `game/src/mobs/`, tables `game/data/minds.json` (how each look
 | `mob_move.gd mob_moves.gd` | a special under way, and the 24 kinds of them (`rush leap line volley cone circle ring bomb shot cast follow whirl blink fade beam combo drain latch heal song own` ...); the fields of each stand over it |
 | `lies.gd` | what lies on the ground or rolls over it: pools, webs, fire, waves, whirlpools |
 | `camps.gd` | who stands where, coming back, elites, rare ones, the lairs |
-| `mob_fig.gd stand_ins.gd` | the figure: `models/mobs/<id>.glb`, `models/bosses/<id>.glb`; until it is there a shape in the right size and colour |
+| `mob_fig.gd stand_ins.gd` | the figure: `models/mobs/<id>.glb`, `models/bosses/<id>.glb`; until it is there a shape in the right size and colour. What it can be told stands over it: `tell meets breathes through holds` |
+| `data/mob_figures.json` | how tall each model stands and at what speed its feet hold still; written by `python tools/mob_figures.py` after every drop, never by hand |
 | `boss.gd bosses/<id>.gd` | what all bosses have in common; each one's own moves and acts |
 | `trial.gd` | for tests and pictures: `mob boss area`, and `step`: where a careful man would go |
 
@@ -18,10 +19,45 @@ Owner: Curt. Code `game/src/mobs/`, tables `game/data/minds.json` (how each look
 
 - **Told first.** Every special goes `MobMove.mark(shape)` (red on the ground, `Fx.mark`) or `cast(secs)` (a bar that can be broken), 0.8 to 2.2 s, then the blow in the same shape. What is hit is asked of `MobMove.in_circle in_ring in_cone in_line`: he is out as soon as his feet are.
 - **Far away nobody is there.** A figure within 150 m, asleep unless he is near, gone beyond `Mobs.FAR`. At most 40 awake.
+- **Blow and harm in one moment.** `when` in `minds.json` is the second of each movement at which it happens, from Percy, AD's notes ([from, to] for what is held); every tell, swing, leap and cast is timed by it. Unsaid: .45 of its length, which is where Percy, AD puts it now. `of` is how long the movement was when the moment was noted: one of another length was made anew and falls at .45 too. A movement called like the special is taken by itself; `anim` names another; a rush with `strikes` is one movement for warning and blow.
+- **Feet hold still**: walk, trot or run, whichever has to be hurried least, at the pace it goes. The paces of walk and run are his (`models/mobs/paces.json`), the others measured. A slime moves only while its own hop is in the air.
+- **Nothing hitches**: from 260 m on the models of an area and of a lair (with its helpers, `ahead` in `minds.json`) are read beside the game (`Models.ahead`), its places are looked for in slices of 0.7 ms, and one creature is made in a frame, when its model is there.
+- **What they cost**: calm ones over 60 m live every tenth frame, over 90 m they stand; at most six rays and feelers a frame for all; minds think ten to twenty times a second, in a crowd less; the ten nearest figures move in every picture, the rest in every second or third.
 - **Coming back** after 60 to 100 s, never within 25 m of him, never before his eyes nearer than 85 m. Elites 4.5 % of the single ones from level 5. A rare one: the dice every 4 to 9 minutes he is about, 4 in 10, stays 15 minutes.
+- **Beside the roads** between the areas somebody stands every 45 to 75 m, 15 to 24 m off, of the kind that lives nearest (`wayside` in `spawns.json`), so that no way is empty; they do not notice who keeps to the road. In areas under level 8 the near side has only single ones.
+- **Nobody stands in a trunk**: a body wider than a metre keeps 0.8 of its own width from what is solid, and one that rushes into a stone is dazed by it though he strikes it off the middle.
+- **A blow lights** a small one white; one over 3 m and every boss only round the edge, at most four times a second.
 - **Never in a hub**, nor within 26 m of one, nor within 11 m of a road.
 - **A boss** begins when he comes within 0.85 of its lair's radius or strikes it, goes home whole when he is 20 m outside it for 4 s or falls, is angry after 5 minutes (a third harder every 20 s), back 10 minutes after falling.
+- **For one who has feet**: `feet_hp feet_swing feet_told` in `minds.json` are what is left of the health, the plain blows and the told ones in Norm's `bosses.json`. His sums let the hero strike all the time; one who walks out of what he is told strikes less. Found with `bosses how=real hand=0.8`; change these, not his.
+- **He waits**: until somebody comes a boss holds the first pose of his `enter` (Sekhar a ruin, Ankhamet a coffin); Gorrok sits on his throne and leaps down. Entrance and death last as long as the model's own.
 - Helpers of a boss (`owner_`) leave nothing and go with him.
+
+## Who wins, at seven of ten warnings
+
+Real fights by the keys (`bosses how=real n=3 hand=0.7`): of the boss's level, all his things uncommon and of his tier, all skills, three potions. Tries won, the mean time, and in brackets the commit it was measured on. The aim (Roland, GD): about two of three; 60 to 150 s for the first five, 2 to 4 minutes for the later ones; what is told fells him, not the plain blows. The magician's numbers from before 29c7cdd are too kind to her: she had an eighth more health then.
+
+| Boss | Level | Warrior | what hurts him most | Magician | what hurts her most |
+| --- | --- | --- | --- | --- | --- |
+| `king_gloop` | 6 | 3 of 3, 83 s (aaf5b32) | plain blows, jump, spit | 1 of 3, 89 s (aaf5b32) | plain blows, jump, spit |
+| `old_bristleback` | 7 | 3 of 3, 100 s (106013c) | long_rush, plain blows, root_up | 2 of 3, 85 s (106013c) | long_rush, plain blows, root_up |
+| `queen_honeymaw` | 7 | 3 of 3, 74 s (aaf5b32) | great_sting, queen_poison, honey_pool | 2 of 3, 83 s (aaf5b32) | plain blows, great_sting, honey_pool |
+| `vexweave` | 13 | 3 of 3, 104 s (106013c) | web_lines, plain blows, venom | 2 of 3, 77 s (106013c) | web_lines, venom, plain blows |
+| `elderbark` | 15 | 2 of 3, 160 s (aaf5b32) | blue_fire, root_rings, plain blows | 2 of 3, 76 s (aaf5b32) | blue_fire, root_rings, plain blows |
+| `gorrok` | 20 | 2 of 3, 99 s (aaf5b32) | king_slam, throw_rock, plain blows | 3 of 3, 104 s (aaf5b32) | king_slam, plain blows, throw_rock |
+| `skarn` | 22 | 3 of 3, 159 s (aaf5b32) | beams, plain blows, colossal_stomp | 3 of 3, 148 s (aaf5b32) | beams, plain blows, colossal_stomp |
+| `vyrathax` | 23 | 3 of 3, 117 s (aaf5b32) | plain blows, lightning_rings, dive | 3 of 3, 132 s (aaf5b32) | dive, plain blows, lightning_rings |
+| `sekhar` | 28 | 2 of 3, 124 s (8c91ea6) | poison_pool, plain blows, burrow | 3 of 3, 117 s (8c91ea6) | burrow, poison, plain blows |
+| `ankhamet` | 31 | 3 of 3, 189 s (106013c) | sun_beams, plain blows, royal_curse | 2 of 3, 151 s (106013c) | sun_beams, bolts, plain blows |
+| `mother_murkroot` | 37 | 2 of 3, 206 s (8c91ea6) | bog_pools, bolts, image_bolts | 3 of 3, 96 s (8c91ea6) | bog_pools, bolts, image_bolts |
+| `mawgrim` | 39 | 3 of 3, 157 s (aaf5b32) | head_slam, frost_breath, plain blows | 3 of 3, 136 s (aaf5b32) | frost_breath, plain blows, venom_breath |
+| `hrimgar` | 45 | 3 of 3, 149 s (106013c) | axe_throw, plain blows, avalanche | 2 of 3, 133 s (106013c) | ring_slam, axe_throw, plain blows |
+| `isolde` | 47 | 3 of 3, 205 s (aaf5b32) | frost_lances, bolts, ice_floor | 3 of 3, 107 s (aaf5b32) | frost_lances, ice_floor, bolts |
+| `dreadmoor` | 52 | 3 of 3, 163 s (8c91ea6) | plain blows, cannon_rows, pistol | 2 of 3, 128 s (8c91ea6) | cannon_rows, plain blows, pistol |
+| `thalassor` | 54 | 3 of 3, 176 s (106013c) | sea_breath, bolts, tidal_wave | 3 of 3, 135 s (106013c) | sea_breath, tidal_wave, bolts |
+| `morvane` | 57 | 3 of 3, 194 s (aaf5b32) | fire_turn, bolts, thunder_turn | 3 of 3, 144 s (aaf5b32) | fire_turn, bolts, thunder_turn |
+| `nyxaroth` | 59 | 3 of 3, 202 s (aaf5b32) | breath_lanes, plain blows, tail_sweep | 3 of 3, 127 s (aaf5b32) | breath_lanes, plain blows, darkness |
+| `zithrael` | 60 | 3 of 3, 247 s (106013c) | great_cleave, plain blows, falling_sky | 2 of 3, 238 s (106013c) | falling_sky, plain blows, great_cleave |
 
 ## A new kind, a new special
 
@@ -30,7 +66,7 @@ A row in `mobs.json` (Norm) and one in `minds.json` (`"like": "meadow_wolf"` tak
 ## Names that are asked for
 
 Effects `<mob>_<special>` with nothing after it: the blow, in its true size `{at, r, yaw, wide, long, r0, t, school, level}`; `_cast` while it winds up; `_fly {from, to, t}`; `_lie {at, r, t}`; `_beam {from, to}` led by `reach`; `_in _out` when it hides and comes. For all: `mob_spawn mob_die mob_dazed elite_aura rare_aura enrage loot_glow boss_enter boss_act`. Things in a lair: `models/ruins/<zone>/<thing>.glb` (`sunblossom/ram_stone`, `evernight/safe_light`), `nature/dragonspine/crystal_a..d`.
-Sounds: the same names, with `_tell _cast _land _out _in`; a boss's single moves have none of their own yet: `Mobs.heard` plays one of its school.
+Sounds: the same names, with `_tell _cast _land _out _in` (Melvin, SD made one for nearly every move, 2026-12-30); where there is none, `Mobs.heard` plays one of its school.
 
 | Boss | Moves (`<boss>_<move>`) and what else it asks for |
 | --- | --- |
@@ -39,7 +75,7 @@ Sounds: the same names, with `_tell _cast _land _out _in`; a boss's single moves
 | `queen_honeymaw` | `drones_cast`; `honey_pool` r 3.4, lies; `great_sting` 30 by 3 |
 | `vexweave` | `eggs_hatch`; `web_lines` 56 by 1.8, `_lie` lines; `venom` cone 60 degrees r 13 for 1.4 s; `drop_land` r 5.5 |
 | `elderbark` | `root_rings` rings to 25 m; `saplings_beam`; `blue_fire_beam` 24 by 2.4 |
-| `gorrok` | `throw_rock` r 3.4, `_fly`; `king_slam` r 5.6, `_out` ring to 11.5 |
+| `gorrok` | `throw_rock` r 3, `_fly`; `king_slam` r 5, `_out` ring to 11 |
 | `skarn` | `beams_beam`; `shield_crystals_beam _off`, aura `crystal_shield`; `colossal_stomp` r 9, 9 to 16 |
 | `vyrathax` | `dive` 60 by 5; `lightning_rings` r 3.2; `storm_breath` cone r 17 for 1.8 s; `storm` r 2.8 |
 | `sekhar` | `burrow_burrow` (in and out), `burrow_up` r 4.2; `poison_pool` lies; `tail_line` 18 by 2.6 |
@@ -61,5 +97,6 @@ Sounds: the same names, with `_tell _cast _land _out _in`; a boss's single moves
 | `sh tools/play.sh mobs C:/folder [who=a,b] [secs=20] [pics=1] [on=old_bristleback]` | every kind against a man of straw, near and far: comes, strikes, uses its special, falls, leaves what it has, melts |
 | `sh tools/play.sh bosses C:/folder [who=skarn] [quick=1] [pics=1]` | every boss through all its acts against one who steps out of what he is told; then one flees and it goes home whole |
 | `sh tools/play.sh bosses C:/folder how=real [hand=0.7] [n=4] [cls=warrior]` | a player with his own health, skills and three potions: does he win, in how long, what hurt him |
-| `sh tools/play.sh camps C:/folder [quick=1] [area=x]` | every area and lair on the land: how many, where, coming back, what forty awake cost |
+| `sh tools/play.sh camps C:/folder [quick=1] [area=x] [cost=1] [ride=1]` | every area and lair on the land: how many, where, coming back, what forty awake cost; `ride`: a gallop through three lands in real time, the longest frames and who was made in them |
+| `sh tools/play.sh looks C:/folder who=a,b` | each beside the hero in its moments, as pictures |
 | `play="area dewdrop_glade; mob wild_boar 8 4; boss skarn"` in `tools/run.sh` | to stand among them, for a picture |

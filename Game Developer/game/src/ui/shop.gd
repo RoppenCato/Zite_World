@@ -63,7 +63,7 @@ func _row(i: int, w: Dictionary) -> void:
 		UiCoins.coin(b, Vector2(71, 41), 17.0)
 		UiLook.write(b, UiLook.num(int(w.cost)), Vector2(83, 46), 15, UiLook.hue("bad" if poor else "coin"), UiLook.strong)
 		if why: UiLook.write_in(b, why, Vector2(b.size.x - 10, 46), b.size.x - 160, 13, UiLook.hue("bad"), UiLook.soft, 1.0))
-	b.mouse_entered.connect(func() -> void: Ui.it.tip.lay(UiCard.item(w.item, "", 0), b))
+	b.mouse_entered.connect(func() -> void: Ui.it.tip.lay(UiCard.item(w.item, "", 0), b, self))
 	b.mouse_exited.connect(func() -> void: Ui.it.tip.away(b))
 
 func _buy(i: int) -> void:
@@ -93,7 +93,9 @@ func sell(i: int, n := -1) -> void:
 	else:
 		var p := UiBagTools.at(i)
 		var each := int(p.get("item", {}).get("worth", 0) * float(what.get("buys", 1.0)))
-		if each <= 0: return Bus.it.refused.emit("Nobody buys that")
+		if each <= 0:
+			Bus.it.refused.emit("Nobody buys that")
+			return
 		var m := int(p.n) if n < 0 else mini(n, int(p.n))
 		_mine.push_front({"item": p.item, "n": m, "cost": each * m})
 		if _mine.size() > 8: _mine.resize(8)

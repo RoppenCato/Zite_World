@@ -22,7 +22,7 @@
 	"magician": {
 		"name": "Magician", "icon": "cls_magician", "power": "mana", "main": "intellect", "colour": "6aa8ff",
 		"text": "Fire that burns on, frost that holds them, thunder that leaps. Stands far off, and wants it to stay that way.",
-		"base": {"intellect": [20, 1.06], "stamina": [16, 1.06], "strength": [5, 1.045]},
+		"base": {"intellect": [20, 1.06], "stamina": [10.5, 1.06], "strength": [5, 1.045]},
 		"hp": [16, 1.06],
 		"mana": [70, 1.06],
 		"regen": {"fight": 0.0, "calm": 0.05, "calm_after": 4, "mana_fight": 0.003, "mana_calm": 0.025},

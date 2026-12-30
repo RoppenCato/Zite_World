@@ -1,5 +1,5 @@
 """What tools/survey.sh found, as a table: seconds and share of his health for a fight, both classes; and for each kind of mob what it has and what it should have (Norm).
-	python tools/survey.py C:/folder[,C:/another] [write]        write: into game/data/mobs.json. SOFT=0.6: only so much of the way"""
+	python tools/survey.py C:/folder[,C:/another] [write]        write: into game/data/mobs.json. SOFT=0.6: only so much of the way; MAG=1.2: as if the magician paid so much more"""
 import re,sys,glob,json,os
 from collections import defaultdict
 names=sys.argv[1].split(','); G=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','game','data','')
@@ -8,8 +8,8 @@ def curve(P,x):
     for (a,p),(b,q) in zip(P,P[1:]):
         if x<=b: return p+(q-p)*max(0,x-a)/(b-a)
     return P[-1][1]
-def want_c(l): return curve([(1,8),(3,12),(4,16),(7,20),(12,25),(60,25)],l)      # Roland: 1 to 3 may be tame, early 15 to 25, from 12 on 20 to 35
-def want_t(l): return curve([(1,6.5),(3,7.5),(8,9.5),(60,10)],l)
+def want_c(l): return curve([(1,4),(3,9),(4,11),(6,14),(9,19),(12,23),(60,23)],l)      # the mean of both classes; the first zone the gentlest of all, from 12 on 20 to 35 for the warrior
+def want_t(l): return curve([(1,6),(3,7.5),(8,10.5),(60,11.5)],l)      # with the way to it
 K=defaultdict(lambda:defaultdict(list)); L=defaultdict(dict)
 for n in names:
   for f in glob.glob(f'{n}/*/life.txt'):
@@ -17,7 +17,7 @@ for n in names:
     for line in open(f,encoding='utf8',errors='replace'):
         m=re.match(r'\[ *[\d.]+\] level +(\d+): +([\d.]+) s, +(\d+) % a fight, (\d+) falls in (\d+)',line)
         if m: lv=int(m[1]); o=L[lv].setdefault(c,[0,0,0,0]); k=int(m[5]); o[0]+=k; o[1]+=float(m[2])*k; o[2]+=float(m[3])*k; o[3]+=int(m[4]); continue
-        m=re.match(r'\[ *[\d.]+\] +(\w+) ([+-]\d+) +(\d+) fights, +([\d.]+) s, costs +(-?\d+) %, +([\d.]+) at once, (\d+) falls',line)
+        m=re.match(r'\[ *[\d.]+\] +([\w*]+) ([+-]\d+) +(\d+) fights, +([\d.]+) s, costs +(-?\d+) %, +([\d.]+) at once, (\d+) falls',line)
         if m and lv: K[m[1]][c].append((lv,int(m[3]),float(m[4]),float(m[5]),float(m[6]),int(m[7])))
 print('level   warrior: s   %  falls of     magician: s   %  falls of')
 T={'w':[0,0,0,0],'m':[0,0,0,0]}
@@ -44,11 +44,13 @@ for k in sorted(K,key=lambda k:min(x[0] for c in K[k].values() for x in c)):
         if not bn: continue
         pt=sum(o[1] for o in b)/bn; pc=sum(o[2] for o in b)/bn; w=4
         r[c]=((sum(a[1]*a[2] for a in x)+w*pt)/(n+w),(sum(a[1]*a[3] for a in x)+w*pc)/(n+w),n,(sum(a[1]*a[4] for a in x)+w*1.2)/(n+w))
-    t=sum(v[0]/(1+0.5*(v[3]-1)) for v in r.values())/len(r); cst=sum(v[1] for v in r.values())/len(r)
+    MAG=float(os.environ.get('MAG','1')); r={c:(v[0],v[1]*(MAG if c=='m' else 1),v[2],v[3]) for c,v in r.items()}; t=sum(v[0]/(1+0.5*(v[3]-1)) for v in r.values())/len(r); cst=sum(v[1] for v in r.values())/len(r)
     h=HEAVY.get(k,1); fh=max(0.7,min(1.25,(want_t(l)*h/t)**0.7)); left=cst*(0.35+0.65*fh); fd=max(0.45,min(2.2,(want_c(l)*h/max(1.5,left))**0.75))
     soft=float(os.environ.get('SOFT','1')); fh**=soft; fd**=soft; o=M[k]; new[k]=(round(o['hp']*fh,2),round(o['dmg']*fd,2))
     show=lambda c: f'{r[c][0]:5.1f} {r[c][1]:3.0f} ({r[c][2]:2d})' if c in r else ' '*14
     print(f'{k:18s} {min(lv):2d}-{max(lv):2d}  {show("w")} | {show("m")} | {t:4.1f} {cst:3.0f}  want {want_t(l)*h:4.1f} {want_c(l)*h:3.0f}   hp {o["hp"]} -> {new[k][0]}   dmg {o["dmg"]} -> {new[k][1]}')
+E=[x for k in K if k.endswith('*') for c in K[k].values() for x in c]
+if E: print(f'elites and rares: {sum(x[1] for x in E)} fights, {sum(x[1]*x[2] for x in E)/sum(x[1] for x in E):.0f} s, {sum(x[1]*x[3] for x in E)/sum(x[1] for x in E):.0f} %, {sum(x[5] for x in E)} falls')
 print('not met:',[k for k in M if isinstance(M[k],dict) and 'hp' in M[k] and 'rank' not in M[k] and k not in new])
 if 'write' in sys.argv:
     for k in M:

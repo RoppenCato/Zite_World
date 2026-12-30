@@ -21,8 +21,8 @@ void fragment(){
 #ifdef MANY
   if(gone_by(FRAGCOORD.xy)) discard;
 #endif
-  /* what comes between the eye and the hero thins out, so that he is never lost behind a crown: only what is nearer than he is, however far off the eye stands (20 m at the most) */
-  float d=distance(vW,CAMERA_POSITION_WORLD); vec3 h=w_hero+vec3(0.,1.2,0.)-CAMERA_POSITION_WORLD; float l=dot(h,h); if(!IN_SHADOW_PASS&&(d<near_fade||d*d<l+1.6&&l<600.)){ float stay=smoothstep(near_fade*.35,near_fade,d); vec3 q=vW-CAMERA_POSITION_WORLD; float t=dot(q,h)/max(l,.01); if(t>0.&&t<.93) stay=min(stay,.12+.88*smoothstep(.45,1.25,length(q-h*t))); if(stay<1.&&dither(FRAGCOORD.xy)>stay) discard; }
+  /* what comes between the eye and the hero thins out, so that he is never lost behind a crown, in a cone that is wide round him, so that who strikes him is seen too; and what hangs before the eye itself in the first third of the way is gone: only what is nearer than he is, however far off the eye stands (20 m at the most) */
+  float d=distance(vW,CAMERA_POSITION_WORLD); vec3 h=w_hero+vec3(0.,1.2,0.)-CAMERA_POSITION_WORLD; float l=dot(h,h); if(!IN_SHADOW_PASS&&(d<near_fade||d*d<l+1.6&&l<600.)){ float stay=smoothstep(near_fade*.35,near_fade,d); vec3 q=vW-CAMERA_POSITION_WORLD; float t=dot(q,h)/max(l,.01); if(t>0.&&t<.93){ float wide=mix(1.1,3.2,t); stay=min(stay,.08+.92*smoothstep(wide*.5,wide,length(q-h*t))); } if(t>-.2) stay=min(stay,smoothstep(.32,.72,d/sqrt(max(l,.01)))); if(stay<1.&&dither(FRAGCOORD.xy)>stay) discard; }
   vec3 wn=normalize(vN); vec3 c=vC; float own=1.-COLOR.a;
   c*=1.+(vOwn-.5)*.24*vL.y; if(vL.y<.5){ float k=textureLod(w_noise,vW.xz*.11+vW.y*.17,0.).r-.5; c*=1.+k*.24; c=mix(c,c*vec3(1.06,.98,.92),clamp(k*1.5,0.,1.)); } weather_on(c,vW,wn,mix(1.,.7,vL.y));
   NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);

@@ -134,6 +134,9 @@ func _shines() -> void:
 	want(await _drinks("elixir_firefly"), "Firefly Syrup")
 	await secs(2.0)
 	want(Brews.it.visible and Brews.it.lamp.light_energy > 1.0, "he shines (%.2f)" % Brews.it.lamp.light_energy)
+	magician(40)      # he puts on something else while he shines
+	await secs(1.0)
+	want(_on(Brews.HIS) and not _on(1), "the lamp is for the ground, not for him, nor for what he puts on")
 	if Main.args.has("pics"): await pic("firefly")
 	hold("forward")
 	await secs(1.5)
@@ -146,6 +149,14 @@ func _shines() -> void:
 	await secs(1.6)
 	want(not Brews.it.visible, "and are gone with it")
 	World.at_hour(11.0)
+	want(_on(1) and not _on(Brews.HIS), "and when it is over he is as he was")
+
+## All of him lies on this layer (or, for "not", none of him).
+func _on(layer: int) -> bool:
+	var l := hero().fig.find_children("*", "VisualInstance3D", true, false).filter(func(n: Node) -> bool: return not n is Light3D)
+	var n := l.filter(func(m: VisualInstance3D) -> bool: return m.layers & layer != 0).size()
+	if n > 0 and n < l.size(): say("    %d of %d lie on layer %d" % [n, l.size(), layer])
+	return n == l.size()
 
 ## lamp=2,3,5: only pictures of his light, so strong, by night in three lands; in pale clothes and in what he has on, and on a mount.
 func _lamps() -> void:

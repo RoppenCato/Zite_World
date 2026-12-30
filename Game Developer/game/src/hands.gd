@@ -15,6 +15,7 @@ const KEYS := {
 	"look_up": [[], 0, -1, [JOY_AXIS_RIGHT_Y, -1.0]], "look_down": [[], 0, -1, [JOY_AXIS_RIGHT_Y, 1.0]],
 	"jump": [[KEY_SPACE], 0, JOY_BUTTON_A, null], "dodge": [[KEY_Q], 0, JOY_BUTTON_B, null], "use": [[KEY_E], 0, JOY_BUTTON_Y, null],
 	"next": [[KEY_TAB], 0, JOY_BUTTON_RIGHT_SHOULDER, null], "attack": [[KEY_F], 0, JOY_BUTTON_X, null], "autorun": [[KEY_R], 0, JOY_BUTTON_LEFT_STICK, null],
+	"dive": [[KEY_CTRL], 0, JOY_BUTTON_RIGHT_STICK, null],
 	"mount": [[KEY_Z], 0, -1, null], "sit": [[KEY_X], 0, -1, null], "home": [[KEY_H], 0, -1, null],
 	"nearer": [[], MOUSE_BUTTON_WHEEL_UP, -1, null], "farther": [[], MOUSE_BUTTON_WHEEL_DOWN, -1, null]}
 const STICK := 3.4           ## radians a second the right stick turns the eye, pushed all the way
@@ -26,6 +27,8 @@ var turn := Vector2.ZERO     ## how far the eye is turned this frame, in radians
 var steer := false           ## the right button is held: he faces where the eye looks
 var look := false            ## the left one: only the eye turns
 var autorun := false         ## he runs by himself until told otherwise
+var up := false              ## in the water: these two as long as they are held
+var down := false
 var jump := false            ## these: once, until read
 var dodge := false
 var use := false
@@ -45,6 +48,7 @@ var _was := Vector2.ZERO
 var _both := false
 
 func _init() -> void:
+	Ui.words_for.dive = "Dive"
 	for n: String in KEYS:
 		if InputMap.has_action(n): continue
 		InputMap.add_action(n, 0.18 if n.begins_with("look") else 0.24)
@@ -75,6 +79,8 @@ func read(dt: float) -> void:
 	run = Input.get_vector("left", "right", "back", "forward")
 	if run.length() > 0.98: run = run.normalized()
 	for i in 2: if _down[i] > 0.0: _down[i] += dt
+	up = Input.is_action_pressed("jump")
+	down = Input.is_action_pressed("dive")
 	look = _down[0] > 0.0
 	steer = _down[1] > 0.0 and (_down[1] > CLICK or _drawn[1] > SLACK)
 	var both: bool = _down[0] > 0.0 and _down[1] > 0.0
@@ -157,6 +163,8 @@ func drop() -> void:
 	steer = false
 	look = false
 	autorun = false
+	up = false
+	down = false
 	jump = false
 	dodge = false
 	once()

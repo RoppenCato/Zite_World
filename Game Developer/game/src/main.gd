@@ -21,6 +21,7 @@ func _ready() -> void:
 	by_hand = false
 	args = words()
 	Save.load_settings()
+	Sheet.start()            # who he is: before anything asks for him, and told to Save when Save stands
 	World.build(self, args.merged({"world": _land(), "look": Data.table("game").get("look", {})}, true))
 	add_child(_add(Bits.new()))
 	hero = Hero.new()

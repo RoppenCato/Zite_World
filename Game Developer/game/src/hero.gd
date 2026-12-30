@@ -90,6 +90,7 @@ var fig: Fig
 var body: Body
 var grip := ""                   ## what is in his hands, as data/moves.json says it: 1h 2h staff wand, "" nothing
 var _stowed := false             ## what he holds is on his back
+var _wields := 0.0               ## seconds he still keeps it in his hands in the water
 var in_hand := {}                ## what is where: "R", "L", "arm" (the shield)
 var held := {}                   ## and the thing itself
 var tip := Vector3(0, 0.95, 0)   ## the end of his weapon, in its own measure
@@ -244,7 +245,10 @@ func struck(src: Unit, n: float, how: Dictionary) -> void:
 		act("idle", {"track": "flinch", "dur": 0.34, "hit": 0.5, "hurt": true, "soft": true, "side": 1.0 if u.dot(Vector3(cos(yaw), 0, -sin(yaw))) > 0.0 else -1.0})
 
 func busy() -> bool: return not one.is_empty() and (one.has("deed") or one.has("root")) or not rush.is_empty() or not flight.is_empty() and flight.his
-func free_hands() -> bool: return not (down or swim or fixed != null)
+func free_hands() -> bool: return not (down or under or fixed != null)
+## At the surface he fights as on land (Roland, GD): what he holds comes into his hands with the first of it, and hangs on his back again a little after.
+func wields() -> bool: return swim and not under and _wields > 0.0
+static func _deed(id: String) -> bool: return id.begins_with("w_") or id.begins_with("m_")
 func moves() -> bool: return Main.it.hands.run.length() > 0.05 or not rush.is_empty() or not flight.is_empty()
 func way() -> float: return yaw if Main.it.hands.steer or not moves() else atan2(v.x, v.z) if Vector2(v.x, v.z).length() > 0.5 else yaw
 func turn(to: Vector3) -> void: if Vector2(to.x - at.x, to.z - at.z).length() > 0.1: face_to = atan2(to.x - at.x, to.z - at.z)
@@ -480,14 +484,15 @@ static func arm(n: String) -> Node3D:
 
 static var _thins: ShaderMaterial      ## what he carries is drawn as any thing, but it thins out with him (Fig.melt)
 
-## Nobody swims with a sword in his fist: in the water what he holds hangs on his back, and the orb is put away.
+## Nobody swims with a sword in his fist: in the water what he holds hangs on his back, and the orb is put away, unless he fights there.
 func _stows() -> void:
-	if _stowed == swim: return
-	_stowed = swim
+	var away := swim and not wields()
+	if _stowed == away: return
+	_stowed = away
 	for q: Array in [["R", "back"], ["arm", "shieldBack"], ["L", ""]]:
 		var m: Node3D = held.get(q[0])
 		if m == null: continue
-		var to: Node3D = (fig.place(q[1]) if q[1] else null) if swim else fig.place(q[0])
+		var to: Node3D = (fig.place(q[1]) if q[1] else null) if away else fig.place(q[0])
 		m.visible = to != null
 		if to: m.reparent(to, false)
 	fists()
@@ -539,6 +544,7 @@ func tick(dt: float) -> void:
 		fig.size = grown
 		fig.scale = Vector3.ONE * grown
 	if _sits and (I.run.length() > 0.05 or I.jump or alert or not one.is_empty()): sit(false)
+	_wields = 2.5 if U.in_fight or Does.attacking or _deed(str(one.get("deed", ""))) or _deed(str(U.cast.get("id", ""))) else maxf(0.0, _wields - dt)
 	Moves.carry(self, dt)
 	if fixed != null:
 		_fixed(dt)
@@ -862,7 +868,8 @@ func _dives(dt: float, I: Hands, sp: float, w: Vector3, _eye: float) -> void:
 		if swim and not _told and World.water(at.x, at.z) - World.height(at.x, at.z) > 3.0:      # once a day he is told how
 			_told = true
 			Ui.say("%s: dive     %s: up again" % [Ui.key_of("dive"), Ui.key_of("jump")])
-		if I.down and may and not spent and swim and one.get("root") == null and World.water(at.x, at.z) - World.height(at.x, at.z) > 1.9 * grown:
+		if I.down and may and not spent and swim and not one.get("root", false) and World.water(at.x, at.z) - World.height(at.x, at.z) > 1.9 * grown:
+			finish()      # a blow under way is done first: down there he strikes nobody
 			under = true
 			v.y = minf(v.y, -2.0)
 			_splashes("dive_in")
@@ -945,7 +952,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	drawn = clampf(drawn, at.y - 0.35, at.y + 0.35)
 	land = toward(land, 0.0, 9.0, dt)
 	sink = toward(sink, (0.17 if sp > 0.0 else 0.27) if swim else 0.0, 6.0, dt)
-	if not under: tilt = toward(tilt, (1.34 if sp > 0.0 else 0.10) if swim else 0.0, 6.0, dt)
+	if not under: tilt = toward(tilt, ((0.55 if wields() else 1.34) if sp > 0.0 else 0.10) if swim else 0.0, 6.0, dt)      # who fights has his chest out of the water
 	if under:      # along the way he goes, head first; upright where he only hangs there
 		var q := Vector2(v.x, v.z).length()
 		tilt += (toward(tilt, clampf(PI * 0.5 + atan2(-v.y, maxf(q, 0.05)) * 0.8, 0.25, 2.5) if v.length() > 0.5 else 0.12, 5.0, dt) - tilt) if below > 0.02 else 0.0
@@ -1039,7 +1046,7 @@ func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 		up = h.name
 		ru = h.get("rate", 1.0)
 		ku = h.get("k", 14.0)
-		if h.get("full") and not moving or h.get("legs"):
+		if h.get("full") and not moving and not swim or h.get("legs"):
 			lo = up
 			rl = ru
 			kl = ku
@@ -1082,7 +1089,7 @@ func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 			up = o.get("up", o.name)
 			if o.has("up"): ru = 1.0
 			ku = o.k
-			if o.get("full", true) and not moving and ground and not swim or o.get("root") or o.get("air"):
+			if o.get("full", true) and not moving and ground and not swim or (o.get("root") or o.get("air")) and (down or not swim):      # a swimmer's legs swim on
 				lo = o.name
 				kl = o.k
 			if over_:
@@ -1181,7 +1188,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		P.body = o.get("body", 1.0)
 		P.chest = o.get("chest", 1.0)
 		P.head = 1.0 if o.track.has_hd else -1.0
-		P.free = o.has("kick") or is_("root") or o.get("ready", 0.0) > 0.0 and (not ground or o.q < 0.72)      # running too he gets his leg up; and in the air there is no ground to run on
+		P.free = o.has("kick") or not swim and is_("root") or o.get("ready", 0.0) > 0.0 and (not ground or o.q < 0.72)      # running too he gets his leg up; and in the air there is no ground to run on
 		P.sway = false
 		key = o
 	elif hopping and not acts:
@@ -1232,7 +1239,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	B.stand = stands and not F and not down and dash.is_empty() and not (acts and not tracked and o.get("root", false)) and whirls <= 0.0 and _spun <= 0.0
 	B.rigid2 = not dash.is_empty() and not hopping or _spun > 0.0
 	B.rigid = F or down or swim or tilt > 0.05 or mount != null
-	if swim: B.nod = lerpf(-0.62 if speed > 0.2 else -0.16, -0.25, below)
+	if swim: B.nod = lerpf((-0.30 if wields() else -0.62) if speed > 0.2 else -0.16, -0.25, below)
 	elif ground and not stands: B.dy = -0.11 * land      # his knees take it as he runs on
 	B.stride = _long
 	if lo in ["walk", "jog", "run"] and not (F or down or swim) and dash.is_empty() and ground:
@@ -1343,6 +1350,6 @@ func _face(dt: float) -> void:
 		m.set_blend_shape_value(1, _brow)
 		m.set_blend_shape_value(2, _grit)
 	var t: Variant = one.get("track")
-	var k := "open" if swim or t != null and is_same(t, Strokes.TRACK.pick) else "loose"
+	var k := "open" if swim and not wields() or t != null and is_same(t, Strokes.TRACK.pick) else "loose"
 	grasp("R", k)
 	grasp("L", k)

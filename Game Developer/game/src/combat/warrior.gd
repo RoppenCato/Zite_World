@@ -243,7 +243,7 @@ func w_ancestors(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 		for i in int(G.get("n", 3)):
 			var a: float = h.yaw + PI + (i - 1) * 0.9
 			var p := h.at + Vector3(sin(a), 0, cos(a)) * 2.2
-			p.y = World.floor_at(p.x, p.z, h.at.y + 1.0)
+			p.y = maxf(World.floor_at(p.x, p.z, h.at.y + 1.0), World.water(p.x, p.z))
 			Fx.play("w_ancestors_area", {"at": p, "r": 1.0, "t": 0.8, "level": N.level})
 			var f := Called.Friend.new("w_ancestors", p, float(G.of), i)
 			f.every = float(G.every)

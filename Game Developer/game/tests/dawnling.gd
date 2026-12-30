@@ -23,6 +23,7 @@ var by := {}
 var struck_it := 0
 var gone := 0
 var watches := false
+var _said := false
 
 func step(n := 1) -> void:
 	for i in n:
@@ -58,6 +59,7 @@ func _watch() -> void:
 	if was != Vector3.INF and d.at.distance_to(was) > 0.9 and d._fades < 0.8:
 		leaps += 1
 		worst["leap " + d.does] = int(worst.get("leap " + d.does, 0)) + 1
+		if leaps < 9: say("   it leapt from %s to %s while it %s; he at %s, eye %s" % [was, d.at, d.does, h.at, e])
 	if not d.at.is_finite(): want(false, "it is somewhere: %s" % d.does)
 	was = d.at
 
@@ -121,7 +123,7 @@ func _pics() -> void:
 	act("sit")
 	await secs(4.0)
 	await _snap("08_sleeps")
-	side = [0.9, 0.9, 3.4]
+	side = [-0.5, 0.7, 3.6, 0.4]
 	await _snap("09_sleeps_near")
 	side = []
 	act("sit")
@@ -152,6 +154,14 @@ func _pics() -> void:
 	await _snap("12_rides")
 	let("forward")
 	Folk.mount("")
+	await secs(1.5)
+	var f := Vector3(sin(main.view.yaw), 0, cos(main.view.yaw))
+	Dawnling.hatches(hero().at + f * 3.0 + Vector3(0, 1.0, 0))
+	for i in 5:
+		await secs(0.25 if i == 0 else 0.75)
+		await _snap("13_hatches_%d" % i)
+	await secs(3.0)
+	await _snap("14_his")
 	say("known %s, bar %s, share %.2f" % [Sheet.known.get("m_dragon"), Sheet.bar.find("m_dragon"), its / maxf(1.0, his + its)])
 
 func _mob(id: String, metres: float, aside: float) -> Mob:
@@ -179,10 +189,11 @@ func _hour() -> void:
 			await call(what)
 			let("forward")
 	watches = false
+	var F_ := F
 	var F := maxf(1.0, frames)
 	var l := does.keys()
 	l.sort_custom(func(a: String, b: String) -> bool: return does[a] > does[b])
-	say("%.0f minutes with it (%d rounds): %s" % [frames / 3600.0, rounds, ", ".join(l.map(func(k: String) -> String: return "%s %.1f %%" % [k, 100.0 * does[k] / F]))])
+	say("%.0f minutes with it (%d rounds): %s" % [frames * F_ / 60.0, rounds, ", ".join(l.map(func(k: String) -> String: return "%s %.1f %%" % [k, 100.0 * does[k] / F]))])
 	say("not there: %d frames; before him %.2f %%, before his target %.2f %%, at the eye %.2f %%, in a wall %.2f %%, under ground or water %d, left behind %d, sudden leaps %d; %s" % [gone, 100.0 * before_him / F, 100.0 * before_foe / maxf(1.0, foe_frames), 100.0 * in_eye / F, 100.0 * in_wall / F, under, far_, leaps, str(worst)])
 	say("its share of the harm %.1f %% (%s); woke %d; was struck %d times" % [100.0 * its / maxf(1.0, his + its), str(by), woke, struck_it])
 	want(before_him < F * 0.01, "it does not stand before him")
@@ -198,12 +209,21 @@ func _fights_one() -> void:
 		Mobs.clear()
 		Combat.hero.hp = Combat.hero.hp_max
 		Combat.hero.power = Combat.hero.power_max
-		for i in 3: _mob(id, 14.0 + 2.0 * i, (i - 1) * 6.0)
+		for i in 4: _mob(id, 14.0 + 2.0 * i, (i - 1) * 6.0)
 		_mob(id, 45.0, 20.0)      # one who is at peace, far off
-		await fight(35.0)
+		await fight(60.0)
 		await secs(2.0)
 	Mobs.clear()
 func _stands() -> void:
+	var g := Vector2(-154, 1297)      # on the meadow
+	for i in 400:
+		if Dawnling._meadow(Vector3(g.x, World.height(g.x, g.y), g.y)): break
+		g = Vector2(-154, 1297) + Vector2.from_angle(i * 2.4) * sqrt(i) * 4.0
+	await tp(g.x, g.y)
+	World.at_hour(10.0)
+	await secs(1.0)
+	if not _said: say("he stands on %s" % World.ground(hero().at.x, hero().at.z))
+	_said = true
 	for i in 60:      # he looks about
 		main.view.yaw += 0.35 * sin(i * 0.7)
 		await secs(1.0)

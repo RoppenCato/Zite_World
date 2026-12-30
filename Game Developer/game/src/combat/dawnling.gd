@@ -8,7 +8,8 @@ extends Unit
 ## **What it never does** (Roland, GD): stand between the eye and him or whom he fights, push him, wake a mob, be struck. It is in no list of the fight: nobody can strike what is not there.
 ## **In the fight** it goes for his target from the side, and only for one who is in the fight already. Numbers: Rules.dragon(school) (Norm). School: what he last cast.
 ## **In peace** six habits: a loop beside him on the road, a look at what he looks at, a butterfly, his shoulder when he stands long, sleep when he sits, a somersault at a new level. A boss frightens it for a moment.
-## Effects: dawnling_breath_<school> {from, to, t}, dawnling_come {at}. Sounds: dawnling_call _breath _happy _hatch _sleep. Model: models/pets/dawnling.glb; until then a young wyvern, small.
+## Effects: dawnling_breath_<school> {from, to, t}, dawnling_come {at}. Sounds: dawnling_call _breath_<school> _happy _hatch _sleep _wing (Melvin, SD: in the key of the music, so it speaks seldom).
+## Model: models/pets/dawnling.glb (Percy, AD); without it a young wyvern, small. Its head and its eyes are turned after the movement, to what it looks at: that is what makes it alive.
 
 # ---- numbers to turn
 const SIDE := 1.45                 ## so far beside him it flies,
@@ -24,8 +25,12 @@ const LOOPS := [11.0, 24.0]        ## seconds on the road from one loop to the n
 const CHASES := [16.0, 38.0]       ## seconds he stands about from one butterfly to the next
 const CHASE := 7.5                 ## so long it goes after one
 const PERCHES := 13.0              ## he stands so long: it comes to his shoulder
-const LONG := 1.05                 ## so long is the stand-in from nose to tail as it flies: nine metres off he must find it at a glance
-const SMALL := 0.7                 ## on his shoulder it makes itself so much smaller
+const BIG := 1.3                   ## times Percy's size as it flies: nine metres off he must find it at a glance;
+const SMALL := 1.1                 ## and so large on his shoulder
+const LONG := 0.35                 ## the same for the stand-in
+const SPEAKS := [45.0, 100.0]      ## seconds from one word to the next, in peace
+const HATCHES := 4.03
+const TUMBLES := 1.13
 const HUES := {"fire": "ff9a4a", "frost": "8fdcff", "thunder": "c9a2ff"}      ## its sparks
 
 static var it: Dawnling
@@ -56,12 +61,14 @@ var _pitch := 0.0
 var _roll := 0.0
 var _tip := 0.0                    ## round its own middle in a loop or a somersault
 var _way := 0.0
-var _voice := 8.0
+var _voice := 30.0
+var _look := Vector3.ZERO          ## where to its head is turned now, and
+var _sees := Vector3.ZERO          ## what it looks at
 var _fly: Butterfly
 var _away: Array[Butterfly] = []
 var _from := Vector3.ZERO
 var _clip := ""
-var _size := 1.0
+var _size := BIG
 var _motes: MeshInstance3D
 var _hue := ""
 
@@ -109,6 +116,7 @@ static func hatches(place: Vector3) -> void:
 	if it: it._ends()
 	it = Dawnling.new()
 	it.at = place
+	it._fades = 0.0      # it falls out of the light as it is
 	it._begins("hatches")
 	it._sound("dawnling_hatch")
 
@@ -187,6 +195,7 @@ func _begins(what: String) -> void:
 	_from = at
 	match what:
 		"somersault": _sound("dawnling_happy")
+		"loops": _sound("dawnling_wing", 0.6)
 		"sleeps": _sound("dawnling_sleep", 0.5)
 		"chases":
 			_fly = Butterfly.new()
@@ -241,12 +250,14 @@ func _step(dt: float) -> void:
 		"fights":
 			goal = _at_the_foe(h, to)
 			look = _toward(to.at)
+			_sees = to.chest()
 			_breath(dt, to)
 		"hides":
 			var u := Vector3(_met.at.x - h.at.x, 0, _met.at.z - h.at.z).normalized()
 			goal = h.at - u * 0.5 + _right() * side * 0.75 + Vector3(sin(_clock * 31.0) * 0.02, 1.15, 0)
 			k = 6.0
 			look = _toward(_met.at)
+			_sees = _met.head()
 		"loops":
 			var f := hv / run if run > 1.0 else _ahead()
 			var a := TAU * clampf(_t / LOOP, 0.0, 1.0)
@@ -259,20 +270,23 @@ func _step(dt: float) -> void:
 			_fly.flits(dt, h.at)
 			goal = _fly.position - (_fly.position - at).normalized() * 0.45 + Vector3(0, -0.12, 0)
 			look = _toward(_fly.position)
+			_sees = _fly.position
 			k = 2.4
 			quick = 4.6
 		"shoulder":
 			goal = _shoulder(H)
 			look = h.yaw + side * 0.25 * sin(_clock * 0.5)
+			_gaze(h, H, 0.0, hv, dt)
 			lands = true
 			k = 6.0
 		"sleeps", "mourns":
-			goal = h.at + Vector3(cos(h.yaw), 0, -sin(h.yaw)) * (0.95 if does == "sleeps" else 1.1)
+			goal = h.at + Vector3(cos(h.yaw), 0, -sin(h.yaw)) * 0.95 + Vector3(sin(h.yaw), 0, cos(h.yaw)) * (0.75 if does == "sleeps" else 0.0)
 			goal.y = World.floor_at(goal.x, goal.z, h.at.y + 0.6)
 			look = _toward(h.at) if does == "mourns" else h.yaw + 0.9
+			_sees = h.at
 			lands = true
 		"hatches":
-			goal = _from + Vector3(0, 0.9 * smoothstep(0.8, 2.4, _t), 0)
+			goal = _from
 			look = _toward(h.at)
 		"leaves":
 			goal = at + Vector3(sin(_way), 1.1, cos(_way)) * 3.0
@@ -280,7 +294,7 @@ func _step(dt: float) -> void:
 		_:
 			goal = _beside(h, run)
 			look = _gaze(h, H, run, hv, dt)
-			if does == "somersault": _tip = -TAU * smoothstep(0.0, 1.0, _t / 0.8)
+			if does == "somersault" and not own: _tip = -TAU * smoothstep(0.0, 1.0, _t / 0.8)
 	var free := not lands and does != "hatches" and does != "leaves"
 	if free: goal = _free(_clear_of(goal, h, to, 0.45 if does == "hides" else 1.0))
 	_moves(dt, goal, hv if does in ["beside", "loops", "hides", "somersault"] else Vector3.ZERO, k, quick, free)
@@ -291,19 +305,19 @@ func _step(dt: float) -> void:
 
 ## What it is about now.
 func _chooses(dt: float, h: Unit, H: Hero) -> void:
-	if does == "leaves" or does == "hatches" and _t < 2.8: return
-	if does == "hatches": return _begins("somersault")
+	if does == "leaves" or does == "hatches" and _t < HATCHES: return
+	if does == "hatches": return _begins("beside")
 	_scared = maxf(0.0, _scared - dt)
 	if h.dead: return _begins("mourns")
 	if does == "hides" and _scared > 0.0 and not _met.dead: return
 	if _whom(h): return _begins("fights")
-	if does == "somersault" and _t < 0.9: return
+	if does == "somersault" and _t < TUMBLES: return
 	if h.in_fight: return _begins("beside")
 	if _met and _met.dead: _met = null
 	if H.sits(): return _begins("sleeps")
 	if does == "loops" and _t < LOOP: return
 	if does == "chases" and _t < CHASE and _runs <= 0.0 and h.at.distance_to(_fly.position) < 9.0: return
-	if does == "chases": _sound("dawnling_happy", 0.5, 1.1)
+	if does == "chases": _sound("dawnling_happy", 0.5)
 	if _still > 2.0:
 		_next_chase -= dt
 		if _next_chase <= 0.0:
@@ -343,7 +357,7 @@ func _at_the_foe(h: Unit, to: Unit) -> Vector3:
 
 func _shoulder(H: Hero) -> Vector3:
 	var b := "LeftArm" if side < 0.0 else "RightArm"
-	if H.fig and H.fig.S.at.has(b): return H.fig.bone(b).origin + Vector3(0, 0.09, 0)
+	if H.fig and H.fig.S.at.has(b): return H.fig.bone(b).origin + Vector3(cos(H.yaw), 0, -sin(H.yaw)) * 0.05 * -side + Vector3(0, 0.09, 0)
 	return H.at + Vector3(0, 1.5, 0) + Vector3(cos(H.yaw), 0, -sin(H.yaw)) * 0.2 * -side
 
 ## Out of the line from the eye to him, and to whom he fights: it never hides them.
@@ -382,30 +396,37 @@ func _moves(dt: float, goal: Vector3, along: Vector3, k: float, quick: float, fr
 	v = v.lerp(along + ((goal - at) * k).limit_length(quick), 1.0 - exp(-(9.0 if k > 5.0 else 6.5) * dt))
 	at += v * dt
 	if not free: return
-	at.y = maxf(at.y, maxf(World.floor_at(at.x, at.z, at.y + 0.4), World.water(at.x, at.z)) + 0.3)
+	var soon := at + Vector3(v.x, 0, v.z) * 0.22      # a step, a bank, a roof before it: it rises in time, and does not leap
+	var low := maxf(lerpf(at.y, _least(soon), 1.0 - exp(-14.0 * dt)), _least(at))
+	at.y = maxf(at.y, minf(low, at.y + 14.0 * dt))
 	var p := World.push(at, 0.22)
 	if p.distance_to(at) < 0.8: at = p
+
+func _least(p: Vector3) -> float: return maxf(World.floor_at(p.x, p.z, p.y + 0.4), World.water(p.x, p.z)) + 0.3
 
 func _toward(p: Vector3) -> float: return atan2(p.x - at.x, p.z - at.z) if Vector2(p.x - at.x, p.z - at.z).length() > 0.05 else yaw
 
 ## Where it looks in peace: along its way; standing, at what he looks at; before his mount, back at him now and then.
 func _gaze(h: Unit, H: Hero, run: float, hv: Vector3, dt: float) -> float:
 	if run > 1.0:
-		if H.mount:
-			_back -= dt
-			if _back < 0.0:
-				if _back < -1.3: _back = randf_range(5.0, 9.0)
-				return _toward(h.at)
+		_back -= dt
+		if _back < 0.0:
+			if _back < -1.3: _back = randf_range(5.0, 9.0)
+			_sees = h.at + Vector3(0, 1.65, 0)
+			if H.mount: return _toward(h.at)
+		else: _sees = at + hv * 4.0
 		return atan2(hv.x, hv.z)
-	if Combat.target and not Combat.target.dead: return _toward(Combat.target.at)
 	var n := Folk.near()
-	if n.get("kind", "") == "person" and Folk.people.has(n.get("id", "")): return _toward((Folk.people[n.id] as Node3D).global_position)
-	if fmod(_clock, 9.0) < 2.2: return _toward(h.at)      # and at him
-	return _toward(h.at + _ahead() * 12.0)
+	var who: Person = Folk.people.get(n.get("id", "")) if n.get("kind", "") == "person" else null
+	if Combat.target and not Combat.target.dead: _sees = Combat.target.head()
+	elif who: _sees = who.at + Vector3(0, 1.6, 0)
+	elif fmod(_clock, 9.0) < 2.6: _sees = h.at + Vector3(0, 1.65, 0)      # and at him
+	else: _sees = _eye() + View.cam.global_transform.basis.z * -26.0
+	return _toward(_sees)
 
 func _shows(dt: float, look: float, down: bool) -> void:
 	var was := yaw
-	yaw = lerp_angle(yaw, look, 1.0 - exp(-7.0 * dt))
+	yaw = lerp_angle(yaw, look, 1.0 - exp(-(3.2 if does == "beside" and v.length() < 1.0 else 7.0) * dt))      # standing in the air its head goes first
 	if v.length() > 2.0: _way = atan2(v.x, v.z)
 	var flat := Vector2(v.x, v.z).length()
 	_pitch = lerpf(_pitch, 0.0 if down else clampf(-atan2(v.y, maxf(3.0, flat)), -0.7, 0.7), 1.0 - exp(-6.0 * dt))
@@ -413,8 +434,8 @@ func _shows(dt: float, look: float, down: bool) -> void:
 	_fades = move_toward(_fades, 1.0 if does == "leaves" and _t > 0.5 else 0.0, dt * 2.2)
 	var close := 1.0 - smoothstep(0.7, 1.5, at.distance_to(_eye()))      # the eye is at it: it thins out
 	fig.look(0.0, maxf(close, _fades), Color.WHITE)
-	_size = lerpf(_size, SMALL if does == "shoulder" else 1.0, 1.0 - exp(-4.0 * dt))
-	fig.scale = Vector3.ONE * _size * (1.0 if own else LONG / 3.0)
+	_size = lerpf(_size, SMALL if does == "shoulder" else BIG, 1.0 - exp(-4.0 * dt))
+	fig.scale = Vector3.ONE * _size * (1.0 if own else LONG)
 	if _hue != school:      # it takes after him
 		_hue = school
 		if _motes: _motes.queue_free()
@@ -427,11 +448,38 @@ func _shows(dt: float, look: float, down: bool) -> void:
 	node.global_transform = Transform3D(turn, at + mid - turn * mid)
 	_plays(down, flat)
 	fig.step(dt)
+	_turns_head(dt)
 	_voice -= dt
 	if _voice > 0.0: return
-	_voice = randf_range(5.0, 9.0) if does == "sleeps" else randf_range(18.0, 40.0)
-	if does == "sleeps": _sound("dawnling_sleep", 0.4)
-	elif does == "beside": _sound("dawnling_happy", 0.35, randf_range(0.95, 1.08))
+	_voice = randf_range(3.5, 6.0) if does == "sleeps" else randf_range(SPEAKS[0], SPEAKS[1])
+	if does == "sleeps" and _t < 60.0: _sound("dawnling_sleep", 0.4)
+	elif does == "beside": _sound("dawnling_call", 0.35)
+
+## Its head goes to what it looks at, up to 35 degrees out of the movement, and the eyes a little farther.
+func _turns_head(dt: float) -> void:
+	var g := fig as MobFig.Glb
+	if not own or g == null or g.sk == null: return
+	var rests := does in ["sleeps", "hatches", "somersault"] or not g._one.is_empty() and does != "fights"
+	var front := Vector3(0, 0, 1)
+	var to := front
+	if not rests and _sees != Vector3.ZERO:
+		var d := node.global_transform.basis.orthonormalized().inverse() * (_sees - (at + Vector3(0, 0.45, 0)))
+		if d.length() > 0.2: to = d.normalized()
+		if to.z < -0.35: to = front      # it is behind: the whole of it turns first
+	_look = (to if _look == Vector3.ZERO else _look.lerp(to, 1.0 - exp(-7.0 * dt))).normalized()
+	var a := front.angle_to(_look)
+	if a < 0.02: return
+	var W := g.sk.global_transform.basis.orthonormalized().inverse() * node.global_transform.basis.orthonormalized()
+	var axis := (W * front.cross(_look)).normalized()
+	_bends(g.sk, "head", axis, minf(a, deg_to_rad(35.0)))
+	var more := clampf(a - deg_to_rad(35.0), 0.0, deg_to_rad(12.0))
+	for b: String in ["eyeL", "eyeR"]: if more > 0.0: _bends(g.sk, b, axis, more)
+
+func _bends(sk: Skeleton3D, b: String, axis: Vector3, a: float) -> void:
+	var i := sk.find_bone(b)
+	if i < 0: return
+	var up := sk.get_bone_global_pose(sk.get_bone_parent(i)).basis.orthonormalized() if sk.get_bone_parent(i) >= 0 else Basis.IDENTITY
+	sk.set_bone_pose_rotation(i, (up.inverse() * Basis(axis, a) * sk.get_bone_global_pose(i).basis.orthonormalized()).get_rotation_quaternion())
 
 ## The movement for what it is about. The stand-in has no sit, no sleep, no somersault: it flies, stands, and is turned over by hand.
 func _plays(down: bool, flat: float) -> void:
@@ -440,12 +488,14 @@ func _plays(down: bool, flat: float) -> void:
 		"sleeps": n = "sleep" if down else "fly"
 		"shoulder", "mourns": n = "sit" if down else "fly"
 		"hatches": n = "hatch"
-		"somersault": n = "happy"
+		"somersault": n = "somersault"
 		_: if own and flat < 0.7: n = "idle"
 	if not fig.has(n): n = "idle" if down else "fly"
 	if n == _clip: return
 	_clip = n
-	if n == "hatch": fig.one(n, 2.6, true)
+	if n in ["hatch", "somersault"]:
+		fig.keep("")
+		fig.one(n, HATCHES if n == "hatch" else TUMBLES)
 	else: fig.keep(n, 1.0 if n != "fly" else 1.35)
 
 # ---------------------------------------------------------------- the fight
@@ -470,9 +520,10 @@ func _breath(dt: float, to: Unit) -> void:
 		_breathes = 0.2
 		return
 	_breathes = float(B.every)
-	if fig.has("breath"): fig.one("breath", 0.85)
-	_sound("dawnling_breath", 0.55, randf_range(0.95, 1.05))
-	Combat.later(0.22, func() -> void:
+	if fig.has("breath"): fig.one("breath", 1.23 if own else 0.85)
+	var leaves := 0.57 if own else 0.22
+	Combat.later(leaves - 0.1, func() -> void: if it == self: _sound("dawnling_breath_" + str(B.school), 0.6))
+	Combat.later(leaves, func() -> void:
 		if it != self or to.dead: return
 		Fx.play("dawnling_breath_" + str(B.school), {"from": spot("mouth"), "to": to, "t": 0.22, "school": B.school, "level": Sheet.level})
 		Combat.later(0.2, _burns.bind(B, to)))
@@ -507,6 +558,7 @@ class Butterfly extends Node3D:
 	var _w: Array[MeshInstance3D] = []
 	func _init() -> void:
 		name = "Butterfly"
+		scale = Vector3.ONE * 1.9      # large enough to be seen from where the player's eye is
 		if _wing == null:
 			var s := SurfaceTool.new()
 			s.begin(Mesh.PRIMITIVE_TRIANGLES)

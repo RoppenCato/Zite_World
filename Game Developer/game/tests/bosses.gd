@@ -429,6 +429,7 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 				pressed = 0.35
 				break
 	_keys(Vector2.ZERO)
+	Combat.attack(false)
 	if gave_up > 0 and not h.dead: say("   !! %s gave up: he stood %.0f m from the middle" % [id, h.at.distance_to(mid)])
 	var took: float = (b as Boss).fight_t if boss else t
 	up = up.filter(func(q: Variant) -> bool: return is_instance_valid(q) and not q.dead)

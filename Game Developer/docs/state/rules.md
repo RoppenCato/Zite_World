@@ -23,6 +23,21 @@ Owner: Norm. Code `game/src/rules/`, tables `game/data/` (`abilities classes cur
 | what falls from whom | `Loot.of(mob_id)`; how many he has felled: `Sheet.felled` |
 | the little dragon's breath | `Rules.dragon(school)`, one breath rolled: `Rules.strike(it, whom, dice)`; a quest gives it: `Sheet.gain_skill("m_dragon")` |
 
+## To make it harder or easier: five numbers
+
+At the top of `game/data/curves.json`, each with its line. Nothing else has to be touched, the cards and the numbers on the screen follow.
+
+| Number | Now | What it turns |
+| --- | --- | --- |
+| `his_harm` | 0.5 | every blow, spell and bite of his, both classes, every level (Robin, 2026-12-30: "lower damage by like half") |
+| `mobs_harm` | 1.0 | what mobs, rare ones and bosses do to him; his shields go with it |
+| `mobs_health` | 1.0 | their health |
+| `experience` | 1.5 | what a kill teaches; quests stay a share of the level |
+| `falls` | 1.6 | coins, pieces and materials a kill; prices do not move |
+
+The last two make up for fewer kills an hour, about 88 instead of 130 (mine). With the harm halved a spell costs her 0.55 of what its row says (`costs` in `classes.json`) and a swing gives him 4.6 rage instead of 3.7 (mine), so that both last through the longer fight.
+**Whoever turns `his_harm` looks at `rules_check` (what three bold scrolls make of a weapon) and measures the bosses again.**
+
 **Quest things** (Dale): `quests.json`, `things`: `Items.make(id)` finds them (name, icon, text), though they never go into the bag.
 **Prices**: a stall asks `Items.price(item)`, four times what it pays (`worth`); at the first levels the rounding makes it a little less or more.
 **Trinkets**: nineteen from the bosses, nine from quests (`from`). One he left lying at a quest may fall to him by chance from ten levels after it.
@@ -33,14 +48,14 @@ Owner: Norm. Code `game/src/rules/`, tables `game/data/` (`abilities classes cur
 
 What was promised stands in `docs/additions.md`; here is how it is made.
 
-- **What falls** (`loot.gd`): a piece from one in nine as before; six of ten of them of the two or three sorts its kind leans to (`leans` in `mobs.json`: `hands`, `weapon`, or a kind of weapon such as `axe`). What he lacks still comes first. A boss leaves two or three pieces, rare at least (74 % rare, 22 epic, 4 legendary). `Items.flies(item)`: what leaps out of the body.
-- **Materials**: kind `material`, ids `junk_...`, from six of ten, each kind of mob has two; so three of one material are about ten fells. They sell for what they sold before, taken together.
+- **What falls** (`loot.gd`): a piece from one in six, **always of his class** (Robin, 2026-12-30: "if you play warrior, mageloot shouldnt drop"): weapons, armour, orbs, from mobs, bosses, chests and quests; `Loot.of` and so the Book of Beasts show only his. Trinkets and scrolls serve both classes, shops go on selling all (mine). Six of ten pieces of the two or three sorts its kind leans to (`leans` in `mobs.json`: `hands`, `weapon`, or a kind of weapon such as `axe`). What he lacks still comes first. A boss leaves two or three pieces, rare at least (74 % rare, 22 epic, 4 legendary). `Items.flies(item)`: what leaps out of the body.
+- **Materials**: kind `material`, ids `junk_...`, about one a kill, each kind of mob has two; so three of one material are about six fells. They sell for what they sold before, taken together.
 - **Made pieces**: `made_` before the id of the found one, tiers 1 to 12, always uncommon, the same each time. Names in `items.json` (`made`), what they want in `recipes.json`. A piece wears the look and the icon of the found one until its own file is there (`models/armor/made_warrior_04.glb`, `models/weapons/made_sword_04.glb`, `ui/icons/made_sword_04.png`). `rules_check.gd` looks that every material falls from somebody of that level and that somebody wants every one.
 - **Bags**: `Sheet.bag` is one row, the main 48 first, then the places of each peg; `Sheet.BAG` is the main bag only, count to `Sheet.bag.size()`. `Sheet.windows()` says where each begins. What cannot be done changes nothing.
 - **Scrolls** (`items.json`, `scrolls`): `each` is what one plus adds, reckoned from the piece's tier; a sure one counts 1, a bold one 2, a mad one 6. **Whole points, and never fewer than `least`: 1, 2 and 4** (on a weapon: harm a blow), so the first one is felt; that least counts up to about level 35 for sure ones, 25 for bold ones. A whole suit of bold ones, three of five taken: 28 % stronger at 10, 16 at 20, 7 to 14 from 30 on. The bonus is laid in by `Items.whole`, so a new number reaches old saves. The heart is Stamina's picture, the fist Strength's; `icon` names a picture, `or` the one used until that file is there.
 - **Elixirs** (`goods.json`): the strong ones all lay the aura `elixir`, so one at a time; the odd ones each their own. All sizes are equally strong for their level; `upto` ends the small ones at 29 and the middle ones at 49 (`Sheet.why_not` says so). `keeps`: it stays through a save, the sheet lays it again. `calm`: its stats count only out of battle.
 - **The little dragon**: a tenth of her harm at every level, on the mean of the three schools; its ranks come by themselves.
-- **What an hour brings and costs** (`sh tools/rules.sh sim coins`; reckoned, not played): about 130 fells and the quests of that hour, everything sold. 1570 coins at 10, 3490 at 25, 15240 at 45, 28400 at 60; a third of it lies in the bodies, a third is pieces sold, the rest materials and quests. In minutes of that hour: five potions 1 to 2, two elixirs 2 to 5, the trainer 2 to 5, one made chest 3 to 4, a bag 3 to 7, five bold scrolls 6 to 12: together about a quarter to a half of the hour. The big wish is a whole suit of bold scrolls, 40 of them: 51 to 94 minutes. Tightest at 20, where one hour pays for just about all of it.
+- **What an hour brings and costs** (`sh tools/rules.sh sim coins`; reckoned, not played): about 88 fells and the quests of that hour, everything sold. 1610 coins at 10, 3300 at 25, 13400 at 45, 28300 at 60 (with his whole harm and 130 fells: 1570, 3490, 15240, 28400). Pieces he can wear: 15 an hour, 12 before; a third of it lies in the bodies, a third is pieces sold, the rest materials and quests. In minutes of that hour: five potions 1 to 2, two elixirs 2 to 5, the trainer 2 to 5, one made chest 3 to 4, a bag 3 to 7, five bold scrolls 6 to 12: together about a quarter to a half of the hour. The big wish is a whole suit of bold scrolls, 40 of them: 51 to 94 minutes. Tightest at 20, where one hour pays for just about all of it.
 - **Made pieces beside what falls** (`sim made`): a fifth better than a white one, as good as a green one, 0.81 to 0.87 of a blue one of the same level, a tenth better than the blue one of the tier before. The stuff for a chest is some 20 fells; waiting until that place gets something as good by itself takes 90 to 230 on the mean, over 400 for the unlucky. So: worth it for the place he lacks. On the smallest boots and shoulders (levels 5 to 10) whole numbers make it equal to the very worst blue one, never better.
 
 ## What `numbers` gives
@@ -120,7 +135,7 @@ An older save whose points no longer stand by the rules gets those points back, 
 
 ## What falls, and when
 
-`Loot.roll` once for each fallen one. One mob in nine leaves a piece, the nineteenth without one surely (`promise.dry`). **While he still wears what the tier behind him made**, a second promise counts (`promise.late`): after 4 to 14 felled foes, a fifth of what his level takes, falls a piece of his own tier for a slot that lags, the weapon first (`Loot.lags()`; an epic one a tier lower is good enough). Only foes no more than three levels under him count. Until level 5 the promised weapon is an uncommon one of another kind than the one in his hand.
+`Loot.roll` once for each fallen one. One mob in six leaves a piece, the twelfth without one surely (`promise.dry`). **While he still wears what the tier behind him made**, a second promise counts (`promise.late`): after 3 to 14 felled foes, a fifth of what his level takes, falls a piece of his own tier for a slot that lags, the weapon first (`Loot.lags()`; an epic one a tier lower is good enough). Only foes no more than three levels under him count. Until level 5 the promised weapon is an uncommon one of another kind than the one in his hand.
 `sh tools/rules.sh sim loot` (5 s) walks through all thirteen tiers and finds fault when the weapon takes more than 20 felled or less than half of the tier is there one level after it opens.
 
 ## How the numbers of mobs came to be
@@ -131,7 +146,7 @@ An older save whose points no longer stand by the rules gets those points back, 
 - `sh tools/play.sh life C:/folder class=warrior duel=4v5:goblin_scavenger,goblin_scavenger`: him of level 4 against just those two of level 5, ten times.
 - `T=590 MOST=570 FLAGS=--headless sh tools/play.sh life C:/folder class=warrior from=1 to=12`: he lives it, level by level, with what falls and what quests give.
 - `sh tools/play.sh afar C:/folder`: every kind that fights from afar must harm one who stands at its full reach. A bolt without `from` in `minds.gd` flies 14 m and no farther; that was the fault.
-- Wanted: the first zone the gentlest of all, 4 to 14 % of his health a fight; 20 to 35 % from level 12 on; a fall every second or third level by a bot that heeds four of five shapes on the ground.
+- Wanted (Robin, 2026-12-30: "way too easy"; the numbers mine): 9 to 13 s and 25 to 40 % of his health a fight with one of his level, the first three levels kinder but not free; two at once dangerous, three a mistake. `want_t` and `want_c` in `tools/survey.py`.
 - Bosses: their row in `bosses.json` is a sum; Curt's three factors in `minds.json` (health, plain blows, told blows), measured in real fights (`tests/bosses.gd`), lie over it.
 - **Who comes to a boss has his points and plays them** (Roland, GD, 2026-12-30): `boss_more` in `curves.json` gives a boss from level 20 on more health by level, blows 1.1 times as hard and 360 s of patience; `own` in it is what one of them has instead (nine have). The results: `docs/state/mobs.md`. `Rules.mob` has it in already, `Rules.boss_more(id, level)` tells it by itself.
 - **Whoever changes a number of the classes or of `curves.json` tells Curt first**: all nineteen bosses are measured on them.

@@ -114,6 +114,50 @@ def wall():
     for i in range(6): L.append(block((1.32, .98, .24), (-3.35 + i * 1.34, 0, .88), 'trim' if i % 2 else '#e8ddd0', (.99, .9)))
     for q in (0, 180): L += [at(at(scallop(.24, c), (x, -.44, .10)), (0, 0, 0), (0, 0, q)) for x, c in ((-2.4, '#ffa8b8'), (1.0, '#ffd06a'), (3.1, '#8fd0e8'))]
     return L, None
-ALL = 'boat_a boat_b boathouse bollard crane house_a house_b house_c inn jetty lamp lighthouse lighthouse_light net_rack quay ship wall'.split(); FN = dict(ship=gship)
-def make(n): s, c = FN.get(n, globals()[n])(); done('town/gullsrest/' + n, s, c, ground=None if n in ('lighthouse_light', 'jetty', 'quay', 'ship', 'boat_a', 'boat_b') else 0.0)
-if __name__ == '__main__': [make(n) for n in ALL]
+# out of the water: the top at nought with its landing behind (+y), the foot in front (-y); a shelf one metre under the water where a swimmer finds his feet. Sizes are those of the game's stand-ins (tools/places/towns.py, WATER_STAIRS)
+SEA_, RUN_, SHELF_, NS = 3.6, 7.0, 1.4, 15; HS, DS = (SEA_ + 1) / NS, RUN_ / NS; WEED = ('#1f7a5e', '#4fb87a')
+def wet(c, z, k=1.0): c = C(c); c = mix(c, C('#4f9a86'), float(ss(-SEA_ + .55, -SEA_ - .5, z)) * .70 * k); return mix(c, C('#fff6e8'), .16 * float(np.exp(-((z + SEA_ - .35) / .22) ** 2)))      # green under water, a pale line of salt over it
+def marks(w, gull_=1):
+    """two posts in the harbour's red and white on the outer corners of the shelf, a lamp on each, seen from far out"""
+    L = []; x, y = w / 2 - .13, -(RUN_ + SHELF_ - .13); z0 = -SEA_ - 1.6
+    for sg in (1, -1):
+        for k in range(8): z = z0 + .5 * k; L.append(shape(at(turn([(.135, 0), (.13, .5), (0, .5)], 9, wet((RED, WHITE)[k % 2], z + .3, .8)), (sg * x, y, z))))
+        t = -SEA_ + 2.4; L += [shape(at(turn([(.14, 0), (.21, .03), (.21, .10), (0, .11)], 9, C(NAVY)), (sg * x, y, t))), glow(at(turn([(.12, .10), (.165, .20), (.165, .40), (.12, .50), (0, .50)], 9, '#ffcf6a'), (sg * x, y, t)), None, .22)] + [bar((sg * x + math.cos(a) * .175, y + math.sin(a) * .175, t + .08), (sg * x + math.cos(a) * .175, y + math.sin(a) * .175, t + .54), .028, .028, NAVY) for a in np.arange(4) * math.pi / 2 + .78] + [shape(at(turn([(.235, .50), (.20, .60), (.07, .74), (.035, .80), (.05, .85), (0, .89)], 9, C(YEL if gull_ else NAVY)), (sg * x, y, t))), at(tufts([(0, 0, 0)], 7, .42, .05, WEED, .9, 3 + sg, .12), (sg * x, y - .05, -SEA_ - .95))]
+        L.append(shape(at(hoop_(.145, .022, YEL), (sg * x, y, -SEA_ + 1.25))))
+    L += [pole((sg * x, y, -SEA_ - 4.2), (sg * x, y, z0 + .1), .13, 3 + sg, [tuple(wet('#8a5a3e', -5))], crook=.01) for sg in (1, -1)]
+    if gull_: L.append(at(gull(.85), (x, y, -SEA_ + 3.27), (0, 0, 24)))
+    return L
+def hoop_(r, t, c): return pipe([(math.cos(a) * r, math.sin(a) * r, 0) for a in np.linspace(0, TAU, 13)], t, 5, 14, C(c))
+def sea_stair():
+    """worn stone, lilac as the quay's slabs; green where the sea has them, a line of salt, shells let into its side"""
+    look(**GULL); g = rng(14); w = 2.6; L = [block((w, 1.86, 7.4), (0, .93, -7.6), ST['plinth'][0]), block((w - .02, SHELF_ + .1, 3), (0, -RUN_ - SHELF_ / 2, -SEA_ - 4.2), wet(ST['plinth'][0], -5))]; LIL = ('#c3b7e0', '#b9acd9', '#cabfe5')
+    for a, b_ in ((-1.32, -.45), (-.43, .40), (.42, 1.32)): L.append(block((b_ - a, 1.90, .22), ((a + b_) / 2, .94, -.22), pick(g, LIL, .03), (.985, .985), seed=int(b_ * 9)))
+    for k in range(NS):
+        z, y = -HS * (k + 1), -DS * (k + .5); q = g.uniform(-.5, .5); L.append(block((w - .06, DS + .02, 7.4 + z - .1), (0, y, -7.6), wet(ST['plinth'][0], z - .3)))
+        for a, b_ in ((-w / 2 - .02, q - .012), (q + .012, w / 2 + .02)): L.append(block((b_ - a, DS + .07, .20), ((a + b_) / 2, y - .035, z - .20), wet(pick(g, LIL, .04), z), (.99, .93), wob=.012, seed=k * 3 + int(a * 5)))
+    for a, b_ in ((-w / 2 - .02, -.42), (-.40, .52), (.54, w / 2 + .02)): L.append(block((b_ - a, SHELF_ + .02, .22), ((a + b_) / 2, -RUN_ - SHELF_ / 2, -SEA_ - 1.22), wet(pick(g, LIL, .04), -5), (.99, .98), wob=.012, seed=int(b_ * 7) + 4))
+    for i, z in enumerate(np.arange(-SEA_ - 1.4, -.5, .58)):      # courses of stone on both sides, as far out as there are steps over them
+        y1 = 1.84; y0 = -max(0, (-z - .58 - .2)) / HS * DS; y = y1
+        while y > y0 + .25: l = min(g.uniform(.7, 1.3), y - y0); l = l if y - y0 - l > .35 else y - y0; c = wet(pick(g, ST['stone'], .06), z + .3); L += [block((.12, l - .05, .54), (sg * (w / 2 + .015), y - l / 2, z), c, (.8, .98), wob=.01, seed=int(y * 9) + i) for sg in (1, -1)]; y -= l
+    for sg in (1, -1): L += [at(scallop(.20, c), (sg * (w / 2 + .10), y, z), (0, 0, sg * 90)) for y, z, c in ((1.1, -.75, '#ffa8b8'), (-1.7, -2.05, '#ffd06a'), (-3.4, -3.15, '#8fd0e8'))]
+    P = [(g.uniform(-1.2, 1.2), -DS * (k + .06), -HS * (k + 1)) for k in (11, 12, 12, 13, 14, 14)] + [(sg * 1.34, -y, -SEA_ + .05) for sg in (1, -1) for y in (.4, 1.6, 2.9, 4.0)]; L.append(tufts(P, 6, .42, .055, WEED, .9, 8, .14)); L += [ball((g.uniform(-1.25, 1.25), -DS * k - .02, -HS * k - .16), (.045, .03, .045), '#fff0dc', 6, 4) for k in (11, 11, 12, 12, 13)]
+    return L + marks(w), None
+def jetty_stair():
+    """the same out of planks on piles, for the jetties"""
+    look(**GULL); g = rng(15); w = 2.2; W3 = ('#c98f5a', '#d8a06a', '#b87e4c'); L = [board((.36, w + g.uniform(-.05, .05), .10), (0, 0, 0), i, 0, W3) for i in range(0)]
+    for i in range(5): L.append(at(board((.365, w + .06 + g.uniform(-.05, .05), .10), (0, 0, -.10), i, 0, W3), (0, 1.66 - i * .37, 0), (0, 0, 90)))
+    for k in range(NS):
+        z = -HS * (k + 1); c = [wet(q, z) for q in W3]
+        for j in (0, 1): L.append(at(board((DS / 2 - .015, w + g.uniform(-.05, .03), .09), (0, 0, -.09), k * 2 + j, 0, c), (0, -DS * (k + .27 + .5 * j), z), (0, 0, 90)))
+    for j in range(4): L.append(at(board((.345, w + g.uniform(-.05, .03), .11), (0, 0, -.11), 60 + j, 0, [wet(q, -5) for q in W3]), (0, -RUN_ - .18 - j * .35, -SEA_ - 1), (0, 0, 90)))
+    for sg in (1, -1):
+        x = sg * (w / 2 - .02); L.append(bar((x, .1, -.24), (x, -RUN_ - .1, -SEA_ - 1.26), .13, .30, '#9a6644')); L += [bar((x, 1.8, -.22), (x, 0, -.22), .16, .22, '#9a6644')]
+        for i, y in enumerate((1.6, -.3, -2.2, -4.1, -6.0)): t = -.05 if y > 0 else y / RUN_ * (SEA_ + 1) - .12; L.append(pole((sg * (w / 2 - .14), y, -SEA_ - 4), (sg * (w / 2 - .12), y, t), .14, i * 2 + sg, [tuple(wet('#8a5a3e', t - .6))], crook=.012)); L.append(at(tufts([(0, 0, 0)], 5, .36, .05, WEED, 1.0, i, .13), (sg * (w / 2 - .02), y, min(t - .2, -SEA_ - .05))))
+        for k in range(1, 5): y0 = -RUN_ * k / (SEA_ + 1) + .12; L.append(at(board((.21, 1.75 - y0, .055), (0, 0, 0), k + 30, 0, [wet(q, -k) for q in ('#a87048', '#b87e4c')]), (sg * (w / 2 - .06), (1.75 + y0) / 2, -k - .30), R(0, sg * 90, 0)))      # boarded up under the steps
+        L.append(shape(at(turn([(.17, -.02), (.19, .14), (0, .22)], 7, C(YEL)), (sg * (w / 2 - .12), 1.6, -.05)))) if 0 else None
+    for y in (-2.2, -4.1): z = y / RUN_ * (SEA_ + 1) - .6; L.append(bar((-w / 2 + .1, y, z), (w / 2 - .1, y, z), .12, .14, wet('#8a5a3e', z)))
+    return [q for q in L if q is not None] + marks(w, 0), None
+ALL = ('boat_a boat_b boathouse bollard crane house_a house_b house_c inn jetty lamp lighthouse lighthouse_light net_rack quay ship wall sea_stair jetty_stair'.split()); FN = dict(ship=gship)
+def make(n): s, c = FN.get(n, globals()[n])(); done('town/gullsrest/' + n, s, c, ground=None if n in ('lighthouse_light', 'jetty', 'quay', 'ship', 'boat_a', 'boat_b', 'sea_stair', 'jetty_stair') else 0.0)
+if __name__ == '__main__':
+    W_ = [a for a in sys.argv if a in ALL]; sys.argv = [a for a in sys.argv if a not in ALL]; [make(n) for n in (W_ or ALL)]

@@ -9,7 +9,9 @@
 "trainer_warrior":{"x":901.11,"z":66.8,"yaw":-1.047},
 "well":{"x":896.0,"z":24.6,"yaw":-2.793},
 "gate":{"x":906.53,"z":39.8,"yaw":-2.841},
-"waystone":{"x":888.4,"z":32.2,"yaw":1.047}},
+"waystone":{"x":888.4,"z":32.2,"yaw":1.047},
+"tailor":{"x":881.46,"z":10.49,"yaw":0.262},
+"scribe":{"x":870.07,"z":24.19,"yaw":1.833}},
 "things":[
 {"m":"town/saffra/well","x":898.6,"z":21.2,"yaw":0.698},
 {"m":"town/saffra/palace","x":943.0,"z":17.0,"yaw":0.07,"s":1.25,"door":0},
@@ -275,7 +277,6 @@
 {"m":"nature/goldsands/palm_a","x":879.77,"z":63.99,"yaw":-1.783,"s":0.8},
 {"m":"nature/goldsands/palm_a","x":937.88,"z":-4.74,"yaw":0.882,"s":0.999},
 {"m":"nature/goldsands/palm_b","x":914.14,"z":18.0,"yaw":2.634,"s":0.986},
-{"m":"nature/goldsands/palm_a","x":878.34,"z":19.78,"yaw":0.952,"s":0.811},
 {"m":"nature/goldsands/palm_c","x":888.67,"z":-21.3,"yaw":0.773,"s":0.857},
 {"m":"nature/goldsands/palm_a","x":874.83,"z":75.45,"yaw":-1.901,"s":0.889},
 {"m":"nature/goldsands/palm_a","x":948.66,"z":1.55,"yaw":2.114,"s":0.924},
@@ -372,5 +373,13 @@
 {"m":"nature/goldsands/rock_a","x":837.38,"z":-15.5,"yaw":-2.961,"s":1.04,"y":-0.21},
 {"m":"nature/goldsands/rock_a","x":877.04,"z":-25.57,"yaw":1.478,"s":0.955},
 {"m":"nature/goldsands/rock_a","x":965.16,"z":11.08,"yaw":0.119,"s":1.131},
-{"m":"nature/goldsands/cactus_a","x":846.55,"z":70.33,"yaw":1.098,"s":0.858}
+{"m":"nature/goldsands/cactus_a","x":846.55,"z":70.33,"yaw":1.098,"s":0.858},
+{"m":"town/saffra/booth","x":880.4,"z":10.2,"yaw":0.262},
+{"m":"props/loom_a","x":879.57,"z":9.99,"yaw":0.471},
+{"m":"props/cloth_rolls","x":881.15,"z":9.12,"yaw":0.122},
+{"m":"props/sign_tailor","x":879.63,"z":11.75,"yaw":0.262,"y":2.36,"solid":"no"},
+{"m":"town/saffra/booth","x":870.4,"z":24.2,"yaw":1.833},
+{"m":"props/scribe_desk","x":870.88,"z":24.07,"yaw":1.833},
+{"m":"props/scroll_rack","x":869.72,"z":25.21,"yaw":1.937},
+{"m":"props/sign_scribe","x":871.95,"z":24.97,"yaw":1.833,"y":2.36,"solid":"no"}
 ]}

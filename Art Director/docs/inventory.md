@@ -9,7 +9,10 @@
 | Armour, 26 sets | finished | six sets of the warrior are over 24,000 triangles, the worst (`_07`) by 1,250; small patches of cloth through the plate in wide movements; in a long stride a speck of skin at the hip when no breastplate is worn |
 | The dawnling, the magician's dragon (`pets/`) | finished (drop 39) | not seen dyed to the school of its breath |
 | The Dawn Stair's crystals, 5 (`ruins/goldsands/dawn_*`) | finished (drop 40) | not seen on the mesa |
-| Icons, 771 | finished (28 for the second lot of quest things, drop 38; the dragon, drop 39; 28 for bags, scrolls and elixirs, drop 42) | the warrior's trousers look much alike |
+| The Dawn Stair's way, 8 (`ruins/goldsands/dawn_step_a` ... `dawn_floor`) and Gullsrest's `sea_stair`, `jetty_stair` | finished (drop 44) | the way not seen on the mesa; the stairs seen in Gullsrest, not swum to |
+| The stalls: nine roofs (`town/<hub>/booth`), loom, desk, rolls, racks, signs, `chest_sunken` | finished (drop 43) | the cloth of the roofs does not sway |
+| Icons, 987 | finished (28 for the second lot of quest things, drop 38; the dragon, drop 39; 28 for bags, scrolls and elixirs, drop 42; 216 for the made gear, drop 41) | the warrior's trousers look much alike |
+| Gear made by hand, 24 sets and 72 weapons (`made_*`) | finished (drop 41) | not seen in a fight in the game; `sword_12` and `greatsword_12` alike |
 | Small things quests ask for, 23 (`props/quest/`) | finished (14 in drop 38) | the first nine are half a metre high and sink in high grass; faces on one side only |
 | Creatures of Sunblossom Valley | finished | King Gloop's `split` wants a burst of slime over it; he has no spitting movement |
 | Creatures of Moonwhisper Woods | finished, timed again | the edge of the treant's trunk |

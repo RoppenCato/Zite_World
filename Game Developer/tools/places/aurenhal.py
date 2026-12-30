@@ -4,6 +4,7 @@ the second (53: the warriors' hall and its yard in the west, the inn and its gar
 The main way: south gate, market, up the slope in the south-west, past the warriors, up the second slope in the north, down upon the plaza from behind. The stairs from the market go straight up under the Zite."""
 from bits import *
 from squares import Square, STORIES
+from stalls import stalls, loom
 import flat
 from flat import r2, r3, r4, rw, T1, T2, T3, TOP
 
@@ -274,4 +275,5 @@ L.strew([CL + "flowerbed_a", CL + "flowerbed_b", CL + "rosebush_a", CL + "hedge_
 for f in np.arange(3, 360, 5.4):      # green between the wall and the lake
     x, z = P(rw(f) + 5.2, f)
     if min(off(f, a) for a in GATE) > 5 and off(f, HARB) > 8 and high(x, z) > 43: L.put(CL + ["cypress_a", "rosebush_a", "blossom_a", "cypress_b", "rosebush_b"][int(f) % 5], x, z, f * 7, s=.8 + .3 * g.random(), clear=False)
+stalls(L, scribe=(3.2, 139, 315)); loom(L)
 L.done()

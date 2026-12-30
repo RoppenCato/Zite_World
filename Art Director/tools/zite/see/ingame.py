@@ -18,6 +18,37 @@ if sys.argv[1] == 'sync':
         for f in F:
             x = os.path.join(q, f); y = os.path.join(PLAY, 'game', os.path.relpath(x, O))
             if not os.path.exists(y) or open(x, 'rb').read() != open(y, 'rb').read(): os.makedirs(os.path.dirname(y), exist_ok=True); shutil.copyfile(x, y); n += 1; print('  newer here:', os.path.relpath(x, O)) if n <= 40 else None
+    # the game's own step (its tools/take.py): the hero and what he wears come in by a script, each says so in its .import
+    paper = open(os.path.join(PLAY, 'tools', 'figure.import'), encoding='utf8').read()
+    for f in glob.glob(os.path.join(PLAY, 'game', 'models', 'hero', '*.glb')) + glob.glob(os.path.join(PLAY, 'game', 'models', 'armor', '*.glb')):
+        if not os.path.exists(f + '.import') or 'models/import.gd' not in open(f + '.import', encoding='utf8').read(): open(f + '.import', 'w', encoding='utf8', newline='\n').write(paper.replace('res://models/hero.glb', 'res://' + os.path.relpath(f, os.path.join(PLAY, 'game')).replace(os.sep, '/')))
+    # two words of this studio's for the camera, only in the copy: pet <model> <clip> <left,up,fore> [time] [turn] [mesh to hide]: a model before him; made <tier> [one]: he wears what hands made
+    f = os.path.join(PLAY, 'game', 'src', 'shot.gd'); q = open(f, encoding='utf8').read(); a = '\t\t"hud": Ui.it.hud.unseen'
+    if '"pet":' not in q and a in q:
+        w = '''"pet":
+\tvar n: Node3D = load("res://models/" + x + ".glb").instantiate()
+\tmain.add_child(n)
+\tvar o := w[3].split_floats(",")
+\tn.global_position = _before(o[2], o[0]) + Vector3(0, o[1], 0)
+\tn.rotation.y = main.view.yaw + deg_to_rad(float(w[5]) if w.size() > 5 else 0.0)
+\tfor m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+\t\tm.material_override = Look.mat("figure" if x.begins_with("pets") else "built")
+\t\tif w.size() > 6 and m.name == w[6]: m.visible = false
+\tvar ap: AnimationPlayer = n.find_child("AnimationPlayer", true, false)
+\tif ap and ap.has_animation(w[2]):
+\t\tap.play(w[2])
+\t\tap.seek(float(w[4]) if w.size() > 4 else 0.0, true)
+\t\tif w.size() > 4: ap.pause()
+"made":
+\tvar two := not "one" in w
+\tfor s: String in ["head", "shoulders", "chest", "hands", "legs", "feet"]: Sheet.gear[s] = Items.make("made_%s_%s_%02d" % [Sheet.cls, s, int(x)])
+\tSheet.gear.weapon = Items.make("made_%s_%02d" % [("greatsword" if two else "sword") if Sheet.cls == "warrior" else ("staff" if two else "wand"), int(x)])
+\tif two: Sheet.gear.erase("offhand")
+\telse: Sheet.gear.offhand = Items.make("made_%s_%02d" % ["shield" if Sheet.cls == "warrior" else "orb", int(x)])
+\tfor s: String in Sheet.SLOTS: if Sheet.gear.has(s) or s == "offhand": Bus.it.worn.emit(s, Sheet.gear.get(s, {}))
+\tSheet._changed()
+'''
+        q = q.replace(a, ''.join('\t\t' + l + '\n' for l in w.strip().split('\n')) + a, 1); open(f, 'w', encoding='utf8', newline='\n').write(q)
     r = subprocess.run([sh, '-c', '. tools/godot.sh; "$G" --path game --headless --import 2>&1 | grep -i error | head -5'], cwd=PLAY, capture_output=True, text=True, errors='replace'); print(n, 'files of ours laid over it', r.stdout[-800:]); sys.exit()
 if os.environ.get('MINE'): GD = PLAY
 name, kind, *a = sys.argv[1:]; extra = [q for q in a if '=' in q and ' ' not in q]; a = [q for q in a if q not in extra]; out = os.path.join(AD, 'work', 'game', name); os.makedirs(out, exist_ok=True)

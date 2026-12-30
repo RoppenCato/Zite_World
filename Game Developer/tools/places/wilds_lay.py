@@ -25,7 +25,7 @@ class Wild(Lay):
     def at(L, area, dx=0, dz=0): m = MID.get(area) or area; L.o = (m[0] + dx, m[1] + dz); return L
 
     def ok(L, m, x, z, yaw, s, off, room=.4, water=False):
-        b = KIT[m]["box"]; a = rad(yaw); c, n = math.cos(a), math.sin(a); X = np.linspace(b[0][0] * s, b[1][0] * s, max(2, int((b[1][0] - b[0][0]) * s / 2) + 2)); Z = np.linspace(b[0][2] * s, b[1][2] * s, max(2, int((b[1][2] - b[0][2]) * s / 2) + 2)); H = []
+        b = LAID.get(m) or KIT[m]["box"]; a = rad(yaw); c, n = math.cos(a), math.sin(a); X = np.linspace(b[0][0] * s, b[1][0] * s, max(2, int((b[1][0] - b[0][0]) * s / 2) + 2)); Z = np.linspace(b[0][2] * s, b[1][2] * s, max(2, int((b[1][2] - b[0][2]) * s / 2) + 2)); H = []
         for p in X:
             for q in Z:
                 wx, wz = x + p * c + q * n, z - p * n + q * c
@@ -35,7 +35,7 @@ class Wild(Lay):
 
     def set(L, m, dx=0, dz=0, yaw=0, s=1., off=None, reach=26, sink=None, water=False, room=.4, **more):
         """The nearest place to (dx, dz) from the middle where the piece finds level free ground; sunk by most of what the ground is off, so that no corner floats."""
-        b = KIT[m]["box"]; off = off or max(.35, .16 * max(b[1][0] - b[0][0], b[1][2] - b[0][2]) * s); best = None
+        b = LAID.get(m) or KIT[m]["box"]; off = off or max(.35, .16 * max(b[1][0] - b[0][0], b[1][2] - b[0][2]) * s); best = None
         for r in [0] + list(range(2, max(reach, 90) + 1, 2)):      # past its reach only when nothing nearer will do
             if r > reach and best: break
             for k in range(max(1, int(r * 2))):

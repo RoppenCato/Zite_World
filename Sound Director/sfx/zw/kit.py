@@ -225,6 +225,11 @@ def pick(L, i): return L[i % len(L)]
 
 # ---------------------------------------------------------------- the runner
 
+FLAT = False
+# A set that says kit.FLAT = True has its loudness in the files, and its rows say 1.0. Godot lifts a sound that is nearer than `far` metres (20 log(far / distance)) until it stands at max_db, 0: whatever a row says, near by it is
+# played at the file's own full level (measured 2026-12-30: ten to fourteen dB above its row). With the loudness in the file it is as loud as meant up to `far` metres, and fades beyond.
+
+
 def snd(name, takes=3, at=-22, **how):
     """how: far, spread, bus, loop, kind (hit: loud within 25 ms), what (in plain words), hold (kept as long as it is), q (packing)."""
     def put(f): RECIPES[name] = (f, takes, at, how); return f
@@ -257,7 +262,8 @@ def finish(n, X, marks, takes, at, how, doc=""):
     X = [x * lin(to - l) for x, l in zip(X, L)]; files = []; size = 0
     for p in glob.glob(os.path.join(glob.escape(OUT), n + "_[0-9]*.ogg")):
         if re.fullmatch(re.escape(n) + r"_\d+\.ogg", os.path.basename(p)): os.remove(p)
-    for i, x in enumerate(X): f = "%s_%d.ogg" % (n, i); p = os.path.join(OUT, f); write(p, x, SR, how.get("q", 4)); files.append(f); size = max(size, os.path.getsize(p))
+    flat = g if FLAT and "far" in how and not how.get("loop") else 1.0; g = g / flat
+    for i, x in enumerate(X): f = "%s_%d.ogg" % (n, i); p = os.path.join(OUT, f); write(p, x * flat, SR, how.get("q", 4)); files.append(f); size = max(size, os.path.getsize(p))
     M = [measure(x if x.ndim == 1 else x.mean(1)) for x in X]; late = []
     for x in [x if x.ndim == 1 else x.mean(1) for x in X]: e = frames(x, .005, .001); late.append(round(float(np.nonzero(e > e.max() * .7)[0][0]) * .001, 3))
     e = {"f": files, "g": round(g, 4)}; e.update({k: how[k] for k in ("bus", "spread", "far", "loop") if k in how})

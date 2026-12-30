@@ -1,6 +1,6 @@
 # Drop 11: the dawnling and the Dawn Stair
 
-By Melvin, SD, 2026-12-30. **Nobody has heard it.** Measured, looked at, and the code for the voices tried in a small test project; the choices are mine.
+By Melvin, SD, 2026-12-30. **Nobody has heard it.** Measured, and recorded in the running game; the choices are mine.
 
 **Why:** Robin's sixth addition, the dawnling; "if any moment of this game deserves goose flesh, it is this one" (Roland, GD).
 **Hear it:** `the-dawn-stair.mp3`: the whole scene, 8 dB louder than in the game. He climbs; 0:15 fire is lit, 0:29 frost, 0:43 thunder; 0:58 the great one gathers, **1:05 it opens**, 1:25 something falls, 1:31 it flies.
@@ -46,8 +46,9 @@ One line in `Score._wish()`, before the bosses': `if Voices.on: return "none"`. 
 
 **Please not too often:** a call every 40 to 90 s and when he comes back to it, happy at a level or a good find. One hears it for thirty levels.
 
-## Not tested
+## Tested, and not
 
-In the game; the scene is not there yet. Whether the voice is sweet or shrill only ears can say: that is the first thing to ask Robin.
+`voices.gd` in the running game (`mixbot.gd`, scene `dawn`): begun, three voices in, the opening after them. The four voices stood on the tape exactly as they lie in the studio, not a sample apart. The climb is as loud as the air of the place, the opening 12 dB above it.
+Not tested: the scene itself, which is not there yet. Whether the voice is sweet or shrill only ears can say: that is the first thing to ask Robin.
 **Room:** all sound together is near its 120 MB. `music_snow_0`, `music_dark_0`, `music_coast_0`, `music_cave_0` of the starter (2.3 MB) are asked for by nobody any more; their rows are gone from `index.json`, the files may go.
 **Origin and licence:** the voice is cut from soundbox's own small animals (made here, ours), the instruments Versilian's (CC0), choir and glass our own reckoning; name by name in `CREDITS.md`.

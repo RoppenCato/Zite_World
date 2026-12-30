@@ -1,77 +1,84 @@
 # The first hour, played
 
-Ross, 2026-12-30, morning. The game from the title on, by the real keys and mouse, as somebody who has never seen it and knows the great online worlds. A picture every 17 seconds from the player's own eye at 1920 x 1080. The player is a bot (`game/tests/first_hour.gd`). **Only what is still true stands here**; what was mended is named at the end. The numbers of the finds are the old ones, since others work from them.
+Ross, 2026-12-30, late morning. The game from the title on, by the real keys and mouse, as somebody who has never seen it and knows the great online worlds, to level 8 and over the border into Moonwhisper Woods. A picture every 17 seconds from the player's own eye at 1920 x 1080. The player is a bot (`game/tests/first_hour.gd`). **Only what is still true stands here**; what was mended is named at the end. The numbers of the finds are the old ones, since others work from them.
 
 | Run | The player | Trunk |
 | --- | --- | --- |
-| `q_warrior`, `q_magician` | as in the night: never buys, never dodges | 8ec5d5ea |
-| `r_warrior`, `r_magician` | sells his junk, buys clothes and potions with his own coins; she also dodges | the same |
-| `s_warrior` | buys and dodges | the same |
-| `t_`, `u_`, both classes | and strikes a boss's helpers first, and stays in the lair | the same |
-| `v_warrior`, `v_magician` | the same hand, on to level 8 | 30ca8aba, with Curt's archers and pairs |
+| `w_warrior`, `w_magician`, `x_warrior`, `x_magician` | buys clothes and potions with his own coins, dodges, strikes a boss's helpers first, stays in the lair; when nothing plain is left in his book he goes to the next sign on the map | 9ea4f451 |
+| `v_warrior`, `v_magician` | the same hand, in the early morning: the old numbers here | 30ca8aba |
 
 The pictures are not in the repo: `tools/worldgen/out/h/<run>/<number>.jpg` in Ross's worktree.
 
 ## Times, in minutes
 
-| | warrior `v_` | all six warriors | magician `v_` | the four who buy and dodge; `q_` |
+| | warrior now: `w_`, `x_` | before | magician now: `w_`, `x_` | before |
 | --- | --- | --- | --- | --- |
-| level 2 | 2.6 | 2.5 to 2.6 | 2.4 | 2.4 to 2.5; 2.5 |
-| level 3 | 6.4 | 6.3 to 6.6 | 6.1 | 6.1 to 7.5; 7.2 |
-| Millbrook | 9.8 | 9.3 to 10.0 | 9.4 | 9.4 to 11.8; 11.8 |
-| level 4 | 12.3 | 12.1 to 13.4 | 12.7 | 12.7 to 14.7; 16.4 |
-| level 5 | 17.8 | 16.9 to 21.1 | 17.4 | 17.4 to 21.4; 24.4 |
-| level 6 | 28.0 | 28.0 to 30.2 | 29.2 | 29.1 to 35.2; 49.6 |
-| level 7 | 48.9 | 48.9 to 63.2, three of them | 51.5 | 44.2 to 63.3, three of them; not reached |
+| level 2 | 2.7, 2.6 | 2.6 | 2.5, 2.5 | 2.4 |
+| level 3 | 6.5, 6.7 | 6.4 | 7.0, 7.0 | 6.1 |
+| Millbrook | 9.4, 9.6 | 9.7 | 9.7, 9.5 | 9.3 |
+| level 4 | 13.7, 12.3 | 12.3 | 12.7, 12.8 | 12.7 |
+| level 5 | 19.2, 18.0 | 17.8 | 17.1, 16.8 | 17.4 |
+| level 6 | 31.9, 30.4 | 28.0 | 30.6, 30.9 | 29.2 |
+| level 7 | 47.1, **58.0** | 48.9 | **41.7, 43.1** | 51.5 |
+| level 8 | 59.7, **75.6** | 59.0 | **53.6, 51.7** | 68.2 |
+| over the border | 71.1 at level 9, 48.2 at level 6 | never | 65.9, 66.7 at level 9 | never |
+| falls in all | 1, 4 | 6 | 2, 2 | 10 |
 
-**Falls before level 6.** Warrior: none or one an hour (a Giant Bee, a Meadow Wolf twice, a Raging Wild Boar). Magician: `v_` one, `r_` two, `u_` two, `t_` four, `q_` eleven. By whom: Wild Boars of Bramble Run, the wolves and boars of Bristle Hollow, a Giant Bee; in `q_` five more at two bosses.
+`x_warrior` lost twice to the King, left him, and went into the woods at level 6: that is find 36.
 
-**The longest with nothing.** On the first way the road from Hearthglade to Millbrook, 94 to 98 s, in every hour. Over all, the ways back to a lair after a fall: 167 s to King Gloop, 182 to 189 to Queen Honeymaw.
+**What a fall costs now.** At a lair he rises outside it and was in the fight again 16 s after; before, 75 to 189 s of walking. In Bristle Hollow, which is no lair, 112 and 118 s from Millbrook. At Bramble Run 45 s, in the woods 30.
+
+**The longest with nothing.** After a boss: from Bristleback's Den to the Honeycomb Cliffs 258 and 262 s, for the river lies between and the bot keeps to the roads, 1300 m; over the fields it is 720 m, whoever swims has 370. Then the way to Lanternroot, 182 to 230 s; from the King back to Grandpa Dunn 178 to 181; from Millbrook to the King 155 to 161. The first way from Hearthglade to Millbrook is still 92 to 94 s.
+
+**His book.** In none of the four hours were there only bosses in it. Once, for `w_warrior` at minute 30.4, it was empty and no sign on the map: 96 s at level 5, for the next open at 6.
+
+**The new tasks on foot.** The round for level 6 is good: truffles, the Hollow and the snoring hill lie together east of Millbrook, 5 to 10 minutes, with a fall in it for three of four. The round for level 5 is not: find 35.
 
 ## The bosses, with what he really has
 
-He comes with 340 to 360 health at level 6, she with 250 to 270, two or three pieces of tier 1 among those of tier 0, and as many potions as the coins allow: one to five the first time, mostly none from the third on.
+He comes to the King with 352 health at level 6, she with 266 and 281, both with seven to nine potions. They drink one or two in a fight, since the next has to wait a minute, and have four to six left at the end of the hour.
 
-| With the good hand (`t_ u_ v_`) | Warrior | Magician |
-| --- | --- | --- |
-| King Gloop, hero of level 5 or 6 | 1 of 6; else 26 to 52 % left | 2 of 5, once at level 5; else 4, 5 and 12 % left |
-| King Gloop, hero of 7 or 8 | 1 of 3; else 10 and 5 % left | 1 of 1 |
-| Old Bristleback, hero of 6 | 0 of 6; 10 to 33 % left | 0 of 4; 54, 40, 28 and **0** % left |
-| Old Bristleback, hero of 7 | 1 of 2; else 24 % left | 0 of 2; 47 and 41 % left |
-| Queen Honeymaw (`v_` alone) | 0 of 1; 19 % left | 0 of 3; 54, 31 and 19 % left |
+| | Warrior | Magician | Before, both |
+| --- | --- | --- | --- |
+| King Gloop | `w_` won at the first try with 14 % of his health; `x_` lost twice, the King at 6 and 31 %, won at level 7 with 5 % | both won at the first try, with about 65 and 41 % | 5 of 15 |
+| Old Bristleback | both won at the first try, 41 and 47 % | both at the first try, 39 and 41 % | 1 of 14 |
+| Queen Honeymaw | `w_` won at the first try, 29 %; `x_` did not come to her | both at the first try, 79 and 54 % | 0 of 4 |
 
-Who does not strike the helpers, or lets himself be drawn out of the lair, **never won**: 0 of 16 against the King, 0 of 15 against the boar. Curt's own table (`docs/state/mobs.md`) is for a full suit, three potions and the boss's level.
+**11 of 13 fights won**, in 48 to 98 s. The King is the hardest of the three now, though he comes first; to the magician the Queen is easy. No boss was led out of his lair any more.
 
 ## The finds, the worst first
 
 | | What he meets | Where, picture | Whose |
 | --- | --- | --- | --- |
-| 31 | **From level 6 on there is nothing in his book but three bosses, and he is not yet up to them.** That is minute 28 to 30. What follows in every hour is 20 to 35 minutes of falling, walking back and hunting without a task until level 7. And **the way into the next zone hangs on it**: "Where the Dusk Begins" (`sb_dusk`) is given only after Old Bristleback has fallen, whom nobody felled at level 6 in 23 tries. One or two plain tasks for level 6, and the dusk given after "What the Stones Hum", would close the hole | `r_warrior` from 1930 s on, "NO QUEST" at 3618; `u_warrior` at 3176 | Roland (the design), Dale (tasks), Curt or Norm (the numbers) |
-| 32 | **A boss who is led out of his lair is whole again on the spot, and nobody says why.** 20 m beyond its edge, after four seconds, he has all his health, says his first words anew and fights on, every five seconds again, for he can be struck on his way home. A magician who steps back from his shapes comes there by herself: King Gloop had 53 % left and was whole again, and she fought him for six minutes; Sekhar from 43 to 97 %, six times "The sand goes still". A word on the glass as he turns, and nothing that can hurt him until he is home | `r_magician/282-352` (-368, 1264), `q_sands/091-099` (1442, 250) | Curt (`boss.gd` `tick`, `struck`, `gives_up`) |
-| 33 | **A fall at a lair costs up to three minutes of walking**: from Millbrook 87 s to the boar, 182 to the Queen, 167 to the King; from Hearthglade 75 to the King, 138 to the Queen. Nothing happens on these ways, and he goes them five to ten times | `s_warrior` 2961 to 3455 s | Roland: a stone nearer to the lairs, or he rises at the lair's gate |
-| 34 | **Bristle Hollow fells whoever comes at 5.** "The Hollow Is Full" says level 6 and is given to him at 5; wolves, boars and a raging one, two at a time, a fall in 6 of 11 hours | `r_magician/172` (333, 927), `t_magician` 1739 and 1844 s | Dale: not before 6; or Curt |
-| 14 | **The road to Millbrook is empty**: still 94 to 98 s in which nothing happens. It has a shrine, a chest and passers-by now, but nobody speaks to him and nothing comes near | `v_warrior/065-069` | Curt, Dale |
-| 23 | **The red barn stands in the straight way** from the miller to the Humming Meadow, open, and one runs into it: roof and wall fill the glass, flowers grow through its floor, and there is no way out at the back. It held 6 of 11 players, one for more than a minute | 142, 929. `q_warrior/075 076` | Chuck: shut its door, or open the other side |
-| 26 | The fence before Grandpa Dunn (126, 880) stops who comes straight from the square, all 11 players; the ones at (109, 937) and (128, 936) on the way south 10 and 5. The player goes straight where a person might see them | `q_warrior`, "STUCK" in every `shots.txt` | Chuck |
-| 12 | **He hides his own foe** when it is no larger than he: of a boar or a goblin one sees the name. The gold burst of his blow covers both besides. Great ones are seen well | `q_warrior/054`, `r_warrior/145 146` | Neil (`view.gd`), Stan |
-| 11 | **Names lie over names** where passers-by stop beside somebody with a task: "Forester" and "Mushroom Picker of Hearthglade" over Odrin, "Weaver" over Dovey | `q_warrior/014 030` | Glenn (`plates.gd`): the one with a task first, the others fainter |
-| 5 | Leaves no longer fill the glass, but a tree between eye and boss still hides the boss | `r_magician/293` | Keith |
+| 35 | **Level 5 is a walk.** 12 to 14 minutes, 9 to 10 of them on ways longer than 150 m, seven times more than a minute with nothing; before the new tasks it was 6 to 8 of 10 to 12. Three tasks lead one after the other to the same Goblin Tors, 340 m there and 340 back: the spoons, the stones, the lanterns; and between them Bergit's sword 436 m to Hearthglade. If the lanterns were given in Millbrook together with the stones, two of these ways would be gone | `w_warrior` from 1155 to 1911 s | Dale |
+| 36 | **Who loses to the King at 6 walks into the woods too early.** "Where the Dusk Begins" is given at 6, and Thessaly gives him "Lanterns Gone Dim" (level 8) at once: sprites of 8 and 9 felled him twice in two minutes, he went the 900 m back, and level 7 came at minute 58. Nothing plain of his level is left then, for the ducks open at 7 | `x_warrior` 2644 to 3481 s | Dale: the ducks from 6, or the dimmed lanterns not before 7 |
+| 34 | **Bristle Hollow still fells three of four**, now at 6: a boar or a raging one with a wolf beside it, and 112 to 118 s until he is back | `w_magician/197` (355, 888), `x_magician/203` (330, 930), `w_warrior` 2183 s | Curt: the pairs, or the raging boar |
+| 37 | **The first boars fell the magician again**, at minute 5.7 and 5.9, in both hours: once from 100 to 47 % in two seconds by two at the gate of Bramble Run, once by the fourth after another | `w_magician/053 054` (107, 1280), `x_magician/054` | Curt |
+| 14 | **The road to Millbrook is empty**: 92 to 94 s in which nothing happens, in all four hours. It has a shrine, a chest and passers-by, but nobody speaks to him and nothing comes near | `w_warrior/062-070` | Curt, Dale |
+| 38 | **In the Queen's pollen he sees neither the ground nor what is painted on it**, and hardly himself | `w_warrior/327` | Stan |
+| 23 | **The red barn stands in the straight way** from the miller to the Humming Meadow, open, and one runs into it. It held two of four players | (143, 928) | Chuck: shut its door, or open the other side |
+| 26 | The fence before Grandpa Dunn (126, 880) stops all four who come straight from the square; so do the corner at (135, 916) on the way from him to the square, all four, the one at (128, 936) on the way south, two, and the one before Kester Vane (62, 876), both warriors. The player goes straight where a person might see them | "STUCK" in every `shots.txt` | Chuck |
+| 12 | **He hides his own foe** when it is no larger than he: of a boar or a goblin one sees the name. The gold burst of his blow covers both besides. Great ones are seen well | `w_magician/053 087` | Neil (`view.gd`), Stan |
+| 5 | A tree between eye and boss hides the boss. Not met in these four hours | `r_magician/293` | Keith |
 
-## Mended since the night, seen in these hours
+Smaller: the lamp of the signpost in Lanternroot glares in the corner of the glass whenever he speaks with Thessaly (`x_magician/361`, Chuck). Posy runs about the square while she has a task for him; one has to go after her, a second or two (Dale). A footbridge over the river near (290, 1030) would make one round of the den and the cliffs (Ross, with the next whole bake, if Roland, GD wants it).
 
-1 in part (the King can be won), 2 the first sight, 3 the goblins, 4 he rises in the next town, 6 lanterns, 7 the marsh in the den, 8 the name, 9 the keys, 10 his face, 13 levels on the page, 15 the card, 16 the list of tasks, 17 her thunder, 18 the title, 19 dewcups, 20 "Fallen", 21 the first clothes, 22 the light on his face, 24 signposts, 25 the upper bar, 28 the well, 29 the boar in trees, 30 the cut page. 27 never came again. Two boars at the gate of Bramble Run (107, 1275) felled the magician at minute 5.6 in four hours of four; after Curt's change of the pairs not, in one.
+## Mended since, seen in these hours
+
+31 the book of bosses, 32 the edge of the lair, 33 the walk after a fall, 11 the names over names, 1 the King can be won. 34 in part: not before 6 now.
+Earlier: 2 the first sight, 3 the goblins, 4 he rises in the next town, 6 lanterns, 7 the marsh in the den, 8 the name, 9 the keys, 10 his face, 13 levels on the page, 15 the card, 16 the list of tasks, 17 her thunder, 18 the title, 19 dewcups, 20 "Fallen", 21 the first clothes, 22 the light on his face, 24 signposts, 25 the upper bar, 28 the well, 29 the boar in trees, 30 the cut page. 27 never came again.
 
 ## What is good, and should stay
 
-- The first look over the camp, the valley from the road, Millbrook, and the nights with lanterns and fireflies.
+- The first look over the camp, the valley from the road, Millbrook, and the nights with lanterns and fireflies. **Lanternroot by night** at the end of the hour: after an hour of meadows it is another world.
 - The words. They are short, funny and clear, and they say where to go.
-- The pace until level 6: slime after 75 s, new boots, a skill and a talent within three minutes, something new to wear every few minutes.
-- **King Gloop.** She won with 14 of 250 health left, with his pieces about her and the crown falling at dawn (`t_magician/199-216`). The warrior felled Old Bristleback with 44 of 363 (`v_warrior/378 379`). A boss lost by 4 % makes one go again.
-- Coins matter: clothes and potions bought in Millbrook are the difference between 11 falls and 2.
+- The pace until level 5: slime after 75 s, new boots, a skill and a talent within three minutes, something new to wear every few minutes.
+- **The three bosses.** King Gloop with his pieces about one, won with 48 of 352 health, and level 7 in the same moment (`w_warrior/256-261`). Three of them in 14 to 19 minutes, each a different fight.
+- Who loses stands outside the lair with one key and goes in again. Nobody has to walk for it.
 
 ## Again
 
-`GATE_WAIT=2400 W=1920 H=1080 T=3500 MOST=3480 N=600 sh tools/play.sh first_hour C:/folder cls=warrior to=8 until=3900 every=17`; `cls=magician` for her, `shop=0` buys nothing, `from=4` begins in Millbrook at that level. `shots.txt` in the folder says for each picture when, where and what he was about, and notes levels, tasks, falls, what he bought, and at the end the longest stretches with nothing.
+`GATE_WAIT=2400 W=1920 H=1080 T=5400 MOST=5380 N=900 sh tools/play.sh first_hour C:/folder cls=warrior to=8 until=4800 every=17`, about 12 minutes on the clock; `cls=magician` for her, `shop=0` buys nothing, `from=4` begins in Millbrook at that level. From `to=8` on he also has to be over the border. `shots.txt` in the folder says for each picture when, where and what he was about, and notes levels, tasks, falls and what they cost, every boss fight, when his book holds nothing plain, what he bought, and at the end the longest stretches with nothing.
 
 # Beyond the first zone
 
@@ -91,18 +98,9 @@ The same player, the same way, in trips of 10 to 15 minutes, each with a hero of
 
 ## The finds that stand
 
-| | What he meets | Where, picture | Whose |
-| --- | --- | --- | --- |
-| B16 | **Who falls into the harbour of Gull's Rest does not come out.** The quay is sheer, with rungs drawn on it that nobody can climb. He fell in between the lighthouse and the pier, spoke to Bess Goodwater from the water beneath her boards, and swam about for 90 s until he found the beach in the north | (884, -830) to (898, -895). `q_coast/014-022` | Chuck: a stair or a slip in the quay, by the pier |
-| B1 | **With his back to a wall he is gone from his own fight.** By a tree in the hunters' camp her own staff fills the left half of the glass, her hat the right corner; in the mine at Copperdig one flat colour fills it. Not met at the coast or in the sands | `e_woods/029 030` (-750, 1204), `d_city/086` (-790, 143) | Neil (`view.gd`); Chuck for `mine_entrance`, whose solids cover its mouth and not its hill |
-| B2 | **The city is a walk, not a town.** 400 of his 475 s there are the way from one to the next, up and down the same two slopes. The maps now show who is where; what is left is the design: the five things of every day round the market, or a second stone there | `e_city/010-053` | Roland, Chuck |
-| B9 | **Her own ice hides everything** in the peaks: the pillars stand between eye and foe. In the sands, at 26, one saw Sekhar well through it | `e_peaks/026 044` | Stan |
-| B10 | **Orin Nightjar cannot be found.** The tracker sends him to a man on a platform in the tree over his head: no name, no sign from below | `e_woods/012` (-836, 931) | Chuck, or Glenn (an arrow up beside a name) |
-| B12 | Things right before the eye where he arrives: a lamp before Tilda, the beams of the watchtower across Runa Snowstep. The flags of the city are gone since; these two I have not seen again | `d_city/012`, `d_peaks/037-039` | Chuck |
+Only small ones. The signpost south of Saffra (911, 119) is bare (`q_sands/062`, Chuck). The great map uses half its board, sea to both sides (Glenn). A stone he has not touched yet is on no map, not even in the town he stands in (Glenn).
 
-Smaller: the signpost south of Saffra (911, 119) is bare (`q_sands/062`, Chuck). Philippa Keel at Gull's Rest stands 0.4 m inside something (877.5, -836.8, Chuck). In Stiltmere he can swim under the decks and talk up through the boards (Dale). The great map uses half its board, sea to both sides (Glenn). A stone he has not touched yet is on no map, not even in the town he stands in (Glenn).
-
-Mended since: B3, B4, B13, B14, B17 (Wreckers' Beach is sand from the shore to behind the tents). **Mended and not played by me since:** B5 to B8 and B11 (Curt, 1cca7377), B15 (Percy, AD, 8982e109).
+Mended since: B3, B4, B13, B14, B17 (Wreckers' Beach is sand from the shore to behind the tents). **Mended and not played by me since:** B1 his back to a wall (Neil, 67c00248; Chuck), B2 the city's errands (Chuck, e3ca0602: 1864 m became 216), B5 to B8 and B11 (Curt, 1cca7377), B9 her own ice (Stan, 4d4ae1b6), B10 Orin Nightjar and B12 things before the eye (Chuck, e3ca0602), B15 (Percy, AD, 8982e109), B16 the harbour of Gull's Rest (Chuck, f7661fd0).
 
 ## What is good there, and should stay
 

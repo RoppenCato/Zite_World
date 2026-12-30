@@ -1,6 +1,6 @@
 extends Bot
 ## Where can one fall in and not get out again? A net of half a metre over every hub (and lair): from its waystone he goes everywhere his feet carry him, and falls wherever he can; then from every such place back. What has no way back is a trap. And which of the people nobody gets to.
-##     FLAGS=--headless T=900 MOST=880 sh tools/play.sh traps C:/folder [hub=aurenhal,millbrook or hub=lairs]        a line for each true trap: where he falls, how deep; all=1 says every place the net found      Owner: Ross
+##     FLAGS=--headless T=900 MOST=880 sh tools/play.sh traps C:/folder [hub=aurenhal,millbrook or hub=lairs]        a line for each true trap: where he falls, how deep; all=1 says every place the net found; tries=30: so many of a town's suspects, the largest first, are run at by his own feet      Owner: Ross
 
 const S := 0.5
 const UP := 0.72             ## so much higher he comes with a step of half a metre: a slope of 1.35, or a ledge he steps on
@@ -153,4 +153,7 @@ func _look(h: Dictionary) -> void:
 	say("%s: %d places, %d of them (%.0f m2) in %d traps; %d ms" % [h.id, at.size(), at.size() - l.size(), (at.size() - l.size()) * S * S, traps.size(), Time.get_ticks_msec() - t0])
 	for t: Array in traps.slice(0, 14): if t[0] >= 0.5 and Main.args.has("all"): say("   %.1f m2 at %.1f, %.1f (%.1f high); its middle %.0f, %.0f; one gets in from %s" % [t[0], t[1].x, t[1].z, t[1].y, t[2].x, t[2].z, ", ".join(t[3].map(func(q: Vector3) -> String: return "%.1f, %.1f (%.1f)" % [q.x, q.z, q.y]))])
 	# the net is thinner than he is: only where he falls in by his own feet is it a trap
-	for t: Array in traps.slice(0, 30): if t[0] >= 0.5: await _falls(h, t, at, back)
+	var most := int(Main.args.get("tries", "30"))
+	var real_ := traps.filter(func(t: Array) -> bool: return t[0] >= 0.5)
+	for t: Array in real_.slice(0, most): await _falls(h, t, at, back)
+	if real_: say("   %s: %d of %d such places tried by his own feet%s" % [h.id, mini(most, real_.size()), real_.size(), "" if real_.size() <= most else " (tries=%d for all)" % real_.size()])

@@ -35,7 +35,7 @@ Owner: Stan. `game/src/fx/`, `game/data/fx.json` (368 rows), `game/shaders/`. Ev
 - `drop_fly` as it leaves the body, `loot_glow` from its first touch of the ground until it is taken, `drop_taken` as it goes into him (`src/combat/drops.gd` calls them, Neil). Common: a glint. Uncommon: a soft green light. Rare: rays that turn, a low beam, sparks. Epic: a pillar of 19 m, two rings of signs. Legendary: for two seconds the ground is gold ten metres round and stars come down into it, then a pillar of 34 m stays. Nothing is laid over the picture and the eye stands still.
 - A light that is only light is lost at noon on snow and sand. So all of it is a third light and the rest paint (`add` 0.32), and common and rare have a darker shade of their colour on the ground under them.
 - Twelve at once on the ground: 0.05 to 0.1 ms of the card, 0.25 when all twelve are legendary; our own code 0.15 to 0.4 ms (1600x900, 2026-12-30).
-- A piece that has lain there before (a save is loaded, he comes back): `loot_glow` with `old: true` stands without the two seconds.
+- A piece that has lain there before (a save is loaded, he comes back) stands without the two seconds: `loot_glow` is new only where a `drop_fly` has just come down, or with `old: false`.
 
 ## What it costs
 

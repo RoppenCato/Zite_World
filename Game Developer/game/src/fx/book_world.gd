@@ -6,6 +6,7 @@ extends RefCounted
 const STONE := Color("5ff0e0")             ## the light of waystones
 const RARITY := ["e8e6df", "5fd35f", "4aa3ff", "b45cff", "ff9a2e"]
 var rose := -9.0                           ## when he last stood up from a fall (clock)
+var fell: Array[Vector4] = []              ## where the last pieces were thrown to, and when they are there (clock)
 
 ## A ribbon that winds up about him.  a: where it begins (radians), turns, high, secs, wide: how far from him
 func _winds(e: FxOne, a: float, turns: float, high: float, secs: float, wide: float, w: float, p := {}) -> void:
@@ -76,6 +77,9 @@ func drop_fly(e: FxOne) -> void:
 	var best := _rank(e)
 	var secs := e.num("t", 0.8)
 	var s := 0.55 + 0.25 * best
+	if e.o.get("to") is Vector3:
+		if fell.size() > 40: fell.pop_front()
+		fell.append(Vector4(e.o.to.x, e.o.to.y, e.o.to.z, e.fx.clock + secs))
 	e.unit = null
 	e.at = e.from
 	e.hold(0.3)
@@ -101,10 +105,16 @@ func drop_fly(e: FxOne) -> void:
 			var u := minf(e.t / secs, 1.0)
 			e.move(e.from.lerp(e.to, u) + Vector3(0, high * 4.0 * u * (1.0 - u), 0)))
 
+## Has a piece just come down here? If not it has lain there: a save was loaded, or he comes back to it.
+func _new(e: FxOne) -> bool:
+	for q in fell: if absf(e.fx.clock - q.w) < 1.5 and Vector3(q.x, q.y, q.z).distance_to(e.at) < 1.0: return true
+	return false
+
 ## What lies there for him, in the colour of its rarity, from its first touch of the ground until it is taken. Common: a glint. Uncommon: a soft light. Rare: rays that turn, sparks that rise. Epic: a pillar one sees over the hill, signs on the ground.
-## Legendary: gold and orange; for two seconds the ground is lit ten metres round and stars come down into it, then the tallest pillar of all stays.  {at, r, rarity 0 to 4 (or scale: 1 + .2 for each step), colour, old: true: it has lain there before and only stands}
+## Legendary: gold and orange; for two seconds the ground is lit ten metres round and stars come down into it, then the tallest pillar of all stays.  {at, r, rarity 0 to 4 (or scale: 1 + .2 for each step), colour, old: true: it has lain there before and only stands; left out: it is new if a drop_fly has just come down there}
 func loot_glow(e: FxOne) -> void:
 	var best := _rank(e)
+	var old: bool = e.o.get("old", not _new(e))
 	e.hold(0.7)
 	var r := clampf(e.num("r", 0.5), 0.45, 1.6)
 	var up := Vector3.UP
@@ -145,8 +155,8 @@ func loot_glow(e: FxOne) -> void:
 			e.swarm(32, 1, -2.6, {"r0": r * 0.9, "r1": r * 0.5, "ball": 0.0, "rise": 10.0, "turn": 1.2, "s0": 0.10, "s1": 0.02, "stretch": 1.3, "c": "gold"})
 			e.swarm(12, 9, -3.0, {"at": up * 0.2, "c": "gold", "r0": r * 0.4, "r1": r + 0.8, "ball": 0.1, "rise": 2.6, "turn": 2.0, "wob": 0.2, "s0": 0.15, "s1": 0.08, "spin": 3.0})
 			_circles(e, r * 1.1, 3)
-			if not e.o.get("old", false): _stars_come(e)
-	if best < 4 and not e.o.get("old", false):      # it touches the ground
+			if not old: _stars_come(e)
+	if best < 4 and not old:      # it touches the ground
 		e.ground(2, 1.0 + 0.9 * best, 0.5 + 0.08 * best, {"add": 0.32})
 		e.swarm(12 * best, 1, 0.5 + 0.1 * best, {"at": up * 0.1, "r1": 0.6 + 0.4 * best, "dir": up, "tight": 0.4, "fall": 8.0, "s0": 0.07, "s1": 0.02, "stretch": 1.6})
 		if best == 3: e.flare(4, 0.4, 2.2, 0.5, {"at": up * 0.5, "a": 0.7, "add": 0.32})

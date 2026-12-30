@@ -5,7 +5,7 @@ extends Control
 const FAR := 38.0
 const PEOPLE := 22.0
 const PASSER := 9.0                  ## who only walks by has his name as near as this
-const MARK := 60.0
+const MARK := 78.0                   ## a "!" or "?" is seen as far as Folk.list knows people
 
 var _t := 0.0
 var boxes: Array[Rect2] = []         ## where a name or a bar was drawn this time
@@ -113,11 +113,13 @@ func _foe(u: Unit, d: float, far: float, had: Dictionary) -> void:
 	var w := (112.0 if aimed else 88.0) * (1.25 if great else 1.0)
 	var lw := UiLook.wide(str(u.level), s - 1, UiLook.strong) if not thing else -6.0
 	var nw := UiLook.wide(name_, s, UiLook.strong)
+	var bare := aimed and bar      # whom he has chosen is named in the frame at the right: here only his bars, over his own bows
+	if bare: nw = 0.0
 	var casts: bool = bar and not u.cast.is_empty() and float(u.cast.get("of", 0)) > 0.0
 	var me := u.get_instance_id()
 	var wide_ := maxf(w, nw + lw + 6.0)
-	var up := 28.0 if bar else 16.0
-	var down := (24.0 if casts else 5.0) if bar else 4.0
+	var up := 8.0 if bare else 28.0 if bar else 16.0
+	var down := (24.0 if casts and not bare else 17.0 if casts else 5.0) if bar else 4.0
 	var y0: float = p.y
 	p = _free(p, wide_, up, down)
 	if p == null: return
@@ -140,9 +142,9 @@ func _foe(u: Unit, d: float, far: float, had: Dictionary) -> void:
 	var x: float = p.x - (nw + lw + 6.0) * 0.5
 	var y: float = p.y - (12.0 if bar else 2.0)
 	if aimed: UiLook.put(self, "glow", Vector2(p.x, y + 2.0), w * 1.9, Color(1.0, 0.85, 0.4, 0.20 * a))
-	if not thing: UiLook.write(self, str(u.level), Vector2(x, y), s - 1, Color(c, a), UiLook.strong, 0.0, 2.5)
-	UiLook.write(self, name_, Vector2(x + lw + 6.0, y), s, Color(1, 1, 1, a) if u.rank == "" else UiLook.hue("legendary" if u.rank == "boss" else "crit" if u.rank == "elite" else "rare", a).lightened(0.3), UiLook.strong, 0.0, 2.5)
-	if great: Icons.draw_sign(self, "crown" if u.rank != "rare" else "star", Vector2(x - 12.0, y - 5.0), 16.0, Color(UiLook.hue("metal"), a))
+	if not thing and not bare: UiLook.write(self, str(u.level), Vector2(x, y), s - 1, Color(c, a), UiLook.strong, 0.0, 2.5)
+	if not bare: UiLook.write(self, name_, Vector2(x + lw + 6.0, y), s, Color(1, 1, 1, a) if u.rank == "" else UiLook.hue("legendary" if u.rank == "boss" else "crit" if u.rank == "elite" else "rare", a).lightened(0.3), UiLook.strong, 0.0, 2.5)
+	if great and not bare: Icons.draw_sign(self, "crown" if u.rank != "rare" else "star", Vector2(x - 12.0, y - 5.0), 16.0, Color(UiLook.hue("metal"), a))
 	if not bar: return
 	var r := Rect2(p.x - w * 0.5, p.y - 6.0, w, 10.0 if aimed else 8.0)
 	UiLook.bar(self, r, u.share(), UiLook.hue("foe" if u.foe else "health"), 0.0, aimed, a)
@@ -152,7 +154,7 @@ func _foe(u: Unit, d: float, far: float, had: Dictionary) -> void:
 		var q := Rect2(r.position.x, r.end.y + 3.0, w, 9.0)
 		var k := clampf(float(u.cast.t) / float(u.cast.of), 0.0, 1.0)
 		UiLook.bar(self, q, 1.0 - k if u.cast.get("channel", false) else k, UiLook.hue("cast" if can else "locked"), 0.0, false, a)
-		UiLook.write(self, str(u.cast.get("name", "")), Vector2(p.x, q.end.y + 12.0), 13, Color(UiLook.hue("cast" if can else "locked").lightened(0.3), a), UiLook.strong, 0.5, 2.0)
+		if not bare: UiLook.write(self, str(u.cast.get("name", "")), Vector2(p.x, q.end.y + 12.0), 13, Color(UiLook.hue("cast" if can else "locked").lightened(0.3), a), UiLook.strong, 0.5, 2.0)
 
 func _somebody(f: Dictionary, eye: Vector3, much := 1.0) -> void:
 	if not f.get("at") is Vector3: return
@@ -165,8 +167,15 @@ func _somebody(f: Dictionary, eye: Vector3, much := 1.0) -> void:
 	p = (p as Vector2).round()
 	var a := clampf((PEOPLE - d) / 4.0, 0.0, 1.0) * much
 	var R := _room(f, p, a > 0.0)
+	var foot: Vector2 = p
 	p = _free(p, R.size.x, p.y - R.position.y, R.end.y - p.y)
-	if p == null: return
+	var sizes := clampf(1.2 - d / 75.0, 0.66, 1.0)
+	var bob := sin(_t * 2.6 + at.x) * 2.5
+	var there := clampf((MARK - d) / 8.0, 0.0, 1.0)
+	if mark and f.get("dim", false): mark += "-"
+	if p == null:      # a land's name or what is told stands there: the name goes for that while, the mark steps out from under it
+		if mark: draw_mark(self, mark, _out(foot - Vector2(0, 22.0), 32.0 * sizes) + Vector2(0, bob), sizes, there)
+		return
 	if a <= 0.0: boxes.pop_back()      # a mark alone is no name
 	if a > 0.0 and f.get("name", ""):
 		UiLook.write(self, f.name, p, 16, Color(UiLook.hue("good").lightened(0.25), a), UiLook.strong, 0.5, 2.5)
@@ -176,7 +185,14 @@ func _somebody(f: Dictionary, eye: Vector3, much := 1.0) -> void:
 			UiLook.key(self, Ui.key_of("use"), p + Vector2(-UiLook.wide(f.name, 16, UiLook.strong) * 0.5 - kw * 0.5 - 7.0, -5.0), a)
 		if f.get("line", ""): _speech(p, str(f.line), a)
 		elif f.get("words", ""): UiLook.write(self, f.words, p + Vector2(0, 16), 13, UiLook.hue("hud", a * 0.9), UiLook.soft, 0.5, 2.0)
-	if mark: draw_mark(self, mark + ("-" if f.get("dim", false) else ""), p - Vector2(0, (44.0 if a > 0.3 else 22.0) + (0.0 if not f.get("line", "") else 24.0 + 19.0 * UiLook.broken(str(f.line), 260.0, 15, UiLook.text).size()) + sin(_t * 2.6) * 2.5), clampf(1.25 - d / 60.0, 0.66, 1.0), clampf((MARK - d) / 8.0, 0.0, 1.0))
+	if mark: draw_mark(self, mark, p - Vector2(0, (44.0 if a > 0.3 else 22.0) + (0.0 if not f.get("line", "") else 24.0 + 19.0 * UiLook.broken(str(f.line), 260.0, 15, UiLook.text).size()) - bob), sizes, there)
+
+## Where a mark stands that would lie on the great words or on what is told: right under them. r: half as large as it is.
+static func _out(p: Vector2, r: float) -> Vector2:
+	for turn in 2:
+		for A: Rect2 in [Ui.it.hud.fan.area(), Ui.it.hud.place_area(), Ui.it.hud.lines_area()]:
+			if A.size.x > 0.0 and A.intersects(Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0)): p.y = A.end.y + r + 4.0
+	return p
 
 ## What somebody says in passing, in a small bubble over the name.
 func _speech(p: Vector2, line: String, a: float) -> void:

@@ -215,9 +215,9 @@ static func _wear() -> void:
 		var g := Land.g1
 		for i in 4: g[p + i] = int(lerpf(g[p + i], 255.0 if i == 1 else 0.0, k)))
 
-## Under a slab that lies on the ground the land is paving: no loose stones there (pebble.gdshader).
+## Under a slab that lies on the ground the land is paving: no loose stones (pebble.gdshader) and no blade of grass come up through it.
 static func _pave() -> void:
-	if _paved.is_empty() or not World.built or Land.g2.is_empty() or not Land.tex.get("ground2") is ImageTexture: return
+	if _paved.is_empty() or not World.built or Land.g2.is_empty() or Land.tint.is_empty() or not Land.tex.get("ground2") is ImageTexture or not Land.tex.get("tint") is ImageTexture: return
 	var bare := func(p: int, k: float, _e: Variant) -> void:
 		var g := Land.g1
 		for i in 4: g[p + i] = int(g[p + i] * (1.0 - k))
@@ -225,7 +225,11 @@ static func _pave() -> void:
 		var g := Land.g2
 		for i in 4: g[p + i] = int(lerpf(g[p + i], 255.0 if i == 2 else 0.0, k))
 	_rub(Land.g1, "ground", bare, _paved)
+	var bald := func(p: int, k: float, _e: Variant) -> void:
+		var t := Land.tint
+		t[p + 3] = int(t[p + 3] * (1.0 - k))
 	_rub(Land.g2, "ground2", stone, _paved)
+	_rub(Land.tint, "tint", bald, _paved)
 
 static func _rub(q: PackedByteArray, name_: String, how: Callable, where_ := _worn) -> void:
 	var side := roundi(sqrt(q.size() / 4.0))

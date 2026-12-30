@@ -52,8 +52,8 @@ def main():
     g = max(0, foot - 125); L.put(G + "gate", X[g], Z[g], way(g) + 180); [L.put(G + "lamp", *out(foot - 25, o), 0) for o in (-2.9, 2.9)]; L.spot("foot", X[foot - 30], Z[foot - 30], way(foot - 30) + 180)
     # the top
     L.put(G + "floor", MX, MZ, 0, Y=top + .05, clear=False); L.put(G + "great", MX + EAST, MZ, 270, Y=top + .03); L.spot("great", MX + EAST - 4.2, MZ, 90); L.spot("top", MX - 9.6, MZ + 2.6, 90)
-    for m, a in (("fire", 90), ("thunder", 205), ("frost", 270)):      # each turns its sign halfway between the middle and him who comes up; one reads it from both (mine)
-        x, z = polar(MX, MZ, 7.5, a); b = look(x, z, MX, MZ); w = b + ((look(x, z, LX, LZ) - b + 180) % 360 - 180) / 2; L.put(G + m, x, z, w, Y=top + .03); w = b if m != "thunder" else w; q = (x + 2.3 * math.sin(rad(w)), z + 2.3 * math.cos(rad(w))); L.spot(m, *q, look(*q, x, z))
+    for m, a in (("fire", 90), ("thunder", 205), ("frost", 270)):      # each turns its sign halfway from the middle to him who comes up, the bolt, which is nearest to him, further; one reads them from the gate (mine)
+        x, z = polar(MX, MZ, 7.5, a); b = look(x, z, MX, MZ); w = b + ((look(x, z, LX, LZ) - b + 180) % 360 - 180) * (.68 if m == "thunder" else .5); L.put(G + m, x, z, w, Y=top + .03); w = b if m != "thunder" else w; q = (x + 2.3 * math.sin(rad(w)), z + 2.3 * math.cos(rad(w))); L.spot(m, *q, look(*q, x, z))
     for a in (141.5, 218.5): L.put(G + "needle", *polar(MX, MZ, 11.2, a), look(*polar(MX, MZ, 11.2, a), MX, MZ), Y=top - .02)      # the gate of the top, and what one sees of it from the road
     c = 11.75; n_ = 24
     for k in range(n_):      # a rail in the north and in the south; the west is where one comes, before the sunrise stands nothing

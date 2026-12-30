@@ -21,7 +21,7 @@ const GLIDE := 7.0          ## and never out again faster than so many (the whee
 const LEAP := 10.5          ## in, up and aside together: so many metres a second at the most, unless he whips the mouse round
 const LIFT := 1.9           ## so high over its place it goes at the most when there is no room behind him
 const THIN := 1.4           ## nearer to him than this he begins to thin out; at half of it he is gone
-const ELBOW := 0.85         ## so far it keeps from a wall beside it, if there is room on its other side
+const ELBOW := 1.25         ## so far it keeps from a wall beside it, if there is room on its other side: many a mesh reaches further than what is solid of it
 
 static var cam: Camera3D
 

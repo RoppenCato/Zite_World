@@ -1,7 +1,7 @@
 extends Bot
 ## With his back to a wall, a trunk, a rock and in a corner, in four lairs and three towns (places=), and where it was ill once: he is turned right round at each (3 s), runs out and backs in again.
 ## Says how much of the glass he himself covers and what is nearer than a metre, the largest step of the eye in a frame of 1/60 s (as he sees it: turned along with him), and whether a goblin before him is in the glass.
-##     W=960 H=540 T=900 MOST=880 sh tools/play.sh back C:/folder        pics=0: no pictures; a picture of each as he stands there, his foe before him; only=mine round=1: twelve pictures as he turns
+##     W=960 H=540 T=900 MOST=880 sh tools/play.sh back C:/folder        pics=0: no pictures; a picture of each as he stands there, his foe before him; only=mine round=1: twelve pictures as he turns; at=-783.8,128.2/-845.9,-27.7: other places; who=warrior
 
 const DT := 1.0 / 60.0
 const MOST := 0.20               ## so much of the glass at the most
@@ -46,14 +46,15 @@ func play() -> void:
 				break
 			o = o.get_parent()
 	var S: Array = []
-	for n: String in str(Main.args.get("places", "gloop_grotto,silk_cathedral,hrimgars_hall,throne_of_night,hub_aurenhal,hub_anvilrest,hub_saffra")).split(",", false):
+	for n: String in str(Main.args.get("places", "" if Main.args.has("at") else "gloop_grotto,silk_cathedral,hrimgars_hall,throne_of_night,hub_aurenhal,hub_anvilrest,hub_saffra")).split(",", false):
 		var c := World.spot(n)
 		await tp(c.x, c.z)
 		var F_ := _find(c, 60.0 if n.begins_with("hub") else 34.0)
 		for k: String in ["wall", "trunk", "rock", "corner"]:
 			if F_.has(k): S.append(["%s, %s" % [n.trim_prefix("hub_"), k], F_[k][0], F_[k][1]])
 			else: say("   %s has no %s that he can lean on" % [n, k])
-	if not Main.args.has("places"):
+	for q: String in str(Main.args.get("at", "")).split("/", false): S.append([q, Vector3(q.get_slice(",", 0).to_float(), 0, q.get_slice(",", 1).to_float()), null])
+	if not Main.args.has("places") and not Main.args.has("at"):
 		S.append(["the hunters' camp", Vector3(-750, 0, 1204), null])
 		S.append(["the great bell", Vector3(-847, 0, -25), null])
 		S.append(["the mine", Vector3(-790, 0, 143), null])
@@ -63,7 +64,7 @@ func play() -> void:
 		if only and not str(s[0]).contains(only): continue
 		await _try(s[0], s[1], s[2])
 		tried += 1
-	want(tried >= (1 if only or Main.args.has("places") else 28), "%d places tried" % tried)
+	want(tried >= (1 if only or Main.args.has("places") or Main.args.has("at") else 28), "%d places tried" % tried)
 	want(worst[0] < MOST, "at the worst %.0f of a hundred parts of the glass are covered: %s" % [worst[0] * 100.0, worst[1]])
 	want(leap[0] < LEAP, "the eye never goes further than %.2f m in a frame: %s" % [leap[0], leap[1]])
 

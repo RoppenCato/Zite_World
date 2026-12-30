@@ -225,7 +225,7 @@ static func find(words: String) -> Array:
 				things.append(g)
 				sure = true
 		var there: bool = level == 0 or level >= int(levels(id)[0]) and level <= int(levels(id)[1])
-		var name_: bool = said and there and _all_in(said, " " + race(id).to_lower() + (" " + str(row(id).get("name", "")).to_lower().replace("'", "") if known(id) else "") + " ")      # the name of one he has not met is not given away
+		var name_: bool = said and there and _all_in(said, " %s %s " % [race(id).to_lower(), str(row(id).get("name", "")).to_lower().replace("'", "")])      # felled or not: a name he heard in a town is found here
 		if things or name_: o.append({"id": id, "things": things, "off": off(id), "sure": sure or name_, "named": name_})
 	return _sorted(o)
 

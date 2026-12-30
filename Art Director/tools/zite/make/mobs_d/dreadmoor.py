@@ -98,7 +98,7 @@ g = rng(31)
 for i in range(9): a = i / 9 * TAU + .2; R_ = .33 + .05 * (i % 2); q = V(math.cos(a) * R_, math.sin(a) * R_ * .95 + .06, .30) * S_; o_ = V(math.cos(a), math.sin(a), 0) * S_; s = wisp([q, q + o_ * .05 - V(0, 0, .07) * S_, q + o_ * .13 - V(0, 0, .12) * S_, q + o_ * .22 - V(0, 0, .09) * S_ + V(0, .05, 0)], .042 * S_, '#5fe0cf', '#eafff4', .30, .6, 6, 7); add(s, robe(m, s, hz, (.40, .30), .16))
 m.one(L, reach=.18, sun=.36, low=.34)
 # ---------------------------------------------------------------- movements
-G0 = dict(hip=(.02, 0, -.05), pel=(2, -10, 0), sp=(4, 4, -3), hd=(-4, 8, 2), L=(.10, -.12, 0, 0, 20), R=(-.08, .12, 0, 0, -26), gat=(.36, -.26, -.34), gway=(-.10, -.55, .80), rh=(-.46, -.10, -.52), rp=(1, 0, 0), rf=(-.05, -.30, -1), re=(-.9, .5, -.2), ext=0, run=0, sail=0, hu=0, lamp=0, whl=0, bd=0, mst=0, out=0)
+G0 = dict(hip=(.02, 0, -.05), pel=(2, -10, 0), sp=(4, 4, -3), hd=(-4, 8, 2), L=(.10, -.12, 0, 0, 20), R=(-.08, .12, 0, 0, -26), gat=(.31, -.34, -.36), gway=(-.16, -.72, .62), rh=(-.46, -.10, -.52), rp=(1, 0, 0), rf=(-.05, -.30, -1), re=(-.9, .5, -.2), ext=0, run=0, sail=0, hu=0, lamp=0, whl=0, bd=0, mst=0, out=0)
 def life(u, p, s, d=None, n=None, k=1.0, held=True):
     d = d or {}; w = (lambda q, a=0: S(u * n * q, a)) if n else (lambda q, a=0: S(s * .42 * q, a)); v = lambda q, z=0.0: float(d[q]) if q in d else z
     p.rot('mast', .8 * k * w(1, .1) + v('mst'), 0, 1.0 * k * w(1, .35)); b = v('sail'); p.rot('sailA', 4 + 3 * k * w(1) + b * .5, 2 * k * w(1, .3)); p.rot('sailB', 2 + 5 * k * w(1, -.14) + b * .5, 3 * k * w(1, .15)); p.rot('sailC', 1 + 7 * k * w(1, -.28) + b * .4, 4 * k * w(1, .0))

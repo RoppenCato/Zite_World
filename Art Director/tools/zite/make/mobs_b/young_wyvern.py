@@ -35,9 +35,9 @@ def eggshell(r, h, n=22, m_=5, teeth=.055, part=1.0, seed=2, z0=0.0):
         L_.append((np.array(p_), np.array(f_)))
     o = paint_(Skin(*L_[0]), '#fff3dc'); i_ = paint_(Skin(L_[1][0], L_[1][1][:, ::-1]), '#c9a2ea'); k_ = N_; rim = Skin(np.concatenate([L_[0][0][:k_], L_[1][0][:k_]]), np.array([t for i in range(n) for t in ((i, k_ + i, k_ + (i + 1) % N_), (i, k_ + (i + 1) % N_, (i + 1) % N_))])); rim = paint_(rim, '#ffffff'); dye(o, '#ffd9b0', ss(.45, .0, o.p[:, 2] / h) * .55); return o, i_, rim
 SP = [((.2, -1, .55), .046, PK), ((-.75, -.72, .42), .040, '#4fc3f0'), ((.85, -.55, .62), .036, '#ffc24a'), ((-.25, -.62, 1.35), .038, '#a06be0'), ((-1, .25, .60), .044, PK), ((.55, .75, .60), .046, '#4fc3f0'), ((-.35, 1, .55), .040, '#ffc24a'), ((.45, .1, 1.5), .030, PK)]
-EH = .225; o_, i_, rm_ = eggshell(.196, EH, z0=-.030); hat = [o_, i_, rm_] + [q for q in (lay(o_, dot(r_, c_, .95, 9), V(*d_) * .12, d_, lift=.0045, far=.5) for d_, r_, c_ in SP) if q is not None]
+EH = .225; o_, i_, rm_ = eggshell(.196, EH, z0=-.030); hat = [o_, i_, rm_] + [q for q in (lay(o_, dot(r_, c_, .95, 9), V(*d_) * .12, d_, lift=.0085, far=.5) for d_, r_, c_ in SP) if q is not None]
 [add(at(k, Z(.006, .034, .150), R(-12, 7, 0)), 'shell') for k in hat]
-t_ = b.T[-3]; al = unit(b.T[-2] - b.T[-4]); o_, i_, rm_ = eggshell(.115, .20, 14, 4, .040, seed=5, z0=.0); bit = [o_, i_, rm_] + [q for q in (lay(o_, dot(r_, c_, .95, 8), V(*d_) * .06, d_, lift=.0045, far=.4) for d_, r_, c_ in (((0, -1, .5), .028, '#4fc3f0'), ((.9, .4, .5), .026, PK), ((-.8, .5, .7), .024, '#ffc24a'))) if q is not None]
+t_ = b.T[-3]; al = unit(b.T[-2] - b.T[-4]); o_, i_, rm_ = eggshell(.115, .20, 14, 4, .040, seed=5, z0=.0); bit = [o_, i_, rm_] + [q for q in (lay(o_, dot(r_, c_, .95, 8), V(*d_) * .06, d_, lift=.0085, far=.4) for d_, r_, c_ in (((0, -1, .5), .028, '#4fc3f0'), ((.9, .4, .5), .026, PK), ((-.8, .5, .7), .024, '#ffc24a'))) if q is not None]
 [add(at(k, t_ - al * .055 + V(0, 0, .012), aim(-al)), 'tail%d' % (b.nt - 2)) for k in bit]
 # ---- spines down the back, a fan at the tail's end
 TR = BVHTree.FromPolygons(body.p.tolist(), body.f.tolist()); LN = [HD + V(0, .12, .02), J['neck3'], J['neck2'], J['neck1'], J['chest'], J['spine'], J['hips'], *b.T]; BN = ['neck3', 'neck3', 'neck2', 'neck1', 'chest', 'spine', 'hips'] + ['tail%d' % (i + 1) for i in range(b.nt)]

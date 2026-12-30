@@ -315,7 +315,7 @@ def bazaar():
     for x in (-.17, .17): o += [metal(crisp(box((.050, .262, .362), .010, 'gold', (1, 1, 1), (x, .15, -.12)), 30), 'gold')]
     for i, (x, z, c) in enumerate(((-.08, -.05, 'coral'), (.08, -.05, 'cyan'), (0, -.17, 'yellow'))): o.append(at(lozenge(.034, .046, c), (x, .277, z), (0, 0, 180)))
     o += [at(cushion(.38, .10, '#ff7a5a'), (0, .15, .10)), at(cushion(.33, .09, '#8a4ab8'), (.015, .15, .185), (0, 0, 14)), at(carpet(.66, .058), (0, .11, .285)), at(carpet(.60, .052, ('#1f9aa0', '#ffe2a0', '#c8323f')), (.02, .215, .270), (0, 0, 4)), at(genie_lamp(1.25), (.10, .16, .335), (0, 0, 60))]
-    pole = V(-.135, .17, 0); o.append(wood_(pipe([pole + V(0, 0, -.28), pole + V(0, 0, 1.0)], .013, 6, 4, 'redwood'), 'redwood', 2, 22)); o.append(at(parasol(), pole + V(.10, -.16, 1.02), (12, 6, 11))); K = pole + V(.10, -.16, 1.02)
+    pole = V(-.135, .17, 0); o.append(wood_(pipe([pole + V(0, 0, -.28), pole + V(0, 0, 1.13)], .013, 6, 4, 'redwood'), 'redwood', 2, 22)); o.append(at(parasol(), pole + V(.10, -.06, 1.15), (6, 6, 11))); K = pole + V(.10, -.06, 1.15)
     for d, s in ((V(.40, .16, -.30), at(lantern(.75, 'brass', 'coral', .10), (0, 0, 0))), (V(-.30, .30, -.24), cage(1.1)), (V(.20, .43, -.24), lamplet(1.7, 'cyan', 'brass'))): o += [pipe([K + d + V(0, 0, .08), K + d], .0035, 3, 1, 'rope'), at(s, K + d)]
     o += [at(teapot(1.15, '#e8a03a', '#2f3f9f'), (-.285, .15, -.05), (0, 14, 90)), at(camel_toy(1.15), (.245, .17, .02), (0, 0, 20)), at(jug(.62), (-.235, .19, -.33), (0, 0, 0)), at(crisp(slab(circle(.075, 11), .014, .004, 'gold'), 30), (.225, .20, -.17), (0, 10, 90))]; metal(o[-1], 'copper'); return fuse(o)
 def curved_sword(L=.74, col='#2f3f9f'):

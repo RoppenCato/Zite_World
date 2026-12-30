@@ -22,5 +22,6 @@ Built again with the world's own signs instead of runes: `land/zite`, `land/isle
 **Over the 14,000 triangles** wished for great buildings: crown_hall 24,900, galleon 19,900, Aurenhal's inn 18,100, Saffra's palace 16,400, warriors_hall 16,400, lighthouse 16,200, mages_tower 15,000, market_hall 14,300. isle_castle has 40,500 against 40,000. If a town costs frames, these come first.
 
 **Weak:** the lamp-holding moths of Lastlight read as bats. The signs are narrower on the older pieces than on the newest. storm_nest is still low from afar.
+**Being mended after the harbour's scene:** Gullsrest's houses are nearly all yellow and navy; the same gull and ladder on every quay piece; wall boards show through some window panes; a few loose ends on the ship and the scarf.
 **Not tested:** nothing seen in the game: no door, solid, joint or night light tried there. Saffra, the tombs, Gullsrest and the ruins were seen only piece by piece, not as a place. The backs of the houses were not looked at.
 **Origin:** made here by script (`tools/zite/make/build_b/`; `zite.py` must be run alone, the rest through `go.py`).

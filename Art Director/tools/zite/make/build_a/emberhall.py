@@ -100,10 +100,10 @@ def tiled(S, rows, w, L_, seed=0, cols=RED, odd=GOLD_[0], share=.16, shape='soft
             else: L.append(shingle(Q, 1, n, cols, seed + j * 7 + s, odd_col=odd, odd_share=share, **k))
     return L
 def under_roof(S, nu, nv, col='#a8323e', th=.16): return [q for s in (1, -1) for q in (deck(S(s), nu, nv, th, col, v=(0, .84), sink=.10), deck(S(s), nu, 1, th, col, v=(.84, 1.0), sink=.06))]
-def outdoors(L, S, y0, off=.40):
+def outdoors(L, S, y0, off=.18):
     """a sleeper lies on the roof: what of him would hang into the room (behind the front wall y0, below the roof) is cut away"""
     q = S(1)(np.full(60, .5), np.linspace(.004, 1, 60)); o = np.argsort(np.abs(q[:, 1])); Y, Z = np.abs(q[o, 1]), q[o, 2]
-    for s in L: y, z = s.p[:, 1], s.p[:, 2]; i = (y > y0) & (z < np.interp(np.abs(y), Y, Z) - off); s.f = s.f[~i[s.f].all(1)]
+    for s in L: s.p = s.p.copy(); y, z = s.p[:, 1].copy(), s.p[:, 2].copy(); R_ = np.interp(np.abs(y), Y, Z) - off; i = (y > y0) & (z < R_); s.f = s.f[~i[s.f].all(1)]; w = i & (y - y0 < R_ - z); s.p[w, 1] = y0; s.p[i & ~w, 2] = R_[i & ~w]
     return L
 def ridge(S, r=.16, col=RED[1], dz=.30, n=9): U = np.linspace(.04, .96, n); return [pipe(S(1)(U, U * 0 + .004) - [0, 0, dz], r, 5, n - 1, col)]
 def eave_ice(S, n, seed=0, l=.55, u=(.08, .92), side=1, skip=None): g = rng(seed); U = np.sort(g.uniform(*u, n)); U = np.array([q for q in U if not skip or not skip[0] < q < skip[1]]); return ice(S(side)(U, U * 0 + .995) - [0, 0, .05], seed, l)
@@ -181,9 +181,9 @@ def _():
     """the frost giant's hall: a mammoth sleeps on it; his tusks stand before the opening; within burns blue fire"""
     L = []; g = rng(8); S = back(32.0, 11.2, 7.2, 9.0, hump=((0, 1.2, .3),)); L += under_roof(S, 11, 4, '#5a4aa8', .3) + tiled(S, 8, 2.1, 32.0, 3, ICE, '#ffb02e', .08, 'soft', .16, ((CRM,), (ICE[2], '#ff9ac8'), (CRM, ICE[0]), (ICE[1],))) + [snow(S(1), (0, 0, 8), lambda u, v: .36 - v + .1 * np.sin(u * 13), .85, 22, 6, seed=2, off=.16), snow(S(-1), (0, 0, 8), lambda u, v: .48 - v, .85, 18, 5, seed=5, off=.16)]; ST = ('#5a6ac8', '#6f8ae0', '#8a78d8', '#4a58b0', '#9ab8f0')
     for f, a, y, w, h, t in (('l', 0, 13.0, 17.6, 8.0, 3.6), ('r', 0, 13.0, 17.6, 8.0, 3.6), ('b', 0, 8.4, 24.0, 8.0, 2.6), ('f', -9.9, 8.3, 8.2, 8.0, 2.8), ('f', 9.9, 8.3, 8.2, 8.0, 2.8)): n = int(round(w / 2.5)); P = [((i + .5 + .25 * (j % 2) * (1 if i < n - 1 else 0)) * w / n - w / 2, 0, 1.0 + j * 1.95) for j in range(4) for i in range(n)]; L += on(f, [at(bx((w, t, h + 1.5), (0, 0, h / 2 - .75), '#3a3a8a'), (0, 0, 0))] + put([studs(P, w / n - .12, 1.82, .34, ST, int(a) + ord(f), bev=.16)], (0, -t / 2 - .02, 0)), a, 0, y)
-    L += [at(q, (0, 0, 0)) for s in (-1, 1) for q in on('r' if s > 0 else 'l', [cells(9, 4.6, 6, 3, QUILT, 5, gap=0)], 0, 1.6, -11.1)] + [bx((21, 14.5, .5), (0, .2, -.22), '#6a78c8')]
+    L += [at(q, (0, 0, 0)) for s in (-1, 1) for q in on('r' if s > 0 else 'l', [cells(9, 4.6, 6, 3, QUILT, 5, gap=0)], 0, 1.6, -11.1)] + [bx((21, 14.5, .5), (0, .2, -.17), '#6a78c8')]
     # the head over the opening, trunk curled, the tusks before the door
-    L += outdoors(put(sleeper('mammoth', 1900, True, ICE), (0, -9.7, 7.7), (2, 0, 0), (3.2, 2.7, 2.9)), S, -7.9, .75) + ridge(S, .42, ICE[1], .62)
+    L += outdoors(put(sleeper('mammoth', 1900, True, ICE), (0, -9.7, 7.7), (2, 0, 0), (3.2, 2.7, 2.9)), S, -7.9, .25) + ridge(S, .42, ICE[1], .62)
     for s in (-1, 1):
         P = [(s * 2.7, -11.0, 9.5), (s * 4.6, -12.2, 7.2), (s * 6.4, -12.6, 4.0), (s * 6.9, -13.0, 1.3), (s * 6.0, -14.6, .75), (s * 4.7, -15.2, 1.9)]; t = pipe(P, [.62, .72, .66, .55, .38, .10], 9, 18, '#fff0cc'); dye(t, '#c8d8ff', ss(3.5, .5, t.p[:, 2]) * .6); L.append(t); L += [crisp(at(hoop([(.70, -.16), (.80, 0), (.70, .16)], 12, GOLD_[0]), spline_(np.array(P), u), aim(spline_(np.array(P), u + .02) - spline_(np.array(P), u))), 40) for u in (.30, .42)]
         E = lambda u, v, s=s: (lambda a, r: np.stack([s * (2.6 + np.sin(a) * r * 1.0), -9.6 - .9 * np.asarray(v) + 1.4 * np.sin(a) * np.asarray(v) ** 2 * .6, 13.0 - r * np.cos(a) * 1.15 + .4], -1))(np.radians(lerp(8, 98, np.asarray(u, float))), 5.6 * np.asarray(v, float) * (1 + .06 * np.sin(np.asarray(u) * 9))); A, B = np.meshgrid(np.linspace(0, 1, 9), np.linspace(.05, 1, 5), indexing='ij'); e = cloth(E(A.ravel(), B.ravel()).reshape(9, 5, 3), ICE[0], .30, ICE[1]); dye(e, '#ff9ac8', ss(4.2, 3.2, np.linalg.norm(e.p - V(s * 5.2, -9.8, 10.4), axis=1)) * .55); L.append(crisp(e, 50)); L += [at(ball((0, 0, 0), (1.7, .7, .36), SNOW, 9, 5), (s * 5.0, -9.4, 13.0), (0, s * 14, 0))]

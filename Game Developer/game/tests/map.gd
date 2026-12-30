@@ -1,6 +1,6 @@
 extends Bot
 ## The great map: it opens on the land he is in, steps to the world and into any land and back, close by and moved, the cloud over what he has not walked, tasks, travelling, the grounds of a creature,
-## and he runs on while it stands there. Pictures with out=C:/folder; only=open,steps,seen,runs,quest,travel,mob,pages a few parts. Look at W=1600 H=900 and W=3440 H=1440. T=600 MOST=580.   Owner: Vera.
+## and he runs on while it stands there. Pictures with out=C:/folder; only=open,steps,seen,runs,quest,travel,mob,pages a few parts; whole: every page without cloud, only when asked for. Look at W=1600 H=900 and W=3440 H=1440. T=600 MOST=580.   Owner: Vera.
 
 const LANDS := ["sunblossom", "moonwhisper", "dragonspine", "crownlands", "goldsands", "mistveil", "frostfang", "stormcoast", "evernight"]
 var M: UiMapPage
@@ -140,6 +140,12 @@ func _seen() -> void:
 	Ui.open("map")
 	await secs(0.3)
 	await pic("seen_first")
+	M._turn("moonwhisper")
+	await secs(0.3)
+	await pic("seen_never")
+	M._turn("world")
+	await secs(0.3)
+	await pic("seen_world")
 	Ui.close()
 	await tp(250, 1110)
 	await secs(1.6)
@@ -233,6 +239,18 @@ func _pages() -> void:
 		_apart(l)
 		Ui.close()
 
+## Every page with nothing left under cloud.
+func _whole() -> void:
+	_tale(60)
+	for x in range(-1500, 1501, 150): for y in range(-1500, 1501, 150): UiPages.walk(x, y, 160.0)
+	for h: Dictionary in Zones.hubs(): Stones.known[h.id] = true
+	Ui.open("map")
+	for l: String in ["world", "aurenhal"] + LANDS:
+		M._turn(l)
+		await secs(0.3)
+		await pic("whole_" + l)
+		_apart(l)
+
 func _some(land_: String) -> Array:
 	var o := []
 	for id: String in Quests.table():
@@ -258,10 +276,14 @@ func _apart(l: String) -> void:
 		var r := Rect2(n[1].x - w * 0.5, n[1].y - n[2] * 0.72, w, n[2] * 0.9)
 		if not Rect2(Vector2.ZERO, M.size).encloses(r): want(false, "%s: %s is cut by the edge" % [l, n[0]])
 		for i in R.size(): if R[i].intersects(r): want(false, "%s: %s lies on %s" % [l, n[0], M._names[i][0]])
+		if r.intersects(M._ribbon()) or r.intersects(M._back()): want(false, "%s: %s lies under the ribbon or the way back" % [l, n[0]])
 		R.append(r)
 	if l != "world": return
-	for i in M._signs.size():
-		for j in i:
-			var a: Vector2 = M._signs[i][1]
-			var c: Vector2 = M._signs[j][1]
-			want(absf(a.y - c.y) > 56.0 or absf(a.x - c.x) > 150.0, "%s and %s keep apart" % [M._signs[i][0].name, M._signs[j][0].name])
+	var S: Array[Rect2] = []
+	for q: Array in M._signs:
+		var w := 0.0
+		for n: String in q[2]: w = maxf(w, UiLook.wide(n, 30, UiLook.title))
+		var r := Rect2(q[1].x - w * 0.5, q[1].y - 23.0, w, q[2].size() * 28.0 + (20.0 if q[0].levels[0] != q[0].levels[1] else 0.0)).grow_individual(0, 8, 0, 8)
+		for i in S.size(): want(not S[i].intersects(r), "%s and %s keep apart" % [q[0].name, M._signs[i][0].name])
+		want(not r.grow(-4.0).intersects(M._ribbon()), "%s hangs clear of the ribbon" % q[0].name)
+		S.append(r)

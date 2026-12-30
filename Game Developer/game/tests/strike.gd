@@ -1,14 +1,16 @@
 extends Bot
 ## ALL the hand in the fight, as Robin wants it (2026-12-30): mouse1 strikes, clicked or held, and nobody strikes by himself; the pointer that is hidden with mouse2 comes back on the same pixel, on a large screen
-## too, and the eye never leaps; mouse4 runs on by itself; under open boards he runs on. Every press as from the computer.
-##     FLAGS=--headless T=600 MOST=580 sh tools/play.sh strike C:/folder [only=pointer,blows,whom,wand,runs]        Owner: Neil.
+## too, and the eye never leaps; mouse4 runs on by itself; under open boards he runs on; the dodge, its wait and its harmless moment; a charge begun in the air. Every press as from the computer.
+##     FLAGS=--headless T=600 MOST=580 sh tools/play.sh strike C:/folder [only=pointer,blows,whom,wand,runs,dodge,air]        Owner: Neil.
 
 ## Remembers what the computer's pointer would have been told.
 class Tried extends Hands.Pointer:
 	var hid := 0
+	var caught := 0
 	var px: Array[Vector2i] = []
 	func _init() -> void: tried = true
-	func away() -> void: hid += 1
+	func hide() -> void: hid += 1
+	func away() -> void: caught += 1
 	func back(at: Vector2i) -> void: px.append(at)
 
 var blows := 0                    ## his own plain blows that began
@@ -23,7 +25,7 @@ func play() -> void:
 	main.hands.pointer = ptr
 	_eye = main.view.yaw
 	Bus.it.hit.connect(func(s: Unit, d: Unit, n: float, how: Dictionary) -> void: if s == Combat.hero: harms.append([d, how.id, n]))
-	for n: String in ["pointer", "blows", "whom", "wand", "runs"]:
+	for n: String in ["pointer", "blows", "whom", "wand", "runs", "dodge", "air"]:
 		if not Main.args.has("only") or n in str(Main.args.only).split(","): await call("_" + n)
 
 ## A frame at a time, counting the plain blows that begin.
@@ -70,13 +72,17 @@ func _pointer() -> void:
 			button(MOUSE_BUTTON_RIGHT, true, Vector2(px) / Ui.unit)
 			if ptr.hid != hid + 1: late += 1                  # it hides in the press itself, not a frame later
 			var yaw: float = main.view.yaw
-			_moves(Vector2(randf_range(400, 900), 0), Vector2(z) * 0.5)      # what the computer says as it catches the pointer: it is no hand
-			await step()
-			leap = maxf(leap, absf(angle_difference(yaw, main.view.yaw)))
-			yaw = main.view.yaw
-			_moves(Vector2(3, 0), Vector2(z) * 0.5)      # and the first pixels of the hand
+			_moves(Vector2(3, 0), Vector2(px))      # the first pixels of the hand
 			await step()
 			lost = maxf(lost, absf(absf(angle_difference(yaw, main.view.yaw)) - absf(Ui.aimed(Vector2(3, 0)).x)))
+			var got := ptr.caught
+			_moves(Vector2(9, 0), Vector2(px))      # now it is no click any more, and the computer catches it
+			if ptr.caught != got + 1: late += 1
+			await step()
+			yaw = main.view.yaw
+			_moves(Vector2(randf_range(400, 900), 0), Vector2(z) * 0.5)      # what the computer says as it does: it is no hand
+			await step()
+			leap = maxf(leap, absf(angle_difference(yaw, main.view.yaw)))
 			for i in 6:
 				_moves(Vector2(randf_range(-60, 60), randf_range(-9, 9)), Vector2(z) * 0.5)
 				await step()
@@ -89,7 +95,18 @@ func _pointer() -> void:
 		want(off == 0, "%d by %d (a unit is %.3f pixels): 60 times out and in, the arrow comes back on its pixel (%d not%s)" % [z.x, z.y, Ui.unit, off, "" if off == 0 else ", the last at %s" % ptr.px[-1]])
 		want(strayed == 0 and late == 0, "   the game too knows it there (%d not), and it is hidden with the press (%d late)" % [strayed, late])
 		want(leap < 0.0001 and lost < 0.0001, "   the eye does not leap as it is caught (%.4f), and the first three pixels turn it (%.4f lost)" % [leap, lost])
-	# a short press is a click and points where it was; the wheel turns the eye alone, mouse1 does not
+	# clicks one after the other, each somewhere else: each is where it was made
+	await step(4)
+	var wrong := 0
+	var got_ := ptr.caught
+	for n in 40:
+		var p := Vector2(randf_range(300, 1200), randf_range(200, 600)) / Ui.unit
+		main.hands.click_right = null
+		click(p, MOUSE_BUTTON_RIGHT)
+		if main.hands.click_right == null or (main.hands.click_right as Vector2).distance_to(p) > 0.6: wrong += 1
+		await step()
+	want(wrong == 0 and ptr.caught == got_, "40 clicks with mouse2, a frame apart: each lies where it was made (%d not), and the arrow is never caught" % wrong)
+	# the wheel turns the eye alone, mouse1 does not
 	get_window().size = Vector2i(1600, 900)
 	for i in 4:
 		await get_tree().process_frame
@@ -411,3 +428,133 @@ func _runs() -> void:
 	want(a.distance_to(hero().at) > 1.8, "   and then runs on (%.1f m; the keys say %s, the focus is %s)" % [a.distance_to(hero().at), main.hands.run, get_viewport().gui_get_focus_owner()])
 	let("forward")
 	Ui.close()
+
+# ---------------------------------------------------------------- the dodge
+
+func _dodge() -> void:
+	await _anew()
+	var a := hero().at
+	var y := hero().yaw
+	act("dodge")
+	await step()
+	want(not hero().dash.is_empty() and Hero.dodge_left() > 2.9, "Q: he dodges in the same frame, and must wait %.2f s" % Hero.dodge_left())
+	await secs(0.6)
+	var way := hero().at - a
+	want(way.length() > 2.0 and way.length() < 3.5 and absf(angle_difference(atan2(way.x, way.z), y + PI)) < 0.2, "   standing, straight back: %.1f m" % way.length())
+	act("dodge")
+	await step()
+	want(hero().dash.is_empty(), "   not again so soon")
+	var t := 0.6 + F * 2.0
+	while Hero.dodge_left() > 0.0 and t < 9.0:
+		await step()
+		t += F
+	want(absf(t - 3.0) < 0.1, "   but after %.2f s (Robin: 3)" % t)
+	hold("left")
+	await secs(0.3)
+	a = hero().at
+	act("dodge")
+	await secs(0.34)
+	let("left")
+	way = hero().at - a
+	var left := Vector3(cos(main.view.yaw), 0, -sin(main.view.yaw))
+	want(way.length() > 2.0 and way.normalized().dot(left) > 0.95, "running, the way he runs (%.1f m)" % way.length())
+	# a press a little too early is kept
+	await until(func() -> bool: return Hero.dodge_left() <= 0.2, 5.0)
+	act("dodge")
+	await secs(0.3)
+	want(Hero.dodge_left() > 2.7, "a press a fifth of a second too early is kept")
+	# the harmless moment
+	await _anew()
+	var m := Trial.mob("goblin_scavenger", 4.0, 20)
+	var h := Combat.hero
+	Mobs.peace = true
+	var gone := []
+	act("dodge")
+	for i in 20:
+		await step()
+		var at := i * F
+		h.hp = h.hp_max
+		h.shield = 0.0
+		Combat.harm(m, h, 40.0, {"sure": true})
+		var met := h.hp < h.hp_max
+		h.hp = h.hp_max
+		Combat.lay(h, {"id": "test_slow", "of": 5.0, "bad": true, "slow": 0.3, "src": m})
+		var laid := h.has("test_slow")
+		Combat.lift(h, "test_slow")
+		h.hp = h.hp_max
+		Combat.harm(m, h, 40.0, {"sure": true, "dot": true})
+		gone.append([at, met, laid, h.hp < h.hp_max])
+	want(gone.all(func(q: Array) -> bool: return (q[1] == (q[0] > 0.34)) and q[1] == q[2]), "for a third of a second no blow and no curse meets him, and then they do again (%s)" % str(gone.filter(func(q: Array) -> bool: return q[1]).map(func(q: Array) -> String: return "%.2f" % q[0]).slice(0, 1)))
+	want(gone.all(func(q: Array) -> bool: return q[3]), "   what burns already goes on")
+	Mobs.peace = false
+	# it breaks a cast, and no charge
+	await _anew("magician")
+	var d := dummy(16.0, 20, {"hp_max": 900000.0})
+	Combat.aim_at(d)
+	Combat.use("m_fireball")
+	await secs(0.5)
+	want(not h.cast.is_empty(), "she casts")
+	act("dodge")
+	await step(2)
+	want(Combat.hero.cast.is_empty() and not hero().dash.is_empty(), "   and a dodge breaks it off")
+	await _anew()
+	d = dummy(16.0, 20, {"hp_max": 900000.0})
+	Combat.aim_at(d)
+	await _for(0.3)
+	want(Combat.use("w_charge"), "he charges")
+	await step(3)
+	act("dodge")
+	await step(2)
+	want(hero().dash.is_empty() and not hero().rush.is_empty(), "   and no dodge breaks that")
+	await _for(1.5)
+	want(harms.any(func(q: Array) -> bool: return q[1] == "w_charge"), "   it lands")
+	# held, he strikes on after it
+	await _anew()
+	d = dummy(2.0, 20, {"hp_max": 900000.0})
+	Combat.aim_at(d)
+	hold("attack")
+	await _for(1.0)
+	act("dodge")
+	await _for(0.4)
+	harms.clear()
+	hold("forward")
+	main.view.yaw = atan2(d.at.x - hero().at.x, d.at.z - hero().at.z)
+	await _for(0.8)
+	let("forward")
+	await _for(Does.swing_of)
+	let("attack")
+	want(not harms.is_empty(), "mouse1 held through a dodge: he strikes on as he is back")
+
+# ---------------------------------------------------------------- a charge from the air
+
+func _air() -> void:
+	for when: float in [0.05, 0.2, 0.4, 0.6]:
+		await _anew()
+		var d := dummy(15.0, 20, {"hp_max": 900000.0})
+		Combat.aim_at(d)
+		await _for(0.3)
+		act("jump")
+		await _for(when)
+		var high := hero().at.y - World.height(hero().at.x, hero().at.z)
+		var flew := not hero().ground
+		Combat.use("w_charge")
+		var t := 0.0
+		while harms.is_empty() and t < 3.0:
+			await _for(F)
+			t += F
+		want(flew and not harms.is_empty() and d.far(Combat.hero) < 2.0 and t < 1.6, "a charge %.2f s into a jump, %.1f m up: there after %.2f s" % [when, high, t])
+		await _for(0.6)
+		want(hero().ground and hero().rush.is_empty(), "   and he stands")
+	await _anew()
+	var d := dummy(15.0, 20, {"hp_max": 900000.0})
+	Combat.aim_at(d)
+	await _for(0.3)
+	hero().at.y += 7.0
+	hero().ground = false
+	await _for(0.1)
+	Combat.use("w_charge")
+	var t := 0.0
+	while harms.is_empty() and t < 4.0:
+		await _for(F)
+		t += F
+	want(not harms.is_empty() and hero().at.y - d.at.y < 1.8, "from 7 m up: there after %.2f s, and he strikes as he is down (%.1f m over him)" % [t, hero().at.y - d.at.y])

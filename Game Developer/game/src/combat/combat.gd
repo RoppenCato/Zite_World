@@ -85,6 +85,11 @@ static func let_go() -> void:
 
 # ---------------------------------------------------------------- the hero's side
 
+## The same by his own hand, a key or a click, and heard (Melvin, SD). null: he lets go of him.
+static func choose(u: Unit) -> void:
+	if u != target: Snd.play("target_off" if u == null else "target_on" if u.foe else "target_folk")
+	aim_at(u)
+
 static func aim_at(u: Unit) -> void:
 	if u == target: return
 	target = u
@@ -103,7 +108,7 @@ static func next_target() -> void:
 		free = l.filter(func(u: Unit) -> bool: return u != target)
 		if free.is_empty(): free = l
 	_tabbed.append(free[0])
-	aim_at(free[0])
+	choose(free[0])
 
 ## F: the nearest enemy, wherever it stands, and he goes for it.
 static func nearest(r := 30.0) -> Unit:
@@ -161,6 +166,10 @@ static func harm(src: Unit, dst: Unit, amount: float, how := {}) -> float:
 	how = {"raw": amount, "id": "swing", "school": "physical", "crit": false, "dot": false, "blocked": 0.0, "absorbed": 0.0, "miss": false}.merged(how, true)
 	var his := src == hero or src != null and not src.foe
 	_began(src, dst)
+	if not how.dot and _evaded(src, dst):
+		how.miss = true
+		Bus.it.hit.emit(src, dst, 0.0, how)
+		return 0.0
 	if dst.is_("sealed"):      # in the crystal nothing reaches him
 		Bus.it.hit.emit(src, dst, 0.0, how.merged({"absorbed": amount}, true))
 		return 0.0
@@ -205,13 +214,16 @@ static func heal(src: Unit, dst: Unit, amount: float, how := {}) -> void:
 ## Under water nobody strikes him (Roland, GD): a blow at who has dived goes for nothing and nothing is told of it. What burns or bleeds already goes on.
 static func _dived(src: Unit, dst: Unit) -> bool: return dst == hero and src != null and src.foe and Hero.it != null and Hero.it.under
 
+## In the first moment of a dodge a foe's blow goes by, and it is told as a miss; no spell of his holds him, and nothing throws him.
+static func _evaded(src: Unit, dst: Unit) -> bool: return dst == hero and src != null and src.foe and Hero.it != null and Hero.it.evades()
+
 ## An aura: {"id", "of": seconds (0: until lifted), "stacks", "most", "bad", "school", "src": Unit, "name", "icon", "text"} and what it does, any of (the first two lines are what Rules.numbers gives in "lays" and "own"):
 ##   "tick": every so many seconds, with "dot": harm each ("bleed": armour does nothing), "heal_pct": percent of its health each   "slow": 0.4   "root"   "stun"   "silence"   "frozen" (with root or stun)   "shield": harm it takes in his place
 ##   "guard": 0.5 takes so much less, 1.0 nothing   "takes": {"fire" or "bleed" or "all": 0.1} more   "armour": 0.1 of it gone, each stack   "throws": the blow goes back   "free": nothing slows or holds   "still": he stands   "stats", "mods": the hero's sheet reads them
 ##   "fear" (runs from src)   "frog" (may use nothing, hops)   "hot": health each tick, "power": rage or mana each   "more": 0.3 strikes harder, "weak": 0.2 weaker   "less": 0.5 takes less   "sealed": nothing touches it   "undying"   "gone": not there   "hidden": the glass does not show it
 ##   "on_tick": func(u, a), "on_end": func(u, how): how "over" "lifted" "broken" "fell"        A boss is not stunned, rooted, frightened or turned into a frog; what slows it does so by half.
 static func lay(dst: Unit, aura: Dictionary) -> void:
-	if dst == null or dst.dead or aura.get("bad") and _dived(aura.get("src"), dst): return _dark(aura)
+	if dst == null or dst.dead or aura.get("bad") and (_dived(aura.get("src"), dst) or _evaded(aura.get("src"), dst)): return _dark(aura)
 	var a := aura.duplicate()
 	var R := Rules.ability(a.id)
 	a.merge({"name": R.get("name", str(a.id).capitalize()), "icon": R.get("icon", a.id), "of": 0.0, "stacks": 1, "most": 1, "bad": false, "school": R.get("school", "physical"), "text": ""})
@@ -258,7 +270,7 @@ static func break_cast(dst: Unit, silence := 0.0) -> bool:
 static func shove(dst: Unit, to: Vector3, secs: float, up := 0.0) -> void:
 	if dst.dead or dst.boss() and dst != hero: return
 	if dst == hero:
-		if not Extras.stands() and not Hero.it.under: Hero.it.carry(to, secs, up)
+		if not Extras.stands() and not Hero.it.under and not Hero.it.evades(): Hero.it.carry(to, secs, up)
 	else: dst.shoved(to, secs, up)
 
 ## Away from a place by so many metres; up: off its feet.
@@ -377,6 +389,7 @@ static func gain(n: float) -> float:
 
 static func _began(src: Unit, dst: Unit) -> void:
 	if src != hero and dst != hero and (src == null or src.foe): return
+	if dst.has_method("lives_on"): return      # a crystal is nobody to fight with
 	_fight = 0.0
 	if src: src.in_fight = true
 	dst.in_fight = true

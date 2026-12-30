@@ -9,6 +9,7 @@ const GLIDE := 0.26              ## seconds from one step to the next
 const NIGHT := ["evernight"]     ## light letters on dark ground
 const INK := Color("3a2416")
 const HALO := Color("fff4d2")
+const RAIL := 26.0               ## the frame lies so wide over the edge of the picture
 const SERVICE := {"stable": "Stable", "train": "Trainer", "bounty": "Bounties", "inn": "Inn", "shop": "Shop", "smith": "Smith", "tailor": "Tailor", "scribe": "Scribe", "potions": "Potions", "bread": "Food"}
 
 var page := "world"
@@ -56,7 +57,7 @@ func _init() -> void:
 	(_veil.material as ShaderMaterial).set_shader_parameter("cloud", UiLook.smooth("res://ui/map/cloud.png"))
 	(_veil.material as ShaderMaterial).set_shader_parameter("wide", UiMap.wide())
 	(_veil.material as ShaderMaterial).set_shader_parameter("cells", float(UiPages.CELLS))
-	_land.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	for c: Control in [_land, _sheet, _rim]: c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(_glass)
 	for c: Control in [_land, _veil, _sheet]: _glass.add_child(c)
 	add_child(_rim)
@@ -188,6 +189,7 @@ func tick(dt: float) -> void:
 	m.set_shader_parameter("see", Vector4(see.position.x, see.position.y, see.size.x, see.size.y))
 	m.set_shader_parameter("hidden", UiPages.veil(page))
 	m.set_shader_parameter("world", 1.0 if page == "world" else 0.0)
+	m.set_shader_parameter("thin", 0.0 if page == "world" else 1.0 if page == _his or page == UiPages.over(_his) else 0.35)
 	_veil.modulate.a *= smoothstep(0.3, 1.0, _k) if _was else 1.0
 	if _lit and _lit != _lifts:
 		_lifts = _lit
@@ -248,17 +250,17 @@ func _quest_words(m: Dictionary) -> Dictionary:
 ## The names of the lands in two rows, where they lie on no town and not on him.
 func _world() -> void:
 	_signs.clear()
-	var taken: Array[Rect2] = [Rect2(_then(_flat(Main.it.hero.at)) - Vector2(20, 20), Vector2(40, 40))]
+	var taken: Array[Rect2] = [Rect2(_then(_flat(Main.it.hero.at)) - Vector2(20, 20), Vector2(40, 40)), _ribbon().grow(9.0)]
 	for h: Dictionary in Zones.hubs(): taken.append(Rect2(_then(Vector2(h.x, h.z)) - Vector2(14, 14), Vector2(28, 28)))
 	for z: Dictionary in Zones.zones():
 		var rows := UiPages.name_of(z.id).split(" ")
 		if rows[0] == "The": rows = PackedStringArray([" ".join(rows)])
 		var w := 0.0
 		for q in rows: w = maxf(w, UiLook.wide(q, 30, UiLook.title))
-		var s := Vector2(w, rows.size() * 28.0 + 22.0)
+		var s := Vector2(w, rows.size() * 28.0 + (24.0 if z.levels[0] != z.levels[1] else 6.0))
 		var best := Vector2.ZERO
 		var bad := INF
-		for t: Vector2 in [Vector2.ZERO, Vector2(0, -22), Vector2(0, 22), Vector2(-26, 0), Vector2(26, 0), Vector2(0, -46), Vector2(0, 46), Vector2(0, -68), Vector2(0, 68), Vector2(-56, 0), Vector2(56, 0), Vector2(0, -90), Vector2(0, 90)]:
+		for t: Vector2 in [Vector2.ZERO, Vector2(0, -22), Vector2(0, 22), Vector2(-26, 0), Vector2(26, 0), Vector2(0, -46), Vector2(0, 46), Vector2(0, -68), Vector2(0, 68), Vector2(-40, 50), Vector2(40, 50), Vector2(-70, 40), Vector2(70, 40), Vector2(-56, 0), Vector2(56, 0), Vector2(0, -90), Vector2(0, 90)]:
 			var r := Rect2(_then(UiPages.sign_(z.id)) + t - s * 0.5, s)
 			var on_ := t.length() * 0.2
 			for q in taken: if q.intersects(r): on_ += q.intersection(r).get_area()
@@ -266,7 +268,7 @@ func _world() -> void:
 				bad = on_
 				best = r.position
 		_signs.append([z, best + Vector2(w * 0.5, 23.0), rows])
-		taken.append(Rect2(best, s))
+		taken.append(Rect2(best, s).grow_individual(6.0, 26.0, 6.0, 26.0))      # two names never read as one
 	for m: Dictionary in _marks:
 		if m.kind == "area" and (quest == "" or m.id == quest): _add("task", _flat(m.at), 9.0, _quest_words(m))
 	for h: Dictionary in Zones.hubs(): _hub(h, 11.0)
@@ -298,8 +300,10 @@ func _hub(h: Dictionary, r: float) -> Dictionary:
 func _page() -> void:
 	var town := page == "aurenhal"
 	var zone := "crownlands" if town else page
-	var full := Rect2(Vector2.ZERO, size).grow(-6.0)
+	var full := Rect2(Vector2.ZERO, size).grow(-RAIL)
 	var taken: Array[Rect2] = []
+	if not near: taken.append(_ribbon())
+	if _back().has_area(): taken.append(_back())
 	var tasks := {}
 	for m: Dictionary in _marks:      # where his tasks lead
 		if m.kind != "area" or not full.has_point(_then(_flat(m.at))) or Zones.at(m.at.x, m.at.z) != zone: continue
@@ -328,8 +332,8 @@ func _page() -> void:
 		taken.append(him)
 		var n := _name(q.name, p, 23, UiLook.title, taken, [Vector2(0, half + 21.0), Vector2(0, -half - 8.0)])
 		o.words = n.grow(4.0)
-		o.stone = Vector2(n.position.x - 13.0, n.get_center().y)      # its waystone stands before its name
-		taken.append(Rect2(o.stone - Vector2(11, 13), Vector2(22, 26)))
+		o.stone = Vector2(n.position.x - 17.0, n.get_center().y)      # its waystone stands before its name
+		taken.append(Rect2(o.stone - Vector2(18, 18), Vector2(36, 36)))
 		taken.erase(him)
 	if town or near: _town(marked, taken, all, town)
 	else:      # who has something for him out on the land
@@ -352,7 +356,7 @@ func _page() -> void:
 		_add("lair", q.at, 19.0, {"id": q.id, "lit": known, "title": q.name if known else "A lair", "text": words if known else "Level %d. Go there to learn whose it is" % int(q.of.get("level", 1))})
 		taken.append(Rect2(p - Vector2(20, 20), Vector2(40, 40)))
 	for q: Dictionary in all:
-		if q.kind == "lair" and (q.found or tasks.has(q.id)): _name(q.name, _then(q.at), 16, _hand, taken, [Vector2(0, 33), Vector2(0, -28), Vector2(0, 46)], Color("8c1f14"))
+		if q.kind == "lair" and (q.found or tasks.has(q.id)): _name(q.name, _then(q.at), 16, _hand, taken, [Vector2(0, 33), Vector2(0, -28), Vector2(0, 46)], Color("ffc9a8") if page in NIGHT else Color("8c1f14"))
 	for q: Dictionary in all:
 		if q.kind != "area": continue
 		var known: bool = q.found or tasks.has(q.id)
@@ -368,7 +372,7 @@ func _page() -> void:
 
 ## Close by: everybody with something for him, and who serves.
 func _town(marked: Callable, taken: Array[Rect2], all: Array, town: bool) -> void:
-	var full := Rect2(Vector2.ZERO, size).grow(-6.0)
+	var full := Rect2(Vector2.ZERO, size).grow(-RAIL)
 	var P := PackedVector2Array()
 	var hard := []
 	var set_: Array[Dictionary] = []
@@ -406,8 +410,8 @@ func _name(w: String, p: Vector2, s: int, f: Font, taken: Array[Rect2], tries: A
 	var bad := INF
 	for t: Vector2 in tries:
 		var at := p + t
-		at.x = clampf(at.x, n * 0.5 + 12.0, size.x - n * 0.5 - 12.0)
-		at.y = clampf(at.y, s + 8.0, size.y - 12.0)
+		at.x = clampf(at.x, n * 0.5 + RAIL + 8.0, size.x - n * 0.5 - RAIL - 8.0)
+		at.y = clampf(at.y, s + RAIL + 4.0, size.y - RAIL - 8.0)
 		var r := Rect2(at.x - n * 0.5 - 3.0, at.y - s * 0.78, n + 6.0, s * 1.02)
 		var on_ := 0.0
 		for q in taken: if q.intersects(r): on_ += q.intersection(r).get_area()
@@ -440,8 +444,7 @@ func _ink(w: String, p: Vector2, s: int, f: Font, c := INK, a := 1.0) -> void:
 	var n := UiLook.wide(w, s, f)
 	var at := p - Vector2(n * 0.5, 0)
 	if dark and c == INK: c = Color("f4ecff")
-	elif dark: c = c.lightened(0.55)
-	_sheet.draw_string_outline(f, at, w, HORIZONTAL_ALIGNMENT_LEFT, -1, s, roundi(s * 0.42), Color(Color("1a1236") if dark else HALO, 0.80 * a))
+	_sheet.draw_string_outline(f, at, w, HORIZONTAL_ALIGNMENT_LEFT, -1, s, maxi(8, roundi(s * 0.42)), Color(Color("1a1236") if dark else HALO, (0.80 if s > 20 else 0.92) * a))
 	_sheet.draw_string(f, at, w, HORIZONTAL_ALIGNMENT_LEFT, -1, s, Color(c, a))
 
 func _draw_sheet() -> void:
@@ -454,20 +457,26 @@ func _draw_sheet() -> void:
 		if o.kind != "task" or page == "world": continue
 		var rr := maxf(13.0, o.r * per()) * (0.8 if o.r > 70.0 else 1.0)
 		var c := on(o.at)
-		_sheet.draw_circle(c, rr, Color(1.0, 0.76, 0.16, 0.10 if o.dim else 0.30 + 0.05 * pulse), true, -1.0, true)
-		_sheet.draw_arc(c, rr, 0.0, TAU, 72, Color(0.36, 0.16, 0.02, 0.3 if o.dim else 0.75), 5.0, true)
-		_sheet.draw_arc(c, rr, 0.0, TAU, 72, Color(1.0, 0.83, 0.30, 0.35 if o.dim else 1.0), 2.6, true)
+		_sheet.draw_circle(c, rr, Color(1.0, 0.76, 0.16, 0.10 if o.dim else 0.24 + 0.05 * pulse), true, -1.0, true)
+		_ring(c, rr, 0.4 if o.dim else 1.0)
 	for o: Dictionary in _things:
 		if o.kind != "home": continue
 		var rr: float = 12.0 if page == "world" else maxf(14.0, o.r * per()) + 2.0 * pulse
 		_sheet.draw_circle(on(o.at), rr, Color(1.0, 0.66, 0.12, 0.36), true, -1.0, true)
-		_sheet.draw_arc(on(o.at), rr, 0.0, TAU, 72, Color(0.36, 0.16, 0.02, 0.8), 5.5, true)
-		_sheet.draw_arc(on(o.at), rr, 0.0, TAU, 72, Color(1.0, 0.83, 0.30), 3.0, true)
+		_ring(on(o.at), rr, 1.0)
 	for n: Array in _names: _ink(n[0], n[1], n[2], n[3], n[4])
 	for o: Dictionary in _things: _draw_thing(o, on(o.at) + o.off, is_same(o, _over))
 	if page != "world":
 		for q: Dictionary in _homes: if q.zone == page: _face(on(q.at), clampf(float(q.r) * per() * 0.6, 22.0, 40.0))
 	_draw_him()
+
+func _ring(p: Vector2, r: float, a: float) -> void:
+	var t := piece("ring")
+	if t and r > 34.0:      # smaller, its line would be thinner than can be seen
+		r *= 1.15
+		return _sheet.draw_texture_rect(t, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1, 1, 1, a))
+	_sheet.draw_arc(p, r, 0.0, TAU, 72, Color(0.36, 0.16, 0.02, 0.75 * a), 5.0, true)
+	_sheet.draw_arc(p, r, 0.0, TAU, 72, Color(1.0, 0.83, 0.30, a), 2.6, true)
 
 func _draw_lands() -> void:
 	if _lit:
@@ -483,11 +492,11 @@ func _draw_lands() -> void:
 		var s: int = 33 if z.id == _lit else 30
 		var rows: PackedStringArray = q[2]
 		for i in rows.size(): _ink(rows[i], p + Vector2(0, i * 28.0), s, UiLook.title)
-		p.y += rows.size() * 28.0 - 7.0
+		p.y += rows.size() * 28.0 - 6.0
 		var lo := int(z.levels[0])
 		var hi := int(z.levels[1])
-		if lo != hi: _ink("Level %d to %d" % [lo, hi], p, 14, UiLook.strong, Color("26691f") if Sheet.level >= lo - 1 and Sheet.level <= hi + 1 else Color("9c2418") if lo > Sheet.level else Color("5a4c48"))
-		if z.id == _lit: _ink("%d of %d places found" % UiPages.share(z.id), p + Vector2(0, 18 if lo != hi else 0), 14, UiLook.strong, Color("5a4c48"))
+		if lo != hi: _ink("Level %d to %d" % [lo, hi], p, 16, UiLook.strong, Color("1f5c19") if Sheet.level >= lo - 1 and Sheet.level <= hi + 1 else Color("9c2418") if lo > Sheet.level else Color("4a3c38"))
+		if z.id == _lit: _ink("%d of %d places found" % UiPages.share(z.id), p + Vector2(0, 19 if lo != hi else 0), 15, UiLook.strong, Color("4a3c38"))
 
 func _draw_thing(o: Dictionary, p: Vector2, over_: bool) -> void:
 	var k := 1.14 if over_ else 1.0
@@ -509,12 +518,14 @@ func _draw_thing(o: Dictionary, p: Vector2, over_: bool) -> void:
 		"serves", "own": UiMap.draw_mark(_sheet, {"kind": o.mark}, p, k)
 		"lair":
 			var t := piece("lair" if o.lit else "lair_dark")
-			if t: return _sheet.draw_texture_rect(t, Rect2(p - Vector2(20, 20) * k, Vector2(40, 40) * k), false)
+			if t: return _sheet.draw_texture_rect(t, Rect2(p - Vector2(22, 22) * k, Vector2(44, 44) * k), false)
 			_sheet.draw_circle(p, 15.5 * k, Color("2a1010") if o.lit else Color("20203a"), true, -1.0, true)
 			_sheet.draw_circle(p, 13.5 * k, Color("8c2a1c") if o.lit else Color("3a3c5c"), true, -1.0, true)
 			Icons.draw_sign(_sheet, "skull", p, 21.0 * k, Color("ffe9c8") if o.lit else Color("171830"))
 
 func _stone(p: Vector2, lit: bool, s: float) -> void:
+	var t := piece("stone" if lit else "stone_dark")
+	if t: return _sheet.draw_texture_rect(t, Rect2(p - Vector2(18, 18) * s, Vector2(36, 36) * s), false)
 	if not lit: return UiMap.hollow(_sheet, p, s)
 	UiLook.put(_sheet, "glow", p, 44.0 * s, Color(0.2, 1.0, 0.95, 0.65))
 	UiLook.put(_sheet, "gem", p, 17.0 * s)
@@ -533,7 +544,12 @@ func _draw_him() -> void:
 	var u := fposmod(_t, 2.2) / 2.2
 	_sheet.draw_arc(me, 12.0 + 26.0 * u, 0.0, TAU, 48, Color(1.0, 0.93, 0.6, (1.0 - u) * 0.95), 3.0, true)
 	UiLook.put(_sheet, "glow", me, 74.0, Color(1.0, 0.92, 0.5, 0.75))
-	UiMap.draw_him(_sheet, me, h.yaw, 1.25 if page == "world" else 1.6)
+	var t := piece("me")
+	if t == null: return UiMap.draw_him(_sheet, me, h.yaw, 1.25 if page == "world" else 1.6)
+	var r := 16.0 if page == "world" else 19.0
+	_sheet.draw_set_transform(me, PI - h.yaw)
+	_sheet.draw_texture_rect(t, Rect2(-r, -r, r * 2.0, r * 2.0), false)
+	_sheet.draw_set_transform(Vector2.ZERO)
 
 ## Its picture in a golden ring; a dark shape until he has felled one.
 func _face(p: Vector2, r: float) -> void:
@@ -552,25 +568,52 @@ func _face(p: Vector2, r: float) -> void:
 	_sheet.draw_colored_polygon(at, Color.WHITE if UiBeastLore.known(mob) else Color(0.07, 0.08, 0.22), uv, t)
 
 func _cross() -> Rect2: return Rect2(size.x - 42.0, 10.0, 32.0, 32.0)
-func _back() -> Rect2: return Rect2(12.0, size.y - 46.0, 44.0 + UiLook.wide(_back_words(), 16, UiLook.strong), 34.0) if near or UiPages.over(page) else Rect2()
+func _corner() -> float: return clampf(size.y * 0.25, 130.0, 200.0)      ## how large the corners' pictures are
+func _back() -> Rect2: return Rect2(_corner() * 0.92, size.y - RAIL - 42.0, 44.0 + UiLook.wide(_back_words(), 16, UiLook.strong), 34.0) if near or UiPages.over(page) else Rect2()
 func _back_words() -> String: return UiPages.name_of(page) if near else "The world" if UiPages.over(page) == "world" else UiPages.name_of(UiPages.over(page))
 
-func _draw_rim() -> void:
-	var c := _rim.get_canvas_item()
-	_rim.draw_set_transform(Vector2(-6, -6), 0.0, Vector2(2, 2))
-	UiBox.nine(c, "bar_rim", Rect2(Vector2.ZERO, (size + Vector2(12, 12)) * 0.5))
-	_rim.draw_set_transform(Vector2.ZERO)
-	var name_ := UiPages.name_of(page)
+## The two lines on the ribbon, and where it hangs.
+func _title() -> Array:
 	var sub := ""
 	if page != "world":
 		var z := Zones.one("crownlands" if page == "aurenhal" else page)
 		var n := UiPages.share(z.id)
 		sub = "Level %d to %d,  %d of %d places found" % [z.levels[0], z.levels[1], n[0], n[1]] if n[1] > 1 else "The city in the middle of the world"
-	var w := maxf(UiLook.wide(name_, 30, UiLook.title), UiLook.wide(sub, 15, UiLook.strong)) + 76.0
-	var r := Rect2(size.x * 0.5 - w * 0.5, -14.0, w, 68.0 if sub else 50.0)
-	UiLook.lay(_rim, "tip", r)
-	UiLook.write(_rim, name_, Vector2(size.x * 0.5, 21.0), 30, UiLook.hue("head"), UiLook.title, 0.5, 2.0)
-	if sub: UiLook.write(_rim, sub, Vector2(size.x * 0.5, 41.0), 15, UiLook.hue("text"), UiLook.strong, 0.5, 2.0)
+	return [UiPages.name_of(page), sub]
+func _ribbon() -> Rect2:
+	var t := _title()
+	var w := maxf(UiLook.wide(t[0], 30, UiLook.title), UiLook.wide(t[1], 15, UiLook.strong)) + 136.0
+	return Rect2(size.x * 0.5 - w * 0.5, 2.0, w, 88.0)
+
+## The ribbon goes while he is close by: a town may lie under it, and the way back says the land's name.
+func _hangs() -> float: return 1.0 - _k if near else _k if _was == "" else 1.0
+
+## Percy's frame of a page, its corners (the right ones are the left ones, mirrored) and its ribbon. His pictures are drawn at half their size.
+func _wear(id: String, a: float) -> void:
+	var c := Color(1, 1, 1, a)
+	var t := UiPages.dress(id, "frame")
+	if t == null: return
+	_rim.draw_set_transform(Vector2.ZERO, 0.0, Vector2(0.5, 0.5))
+	RenderingServer.canvas_item_add_nine_patch(_rim.get_canvas_item(), Rect2(Vector2.ZERO, size * 2.0), Rect2(0, 0, 512, 512), t.get_rid(), Vector2(64, 64), Vector2(64, 64),
+		RenderingServer.NINE_PATCH_TILE_FIT, RenderingServer.NINE_PATCH_TILE_FIT, false, c)
+	_rim.draw_set_transform(Vector2.ZERO)
+	var k := _corner()
+	for q: String in ["top", "foot"]:
+		var y := 0.0 if q == "top" else size.y - k
+		_rim.draw_texture_rect(UiPages.dress(id, q), Rect2(0.0, y, k, k), false, c)
+		_rim.draw_texture_rect(UiPages.dress(id, q), Rect2(size.x - k, y, -k, k), false, c)
+	c.a *= _hangs()
+	t = UiPages.dress(id, "ribbon")
+	var r := _ribbon()
+	for q: Array in [[r.position.x, 56.0, 0, 112], [r.position.x + 56.0, r.size.x - 112.0, 112, 416], [r.end.x - 56.0, 56.0, 528, 112]]:
+		_rim.draw_texture_rect_region(t, Rect2(q[0], r.position.y, q[1], r.size.y), Rect2(q[2], 0, q[3], 176), c)
+
+func _draw_rim() -> void:
+	if _was: _wear(_was, 1.0)
+	_wear(page, _k if _was else 1.0)
+	var t := _title()
+	if _hangs() > 0.5: UiLook.write(_rim, t[0], Vector2(size.x * 0.5, 45.0 if t[1] else 55.0), 30, UiLook.hue("head"), UiLook.title, 0.5, 2.0)
+	if t[1] and _hangs() > 0.5: UiLook.write(_rim, t[1], Vector2(size.x * 0.5, 65.0), 15, UiLook.hue("text"), UiLook.strong, 0.5, 2.0)
 	var x := _cross()
 	UiLook.lay(_rim, "chip_over" if x.has_point(_at) else "chip", x)
 	for k: float in [-1.0, 1.0]: _rim.draw_line(x.get_center() + Vector2(-5, -5 * k), x.get_center() + Vector2(5, 5 * k), UiLook.hue("head"), 2.2, true)
@@ -582,8 +625,8 @@ func _draw_rim() -> void:
 		UiLook.write(_rim, _back_words(), Vector2(b.position.x + 31.0, b.get_center().y + 5.5), 16, UiLook.hue("head"), UiLook.strong)
 	if hint:
 		var hw := minf(UiLook.wide(hint, 15, UiLook.strong) + 36.0, size.x - 2.0 * (b.end.x + 10.0))
-		UiLook.lay(_rim, "plate", Rect2(size.x * 0.5 - hw * 0.5, size.y - 42.0, hw, 28.0))
-		UiLook.write_in(_rim, hint, Vector2(size.x * 0.5, size.y - 22.5), hw - 24.0, 15, UiLook.hue("hud"), UiLook.strong, 0.5, 2.0)
+		UiLook.lay(_rim, "plate", Rect2(size.x * 0.5 - hw * 0.5, size.y - RAIL - 38.0, hw, 28.0))
+		UiLook.write_in(_rim, hint, Vector2(size.x * 0.5, size.y - RAIL - 18.5), hw - 24.0, 15, UiLook.hue("hud"), UiLook.strong, 0.5, 2.0)
 
 # ---- the pointer ----
 

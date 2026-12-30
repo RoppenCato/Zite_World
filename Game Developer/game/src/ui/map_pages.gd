@@ -6,14 +6,16 @@ extends RefCounted
 
 const DIR := "res://world/land/maps/"
 const CELLS := 96                ## the grid is so many squares wide, 32 m each
-const SIGHT := 115.0             ## so far round him the cloud lifts
+const SIGHT := 115.0             ## so far round him he finds what has a name
+const WIDER := 2                 ## and the cloud lifts so many squares farther: the ways on from there can be guessed
 
 static var _d := {}
-static var _tex := {}            ## the pictures that are open: id: Texture2D
+static var _tex := {}            ## the pictures that are open: file: Texture2D
 static var _asked := {}          ## those that are being read meanwhile
 static var _lines := {}
 static var _cells := {}          ## land: which squares lie in it
 static var _seen := PackedByteArray()
+static var _open := PackedByteArray()      ## the same and WIDER round it: here no cloud lies
 static var _veils := {}          ## id: [texture, of which _news]
 static var _shapes := {}
 static var _news := 0            ## goes up whenever the cloud lifts somewhere
@@ -56,18 +58,24 @@ static func land_at(p: Vector2) -> String:
 
 static func _file(id: String) -> String: return DIR + str(_all().maps[id].file)
 static func painted(id: String) -> bool: return ResourceLoader.exists(_file(id))
+## Percy's frame, corners and ribbon for a page: q is frame, top, foot or ribbon. The city wears what its land wears.
+static func _dress(id: String, q: String) -> String: return "res://ui/map/%s_%s.png" % [q, "crownlands" if id == "aurenhal" else id]
+static func _files(id: String) -> Array: return [_file(id)] + ["frame", "top", "foot", "ribbon"].map(func(q: String) -> String: return _dress(id, q)) if id else []
 ## Read meanwhile, so that it is there when he asks for it.
 static func ahead(id: String) -> void:
-	if _tex.has(id) or _asked.has(id) or not painted(id): return
-	_asked[id] = true
-	ResourceLoader.load_threaded_request(_file(id))
+	for f: String in _files(id):
+		if _tex.has(f) or _asked.has(f) or not ResourceLoader.exists(f): continue
+		_asked[f] = true
+		ResourceLoader.load_threaded_request(f)
+static func _read(f: String) -> Texture2D:
+	if not _tex.has(f):
+		_tex[f] = (ResourceLoader.load_threaded_get(f) if _asked.has(f) else load(f)) if ResourceLoader.exists(f) else null
+		_asked.erase(f)
+	return _tex[f]
+static func dress(id: String, q: String) -> Texture2D: return _read(_dress(id, q))
 ## [picture, which part of it in its own pixels]; until a page is painted, its piece of the great picture.
 static func picture(id: String) -> Array:
-	if not _tex.has(id):
-		if painted(id): _tex[id] = ResourceLoader.load_threaded_get(_file(id)) if _asked.has(id) else load(_file(id))
-		else: _tex[id] = null
-		_asked.erase(id)
-	var t: Texture2D = _tex[id]
+	var t := _read(_file(id))
 	if t: return [t, Rect2(Vector2.ZERO, t.get_size())]
 	t = UiMap.picture()
 	var b := box(id)
@@ -75,11 +83,13 @@ static func picture(id: String) -> Array:
 	return [t, Rect2((b.position + Vector2.ONE * UiMap.wide() * 0.5) * k, b.size * k)]
 ## All of them but these are let go: each is 15 to 20 MB of the card's memory.
 static func only(ids: Array) -> void:
-	for q: String in _tex.keys(): if not q in ids: _tex.erase(q)
-	for q: String in _asked.keys():
-		if q in ids or ResourceLoader.load_threaded_get_status(_file(q)) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
-		ResourceLoader.load_threaded_get(_file(q))      # else it is kept for whoever asked
-		_asked.erase(q)
+	var keep := []
+	for id: String in ids: keep += _files(id)
+	for f: String in _tex.keys(): if not f in keep: _tex.erase(f)
+	for f: String in _asked.keys():
+		if f in keep or ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
+		ResourceLoader.load_threaded_get(f)      # else it is kept for whoever asked
+		_asked.erase(f)
 ## He is in this page's land now: it is there when he opens the map, and the one before is let go.
 static func here(id: String) -> void:
 	if not "map" in Ui.shown: only([id])
@@ -90,6 +100,7 @@ static func here(id: String) -> void:
 static func anew() -> void:
 	_seen = PackedByteArray()
 	_seen.resize(CELLS * CELLS)
+	_open = _seen.duplicate()
 	_news += 1
 	_guess = false
 static func give() -> String:
@@ -101,7 +112,11 @@ static func take(s: String, old: bool) -> void:
 	anew()
 	_guess = old
 	var o := Marshalls.base64_to_raw(s) if s else PackedByteArray()
-	if o.size() * 8 == _seen.size(): for i in _seen.size(): _seen[i] = o[i >> 3] >> (i & 7) & 1
+	if o.size() * 8 == _seen.size(): for i in _seen.size(): if o[i >> 3] >> (i & 7) & 1: _lift(i % CELLS, i / CELLS)
+static func _lift(i: int, j: int) -> void:
+	_seen[j * CELLS + i] = 1
+	for y in range(maxi(0, j - WIDER), mini(CELLS, j + WIDER + 1)):
+		for x in range(maxi(0, i - WIDER), mini(CELLS, i + WIDER + 1)): if absi(x - i) + absi(y - j) < WIDER * 2: _open[y * CELLS + x] = 1
 
 static func _cell(v: float) -> int: return clampi(floori((v / UiMap.wide() + 0.5) * CELLS), 0, CELLS - 1)
 static func sees(x: float, z: float) -> bool: return _seen.size() > 0 and _seen[_cell(z) * CELLS + _cell(x)] > 0
@@ -120,7 +135,7 @@ static func walk(x: float, z: float, r := SIGHT) -> void:
 			if _seen[j * CELLS + i]: continue
 			var p := (Vector2(i, j) + Vector2(0.5, 0.5)) * a - Vector2.ONE * UiMap.wide() * 0.5
 			if p.distance_to(Vector2(x, z)) > r: continue
-			_seen[j * CELLS + i] = 1
+			_lift(i, j)
 			_news += 1
 ## He has been in the towns whose stones he knows, and where he has felled what lives there.
 static func _remember() -> void:
@@ -139,8 +154,8 @@ static func veil(id: String) -> Texture2D:
 	var px := PackedByteArray()
 	px.resize(CELLS * CELLS)
 	if land == "world":
-		for i in px.size(): px[i] = 0 if _seen[i] else 255
-	else: for i: int in _in(land): px[i] = 0 if _seen[i] else 255
+		for i in px.size(): px[i] = 0 if _open[i] else 255
+	else: for i: int in _in(land): px[i] = 0 if _open[i] else 255
 	var im := Image.create_from_data(CELLS, CELLS, false, Image.FORMAT_L8, px)
 	if v[0] == null: v[0] = ImageTexture.create_from_image(im)
 	else: (v[0] as ImageTexture).update(im)

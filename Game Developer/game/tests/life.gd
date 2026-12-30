@@ -6,10 +6,12 @@ extends Bot
 ##     duel=4v5:goblin_scavenger,goblin_scavenger/5v5:meadow_wolf: he, of level 4, against just those two of level 5, ten times, then the next (rank=elite, dress=, n=)
 ##     tree=warlord: his points go down that tree, he presses his skills as it is played (plays.gd) and says at the end of each level or area what he used; the guardian carries his shield. Without it: the class's main tree, whatever is ready, the longest wait first
 ##     as=24 with taste: he is of that level in all those areas
+##     trees=warlord,berserker,guardian as=24,44,59: a row for each tree at each of those levels: taste= fights (10) in two areas, then the whole level lived; "| tree | level | ..." for the table in docs/state/rules.md
 ## He is carried between areas; the way is reckoned at a run (5.4 m/s). What he cannot tell: whether it is fun.
 
 const LATE := {"w_second_wind": 0.5, "w_iron_skin": 0.5, "w_aegis": 0.45}      ## what he keeps until he has no more health than that
 const Plays := preload("res://tests/plays.gd")
+const AREAS := {24: ["wyvern_roost", "scarab_dunes"], 44: ["mirror_lake", "giants_steading"], 59: ["shattered_gardens", "evernight_castle"]}
 var tree := ""           ## the one that was asked for
 var walked := 0.0        ## seconds of way he was carried
 var kills := 0
@@ -50,6 +52,9 @@ func play() -> void:
 			var w := d.get_slice(":", 0).split("v")
 			await _duel(int(w[0]), Array(d.get_slice(":", 1).split(",")), int(w[1]))
 		return
+	if Main.args.has("trees"):
+		await _rows()
+		return
 	if Main.args.has("taste"):
 		await _taste(from, to)
 		return
@@ -76,7 +81,7 @@ func play() -> void:
 		var m := (played + walked - t0) / 60.0
 		say("level %2d in %4.1f min, %2d felled, %d falls, a fight %4.1f s and %2.0f %%, coins %d, %s" % [was, m, kills - level_kills, falls - fell, sums[1] / maxf(1.0, sums[0]), sums[2] / maxf(1.0, sums[0]) * 100.0, Sheet.coins, _wears()])
 		sums = [0, 0.0, 0.0, 0]
-		if tree: say("   %s: %s" % [tree, Plays.told(tree)])
+		if tree: for l: String in Plays.told(tree): say("   %s: %s" % [tree, l])
 	say("from %d to %d in %.1f hours; %d felled, %d falls; found %s" % [from, to, (played + walked) / 3600.0, kills, falls, str(found)])
 
 ## Whatever strikes him, on the way to a fight, in it or after it, belongs to the one he set out for.
@@ -109,20 +114,74 @@ func _taste(from: int, to: int) -> void:
 		Sheet.outfit(level, str(Main.args.get("dress", "common" if level < 8 else "uncommon")), Plays.hands(tree))
 		Sheet.learn_all()
 		_grow()
-		var p := Loot.potion(level)
-		if Sheet.count(p) < 5: Sheet.give(Items.make(p), 5 - Sheet.count(p))
-		kinds.clear()
-		sums = [0, 0.0, 0.0, 0]
-		var guard := 0
-		while int(sums[0]) < n and guard < n * 3:
-			guard += 1
-			Sheet.xp = 0
-			await _hunt()
-			if Sheet.level != level: Sheet.set_level(level)
+		await _tastes(level, n)
 		say("level %2d: %4.1f s, %3.0f %% a fight, %d falls in %d, %s" % [level, sums[1] / maxf(1.0, sums[0]), sums[2] / maxf(1.0, sums[0]) * 100.0, sums[3], sums[0], a.id])
-		if tree: say("   %s: %s" % [tree, Plays.told(tree)])
+		if tree: for l: String in Plays.told(tree): say("   %s: %s" % [tree, l])
 		now = []
 		if Main.args.has("kinds"): _kinds()
+
+## So many fights where he is, without growing.
+func _tastes(level: int, n: int) -> void:
+	var p := Loot.potion(level)
+	if Sheet.count(p) < 5: Sheet.give(Items.make(p), 5 - Sheet.count(p))
+	kinds.clear()
+	sums = [0, 0.0, 0.0, 0]
+	var guard := 0
+	while int(sums[0]) < n and guard < n * 3:
+		guard += 1
+		Sheet.xp = 0
+		await _hunt()
+		if Sheet.level != level: Sheet.set_level(level)
+
+func _rows() -> void:
+	for t: String in str(Main.args.trees).split(","):
+		for l: String in str(Main.args.get("as", "24,44,59")).split(","):
+			var level := int(l)
+			var all := [0, 0.0, 0.0, 0]
+			var each := []
+			await _anew(t, level)
+			for id: String in AREAS[level]:
+				only = Zones.areas().filter(func(a: Dictionary) -> bool: return a.id == id)[0]
+				await _tastes(level, int(Main.args.get("taste", "10")))
+				for i in 4: all[i] += sums[i]
+				each.append("%s %.1f s %.0f %% %d falls" % [id, sums[1] / maxf(1.0, sums[0]), sums[2] / maxf(1.0, sums[0]) * 100.0, sums[3]])
+			var told := Plays.told(t)
+			only = {}
+			await _anew(t, level)
+			var t0 := played + walked
+			var fell := falls
+			var did := kills
+			var guard := 0
+			while Sheet.level == level and guard < 260 and falls - fell < 9:
+				guard += 1
+				await _hunt()
+			if Sheet.level == level: say("!! %s %d: the level does not end, %d falls, %s" % [t, level, falls - fell, _where()])
+			say("| %s | %d | %.1f s | %.0f %% | %d of %d | %.1f min | %d of %d | %s |" % [t, level, all[1] / maxf(1.0, all[0]), all[2] / maxf(1.0, all[0]) * 100.0, all[3], all[0], (played + walked - t0) / 60.0, falls - fell, kills - did, "; ".join(each)])
+			for x: String in told: say("   %s %d: %s" % [t, level, x])
+
+## Another hero: of that tree and level, whole, in uncommon things of it, with coins for food and potions.
+func _anew(t: String, level: int) -> void:
+	Combat.let_go()
+	if hero().down or Combat.hero.dead:
+		Folk.rise()
+		await secs(1.0)
+	var c := World.spot("start")
+	await tp(c.x, c.z)
+	tree = t
+	Sheet.make("Wanderer", str(Data.table("talents")[t].cls), {})
+	Sheet.set_level(level)
+	Sheet.outfit(level, "uncommon", Plays.hands(t))
+	Sheet.learn_all()
+	Sheet.gain_coins(roundi(Rules.coins(level) * 40.0))
+	_grow()
+	Plays.listen(t)
+	Does.waits.clear()
+	Extras._waits.clear()
+	kinds.clear()
+	places.clear()
+	Combat.hero.auras.clear()
+	Combat.hero.hp = Combat.hero.hp_max
+	if Combat.hero.power_kind == "mana": Combat.hero.power = Combat.hero.power_max
 
 ## He, whole and rested, against just those, in an open place, n times.
 func _duel(level: int, ids: Array, at: int) -> void:

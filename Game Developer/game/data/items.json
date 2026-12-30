@@ -6,7 +6,7 @@
 		"whole": 30,
 		"rarity": {"common": {"x": 1.0, "more": 0, "worth": 1}, "uncommon": {"x": 1.12, "more": 1, "part": 0.6, "worth": 2}, "rare": {"x": 1.27, "more": 2, "part": 0.8, "worth": 4.5}, "epic": {"x": 1.45, "more": 3, "part": 1.0, "worth": 10}, "legendary": {"x": 1.7, "more": 4, "part": 1.2, "worth": 25}},
 		"_rarity": "x: times everything; more: how many further gifts, each `part` of its size in `gifts`; worth: times the price",
-		"gifts": {"crit": [0.7, 1.5], "haste": [0.7, 1.5], "crit_harm": [2.0, 4.5], "leech": [0.3, 0.7], "guard": [0.3, 0.7]},
+		"gifts": {"crit": [0.7, 1.5], "haste": [0.7, 1.5], "crit_harm": [2.0, 4.5], "leech": [0.3, 0.3], "guard": [0.3, 0.7]},
 		"_gifts": "percent: at tier 0, at tier 12; a two-handed weapon has them 1.8 times",
 		"roll": 0.05,
 		"slots": {"head": {"main": 0.13, "stamina": 0.14, "armour": 0.17, "price": 3.0}, "shoulders": {"main": 0.11, "stamina": 0.11, "armour": 0.15, "price": 2.6}, "chest": {"main": 0.17, "stamina": 0.18, "armour": 0.25, "price": 4.0}, "hands": {"main": 0.11, "stamina": 0.1, "armour": 0.12, "price": 2.2}, "legs": {"main": 0.15, "stamina": 0.16, "armour": 0.2, "price": 3.5}, "feet": {"main": 0.1, "stamina": 0.1, "armour": 0.11, "price": 2.2}, "weapon": {"price": 5.0}, "offhand": {"price": 3.0}},

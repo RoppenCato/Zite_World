@@ -1,7 +1,7 @@
 extends RefCounted
 ## How each of the six trees is played: which points it takes, which skill it presses now, and what came of it. For the tests that fight by the keys (life.gd, bosses.gd). Owner: Norm.
 ##     const Plays := preload("res://tests/plays.gd")
-##     Plays.points("warlord"); for id: String in Plays.turn("warlord", Plays.skills(), foe): ...; say(Plays.told("warlord"))
+##     Plays.points("warlord"); for id: String in Plays.turn("warlord", Plays.skills(), foe): ...; for l: String in Plays.told("warlord"): say(l)
 ## The same heads as in rules_fight.gd, which only reckons. A sensible player, no perfect one.
 
 const MAIN := {"warrior": "berserker", "magician": "pyromancer"}
@@ -118,6 +118,7 @@ static func _m(id: String, t: String, to: Unit, near: int, many: int) -> float:
 # ---------------------------------------------------------------- what came of it
 
 static var did := {}          ## of each skill, talent or swing: [times used, harm]
+static var mends := {}        ## what healed him: so many times his whole health
 static var great := 0         ## how often the last talent of the tree did its work
 
 static var _tree := ""
@@ -126,6 +127,7 @@ static func listen(t: String) -> void:
 	var first := _tree == ""
 	_tree = t
 	did = {}
+	mends = {}
 	great = 0
 	if not first: return
 	Bus.it.used.connect(func(id: String) -> void:
@@ -143,10 +145,14 @@ static func listen(t: String) -> void:
 		var id := str(how.get("id", "?"))
 		(did.get_or_add(id, [0, 0.0]) as Array)[1] += n
 		if id == "absolute_zero": great += 1)
-	Bus.it.healed.connect(func(_s: Unit, _u: Unit, _n: float, how: Dictionary) -> void: if how.get("id", "") == "red_harvest": great += 1)
+	Bus.it.healed.connect(func(_s: Unit, u: Unit, n: float, how: Dictionary) -> void:
+		if u != Combat.hero: return
+		var id := str(how.get("id", "?"))
+		mends[id] = float(mends.get(id, 0.0)) + n / u.hp_max
+		if id == "red_harvest": great += 1)
 
 ## "w_crushing_blow 31 (28 %) ...": how often he used each and its share of all his harm, what he never used, and how often the last talent worked; then it counts anew.
-static func told(t: String) -> String:
+static func told(t: String) -> Array:
 	var all := 0.0
 	for k: String in did: all += did[k][1]
 	var l := did.keys()
@@ -155,6 +161,10 @@ static func told(t: String) -> String:
 	var idle := skills().filter(func(k: String) -> bool: return not did.has(k))
 	var last := ""
 	for q: Dictionary in Data.table("talents")[t].talents: if int(q.row) == 6: last = "%s (%s) worked %d times" % [q.id, "has it" if Sheet.talent(q.id) else "not yet", great]
+	var m := mends.keys()
+	m.sort_custom(func(a: String, b: String) -> bool: return mends[a] > mends[b])
+	var by := ", ".join(m.map(func(k: String) -> String: return "%s %.2f" % [k, mends[k]]))
 	did = {}
+	mends = {}
 	great = 0
-	return "%s; never used: %s; %s" % [o, ", ".join(idle), last]
+	return [last + "; healed by: " + by, "pressed: " + o, "never used: " + ", ".join(idle)]

@@ -97,7 +97,7 @@ def discs(ids, grow=0.0, ragged=0.0, narrow={}):
     return d, h
 
 
-def even(h, s, steep, pins):
+def even(h, s, steep, pins, hold=None):
     """A way's heights: soft, and nowhere steeper than `steep` where that can be."""
     keep = ~np.isnan(pins); h = np.where(keep, pins, h)
     k = np.flatnonzero(keep); lo = np.interp(s, s[k], pins[k]) if len(k) else h
@@ -105,7 +105,9 @@ def even(h, s, steep, pins):
         m = h.copy(); m[1:-1] = (h[:-2] + h[2:]) * 0.5
         h = h + (m - h) * 0.8
         if r < 500: h[keep] = pins[keep]
-        else: h[0] = pins[0] if keep[0] else h[0]; h[-1] = pins[-1] if keep[-1] else h[-1]
+        else:
+            h[0] = pins[0] if keep[0] else h[0]; h[-1] = pins[-1] if keep[-1] else h[-1]
+            if hold is not None: h[hold] = pins[hold]
         if r % 40 == 39:                 # what is too steep leans towards the even way between the pins
             g = np.abs(np.diff(h)) / np.maximum(np.diff(s), .1); bad = np.zeros(len(h)); bad[1:] = g > steep; bad = np.convolve(np.pad(bad, 20), np.ones(41) / 20, "valid").clip(0, 1)
             h = h + (lo - h) * bad * 0.35
@@ -175,7 +177,12 @@ def ways(L, F0):
                 a = np.radians(yaw); u, v = c[:, 0] - at_[0], c[:, 1] - at_[1]; o = (u * np.cos(a) - v * np.sin(a)) * ss(44, 28, np.abs(s - s[i])); c[:, 0] -= o * np.cos(a); c[:, 1] += o * np.sin(a)
             else: pins[m] = f + (1.5 if road else 0.35)
             L.bridges.append(dict(id="%s_%d" % (name, len(L.bridges)), way=name, river=rn, x=float(at_[0]), z=float(at_[1]), yaw=yaw % 180, face=f, road=road, gorge=deep, j=j))
-        h = even(h, s, steep, pins)
+        hold = np.zeros(len(c), bool)
+        if not road:                                       # where a trail goes over an earlier one: at its height, or there is a wall in the way
+            for l in L._lines:
+                d = np.hypot(c[:, 0, None] - l[None, :, 0], c[:, 1, None] - l[None, :, 1]); j = int(d.min(1).argmin()); k = int(d[j].argmin())
+                if d[j, k] < 3 and 12 < s[j] < s[-1] - 12 and np.isnan(pins[max(0, j - 8):j + 9]).all(): m = np.abs(s - s[j]) < 5; pins[m] = l[k, 2]; hold |= m
+        h = even(h, s, steep, pins, hold)
         g = np.abs(np.diff(h)) / np.maximum(np.diff(s), .1)
         if g.max() > steep * 1.7: L.faults.append("way %s is steep: %.0f %% near %d, %d" % (name, g.max() * 100, c[g.argmax(), 0], c[g.argmax(), 1]))
         l = np.column_stack([c, h]); L._lines.append(l)

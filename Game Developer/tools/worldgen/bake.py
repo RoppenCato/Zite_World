@@ -39,10 +39,11 @@ def write(L):
 
 
 def main():
-    a = sys.argv[1:]; L = land.build("quick" in a, say); spots.check(L); spots.choose(L); say("  %d spots" % len(L.spots)); plants.sow(L, say); marsh.wet(L, say); paint.paint(L, say)
+    a = sys.argv[1:]; L = land.build("quick" in a, say); spots.check(L); spots.choose(L); say("  %d spots" % len(L.spots)); plants.sow(L, say)
     L.deck = {b["id"]: max(b["face"] + 1.2, float(max(look(L.h, np.array([b["x"] + np.sin(np.radians(b["yaw"])) * s * (b["half"] + 5)]), np.array([b["z"] + np.cos(np.radians(b["yaw"])) * s * (b["half"] + 5)]))[0] for s in (-1, 1)))) for b in L.bridges}
+    if "keep" in a: import pickle; os.makedirs(OUT, exist_ok=True); pickle.dump(L, open(os.path.join(OUT, "L.pkl"), "wb"))       # to look into with python, and for marsh.py by itself
+    marsh.wet(L, say); paint.paint(L, say)
     if "dry" not in a: write(L); say("written into %s" % LAND)
-    if "keep" in a: import pickle; os.makedirs(OUT, exist_ok=True); pickle.dump(L, open(os.path.join(OUT, "L.pkl"), "wb"))       # to look into with python
     if "look" in a: view.album(L, OUT, say)
     steep = slope(L.h); on = L.reach & ~L.water
     n_ = len(KEPT); say("%d of %d places stand where they stood; sought anew: %s" % (n_ - len(L.moved), n_, ", ".join(L.moved) or "none"))

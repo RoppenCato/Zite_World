@@ -14,7 +14,7 @@ def first(O, D, P, F, far):
     return np.where((u > -.001) & (v > -.001) & (u + v < 1.001) & (t > 0) & (t < far), t, np.inf).min(1)
 piece = K.get('piece', 'feet')
 for x in 'mf':
-    g = Glb(os.path.join(AD, 'out/game/models/hero/hero_%s.glb' % x)); sk = g.skins(['body'])[0]; F = tris(g, 'body'); R = sk[1]; F = F[((R[F][:, :, 1] < .33) if piece == 'feet' else (R[F][:, :, 1] < 1.47) & (R[F][:, :, 1] > 1.00) & (np.abs(R[F][:, :, 0]) < .46)).all(1)]; cl = K.get('clips', 'run,sprint').split(','); n = int(K.get('n', 6)); G = {'rest': g.rest()}
+    g = Glb(os.path.join(AD, 'out/game/models/hero/hero_%s.glb' % x)); sk = g.skins(['body'])[0]; F = tris(g, 'body'); R = sk[1]; F = F[((R[F][:, :, 1] < .33) if piece == 'feet' else (R[F][:, :, 1] < np.where(np.abs(R[F][:, :, 0]) > .14, 1.60, 1.46)) & (R[F][:, :, 1] > 1.00) & (np.abs(R[F][:, :, 0]) < .46)).all(1)]; cl = K.get('clips', 'run,sprint').split(','); n = int(K.get('n', 6)); G = {'rest': g.rest()}
     for c in cl: q = g.clip(c); G[c] = q[np.linspace(0, len(q) - 1, n).astype(int)]
     for t in tiers:
         p = os.path.join(AD, 'work/armor_m/try' if T else 'out/game/models/armor', '%s_%s.glb' % (who, t))

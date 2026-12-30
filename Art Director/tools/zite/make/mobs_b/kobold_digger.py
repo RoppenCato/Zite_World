@@ -30,13 +30,18 @@ k.fur(40, .11, lambda P_, N_: ss(J['Neck'][2] - .06, J['Neck'][2] + .02, P_[:, 2
 k.fur(26, .10, lambda P_, N_: ss(.050, .085, np.abs(P_[:, 0])) * ss(-.09, -.02, P_[:, 1]) * ss(.10, .04, P_[:, 2] - HD[2]) * ss(-.03, .01, P_[:, 2] - HD[2]), 5, k.hd, lambda P_, N_: np.stack([np.sign(P_[:, 0]) * .5, np.full(len(P_), .6), np.full(len(P_), -.5)], 1), k.CREAM, '#fff6e0')
 # ---- the pick: a crooked shaft, a great head of iron with bright points, tied on with a red rag
 sh = pipe([(0, 0, -.40), (.008, 0, -.15), (-.006, 0, .10), (.004, 0, .34), (0, 0, .50)], [.026, .021, .021, .023, .027], 7, 9, 'wood', ends=('round', 'round')); streaks(sh, 'palewood', 2, 2, 12, .4); hd_ = [pipe([(-.02 * x, 0, .425), (.10 * x, 0, .432), (.215 * x, 0, .400), (.310 * x, 0, .330)], [.046, .041, .031, .006], 6, 7, 'iron', (1, .72), (0, 1, 0), ends=('flat', 'tip')) for x in (1, -1)]; col_ = turn([(.0, .375), (.040, .375), (.046, .39), (.046, .465), (.040, .48), (0, .48)], 8, 'copper'); hd_ = [metal(h_, 'steel') for h_ in hd_]; [dye(h_, 'white', ss(.20, .29, np.abs(h_.p[:, 0])) * .6) for h_ in hd_]; rg = [ball((0, 0, .355), (.036, .036, .022), '#ff6f4a', 8, 5)]
-pk = fuse([sh, *hd_, metal(col_, 'copper'), *rg]); k.parts.append((m.hold(pk, 'Right', slide=-.13), 'RightHand')); k.close()
+pk = fuse([sh, *hd_, metal(col_, 'copper'), *rg]); k.parts.append((m.hold(pk, 'Right', slide=-.03), 'RightHand')); k.close()
 # ------------------------------------------------------------ movements
+from many import reach_to
+hz = m.hold(ball((0, 0, 1), .001), 'Right').p.mean(0) - m.hold(ball((0, 0, 0), .001), 'Right').p.mean(0)
+def shouldered(p, s=0.0, by=(-.05, -.225, -.085), way=(-.42, .62, .62)):
+    """the pick over his right shoulder, as one goes home from work"""
+    G, P = where(m, p); g = G['Spine2']; reach_to(m, p, ['RightArm', 'RightForeArm'], P['RightArm'] + g @ V(*by), g @ V(-.8, .25, -.8), (G['RightShoulder'], P['RightShoulder'])); G, P = where(m, p); f = unit(P['RightHand'] - P['RightForeArm']); w = unit(V(*way) + V(0, 0, .05 * s)); p.R['RightHand'] = G['RightForeArm'].T @ frame2(w, f) @ frame2(hz, V(-1, 0, 0)).T
 m.nature = dict(crouch=.065, wide=.035, out=6, lean={'Hips': 6, 'Spine1': 9, 'Spine2': 12, 'Neck': -8, 'Head': -14})
 def idle_(u, p, s):
     """he looks about; at two thirds the tail comes round his side and he sees his own candle"""
-    g = bump(u, .10, .18, .34); t = bump(u, .46, .60, .90); p.rot('Head', 3 * g + 8 * t, 30 * g - 40 * t, -5 * g + 8 * t); p.rot('Neck', 0, -12 * t); p.lift('RightArm', 10); [p.rot('tail%d' % i, 0, 40 * t) for i in (1, 2, 3)]; p.rot('jaw', 7 * bump(u, .56, .62, .84)); p.rot('earL', 0, 0, -16 * bump(u, .20, .23, .30)); n_ = bump(u, .70, .72, .74) + bump(u, .74, .76, .78); p.rot('Head', -5 * n_)
-m.lend('idle', 'ready_2h', slow=1.7, also=k.life(.8, 2, 6, more=idle_)); m.lend('walk', 'sneak_walk', slow=.80, also=k.life(1.4, 1, 4, wind=14)); m.lend('run', 'run', slow=.80, also=k.life(2.0, 1, 10, wind=42, jaw=6))
+    g = bump(u, .10, .18, .34); t = bump(u, .46, .60, .90); p.rot('Head', 3 * g + 8 * t, 30 * g - 40 * t, -5 * g + 8 * t); p.rot('Neck', 0, -12 * t); shouldered(p, S_(u * 2)); [p.rot('tail%d' % i, 0, 40 * t) for i in (1, 2, 3)]; p.rot('jaw', 7 * bump(u, .56, .62, .84)); p.rot('earL', 0, 0, -16 * bump(u, .20, .23, .30)); n_ = bump(u, .70, .72, .74) + bump(u, .74, .76, .78); p.rot('Head', -5 * n_)
+m.lend('idle', 'idle', slow=.60, out=12, also=k.life(.8, 2, 6, more=idle_)); m.lend('walk', 'walk', slow=.92, also=k.life(1.5, 1, 5, wind=14, more=lambda u, p, s: (shouldered(p, 2 * S_(u * 2)), p.rot('Head', 0, 0, 5 * S_(u))))); m.lend('run', 'run', slow=.80, also=k.life(2.0, 1, 10, wind=42, jaw=6))
 chained(m, 'attack', [('mine', .40, .66, .28), ('mine', .66, .84, .16), ('mine', .84, 1.00, .25), ('ready_2h', 0, 0, .30)], .06, also=k.life(1.2, 1, 6, jaw=8))
 chained(m, 'attack2', [('swing_2h_a', .0, .22, .36), ('swing_2h_a', .22, .36, .14), ('swing_2h_a', .36, 1.06, .60)], .05, also=k.life(1.4, 1, 6, jaw=8))
 def dig_(u, p, s): sh_ = bump(u, .24, .30, .37); p.rot('Hips', 2 * math.sin(s * 40) * sh_, 3 * math.sin(s * 33) * sh_); p.rot('Head', -8 * sh_ - 14 * bump(u, .42, .50, .75)); p.rot('jaw', 14 * bump(u, .38, .47, .8))

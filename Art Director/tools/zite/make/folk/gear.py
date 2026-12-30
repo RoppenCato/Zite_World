@@ -53,7 +53,7 @@ def subdivide_part(s): s.n is None and s.normals(); return s
 def mobcap(p, col='white', bow='coral', z=1.772, tilt=16, k=1.0, frill=True):
     """a housewife's round cap with a frill"""
     n = 24; h = hat([(z - .004, .124, .144), (z + .010, .126, .146), (z + .050, .146 * k, .162 * k, 0, .024), (z + .100, .122 * k, .134 * k, 0, .032), (z + .132, .062 * k, .070 * k, 0, .038)], n=n, tilt=tilt, tip=(0, .040, z + .140)); s = h.skin(col, np.repeat([[1], [0], [0], [0], [0]], n, 1), [col, bow], fold=0); s[0].k[:] = .6; o = [s]
-    a, b = brim((.120, .140), (.158, .178), z + .002, n=n, m=2, tilt=tilt, droop=lambda a, t: t * (.012 + .014 * math.cos(rad(a * 8))), thick=.006); q = [a.skin(col, fold=0), b.skin(tone(C(col) if isinstance(col, str) else col, .92), fold=0)]
+    a, b = brim((.120, .140), (.158, .178), z + .002, n=n, m=2, tilt=tilt, droop=lambda a, t: t * (.012 + .014 * math.cos(rad(a * 6))), thick=.006); q = [a.skin(col, fold=0), b.skin(tone(C(col) if isinstance(col, str) else col, .92), fold=0)]
     for z_ in q: z_[0].k[:] = .6
     o += q; bow and o.append((at(bowknot(.055, bow, .8), (.100, -.118, z + .045), R(-6, 0, 40)), 'Head')); p.under(z, tilt); return o
 def kerchief(p, col='red', z=1.758, tilt=20, dots=None, knot=True, tails=1.0, bulge=1.0):
@@ -68,7 +68,7 @@ def frame_(n, up=(0, 0, 1)):
     """turns a thing made facing -y so that it faces along n"""
     n = unit(n); z = np.asarray(up, float); z = unit(z - n * (z @ n)) if abs(z @ n) < .98 else unit(np.cross(n, (1, 0, 0))); return np.stack([np.cross(-n, z), -n, z], 1)
 def on_hat(N, s, ang, row, out=0.0, turn=0): q, n = p_on(N, ang, row); return (at(s, q + n * out, frame_(n) @ R(0, turn, 0)), 'Head')
-def hood_down(p, col, lining=None, big=1.0, open_=26):
+def hood_down(p, col, lining=None, big=1.0, open_=62):
     """a hood lying back on the shoulders"""
     a = np.linspace(rad(open_), TAU - rad(open_), 11); P = [(.118 * math.sin(t), .024 - .112 * math.cos(t) + .035 * ss(.2, -1, math.cos(t)) * big, 1.500 - .030 * math.cos(t) - .012 * abs(math.sin(t))) for t in a]; r = pipe(P, [.012 * big, .030 * big, .036 * big, .040 * big, .046 * big, .052 * big, .046 * big, .040 * big, .036 * big, .030 * big, .012 * big], 7, 14, col, flat=.85); f = Field((-.15, .06, 1.24), (.15, .30, 1.56), .012); f.ell((0, .155, 1.455), (.090 * big, .050 * big, .055 * big)); f.limb((0, .165, 1.44), (0, .190, 1.32), .055 * big, .016, .03); b = blob(f, 130, col); q = [(r, 'Spine2'), (b, 'Spine2')]
     if lining: i = ball((0, .125, 1.512), (.075 * big, .055 * big, .016), lining, 9, 3); q.append((i, 'Spine2'))
@@ -124,6 +124,7 @@ def lantern(k=1.0, kind='iron', light='amber', h=.15):
     b = [metal(crisp(turn([(.0, -.050), (.050, -.075), (.056, -.085), (.044, -.090)], 6), 30), kind), metal(crisp(turn([(.044, -.090 - h), (.056, -.095 - h), (.050, -.115 - h), (.0, -.12 - h)], 6), 30), kind), glow(turn([(.036, -.088 - h), (.043, -.09 - h / 2), (.036, -.088)], 6, light), None, .05), pipe([(0, 0, -.052), (.020, 0, -.028), (0, 0, 0), (-.020, 0, -.028), (0, 0, -.052)], .005, 4, 8, 'iron')]
     for i in range(3): a = i / 3 * TAU + .5; b.append(pipe([(.048 * math.cos(a), .048 * math.sin(a), -.085), (.048 * math.cos(a), .048 * math.sin(a), -.095 - h)], .0055, 4, 1, 'iron'))
     return at(fuse(b), k=k)
+def brooch(r=.034, col='cyan', kind='gold'): return fuse([metal(crisp(slab(circle(r, 9), .014, .005), 30), kind), glow(ball((0, -.010, 0), (r * .6, .012, r * .6), col, 7, 4), None, .3)])
 def starlet(r=.03, col='gold', n=5): return slab(rays_out(n, r * .46, r), .008, .002, col)
 def moonlet(r=.036, col='yellow'): return glow(slab(crescent(r, r * .55, .6, n=9), .010, .003, col), None, .5)
 # ---- small animals: the thing one smiles at
@@ -173,11 +174,11 @@ def chick(k=1.0, col='#6fb4e8', belly='#ff8a4a'):
     b = ball((0, .004, .032), (.027, .032, .027), col, 9, 6); dye(b, belly, ss(-.008, -.022, b.p[:, 1]) * ss(.040, .028, b.p[:, 2])); h = ball((0, -.012, .062), (.021, .022, .020), col, 8, 6); dye(h, belly, ss(-.016, -.028, h.p[:, 1]) * ss(.064, .056, h.p[:, 2])); o = [b, h, horn([(0, -.030, .060), (0, -.045, .058)], .006, 4, 'yellow', 1), at(leaf(.060, .026, dusky(C(col), .5), .1, .1, 2, None, .4, 0, .005), (0, .026, .036), R(18, 0, 180))]
     for x in (1, -1): o += [*_eye((x * .011, -.029, .066), .0052), at(leaf(.046, .028, dusky(C(col), .35), .1, .1, 2, None, .4, 0, .006), (x * .025, -.012, .044), R(0, 0, 180 + x * 8) @ R(-12, x * 70, 0)), pipe([(x * .008, .0, .010), (x * .009, -.004, 0)], .003, 3, 1, 'orange')]
     return at(fuse(o), k=k)
-def cat_scarf(p, col='#f0a050', stripe='#c8602c', z=1.512):
+def cat_scarf(p, col='#f0a050', stripe='#c8602c', z=1.520):
     """a cat asleep round his neck: the head on his left shoulder, the tail hanging before on the other"""
-    a = np.linspace(-62, -298, 10); P = [(-.118 * math.sin(rad(t)) , .026 - .112 * math.cos(rad(t)), z + .004 * math.sin(i) - .012 * math.cos(rad(t))) for i, t in enumerate(a)]; b = pipe(P, [.030, .045, .052, .055, .056, .056, .056, .054, .048, .034], 8, 18, col, ends=('round', 'round')); q = np.arange(len(b.p)) // 8; b.normals(); dye(b, stripe, ss(.55, .8, np.sin(q * 1.9)) * ss(-.2, .5, b.n[:, 2]) * .9); H = V(*P[0]) + V(.004, -.035, .008); h = ball(H, (.044, .038, .036), col, 9, 7); dye(h, 'cream', ss(-.018, -.034, h.p[:, 1] - H[1]) * ss(.004, -.010, h.p[:, 2] - H[2])); o = [b, h, ball(H + V(0, -.040, -.005), .0060, 'pink', 5, 3)]
-    for x in (1, -1): o += [horn([H + V(x * .024, 0, .024), H + V(x * .032, .002, .055)], .017, 4, col, 2), pipe([H + V(x * .028, -.029, .006), H + V(x * .018, -.036, .001), H + V(x * .008, -.036, .006)], .0028, 4, 4, 'ink'), pipe([H + V(x * .020, .0, -.030), H + V(x * .022, -.040, -.060), H + V(x * .024, -.046, -.105)], [.018, .016, .017], 6, 4, col)]; dye(o[-1], 'cream', ss(-.075, -.085, o[-1].p[:, 2] - H[2]))
-    T = V(*P[-1]); t = pipe([T, T + V(-.004, -.045, -.030), T + V(-.010, -.046, -.120), T + V(-.030, -.042, -.190), T + V(-.010, -.050, -.215)], [.030, .021, .020, .019, .012], 7, 12, col); dye(t, stripe, ss(.4, .8, np.sin(t.p[:, 2] * 130))); o.append(t); return [(fuse(o), 'Spine2')]
+    a = np.linspace(-72, -292, 10); P = [(-.128 * math.sin(rad(t)), .028 - .122 * math.cos(rad(t)), z + .004 * math.sin(i) - .012 * math.cos(rad(t))) for i, t in enumerate(a)]; b = pipe(P, [.036, .050, .056, .058, .060, .060, .060, .058, .052, .036], 8, 18, col, ends=('round', 'round')); q = np.arange(len(b.p)) // 8; b.normals(); dye(b, stripe, ss(.35, .75, np.sin(q * 2.1)) * ss(-.3, .4, b.n[:, 2])); H = V(*P[0]) + V(.040, -.050, .022); h = ball(H, (.052, .045, .043), col, 10, 7); dye(h, 'cream', ss(-.022, -.038, h.p[:, 1] - H[1]) * ss(.004, -.010, h.p[:, 2] - H[2])); dye(h, stripe, ss(.4, .8, np.cos((h.p[:, 0] - H[0]) * 260)) * ss(.012, .026, h.p[:, 2] - H[2])); o = [b, h, ball(H + V(0, -.047, -.004), .0075, 'pink', 5, 3), pipe([P[0], tuple(H)], [.040, .040], 7, 2, col)]
+    for x in (1, -1): o += [horn([H + V(x * .030, 0, .026), H + V(x * .040, .002, .066)], .021, 4, col, 2), pipe([H + V(x * .034, -.034, .008), H + V(x * .022, -.043, .001), H + V(x * .010, -.043, .008)], .0034, 4, 4, 'ink'), pipe([H + V(x * .024, .010, -.030), H + V(x * .026, -.036, -.062), H + V(x * .028, -.040, -.112)], [.022, .019, .020], 6, 4, col)]; dye(o[-1], 'cream', ss(-.080, -.090, o[-1].p[:, 2] - H[2]))
+    T = V(*P[-1]); t = pipe([T, T + V(-.020, -.050, -.030), T + V(-.024, -.062, -.130), T + V(-.044, -.060, -.215), T + V(-.016, -.070, -.250)], [.034, .025, .024, .023, .013], 7, 13, col); dye(t, stripe, ss(.3, .7, np.sin(t.p[:, 2] * 120))); o.append(t); return [(fuse(o), 'Spine2')]
 def rabbit_doll(k=1.0, col='#fbe6e0', cloth_='#6fb8e8'):
     """a rag rabbit, held by an ear: hangs from the nought"""
     f = Field((-.10, -.07, -.40), (.10, .07, -.06), .0088); f.ell((0, 0, -.165), (.046, .040, .042)); f.ell((0, 0, -.250), (.042, .034, .055), .012)
@@ -200,11 +201,26 @@ def wheat(r=.05, k=1.0):
     o.append(ball((0, -.004, -.004), (.016, .010, .010), 'red', 6, 4)); return at(fuse(o), k=k)
 def wooden_sword(L=.52): return fuse([wood1(crisp(slab([(-.022, 0), (.022, 0), (.024, L * .85), (0, L), (-.024, L * .85)], .022, .006), 30), 'palewood'), wood1(box((.16, .030, .030), .008, 'wood', (2, 1, 1)), 'wood'), pipe([(0, 0, 0), (0, 0, -.12)], [.014, .016], 6, 2, 'red')])
 def hayfork(L=1.45): return fuse([wood1(pipe([(0, 0, -L / 2), (.010, 0, 0), (0, 0, L / 2 - .28)], [.015, .014, .017], 6, 5), 'palewood'), metal(pipe([(0, 0, L / 2 - .32), (0, 0, L / 2 - .24)], [.021, .021], 7, 1, 'iron'), 'iron'), *[metal(pipe([(0, 0, L / 2 - .25), (x * .06, -.006, L / 2 - .215), (x * .075, .0, L / 2 - .11), (x * .066, .030, L / 2)], [.010, .010, .009, .004], 5, 7, 'steel'), 'steel') for x in (1, 0, -1)]])
+def walrus(p, col='white', big=1.0):
+    """a great drooping moustache"""
+    o = []
+    for x in (1, -1):
+        for i, (dx, dz, r) in enumerate(((.050, -.040, .0125), (.040, -.052, .0115), (.024, -.050, .0100))): s = pipe([(x * .003, -.112, 1.6115 - .002 * i), (x * dx * .45 * big, -.112 - .004 * (2 - i), 1.6085 - .004 * i), (x * dx * .85 * big, -.100, 1.6085 + dz * .45 * big), (x * dx * 1.05 * big, -.092, 1.6085 + dz * big)], [r * .75, r * big, r * .95 * big, r * .25], 6, 6, col); dye(s, dusky(C(col), .45), ss(.0, -.8, s.normals()[:, 2]) * .6); o.append(s)
+    s = fuse(o); p.done.append(('beard', s, p.m.solid(s, 'Head'))); return p
+def fluff(p, col='#c9a184', tip='#fff0dc', r=.050, wide=.122, z=1.488, n=46, seed=3, ln=.058):
+    """a thick collar of fur round neck and shoulders"""
+    s = scarf(p, col, r, z, seg=15, n=6, wide=wide, seed=seed)[0]; g = rng(seed); a = g.permutation(n) / n * TAU; o = []
+    for i, t in enumerate(a): u = V(math.sin(t), -math.cos(t), 0); e = rad(-52 + 100 * ((i * .618) % 1)); d = u * math.cos(e) + V(0, 0, math.sin(e)); q = V(0, .018, z - .022 * math.cos(t)) + u * (wide - .004) + d * r * .72; k = g.uniform(.8, 1.25); f = turn([(.026 * k, 0), (.020 * k, .022 * k), (0, ln * k)], 4, col); dye(f, tip, ss(.008, ln * .8, f.p[:, 2])); o.append(at(f, q, aim(unit(d + V(0, 0, -.75))) @ R(0, 0, i * 40)))
+    f = fuse([s[0], *o]); f.k[:] = .5; return [(f, s[1])]
+def diamond(r=.05, col='cream', k=1.4): return slab([(0, -r * k), (r, 0), (0, r * k), (-r, 0)], .008, .002, col)
+def flat_collar(p, col, front=20, side=46, back=16, out=(.034, .040), n=26, open_=14, hem=None):
+    """a turned-down collar lying on the shoulders"""
+    y = yoke(p.c, front, side, back, 66, out, (out[0] + .008, out[1] + .010), n=n, m=3, a0=open_, a1=360 - open_, hem=hem); q = y.skin(col, hem=.008, fold=0); return q if isinstance(q, list) else [q]
 def goggles(z=1.785, tilt=6, rim='brass'):
     """pushed up over the brow"""
     o = [];
-    for x in (1, -1): o += [at(fuse([metal(turn([(.024, -.012), (.032, -.010), (.033, .010), (.025, .014)], 10), rim), glow(ball((0, 0, .006), (.025, .025, .008), 'cyan', 9, 4), None, .62)]), (x * .036, -.128, z), R(0, 0, x * 14) @ R(90 - 18, 0, 0))]
-    o.append(metal(ball((0, -.137, z), (.010, .008, .008), 'gold', 5, 3), rim)); o.append(pipe([(.126 * math.sin(t), .010 - .142 * math.cos(t), z - .004 - .010 * math.cos(t)) for t in np.linspace(rad(28), TAU - rad(28), 12)], [.012] * 12, 5, 12, 'darkleather', flat=1.6)); return [(fuse(o), 'Head')]
+    for x in (1, -1): o += [at(fuse([metal(turn([(.024, -.012), (.032, -.010), (.033, .010), (.025, .014)], 10), rim), ball((0, 0, .013), (.0255, .0255, .008), '#4fb8dc', 9, 4)]), (x * .036, -.128, z), R(0, 0, x * 14) @ R(90 - 18, 0, 0))]
+    o.append(metal(ball((0, -.137, z), (.010, .008, .008), 'gold', 5, 3), rim)); o.append(pipe([(.126 * math.sin(t), .010 - .142 * math.cos(t), z - .004 - .010 * math.cos(t)) for t in np.linspace(rad(28), TAU - rad(28), 12)], [.009] * 12, 5, 12, 'darkleather', flat=1.7)); return [(fuse(o), 'Head')]
 def keys(k=1.0):
     o = [metal(at(ring3(.034, .0045, 10), (0, 0, -.030)), 'gold')]
     for i, (a, q) in enumerate(((-22, 'gold'), (4, 'steel'), (26, 'copper'))): u = at(metal(fuse([pipe([(0, 0, 0), (0, 0, -.085)], .0062, 5, 1, 'gold'), at(ring3(.014, .0050, 7), (0, 0, .010)), box((.026, .008, .012), .002, 'gold', (1, 1, 1), (.013, 0, -.078)), box((.020, .008, .010), .002, 'gold', (1, 1, 1), (.010, 0, -.058))]), q), (.010 * (i - 1), -.004 * i, -.070), (0, a, 0)); o.append(u)
@@ -217,4 +233,4 @@ def carrots(k=1.0):
     """a bunch hanging from the nought, green end up"""
     o = []
     for i, (a, l) in enumerate(((-20, .15), (-2, .18), (17, .155))): c = horn([(0, 0, -.045), (0, 0, -.045 - l)], .021, 7, 'orange', 3, .06); dye(c, '#e8662c', ss(.4, .8, np.sin(c.p[:, 2] * 160)) * .5); o.append(at(c, (.013 * (i - 1), -.008 * (i == 1), 0), (0, -a, 0)))
-    o += [at(leaf(.12, .035, q, .5, .1, 3, None, .6, 0), (0, 0, -.042), R(0, 0, a) @ R(66, 0, 0)) for q, a in (('leaf', 0), ('leafdark', 75), ('leaf2', 150), ('leaf', 220), ('leafdark', 290))]; o.append(pipe([(0, 0, 0), (0, 0, -.05)], .010, 4, 1, 'rope')); return at(fuse(o), k=k)
+    o += [at(leaf(.12, .035, q, .5, .1, 3, None, .6, 0), (0, 0, -.042), R(0, 0, a) @ R(-66, 0, 0)) for q, a in (('leaf', 0), ('leafdark', 75), ('leaf2', 150), ('leaf', 220), ('leafdark', 290))]; o.append(pipe([(0, 0, 0), (0, 0, -.05)], .010, 4, 1, 'rope')); return at(fuse(o), k=k)

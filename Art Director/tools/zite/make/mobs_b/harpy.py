@@ -35,7 +35,7 @@ for x in (1, -1): f.limb(Z(.014 * x, -.108, .150), Z(.088 * x, -.070, .182), .01
 hd = blob(f, 900, '#ffc9a0'); q = hd.p - HD; edge_ = (q[:, 0] / .098) ** 2 + ((q[:, 2] - .095) / .108) ** 2; dye(hd, MG, np.maximum(ss(.75, 1.05, edge_), ss(-.04, .0, q[:, 1]))); dye(hd, VI, np.exp(-(((np.abs(q[:, 0]) - .060) / .036) ** 2 + ((q[:, 2] - .138) / .022) ** 2)) * ss(-.05, -.09, q[:, 1]) * .95); dye(hd, TQ, np.exp(-(((np.abs(q[:, 0]) - .078) / .022) ** 2 + ((q[:, 2] - .160) / .010) ** 2)) * ss(-.04, -.08, q[:, 1]) * .8); dye(hd, '#ff6f7a', np.exp(-(((np.abs(q[:, 0]) - .066) / .022) ** 2 + ((q[:, 2] - .066) / .018) ** 2)) * ss(-.05, -.08, q[:, 1]) * .65); parts.append((hd, r.share(hd, {'head': ss(-.05, .0, q[:, 2]) + 1e-6, 'neck2': ss(.0, -.05, q[:, 2])})))
 f = Field(Z(-.06, -.24, -.06), Z(.06, -.03, .15), .0052); f.chain([Z(0, -.090, .102), Z(0, -.140, .092), Z(0, -.178, .060), Z(0, -.176, .022)], [.030, .029, .019, .005], .015); f.halve(2, HD[2] + .012, 1); bk = blob(f, 230, GO); dye(bk, OR, ss(-.15, -.18, bk.p[:, 1] - HD[1]) * .8); dye(bk, '#fff0b0', ss(.085, .11, bk.p[:, 2] - HD[2]) * .5); parts.append((bk, 'head')); jw = horn([Z(0, -.085, .052), Z(0, -.125, .040), Z(0, -.158, .034)], .024, 7, OR, 4, .2, 0, (1, .55)); dye(jw, '#d8405a', ss(.2, .8, jw.normals()[:, 2]) * .8); parts.append((jw, 'jaw'))
 for x in (1, -1):
-    c = Z(.050 * x, -.096, .116); parts.append((eye(c, .033, (.22 * x, -1, .0), 'turquoise', '#fff6e0', .42, 1.2, .25, VI, .30, True, .80), 'head')); lid = ball((0, 0, 0), .0365, VI, 10, 7); lid.f = lid.f[(lid.p[lid.f][:, :, 2] > -.002).all(1)]; lid.n = None; lid = at(lid, c, R(38, 0, 0)); parts.append((lid, 'lid' + ('L' if x > 0 else 'R')))      # shut: turned forward
+    c = Z(.050 * x, -.096, .116); parts.append((eye(c, .033, (.22 * x, -1, .0), 'turquoise', '#fff6e0', .42, 1.2, .25, VI, .22, True, .80), 'head')); lid = ball((0, 0, 0), .0365, VI, 10, 7); lid.f = lid.f[(lid.p[lid.f][:, :, 2] > -.002).all(1)]; lid.n = None; lid = at(lid, c, R(-20, 0, 0)); parts.append((lid, 'lid' + ('L' if x > 0 else 'R')))      # shut: turned forward
     for j, (a, l) in enumerate(((22, .085), (42, .075), (64, .055))): d = V(math.cos(math.radians(a)) * x, -.30, math.sin(math.radians(a))); parts.append((put(feath(l, .020, DV, MG, n=3), Z(.074 * x, -.106, .130 + .008 * j), d, (0, -1, .2)), 'head'))      # her lashes
 for i in range(17):
     a = math.radians(-138 + 276 * i / 16); L = (.165 if i % 2 else .125) * (1.12 - .25 * abs(i - 8) / 8); d = V(math.sin(a), .42, math.cos(a)); o = Z(math.sin(a) * .094, -.015, .100 + math.cos(a) * .098); parts.append((put(feath(L, .058, OR if i % 2 else CO, GO if i % 2 else MG, wide=.62), o, d, (0, -1, 0)), 'head'))
@@ -61,7 +61,7 @@ for sd in (1, -1):      # small ones over their roots, above and below
     for i in range(10): t = i / 9; flight(.10 + 2.7 * t, 0 + 26 * t, .115, .095, dusk(.0 + .5 * t), dusk(.10 + .55 * t), None, .050 * sd, None, 2, .05)
 for s, w in wing:
     parts.append((s, w)); X = np.zeros_like(w)
-    for i, b in enumerate(r.order): X[r.ix(b[:-1] + 'R') if b.endswith('L') and b[:-1] + 'R' in r.bones else i] = w[i]
+    for i, b in enumerate(r.order): X[r.ix(b[:-1] + 'R') if b.endswith('L') and b[:-1] + 'R' in r.bones else i] += w[i]
     parts.append((mirror(s), X))
 # ---- the tail: nine plumes, the five in the middle with eyes
 TO = V(0, .185, .745)
@@ -77,7 +77,7 @@ for x, s in ((1, 'L'), (-1, 'R')):
     J = r.head; sp = pipe([lerp(J['th' + s], J['sh' + s], .85), J['sh' + s], lerp(J['sh' + s], J['ft' + s], .5), J['ft' + s], J['toe' + s]], [.046, .036, .025, .027, .032], 7, 12, GO); dye(sp, OR, (np.sin(sp.p[:, 2] * 150) > .2) * .55); parts.append((sp, r.weigh(sp.p, ['th' + s, 'sh' + s, 'ft' + s], .01)))
     for a, l, b in ((-34, 1.0, 'toe'), (0, 1.16, 'toe'), (34, 1.0, 'toe'), (180, .80, 'bk')): d = V(math.sin(math.radians(a)), -math.cos(math.radians(a)), 0); o = J['toe' + s] + V(0, 0, -.006); P = [o, o + d * .055 * l + V(0, 0, .010), o + d * .110 * l - V(0, 0, .022)]; t_ = pipe(P, [.027, .024, .020], 6, 5, GO); dye(t_, OR, (np.sin((t_.p @ d) * 190) > .3) * .5); cl = horn([P[2] - d * .010, P[2] + d * .040 + V(0, 0, .010), P[2] + d * .072 - V(0, 0, .042)], .0195, 6, DV, 4); parts += [(t_, b + s), (cl, b + s)]
 # ---- the mirror
-mo = [metal(pipe([MP_ + V(0, .055, -.010), MP_ + V(0, -.02, .0), MP_ + V(0, -.115, .020)], [.016, .011, .014], 6, 5, 'gold'), 'gold')]; mc = MP_ + V(0, -.215, .042); fr = turn([(.070, -.012), (.100, -.010), (.108, .0), (.100, .010), (.070, .012)], 14, 'gold'); gl = turn([(.0, .013), (.076, .009), (.076, -.009), (.0, -.013)], 14, '#d8e6ff'); dye(gl, '#ff9fd0', ss(-.02, .06, gl.p[:, 0] + gl.p[:, 1])); gl.a[:] = .40; M_ = R(11, 0, 0) @ np.diag([1, 1.18, 1]); fr.p = fr.p @ M_.T + mc; gl.p = gl.p @ M_.T + mc; fr.n = gl.n = None; jw_ = [ball(mc + V(math.cos(a) * .108, math.sin(a) * .125, .19 * math.sin(a) * .11), .014, TQ, 6, 4) for a in (1.57 * 3, .6, 2.54)]; [j.a.__setitem__(slice(None), .3) for j in jw_]; parts += [(k, 'mirror') for k in (*mo, metal(fr, 'gold'), gl, *jw_)]
+mo = [metal(pipe([MP_ + V(0, .055, -.010), MP_ + V(0, -.02, .0), MP_ + V(0, -.115, .020)], [.016, .011, .014], 6, 5, 'gold'), 'gold')]; mc = MP_ + V(0, -.215, .042); fr = turn([(.070, -.012), (.100, -.010), (.108, .0), (.100, .010), (.070, .012)], 14, 'gold'); gl = turn([(.0, .013), (.076, .009), (.076, -.009), (.0, -.013)], 14, '#7fb4ea'); dye(gl, '#e2f4ff', ss(.030, .012, np.abs(gl.p[:, 0] + gl.p[:, 1] * .8 - .018))); gl.a[:] = .72; M_ = R(11, 0, 0) @ np.diag([1, 1.18, 1]); fr.p = fr.p @ M_.T + mc; gl.p = gl.p @ M_.T + mc; fr.n = gl.n = None; jw_ = [ball(mc + V(math.cos(a) * .108, math.sin(a) * .125, .19 * math.sin(a) * .11), .014, TQ, 6, 4) for a in (1.57 * 3, .6, 2.54)]; [j.a.__setitem__(slice(None), .3) for j in jw_]; parts += [(k, 'mirror') for k in (*mo, metal(fr, 'gold'), gl, *jw_)]
 r.one(parts, reach=.10, rays=14, ground=None)
 r.marks['mouth'] = ('head', tuple(HD + V(0, -.18, .05)))
 # ================================================================ movements
@@ -88,14 +88,14 @@ def beat(p, u, k=1.0, up=6, fwd=0, tw=0, half=0.0, both=None):
         a = S_(u); dn = S_(u, .25); rise = max(0, dn); p.rot('wing' + s, tw - 10 * k * dn); p.lift('wing' + s, up + 40 * k * a + 26 * half); p.swing('wing' + s, fwd - 16 * k * dn - 34 * half); p.lift('fore' + s, 6 + 24 * k * S_(u, -.11) - 12 * half); p.swing('fore' + s, 10 - 22 * k * rise - 0 * half + 40 * half * -1); p.lift('hand' + s, 4 + 20 * k * S_(u, -.20)); p.swing('hand' + s, -26 * k * rise - 46 * half); p.lift('tipw' + s, 14 * k * S_(u, -.28))
 def legs(p, th=0, sh=0, ft=0, toe=0, s='LR', out=0):
     for q in s: p.rot('th' + q, th); p.rot('sh' + q, sh); p.rot('ft' + q, ft); p.rot('toe' + q, -toe); p.rot('bk' + q, toe); p.lift('th' + q, out)
-def lids(p, a=0): p.rot('lidL', 40 * a - 0); p.rot('lidR', 40 * a)
+def lids(p, a=0): p.rot('lidL', 74 * a); p.rot('lidR', 74 * a)
 def tail(p, up=0, spread=0, u=0, k=3): p.rot('tail', -up + k * S_(u, -.1)); p.rot('tailT', -up * .5 + k * 1.4 * S_(u, -.25)); p.rot('tlL', 0, spread); p.rot('tlR', 0, -spread)
 def neck(p, pitch=0, yaw=0, roll=0): p.rot('neck1', pitch * .35, yaw * .3, roll * .3); p.rot('neck2', pitch * .3, yaw * .3, roll * .3); p.rot('head', pitch * .35, yaw * .4, roll * .4)
 def lean(p, a, nk=.85): p.rot('body', a); neck(p, -a * nk)
 def bob(p, u, k=.06): p.move('body', 0, 0, k * S_(u, -.32) + .05)
 def idle(u, p):
     b = u * 4; beat(p, b); bob(p, b); g = bump(u, .34, .46, .80); lk = bump(u, .05, .13, .26); lean(p, 3 + 2 * S_(u)); neck(p, -5 + 15 * g, 26 * lk - 16 * g, 9 * g - 4 * lk); p.rot('crest', 5 * S_(b, .2) - 16 * bump(u, .50, .56, .74)); tail(p, 4, 5 + 5 * g, b); legs(p, -8, 14, 6 + 4 * S_(b, .1), -8, 'L')
-    legs(p, -8 - 74 * g, 14 + 46 * g, 6 - 10 * g, -8 + 14 * g, 'R'); p.rot('mirror', -52 * g, 0, 0); lids(p, .0 + .5 * bump(u, .52, .58, .72) + bump(u, .28, .30, .32) + bump(u, .88, .90, .92))
+    legs(p, -8 - 98 * g, 14 + 30 * g, 6 - 18 * g, -8 + 10 * g, 'R'); p.rot('mirror', -34 * g, 0, 0); lids(p, .0 + .5 * bump(u, .52, .58, .72) + bump(u, .28, .30, .32) + bump(u, .88, .90, .92))
 def fly(n, a, k, half, leg):
     def f(u, p): beat(p, u, k, 4, -6, a * .30, half); bob(p, u, .05 * k); lean(p, a, .92); p.rot('crest', 14 + 5 * S_(u, .1)); tail(p, -a * .25, -2, u, 4); legs(p, leg, leg * .35, 20, -14); p.rot('mirror', 10 * S_(u)); lids(p, .1)
     return f
@@ -105,7 +105,7 @@ def windup(u, p):
     g = key(u, (0, 0), (.55, .8), (1, 1)); b = u * 2; beat(p, b * (1 - .0), .9 * (1 - g), 6 + 52 * g, -26 * g, -16 * g); p.move('body', 0, .16 * g, .05 + .22 * g + .03 * S_(b)); lean(p, -24 * g, .9); neck(p, 14 * g); p.rot('jaw', 24 * bump(u, .3, .6, .98)); p.rot('crest', -24 * g); tail(p, -22 * g, 9 * g, b); legs(p, -8 - 66 * g, 14 + 22 * g, 6 - 24 * g, 30 * g, out=6 * g); lids(p, .15 * g)
 r.clip('windup', 1.2, windup, False)
 def swoop(u, p):
-    g = key(u, (0, 0), (.30, 1), (.40, 1), (.50, 0), (1, 0)); d = key(u, (0, 0), (.38, 0), (.50, 1), (.62, .85), (.84, 0), (1, 0)); b = u * 3; beat(p, b, .85 * (1 - g) * (1 - d), 6 + 50 * g + 16 * d, -24 * g - 8 * d, -14 * g + 18 * d, .35 * d); p.move('body', 0, .16 * g - .34 * d, .05 + .22 * g - .30 * d); lean(p, -24 * g + 44 * d, .9); neck(p, 10 * g - 6 * d); p.rot('jaw', 24 * max(g, d)); p.rot('crest', -22 * g + 20 * d); tail(p, -22 * g + 8 * d, 9 * g, b); legs(p, -8 - 62 * g - 78 * d, 14 + 22 * g + 6 * d, 6 - 22 * g - 26 * d, 30 * g + key(u, (.44, 0), (.52, -34), (.66, -20), (.8, 0)), out=7 * max(g, d))
+    g = key(u, (0, 0), (.30, 1), (.40, 1), (.50, 0), (1, 0)); d = key(u, (0, 0), (.38, 0), (.50, 1), (.62, .85), (.84, 0), (1, 0)); b = u * 3; beat(p, b, .85 * (1 - g) * (1 - d), 6 + 50 * g + 16 * d, -24 * g - 8 * d, -14 * g + 18 * d, .35 * d); p.move('body', 0, .16 * g - .34 * d, .05 + .22 * g - .30 * d); lean(p, -24 * g + 44 * d, .9); neck(p, 10 * g - 6 * d); p.rot('jaw', 24 * max(g, d)); p.rot('crest', -22 * g + 20 * d); tail(p, -22 * g + 8 * d, 9 * g, b); legs(p, -8 - 62 * g - 118 * d, 14 + 22 * g + 6 * d, 6 - 22 * g - 26 * d, 30 * g + key(u, (.44, 0), (.52, -34), (.66, -20), (.8, 0)), out=7 * max(g, d))
 r.clip('swoop', 1.6, swoop, False)
 def rake(u, p):
     """a kick: back, up, and the left claw drawn down through him"""

@@ -11,7 +11,7 @@ def patch(w, h, col, thread, seed=0):
 def sewn(N, q, ang, **k): return [N.on(q[0], ang, fine=1, **k), N.on(q[1], ang, **k)]
 def legs(c):
     s = cone(c, flare(.345), .985, n=40, m=8, k=9, amp=.020, seed=1, rows=[0, .16, .34, .52, .70, .86, .90, 1], hem=lambda a: .035 + .018 * math.sin(rad(a * 3 + 40))); lab = np.zeros((7, 40), int); lab[5] = 1; lab[6] = 2; o = s.skin(LIN, lab, [LIN, OAT, LIN], hem=.014)
-    return [trousers(c, col='#c9a877', tris=520), o, sewn(s, patch(.13, .12, FADE, 'cream'), 205, z=.42, out=.010, turn=8)]
+    return [trousers(c, col='#c9a877', tris=520, thigh=LIN), o, sewn(s, patch(.13, .12, FADE, 'cream'), 205, z=.42, out=.010, turn=8)]
 def chest(c):
     b = body_(c, .020, 800, col=LIN); h = Hang(c, [(1.02, .20, .135, .150), (.90, .235, .165, .185), (.72, .285, .215, .235)], .045); t = cone(c, h, 1.02, n=36, m=5, k=9, amp=.014, seed=4, hem=lambda a: .012 * math.sin(rad(a * 4))); lab = np.zeros((4, 36), int); lab[3] = 1
     sl = sleeve(c, [(.20, .022, .022), (.36, .026, .034), (.50, .042, .062), (.62, .050, .110), (.655, .052, .125)], n=14, m=7, droop=40, slant=.03, amp=.006, k=5, seed=2, rows=[0, .2, .42, .62, .82, .90, 1]); sl_ = sl.skin(LIN, np.repeat([[0], [0], [0], [0], [1], [0]], 14, 1), [LIN, OAT], lining='#c9a06a')

@@ -52,3 +52,85 @@ def wraps(t, rings_, col=IVORY, col2=IVO2, seed=0, thick=.010, n=20, off=.002, m
 def inlay_eye(w=.12, col=LAPIS, a=1.0):
     """the painted eye of the old kings, by our own hand: an almond, a brow, a curl"""
     k = w; return fuse([stroke([(-.55 * k, 0), (-.2 * k, .20 * k), (.2 * k, .20 * k), (.62 * k, .02 * k)], [.05 * k, .10 * k, .10 * k, .04 * k], col, a), stroke([(-.55 * k, 0), (-.1 * k, -.17 * k), (.25 * k, -.12 * k), (.95 * k, -.06 * k)], [.05 * k, .08 * k, .09 * k, .05 * k], col, a), stroke([(-.6 * k, .28 * k), (0, .46 * k), (.75 * k, .28 * k)], [.05 * k, .12 * k, .04 * k], col, a)])
+# ---------------------------------------------------------------- people of the sand
+def D0(side): return V(0, -1, 0) if side == 'Left' else unit(V(-.340, -.940, 0))
+def E0_(side): return V(1, 0, 0) if side == 'Left' else unit(V(-.940, .340, 0))
+def grip(side, d, e=(0, 0, 1)):
+    """how the hand is turned (in the world) for what it holds to point along d, its edge as near e as may be"""
+    d0, e0 = D0(side), E0_(side); d = unit(np.asarray(d, float)); e = np.asarray(e, float); e = e - d * (e @ d); e = unit(e) if np.linalg.norm(e) > 1e-4 else unit(np.cross(d, V(0, 1, .1))); return np.stack([d, e, np.cross(d, e)], 1) @ np.stack([d0, e0, np.cross(d0, e0)], 1).T
+def skirt(m, z0, z1, r0, r1, a0=-180, a1=180, n=22, k=6, col=CORAL, back=None, thick=.014, fold=.02, folds=9, sq=.82, c=(0, 0), top=None, legs=.8, seed=0, flare=1.3, under='Hips', rear=1.0):
+    """cloth hanging round the hips from height z0 down to z1, from a0 to a1 degrees (0 the front, 90 his left); its weights: it goes with the thighs"""
+    A = np.radians(np.linspace(a0, a1, n)); net = []; g = rng(seed); ph = g.uniform(0, 6)
+    for v in np.linspace(0, 1, k):
+        r = lerp(r0, r1, v ** flare); net.append([(c[0] + math.sin(a) * (r + fold * v * math.sin(a * folds + ph)), c[1] - math.cos(a) * (r + fold * v * math.sin(a * folds + ph)) * sq, lerp(z0, z1, v) + .012 * math.sin(a * 3 + ph) * v) for a in A])
+    s = cloth(np.array(net), col, thick, back); v = np.clip((z0 - s.p[:, 2]) / max(1e-6, z0 - z1), 0, 1); l = ss(-.09, .09, s.p[:, 0] - c[0]); w = ss(0, 1, v * 1.1) * legs * (1 - (1 - rear) * ss(1.0, 2.2, np.abs(np.arctan2(s.p[:, 0] - c[0], c[1] - s.p[:, 1])))); W = m.share(s, {under: 1 - w, 'LeftUpLeg': w * l, 'RightUpLeg': w * (1 - l)}); s.v = v; s.net = np.array(net); return s, W
+def flags(s, W, w=.06, h=.08, cols=('gold', TURQ), row=-1, every=1, off=.006):
+    """a hem of little pennants along the net's last row: [(skin, weights)]"""
+    N = s.net[row][::every]; o = []
+    for i in range(len(N) - 1):
+        a, b_ = N[i], N[i + 1]; c = (a + b_) / 2; d = unit(b_ - a); out = unit(np.cross(d, V(0, 0, 1))); out = out if out @ (c * [1, 1, 0]) > 0 else -out; q = np.linalg.norm(b_ - a); P = [a, b_, c - V(0, 0, h)]; P = [p + out * off for p in P] + [p - out * off for p in P]; f = [(0, 2, 1), (3, 4, 5), (0, 1, 4), (0, 4, 3), (1, 2, 5), (1, 5, 4), (2, 0, 3), (2, 3, 5)]; k = Skin(np.array(P), np.array(f)); n = np.cross(k.p[2] - k.p[0], k.p[1] - k.p[0])
+        if n @ out < 0: k.f = k.f[:, ::-1]
+        k = paint_(crisp(k, 20), cols[i % len(cols)]); o.append((k, near(W, s, c)[:, None].repeat(len(k.p), 1)))
+    return o
+def sash(m, z, r, h=.10, col=TURQ, sq=.80, c=(0, 0), tilt=8, n=18, col2=None):
+    """a broad cloth wound twice round the waist"""
+    o = []
+    for i, (dz, k, a) in enumerate(((.0, 1.0, tilt), (.35 * h, .97, -tilt * .8), (-.35 * h, 1.0, tilt * .3))): q = turn([(r * .90, -h * .34), (r * k * 1.05, -h * .26), (r * k * 1.10, 0), (r * k * 1.05, h * .26), (r * .90, h * .34)], n, col if i != 1 or col2 is None else col2, (1, sq)); streaks(q, tone(C(col), .78), i, 2, 16, .4); o.append(at(q, (c[0], c[1], z + dz), (a * .4, a, 0)))
+    return fuse(o)
+def hanging(m, bones, P, w, col, tip=None, thick=.012, seg=7, up=(0, -1, 0)):
+    """an end of cloth on a chain of bones made along P (the bones are made here): (skin, weights)"""
+    P = [np.asarray(q, float) for q in P]; n = len(bones); s = lock(P, w, [thick] * len(P), up, col, tip, seg, .12, 6); A = np.array(P); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(A, axis=0), axis=1))]); d = d / d[-1]; T = np.array([d[int(((A - q) ** 2).sum(1).argmin())] for q in s.p])
+    j = ((s.p[:, None] - np.array([spline(A, t) for t in np.linspace(0, 1, 31)])[None]) ** 2).sum(2).argmin(1) / 30; k = j * n - .5; W = {}
+    for i, b in enumerate(bones): W[b] = np.clip(1 - np.abs(k - i), 0, 1) + (k < 0) * (i == 0) + (k > n - 1) * (i == n - 1)
+    return s, m.share(s, W)
+def chain_on(m, bones, parent, P):
+    P = np.array(P, float); n = len(bones); Q = [spline(P, i / n) for i in range(n + 1)]; up = parent
+    for i, b in enumerate(bones): m.bone(b, up, Q[i], Q[i + 1], .03); up = b
+def dangle(p, bones, u, amp=6, turns=1, lag=.12, fwd=0.0, side=0.0):
+    """ends of cloth swing after the body; fwd: thrown back by its going (degrees), side: aside"""
+    for i, b in enumerate(bones): p.rot(b, fwd * (1 if i == 0 else .35) + amp * S_(u * turns, -lag * i), 0, side * (1 if i == 0 else .3) + amp * .7 * S_(u * turns, .25 - lag * i))
+def upright(p, bone, k=1.0):
+    """a hanging thing's bone kept hanging straight, whatever carries it"""
+    G, _ = foe.fk(p); par = p.r.bones[bone][0]; p.R[bone] = foe._slerp(np.eye(3), G[par].T, k) @ p.R.get(bone, np.eye(3))
+def saber(L=.80, w=.062, curve=.20, hilt='gold', steel='steel', gem_='#ff5a3c', guard=.085, ribbon=None):
+    """a broad curved blade, grip at the nought, its edge to +x"""
+    r = [(.075, -.50, .44, .0085), (.20, -.46, .50, .0095), (.42, -.46, .62, .0100), (.62, -.40, .86, .0100), (.74, -.10, .95, .0085), (.88, .18, .66, .006), (1.0, .28, .30, .003)]; b_ = blade([(max(.075, z * L), a * w, c * w, t) for z, a, c, t in r], None, .30, steel); b_.p[:, 0] -= curve * L * (np.clip(b_.p[:, 2] / L, 0, 1) ** 2); o = [b_]
+    o.append(metal(pipe([(-guard, 0, .035), (-guard * .55, 0, .055), (0, 0, .062), (guard * .55, 0, .055), (guard, 0, .090)], [.012, .016, .021, .016, .012], 6, 8, hilt), hilt)); o.append(pipe([(0, 0, -.075), (0, 0, .055)], [.018, .021], 7, 3, 'darkleather')); o.append(metal(pipe([(0, 0, -.070), (.012, 0, -.105), (.034, 0, -.118)], [.022, .021, .010], 6, 4, hilt), hilt)); g_ = ball((0, -.019, .060), (.014, .010, .014), gem_, 7, 5); g_.a[:] = .3; o.append(g_); return fuse(o)
+def spun(p, deg, up=0.0):
+    """the whole figure, feet and all, turned about where it stands (degrees, to its left) and lifted"""
+    from rig import rz as _rz
+    M = _rz(deg); h = p.r.head['Hips']; c = h + p.t.get('Hips', 0); p.t['Hips'] = M @ c + V(0, 0, up) - h; p.R['Hips'] = M @ p.R.get('Hips', np.eye(3)); p.ik = [(a, M @ b + V(0, 0, up), M @ F, M @ k) for a, b, F, k in p.ik]
+def raised(m, dz):
+    """soles: every joint lifted by dz before anything is made on them; what the foot's own space below is, is sole"""
+    for d in (m.J, m.head, m.tip): [d.__setitem__(k, np.asarray(v, float) + V(0, 0, dz)) for k, v in d.items()]
+    m.bones = {k: (a, None if h is None else np.asarray(h, float) + V(0, 0, dz)) for k, (a, h) in m.bones.items()}
+class Bow:
+    """a bow in the left hand with its string, its limbs that bend and an arrow; line: its shape [(x, z)] from the middle up; the bones bowA bowB nock arrow are made here"""
+    def __init__(b, m, line, rad, st, arrow_, quiver=None, string='#ffd0f4'):
+        b.m, b.st = m, st; b.h = line[-1][1]; b.bo = m.hold(ball((0, 0, 0), .001), 'Left').p.mean(0); b.X, b.Y, b.Z = V(1, 0, 0), V(0, 0, 1), V(0, -1, 0); P = b.P = lambda x, z, y=0: b.bo + b.X * x + b.Z * z + b.Y * y; h = b.h
+        m.bone('bowA', 'LeftHand', P(.0, .10), P(-.05, h * .85), .02); m.bone('bowB', 'LeftHand', P(.0, -.10), P(-.05, -h * .85), .02); m.bone('nock', 'LeftHand', P(st, 0), P(st + .05, 0), .01); m.bone('arrow', 'LeftHand', P(st, 0, .018), P(st + .66, 0, .018), .01); b.line, b.rad, b.arr, b.string = line, rad, arrow_, string
+        b.A0 = P(st, 0, .018); b.pinch = m.J['RightHand'] + V(-.098, -.020, -.030) * m.S * m.big; b.quiver = quiver
+    def make(b):
+        """its skins, when every bone is there"""
+        m, line, rad, st, P, h = b.m, b.line, b.rad, b.st, b.P, b.h; full = [(x, z) for x, z in line[::-1]] + [(x, -z) for x, z in line[1:]]; b.wood = pipe([P(x, z) for x, z in full], rad[::-1] + rad[1:], 7, len(full) * 3, 'wood', flat=.72, up=(0, 0, 1)); b.zb = (b.wood.p - b.bo) @ b.Z; b.parts = [(b.wood, b.limbs(b.wood))]
+        for e, bn in ((h, 'bowA'), (-h, 'bowB')): s = pipe([P(st, e), P(st, 0)], .0065, 4, 8, b.string, ends=(None, None)); s.a[:] = .10; t = np.abs((s.p - b.bo) @ b.Z) / h; b.parts.append((s, m.share(s, {bn: t, 'nock': 1 - t})))
+        ar = at(b.arr, b.A0, aim(b.X, b.Y)); b.parts.append((ar, 'arrow')); return b.parts
+    def limbs(b, k): z = (k.p - b.bo) @ b.Z; a = ss(.05, .20, z); c = ss(-.05, -.20, z); return b.m.share(k, {'LeftHand': 1 - a - c, 'bowA': a, 'bowB': c})
+    def __call__(b, p, d=0.0, a=0.0, grab=0.0, point=(0, 0, -1)):
+        """d 0..1 how far the string goes with the right hand; a 1: the arrow lies on the string; grab 1: it hangs in the right hand; pointing so in the world; else it is in the quiver"""
+        m = b.m; G, P = foe.fk(p); L, Rr = G['LeftHand'], G['RightHand']; H0, HR = m.head['LeftHand'], m.head['RightHand']; e1 = L.T @ (P['RightHand'] + Rr @ (b.pinch - HR) - P['LeftHand']) + H0; n = lerp(m.head['nock'], e1, d); [q.pop(k, None) for q in (p.R, p.t) for k in ('nock', 'arrow', 'bowA', 'bowB')]; p.t['nock'] = n - m.head['nock']; bn = 11 * min(1, np.linalg.norm(n - m.head['nock']) / .35); p.turn('bowA', (0, 0, 1), -bn); p.turn('bowB', (0, 0, 1), bn); d0 = V(1, 0, 0); on = n + V(0, 0, .018); dr = unit(b.P(.02, .012, .026) - on)
+        if a <= 0 and grab <= 0: O_, D_, bone = b.quiver; M = L.T @ G[bone]; p.R['arrow'] = M @ least(d0, D_); p.t['arrow'] = L.T @ (P[bone] + G[bone] @ (O_ - m.head[bone]) - P['LeftHand']) + H0 - b.A0; return
+        w = float(np.clip(a, 0, 1)); Mh = least(d0, unit(lerp(unit(L.T @ V(*point)), dr, w))); p.R['arrow'] = least(d0, dr) if w >= 1 else Mh; p.t['arrow'] = lerp(e1, on, w) - b.A0
+    def shot(b, p, s, t_grab, t_nock, t_rel):
+        d = float(ss(t_nock - .02, t_nock + .05, np.array(s))) if s < t_rel else 0.0
+        if s >= t_rel: b(p); r = s - t_rel; p.t['nock'] = V(-.05 * math.exp(-r * 14) * math.cos(r * 70), 0, 0)
+        elif s < t_grab: b(p)
+        else: b(p, d, float(ss(t_nock - .10, t_nock, np.array(s))), 1.0)
+def arrow(L=.66, col=CORAL, shaft='#8a5a3a', head='gold'):
+    """an arrow, its nock at the nought, along z"""
+    o = [pipe([(0, 0, 0), (0, 0, L - .06)], .0075, 5, 2, shaft), metal(horn([(0, 0, L - .075), (0, 0, L - .04), (0, 0, L)], .022, 5, head, 2), head)]
+    for i in range(3): a = i / 3 * TAU; o.append(at(slab([(0, .02), (.032, .0), (.032, .10), (0, .15)], .005, .001, col), (0, 0, 0), (90, 0, math.degrees(a))))
+    return fuse(o)
+def lie(d, n):
+    """a leaf or feather (made along -y, its face up) laid along d with its face to n"""
+    d = unit(d); n = np.asarray(n, float); n = unit(n - d * (n @ d)); return np.stack([np.cross(-d, n), -d, n], 1)

@@ -23,13 +23,13 @@ f.halve(2, .095, 1); f.push(lambda X, Y, Z_: .013 * np.sin(np.arctan2(X, Y) * 9 
 def skirt_w(s):
     z = s.p[:, 2]; t = ss(HP[2] + .02, .14, z); W = m.wear(s, .035); sd = ss(-.10, .10, s.p[:, 0]); L = m.share(s, {'Hips': 1 - t * .90 + 1e-6, 'LeftUpLeg': t * .62 * sd + 1e-6, 'LeftLeg': t * .28 * sd + 1e-6, 'RightUpLeg': t * .62 * (1 - sd) + 1e-6, 'RightLeg': t * .28 * (1 - sd) + 1e-6}); c = ss(HP[2] + .09, HP[2] + .02, z); return m.smooth(s, W * (1 - c) + L * c, 3)
 k.parts.append((rb, lambda: skirt_w(rb)))
-runes_ = [(lay(rb, sign(i, .075, .16, '#ffd84a', .16), V(x, -.2, z), (x * 1.2, -1, .1), lift=.006), rb) for i, x, z in ((3, .0, .375), (7, .105, .335), (5, -.105, .335))]
+runes_ = [(lay(rb, q_, V(0, -.2, z), (0, -1, .1), lift=.007 + .004 * (z > .374)), rb) for q_, z in ((star(.062, 8, .62, WAX2, .5), .372), (stroke([(0, -.030), (.004, -.006), (-.002, .034)], [.018, .032, .003], FL2, .1, 4), .376))]
 for s_, _ in runes_:
     if s_ is not None: k.parts.append((s_, (lambda s_: lambda: k.of(rb)[:, s_.root])(s_)))
 f = Field(sp2 - V(.36, .34, .22), sp2 + V(.36, .34, .30), .0125); f.ell(sp2 + V(0, .02, .125), (.178, .150, .060)); [f.limb(J['LeftArm'] * [x, 1, 1] + V(-.05 * x, .01, .035), J['LeftArm'] * [x, 1, 1] + V(.05 * x, .005, .02), .062, .052, .05) for x in (1, -1)]
 for i in range(15):
     a = i / 15 * TAU + .1; d = V(math.sin(a) * 1.18, -math.cos(a) * .98, 0); l = (.05 + .11 * g.rand()) * (1.25 if i % 3 == 0 else .8); o = sp2 + V(0, .02, .105) + d * .158; f.chain([o, o + d * .014 - V(0, 0, l * .6), o + d * .010 - V(0, 0, l)], [.026, .020, .028], .024)
-f.ell(sp2 + V(0, .0, .26), (.095, .095, .11), .02, cut=True); mt = blob(f, 700, WAX); dye(mt, WAX2, ss(sp2[2] + .02, sp2[2] - .08, mt.p[:, 2]) * .45); k.parts.append((mt, lambda: m.wear(mt, .03)))
+f.ell(sp2 + V(0, .0, .26), (.095, .095, .11), .02, cut=True); mt = blob(f, 640, WAX); dye(mt, WAX2, ss(sp2[2] + .02, sp2[2] - .08, mt.p[:, 2]) * .45); k.parts.append((mt, lambda: m.wear(mt, .03)))
 sash = at(rope([(.160 * math.cos(a), .148 * math.sin(a) - .012, .005 * math.sin(4 * a)) for a in np.linspace(0, TAU, 15)], .020, 'gold', 6), B + V(0, .0, .0)); k.parts.append((sash, 'Spine')); wk = [at(candle(l, .018, i + 3, col=c, tris=70, puddle=0, drips=2), B + V(x, y, -.030), R(180, 0, 0)) for i, (x, y, l, c) in enumerate(((.105, -.125, .115, '#ff8fc0'), (.150, -.075, .095, '#6fe0d8'), (.055, -.150, .090, '#ffc65a')))]; k.parts += [(w, 'Hips') for w in wk]      # candles for sale, hung on his belt by the wick
 # sleeves, wide at the wrist
 for s, x in (('Left', 1), ('Right', -1)):
@@ -39,7 +39,7 @@ for x, y, l, wd, c in ((.0, -.12, .30, .070, k.CREAM), (.045, -.09, .22, .05, '#
 k.parts += [(lock([Z(.022 * x, -.300, .060), Z(.075 * x, -.300, .040), Z(.120 * x, -.255, -.040), Z(.110 * x, -.245, -.150)], [.018, .028, .022, .006], [.014, .016, .012, .005], (0, -1, .2), k.CREAM, '#ffb04a', 7, .3, 5), 'Head') for x in (1, -1)]
 # ---- the staff
 st = pipe([(0, 0, -.52), (.018, .006, -.30), (-.010, 0, -.05), (.010, -.008, .22), (-.012, .004, .45), (0, 0, WZ)], [.022, .026, .024, .027, .025, .036], 7, 16, 'barkviolet'); streaks(st, '#c79ae0', 2, 2, 11, .4, .1, .7); T_ = np.linspace(0, TAU, 21); wh = pipe([(.150 * math.cos(a), .150 * math.sin(a), WZ + .010) for a in T_], .021, 6, 20, 'wood', ends=(None, None)); sp_ = [pipe([(0, 0, WZ - .02), (.080 * math.cos(math.radians(a)), .080 * math.sin(math.radians(a)), WZ - .035), (.150 * math.cos(math.radians(a)), .150 * math.sin(math.radians(a)), WZ + .010)], [.020, .016, .017], 5, 4, 'barkviolet') for a in ang]
-wax_ = [at(candle(h, .028, i + 11, tris=84, drips=3, puddle=1.2), q) for i, (q, h) in enumerate(zip(WP, WH))] + [at(candle(.205, .040, 20, tris=170, drips=5, puddle=1.3), (0, 0, WZ + .028))]; ic = []
+wax_ = [at(candle(h, .028, i + 11, tris=80, drips=3, puddle=1.2), q) for i, (q, h) in enumerate(zip(WP, WH))] + [at(candle(.205, .040, 20, tris=170, drips=5, puddle=1.3), (0, 0, WZ + .028))]; ic = []
 for i, a in enumerate(np.arange(0, 360, 40)): r = math.radians(a + 8); l = (.10, .05, .14, .07)[i % 4]; o = V(.150 * math.cos(r), .150 * math.sin(r), WZ - .004); ic.append(horn([o + V(0, 0, .014), o - V(0, 0, l * .5), o - V(0, 0, l)], .017, 5, WAX, 3, .12))
 staff = fuse([st, wh, *sp_, *wax_, *ic]); k.parts.append((m.hold(staff, 'Right'), 'RightHand'))
 # ---- the moth

@@ -103,10 +103,10 @@ def drape(b, n, l, seed, z0=1.0, z1=99, w=.22, cols=('#3f6a4e', '#b8c45a'), ligh
 def stones(L, seed, col, moss=None, light=None, soft=.07, cuts=9, edge=31, k=.06, sink=.25):
     """[((w, d, h), (x, y), turn, triangles, how much moss)]"""
     return fuse([tones(at(rock(z, seed + i, C(col), t, cuts, soft, moss, m, sink, edge=edge, light=light), (*p, 0), r if isinstance(r, tuple) else (0, 0, r)), seed + i, k) for i, (z, p, r, t, m) in enumerate(L)])
-def rim(s, col='#b8b0ff', k=.8, up=.25):
+def rim(s, col='#b8b0ff', k=.8, up=.25, lit=0.0):
     """its edges and what looks up caught by the moon: a dark thing keeps its shape"""
     if s.n is None: s.normals()
-    e = ss(.05, .35, -curve_(s)); dye(s, col, np.clip(e * k + ss(.3, 1, s.n[:, 2]) * up, 0, 1)); return s
+    e = ss(.05, .35, -curve_(s)); dye(s, col, np.clip(e * k + ss(.3, 1, s.n[:, 2]) * up, 0, 1)); s.a = s.a * (1 - lit * e); return s
 def veins(b, n, seed, z0, z1, w=.06, col='#ffe08a', a=.18, m=7, centre=(0, 0), arc=(0, 360), fork=.6, slant=.8):
     """cracks full of light that wander over a stone"""
     g = rng(seed); hit = onto(b); o = []; st = w * 2.6; cx, cy = centre
@@ -221,7 +221,7 @@ def wall(w, h, t, sw, sh, col, seed=0, only=None, light=None, moss=None, much=.4
         hh = sh * g.uniform(.88, 1.15); x = -w / 2; first = True
         while x < w / 2 - sw * .3:
             ww = sw * g.uniform(.75, 1.3) * (.55 if first and row % 2 else 1); ww = w / 2 - x if w / 2 - x - ww < sw * .5 else ww; first = False; c = (x + ww / 2, z + hh / 2)
-            if only is None or only(*c): L.append(brick((x0 + c[0], g.uniform(-out, out) * .5, c[1]), (ww - gap, t + g.uniform(0, out), hh - gap), (g.uniform(-1, 1), g.uniform(-1.5, 1.5), g.uniform(-1.5, 1.5)), seed * 7 + len(L), col, light, moss, much, bevel=.05, wob=.018)); q = shine is not None and g.rand() < share; k = box((ww + gap * .6, t * .86, hh + gap * .6), .01, shine if q else (dark or dusky(C(col), 1.2)), at_=(x0 + c[0], 0, c[1])); k.a[:] = .12 if q else 1; L.append(k)
+            if only is None or only(*c): L.append(brick((x0 + c[0], g.uniform(-out, out) * .5, c[1]), (ww - gap, t + g.uniform(0, out), hh - gap), (g.uniform(-1, 1), g.uniform(-1.5, 1.5), g.uniform(-1.5, 1.5)), seed * 7 + len(L), col, light, moss, much, bevel=.05, wob=.018)); q = shine is not None and g.rand() < share and (only is None or all(only(c[0] + i * ww * .95, c[1] + j * hh) for i, j in ((1, 0), (-1, 0), (0, 1), (1, 1), (-1, 1)))) and abs(c[0]) + ww * .6 < w / 2 and row > 0; k = box((ww + gap * .6, t * .86, hh + gap * .6), .01, shine if q else (dark or dusky(C(col), 1.2)), at_=(x0 + c[0], 0, c[1])); k.a[:] = .12 if q else 1; L.append(k)
             x += ww
         z += hh; row += 1
     return fuse(L)
@@ -232,5 +232,7 @@ def briar(P, r, n, seed, col='#5a3f9c', light='#a884f0', tip='#ff7ad8', a=.15, s
     """a thorny bough along P, its thorns lit at their tips"""
     g = rng(seed); P = np.asarray(P, float); m = seg or (len(P) - 1) * 4; s = pipe(P, r, sides, m, col, ends=(None, 'tip')); streaks(s, light, seed, 0, 6, .45, .1, .8); L = [s]; R0 = np.atleast_1d(np.asarray(r, float))
     for i in range(n):
-        t = (i + .6) / n * .94; q = along(P, t); d = unit(along(P, min(1, t + .02)) - along(P, max(0, t - .02))); rr = float(np.interp(t, np.linspace(0, 1, len(R0)), R0)); x = unit(np.cross(d, (.2, .3, 1) if abs(d[2]) < .9 else (1, 0, 0))); y = np.cross(d, x); b = i * 2.4 + g.uniform(-.4, .4); o = x * math.cos(b) + y * math.sin(b); l = rr * long * g.uniform(.8, 1.3); h = horn([q + o * rr * .5, q + o * (rr + l * .55) + d * l * .12, q + o * (rr + l) + d * l * .5], rr * .62, 3, col, 2); e = np.linalg.norm(h.p - q, axis=1) / (rr + l); dye(h, tip, ss(.45, .95, e)); h.a = 1 - (1 - a) * ss(.5, 1, e); L.append(h)
+        t = (i + .6) / n * .94; q = along(P, t)
+        if q[2] < .22: continue
+        d = unit(along(P, min(1, t + .02)) - along(P, max(0, t - .02))); rr = float(np.interp(t, np.linspace(0, 1, len(R0)), R0)); x = unit(np.cross(d, (.2, .3, 1) if abs(d[2]) < .9 else (1, 0, 0))); y = np.cross(d, x); b = i * 2.4 + g.uniform(-.4, .4); o = x * math.cos(b) + y * math.sin(b); l = rr * long * g.uniform(.8, 1.3); h = horn([q + o * rr * .5, q + o * (rr + l * .55) + d * l * .12, q + o * (rr + l) + d * l * .5], rr * .62, 3, col, 2); e = np.linalg.norm(h.p - q, axis=1) / (rr + l); dye(h, tip, ss(.45, .95, e)); h.a = 1 - (1 - a) * ss(.5, 1, e); L.append(h)
     o = fuse(L); z = np.clip(o.p[:, 2], 0, 9); o.w = np.clip(z / 3, 0, 1) * sway; return o

@@ -59,7 +59,7 @@ for l, x in (('fL', 1), ('fR', -1), ('hL', 1), ('hR', -1)):      # shards behind
 b.marks['mouth'] = ('head', tuple(Hv(0, -1.32, -.20))); b.marks['star'] = ('moon', tuple(b.head['moon']))
 b.one(L, reach=1.2, sun=.28, low=.34)
 def moon(u, p, s, k=1): p.turn('moon', (0, 1, 0), 360 * u * k); p.move('moon', 0, 0, .05 * d * S(u * 2 if k else u))
-def lanes(name='lanes', secs=4.4, a=.27, c=.86):
+def lanes(name='breath_lanes', secs=4.4, a=.27, c=.86):
     """from the air: two great beats while it draws in, then it sails and breathes down before it, from a to c"""
     def f(u, p):
         s = key(u, (0, 0), (a * .85, 0), (a + .04, 1), (c, 1), (c + .08, 0), (1, 0)); g_ = key(u, (0, 0), (a * .7, 1), (a, .2), (a + .05, 0), (1, 0)); q = 1 - s; b.air(p, 1); B = S(u / a * 2 if u < a else 0) * q if u < a else (S((u - c - .02) / (1 - c - .02)) * q if u > c else 0); p.move('hips', 0, 0, -.05 * h * B); p.rot('hips', -8 * g_ + 5 * s); p.rot('chest', -6 * g_ + 4 * s); b.necks(p, -26 * g_ + 8 * s, -22 * g_ + 10 * s, 8 * s, 16 * g_ + 14 * s + .7 * S(u * 40) * s, 7 * S(u * 3) * s); p.rot('jaw', 8 + 38 * s + 1.5 * S(u * 40) * s); b.tail_(p, u * 2, 6, -8 + 6 * s); t = max(0, B); b.w.pose(p, {'spread': 1 - .42 * t, 'tuck': .42 * t + 1e-6}, flap=6 + 34 * B + 8 * s + 3 * S(u * 3) * s); moon(u, p, 0, 2)
@@ -71,5 +71,5 @@ def darkness(name='darkness', secs=4.0, hit=.50):
     b.clip(name, secs, f, False)
 if 'still' in args(): b.rest(also=moon)
 else:
-    b.rest(6.0, also=moon); b.stride('walk', 2.7, .62 * h, also=lambda u, p, s: moon(u, p, s, 1)); b.gallop('run', 1.25, also=lambda u, p, s: moon(u, p, s, 1)); b.maul('attack', 1.7, .44, also=moon); b.rake('attack2', 1.8, also=moon); b.roar('cast', 2.8, also=lambda u, p, s: moon(u, p, s, 2)); b.breathe('breath', 3.8, wide=28, also=moon); b.tailsweep('tail', 2.2, also=moon); b.gale('gust', 3.0, high=22, also=moon); b.soar('fly', 2.1, also=moon); b.soar('glide', 4.0, 0, also=moon); lanes(); darkness(); b.wince('hit', .9, also=moon); b.die('death', 4.2, also=moon)
+    b.rest(6.0, also=moon); b.stride('walk', 2.7, .62 * h, also=lambda u, p, s: moon(u, p, s, 1)); b.gallop('run', 1.25, also=lambda u, p, s: moon(u, p, s, 1)); b.maul('attack', 1.7, .44, also=moon); b.rake('attack2', 1.8, also=moon); b.roar('cast', 2.8, also=lambda u, p, s: moon(u, p, s, 2)); b.breathe('breath', 3.8, wide=28, also=moon); b.tailsweep('tail_sweep', 2.2, also=moon); b.gale('wing_gust', 3.0, high=22, also=moon); b.soar('fly', 2.1, also=moon); b.soar('glide', 4.0, 0, also=moon); lanes(); darkness(); b.wince('hit', .9, also=moon); b.die('death', 4.2, also=moon)
 b.save(OUT)

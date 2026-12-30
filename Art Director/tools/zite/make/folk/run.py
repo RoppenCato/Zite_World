@@ -2,7 +2,7 @@
 import os, sys, time, traceback, importlib
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
 def go(mod, ids, where=None):
-    M = importlib.import_module(mod); import folk; d = os.path.join(folk.WORKF, 'try') if where == 'try' else None; L = list(M.WHO) if ids == 'all' else ids.split(','); bad = 0
+    M = importlib.import_module(mod); import folk; d = os.path.join(folk.WORKF, where) if where else None; L = list(M.WHO) if ids == 'all' else ids.split(','); bad = 0
     for i in L:
         t = time.time()
         try: M.WHO[i]().save(d); print('     %.0f s' % (time.time() - t), flush=True)

@@ -1,7 +1,7 @@
 """Anvilrest, the dwarves' hold in the mountain: battered walls of cut violet stone, copper vaults like barrels, towers that wear helmets, stone faces with forge light in their eyes, blue signs."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from city import *
+from stones import *
 ANVIL = dict(wall='#ab9aca', stone=('#8575b0', '#9384bb', '#786aa4'), trim='#cdbfe2', roof=('#cf6530', '#dc7840', '#bd5628'), wood='#7d4a44', leaf='#2d6f9e', glass='#ffae48', metal='gold', green=('leafdark', 'leaf', 'leaf2'), bloom=('#ff9ac0', '#ffffff', '#ffd06a'), cloth=('#2458b8', 'gold'), under='#8a7bb0', plinth=('#6d5f9c', '#796ba8', '#625592'))
 BLUE, FORGE, SNOW, VERD, DEEP = '#38b4ff', '#ff8424', '#f4f6ff', '#5fbfa6', '#5b4f86'
 def shape(s): s = outside(crisp(s, 34)); return s
@@ -60,7 +60,7 @@ def face(k=1.0, eyes=FORGE, beard=7, long=1.5, merry=False, helm=True, col='#b4a
     """a dwarf's face hewn in stone, two units broad, its middle between the eyes at the nought, on the wall y = 0 looking to -y. beard: how many locks, long: their length; side: only locks farther out than this (then a door may stand between them)"""
     c, h = C(col), C(hair); d = tone(c, .82); L = [shape(at(box((1.72, 1.0, 1.55), .24, c, (2, 1, 2), top=.92), (0, .12, -.10)))]
     for sg in (1, -1):
-        L += [block((.58, .12, .36), (sg * .42, -.40, -.09), DEEP, a=1), at(crisp(box((.92, .44, .27), .07, tone(c, 1.05)), 40), (sg * .43, -.50, .33), (0, sg * (13 if merry else -13), 0)), shape(ball((sg * .60, -.42, -.27), (.31, .24, .24), tone(c, 1.04), 8, 6))]
+        L += [block((.58, .12, .36), (sg * .42, -.40, -.09), DEEP, a=1), at(crisp(box((.92, .44, .27), .07, tone(c, 1.05)), 40), (sg * .43, -.50, .33), (0, sg * (13 if merry else -13), 0)), shape(ball((sg * .62, -.40, -.27), (.36, .22, .25), tone(c, 1.04), 8, 6))]
         e = crisp(slab([(-.21, 0), (-.10, .10), (.10, .10), (.21, 0), (.10, -.09), (-.10, -.09)], .06, .01, C(eyes)), 40); e.a[:] = .06; L.append(at(e, (sg * .42, -.47, .09)))
         y = .34 if merry else -.10; L.append(shape(pipe([(sg * .05, -.80, -.46), (sg * .42, -.86, -.62), (sg * .86, -.66, -.62), (sg * 1.16, -.42, -.62 + y)], [.12, .21, .16, .03], 6, 6, h)))
         L.append(shape(ball((sg * .94, .02, -.05), (.17, .22, .32), c, 7, 5)))
@@ -99,12 +99,10 @@ def hold_gate():
         for z in (1.2, 3.8, 6.2):
             for x in (.45, 1.4, 2.35): L.append(gilt(crisp(ball((sx * x, y - .38, z), (.13, .08, .13), n=6, m=4), 50)))
         r = crisp(slab([(0, -.95), (.62, -.70), (.95, 0), (.62, .70), (0, .95)], .24, .05, C('gold')), 40); r.p[:, 0] *= 1; r = gilt(r); r = r if sx > 0 else mirror(r); L.append(at(r, (sx * .03, y - .36, 4.95)))
-    L += [at(block((1.0, .16, .34), (0, 0, 0), DEEP), (0, y - .52, 5.15)), at(block((.2, .16, .9), (0, 0, 0), DEEP), (0, y - .52, 4.35)), block((.07, .1, 7.6), (0, y - .25, .1), '#7fd4ff', a=.1)]
+    q = hammers(1.75); q.c[:] = C(DEEP); L += [at(q, (0, y - .56, 4.95)), block((.07, .1, 7.6), (0, y - .25, .1), '#7fd4ff', a=.1)]
     L += [at(face(4.15, beard=10, long=1.55, side=.62, helm=False, crown_=True, seed=4, mid=.16), (0, F + .75, 12.35))]
     for sx in (1, -1): L += [at(lantern((0, 0, 0), 2.4, 0, FORGE), (sx * 5.35, F - 1.35, 4.9)), bar((sx * 5.35, F + .1, 5.0), (sx * 5.35, F - 1.5, 5.1), .16, .2, 'wood')]
-    for x, y_, r, s_ in ((-7.4, -1.2, 2.6, 1), (7.5, -.8, 2.5, 2), (-3.6, 1.4, 3.0, 3), (3.4, 1.8, 3.2, 4), (0, 2.2, 3.4, 5)): z = 13.4 if abs(x) > 5 else 15.2; L.append(at(rock((r * 1.5, r * 1.3, r * 1.4), s_, '#8f80b8', 260, 8, .06, None, sink=.3), (x, y_, z)))
-    s = L[-5:]
-    for q in s: dye(q, SNOW, ss(.45, .75, q.normals()[:, 2]))
+    for x, y_, z, q, s_ in ((-7.0, -.4, 13.2, (4.6, 4.6, 3.4), 1), (7.2, -.2, 13.0, (4.4, 4.6, 3.0), 2), (-4.6, 1.2, 14.2, (5.0, 4.4, 4.4), 3), (4.4, 1.4, 14.2, (5.2, 4.4, 3.7), 4), (0, 1.9, 14.0, (6.4, 4.2, 5.2), 5), (-8.3, .8, 5.0, (3.2, 5.0, 7.4), 6), (8.3, .8, 4.4, (3.2, 5.0, 7.0), 7)): L.append(crag(q, s_, (x, y_, z), 300, 0, snow=1, sink=.1))
     return L, None
 def hold_wall():
     """eight metres: a leaning face, a pier in the middle with a shield on it, a band of blue angles, square teeth with copper caps. Ends flush at 4"""
@@ -203,6 +201,9 @@ def stairs():
     look(**ANVIL); L = [at(steps(4.4, 15, .2, .4, seed=3, down=1.0), (0, 3.0, 0))]
     for sx in (1, -1): L += [block((.8, 3.2, 3.0), (sx * 2.45, -1.55, -1.0), 'stone', (.94, .98)), block((.92, 3.35, .24), (sx * 2.45, -1.55, 1.96), 'trim'), block((.8, 3.1, 4.65), (sx * 2.45, 1.5, -1.0), 'stone', (.94, .98)), block((.92, 3.2, .24), (sx * 2.45, 1.5, 3.62), 'trim'), shape(ball((sx * 2.45, -2.5, 2.52), .40, C(ST['trim']), 9, 6)), at(zig(2.6, .55, 4), (sx * 2.86, 1.5, 2.6), (0, 0, sx * 90)), at(zig(2.6, .55, 4), (sx * 2.86, -1.55, 1.0), (0, 0, sx * 90)), at(writ(.5, .5, 3 + sx), (sx * 2.45, -3.16, .9))]
     return L, None
+def hammers(k=1.0):
+    """two hammers crossed, in gold, a little over one high, their middle at the nought, facing -y"""
+    one = lambda q: at(fuse([gilt(crisp(slab([(-.25, .30), (.25, .30), (.25, .52), (-.25, .52)], .05, .01, C('gold')), 40)), gilt(crisp(slab([(-.045, -.52), (.045, -.52), (.045, .32), (-.045, .32)], .04, .01, C('gold')), 40))]), (0, 0, 0), (0, q, 0)); return at(fuse([one(42), at(one(-42), (0, -.03, 0))]), (0, 0, 0), (0, 0, 0), k)
 def flame(h, r, seed=0):
     """tongues of fire that shine"""
     g = rng(seed); L = []
@@ -214,7 +215,7 @@ def brazier():
 def banner():
     """a mast with an arm to one side, a long blue cloth with a golden hammer"""
     look(**ANVIL); L = [shape(turn([(.34, -.6), (.34, .30), (.18, .45), (.10, .6), (.09, 5.0), (.13, 5.05), (.13, 5.2), (0, 5.4)], 8, C(ST['wood']))), bar((-.1, 0, 4.9), (1.52, 0, 4.9), .10, .10, 'wood'), gilt(shape(ball((1.54, 0, 4.9), .10, n=6, m=4)))]; r, c = drape(1.22, 3.5, 3, '#2458b8', 'gold', 'point', rod=False)
-    one = lambda q: at(fuse([gilt(crisp(slab([(-.25, .30), (.25, .30), (.25, .52), (-.25, .52)], .05, .01, C('gold')), 40)), gilt(crisp(slab([(-.045, -.52), (.045, -.52), (.045, .32), (-.045, .32)], .04, .01, C('gold')), 40))]), (0, 0, 0), (0, q, 0)); ham = [one(42), at(one(-42), (0, -.03, 0))]; H = fuse(ham); H.p += [.82, -.09, 3.25]
+    H = hammers(); H.p += [.82, -.09, 3.25]
     c = fuse([at(c, (.82, 0, 4.86))]); return L + [H], [c]
 def statue():
     """a dwarf of stone on a block, both hands on his hammer. There is a bird's nest in his helmet's crest"""
@@ -227,7 +228,7 @@ def lamp():
     """three metres of cut stone, an arm of copper, a lantern full of forge light"""
     look(**ANVIL); L = [block((.52, .52, .95), (0, 0, -.5), 'plinth', (.94, .94)), block((.34, .34, 2.3), (0, 0, .42), 'stone', (.80, .80)), copper(block((.44, .44, .3), (0, 0, 2.70), 'roof', (.35, .35)), 2), copper(sweep([(0, -.08, 2.50), (0, -.30, 2.86), (0, -.50, 2.94)], .09, .09, (1, 0, 0)), 3), at(writ(.2, .34, 3), (0, -.165, 1.4)), lantern((0, -.5, 2.90), 1.35, 0, FORGE)]; return L, None
 def anvil():
-    look(**ANVIL); o = [(-.34, .62), (-.20, .55), (-.14, .40), (-.24, .30), (.24, .30), (.14, .40), (.18, .56), (.30, .60), (.52, .80), (.30, .84), (-.34, .84)]; q = slab(o, .26, .02, C('#56608e')); L = [shape(turn([(.34, 0), (.30, .12), (.30, .34)], 9, C(ST['wood']))), gilt(hoop(.31, .03, .06, 9, 'gold', 1)), metal(crisp(q, 40), 'steel')]; L[1].p[:, 2] += .2; L += [metal(block((.22, .11, .11), (-.12, -.02, .84), '#8f9ac0'), 'steel'), bar((-.1, -.02, .89), (.02, .30, .87), .04, .04, 'wood'), block((.16, .07, .05), (.14, .0, .84), '#ff7a1a', a=.06)]; return L, None
+    look(**ANVIL); o = [(-.34, .62), (-.20, .55), (-.14, .40), (-.24, .30), (.24, .30), (.14, .40), (.18, .56), (.30, .60), (.52, .80), (.30, .84), (-.34, .84)]; q = slab(o, .26, .02, C('#56608e')); L = [shape(turn([(.34, 0), (.30, .12), (.30, .34)], 9, C(ST['wood']))), gilt(hoop(.31, .03, .06, 9, 'gold', 1)), metal(crisp(q, 40), 'dark')]; L[1].p[:, 2] += .2; L[-1] = L[-1]; L += [metal(block((.22, .11, .11), (-.12, -.02, .84), '#8f9ac0'), 'steel'), bar((-.1, -.02, .89), (.02, .30, .87), .04, .04, 'wood'), block((.16, .07, .05), (.14, .0, .84), '#ff7a1a', a=.06)]; return L, None
 def great_bell():
     """a bell of bronze as high as a man between two piers under a copper beam; the hammer that strikes it is a ram's head"""
     look(**ANVIL); L = []

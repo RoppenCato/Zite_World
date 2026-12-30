@@ -10,7 +10,7 @@ def panel(h, ang, z0, z1, w0, w1, out=(.012, .022), col=IND, n=6, rimw=.022, cur
 def legs(c):
     s = cone(c, flare(.350), .985, n=40, m=7, k=10, amp=.012, seed=8, rows=[0, .3, .6, .80, .87, .93, 1]); lab = np.zeros((6, 40), int); lab[3] = np.arange(40) % 4 < 2; lab[4] = np.arange(40) % 4 >= 2; lab[5] = 1; o = s.skin(DEEP, lab, [DEEP, COP], hem=.014); h = Hang(c, flare(.350)); L = []
     for a, w0, w1, z1, k in ((0, .20, .30, .20, 4), (180, .24, .34, .20, 1), (90, .20, .30, .24, 6), (270, .20, .30, .24, 0)): N, q = panel(h, a, .90, z1, w0, w1); L += [q, N.on(rn(k, .16), 3, z=.42, out=.004)]
-    return [trousers(c, col='#5a3f5e', tris=480), o, L]
+    return [trousers(c, col='#5a3f5e', tris=480, thigh=DEEP), o, L]
 def chest(c):
     b = body_(c, .022, 800, col=IND); dye(b, DEEP, ss(.10, .14, np.abs(b.p[:, 0])) * .6); h = Hang(c, [(1.02, .205, .140, .155), (.90, .245, .180, .200), (.72, .280, .220, .245)], .045); t = cone(c, h, 1.02, n=36, m=5, k=9, amp=.006, seed=1, rows=[0, .4, .80, .86, 1]); lab = np.zeros((4, 36), int); lab[2] = 2; lab[3] = 1; tk = t.skin(IND, lab, [IND, COP, CREAM], hem=.014, fold=.3)
     sl = sleeve(c, [(.20, .022, .022), (.34, .026, .032), (.48, .044, .058), (.60, .060, .092), (.665, .068, .110)], n=16, m=8, droop=38, slant=.02, k=4, seed=4, rows=[0, .25, .5, .70, .76, .79, .93, 1]); l = np.zeros((7, 16), int); l[3:] = [[1]] * 4; l[4] = 2; l[5] = np.arange(16) % 2; sl_ = sl.skin(IND, l, [IND, COP, CREAM], lining='#26236a', fold=.3); inner = cuff(c, .49, .62, .008, .011, n=10, m=3).skin(CREAM)

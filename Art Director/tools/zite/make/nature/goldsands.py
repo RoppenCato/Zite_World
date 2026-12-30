@@ -53,7 +53,7 @@ def palm_c():      # nearly fell once and thought better of it; somebody has hun
     P = [(0, 0, 0), (1.3, 0, .75), (2.7, -.05, 1.9), (3.5, -.1, 4.4), (3.35, -.1, 7.6)]; s = palm(P, .36, .20, 15, 4.0, 831, dates=3); q = V(2.15, -.02, 1.22); r_ = pipe([q + V(0, -.32, .30), q + V(0, 0, .36), q + V(0, .32, .28)], .03, 4, 3, 'rope'); ln = at(lantern(1.25), q + V(0, -.42, .30)); hk = pipe([q + V(0, -.28, .30), q + V(0, -.42, .31)], .022, 4, 1, 'rope'); o = fuse([s, still_(fuse([ln, hk, r_]))]); o.hand = s.hand; return o
 MAKE['palm_c'] = palm_c
 # ---------------------------------------------------------------- acacias
-def acrown(C_, cols, n, size, seed, **kw): return fine(C_, cols, n, size, seed, low=-.35, droop=-.15, out=.45, tops=.10, sway=.45, sides=9, aspect=.56, mix_=kw.get('mix_'), share=kw.get('share', 0), hue=(-3, 6))
+def acrown(C_, cols, n, size, seed, **kw): return fine(C_, cols, int(n * 1.15), size, seed, low=-.88, droop=-.15, out=.45, tops=.10, sway=.45, sides=9, aspect=.56, mix_=kw.get('mix_'), share=kw.get('share', 0), hue=(-3, 6))
 ACA = ('#2a3a80', '#1f6f66', '#5aa24a', '#a8c84a', '#f2dc6c')
 def acacia_a():      # a table laid for the birds
     P = [(0, 0, 0), (.35, 0, 1.2), (.05, .1, 2.5), (.5, .1, 3.6), (.3, .1, 4.4)]; B = [(.55, 172, 38, 3.0, .20, (2.0, 1.6, .50)), (.68, 15, 40, 3.0, .18, (2.0, 1.6, .50)), (.85, 95, 48, 2.2, .15, (1.7, 1.4, .46)), (.92, -80, 46, 2.3, .15, (1.7, 1.45, .46)), (.80, -140, 44, 2.6, .13, (1.4, 1.2, .40))]; return tree(841, P, [.42, .33, .27, .22, .16], B, ACA, 1650, .44, BARK['bark'], 6, 1.3, 760, [(.3, .1, 6.75, 2.2, 1.9, .55)], light=BARK['light'], dark=BARK['dark'], moss=None, twist=1.2, crown_=acrown, lift=.42)

@@ -96,4 +96,5 @@ def dead(u, p, s):
     for b, (o, M) in BT.items(): t = 82 * e if b[0] == 'R' else 0; setw(p, b, o + V(-.07 * e, 0, -.0 * e) if b[0] == 'R' else o, M @ ry(-t)); p.R[b[:-4] + 'ToeBase'] = np.eye(3)
     p.t['RightFoot'] = p.t['RightFoot'] + glob(p, 'RightLeg').T @ V(0, 0, -.045 * e)
 m.lend('death', 'fall_back', also=dead)
-whole(m); m.save(OUT)
+at45(m, 'attack', .60, 2.1); at45(m, 'attack2', .46); at45(m, 'cast', .59); m.clips['shoot'] = m.clips['attack']      # the game asks for `shoot` with every arrow
+retime(m, 'volley', [(0, 0), (.45, .34), (.45, .74), (1, 1)], 1.8, soft=4); print('    volley: one great arrow, up, at .81 of 1.80 s'); whole(m); m.save(OUT)

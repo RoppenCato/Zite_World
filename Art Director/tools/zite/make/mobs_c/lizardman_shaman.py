@@ -77,4 +77,5 @@ def rain(u, p, s):
 compose(m, 'rain', 2.2, lambda u, s: (*at_time(m, 'ready', 0), dict(crouch=.05 + .10 * bump(u, 0, .14, .32) + .08 * bump(u, .76, .86, 1))), also=rain)
 m.lend('hit', 'flinch', also=lambda u, p, s: (swing(u, p, s), over(p, TN)))
 m.lend('death', 'fall_back', also=lambda u, p, s: (point(p, 'Right', V(-.30, -.10, 1), .9 * ss(.25, 0, u)), over(p, TN, .0), lie(p, TN, V(.8, .2, -.02), ss(.35, .66, u)), p.rot('jaw', 14 * ss(.1, .4, u)), p.rot('fan', -40 * ss(.4, .7, u)), ey(p, u, 1.3), p.rot('dew', 30 * u)))
-whole(m); m.save(OUT)
+retime(m, 'cast', [(0, .42), (.36, .54), (.62, .72), (1, 1)], .6, 'cast_go'); compose(m, 'cast', 1.8, lambda u, s: spell(.40, s), loop=True, also=lambda u, p, s: (sway(cast, .40, .03, 1.3)(u, p, s), [p.rot(n, 0, 12 * S_(u, -.12 * i)) for i, n in enumerate(TN)], p.rot('dew', 14 * S_(u * 3)), p.rot('fan', -26 + 6 * S_(u * 4)), p.rot('jaw', 14 + 9 * S_(u * 5)), over(p, TN))); retime(m, 'rain', [(0, 0), (1, 1)], 2.2, 'healing_rain'); del m.clips['rain']
+at45(m, 'attack', .47); at45(m, 'attack2', .46); whole(m); m.save(OUT)

@@ -125,4 +125,4 @@ def death(u, p):
     """a wing fails her, she turns over once like a thrown shawl and lies on her breast with her wings about her; the mirror last"""
     a = key(u, (0, 0), (.16, 1), (.34, .5), (.60, 0), (1, 0)); d = key(u, (0, 0), (.14, 0), (.62, 1), (.70, .95), (.78, 1), (1, 1)); beat(p, u * 2, .5 * (1 - d), 10 + 30 * a - 8 * d, 4 * d, 26 * d); p.rot('body', -14 * a + 82 * d, 24 * a, 34 * bump(u, .12, .34, .60)); p.move('body', 0, .10 * a, -.62 * d + .10 * a); neck(p, -16 * a - 26 * d, 30 * d, 16 * d); p.rot('jaw', 26 * a + 8 * d); p.rot('crest', 26 * d); tail(p, 24 * d, 8 * d, 0, 0); legs(p, 34 * d - 20 * a, 20 * d + 20 * a, 40 * d, -24 * d); [(p.lift('fore' + s, -4 * d), p.swing('hand' + s, -20 * d)) for s in 'LR']; lids(p, d)
     p.lift('wingL', -10 * bump(u, .1, .3, .6)); p.rot('mirror', 20 * d)
-r.clip('death', 1.7, death, False); r.ground('death', 'body', .006, only=lambda u: u > .58); r.save(OUT)
+r.clip('death', 1.7, death, False); r.ground('death', 'body', .006, only=lambda u: u > .58); beats(r, attack=.46, attack2=.52, swoop=.79); r.save(OUT)

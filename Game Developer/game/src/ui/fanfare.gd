@@ -1,0 +1,73 @@
+class_name UiFanfare
+extends Control
+## The great moments, high in the middle and never over the fight: a new level with what it brings, an epic or legendary find. Rays that turn slowly, a name in gold, and gone. Owner: Glenn.
+
+var _now := {}                      ## {kind, title, words: [], icon, colour, t, for}
+var _next: Array = []
+
+func start() -> void:
+	Bus.it.level_up.connect(_level)
+
+func _level(l: int) -> void:
+	var w := []
+	if Sheet.points_free() > 0: w.append("A talent point  (%s)" % Ui.key_of("talents"))
+	var n := []
+	for id: String in _skills():
+		var a := Rules.ability(id)
+		var ranks: Array = a.get("ranks", [])
+		for i in ranks.size(): if ranks[i] is Dictionary and int(ranks[i].get("level", 0)) == l and not a.has("talent"): n.append(a.name if i == 0 else "%s %d" % [a.name, i + 1])
+	if n: w.append("At the trainer: %s" % ", ".join(n.slice(0, 3)) + (" and more" if n.size() > 3 else ""))
+	_next.append({"kind": "level", "title": "Level %d" % l, "words": w, "icon": "", "colour": UiLook.hue("head"), "t": 0.0, "for": 4.6})
+
+static func _skills() -> Array: return Data.table("abilities").keys().filter(func(id: String) -> bool:
+	var a: Variant = Data.table("abilities")[id]
+	return a is Dictionary and a.get("cls", "") == Sheet.cls)
+
+func found(i: Dictionary) -> void:
+	var great: bool = i.get("rarity", "") == "legendary"
+	var kind := str(i.get("rarity", "epic"))
+	_next.append({"kind": kind, "title": i.get("name", ""), "words": ["Legendary" if great else "Epic"], "icon": UiBagTools.icon(i), "colour": Items.COLOURS.get(kind, Color.WHITE), "t": 0.0, "for": 6.0 if great else 3.6})
+
+func busy() -> bool: return not _now.is_empty()
+
+func tick(dt: float) -> void:
+	if _now:
+		_now.t += dt
+		if _now.t > _now.for: _now = {}
+		queue_redraw()
+	elif _next:
+		_now = _next.pop_front()
+		queue_redraw()
+
+func _draw() -> void:
+	if _now.is_empty() or Ui.pauses(): return
+	var s := Ui.stage()
+	var t: float = _now.t
+	var a := clampf(t * 6.0, 0.0, 1.0) * clampf((_now.for - t) * 1.8, 0.0, 1.0)
+	var great: bool = _now.kind == "legendary"
+	var c := Vector2(s.get_center().x, 218.0)
+	var hue: Color = _now.colour
+	var pop := 1.0 + 0.35 * maxf(0.0, 1.0 - t * 7.0)
+	draw_texture_rect(UiLook.pic("strip"), Rect2(c.x - 460.0, c.y - 44.0, 920.0, 170.0), false, Color(1, 1, 1, 0.75 * a))
+	for q: Array in [[0.22, 1.0, 0.75], [-0.15, 1.25, 0.45]] if great or _now.kind == "level" else [[0.16, 0.8, 0.5]]:
+		draw_set_transform(c, t * float(q[0]), Vector2.ONE)
+		var w := (380.0 if great else 300.0) * float(q[1])
+		draw_texture_rect(UiLook.pic("rays"), Rect2(-w * 0.5, -w * 0.5, w, w), false, Color(hue, float(q[2]) * a))
+	draw_set_transform(Vector2.ZERO)
+	UiLook.put(self, "glow", c, 230.0, Color(hue, 0.5 * a))
+	if _now.icon:
+		var w := (76.0 if great else 60.0) * pop
+		var r := Rect2(c - Vector2(w, w) * 0.5, Vector2(w, w))
+		UiBox.nine(get_canvas_item(), "shadow", r.grow(14.0), Color(1, 1, 1, a))
+		Icons.draw(self, _now.icon, r.grow(-2.0), Color(1, 1, 1, a))
+		UiBox.nine(get_canvas_item(), "cell_rim", r, Color(hue, a))
+	else:
+		UiLook.put(self, "portrait", c, 92.0 * pop, Color(1, 1, 1, a))
+		draw_circle(c, 37.0 * pop, Color(0.07, 0.10, 0.30, a), true, -1.0, true)
+		UiLook.write(self, _now.title.trim_prefix("Level "), c + Vector2(0, 14.0), roundi(40 * pop), Color(hue, a), UiLook.title, 0.5, 2.0)
+	var y := c.y + 78.0
+	UiLook.write_in(self, _now.title, Vector2(c.x, y), 800.0, 40 if great else 34, Color(UiLook.legible(hue, false), a), UiLook.title, 0.5, 3.5)
+	y += 27.0
+	for w: String in _now.words:
+		UiLook.write(self, w, Vector2(c.x, y), 18, UiLook.hue("hud", a), UiLook.soft, 0.5, 2.5)
+		y += 23.0

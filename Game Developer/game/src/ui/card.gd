@@ -1,107 +1,168 @@
 class_name UiCard
 extends PanelContainer
-## The card of a thing, by the pointer. What it reads (any may be left out):
-##     {"name": "Iron sword", "rare": "rare", "level": 4, "sort": "One-handed sword", "sums": {"blow": 12, "armour": 0}, "lines": [["Burns for 4", "good"]], "words": "Found in the old mine.", "price": 24, "foot": "Right button: wear"}
-## rare: common fine rare great, the colour of its name. sums: beside each stands how it differs from what he wears. On a phone it stays, with a button for each thing one can do.
+## The card beside the pointer: a thing, an ability, a talent, an aura. Owner: Glenn.
+##     {"title", "colour", "icon", "sub", "right" (beside the sub), "lines": [{"l", "r", "colour"}], "text", "compare": [{"stat", "by"}], "next": {"title", "text"}, "worth", "foot"}      any may be left out
+## Made by:  UiCard.item(item, foot)   UiCard.ability(id, rank, foot)   UiCard.talent(row, colour)   UiCard.aura(a)   UiCard.words(title, text)
 
-const WIDE := 290.0
-const SUMS := {"blow": "Blow", "armour": "Armour", "hp": "Health", "breath": "Breath", "mana": "Mana", "heal": "Heals", "run": "Speed"}
-
-static var names := {}               ## more words for a kit's own sums: UiCard.names.strength = "Strength"
+const WIDE := 280.0
 
 var _box: VBoxContainer
-var _q := {}
-var _pinned := false
-var _by := Rect2()
+var _by: Object = null           ## whose card it is
+var _t := 0.0
 
 func _init() -> void:
 	theme_type_variation = "Tip"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	_box = VBoxContainer.new()
-	_box.add_theme_constant_override("separation", 3)
+	_box.add_theme_constant_override("separation", 2)
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_box)
 
-func style() -> void: away()
-
-func away() -> void:
+## by: only he who laid it takes it away; nobody named: whoever.
+func away(by: Object = null) -> void:
+	if by and _by and by != _by: return
 	visible = false
-	_pinned = false
-	_q = {}
+	_by = null
 
-func lay(q: Dictionary, acts: Array = [], by := Rect2()) -> void:
-	if q == _q and visible and acts.is_empty(): return
-	_q = q
-	_pinned = by.size.x > 0.0
+func lay(q: Dictionary, by: Object = null) -> void:
+	if q.is_empty(): return away()
 	_by = by
 	for c in _box.get_children():
 		_box.remove_child(c)
 		c.queue_free()
-	_line(str(q.get("name", "")), UiLook.on_page(str(q.get("rare", "common"))) if q.get("rare", "common") != "common" else UiLook.hue("ink"), UiLook.strong, UiLook.size + 2)
-	var under := str(q.get("sort", ""))
-	if q.has("level"): under += ("%slevel %d" % [", " if under else "", int(q.level)])
-	if under: _line(under.left(1).to_upper() + under.substr(1), UiLook.hue("ink_soft"), UiLook.soft, UiLook.size - 2)
-	var S: Dictionary = q.get("sums", {})
-	var W: Dictionary = {}
-	var all := S.keys()
-	for k: String in W: if not k in all: all.append(k)
-	for k: String in all:
-		var v := float(S.get(k, 0.0))
-		var r := HBoxContainer.new()
-		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_box.add_child(r)
-		if v != 0.0 or not W.is_empty(): _line("%s %s" % [names.get(k, SUMS.get(k, k.capitalize())), num(v)], UiLook.hue("ink"), UiLook.text, UiLook.size, r)
-		var d := v - float(W.get(k, 0.0))
-		if not W.is_empty() and absf(d) > 0.001: _line("(%s%s)" % ["+" if d > 0.0 else "", num(d)], UiLook.on_page("good" if d > 0.0 else "bad"), UiLook.strong, UiLook.size, r)
-	for l: Array in q.get("lines", []): _line(str(l[0]), UiLook.on_page(str(l[1]) if l.size() > 1 else "ink"), UiLook.text, UiLook.size)
-	if q.has("words"): _line(str(q.words), UiLook.hue("ink_soft"), UiLook.soft, UiLook.size - 1)
-	if q.has("price"): _line("Worth %d" % int(q.price), UiLook.hue("ink_soft"), UiLook.strong, UiLook.size - 2)
-	if q.has("foot") and not _pinned: _line(str(q.foot), UiLook.hue("accent"), UiLook.soft, UiLook.size - 2)
-	if acts:
-		var f := HFlowContainer.new()
-		f.add_theme_constant_override("h_separation", 6)
-		f.add_theme_constant_override("v_separation", 6)
-		_box.add_child(f)
-		for a: Array in acts:
-			var b := Button.new()
-			b.text = a[0]
-			b.theme_type_variation = "Chip"
-			b.focus_mode = Control.FOCUS_NONE
-			b.custom_minimum_size.y = 42.0
-			f.add_child(b)
-			b.pressed.connect(func() -> void:
-				away()
-				Snd.play("tap", 0.4)
-				a[1].call())
-	mouse_filter = Control.MOUSE_FILTER_STOP if acts else Control.MOUSE_FILTER_IGNORE
+	var colour: Color = q.get("colour", UiLook.hue("head"))
+	_line(str(q.get("title", "")), colour, UiLook.title, UiLook.size + 5)
+	if q.get("sub", "") or q.get("right", ""): _pair(str(q.get("sub", "")), str(q.get("right", "")), UiLook.hue("dim"), UiLook.size - 2)
+	for l: Variant in q.get("lines", []):
+		if not l is Dictionary: continue
+		var c := UiLook.hue("text")
+		if l.get("colour") is Color: c = l.colour
+		elif l.get("colour"): c = UiLook.hue(str(l.colour))
+		_pair(str(l.get("l", "")), str(l.get("r", "")), c, UiLook.size - 1)
+	if q.get("text", ""):
+		_gap(3)
+		_line(str(q.text), UiLook.hue("swing"), UiLook.text, UiLook.size - 1)
+	if q.get("next"):
+		_gap(5)
+		_line(str(q.next.get("title", "Next rank")), UiLook.hue("accent"), UiLook.strong, UiLook.size - 2)
+		_line(str(q.next.text), UiLook.hue("dim"), UiLook.text, UiLook.size - 1)
+	if q.get("compare", []):
+		_gap(5)
+		_line(str(q.get("beside", "If you wear it")), UiLook.hue("dim"), UiLook.soft, UiLook.size - 3)
+		for l: Dictionary in q.compare:
+			var v := float(l.by)
+			if absf(v) > 0.04: _line("%s%s %s" % ["+" if v > 0.0 else "", num(v), l.stat], UiLook.hue("good" if v > 0.0 else "bad"), UiLook.strong, UiLook.size - 2)
+	if int(q.get("worth", 0)) > 0:
+		_gap(3)
+		var c := UiCoins.new(int(q.worth), UiLook.size - 2)
+		_box.add_child(c)
+	if q.get("foot", ""):
+		_gap(3)
+		_line(str(q.foot), UiLook.hue("accent"), UiLook.soft, UiLook.size - 3)
 	visible = true
 	size = Vector2.ZERO
 	tick()
 
-static func num(v: float) -> String: return str(roundi(v)) if absf(v - roundf(v)) < 0.05 else "%.1f" % v
+static func num(v: float) -> String: return UiLook.num(v) if absf(v - roundf(v)) < 0.05 else "%.1f" % v
 
-func _line(words: String, colour: Color, f: Font, s: int, to: Container = null) -> void:
+func _gap(h: float) -> void:
+	var c := Control.new()
+	c.custom_minimum_size.y = h
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_box.add_child(c)
+
+func _line(words: String, colour: Color, f: Font, s: int) -> void:
+	if words == "": return
+	var l := _label(words, colour, f, s)
+	if UiLook.wide(words, s, f) > WIDE or "\n" in words:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = WIDE
+	_box.add_child(l)
+
+func _pair(a: String, b: String, colour: Color, s: int) -> void:
+	if b == "": return _line(a, colour, UiLook.text, s)
+	var r := HBoxContainer.new()
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.add_theme_constant_override("separation", 18)
+	_box.add_child(r)
+	var l := _label(a, colour, UiLook.text, s)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.add_child(l)
+	r.add_child(_label(b, colour, UiLook.text, s))
+
+func _label(words: String, colour: Color, f: Font, s: int) -> Label:
 	var l := Label.new()
 	l.text = words
 	l.add_theme_font_override("font", f)
 	l.add_theme_font_size_override("font_size", s)
 	l.add_theme_color_override("font_color", colour)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if to == null and UiLook.wide(words, s, f) > WIDE:
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = WIDE
-	(to if to else _box).add_child(l)
+	return l
 
-## Beside the pointer, or by the place it was pressed on; always whole on the glass.
+## Beside the pointer, always whole on the glass.
 func tick() -> void:
 	if not visible: return
-	if Ui.panel == "" and not _pinned: return away()
+	if _by and (not is_instance_valid(_by) or _by is Control and not (_by as Control).is_visible_in_tree()): return away()
 	size = get_combined_minimum_size()
 	var g := Ui.size()
-	var p := Ui.mouse_at + Vector2(20, 18)
-	if _pinned: p = Vector2(_by.position.x, _by.end.y + 8.0)
-	if p.x + size.x > g.x - 6.0: p.x = (g.x - 6.0 - size.x) if _pinned else p.x - size.x - 34.0
-	var low := g.y - (6.0 if Ui.small() else 92.0)      # the bars and the belt stay in sight
-	if p.y + size.y > low: p.y = (_by.position.y - size.y - 8.0) if _pinned else low - size.y
+	var p := Ui.mouse_at + Vector2(22, 18)
+	if p.x + size.x > g.x - 6.0: p.x -= size.x + 38.0
+	if p.y + size.y > g.y - 8.0: p.y = maxf(6.0, minf(Ui.mouse_at.y - size.y - 14.0, g.y - 8.0 - size.y))
 	position = p.clamp(Vector2(6, 6), (g - size - Vector2(6, 6)).max(Vector2(6, 6))).round()
+
+# ---------------------------------------------------------------- whose card
+
+static func words(title: String, text := "", foot := "") -> Dictionary: return {"title": title, "text": text, "foot": foot}
+
+static func item(i: Dictionary, foot := "", worth := -1) -> Dictionary:
+	if i.is_empty(): return {}
+	var q := Items.card(i).duplicate()
+	if not q.get("colour") is Color: q.colour = Items.colour(i)
+	q.colour = UiLook.legible(q.colour, false)
+	q.foot = foot
+	q.worth = maxi(0, worth)      # Items.card says itself what it sells for
+	return q
+
+## rank 0: the one he has, or the first.
+static func ability(id: String, rank := 0, foot := "") -> Dictionary:
+	var a := Rules.ability(id)
+	if a.is_empty(): return {}
+	var has := int(Sheet.known.get(id, 0))
+	if rank <= 0: rank = maxi(1, has)
+	var n := Rules.numbers(id, rank)
+	var ranks: Array = a.get("ranks", [])
+	var q := {"title": a.get("name", id), "colour": UiLook.legible(UiLook.hue(str(a.get("school", "physical"))), false), "right": "Rank %d" % rank if ranks.size() > 1 else "", "text": Rules.words(id, rank), "foot": foot, "sub": school(a), "lines": []}
+	if q.text == "": q.text = a.get("text", "")
+	var l: Array = q.lines
+	var kind := str(a.get("kind", ""))
+	if kind == "passive": l.append({"l": "Always at work", "colour": "dim"})
+	else:
+		var cost := float(n.get("cost", 0))
+		var how := "By itself" if kind == "swing" else "At once"
+		if kind == "channel": how = "Held for %s s" % num(float(n.get("cast", 0)) if float(n.get("cast", 0)) > 0.0 else float((a.get("goes", {}) as Dictionary).get("of", 0)))
+		elif float(n.get("cast", 0)) > 0.0: how = "%.1f s to cast" % float(n.cast)
+		var far := float(n.get("range", 0))
+		l.append({"l": how, "r": "%s %s" % [num(cost), n.get("power", "")] if cost > 0.0 else "", "colour": "dim"})
+		if far > 5.0 or float(n.get("cd", 0)) > 0.0: l.append({"l": "Reach %s m" % num(far) if far > 5.0 else "In reach of a blow" if a.get("aim") == "foe" else "Round you" if a.get("aim") == "round" else "", "r": "Wait %s" % _wait(float(n.get("cd", 0))) if float(n.get("cd", 0)) > 0.0 else "", "colour": "dim"})
+	if has == 0 and ranks: l.append({"l": "From level %d, at a trainer" % int(ranks[0].get("level", 1)) if not a.has("talent") else "Given by a talent", "colour": "good" if Sheet.level >= int(ranks[0].get("level", 1)) else "bad"})
+	elif has and has < ranks.size() and rank == has: l.append({"l": "Next rank at level %d" % int(ranks[has].get("level", 1)), "colour": "accent" if Sheet.level >= int(ranks[has].get("level", 1)) else "dim"})
+	return q
+
+static func _wait(s: float) -> String: return "%s s" % num(s) if s < 120.0 else "%s min" % num(s / 60.0)
+static func school(a: Dictionary) -> String: return {"physical": "Steel", "holy": "Light" if a.get("cls") == "warrior" else "Arcane"}.get(a.get("school"), str(a.get("school", "")).capitalize())
+
+static func aura(a: Dictionary) -> Dictionary:
+	var left := float(a.get("left", 0))
+	var name_ := str(a.get("name", ""))
+	if name_ == "": name_ = str(Rules.ability(str(a.get("id", ""))).get("name", str(a.get("id", "")).capitalize()))
+	return {"title": name_, "colour": UiLook.hue("bad" if a.get("bad", false) else "head"), "text": a.get("text", ""), "sub": "%s left" % UiLook.time(left) + (" s" if left < 90.0 else "") if float(a.get("of", 0)) > 0.0 else "", "right": "x%d" % int(a.stacks) if int(a.get("stacks", 1)) > 1 else ""}
+
+## A talent with what it gives now and at the next point. t: its row in data/talents.json, tree: the tree's.
+static func talent(t: Dictionary, tree: Dictionary, why := "") -> Dictionary:
+	var has := Sheet.talent(t.id)
+	var most := int(t.get("max", 1))
+	var q := {"title": t.get("name", ""), "colour": UiLook.legible(Color(str(tree.get("colour", "ffffff"))), false), "sub": "%d of %d" % [has, most], "text": Talents.words(t.id, maxi(1, has)), "lines": [], "foot": "Left puts a point in, right takes one back" if has or why == "" else ""}
+	if has and has < most: q.next = {"title": "Next point", "text": Talents.words(t.id, has + 1)}
+	if why and has < most: q.lines.append({"l": why, "colour": "bad"})
+	return q

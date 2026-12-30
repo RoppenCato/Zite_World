@@ -127,6 +127,10 @@ static func tick(dt: float, jump := false) -> void:
 	it._shine(dt, jump)
 
 static func _v4(v: Vector3, a: float) -> Vector4: return Vector4(v.x, v.y, v.z, a)
+## A colour made fuller: air that is only pale makes a picture weak.
+static func _full(c: Vector3, k: float) -> Vector3:
+	var l := c.dot(Vector3(0.27, 0.62, 0.11))
+	return (Vector3(l, l, l) + (c - Vector3(l, l, l)) * k).max(Vector3.ZERO)
 static func colour(v: Vector3) -> Color: return Color(v.x, v.y, v.z).linear_to_srgb()
 
 func _shine(dt: float, jump: bool) -> void:
@@ -143,9 +147,10 @@ func _shine(dt: float, jump: bool) -> void:
 	Shade.put("w_up", M.up)
 	Shade.put("w_side", M.side)
 	Shade.put("w_down", M.down)
-	Shade.put("w_fog", _v4(M.fog, M.fog_))
-	Shade.put("w_fog_sun", _v4(M.glow, M.glow_ * 0.8))
-	Shade.put("w_fog_far", (M.fog as Vector3).lerp(M.far, 0.55))
+	var fog := _full(M.fog, 1.35) * 0.92
+	Shade.put("w_fog", _v4(fog, M.fog_))
+	Shade.put("w_fog_sun", _v4(_full(M.glow, 1.3) * 0.94, M.glow_ * 0.7))
+	Shade.put("w_fog_far", fog.lerp(M.far, 0.55))
 	Shade.put("w_mist", Vector4(M.mist.x, World.low + M.mist.y, M.mist.z, M.get("shadow", 0.45) * (1.0 - 0.6 * now.night)))
 	Shade.put("w_wet", Vector4(now.wet, now.lie, now.rain, now.dusk))
 	var most := maxf(0.0001, maxf(S.x, maxf(S.y, S.z)))
@@ -158,7 +163,7 @@ func _shine(dt: float, jump: bool) -> void:
 	env.fog_light_color = colour((M.fog as Vector3).clamp(Vector3.ZERO, Vector3.ONE))
 	env.fog_density = M.fog_ * 1.1
 	env.adjustment_saturation = M.grade.x
-	env.adjustment_contrast = M.grade.y
+	env.adjustment_contrast = M.grade.y * 1.06
 	env.adjustment_brightness = M.grade.z
 
 ## The shadows glide. The engine lays the squares of its shadow picture out from the middle of the world: when the light turns, all of them slide past what stands here, and every edge crawls. So with each turn the light is also

@@ -20,7 +20,7 @@ void vertex(){
     vec3 p=vec3(r.x,y-.02,r.y)+vec3(off.x,up,off.y)+vec3(side.x,0.,side.y)*UV.x*wide*mix(1.,.0,smoothstep(.35,1.,t)*step(abs(UV.x),2.)); 
     p+=vec3(side.x,0.,side.y)*NORMAL.x*wide*(2.+3.*t); p.y*=1.;
     vW=p; VERTEX=p; vec3 face=normalize(vec3(lean.x*-.5,1.,lean.y*-.5)); vN=normalize(mix(gn,face,.35)+vec3(side.x,0.,side.y)*UV.x*.22);
-    float far=smoothstep(12.,120.,d); vec3 g=washed(paint(T.rgb),r); vec3 c0=g*mix(F.x,.95,far), c1=mix(g*1.22,tip,F.y*(.55+.6*own.b)*(1.-.5*far)); c1=mix(c1,c1*vec3(1.16,1.04,.72),smoothstep(.45,.8,clump)*.7); c1*=1.+.30*bend.z*min(w_wind.z,1.6)*(1.-.4*far);
+    float far=smoothstep(12.,120.,d); vec3 g=washed(turf(T.rgb),r); vec3 c0=g*mix(F.x,.95,far), c1=mix(g*1.22,tip,F.y*(.55+.6*own.b)*(1.-.5*far)); c1=mix(c1,c1*vec3(1.16,1.04,.72),smoothstep(.45,.8,clump)*.7); c1*=1.+.30*bend.z*min(w_wind.z,1.6)*(1.-.4*far);
     vC=mix(c0,c1,pow(t,1.15)); float gl=F.w; if(kind==10) gl=max(gl,.75); vGlow=tip*gl*t*t*(.25+.75*max(w_sun.w,w_wet.w*.8))*(.35+.65*smoothstep(.45,.75,textureLod(w_noise,r*.027+w_time*.004,0.).r))*.8; vT=t;
     vC=mix(vC,vec3(.80,.86,.97),w_wet.y*smoothstep(.25,.9,t)*.85); vC*=1.-.25*w_wet.x; }
   NORMAL=vec3(0.,1.,0.); }

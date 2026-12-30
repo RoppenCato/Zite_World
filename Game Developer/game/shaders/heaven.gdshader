@@ -26,7 +26,7 @@ void fragment(){
     vec3 halo=mix(vec3(.55,.66,1.),vec3(.80,.62,1.),.35); c+=halo*mk*(pow(max(m,0.),12.)*.10+pow(max(m,0.),90./max(moon*.5,1.))*.16);
     if(m>0.&&ll<1.05){ vec4 f=texture(face,q*vec2(.47,-.47)+.5); float z=sqrt(max(0.,1.-ll*ll)); float li=smoothstep(-.35,.55,dot(vec3(q,z),normalize(vec3(.75,.35,.62)))); vec3 mc=f.rgb*mix(vec3(.20,.18,.42),vec3(1.05,1.05,1.12),li); c=mix(c,mc*1.35+halo*pow(ll,6.)*.35,f.a*mk); } }
   /* thin clouds high up, combed by the wind */
-  if(v.y>.01&&high>.01){ vec2 q=v.xz/(v.y+.16); q=mat2(vec2(.8,.6),vec2(-.6,.8))*q+vec2(w_time*.0012,0.); vec2 wp=(textureLod(w_noise,q*.05,0.).rg-.5)*.5; float n=textureLod(w_noise,vec2(q.x*.055,q.y*.20)+wp,0.).r*.6+textureLod(w_noise,vec2(q.x*.17,q.y*.61)+wp*1.7,0.).g*.4; float al=smoothstep(.60-.18*high,.95,n)*smoothstep(.03,.30,v.y)*.55*min(high*1.4,1.); vec3 cc=mix(cloud,warm,pow(a,3.)*.5*up); c=mix(c,cc,al); }
+  if(v.y>.01&&high>.01){ vec2 q=v.xz/(v.y+.20); q=mat2(vec2(.8,.6),vec2(-.6,.8))*q+vec2(w_time*.0010,0.); float bow=(textureLod(w_noise,q*.035,2.).r-.5)*1.1; q.y+=bow; float n=textureLod(w_noise,vec2(q.x*.030,q.y*.21),1.).r*.62+textureLod(w_noise,vec2(q.x*.075,q.y*.67)+.3,1.).g*.38, big=textureLod(w_noise,q*.045+.6,2.).r; float al=smoothstep(.50,.86,n)*smoothstep(.62-.42*high,.80,big)*smoothstep(.04,.34,v.y)*.50; vec3 cc=mix(cloud,warm,pow(a,3.)*.5*up); c=mix(c,cc,al); }
   if(flash.w>.001) c+=vec3(.5,.6,.95)*flash.w*pow(max(dot(v,normalize(flash.xyz)),0.),6.)*.6;
   /* under the edge of the world: the air's own colour */
   c=mix(c,air_colour(v),smoothstep(.015,-.02,v.y)); ALBEDO=c; }

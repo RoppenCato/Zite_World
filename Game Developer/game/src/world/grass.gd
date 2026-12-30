@@ -5,6 +5,7 @@ extends Node3D
 
 ## name, metres a square, seen from .. to, how many a square metre, [low, middle, high] times
 const RINGS := [
+	{"what": "blade", "side": 8.0, "from": 0.0, "to": 13.0, "many": 70.0, "ring": Vector4(-2, -1, 7, 13), "even": 6.0, "thin": 1.25, "seed": 5},
 	{"what": "blade", "side": 8.0, "from": 0.0, "to": 34.0, "many": 46.0, "ring": Vector4(-2, -1, 24, 34), "even": 9.0, "thin": 1.25},
 	{"what": "tuft", "side": 16.0, "from": 14.0, "to": 96.0, "many": 3.4, "ring": Vector4(14, 26, 78, 96), "even": 26.0, "thin": 1.25},
 	{"what": "broad", "side": 32.0, "from": 66.0, "to": 240.0, "many": 0.36, "ring": Vector4(66, 92, 170, 240), "even": 80.0, "thin": 1.0},
@@ -39,12 +40,12 @@ func start() -> void:
 		r.mat.set_shader_parameter("tips", g[0])
 		r.mat.set_shader_parameter("forms", g[1])
 		if d.what == "spot": r.mat.set_shader_parameter("simple", 1.0)
-		r.mesh = _mesh(d.what, d.side, many)
+		r.mesh = _mesh(d.what, d.side, many, int(d.get("seed", 0)))
 		_rings.append(r)
 
-func _mesh(what: String, side: float, many: float) -> ArrayMesh:
+func _mesh(what: String, side: float, many: float, other: int) -> ArrayMesh:
 	var R := RandomNumberGenerator.new()
-	R.seed = hash(what)
+	R.seed = hash(what) + other
 	var at := PackedVector3Array()
 	var no := PackedVector3Array()
 	var uv := PackedVector2Array()
@@ -86,7 +87,7 @@ func _mesh(what: String, side: float, many: float) -> ArrayMesh:
 			tri = [0, 1, 2, 0, 2, 3]
 	for i in n:
 		var own := [(i + 0.5) / n, R.randf(), R.randf(), R.randf()]
-		var root := Vector2(fposmod(i * 0.7548776662, 1.0), fposmod(i * 0.5698402909, 1.0)) + Vector2(R.randf(), R.randf()) * 0.02
+		var root := Vector2(fposmod(i * 0.7548776662, 1.0), fposmod(i * 0.5698402909, 1.0)) + Vector2(other * 0.137, other * 0.071) + Vector2(R.randf(), R.randf()) * 0.02
 		for tj in tiles:
 			for ti in tiles:
 				var s := at.size()

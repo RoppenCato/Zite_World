@@ -23,3 +23,5 @@ void zones_at(vec2 p,out float z[9]){ vec2 u=(p/w_land.x)*.5+.5; vec3 a=textureL
   z[0]=a.r*s; z[1]=a.g*s; z[2]=a.b*s; z[3]=b.r*s; z[4]=b.g*s; z[5]=b.b*s; z[6]=c.r*s; z[7]=c.g*s; z[8]=c.b*s; }
 /* large soft washes over all of it: what makes it a painting and not a carpet. The ground and the grass on it take the same */
 vec3 washed(vec3 c,vec2 p){ float w=textureLod(w_noise,p*.0057,0.).r*.6+textureLod(w_noise,p*.0171+.4,0.).g*.4-.5; c*=1.+w*.30; c=mix(c,c*vec3(1.10,1.0,.84),clamp(w*1.6,0.,.8)); return mix(c,c*vec3(.88,.94,1.14),clamp(-w*1.6,0.,.8)); }
+/* the painted colour of the land as grass takes it: a painter keeps his lightest colours for the sun on the tips, so what is pale in the map is drawn deeper and fuller */
+vec3 turf(vec3 t){ vec3 c=paint(t); float l=grey(c), k=min(1.,.30/max(l,.01)); c=mix(vec3(l),c,1.10)*mix(1.,k,.72); c.g=mix(c.g,max(c.r,c.b)*1.55,.30*step(max(c.r,c.b)*1.55,c.g)); return max(c,0.)*vec3(.80,.70,.70); }

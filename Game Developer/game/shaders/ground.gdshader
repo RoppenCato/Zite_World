@@ -35,11 +35,14 @@ void fragment(){
   float wt[8]; wt[0]=a.r; wt[1]=a.g; wt[2]=a.b; wt[3]=a.a; wt[4]=b.r; wt[5]=b.g; wt[6]=b.b; wt[7]=b.a;
   vec3 c=vec3(0.); float sum=0., top=0.; vec3 col[8]; float hi[8]; float shine=0.;
   for(int i=0;i<8;i++){ col[i]=vec3(0.); hi[i]=0.; if(wt[i]<.02) continue; vec4 t;
-    if(i==0){ t=brush(0.,p.xz,5.,d); col[0]=tint*mix(vec3(1.),t.rgb,.85); }
+    if(i==0){ t=brush(0.,p.xz,5.,d); col[0]=turf(T.rgb)*mix(vec3(1.),t.rgb,.85); }
     else if(i==1){ t=brush(1.,p.xz,4.6,d); col[1]=mix(pPa,tint*1.25,.22)*t.rgb; }
     else if(i==2){ /* rock: from the side it is walked round (three ways laid together), bands that waver, warm where it faces up */
       vec3 w=pow(abs(n),vec3(4.)); w/=w.x+w.y+w.z; vec2 k=p.xz; t=vec4(0.); if(w.y>.05) t+=brush(2.,k,9.,d)*w.y; if(w.x>.05) t+=brush(2.,p.zy,9.,d)*w.x; if(w.z>.05) t+=brush(2.,p.xy,9.,d)*w.z; t/=(w.y>.05?w.y:0.)+(w.x>.05?w.x:0.)+(w.z>.05?w.z:0.);
-      float y=p.y+(ns.r-.5)*9.+dot(p.xz,vec2(.06,-.04)), s=texture(w_noise,vec2(y*.031,.13)).r*.65+texture(w_noise,vec2(y*.105,.71)).g*.35; vec3 r=mix(pRa,pRb,smoothstep(.38,.62,s)); r*=.80+.40*smoothstep(-.1,.8,n.y); col[2]=mix(r,tint,.10)*t.rgb; }
+      float w0=textureLod(w_noise,p.xz*.0060+.2,1.).r-.5, y=p.y+w0*16.+(textureLod(w_noise,p.xz*.031,1.).g-.5)*2.2+dot(p.xz,vec2(.05,-.035)); float s=textureLod(w_noise,vec2(y*.0115,.13),0.).r*.6+textureLod(w_noise,vec2(y*.047,.71),0.).g*.4;
+      /* ledges: each bed of the rock has its lit upper edge and its dark foot */
+      float bed=y*.21+textureLod(w_noise,p.xz*.017+y*.004,0.).b*.5, f=fract(bed), own=lots(vec2(floor(bed),3.)).x, near=1.-smoothstep(70.,240.,d); float ledge=(smoothstep(.72,.96,f)*.30-smoothstep(.22,.0,f)*.34)*(.35+.65*own)*near*(1.-w.y);
+      vec3 r=mix(pRa,pRb,smoothstep(.36,.64,s)); r*=(.86+.22*(own-.5)*near)*(1.+ledge)*mix(vec3(.80,.80,.98),vec3(1.14,1.05,.92),smoothstep(-.05,.75,n.y)); col[2]=mix(r,tint,.10)*t.rgb; }
     else if(i==3){ t=brush(3.,p.xz,7.,d); col[3]=mix(pSa,tint,.35)*t.rgb; }
     else if(i==4){ t=brush(4.,p.xz,9.,d); col[4]=mix(pSn,tint,.25)*mix(vec3(1.),t.rgb,.8); }
     else if(i==5){ t=brush(5.,p.xz,5.5,d); col[5]=mix(pMu,tint,.45)*t.rgb; }
@@ -53,10 +56,10 @@ void fragment(){
   weather_on(c,p,n,1.);
   /* near by, the brushwork has a relief */
   vec3 vn=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
-  float glit=0.; float own=hi[3]*.8+hi[4]*1.; if(own>.05&&d<34.){ vec2 k=lots(floor(p.xz*26.)); vec3 r=normalize(vec3(k.x*2.-1.,1.3,k.y*2.-1.)); vec3 v=normalize(CAMERA_POSITION_WORLD-p); glit=own*smoothstep(.984,.998,dot(r,normalize(v+w_sun_dir)))*(1.-smoothstep(12.,34.,d)); }
+  float glit=0.; float own=hi[3]*.8+hi[4]*1.; if(own>.05&&d<34.){ vec2 gq=p.xz*17.; vec2 k=lots(floor(gq)); float grain=smoothstep(.34,.06,length(fract(gq)-.3-.4*k.yx)); vec3 r=normalize(vec3(k.x*2.-1.,1.3,k.y*2.-1.)); vec3 v=normalize(CAMERA_POSITION_WORLD-p); glit=grain*own*smoothstep(.980,.998,dot(r,normalize(v+w_sun_dir)))*(1.-smoothstep(12.,34.,d)); }
   vKind=vec4(glit,hi[0]*.45+hi[4]*.35,max(wet,w_wet.x*.6),hi[4]);
   NORMAL=vn; ALBEDO=c; ROUGHNESS=1.; SPECULAR=0.; IRRADIANCE=vec4(shade(n),1.);
-  float gl=hi[7]*pGl.x; if(gl>.01){ float cr=smoothstep(.62,.93,texture(w_noise,p.xz*.16).a)*smoothstep(.35,.7,ns.r+.1*sin(w_time*.4+p.x*.1)); EMISSION=pSp*cr*gl*2.4; }
+  float gl=hi[7]*pGl.x; if(gl>.01){ float cr=smoothstep(.70,.96,texture(w_noise,p.xz*.043+(ns.rg-.5)*.05).a)*smoothstep(.50,.74,textureLod(w_noise,p.xz*.0137+w_time*.0015,0.).r)*(.45+.55*smoothstep(.3,.7,ns.g)); EMISSION=pSp*cr*gl*2.4; }
   FOG=air_from(p,CAMERA_POSITION_WORLD); }
 void light(){ float a=ATTENUATION; if(LIGHT_IS_DIRECTIONAL) a*=cloud_shadow(vW.xz); DIFFUSE_LIGHT+=lit(NORMAL,LIGHT,LIGHT_COLOR,a,LIGHT_IS_DIRECTIONAL);
   if(LIGHT_IS_DIRECTIONAL){ SPECULAR_LIGHT+=LIGHT_COLOR*a*vKind.x*2.6/PI; float h=max(dot(NORMAL,normalize(VIEW+LIGHT)),0.); SPECULAR_LIGHT+=LIGHT_COLOR*a*(smoothstep(.93,.995,h)*vKind.z*.35+smoothstep(.7,1.,h)*vKind.w*.05)/PI; } }

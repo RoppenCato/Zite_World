@@ -80,4 +80,10 @@ def death(u, p):
     up = key(u, (0, REST), (.22, HIGH + 12), (.34, HIGH), (.58, np.array([0, 2, 5, 6, 4, 0, -3, -4, -4.])), (.68, np.array([0, 5, 9, 8, 6, 4, 2, 2, 4.])), (.80, np.zeros(N)), (1, np.zeros(N))); w = key(u, (0, 0), (.12, 18), (.24, -16), (.34, 8), (.5, 0), (1, 0)); ro = key(u, (0, 0), (.36, 0), (.62, 78), (.72, 104), (.80, 97), (1, 100)); cy = key(u, (0, 0), (.45, 0), (.85, 1), (1, 1)) * np.array([-26, -14, 0, 12, 22, 28, 24, 14, 4.])
     lay(p, up, w * np.linspace(0, 1, N) + cy, ro * np.ones(N), key(u, (0, 5), (.25, 50), (.5, 24), (.7, 36), (1, 26))); eyes_(p, u * 2, .5 * (1 - u), 40 * ss(.4, .7, u)); p.rot('eyeL', 0, 0, 34 * ss(.45, .7, u)); p.rot('eyeR', 0, 0, 50 * ss(.45, .75, u))
 r.clip('death', 1.8, death, False); r.ground('death')
-r.marks['mouth'] = (B[-1], (0, -1.05, 0)); whole(r); r.save(OUT)
+def drink(u, p):
+    """what the game keeps while it hangs on him: the mouth on his belly, four draughts a round, the tail beating"""
+    d = u * 4; up = HANG * .72 + np.array([0, 2, 6, 10, 8, -3, -10, -7, 0]) * S_(d); wy = np.array([1, .8, .5, .3, .1, 0, 0, 0, 0]) * 16 * S_(d * .5); lay(p, up, wy, None, 26 + 8 * S_(d)); eyes_(p, u * 2, .6, 34); p.rot('boot', 0, 30 * S_(d, .1)); p.move('b0', 0, 0, 0)
+    p.move('b0', *(V(0, -.20 - .05 * S_(d, .1), .47) - mouth_(p)))      # the game holds it .35 m before him and .55 m up: so the mouth is at his belly
+def mouth_(p): G_, P_ = p.solve(); return P_[B[-1]] + G_[B[-1]] @ (V(0, -1.05, 0) - r.head[B[-1]])
+r.clips['spring'] = r.clips['latch']; retime(r, 'spring', [(0, 0), (.62, .13), (1, .17)], 1.0, 'windup'); del r.clips['spring']; at45(r, 'attack', .47); at45(r, 'attack2', .54); r.clip('latch', 2.67, drink); print('    windup and latch: the game holds the first and goes round the second')
+r.marks['mouth'] = (B[-1], (0, -1.05, 0)); q_ = [r.posed('latch', k)[:, 2].min() for k in (0, 20, 40, 60)]; print('    in latch its lowest is at', np.round(q_, 2), '(the ground: -.55)'); whole(r); r.save(OUT)

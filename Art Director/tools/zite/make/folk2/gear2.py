@@ -33,10 +33,14 @@ _Folk = FK.Folk
 # what the game may ask of a townsman (src/folk/person.gd, src/body/man.gd); what is not in the file it takes from the starter's people, whose legs are the hero's
 ALSO = dict(idle_look='idle_look', listen='idle_look', greet='wave', bless='channel_loop', drink='drink', sit_drink='sit', jog='jog', run='run')
 def each(L): return [k for k, _ in FK.flat_(L if isinstance(L, list) else [L])]      # the skins of parts however deep they lie in lists
+MOST = 11450      # triangles for one of them, all in all (the check allows 11500)
 class Folk(_Folk):
     glowing = None      # a number: all of him shines by so much (alpha), the ghost's way
     def save(p, *a, **k):
         if p.glowing is not None: [s.a.__setitem__(slice(None), np.minimum(s.a, p.glowing)) for L in (p.L, p.D) for s, _ in L]; [s.a.__setitem__(slice(None), np.minimum(s.a, p.glowing)) for n, s, _ in p.done if n not in ('iris',)]
+        solid = lambda k, w: p.m.solid(k, w) if isinstance(w, str) else np.asarray(w); p.L, p.D = ([(k, solid(k, w)) for k, w in L] for L in (p.L, p.D)); much = sum(len(k.f) for k, _ in p.L + p.D) + sum(len(k.f) for _, k, _ in p.done) - MOST
+        if much > 0:      # what is over the measure is taken where it shows least
+            import thin; h = [i for i, q in enumerate(p.done) if q[0] in ('hair', 'beard')]; al, had, far = thin.thin(p.L + p.D + [(p.done[i][1], p.done[i][2]) for i in h], much); nl, nd = len(p.L), len(p.D); p.L, p.D = al[:nl], al[nl:nl + nd]; [p.done.__setitem__(i, (p.done[i][0], *q)) for i, q in zip(h, al[nl + nd:])]; print('     %d triangles left out, the dearest %.1f mm' % (had, far * 1000))
         try:      # where his head is in the file, for touch.py
             b = Bend2(p.m, p.build); S = b.S['Head'] * b.size; f = os.path.join(WORK2, 'heads', p.id + '.json'); os.makedirs(os.path.dirname(f), exist_ok=True); json.dump(dict(at=[float(q) for q in b.new['Head'] + (V(0, -.004, 1.690) - b.old['Head']) * S], r=[float(q) for q in V(.080, .100, .118) * S], arm=float(b.S['LeftArm'][1] * b.size)), open(f, 'w'))
         except Exception as x: print('no head for touch.py:', x)
@@ -311,7 +315,7 @@ def bazaar():
     for x in (-.17, .17): o += [metal(crisp(box((.050, .262, .362), .010, 'gold', (1, 1, 1), (x, .15, -.12)), 30), 'gold')]
     for i, (x, z, c) in enumerate(((-.08, -.05, 'coral'), (.08, -.05, 'cyan'), (0, -.17, 'yellow'))): o.append(at(lozenge(.034, .046, c), (x, .277, z), (0, 0, 180)))
     o += [at(cushion(.38, .10, '#ff7a5a'), (0, .15, .10)), at(cushion(.33, .09, '#8a4ab8'), (.015, .15, .185), (0, 0, 14)), at(carpet(.66, .058), (0, .11, .285)), at(carpet(.60, .052, ('#1f9aa0', '#ffe2a0', '#c8323f')), (.02, .215, .270), (0, 0, 4)), at(genie_lamp(1.25), (.10, .16, .335), (0, 0, 60))]
-    pole = V(-.135, .17, 0); o.append(wood_(pipe([pole + V(0, 0, -.28), pole + V(0, 0, 1.0)], .013, 6, 4, 'redwood'), 'redwood', 2, 22)); o.append(at(parasol(), pole + V(.10, -.16, 1.02), (12, 6, 11))); K = pole + V(.10, -.16, 1.02)
+    pole = V(-.135, .17, 0); o.append(wood_(pipe([pole + V(0, 0, -.28), pole + V(0, 0, 1.13)], .013, 6, 4, 'redwood'), 'redwood', 2, 22)); o.append(at(parasol(), pole + V(.10, -.06, 1.15), (6, 6, 11))); K = pole + V(.10, -.06, 1.15)
     for d, s in ((V(.40, .16, -.30), at(lantern(.75, 'brass', 'coral', .10), (0, 0, 0))), (V(-.30, .30, -.24), cage(1.1)), (V(.20, .43, -.24), lamplet(1.7, 'cyan', 'brass'))): o += [pipe([K + d + V(0, 0, .08), K + d], .0035, 3, 1, 'rope'), at(s, K + d)]
     o += [at(teapot(1.15, '#e8a03a', '#2f3f9f'), (-.285, .15, -.05), (0, 14, 90)), at(camel_toy(1.15), (.245, .17, .02), (0, 0, 20)), at(jug(.62), (-.235, .19, -.33), (0, 0, 0)), at(crisp(slab(circle(.075, 11), .014, .004, 'gold'), 30), (.225, .20, -.17), (0, 10, 90))]; metal(o[-1], 'copper'); return fuse(o)
 def curved_sword(L=.74, col='#2f3f9f'):

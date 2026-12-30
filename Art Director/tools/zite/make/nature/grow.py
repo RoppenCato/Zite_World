@@ -267,11 +267,11 @@ def bird(k=1.0, col='sky', belly='cream', beak='amber'):
 def butterfly(k=1.0, col='pink', spot='cream'):
     o = [kites([(0, 0, 0)], [(x, -.45, .7)], [(0, -1, .3)], .16, .2, col, spot, .6) for x in (1, -1)] + [kites([(0, 0, 0)], [(x, .3, .1)], [(0, -1, .5)], .11, .14, tone(C(col), .9), col, .6) for x in (1, -1)]; s = at(fuse(o), (0, 0, 0), (0, 0, 0), k); s.w[:] = .8; return s
 def signs(s, places, which, h=.8, col='cyan', a=.08, thick=.125, deep=.02):
-    """chosen signs of our alphabet (zw.SIGNS, by number), large, lying on a stone as its face goes: places as in runes, which a number for each, h one height or one each. Few and large; the round ones (moon, star, spiral, sun, eye) nearly as wide as high, or they look squeezed"""
-    from zw import SIGNS
+    """chosen signs of our alphabet (zw.SIGNS, by number), large, lying on a stone as its face goes: places as in runes, which a number for each, h one height or one each. Few and large"""
+    from zw import SIGNS, WIDE
     hit = onto(s); L = []
     for k, (q, i) in enumerate(zip(places, which)):
-        H = h if np.isscalar(h) else h[k]; wd = .92 if i % 10 in (0, 1, 2, 5, 7) else .66; o, d = (V(q[0], -30, q[1]), V(0, 1, 0)) if len(q) == 2 and np.isscalar(q[0]) else q; z = hit(o, d)
+        H = h if np.isscalar(h) else h[k]; wd = WIDE[i % 10]; o, d = (V(q[0], -30, q[1]), V(0, 1, 0)) if len(q) == 2 and np.isscalar(q[0]) else q; z = hit(o, d)
         if z is None: print('signs: nothing under', q); continue
         c, n = z; e = [hit(V(*o) + V(x * H * .3, 0, y * H * .4), d) for x in (-1, 0, 1) for y in (-1, 0, 1)] if len(q) == 2 and np.isscalar(q[0]) else [z]; n = unit(sum(np.asarray(w[1]) for w in e if w is not None)); M = facing(n)
         for P in SIGNS[i % 10]:

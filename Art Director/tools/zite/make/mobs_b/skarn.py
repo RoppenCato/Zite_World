@@ -27,7 +27,7 @@ h1 = at(gem(.86 * K, .20 * K, 6, '#ff9ae6', .40, .55, seed=4, a=.16), sp2 + U(0,
 co = pipe([HP + U(0, .02, 0), B + U(0, .02, 0), sp1 + U(0, .03, 0), sp2 + U(0, .06, 0)], [.17 * K, .125 * K, .14 * K, .22 * K], 6, 6, MA, ends=(None, None)); co = tint(crisp(co.facet(), 5), DP, PK, (0, 0, 1), 2, .8, .5); add(co, 'Spine')
 add(at(lump((.74, .34, .66), 14, DP, VI, (0, 0, 1), 80), sp2 + U(0, .24, .06)), 'back'); add(at(lump((.72, .50, .34), 21, VI, MA, (0, -1, .2), 80), HP), 'Hips')
 for x in (1, -1): add(shard(HP + U(.22 * x, -.10, .04), HP + U(.44 * x, -.30, -.36), .125, VI, PK, 5, 24 + x), 'Hips'); add(shard(HP + U(.26 * x, .12, .02), HP + U(.46 * x, .26, -.34), .120, DP, VI, 5, 26 + x), 'Hips')
-add(shard(HP + U(0, -.18, .10), HP + U(0, -.36, -.42), .140, MA, LP, 6, 28), 'Hips'); add(band(HP + U(0, 0, .11), (0, 0, 1), .335, .040, 10, (1.10, .80)), 'Hips'); add(at(rune(9, .24 * K, .14, 'white', .05), HP + U(0, -.345, -.10), (-14, 0, 0)), 'Hips')
+add(shard(HP + U(0, -.18, .10), HP + U(0, -.36, -.42), .140, MA, LP, 6, 28), 'Hips'); add(band(HP + U(0, 0, .11), (0, 0, 1), .335, .040, 10, (1.10, .80)), 'Hips'); add(at(star(.15 * K, 4, .30, 'white', .05), HP + U(0, -.345, -.10), (-14, 0, 0)), 'Hips')
 # ---- the organ on his back
 for i in range(NP):
     x = PX[i]; k_ = abs(i - 4); a = sp2 + U(x * .80, .40 + .015 * k_, -.34 + .03 * k_); b = a + unit(V(x * .62, .10, 1)) * PH[i] * K; lo, hi = ((VI, PK), (DP, CY))[k_ % 2]; r = .098 - .006 * k_; add(shard(a, b, r, lo, hi, 6, 40 + i, tip=.13, foot=.85, a0=.82, a1=.42), 'pipe%d' % i); d = unit(b - a); mo = lerp(a, b, .46 if k_ % 2 else .52); q = turn([(r * K * .70, 0), (r * K * .35, .16 * K), (.0, .17 * K)], 5, DP); add(at(crisp(q.facet(), 5), mo + V(0, -r * K * .80, 0), aim(d) , (1, .35, 1)), 'pipe%d' % i); add(band(lerp(a, b, .40 if k_ % 2 else .46), d, r * .93, .030, 6), 'pipe%d' % i)      # the mouth of the pipe, and its ring
@@ -123,4 +123,4 @@ for i in range(3):      # the bats: startled off, twice around, and down on what
     own_way(m, 'death', 'bat%d' % i, way); Q, T_ = m.clips['death']
     for f in range(len(Q)):
         t = f / 30; w = 85 * abs(S_(t * 5.5, i * .2)) * float(ss(.3 + .12 * i, .5 + .12 * i, t) * ss(3.25, 3.0, t)); Q[f, m.ix('batw%dL' % i)] = rz(-w); Q[f, m.ix('batw%dR' % i)] = rz(w)
-m.save(OUT)
+beats(m, attack=.95, attack2=1.14, colossal_stomp=1.36); m.save(OUT)

@@ -11,7 +11,7 @@ for i, (z, *_, c) in enumerate(LAY): r.bone('s%d' % i, 'c%d' % c, (0, 0, z), (0,
 for n, z, c in (('o1', 1.02, 2), ('o2', .62, 1)): r.bone(n, 'c%d' % c, (0, 0, z), (0, 0, z + .1), .1)
 OR = V(0, -.60, 1.02); r.bone('shoe', 'o1', OR, OR + V(.1, 0, 0), .05); r.bone('liz', 'shoe', OR + V(0, 0, .04), OR + V(0, 0, .12), .03); r.bone('lizt', 'liz', OR + V(-.05, 0, .055), OR + V(-.15, 0, .07), .02); OP = V(0, .50, .62); r.bone('para', 'o2', OP, OP + V(0, .1, .1), .05)
 HO = V(.64, -.26, 1.20); HK = 1.36; HQ = lambda *q: HO + V(*q) * HK; r.pair('hand', 'c4', HO, HQ(.02, -.14, .0), .08); r.pair('fing', 'hand', HQ(.0, -.115, .0), HQ(0, -.25, -.02), .05); r.pair('thumb', 'hand', HQ(-.062, -.045, -.005), HQ(-.13, -.12, -.01), .03); r.pair('arm', 'hand', HQ(0, .055, 0), HQ(-.10, .25, .02), .05)
-parts = []; SW = ['s%d' % i for i in range(8)]
+[spot(r, 'hand_' + q, 'hand' + s, HQ(0, -.09, -.05) * [x, 1, 1]) for q, s, x in (('r', 'R', -1), ('l', 'L', 1))]; spot(r, 'chest', 'c3', (0, -.30, 1.25)); parts = []; SW = ['s%d' % i for i in range(8)]
 # ---- the whirl: a dark heart, and bands of sand round it, each on a height that turns of itself
 prof = [(0, 0), (.022, .03), (.044, .12), (.080, .28), (.130, .47), (.195, .70), (.275, .95), (.335, 1.18), (.305, 1.38), (.190, 1.55), (.120, 1.66), (0, 1.72)]
 co = turn(prof, 14, SA0, bump=lambda a, z: .10 * np.sin(a * 3 + z * 12.8)); co = subdivide(co, 1) if len(co.f) < 200 else co; q = co.p; an = np.arctan2(q[:, 1], q[:, 0]); sp = .5 + .5 * np.sin(an * 3 + q[:, 2] / 1.72 * 22); dye(co, SA1, ss(.45, .95, sp)); glow(co, '#ff9a4a', .30, ss(.72, .98, sp)); dye(co, PL, ss(1.45, 1.6, q[:, 2])); parts.append((co, r.weigh(co, ['c%d' % i for i in range(5)], .06)))

@@ -18,7 +18,7 @@ HAIRS.update({'white': '#ffffff', 'ginger': '#ff8a3a', 'straw': '#ffd98a', 'blac
 DYE = '#f6f0e6'      # the cloth the game tints
 def mul(s, hexc, k=1.0): s.c = _srgb(_lin(s.c) * (1 - k + k * _lin(C(hexc)))); return s
 # ---------------------------------------------------------------- lighter heads: the hero's own, with fewer corners
-_strand, _cap, _braid, _patch, _ball, _coil = HA.strand, HA.cap, HA.braid, heads.patch, heads.ball_cap, HA.coil; LITE = [5, 5]
+_strand, _cap, _braid, _patch, _ball, _coil = HA.strand, HA.cap, HA.braid, heads.patch, heads.ball_cap, HA.coil; _pipe = HA.pipe; LITE = [5, 5]
 def _st(P, w, th=.012, tone=0.0, sex='m', seg=7, sides=7, **k): return _strand(P, w, th, tone, sex, min(seg, LITE[0]), LITE[1], **k)
 HA.strand = _st
 HA.cap = lambda tris=520, *a, **k: _cap(min(tris, 240), *a, **k)
@@ -88,7 +88,7 @@ def bowl(m, sex='m'):
 MORE = dict(bun=bun, wreath=wreath, tails=tails, bowl=bowl)
 def hair_(sex, name, **k):
     def make():
-        LITE[:] = k.pop('lite', [5, 5]); m = B.hero(sex); HA._rs = np.random.RandomState(5)
+        LITE[:] = k.pop('lite', [5, 5]); cs = k.pop('coils', None); rp = k.pop('ropes', None); HA.pipe = _pipe if rp is None else (lambda P, r, n=8, seg=None, *a, **q: _pipe(P, r, rp[0], max(3, int((seg or 6) * rp[1])), *a, **q)); HA.coil = _coil if cs is None else (lambda P, R_, r_, turns, sides=5, seg=None, *a, **q: _coil(P, R_, r_ * 1.12, turns, cs[0], max(4, int((seg or turns * 7) * cs[1])), *a, **q)); m = B.hero(sex); HA._rs = np.random.RandomState(5)
         if name in MORE: s, W = MORE[name](m, sex=sex, **k)
         else: m2 = B.hero(name[0]); s, W = HA.hair(m2, int(name[1]))
         LITE[:] = [5, 5]; return {'hair': (s, W)}

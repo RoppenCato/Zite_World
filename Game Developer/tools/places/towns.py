@@ -70,7 +70,7 @@ def _(m, i):
     for k in range(7): a = k * .8976; m.tube([(math.sin(a) * .7, 3.0, math.cos(a) * .7), (math.sin(a) * 2.9, 4.8, math.cos(a) * 2.9)], .12, "80553a", 6)
     m.lathe(0, 5, 0, [(2.05, 0, "e0b478"), (2.15, 1.2, "ecc68c"), (2.0, 2.3, "e0b478")], 12); leafroof(m, 3.0, 2.3, 7.1, "6fb048" if s == 0 else "d9a83a", 11)
     m.door(0, 5, 2.02, .95, 1.8, "4f8a5a", "80553a"); [m.window(math.sin(math.radians(a)) * 2.05, 5.7, math.cos(math.radians(a)) * 2.05, .8, .9, "80553a", yaw=a, round_=True) for a in (80, 160, 250)]
-    windstair(m, 2.2 + .0, 1.15, 5.0, .93, "c99658", a0=18.); m.solids = [q for q in m.solids if not (q[0] == "b" and q[7] > 4.72 and False)]
+    windstair(m, 3.42, 1.15, 5.0, .93, "c99658", a0=8.)
     for k in range(3, 14):      # the rail of the deck, open where the stair comes up
         a = k * 25.7 - 20; q = math.radians(a)
         if 325 < (a % 360) or (a % 360) < 40: continue
@@ -156,7 +156,7 @@ def _(m, i):
 
 @K("town/millbrook/barn", 900)
 def _(m, i):
-    st = dict(MILL, wall="b8584a", wall2="c46a56", trim="f6ecd8", door="f6ecd8", stone="c9bfae"); house(m, 9, 7, 7, st, floors=1, along="z", roofh=3.9, chimney=0, back=False, doorx=-20)
+    st = dict(MILL, wall="b8584a", wall2="c46a56", trim="f6ecd8", door="f6ecd8", stone="c9bfae"); house(m, 9, 7, 7, st, floors=1, along="z", roofh=3.9, chimney=0, back=False, doorx=None); m.doors.append([0, 3.6, 0])
     for s in (-1, 1): m.box(s * .95, .3, 3.5, 1.8, 2.7, .12, "8f4036", bev=.02); m.box(s * .95, .35, 3.58, 1.7, .14, .06, "f6ecd8", bev=.01); m.box(s * .95, 2.8, 3.58, 1.7, .14, .06, "f6ecd8", bev=.01)
     flowers_on_roof(m, 9, 7, 3.9, 3.04, n=100, seed=8)
 

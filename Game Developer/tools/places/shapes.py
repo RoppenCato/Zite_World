@@ -32,7 +32,14 @@ class M:
         self.part = "body"
         self.T = np.eye(4)
         self.solids = []
+        self.lights = []      # [x, y, z, kind, colour, reach, strength, size]: kind "lamp" of an evening, "glow" always, "fire" always and with a flame
+        self.smokes = []      # [x, y, z, how much]
+        self.doors = []       # [x, z, the way it looks, degrees]: nothing may stand before it
         self.wob = 0.0
+
+    def spot(self, x, y, z): return [float(v) for v in self.T[:3, :3] @ np.array([x, y, z], float) + self.T[:3, 3]]
+    def light(self, x, y, z, kind="lamp", c="ffc488", reach=9., strength=1., size=.8): self.lights.append([*self.spot(x, y, z), kind, c, reach, strength, size])
+    def smoke(self, x, y, z, much=.5): self.smokes.append([*self.spot(x, y, z), much])
 
     # ---- where
     def on(self, x=0., y=0., z=0., yaw=0., s=1., pitch=0., roll=0.):
@@ -304,6 +311,8 @@ class M:
         return self
 
     def door(self, x, y, z, w, h, c, frame, yaw=0., steps=0, stone="cfc6bb", point=.1, glow=None, knob="e8b64a"):
+        if self.T[1, 3] + y < 1.2:
+            q = self.spot(x, y, z); f = self.T[:3, :3] @ np.array([math.sin(math.radians(yaw)), 0, math.cos(math.radians(yaw))]); self.doors.append([q[0], q[2], math.degrees(math.atan2(f[0], f[2]))])
         k = self.T.copy(); self.T = k @ M().on(x, y, z, yaw).T
         a = w / 2; sp = h - a * (1 + point); L = [(-a, 0), (a, 0)] + [(a * math.cos(q), sp + a * (1 + point) * math.sin(q)) for q in np.linspace(0, math.pi, 9)]
         self.prism(L, 0, .08, glow or c)

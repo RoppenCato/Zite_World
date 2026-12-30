@@ -51,14 +51,14 @@ def house(m, w, d, h, st, doorx=0., floors=2, along="z", roof=None, chimney=1, b
         L = (D if along == "z" else W) / 2 + .7
         for s in (-1, 1):
             q = (0, s * L) if along == "z" else (s * L, 0); m.ball(q[0], h + .12, q[1], .2, st["trim"], 7); m.lathe(q[0], h + .2, q[1], [(.1, 0, st["trim"]), (.015, .7, st["trim"])], 6)
-    m.door(doorx, .3, d / 2 + .02, 1.35, 2.5, st["door"], st["stone"], steps=1, stone=st["stone"])
+    if doorx is not None: m.door(doorx, .3, d / 2 + .02, 1.35, 2.5, st["door"], st["stone"], steps=1, stone=st["stone"])
     ww, wv = 1.0, min(1.7, fh * .5)
     for f in range(floors):
         y = .3 + f * fh + fh * .30; dd = D if f else d; W0 = W if f else w
         n = max(1, int((W0 - 1.2) // 2.1))
         for i in range(n):
             x = (i - (n - 1) / 2) * (W0 - 1.4) / max(1, n) * 1.05
-            if f == 0 and abs(x - doorx) < 1.5: continue
+            if f == 0 and doorx is not None and abs(x - doorx) < 1.5: continue
             m.window(x, y, dd / 2 - .02, ww, wv, st["trim"], st["glass"], sill=st["stone"])
             if flowers or g.random() < .3: flowerbox(m, x, y - .1, dd / 2 + .25)
             if back: m.window(-x, y, -dd / 2 + .02, ww, wv, st["trim"], st["glass"], yaw=180)
@@ -72,7 +72,7 @@ def house(m, w, d, h, st, doorx=0., floors=2, along="z", roof=None, chimney=1, b
         for i in range(7): m.lathe((i - 3) * min(4., w * .6) / 6.6, y + .1, D / 2 + 1.36, [(.07, 0, st["wall"]), (.11, .3, st["wall"]), (.06, .8, st["wall"])], 6)
         m.box(0, y + .88, D / 2 + 1.36, min(4., w * .6) + .1, .14, .2, st["trim"], bev=.03); flowerbox(m, 0, y + .95, D / 2 + 1.4, 2.2)
     if chimney:
-        s = 1 if g.random() < .5 else -1; m.box(s * w * .28, wh + rh * .25, -d * .22, .9, rh * .95, .9, st["stone"], taper=.05); m.box(s * w * .28, wh + rh * 1.18, -d * .22, 1.1, .25, 1.1, st["trim"], bev=.05)
+        s = 1 if g.random() < .5 else -1; m.box(s * w * .28, wh + rh * .25, -d * .22, .9, rh * .95, .9, st["stone"], taper=.05); m.box(s * w * .28, wh + rh * 1.18, -d * .22, 1.1, .25, 1.1, st["trim"], bev=.05); m.smoke(s * w * .28, wh + rh * 1.18 + .3, -d * .22)
     if solid: sb(m, 0, 0, w / 2 + .1, d / 2 + .1, -1.6, h * .8)
 
 
@@ -178,6 +178,7 @@ def _(m, i): m.lathe(0, 0, 0, [(.08, -.5, DARK), (.06, 1.5, WOOD), (.13, 1.6, IR
 
 
 def lantern(m, x, y, z, c=("ffc15a", .95), s=1., frame=DARK):
+    m.light(x, y - .4 * s, z, "lamp", c[0], 6.5 + 2.5 * s, .7 + .3 * min(s, 1.6))
     m.lathe(x, y - .62 * s, z, [(.10 * s, 0, frame), (.15 * s, .04 * s, frame), (.17 * s, .1 * s, c), (.19 * s, .25 * s, c), (.15 * s, .4 * s, c), (.2 * s, .42 * s, frame), (.03 * s, .56 * s, frame), (.02 * s, .62 * s, frame)], 8)
 
 

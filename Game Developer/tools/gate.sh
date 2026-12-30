@@ -15,7 +15,7 @@ gate() {
   _t=0
   while [ $_t -lt ${GATE_WAIT:-600} ]; do
     set -- "$1" $(_mem)
-    if [ "${4:-0}" -gt 0 ] && [ -z "$LIGHT" ]; then sleep 20; _t=$((_t + 20)); continue; fi
+    if [ "${4:-0}" -gt 0 ] && [ -z "$LIGHT" ]; then sleep 20; continue; fi      # this time is not counted: else the wait ran out and the test went in beside the player
     if [ "${2:-0}" -gt 2000 ] && [ "${3:-0}" -gt 5000 ] || [ "${2:-0}" -gt 6000 ] || [ $_t -gt 500 ]; then
       i=1
       while [ $i -le "$1" ]; do

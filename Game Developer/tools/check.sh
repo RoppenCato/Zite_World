@@ -8,10 +8,10 @@ look() {
   timeout ${T:-300} "$G" --path game --headless --import > "$W/o" 2>&1; oc=$?
   timeout ${T2:-150} "$G" --path game --headless --script res://src/parse.gd > "$W/p" 2>&1
   O=$(grep -A3 -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|Failed to load script|Could not (find|resolve)|hides a global' "$W/o" | awk '!s[$0]++' | head -${N:-60})
-  P=$(grep -A3 -E 'SCRIPT ERROR|Parse Error|Compile Error|does not parse' "$W/p" | awk '!s[$0]++' | head -${N:-60})
+  P=$(grep -A3 -E 'SCRIPT ERROR|SHADER ERROR|Parse Error|Compile Error|does not parse' "$W/p" | awk '!s[$0]++' | head -${N:-60})
   [ $oc = 124 ] && O="$O
 the taking in of new files was cut off after ${T:-300} s: run it again, or give it longer with T="
-  READ=$(grep -o 'PARSE: [0-9]* scripts read' "$W/p")
+  READ=$(grep -o 'PARSE: [0-9]* scripts, [0-9]* shaders read' "$W/p")
   [ -n "$READ" ] || P="$P
 the reading of the scripts never came to its end (cut off after ${T2:-150} s, or Godot went): $(tail -1 "$W/p" | cut -c1-200)"
 }
@@ -20,4 +20,4 @@ look
 [ -n "$O$P" ] && look
 rm -rf "$W"
 if [ -n "$O$P" ]; then echo "$O"; echo "$P"; echo "CHECK: faults"; exit 1; fi
-echo "CHECK: every script parses (${READ#PARSE: })"
+echo "CHECK: every script and shader parses (${READ#PARSE: })"

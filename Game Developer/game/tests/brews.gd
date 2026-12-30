@@ -134,7 +134,7 @@ func _shines() -> void:
 	want(await _drinks("elixir_firefly"), "Firefly Syrup")
 	await secs(2.0)
 	want(Brews.it.visible and Brews.it.lamp.light_energy > 1.0, "he shines (%.2f)" % Brews.it.lamp.light_energy)
-	magician(40)      # he puts on something else while he shines
+	Sheet.outfit(30, "epic", true)      # he puts on something else while he shines
 	await secs(1.0)
 	want(_on(Brews.HIS) and not _on(1), "the lamp is for the ground, not for him, nor for what he puts on")
 	if Main.args.has("pics"): await pic("firefly")

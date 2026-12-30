@@ -148,7 +148,7 @@ func _asks() -> String:
 func _by_rarity(l: Array) -> String: return ", ".join(Items.RARITY.filter(func(r: String) -> bool: return r in l).map(func(r: String) -> String: return "%d %s" % [l.count(r), r]))
 
 func _has_on() -> String:
-	return ", ".join(Sheet.gear.values().filter(func(i: Dictionary) -> bool: return not i.is_empty()).map(func(i: Dictionary) -> String: return str(i.name)))
+	return ", ".join(Sheet.gear.values().filter(func(i: Dictionary) -> bool: return not i.is_empty()).map(func(i: Dictionary) -> String: return "%s (%s)" % [i.name, i.get("rarity", "")]))
 
 ## Has this place felled him twice as strong as he is now? Then he leaves it, as anybody does, until he has grown.
 func _shuns(a: String) -> bool: return int(_lost.get(a, [0, 0])[0]) >= 2 and int(_lost[a][1]) == Sheet.level
@@ -409,12 +409,25 @@ func _does_quest(w: Dictionary) -> void:
 			doing = "'%s': a talent" % n
 			await _puts_talents()
 			await step(5)
-		"craft":      # the smith's own board is Glenn's: once it is open he takes the first thing that can be made
+		"craft":      # the maker's board: he looks for the gloves the quest speaks of and has them made; are there none, the first thing that can be made
 			doing = "'%s': has it made" % n
 			if await _says(w.who, ["Can you make me something?"]):
 				await shot("has it made")
 				if Ui.panel == "craft":
-					for m: Dictionary in Craft.list(Folk.who(w.who).craft, cls): if m.why == "" and Craft.make(m.id) == "": break
+					var can := Craft.list(Folk.who(w.who).craft, cls).filter(func(m: Dictionary) -> bool: return m.why == "")
+					var pair := can.filter(func(m: Dictionary) -> bool: return str(m.item.get("slot", "")) == "hands")
+					if pair.is_empty(): note("no gloves can be made here; what can: %s" % str(can.map(func(m: Dictionary) -> String: return str(m.item.name))))
+					var it_: Dictionary = {} if can.is_empty() else (pair if pair else can)[0]
+					for b in _buttons(): if it_ and _words_of(b) == str(it_.item.name):
+						await _press(b)
+						break
+					await secs(1.0)
+					await shot("what he wants made, on himself")
+					for b in _buttons(): if _words_of(b) == "Make" and not b.disabled:
+						await _press(b)
+						break
+					await until(func() -> bool: return it_ and Sheet.count(str(it_.id)) > 0, 6.0)
+					if it_: note("%s has made him %s for %d coins" % [Folk.people[w.who].row.name, it_.item.name, it_.coins] if Sheet.count(str(it_.id)) > 0 else "the board does not make %s" % it_.item.name)
 				else:
 					for b in _buttons(): if " coins)" in _words_of(b):
 						await _press(b)

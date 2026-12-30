@@ -203,7 +203,10 @@ static func ability(id: String, rank := 0, foot := "") -> Dictionary:
 		var far := float(n.get("range", 0))
 		l.append({"l": how, "r": "%s %s" % [num(cost), n.get("power", "")] if cost > 0.0 else "", "colour": "dim"})
 		if far > 5.0 or float(n.get("cd", 0)) > 0.0: l.append({"l": "Reach %s m" % num(far) if far > 5.0 else "In reach of a blow" if a.get("aim") == "foe" else "Round you" if a.get("aim") == "round" else "", "r": "Wait %s" % _wait(float(n.get("cd", 0))) if float(n.get("cd", 0)) > 0.0 else "", "colour": "dim"})
-	if has == 0 and ranks: l.append({"l": "From level %d, at a trainer" % int(ranks[0].get("level", 1)) if not a.has("talent") else "Given by a talent", "colour": "good" if Sheet.level >= int(ranks[0].get("level", 1)) else "bad"})
+	if has == 0 and ranks:
+		var may := "good" if Sheet.level >= int(ranks[0].get("level", 1)) else "bad"
+		l.append({"l": "Given by a talent" if a.has("talent") else "From level %d%s" % [int(ranks[0].get("level", 1)), "" if a.has("quest") else ", at a trainer"], "colour": may})
+		if a.has("quest"): l.append({"l": "From a quest: %s" % UiQuestTools.giver_of(id), "colour": may})      # as the spellbook says it
 	elif has and has < ranks.size() and rank == has: l.append({"l": "Next rank at level %d" % int(ranks[has].get("level", 1)), "colour": "accent" if Sheet.level >= int(ranks[has].get("level", 1)) else "dim"})
 	return q
 

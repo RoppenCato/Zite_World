@@ -1,5 +1,5 @@
 extends Bot
-## The town as a stranger meets it: by keys and mouse alone, a picture of each thing he sees. Nothing is judged here but by eye.    sh tools/play.sh stranger C:/folder [only=millbrook,tibby,bags,others,bookish  or  aurenhal,elixir,scroll,piece  or  checks,same,falls  or  emrys,wyverns,stair,dawn (a magician of 30 and her dragon)  or  home,sells,makers (a warrior of 12 with full bags),falls]    Owner: Vera.
+## The town as a stranger meets it: by keys and mouse alone, a picture of each thing he sees. Nothing is judged here but by eye.    sh tools/play.sh stranger C:/folder [only=millbrook,tibby,bags,others,bookish  or  aurenhal,elixir,scroll,piece  or  checks,same,falls  or  emrys,wyverns,stair,dawn (a magician of 30 and her dragon)  or  home,sells,makers (a warrior of 12 with full bags)  or  reward,hems (a magician of 12 in Millbrook), gifts,inked,bottle,threadgold,way (of 22 in Aurenhal)]    Owner: Vera.
 
 func play() -> void:
 	Ui.close()
@@ -10,6 +10,7 @@ func play() -> void:
 var _i := 0
 func see(n: String) -> void:
 	_i += 1
+	for i in 3: await get_tree().process_frame      # also without a screen the boards are laid before the next press
 	await pic("%02d_%s" % [_i, n])
 
 func bagged(id: String) -> int:
@@ -844,6 +845,26 @@ func _reward() -> void:
 		await over(i, "better_%s" % UiBagTools.item(i).slot)
 		words()
 
+## The Regent's gift: which of the two is better is to be seen.
+func _gifts() -> void:
+	await _twenty_two()
+	for q: String in ["cr_zite", "cr_regent"]: Quests.done.erase(q)
+	Quests.done["cr_zite"] = 1
+	Quests._stale = true
+	Quests.take("cr_regent")
+	await speak("aurelie")
+	await _picks("aurelie")
+	Quests.log.clear()
+
+func _picks(who: String) -> void:
+	await secs(1.0)
+	mouse(Vector2(40, 400))
+	await look(who + "_gives")
+	for b: Button in Ui.get_panel("quest").find_children("*", "Button", true, false): if b.has_meta("pick"):
+		mouse(b.get_global_rect().get_center())
+		await secs(0.4)
+		await look(who + "_one")
+
 ## One stall: what the signs say of what she has, one press, and what she keeps.
 func _stall_of(who: String) -> void:
 	Sheet.sort_bag()
@@ -882,6 +903,8 @@ func _robe_by(who: String, slot: String) -> void:
 	for q: Dictionary in P._list: if q.item.slot == slot and int(q.item.level) <= Sheet.level: robe = q
 	for n in 12: if _said(robe.item.name) == null: await press_on("<" if int(robe.item.tier) < P._tier else ">")
 	await press_words(robe.item.name)
+	for i in Sheet.bag.size(): if UiBagTools.item(i).get("id", "") == robe.needs[-1].id: Sheet.bag[i] = {}
+	Ui.fresh("craft")
 	mouse(Vector2(40, 400))
 	await secs(0.3)
 	await look("robe_lacking")
@@ -942,15 +965,21 @@ func _inked() -> void:
 	await press_words("Show me what you have")
 	await look("stall")
 	var S := Ui.get_panel("shop")
-	var id := str(S.what.sells[0].id if S.what.sells[0] is Dictionary else S.what.sells[0])
+	var id := str(S.what.sells[0].item.id)
 	var b := _said(Items.make(id).name)
 	say("she takes the first that lies there: %s" % Items.make(id).name)
 	mouse(b.get_global_rect().get_center())
 	await secs(0.3)
 	await look("scroll_card")
-	for n in 2:
-		click(_said(Items.make(id).name).get_global_rect().get_center())
-		await secs(0.4)
+	var spot := b.get_global_rect().get_center()
+	var had := Sheet.coins
+	for gap: float in [0.0, 0.05, 0.1, 0.4]:      # pressed again on the same place, sooner or later
+		await secs(gap)
+		for n in 3: await get_tree().process_frame      # the test's clock runs without the glass being laid: in the game each step is a picture
+		click(spot)
+	await secs(0.2)
+	want(Sheet.count(id) == 4 and had - Sheet.coins == 4 * Items.price(Items.make(id)), "pressed four times on one place she has four of the same scroll (%d, %d coins)" % [Sheet.count(id), had - Sheet.coins])
+	for n in 3: await get_tree().process_frame
 	await look("bought")
 	Ui.close()
 	await secs(0.3)
@@ -961,7 +990,7 @@ func _inked() -> void:
 	click(place_of(bagged(id)), MOUSE_BUTTON_RIGHT)
 	await secs(0.4)
 	await look("in_hand")
-	tap(KEY_C)
+	if not "character" in Ui.shown: tap(KEY_C)      # the scroll opens it by itself
 	await secs(0.5)
 	var at: Vector2 = Ui.get_panel("character")._cells[1].glass_rect(0).get_center()
 	mouse(at)

@@ -95,6 +95,15 @@ func _init(fx_: Fx, id_: String, o_: Dictionary, row_: Dictionary) -> void:
 		to = _point(o.to, null)
 		if not o.has("yaw") and Vector2(to.x - from.x, to.z - from.z).length() > 0.05: yaw = atan2(to.x - from.x, to.z - from.z)
 	_basis = Basis(Vector3.UP, yaw)
+	_beside()
+
+## A blade's blow on one no larger than a boar or a goblin is as small as he, and stands at the side the blade comes from: he is seen beside it. On a man and all who are greater it is as large as ever.
+func _beside() -> void:
+	if unit == null or unit == Combat.hero or not id.ends_with("_hit") or not (id.begins_with("w_") or id.begins_with("swing")): return
+	var small := 1.0 - smoothstep(1.40, 1.80, unit.tall)
+	if small <= 0.0: return
+	k *= lerpf(1.0, 0.46, small)
+	at += (Vector3(-cos(yaw), 0, sin(yaw)) * (unit.r + 0.42) + Vector3(0, 0.12, 0)) * small
 
 ## All of it in one colour of its own.
 func dye(c: Color) -> void:
@@ -364,12 +373,12 @@ func mist(many: int, secs: float, p := {}) -> Part: return swarm(many, 4, secs, 
 func bits(many: int, sprite: int, secs: float, colour: String, p := {}) -> Part: return swarm(many, sprite, secs, {"paint": colour, "add": 0.0, "hot": 0.25, "r0": 0.1, "r1": 1.4, "s0": 0.12, "s1": 0.07, "fall": 8.0, "spin": 6.0}.merged(p, true))
 
 ## On the ground: 0 light, 1 circle of signs (which 0 arcane 1 sun 2 snow 3 storm 4 shield 5 rose 6 wreath 7 night), 2 a wave out, 3 embers, 4 frost, 5 cracks, 6 pool, 7 web, 8 a tear ahead, 9 a track ahead, 10 a whirl, 11 rays, 12 soot.
-## p: which, grow (s), turn, long (for 8 and 9: r is then half its breadth), way (which way it lies, radians), over (true: above the other signs)
+## p: which, grow (s), turn, long (for 8 and 9: r is then half its breadth), high (so far up and down it finds ground: more for what goes over hills), way (which way it lies, radians), over (true: above the other signs)
 func ground(kind: int, r: float, secs: float, p := {}) -> Part:
 	r *= k
 	var long: float = p.get("long", 0.0) * k
 	var q := part("ground2" if p.get("over", kind in [1, 2, 11]) else "ground", "box", Transform3D(Basis(Vector3.UP, p.get("way", 0.0)), Vector3.ZERO), secs, {"go": 0.6}.merged(p, true))
-	var high := clampf(maxf(r, long) * 0.8, 3.0, 14.0)
+	var high: float = p.get("high", clampf(maxf(r, long) * 0.8, 3.0, 14.0))
 	put(q, "H", Vector4(r, high, r if long == 0.0 else long * 0.5, long * 0.5))
 	put(q, "G", Vector4(kind, p.get("which", 0.0), p.get("grow", 0.25), p.get("turn", 0.35)))
 	_lie(q)

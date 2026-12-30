@@ -144,7 +144,7 @@ func _ring(e: FxOne, r0: float, r: float, d := 0.0) -> void:
 			e.ice("crystals9" if i % 2 else "crystals5", Vector3(0.62, 0.85 + 0.6 * _dice(i), 0.62) * half * 0.9, 1.1, p2)
 		elif of == "fire": e.flame(half * 0.8, half * 1.1, 0.8, {"at": z, "d": w, "cards": 3})
 		elif of == "storm": e.bolt(_there(e, z) + Vector3(1, 12, 0), _there(e, z), 0.05, 0.26, {"d": w, "wild": 0.09, "run": 0.03})
-		elif of in ["light", "dark"]: e.shell("tube", 1, Vector3(half * 0.45, 1.4 + half * 1.2, half * 0.45), 0.6, {"at": z, "d": w, "foot": 0.02, "top": 0.9, "flow": 1.8, "a": 0.5})
+		elif of in ["light", "dark"]: e.shell("tube", 1, Vector3(half * 0.45, 1.4 + half * 1.2, half * 0.45), 0.6, {"at": z, "d": w, "foot": 0.02, "top": 0.9, "flow": 1.8, "a": 0.32})
 		elif of == "rock":
 			if i % 2: e.rock("rubble7", 0.4 * s, 0.9, {"at": z, "d": w, "out": half * 0.9, "up": 3.4 * s, "fall": 13.0})
 			e.puff(6, 1.0, "c0a888", {"at": z, "d": w, "r1": half * 0.9, "ball": 0.1, "rise": 0.8, "s0": 0.24 * s, "s1": 0.7 * s, "a": 0.5})

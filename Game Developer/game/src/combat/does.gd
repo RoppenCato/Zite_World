@@ -499,7 +499,7 @@ static func _hands() -> void:
 		if u:
 			Combat.aim_at(u)
 			attacking = true
-		else: no("Nobody is near")
+		elif not Drops.take_near(): no("Nobody is near")
 	if I.click != null: _click(I.click, false)
 	if I.click_right != null: _click(I.click_right, true)
 	if I.use: _use_key()
@@ -513,6 +513,11 @@ static func _click(at: Vector2, right: bool) -> void:
 		use(aims.id, aims.at)
 		return
 	var u := under(at)
+	var lies := Drops.under(at) if u == null or u.dead else null      # a piece that lies there for him
+	if lies:
+		var why := Drops.click(lies)
+		if why: no(why)
+		return
 	if u:
 		Combat.aim_at(u)
 		if right and u.foe: attacking = true
@@ -556,6 +561,7 @@ static func _take(at: Vector3, r: float) -> bool:
 	return u != null
 
 static func _use_key() -> void:
+	if Drops.take_near(): return
 	if _take(Combat.hero.at, 3.0): return
 	var q := Folk.near()
 	if q: Folk.speak(q.get("id", ""))

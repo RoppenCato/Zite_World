@@ -220,12 +220,44 @@ What costs a warrior more than the rest is the golem's stomp (22 to 29 % of his 
 Between these levels reckoned out: 10 in 45 minutes, 20 in 2.2 hours, 40 in 5.8, 60 in 9 to 10. **That is a bot that never talks, reads, looks about or gets lost, and does no quest** (their experience is added to each kill). If a person does three quarters of that, which is a guess, he is at 60 in 12 to 14 hours, and the bosses come on top; 15 was meant. The first who plays it will tell.
 The demand of a level hangs on `minutes` and `kills` in `curves.json`; to make the way longer or shorter change `kills`, no fight changes by it.
 
+## The six trees side by side, in the real game (2026-12-30)
+
+`life` with `trees=`: each tree with its own points and its own play (`tests/plays.gd`), uncommon things. Fights: 30, in two areas of the level. A level: lived three times (magicians once), falls and the rest after them in it.
+
+| tree | level | one fight | health it takes | falls | a level | of it on the way | falls in it |
+|---|---|---|---|---|---|---|---|
+| warlord | 24 | 9.9 s | 33 % | 2 of 30 | 6.9 min | 1.4 | 4 of 107 |
+| berserker | 24 | 8.6 s | 28 % | 0 of 30 | 6.7 min | 1.2 | 4 of 112 |
+| guardian | 24 | 8.2 s | 15 % | 0 of 30 | 4.4 min | 0.3 | 0 of 108 |
+| warlord | 44 | 8.5 s | 25 % | 0 of 30 | 11.1 min | 0.2 | 0 of 105 |
+| berserker | 44 | 10.4 s | 31 % | 1 of 30 | 12.5 min | 0.1 | 0 of 104 |
+| guardian | 44 | 12.0 s | 17 % | 0 of 30 | 12.3 min | 0.2 | 0 of 106 |
+| warlord | 59 | 8.1 s | 16 % | 0 of 30 | 8.7 min | 1.0 | 1 of 126 |
+| berserker | 59 | 9.7 s | 20 % | 0 of 30 | 8.9 min | 0.4 | 0 of 138 |
+| guardian | 59 | 11.4 s | 18 % | 0 of 30 | 10.5 min | 0.4 | 0 of 129 |
+| pyromancer | 24 | 12.8 s | 28 % | 2 of 30 | 8.2 min | 1.8 | 2 of 35 |
+| cryomancer | 24 | 11.3 s | 18 % | 0 of 30 | 8.3 min | 2.4 | 3 of 36 |
+| stormweaver | 24 | 11.3 s | 28 % | 1 of 30 | 7.1 min | 1.6 | 2 of 35 |
+| pyromancer | 44 | 11.0 s | 17 % | 1 of 30 | 11.7 min | 0.4 | 0 of 35 |
+| cryomancer | 44 | 11.8 s | 4 % | 0 of 30 | 11.5 min | 0.8 | 0 of 35 |
+| stormweaver | 44 | 9.9 s | 6 % | 0 of 30 | 12.0 min | 1.8 | 1 of 35 |
+| pyromancer | 59 | 11.0 s | 16 % | 0 of 30 | 10.1 min | 0.7 | 0 of 41 |
+| cryomancer | 59 | 10.2 s | 13 % | 0 of 30 | 9.5 min | 0.8 | 0 of 41 |
+| stormweaver | 59 | 10.2 s | 10 % | 0 of 30 | 9.1 min | 0.8 | 0 of 46 |
+
+The rule (Roland, GD): none more than a quarter slower, deadlier or quicker than the best of its class; the shield may be slower if it falls less.
+
+- **What stays outside it, left so:** the warlord at 24. Without the ways his level takes 5.5 minutes, the guardian's 4.1: a third more (the berserker's 5.5 too). And he falls most: 13 of 252 in two rounds, the berserker 4 of 259, the guardian 0 of 256. Nearly all of it in the Scarab Dunes, with three or four scarabs at him.
+- **The guardian** needs four tenths longer for one fight than the warlord at 44 and 59, a tenth to a fifth longer for a level, and never fell. That is the shield.
+- **How sure:** little. The berserker at 24, measured twice within the hour with his own numbers untouched (the loot had changed between): 5.0 and 6.7 minutes, 0 and 4 falls. The magicians were measured two hours earlier; none of their numbers has changed since.
+- **At bosses** (`bosses how=real hand=0.7`, won of five: Vyrathax, Hrimgar, Nyxaroth): warlord 5, 4, 4; guardian 5, 5, 5; cryomancer 4, 3, 5; stormweaver 4, 5, 3. The berserker and the pyromancer are in `mobs.md`.
+
 ## The tests and the balance bot
 
 `sh tools/run.sh bot=rules_saved`: the sheet through a real save in the game.
 
 `sh tools/rules.sh`: some 46,000 small checks in a few seconds (tables, giving, wearing, full bag, limits, learning, talents, save and load, every thing and every word). `sh tools/rules.sh sim`: the bot, half a minute; words after it: `quick mobs trees loot bosses boss=skarn only=warlord level=30 spell`. A line with `!!` is out of its bounds and the run ends with 1.
 It is a fight in sums (`tests/rules_fight.gd`): the same `Rules` as the game, tenths of a second, distances as a number, a sensible order of skills for each tree, ordinary things (white, green, a blue one). No figure moves in it, so it knows nothing of lag, sight, corners or a hand that is slow.
-**What the sums are for now:** the six trees beside each other, and whether something falls out of line after a change. `fit`, `fitmobs` and `fitboss`, which write numbers, are set aside (above); they ask for the word `anyway`. `bosses` only when named.
+**What the sums are for now:** the six trees beside each other, and whether something falls out of line after a change. They make the warlord the quickest everywhere (4.3 s on the mean; nobody walks in them), the real game does not at 24: so his lower bound there is 4.2 s, it was 4.5. `fit`, `fitmobs` and `fitboss`, which write numbers, are set aside (above); they ask for the word `anyway`. `bosses` only when named.
 
 **Known, and let be:** in the sums the cryomancer is hardly touched by a single mob (she slows it and walks), the magicians are far better than warriors against five at once, warriors quicker against one (warlord 5 s, pyromancer 8).

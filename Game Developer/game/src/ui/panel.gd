@@ -48,6 +48,7 @@ var _on_page := 0
 func make() -> void: pass
 func fresh() -> void: pass
 func tick(_dt: float) -> void: pass
+func covers(p: Vector2) -> bool: return get_global_rect().has_point(p)      ## what is pressed there is meant for the board, not for the world
 func gone() -> void: pass                         ## it was shut
 func key(_e: InputEvent) -> bool: return false    ## a key while it is open; true: taken
 

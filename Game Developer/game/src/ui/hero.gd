@@ -15,6 +15,7 @@ var _held := false
 var _whole := [4.7, 0.98]          ## how he stands whole in the frame: as far as one goes back
 var _own: Fig
 var _stand: Node3D
+var _lamps: Array[OmniLight3D] = []
 
 func _init(cls := "", look := {}) -> void:
 	stretch = true
@@ -53,9 +54,13 @@ func _init(cls := "", look := {}) -> void:
 		e.ambient_light_energy = 1.35      # whatever the hour and the shade he stands in
 		far = 5.5                          # room for a staff over his head
 		mid = 1.14
+		for q: Array in [[Color("fff0dc"), 0.8], [Color("ffdccb"), 0.3], [Color("8fb4ff"), 0.6]]: _lamps.append(_light(Vector3.ZERO, q[0], q[1]))      # three lamps that go with this eye and fall on nobody but him, while the page is open
+		for l in _lamps:
+			l.light_cull_mask = LAYER
+			l.layers = LAYER      # this eye sees one layer only, and that goes for lamps too: the sun does not shine here
 	_whole = [far, mid]
 
-func _light(at: Vector3, c: Color, much: float) -> void:
+func _light(at: Vector3, c: Color, much: float) -> OmniLight3D:
 	var l := OmniLight3D.new()
 	l.position = at
 	l.omni_range = 40.0
@@ -63,6 +68,7 @@ func _light(at: Vector3, c: Color, much: float) -> void:
 	l.light_color = c
 	l.light_energy = much
 	_port.add_child(l)
+	return l
 
 func show_look(cls: String, look: Dictionary) -> void:
 	if _own: _own.queue_free()
@@ -71,6 +77,7 @@ func show_look(cls: String, look: Dictionary) -> void:
 	_own.play("ready_staff" if cls == "magician" and _own.has_clip("ready_staff") else "idle", 1.0, 0.0)
 
 func _process(dt: float) -> void:
+	for l in _lamps: l.visible = is_visible_in_tree()
 	if not is_visible_in_tree(): return
 	var at := Vector3.ZERO
 	var yaw := 0.0
@@ -84,6 +91,7 @@ func _process(dt: float) -> void:
 		at = h.at
 		yaw = h.yaw
 	var a := yaw + turn
+	for i in _lamps.size(): _lamps[i].global_position = at + Vector3(sin(a + [0.5, -0.8, 2.7][i]) * 3.4, [2.9, 1.7, 2.8][i], cos(a + [0.5, -0.8, 2.7][i]) * 3.4)
 	_cam.look_at_from_position(at + Vector3(sin(a) * far, mid + 0.22, cos(a) * far), at + Vector3(0, mid, 0))
 
 func _gui_input(e: InputEvent) -> void:

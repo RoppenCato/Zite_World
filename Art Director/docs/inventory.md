@@ -4,9 +4,9 @@
 
 | What | State | What is weak |
 | --- | --- | --- |
-| Hero, him and her | finished | 14.4k to 16.4k triangles with one hair (14k asked); the hairline a little stepped close up; arms turn very fast for a moment in `blink_out`, `blink_in`, `leap_up`, `ground_cleave`, `slam_2h` |
+| Hero, him and her | finished; `shirt` for his first hour since drop 31 | 14.4k to 16.4k triangles with one hair (14k asked); the hairline a little stepped close up; arms turn very fast for a moment in `blink_out`, `blink_in`, `leap_up`, `ground_cleave`, `slam_2h` |
 | Weapons, 130 | finished; tier 04 made again with new signs |  |
-| Armour, 26 sets | finished | six sets of the warrior are over 24,000 triangles, the worst (`_07`) by 1,250; small patches of cloth through the plate in wide movements |
+| Armour, 26 sets | finished | six sets of the warrior are over 24,000 triangles, the worst (`_07`) by 1,250; small patches of cloth through the plate in wide movements; in a long stride a speck of skin at the hip when no breastplate is worn |
 | Icons, 714 | finished | the warrior's trousers look much alike |
 | Creatures of Sunblossom Valley | finished | King Gloop's `split` wants a burst of slime over it; he has no spitting movement |
 | Creatures of Moonwhisper Woods | finished, timed again | the edge of the treant's trunk |
@@ -17,9 +17,9 @@
 | Creatures of the Stormcoast, Dreadmoor, Thalassor | finished | see drop 27 |
 | Creatures of Evernight | finished, three in new colours | the dragons have no movement for taking off or landing; the guardian's pillar goes half into the ground |
 | Mounts | finished |  |
-| Hearthglade, Millbrook, Lanternroot, props | finished | `goblin_hut` plain; the scars of `ram_stone` look laid on |
+| Hearthglade, Millbrook, Lanternroot, props | finished | `goblin_hut` plain; the scars of `ram_stone` look laid on; `wonder_harp` 4,157 triangles (4,000 asked) |
 | Aurenhal and the land | finished | eight great buildings are over their triangles; smooth clouds |
-| Emberhall, Rime, Saffra, Stiltmere, Blackwake, Gullsrest, Lastlight, the tombs, all ruins | finished | see drops 20, 22 and 26 |
+| Emberhall, Rime, Saffra, Stiltmere, Blackwake, Gullsrest, Lastlight, the tombs, all ruins | finished | see drops 20, 22, 26 and 32; `great_hall` 16,961 triangles (14,000 asked) |
 | The Evernight's castle | finished, 18 pieces | seen from the court the front gable hides the keep's dragon |
 | Nature of all nine lands | finished |  |
 | Folk, 57 | finished | dwarves' beards go through their arms in some movements; north_chief's cloak stiff when she sits; lastlight_m and _f have quiet outlines |

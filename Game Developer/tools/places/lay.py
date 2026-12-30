@@ -9,7 +9,7 @@
     L.done()                                          checks it on foot, draws it from above into tools/places/out/<id>.png, writes game/world/places/<id>.json
 In the file: x, z, yaw in radians (as spots.json), y over the ground or Y; "spin": [axis, how fast], "bob": metres, "say": words on it, "lean": how much it rises for each metre towards its front (upright things stay upright).
 Heights: Ross's bake in game/world/land/, or where LAND= says."""
-import collections, json, math, os, sys
+import collections, heapq, json, math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -33,6 +33,20 @@ def high(x, z): return float(_at(H, x, z))
 def wet(x, z): i, j = int(round((x + 1536) / 2)), int(round((z + 1536) / 2)); return W[min(1536, max(0, j)), min(1536, max(0, i))] > high(x, z) + .05
 def polar(cx, cz, r, a): return cx + r * math.cos(rad(a)), cz + r * math.sin(rad(a))      # a: 0 east, 90 south, 180 west, 270 north
 def look(x, z, tx, tz): return deg(math.atan2(tx - x, tz - z))
+def trunks(cx, cz, r):
+    """What of the land's own plants is solid within r (plants.bin, but for those cut.json takes out), in the form of Lay.solids()."""
+    global _trunks
+    if _trunks is None:
+        D = json.load(open(LAND + "/plants.json")); B = np.fromfile(LAND + "/plants.bin", "<f4").reshape(-1, 6); f = os.path.join(GAME, "world", "places", "cut.json"); c = json.load(open(f)) if os.path.exists(f) else {}; gone = np.zeros(len(B), bool)
+        if c.get("count") == len(B): gone[c["rows"]] = True
+        _trunks = []
+        for m, q in D["models"].items():
+            if q["solid"] > 0:
+                i = np.concatenate([np.arange(a, a + n) for a, n in q["blocks"].values()]); i = i[~gone[i]]; _trunks += [(float(b[0]), float(b[2]), float(b[1]), q["solid"] * float(b[4]), m) for b in B[i]]
+    return [("r", x, z, 0, w, w, y - .5, y + 3., m) for x, z, y, w, m in _trunks if math.hypot(x - cx, z - cz) < r]
+_trunks = None
+
+
 def roads(): return json.load(open(LAND + "/roads.json"))
 def spots(): return {s["id"]: s for s in json.load(open(LAND + "/spots.json"))["spots"]}
 
@@ -46,6 +60,7 @@ class Lay:
 
     def put(self, m, x, z, yaw=0., y=None, Y=None, s=1., sx=None, clear=True, **more):
         if m not in KIT: raise KeyError("no such model: " + m)
+        if m.startswith(("nature/stormcoast/windpine", "nature/stormcoast/seagrass")): yaw = ((yaw + 180) % 360 - 180) * 25 / 180      # they all lean before the same wind (Percy, AD)
         t = {"m": m, "x": round(float(x), 2), "z": round(float(z), 2)}
         if yaw % 360: t["yaw"] = round(rad((yaw + 180) % 360 - 180), 3)
         if Y is not None: t["Y"] = round(float(Y), 2)
@@ -159,7 +174,7 @@ class Lay:
     def check(self, cell=.5, start=None):
         """Floods the place from its start: where can one stand, and what of it can be reached? Every spot and every door must be."""
         R = self.r; n = int(2 * R / cell) + 1; x0, z0 = self.cx - R, self.cz - R; X, Z = np.meshgrid(x0 + np.arange(n) * cell, z0 + np.arange(n) * cell); G = _at(H, X, Z); Wt = _at(W, X, Z)
-        tops = [[] for _ in range(0)]; layers = [(G, np.ones_like(G, bool))]; S = self.solids(); T = {}
+        tops = [[] for _ in range(0)]; layers = [(G, np.ones_like(G, bool))]; S = self.solids(); T = {}; S = S + trunks(self.cx, self.cz, R * 1.45)
         def window(q, grow):
             r = (max(q[4], q[5]) if q[0] == "r" else math.hypot(q[4], q[5])) + grow; i0, i1 = max(0, int((q[1] - r - x0) / cell)), min(n, int((q[1] + r - x0) / cell) + 2); j0, j1 = max(0, int((q[2] - r - z0) / cell)), min(n, int((q[2] + r - z0) / cell) + 2)
             if i0 >= i1 or j0 >= j1: return None
@@ -183,10 +198,20 @@ class Lay:
             with np.errstate(invalid="ignore"): ok[id_] &= ~((y > q[6] - TALL) & (y < top - STEP - .02))
         self.grid = (x0, z0, n, cell, Fl, ok); seen = np.zeros_like(ok); sx, sz = start or self.home or (self.cx, self.cz); st = self._cell(sx, sz)
         if st is None: self.notes.append("!! the start %d, %d is blocked" % (sx, sz)); return False
-        todo = collections.deque([st]); seen[st] = True; self.came = {st: None}
-        FL = Fl.tolist(); OK = ok.tolist(); SE = seen.tolist()
+        # what lies near a wall, an edge or a rail costs more: the ways keep to the middle, as people do
+        near = np.zeros(Fl.shape, np.float32); far = max(1, round(.5 / cell)); A2 = np.where(ok, Fl, np.nan).reshape(n, n, K)
+        for w, m in ((far, 1.6), (2 * far, .7)):
+            for da, db in ((0, w), (0, -w), (w, 0), (-w, 0)):
+                B2 = np.full_like(A2, np.nan); B2[max(0, -da):n - max(0, da), max(0, -db):n - max(0, db)] = A2[max(0, da):n - max(0, -da), max(0, db):n - max(0, -db)]
+                level = np.zeros((n, n, K), bool)
+                with np.errstate(invalid="ignore"):
+                    for h in range(K): level |= np.abs(A2 - B2[:, :, h:h + 1]) < .45 * w / far
+                near += (~level).reshape(n * n, K) * m
+        NE = near.tolist(); FL = Fl.tolist(); OK = ok.tolist(); SE = seen.tolist(); todo = [(0., *st)]; self.came = {st: None}; cost = {st: 0.}
         while todo:
-            i, k = todo.popleft(); y = FL[i][k]; a, b = divmod(i, n); ground = k == 0
+            c0, i, k = heapq.heappop(todo)
+            if SE[i][k]: continue
+            SE[i][k] = True; y = FL[i][k]; a, b = divmod(i, n); ground = k == 0
             for da, db in ((0, 1), (0, -1), (1, 0), (-1, 0)):
                 p, q = a + da, b + db
                 if not (0 <= p < n and 0 <= q < n): continue
@@ -194,8 +219,10 @@ class Lay:
                 for h in range(K):
                     e = FL[j][h]
                     if e != e: break
-                    if e <= y + (.62 if ground and h == 0 else .37) and (best is None or e > FL[j][best]): best = h
-                if best is not None and OK[j][best] and not SE[j][best] and FL[j][best] > y - 3: SE[j][best] = True; self.came[(j, best)] = (i, k); todo.append((j, best))
+                    if e <= y + (cell * 1.1 if ground and h == 0 else .37) and (best is None or e > FL[j][best]): best = h
+                if best is not None and OK[j][best] and not SE[j][best] and FL[j][best] > y - 3:
+                    c1 = c0 + 1 + NE[j][best] + (4 if FL[j][best] < y - .5 else 0)
+                    if c1 < cost.get((j, best), 1e9): cost[(j, best)] = c1; self.came[(j, best)] = (i, k); heapq.heappush(todo, (c1, j, best))
         self.seen = np.array(SE); good = True
         for name, s in self.spots.items():
             c = self._cell(s["x"], s["z"], s.get("y"))
@@ -223,7 +250,7 @@ class Lay:
         if not best: return None
         c = best[1]; P = []
         while c is not None: P.append([round(x0 + (c[0] % n) * cell, 1), round(z0 + (c[0] // n) * cell, 1), round(float(Fl[c]), 2)]); c = self.came[c]
-        P = P[::-1]; return P[::3] + ([P[-1]] if len(P) % 3 != 1 else [])
+        P = P[::-1]; stair = [abs(p[2] - q[2]) > .1 for p, q in zip(P, P[1:])] + [False]; return [p for i, p in enumerate(P) if i % 3 == 0 or i == len(P) - 1 or stair[i] or stair[i - 1]]      # on stairs every step of it
 
     def _been(self, x, z, y=None):
         """Did the walk come within a metre of it, at its height?"""
@@ -351,6 +378,13 @@ class Lay:
                 if len(P) > 3: lay(P, 1.0)
         return out
 
+    def write_ways(self, routes):
+        """The ways to every spot, for the bot who walks them (game/tests/errands.gd), into the repo beside what made them; "of" says which layout they belong to."""
+        os.makedirs(HERE + "/ways", exist_ok=True); f = HERE + "/ways/%s.json" % self.id
+        if not routes: return os.path.exists(f) and os.remove(f)
+        of = [len(self.things), round(sum(round(t["x"], 2) + round(t["z"], 2) for t in self.things))]
+        with open(f, "w", newline="\n") as o: o.write('{"of":%s,\n"ways":{\n%s\n}}\n' % (json.dumps(of), ",\n".join('"%s":%s' % (k, json.dumps(v, separators=(",", ":"))) for k, v in routes.items())))
+
     def done(self, check=True, picture=True, cell=.5, seat=False):
         self.settle()
         if seat: self.seat()
@@ -359,7 +393,7 @@ class Lay:
         f = os.path.join(GAME, "world", "places", self.id + ".json"); row = lambda q: json.dumps(q, separators=(",", ":"))
         routes = {k: self.route(v["x"], v["z"], v.get("y")) for k, v in self.spots.items()} if check else {}; t = self.trod(routes); worn = '"earth":%s,\n"trod":%s,\n' % (row(self.earth()), row(t)) if t else ""
         with open(f, "w", newline="\n") as o: o.write('{"id":"%s","x":%g,"z":%g,"r":%g,\n%s"spots":{%s},\n"things":[\n%s\n]}\n' % (self.id, self.cx, self.cz, self.r, worn, ",\n".join('"%s":%s' % (k, row(v)) for k, v in self.spots.items()), ",\n".join(row(t) for t in self.things)))
-        if check: json.dump(routes, open(os.path.join(HERE, "out", "routes_%s.json" % self.id), "w"))
+        if check: self.write_ways(routes)
         tri = sum(KIT[t["m"]]["tris"] for t in self.things); print("%s: %d things, %d kinds, %dk triangles, %d solids, %d spots%s" % (self.id, len(self.things), len({t["m"] for t in self.things}), tri / 1000, len(self.solids()), len(self.spots), "".join("\n   " + n for n in self.notes[:60])))
         return not any(n.startswith("!!") for n in self.notes)
 

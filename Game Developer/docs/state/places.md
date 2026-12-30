@@ -6,7 +6,9 @@ Owner: Chuck. How everything built stands on the land, and how it is changed. Th
 
 - `game/world/places/<id>.json`, 39 files: ten hubs, nineteen lairs (named as in the design), `ways` (bridges, signposts, milestones, shrines along the roads), `wild_<zone>` (camps of those who live there, two castles, the city of the dead, the abbey, small wonders).
 - `game/src/world/places.gd` (`Places`): reads all of it at the start, gives `World` every solid and every floor one can step on, draws many of one thing in one go, near ones finer, lights the lamps that are near, moves what turns or floats.
-- **It needs two lines in `game/src/main.gd`**: `Places.start(self)` before `Combat.start(self)`, and `Places.tick(dt, view.cam.global_position)` after `World.step(...)`.
+- `main.gd` starts it (`Places.start`) and tells it the time (`Places.tick`).
+- **Footpaths:** a hub's `"trod"` says where the grass is worn away and the road's own earth lies (`"earth"`: where it is taken from). `Places` changes the land's maps in the memory alone; under tents, rugs and stalls no grass grows either (`OPEN`). The map has a point every 2 m, so nothing finer shows.
+- **The squares** (Roland, GD: "the squares are bare"): `tools/places/squares.py` sets small groups about the middle of nine hubs (Hearthglade has its fire) that tell something (a cart being unloaded, a game of chess left standing, nets and fish, a cat on the crates), tubs of flowers round the lamps, green in the joints of the paving; round Aurenhal's Zite a ring of stalls, seats and banners. A new group: one line in `STORIES`; where it goes: one `S.tell(...)` in the hub's layout, which finds the room by itself.
 - Who stands where: `"spots"` in a hub's file; `Places.spot(hub, word)` and `Places.turn(hub, word)`.
 
 ## How a place is changed
@@ -18,25 +20,40 @@ python tools/places/hubs1.py millbrook        hearthglade, millbrook         hub
 python tools/places/lairs.py gloop_grotto     the lairs                      wilds_lay.py sunblossom: the wild of a zone (4 s)
 python tools/places/ways.py                   bridges and signposts          make.py <word>: builds stand-in models again
 python tools/places/walk.py                   walks all 79 ways of the land through all that stands and says where he is stopped
-python tools/places/overlap.py                which of the land's plants stand inside a thing of mine
+python tools/places/his.py [folder]           after every drop of Percy, AD: walls, floors, size and chimneys of his models, read from their shapes, into kit.json; then the layouts again
+python tools/places/fit.py C:/sheet.png stiltmere [folder]    draws where a shape (red) and its walls (blue) do not agree
+python tools/places/compare.py [folder]       how his sizes differ from the stand-ins'
+python tools/places/overlap.py                which of the land's plants stand inside a thing of mine: writes cut.json, and Plants leaves them out. After every bake and every new layout, last
+python tools/places/make.py props/cat         makes my own small pieces again (small.py: cats, chess table, mugs, snow folk, ice lantern, fruit crates, flower tubs); then his.py
 ```
 
 Each layout prints what floats, what sinks, whose door is blocked and which spot cannot be reached on foot, and draws a picture from above into `tools/places/out/`.
-**When the land is baked anew, run all of them again** (a minute and a half): the heights go in by themselves.
+**When the land is baked anew, run all of them again** (three minutes): the heights go in by themselves.
 
 ## A line of a file
 
 `m` model, `x z` where, `yaw` radians, `y` over the ground or `Y` over the sea, `s` size, `sx` width, `spin` [axis, speed], `bob` metres, `say` words on it, `lean` how much it rises for each metre towards its front (bridges between uneven banks), `beam` the lighthouse, `solid` "no".
 
+## Is everybody reached?
+
+`W=640 H=360 T=1300 MOST=1260 sh tools/play.sh errands C:/folder hubs=saffra,gullsrest` walks him by the real keys from the start of a hub to everybody who stands there; `to=inn` one alone, `see=1` a picture of each, `trace=1` every step.
+The ways it walks are written by the layouts into `tools/places/ways/<hub>.json` (in the repo, with a mark of the layout they belong to; round the land's own trunks and rocks too). No ways, ways of an older layout, a place no way leads to, a hub where he reached nobody: each is a fault. At its end stands how many of how many he reached.
+
 ## Rules that hold
 
+- Behind him who arrives (`hub <id>`: 9 m south of the middle, looking north) no lamp, post or trunk stands within 6 m to each side: `Square` moves the lamps aside by itself.
+- One or two real lights a thing: seven on a lantern string burnt a patch into the ground.
+- 4 m stay free to everybody who stands there, 5 m before him, and 10 m of what is higher than 1.35 m, for the eye behind the hero (`squares.py` says so when somebody loses it).
+- Treads: two of them together stay under 0.35 m, heights in millimetres (rounded to centimetres they stopped his foot on the tree house's stair).
+- A floor whose lower edge is said to lie over its top (`y0 > y1`) carries him and never stops the head of him who climbs under it: decks over winding stairs.
 - A step of 0.35 m can be taken; stairs and slopes are steps of 0.16 m to `World`, whatever they look like.
 - The floor of a fight stays free; what the boss himself needs (Bristleback's stones, Skarn's crystals, Nyxaroth's lights) his own script sets (Curt).
 - A creature's camp, a chest, a herb and a view (Ross's `spots.json`) keep a free round; Ross's ways stay free.
-- Percy, AD's model of the same name takes the stand-in's place by itself as soon as it lies in `game/models/town/...`; the solids stay those of `kit.json`.
+- Percy, AD's model of the same name takes the stand-in's place by itself as soon as it lies in `game/models/...`, with its own walls and floors (`"his"` in `kit.json`, written by `his.py`).
+- `make.py` without a word writes `kit.json` anew without `"his"`: run `his.py` after it.
+- Great things at the lairs go down until no corner floats (`seat`); a gate may stand deep in the slopes beside the way, for the way itself is free (`walk.py`).
+- Along the foot of Aurenhal's terrace walls runs a bench (`wall_foot`): it covers the teeth where the land's 2 m points climb to the wall.
 
 ## Wanted from others
 
-- Keith, `Plants`: leave out what stands inside a building. `python tools/places/overlap.py` names them; nearly all are in Hollow Heart (155).
-- Keith, `Lamps.add`: a colour of one's own (`color`), for green, violet and blue lamps.
-- Keith, `Solid`: a slope as a kind of its own would save some 2000 boxes.
+- Keith, `moods.json`: the paving of each land in a colour of its own, the seventh colour of `ground` (tried in a copy, seen in all ten towns): sunblossom `#d2b48c` honey, moonwhisper `#8c84c4`, dragonspine `#b48cb0` rose, crownlands `#ecc4bc`, goldsands `#f6d8a0` cream, mistveil `#8e9c62`, frostfang `#90b0e4`, stormcoast `#6c90b8` slate, evernight `#a49cd8`. The plaza of Aurenhal is a model and keeps its colours; Stiltmere stands on boards.

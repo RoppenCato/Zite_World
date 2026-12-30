@@ -28,7 +28,7 @@
 {"m":"town/evernight/floating_ruin_a","x":403.61,"z":-1273.39,"yaw":-1.37,"y":9.0,"s":0.8,"bob":0.6,"solid":"no"},
 {"m":"town/evernight/floating_ruin_b","x":407.94,"z":-1212.02,"yaw":-0.148,"y":12.0,"s":0.8,"bob":0.6,"solid":"no"},
 {"m":"town/evernight/floating_ruin_c","x":371.67,"z":-1209.74,"yaw":1.073,"y":8.0,"s":0.8,"bob":0.6,"solid":"no"},
-{"m":"town/evernight/floating_ruin_a","x":362.86,"z":-1263.05,"yaw":2.295,"y":13.0,"s":0.8,"bob":0.6,"solid":"no"},
+{"m":"town/evernight/floating_ruin_a","x":427.65,"z":-1240.52,"yaw":2.295,"y":13.0,"s":0.8,"bob":0.6,"solid":"no"},
 {"m":"town/aurenhal/orrery","x":393.47,"z":-1268.06,"yaw":-1.37,"y":2.8,"s":1.2,"spin":["y",-0.3],"bob":0.2},
 {"m":"nature/evernight/glowbush_a","x":407.75,"z":-1268.37,"yaw":1.167,"s":1.117,"y":-0.28},
 {"m":"nature/evernight/nightrose_a","x":388.18,"z":-1279.32,"yaw":-1.479,"s":1.049,"y":-0.3},

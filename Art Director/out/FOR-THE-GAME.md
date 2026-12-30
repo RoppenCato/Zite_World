@@ -46,9 +46,11 @@ Four-legged ones have no hands; their `mouth` is found.
 
 `magician_00`, `01`, `02` and `04` have a key `flatter_hair`: which hair to show while the hat is on, for three hairstyles that stand out of it. `{"m": {"6": 2}, "f": {"4": 3, "5": 6}}`.
 
+**Shorts:** the hero's linen shorts show whenever chest or legs are bare. With trousers on and no chest piece they come through the trousers when riding: hide them as soon as the legs are dressed.
+
 ## 5. Townspeople
 
-Mesh `dye` is the cloth to tint; untinted it is near white. The tints we suggest are in the notes of each drop of people. Children: scale .62 to .66.
+Mesh `dye` is the cloth to tint; untinted it is near white. The tints we suggest are in the notes of each drop of people. Children: scale .62 to .66. The regent must not play `work` (her train lifts off the ground).
 
 ## 6. Placing
 

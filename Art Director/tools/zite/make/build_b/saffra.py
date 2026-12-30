@@ -30,8 +30,8 @@ def melon(r, h, n=10, cols=(CORAL, CREAM), kind='onion', deep=.10, rib=None, fin
     s = fuse(L); s.a = np.minimum(s.a, a); return s
 def shape_(s): return outside(crisp(s, 40))
 def kwin(w=.9, h=1.5, col=LAPIS, seed=0, f=.13, sill=True, lat=True, glass='warm'):
-    o = keel(w, h, 4); L = [frame(o, f, .13, col), frame(keel(w + f * 2, h + f * 1.6, 4), .06, .08, 'gold'), pane(o, glass)]; z1 = h - w * .6
-    if lat: L += [bar((-w * .45, -.05, .04 + k * z1 * .5), (w * .45, -.05, z1 * .5 + k * z1 * .5), .045, .04, 'wood') for k in (0, 1)] + [bar((w * .45, -.06, .04 + k * z1 * .5), (-w * .45, -.06, z1 * .5 + k * z1 * .5), .045, .04, 'wood') for k in (0, 1)]
+    o = keel(w, h, 4); L = [frame(o, f, .13, col), frame(keel(w + f * 2, h + f * 1.6, 4), .06, .08, 'gold'), pane(o, glass, -.05)]; z1 = h - w * .6
+    if lat: L += [bar((-w * .45, -.08, .04 + k * z1 * .5), (w * .45, -.08, z1 * .5 + k * z1 * .5), .045, .04, 'wood') for k in (0, 1)] + [bar((w * .45, -.09, .04 + k * z1 * .5), (-w * .45, -.09, z1 * .5 + k * z1 * .5), .045, .04, 'wood') for k in (0, 1)]
     if sill: L.append(block((w + f * 2 + .2, .32, .13), (0, -.13, -.13), 'trim'))
     return fuse(L)
 def kdoor(w=1.5, h=2.6, col=LAPIS, step=1, seed=0, big=1.0, mos=True, lamp=True):

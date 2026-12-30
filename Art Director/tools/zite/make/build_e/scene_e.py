@@ -20,7 +20,7 @@ def build(name, S, trial):
         if not seen(p, 14) or t['m'] in S.get('no', ()): continue
         s = get(t['m']); n += 1
         if s is None: continue
-        L.append(at(s, p, (0, 0, math.degrees(t.get('yaw', 0))), (k * t.get('sx', 1), k, k)))
+        L.append(at(s, p, (0, 0, math.degrees(t.get('yaw', 0))), (k * (t.get('sx', 1) * (1.0487 if t['m'].endswith('castle_wall') else 1)), k, k)))      # the wall is 14.00 long, its stand-in was 14.68
     for m, x, y, a, k, *z in S.get('things', ()): s = get(m); L += [at(s, (x, y, z[0] if z else 0), (0, 0, a), k)] if s is not None else []
     for names, m, x, y, rx, ry in S.get('drifts', ()):
         for i in range(m):
@@ -44,5 +44,7 @@ SCENES = {}
 SCENES['castle'] = dict(files=['wild_evernight'], mid=(0, -1228), view=(-9, -9, 60, 16.5, 52), way=lambda x, y: x - 4.5 + 3.0 * np.sin((y + 16) * .07) * (y < -16), wide=2.6, moon=(-19, 22, 9), no=('town/evernight/floating_ruin_b',),
     drifts=[([N + 'nightrose_a'], 16, -8, -46, 14, 10), ([N + 'nightrose_a', N + 'glowbush_a'], 12, 12, -40, 14, 14), ([N + 'violetgrass_a'], 90, -6, -44, 26, 22), ([N + 'violetgrass_a', N + 'starflower_a'], 90, 10, -36, 26, 24), ([N + 'glowbush_a'], 10, -14, -26, 24, 12)],
     things=[(N + 'moonwood_a', -24, -30, 0, 1), (N + 'moonwood_b', 27, -30, 0, 1), (N + 'shard_b', -15, -38, 20, 1)])
+SCENES['court'] = dict(files=['wild_evernight'], mid=(-14, -1266), view=(66, -16, 58, 22, 54), way=lambda x, y: (y + .36 * x - 1) , wide=3.0, moon=(20, 27, 8), no=('town/evernight/floating_ruin_b',),
+    drifts=[([N + 'nightrose_a'], 10, 30, -20, 16, 10), ([N + 'nightrose_a', N + 'glowbush_a'], 10, 26, 6, 14, 14), ([N + 'violetgrass_a', N + 'starflower_a'], 90, 26, -8, 24, 34)], things=[])
 if __name__ == '__main__':
     for n in [q for q in args() if q != 'trial']: build(n, SCENES[n], 'trial' in args())

@@ -3,6 +3,8 @@ extends Node3D
 ## The water as it is drawn (shaders/water.gdshader): one square of water for every square of ground that has any (Terrain says which squares there are), so that both go over into coarser ones together.
 
 static var mat: ShaderMaterial
+static var below: ShaderMaterial      ## the same face from below, while the eye is under it
+var _under := false
 var _have := {}
 var _free: Array[MeshInstance3D] = []
 
@@ -12,6 +14,15 @@ func start() -> void:
 	mat.render_priority = -20
 	mat.set_shader_parameter("pal", Moods.water())
 	mat.set_shader_parameter("reach", Terrain.it.reach)
+	below = ShaderMaterial.new()
+	below.shader = load("res://shaders/water_below.gdshader")
+	below.set_shader_parameter("pal", Moods.water())
+	below.set_shader_parameter("reach", Terrain.it.reach)
+	var o := MeshInstance3D.new()      # never seen: with it the card has this face ready before the first dive
+	o.mesh = Terrain.it.square()
+	o.material_override = below
+	o.visible = false
+	add_child(o)
 
 ## Whether there is water anywhere in a square.
 static func in_square(x: float, z: float, size: float) -> bool:
@@ -28,9 +39,14 @@ static func in_square(x: float, z: float, size: float) -> bool:
 
 func tick(_eye: Vector3, jump := false) -> void:
 	var M: Dictionary = Sky3.now.M
-	for k: String in ["top", "mid", "hor", "cloud"]: mat.set_shader_parameter(k, M[k])
-	mat.set_shader_parameter("glow", Vector4(M.glow.x, M.glow.y, M.glow.z, M.glow_))
-	mat.set_shader_parameter("clouds", M.clouds)
+	var to := below if _under else mat
+	if _under != (Deep.under > 0.5):
+		_under = not _under
+		to = below if _under else mat
+		for o: MeshInstance3D in _have.values() + _free: o.material_override = to
+	for k: String in ["top", "mid", "hor", "cloud"]: to.set_shader_parameter(k, M[k])
+	to.set_shader_parameter("glow", Vector4(M.glow.x, M.glow.y, M.glow.z, M.glow_))
+	to.set_shader_parameter("clouds", M.clouds)
 	var T := Terrain.it
 	if not T.changed: return
 	if T.fresh and not jump:      # in the frame after the ground, so that not both fall into one; until then the old squares lie there
@@ -49,9 +65,18 @@ func tick(_eye: Vector3, jump := false) -> void:
 		else:
 			o = MeshInstance3D.new()
 			o.mesh = T.square()
-			o.material_override = mat
+			o.material_override = to
 			o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(o)
 		T.put(o, k)
+		var b := o.custom_aabb
+		b.end.y = maxf(b.end.y, _top(k))      # the ground's own box ends at the ground: seen from below the water over it was left out
+		o.custom_aabb = b
 		o.visible = true
 		_have[k] = o
+
+## How high the water stands in a square, with room for the swell.
+static func _top(k: Vector3) -> float:
+	var y := 1.0
+	for j in 5: for i in 5: y = maxf(y, Land.water(k.x + k.z * i / 4.0, k.y + k.z * j / 4.0) + 1.0)
+	return y

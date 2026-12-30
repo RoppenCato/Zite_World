@@ -93,17 +93,22 @@ func _fell(mob: String, n: int, l := 1) -> void:
 ## Presses the first of these words that stands on the board.
 func _choose(words: Array) -> bool:
 	for i in 40:      # the words may still be running in
+		var l := _buttons()
 		for w: String in words:
-			for c: String in _choices():
-				if w in c:
-					await press_on(c)
-					await step(8)
-					return true
+			for b: Button in l:
+				if not w in _words_of(b): continue
+				if b.disabled:      # he must say first which piece he will have
+					var pick := l.filter(func(q: Button) -> bool: return q.has_meta("pick"))
+					if pick.is_empty(): continue
+					await _press(pick[0])
+				if b.disabled: continue
+				await _press(b)
+				return true
 		await step(2)
 	return want(false, "one may choose %s: there is %s on '%s'" % [str(words), str(_choices()), Ui.panel])
 
-const TAKE := ["I'll do it", "Accept", "Take"]
-const GIVE := ["Thank you", "Hand in", "Finish", "Complete", "(common)", "(uncommon)", "(rare)"]
+const TAKE := ["I will do it", "I'll do it"]
+const GIVE := ["Thank you", "(common)", "(uncommon)", "(rare)"]
 
 func _shut() -> void:
 	for i in 6:
@@ -187,8 +192,7 @@ func _first_quests() -> void:
 	var who := Quests.ender("sb_teacher")
 	await _to(who)
 	await pic("trainer")
-	if Ui.panel == "quest" or "Something else" in str(_choices()): await _choose(["Something else", "Teach", "Back"])
-	if Ui.panel != "trainer": await _choose(["Teach me"])
+	for i in 3: if Ui.panel != "trainer": await _choose(["Teach me", "Something else", "I am on my way", "Not now"])
 	await step(4)
 	await pic("skills")
 	say("he has %d coins; %s" % [Sheet.coins, str(Sheet.can_learn(8).slice(0, 4))])
@@ -320,10 +324,10 @@ func _trade() -> void:
 	hero().visible = true
 	for l: String in Finds._nodes.keys(): if l.begins_with("show "): Finds._lose(l)
 	for k: String in ["chest", "herb"]:
-		var s: Array = Finds.spots().filter(func(q: Dictionary) -> bool: return q.kind == k and absf(float(q.x)) < 200.0 and absf(float(q.z)) < 200.0 and Finds._good(float(q.x), float(q.z)))
-		if s.is_empty():
-			say("(no %s lies on this land)" % k)
-			continue
+		var s: Array = Finds.spots().filter(func(q: Dictionary) -> bool: return q.kind == k and Finds._good(float(q.x), float(q.z)))
+		s.sort_custom(func(a: Dictionary, c: Dictionary) -> bool: return dist(a.x, a.z) < dist(c.x, c.z))
+		if not want(not s.is_empty(), "there is a %s on the land" % k): continue
+		say("the nearest %s: %s, %.0f m from the camp" % [k, s[0].id, dist(s[0].x, s[0].z)])
 		await tp(float(s[0].x) + 5.0, float(s[0].z))
 		await secs(0.6)
 		await go(float(s[0].x), float(s[0].z), 1.3, 8.0)
@@ -335,11 +339,21 @@ func _trade() -> void:
 		if k == "chest": want(Sheet.coins > had, "with coins in it (%d)" % (Sheet.coins - had))
 	await _shut()
 
-func _choices() -> Array:
-	var o := []
+## The buttons one can see, by the hand of the glass; a row that draws its words itself keeps them in "words".
+func _buttons() -> Array[Button]:
+	var o: Array[Button] = []
 	_gather(get_tree().root, o)
 	return o
-func _gather(n: Node, o: Array) -> void:
+func _gather(n: Node, o: Array[Button]) -> void:
 	if n is CanvasItem and not n.is_visible_in_tree(): return
-	if n is Button and n.text: o.append(n.text)
+	if n is Button and not n.is_queued_for_deletion(): o.append(n)
 	for c in n.get_children(): _gather(c, o)
+func _words_of(b: Button) -> String: return b.text if b.text else str(b.get_meta("words", ""))
+func _choices() -> Array: return _buttons().map(_words_of).filter(func(w: String) -> bool: return w != "")
+func _press(b: Button) -> void:
+	var s := b.get_parent()
+	while s and not s is ScrollContainer: s = s.get_parent()
+	if s: (s as ScrollContainer).ensure_control_visible(b)
+	await get_tree().process_frame
+	click(b.get_global_rect().get_center())
+	await step(8)

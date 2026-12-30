@@ -14,12 +14,12 @@ def hearthglade():
     for a in (20, 62, 118, 160, 205, 335): x, z = at(4.6, a); L.put(T + "log_bench", x, z, face(x, z))
     L.put("props/cauldron_a", cx + 3.2, cz - 6.8, 30); L.put("props/woodpile_a", *at(8.6, 140), 40)
     # the two trees, their stairs and the bridge from deck to deck
-    L.put(T + "treehouse_b", -84, 1283.45, -106); L.put(T + "treehouse_b", -84, 1296.15, 74); L.put(T + "treehouse_a", -98, 1276, 70); L.put(T + "rope_bridge", -84, 1289.8, 0, y=5.0, clear=False); L.goals.append((-84, 1289.8, high(-84, 1289.8) + 4.5, "the rope bridge")); L.spot("nest", -84, 1289.8, 0, Y=high(-84, 1289.8) + 4.45)
+    L.put(T + "treehouse_b", -84, 1280.95, -106); L.put(T + "treehouse_b", -84, 1293.65, 74); L.put(T + "treehouse_a", -98, 1276, 70); L.put(T + "rope_bridge", -84, 1287.3, 0, y=5.0, clear=False); L.goals.append((-84, 1287.3, high(-84, 1287.3) + 4.5, "the rope bridge")); L.spot("nest", -84, 1287.3, 0, Y=high(-84, 1287.3) + 4.45)      # the western way goes through between them
     # tents: his own by the south path, the others about the fire
     for k, (r, a) in enumerate(((17.5, 62), (20.5, 82), (18, 212))): x, z = at(r, a); L.put(T + "tent_" + "abab"[k], x, z, face(x, z) + (-12, 8, 10)[k]); goods(L, x + 3.4 * math.cos(rad(a + 70)), z + 3.4 * math.sin(rad(a + 70)), 3, 1.0)
     # the first thing he ever sees (World's start: -67, 1316, he looks north): his own tent open at his left hand, a path of lights that leads to the great fire
     hx, hz = -67, 1316; L.free(hx, hz, 2.2); L.put(T + "tent_a", -73.4, 1317.4, 78); L.put("props/rug_a", -70.6, 1316.6, 80, clear=False); L.put("props/campfire_a", -70.4, 1312.6, 0, s=.7); L.put("props/stool_a", -72.0, 1312.4, 90); L.put("props/basket_a", -72.6, 1314.6, 30); L.put("props/sack_a", -73.4, 1313.9, 60)
-    for x, z in ((-66.2, 1309.2), (-64.6, 1302.6)): L.put(T + "lantern_string", x, z, 8, clear=False)
+    for x, z, a in ((-66.2, 1309.2, 8), (-69.1, 1305.3, 83)): L.put(T + "lantern_string", x, z, a, clear=False)      # none before the eye of him who comes to the fire
     for x, z in ((-69.4, 1307.0), (-61.8, 1307.6), (-68.2, 1300.4)): L.put(SBN + "flowerbush_a", x, z, x * 30, s=.5)
     L.put(T + "bigtent", -40.5, 1285, face(-40.5, 1285)); L.spot("inn", -45.6, 1287.2, -90); L.put("props/table_a", -46.4, 1282.2, 20); L.put("props/stool_a", -47.5, 1281.4); L.put("props/stool_a", -45.4, 1281.0); goods(L, -40, 1291.4, 5)
     # who teaches: steel in the west, wonders in the south-east
@@ -35,7 +35,7 @@ def hearthglade():
     L.spot("waystone", -66.5, 1279.4, 60); L.free(-66.5, 1279.4, 3.6)
     signpost(L, gx + 5.6, gz - 5.2, ["millbrook", "aurenhal"])
     # lanterns over the way to the fire and round it
-    for r, a in ((11.5, 300), (12.5, 340), (12, 20), (12.5, 60), (12, 150), (11.5, 190), (11.5, 235)): x, z = at(r, a); L.put(T + "lantern_string", x, z, face(x, z), clear=False)
+    for r, a in ((11.5, 300), (12.5, 340), (12, 20), (14.5, 55), (12, 150), (11.5, 190), (11.5, 235)): x, z = at(r, a); L.put(T + "lantern_string", x, z, face(x, z), clear=False)
     L.spot("lanterns", *at(9.5, 45), 200); L.spot("fire", *at(6.4, 232), 55); L.spot("stream", -89, 1312, 210); L.put("props/basket_a", -90.2, 1311); L.put("props/fish_rack_a", -92.5, 1308.5, 60)
     L.put(T + "totem", -49, 1319, 205); L.put(T + "totem", -76.5, 1323, 160); L.put("props/laundry", -50.4, 1313.4, 70); L.put("props/hay_a", -70, 1262.8, 0, s=1.1) if False else None; L.put("props/woodpile_a", -94, 1289.6, 90); L.put("props/woodpile_a", -94.2, 1292.6, 84); L.put("props/cart_a", -36, 1296, 60)
     # the wood comes in: oaks between and behind, bushes and flowers at their feet

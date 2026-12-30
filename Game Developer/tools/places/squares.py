@@ -59,6 +59,10 @@ HIGH = 1.35      # what is higher than this must not stand between him and his e
 class Square:
     def __init__(self, L, Y=None, eye=None, half=2.0):
         """Y: a floor of its own over the ground (decks). eye: (x, z, yaw) where he arrives; else 9 m south of the middle, looking north."""
+        if not eye:      # lamps beside the way stand aside of the eye of him who has come
+            for t in L.things:
+                dx, dz = t["x"] - L.cx, t["z"] - L.cz - 9
+                if t["m"].endswith("/lamp") and abs(dx) < 4.6 and .3 < dz < 10: t["x"] = round(L.cx + math.copysign(4.9, dx), 2)
         self.L, self.Y = L, Y; self.low = []; self.high = []; self.told = []; self.first = len(L.things)
         for P_, h in L.ways:
             if h < 2.7: [self.low.append((*a, *b, max(half, h * .9))) for a, b in zip(P_, P_[1:])]

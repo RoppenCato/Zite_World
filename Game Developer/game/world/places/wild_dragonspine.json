@@ -1,7 +1,7 @@
 {"id":"wild_dragonspine","x":-1050,"z":0,"r":500,
 "spots":{},
 "things":[
-{"m":"town/copperdig/mine_entrance","x":-783.16,"z":134.9,"yaw":0.175,"y":-0.3},
+{"m":"town/copperdig/mine_entrance","x":-782.99,"z":132.9,"yaw":0.175,"y":-0.3},
 {"m":"town/copperdig/crane","x":-763.33,"z":150.89,"yaw":-2.793},
 {"m":"town/copperdig/hut","x":-753.33,"z":172.89,"yaw":-2.269},
 {"m":"town/copperdig/hut","x":-793.33,"z":168.89,"yaw":2.094},

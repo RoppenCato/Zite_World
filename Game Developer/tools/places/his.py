@@ -7,7 +7,7 @@ import fit
 from fit import GAME, points, tris, turned, filled
 
 F = GAME + "/world/places/kit.json"
-SHUT = """town/aurenhal/house_a town/aurenhal/house_b town/aurenhal/house_c town/aurenhal/house_d town/aurenhal/house_e town/aurenhal/house_f town/aurenhal/house_narrow town/aurenhal/inn town/aurenhal/smithy town/aurenhal/stables town/aurenhal/crown_hall
+SHUT = """town/copperdig/mine_entrance town/aurenhal/house_a town/aurenhal/house_b town/aurenhal/house_c town/aurenhal/house_d town/aurenhal/house_e town/aurenhal/house_f town/aurenhal/house_narrow town/aurenhal/inn town/aurenhal/smithy town/aurenhal/stables town/aurenhal/crown_hall
  town/aurenhal/warriors_hall town/aurenhal/mages_tower town/aurenhal/bell_tower town/aurenhal/glasshouse town/aurenhal/spire town/aurenhal/wall_tower town/aurenhal/wall town/aurenhal/terrace_wall town/aurenhal/gate town/aurenhal/arch_house town/aurenhal/market_hall town/aurenhal/pergola town/aurenhal/arch
  town/millbrook/barn town/millbrook/cottage_a town/millbrook/cottage_b town/millbrook/cottage_c town/millbrook/inn town/millbrook/windmill town/millbrook/arbor town/millbrook/fence_gate town/lanternroot/mushroom_house_a town/lanternroot/mushroom_house_b town/lanternroot/roothouse_a town/lanternroot/roothouse_b
  town/lanternroot/roothouse_c town/lanternroot/gate town/hearthglade/tent_a town/hearthglade/bigtent town/hearthglade/bower town/hearthglade/gate ruins/moonwhisper/web_arch ruins/moonwhisper/heart_root ruins/sunblossom/comb_arch ruins/sunblossom/comb_throne ruins/sunblossom/gloop_throne ruins/sunblossom/grotto_mouth ruins/sunblossom/root_arch
@@ -89,10 +89,10 @@ def helix(a0, y0, turn, n, rise, r0, r1, deep=.5, inner=True, off=.6, early=0.):
     out = []; up, round_ = rise * n, turn * n; k = math.ceil(up / .16); w = math.radians(abs(round_ / k)) * (r0 + r1 * 2) / 3 / 2 * 1.08; R = (r0 + r1) / 2
     level = lambda i: y0 - rise + up * min(1., (i + 1) / k * abs(round_) / (abs(round_) - early))      # `early` degrees before the end he is at the top: room to turn in
     for i in range(k): a = a0 - turn / 2 + round_ * (i + .5) / k; y = level(i); out.append(["b", math.sin(math.radians(a)) * R, math.cos(math.radians(a)) * R, a, w, (r1 - r0) / 2, y - deep, y])
-    # rails, so that nobody steps off: outside to the top, inside till the floor is a step away (sooner, and he walks in under it); open where one steps on, and outside for the last `off` where a landing goes on
+    # rails, so that nobody steps off: outside to the top, inside from the first tread till the floor is a step away (sooner, and he walks in under it); open where one steps on, and outside for the last `off` where a landing goes on
     for i in range(k):
         a = a0 - turn / 2 + round_ * (i + .5) / k; y = level(i)
-        for q, on in ((r1 + .3, y0 + .5 < y < y0 - rise + up - off + .01), (r0 - .3, inner and y0 + .5 < y < y0 - rise + up - .33)):
+        for q, on in ((r1 + .3, y0 + .5 < y < y0 - rise + up - off + .01), (r0 - .3, inner and y0 - .1 < y < y0 - rise + up - .33)):
             if on: out.append(["b", math.sin(math.radians(a)) * q, math.cos(math.radians(a)) * q, a, math.radians(abs(round_ / k)) * q / 2 * 1.1, .06, y - .1, y + .95 if q > R else min(y + .95, y0 - rise + up + .3)])      # the inner one never stops him who stands above
     if early:      # the open end over the drop is closed
         a = a0 - turn / 2 + round_ * 1.0 + math.copysign(4, round_); out.append(["b", math.sin(math.radians(a)) * (R + .35), math.cos(math.radians(a)) * (R + .35), a, .06, (r1 - r0) / 2 - .05, y0 - rise + up - .1, y0 - rise + up + .95])

@@ -155,7 +155,7 @@
 {"m":"props/sign_arm","x":-831.6,"z":-829.8,"yaw":-0.224,"y":2.55,"say":"Last Light"},
 {"m":"props/sign_arm","x":-831.6,"z":-829.8,"yaw":-1.605,"y":2.15,"say":"Anvilrest"},
 {"m":"props/sign_arm","x":-831.6,"z":-829.8,"yaw":1.676,"y":1.75,"say":"The Yeti's Den"},
-{"m":"town/emberhall/lamp","x":-835.48,"z":-816.28,"yaw":-1.504},
+{"m":"town/emberhall/lamp","x":-835.1,"z":-816.28,"yaw":-1.504},
 {"m":"town/emberhall/lamp","x":-841.83,"z":-800.64,"yaw":1.687},
 {"m":"town/emberhall/lamp","x":-833.73,"z":-785.8,"yaw":-1.653},
 {"m":"town/emberhall/lamp","x":-828.46,"z":-821.06,"yaw":-0.947},

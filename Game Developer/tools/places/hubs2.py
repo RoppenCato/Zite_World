@@ -83,7 +83,7 @@ def anvilrest():
     L.put("town/millbrook/stall_a", -849.6, 6.8, 185); L.spot("seller", *L.frame(-849.6, 6.8, 185).at(0, -1.5), 185, behind=True); goods(L, -846, 8.8, 4)
     yard(L, -836, -22, -70, 3).spot("trainer_warrior", 0, 1.4, 0)
     m = L.frame(-883, -27, 60); m.put(D + "crystal_c", -2.8, -1.4); m.put(D + "crystal_b", 2.8, -1.2); m.put("props/orb", 1.8, .8); m.put("props/book_stand_a", -1.8, .8, 20); m.spot("trainer_magician", 0, 1.0, 0)
-    L.put(T + "great_bell", -845.5, -26.5, 20, s=1.05); L.spot("bell", -848.6, -24.2, -30); L.spot("waystone", -871.4, -1.2, 60) if 0 else L.spot("waystone", -862, 4.6, 150); L.free(-862, 4.6, 3.6)
+    L.put(T + "great_bell", -845.5, -26.5, 20, s=1.05); L.spot("bell", -848.6, -24.2, -30); L.spot("waystone", -871.4, -1.2, 60) if 0 else L.spot("waystone", -867.0, 6.4, 150); L.free(-867.0, 6.4, 3.6)
     L.spot("bridge", -823, -11.8, 70); L.put("props/crate_b", -821.6, -10.6); L.put("props/quest_board", -866.4, -21.8, 20); signpost(L, -853.6, -26.6 + 1.0, ["emberhall", "aurenhal", "lanternroot"])
     for n in ("anvilrest-aurenhal", "anvilrest-emberhall", "lanternroot-anvilrest"): R = road(n, (cx, cz, 74)); lamps(L, R if math.hypot(R[0][0] - cx, R[0][1] - cz) < 9 else R[::-1], 15, 4.2, T + "lamp", 12)
     e = gate_on(L, "town/anvilrest/hold_tower", "anvilrest-aurenhal", 60) if 0 else None
@@ -140,7 +140,7 @@ def stiltmere():
     def deck(x, z, yaw=0): L.put(T + "deck", x, z, yaw, Y=Y)
     for i in range(3):
         for j in range(3): deck(872 + 8 * i, 932 + 8 * j)
-    L.put(T + "lizard_totem", 880.4, 940.4, 180, Y=TOPY, s=1.1); [L.put(T + "lamp", x, z, look(x, z, 880, 940), Y=TOPY) for x, z in ((868.6, 928.6), (891.4, 928.6), (868.6, 951.4), (891.4, 951.4))]; [L.put("props/bench_a", x, z, look(x, z, 880, 940), Y=TOPY) for x, z in ((875, 929.4), (869.4, 945), (890.6, 935))]
+    L.put(T + "lizard_totem", 887.8, 937.2, 215, Y=TOPY, s=1.1); [L.put(T + "lamp", x, z, look(x, z, 880, 940), Y=TOPY) for x, z in ((868.6, 928.6), (891.4, 928.6), (868.6, 951.4), (891.4, 951.4))]; [L.put("props/bench_a", x, z, look(x, z, 880, 940), Y=TOPY) for x, z in ((875, 929.4), (869.4, 945), (890.6, 935))]
     # the walks to the three shores, and the steps of boards down to the land
     def shore(name, a):
         R = road(name); R = R if math.hypot(R[0][0] - cx, R[0][1] - cz) < math.hypot(R[-1][0] - cx, R[-1][1] - cz) else R[::-1]; P = [p for p in R if math.hypot(p[0] - cx, p[1] - cz) > a[2]]; e = next(k for k, p in enumerate(P) if high(*p) > .15); pts = [a[:2]] + P[:e + 1:2]
@@ -170,7 +170,7 @@ def stiltmere():
     for k, (x, z) in enumerate(((869, 953.4), (893.6, 929.4), (883, 925.0), (861, 941.6))): L.put(T + "net_rack" if k % 2 else "props/fish_rack_a", x, z, 40 * k, Y=TOPY) if abs(x - 880) < 11.6 and abs(z - 940) < 11.6 else None
     S = Square(L, Y=TOPY); S.floor = lambda x, z: abs(x - cx) < 11.4 and abs(z - cz) < 11.4
     for a, b in (((884, 928), (884, 936)), ((868, 946), (876, 944)), ((892, 936), (884, 938)), ((888, 951.4), (884, 946)), ((892.6, 943), (885, 941)), ((868.4, 928.4), (875, 935)), ((897, 949), (889, 946)), ((859, 951.4), (872, 948)), ((867.4, 934.6), (873, 936)), ((877, 952.6), (878, 946))): S.low.append((*a, *b, 1.9))
-    S.tell("marsh_boat", 6, -7); S.tell("chess", -6.5, 1.5); S.tell("table", -8, -6); S.tell("crates_cat", 9.5, -1.5, within=10); S.tell("fruit", 0, -8); S.tell("tubs", -3, 8); S.tell("tubs", 10, 9, within=10); S.tell("rugs", -8, 9.5, within=9, parts=[("props/rug_a", 0, 0, 90, {}), ("props/pot_b", -1.3, -.4, 0, {}), ("props/cat_a", .2, .1, 0, dict(y=.05)), ("props/basket_a", 1.3, .3, 0, {})]); S.tell("light", 8.6, 9.0, parts=[("props/barrel_a", 0, 0, 0, {}), ("props/barrel_b", .9, .1, 0, {}), ("props/cups", 0, 0, 0, dict(y=.96))]); S.beds(T + "lamp", "props/flower_tub_b", 17, 2); S.wide()
+    S.tell("marsh_boat", 6, -7); S.tell("chess", -6.5, 1.5); S.tell("table", -8, -6); S.tell("crates_cat", .7, -3.4); S.tell("fruit", 0, -8); S.tell("tubs", -3, 8); S.tell("tubs", 10, 9, within=10); S.tell("rugs", -8, 9.5, within=9, parts=[("props/rug_a", 0, 0, 90, {}), ("props/pot_b", -1.3, -.4, 0, {}), ("props/cat_a", .2, .1, 0, dict(y=.05)), ("props/basket_a", 1.3, .3, 0, {})]); S.tell("light", 8.6, 9.0, parts=[("props/barrel_a", 0, 0, 0, {}), ("props/barrel_b", .9, .1, 0, {}), ("props/cups", 0, 0, 0, dict(y=.96))]); S.beds(T + "lamp", "props/flower_tub_b", 17, 2); S.wide()
     d = lambda x, z: math.hypot(x - cx, z - cz); depth = lambda x, z: wet(x, z) and high(x, z) > -1.2
     L.strew([M + "willow_a", M + "willow_b", M + "willow_c"], 14, lambda x, z: 26 < d(x, z) < 86 and -1.2 < high(x, z), 4.6, dry=False, s=(.8, 1.15)); L.strew([M + "cattail_a", M + "reeds_a", M + "cattail_a"], 90, lambda x, z: 16 < d(x, z) < 86 and -1.2 < high(x, z) < .5, 1.2, dry=False); L.strew(["nature/crownlands/lily_a", "nature/moonwhisper/lily_a"], 70, lambda x, z: 14 < d(x, z) < 80 and depth(x, z), .8, dry=False, solid="no") if 0 else None
     for k in range(900):

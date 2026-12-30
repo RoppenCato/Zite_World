@@ -179,7 +179,7 @@ def walls(L, cx, cz, r, step, wall, tower, gates, gate, Y=None, n=8, s=1., ts=1.
         for p, q in spans:
             if q - p < 1.5: continue
             c = max(1, round((q - p) / long)); sx = (q - p) / c / ((KIT[wall]["box"][1][0] - KIT[wall]["box"][0][0]))
-            for i in range(c): t = p + (q - p) * (i + .5) / c; L.put(wall, a[0] + u[0] * t, a[1] + u[1] * t, face, sx=sx / 1., y=-.5)
+            for i in range(c): t = p + (q - p) * (i + .5) / c; L.put(wall, a[0] + u[0] * t, a[1] + u[1] * t, face, sx=sx * 1.004, y=-.5)
 
 
 def castle_rime(L):

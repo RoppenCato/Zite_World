@@ -174,7 +174,7 @@ def hollow_observatory(L, f, R):
     """Silver rings as high as a house turn over broken marble round a star that went out."""
     f.put("ruins/evernight/armillary", 0, 0, 0, y=15.5, s=1.35, clear=False, spin=["y", .16], bob=.7); a = side(L, f, "town/evernight/observatory", R + 12, 1.05, 60, y=-.8); gate_on(L, "town/evernight/arch", "observatory", R + 6, s=.95)
     rim(L, f, n_("evernight", "ruin_column_a", "ruin_column_b", "ruin_column_a", "ruin_column_c"), 14, R + 2.4, 20, True, (1.2, 1.4), .3, 1.2, only=lambda b: abs(b - a) > 28); rim(L, f, "props/orb", 8, R + .8, 30, True, (1.3, 1.5), 0, .3, only=lambda b: abs(b - a) > 28); [f.put("town/evernight/brazier", s * 11.6, -R + .2, 0) for s in (-1, 1)]; [f.put("props/bookshelf_a", s * 14.2, -R - .6, -s * 24, s=1.3) for s in (-1, 1)]
-    for k, (x, z, y) in enumerate(((-30, -20, 9), (31, -12, 12), (26, 24, 8), (-28, 22, 13))): f.put("town/evernight/floating_ruin_" + "abc"[k % 3], x, z, k * 70, y=y, s=.8, bob=.6, clear=False, solid="no")
+    for k, (x, z, y) in enumerate(((-30, -20, 9), (31, -12, 12), (26, 24, 8), (7, -37, 13))): f.put("town/evernight/floating_ruin_" + "abc"[k % 3], x, z, k * 70, y=y, s=.8, bob=.6, clear=False, solid="no")
     f.put("town/aurenhal/orrery", -R - 1.8, -9, 0, y=2.8, spin=["y", -.3], bob=.2, s=1.2, clear=False); wild(L, n_("evernight", "shard_a", "shard_b", "nightrose_a", "rock_b", "glowbush_a"), 46, R + 2, 59, 1.1); wild(L, n_("evernight", "moonwood_a", "deadtree_a"), 8, R + 9, 59, 3.4)
 
 

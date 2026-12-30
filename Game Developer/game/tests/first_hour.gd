@@ -329,6 +329,9 @@ func _where_to(q: Dictionary) -> Dictionary:
 				var at: Variant = Folk.place(Quests.mine(t.of))
 				return {} if at == null else {"kind": "give", "who": Quests.mine(t.of), "at": Vector2(at.x, at.z), "id": q.id}
 			"do":
+				if t.of in ["craft", "scroll"]:
+					var by: Variant = Folk.place(str(t.by))
+					return {} if by == null else {"kind": t.of, "who": t.by, "at": Vector2(by.x, by.z), "id": q.id, "n": int(t.n) - int(q.counts[i])}
 				if t.of == "learn" and not Sheet.can_learn(12).any(func(s: Dictionary) -> bool: return s.get("ok", false)): return {}      # he cannot pay for it yet
 				return {"kind": t.of, "at": Vector2(hero().at.x, hero().at.z), "id": q.id}
 			"boss":
@@ -380,6 +383,22 @@ func _does_quest(w: Dictionary) -> void:
 			doing = "'%s': a talent" % n
 			await _puts_talents()
 			await step(5)
+		"craft":      # the smith's own board is Glenn's: once it is open he takes the first thing that can be made
+			doing = "'%s': has it made" % n
+			if await _says(w.who, ["Can you make me something?"]):
+				await shot("has it made")
+				if Ui.panel == "craft": for m: Dictionary in Craft.list(Folk.who(w.who).craft, cls): if m.why == "" and Craft.make(m.id) == "": break
+				else:
+					for b in _buttons(): if " coins)" in _words_of(b):
+						await _press(b)
+						break
+			await _shut()
+			await _wears(true)
+		"scroll":
+			doing = "'%s': has it read" % n
+			await _says(w.who, ["Read one of my scrolls for me", "Another one"].slice(0, w.n))
+			await shot("has it read")
+			await _shut()
 		_: note("he does not know what '%s' asks for" % n)
 
 # ---------------------------------------------------------------- people

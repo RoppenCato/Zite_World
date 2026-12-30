@@ -188,8 +188,16 @@ func _tour(many: int) -> void:
 			await pic("%s_%d_before" % [n, i])
 			_walls(true)
 			await get_tree().process_frame
-			say("  %s %d: %d of 45 rays before, %d after; %d plants gone" % [n, i, was, _walled(A), A.gone.size()])
+			say("  %s %d: %d of 55 rays before, %d after; %d plants gone" % [n, i, was, _walled(A), A.gone.size()])
 			await pic("%s_%d" % [n, i])
+			main.view.yaw += PI * 0.5
+			await secs(1.0)
+			var worst_ := 0
+			for w: Array in A._near: if A.gone.get(Vector2(w[0].x, w[0].z), [0.0])[0] < 0.9: worst_ = maxi(worst_, A._covers(w, World.eye, A._rays(View.cam), 0.6 * World.eye.distance_to(World.walkers[0] + Vector3(0, 1.2, 0))))
+			want(worst_ <= A.WALL or A.gone.size() == A.MOST, "a second after a turn of the eye no plant stands before it (%d rays, %d gone)" % [worst_, A.gone.size()])
+		await tp(-60.0, 1160.0)
+		await secs(1.5)
+		want(A.gone.size() <= 3, "what he has left stands again (%d gone)" % A.gone.size())
 
 func _walled(A: Plants.Aside) -> int:
 	var most := 0

@@ -5,9 +5,9 @@ extends RefCounted
 const MOST := 8             ## as many can be gone at once; many.gdshaderinc has the same number
 const SOFT := 0.5           ## seconds
 const REACH := 13.0         ## metres from the eye to the edge of a crown: half of the eye's furthest place, and a little
-const WIDE := 9             ## rays across the picture
+const WIDE := 11            ## rays across the picture and a little past its edges, so that who turns finds it gone already
 const HIGH := 5
-const WALL := 2             ## so many of the 45 have to meet it
+const WALL := 2             ## so many of the 55 have to meet it
 
 static var on := true       ## off for a comparison (tests/woods.gd)
 var gone := {}              ## foot (x, z) -> [how far, wanted]
@@ -31,9 +31,11 @@ func tick(eye: Vector3, dt: float, jump: bool) -> void:
 			var q: Array = _near[_turn]
 			var k := Vector2(q[0].x, q[0].z)
 			var is_ := gone.has(k)
-			var wall := _covers(q, eye, rays, maxf(way * (0.72 if is_ else 0.6), 2.0)) >= (1 if is_ else WALL)
-			if is_: gone[k][1] = 1.0 if wall else 0.0
-			elif wall and gone.size() < MOST: gone[k] = [0.0, 1.0]
+			if is_:      # it stays gone until the eye has left it, wherever he looks: else it would come and go with every turn; only when no place is left, one behind the eye gives up its own
+				var o: Vector3 = eye - q[1]
+				var stays := o.length() * (1.0 - 1.0 / maxf(1.0, (o / Vector3(q[2], q[3], q[2])).length())) < maxf(way * 0.72, 2.4)
+				gone[k][1] = 1.0 if stays and (gone.size() < MOST or o.dot(cam.global_basis.z) > -q[2]) else 0.0
+			elif gone.size() < MOST and _covers(q, eye, rays, maxf(way * 0.6, 2.0)) >= WALL: gone[k] = [0.0, 1.0]
 	if gone.is_empty() and _none: return
 	var l := PackedVector4Array()
 	for k: Vector2 in gone.keys():
@@ -51,7 +53,7 @@ func _rays(cam: Camera3D) -> PackedVector3Array:
 	var b := cam.global_basis
 	var l := PackedVector3Array()
 	for j in HIGH:
-		for i in WIDE: l.append((b * Vector3((i / (WIDE - 1.0) * 2.0 - 1.0) * 0.92 * up * s.x / s.y, (j / (HIGH - 1.0) * 2.0 - 1.0) * 0.84 * up, -1.0)).normalized())
+		for i in WIDE: l.append((b * Vector3((i / (WIDE - 1.0) * 2.0 - 1.0) * 1.15 * up * s.x / s.y, (j / (HIGH - 1.0) * 2.0 - 1.0) * 0.84 * up, -1.0)).normalized())
 	return l
 
 ## How many of the rays meet the egg nearer than `most`.
@@ -83,6 +85,7 @@ func _gather(eye: Vector3) -> void:
 				var m: Vector3 = q[1]
 				var w: float = q[2] + REACH
 				if absf(m.x - eye.x) < w and absf(m.z - eye.z) < w and absf(m.y - eye.y) < q[3] + REACH: _near.append(q)
+	for k: Vector2 in gone: if not _near.any(func(q: Array) -> bool: return q[0].x == k.x and q[0].z == k.y): gone[k][1] = 0.0      # left far behind
 
 func _read(key: Vector2i) -> Array:
 	var l := []

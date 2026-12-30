@@ -235,9 +235,9 @@ func _put_block(n: int, key: Vector2i, b: String) -> MultiMeshInstance3D:
 	o.visible = true
 	return o
 
-func tick(eye: Vector3, jump := false) -> void:
+func tick(eye: Vector3, jump := false, dt := 0.0) -> void:
 	for m in mats: _feet(m)
-	aside.tick(eye, get_process_delta_time(), jump)
+	aside.tick(eye, dt, jump)
 	if jump or eye.distance_squared_to(_at) > 36.0:
 		var on := (eye - _at).limit_length(9.0) * 1.5 if not jump and _at.is_finite() and ahead else Vector3.ZERO      # where he will be: on a mount he does 17 m in a second
 		_at = eye

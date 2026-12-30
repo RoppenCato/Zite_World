@@ -23,9 +23,9 @@ def write(L):
     fl = np.clip(L.flow / 4 * 127 + 128, 0, 255).round().astype(np.uint8)
     pics = {
         "ground.png": np.stack([u8(G[k]) for k in ("grass", "path", "rock", "sand")], -1), "ground2.png": np.stack([u8(G[k]) for k in ("snow", "moss", "paving", "special")], -1),
-        "tint.png": np.dstack([L.tint.round().astype(np.uint8), u8(L.thick)]), "grass.png": L.grass, "zone.png": L.zone, "edge.png": np.clip(L.edge, 0, 255).astype(np.uint8), "flow.png": np.dstack([fl, np.zeros((N, N, 1), np.uint8)]),
+        "tint.png": np.dstack([(L.tint / 2).round().clip(0, 127).astype(np.uint8) * 2, u8(L.thick) & 248]), "grass.png": L.grass & np.array([255, 240, 255, 240], np.uint8), "zone.png": L.zone, "edge.png": np.clip(L.edge, 0, 255).astype(np.uint8), "flow.png": np.dstack([fl, np.zeros((N, N, 1), np.uint8)]),
     }
-    many([lambda n=n, a=a: Image.fromarray(a).save(p(n), compress_level=7) for n, a in pics.items()])
+    many([lambda n=n, a=a: Image.fromarray(a).save(p(n), compress_level=9) for n, a in pics.items()])
     rows_ = []
     for kind, l, w in (("road", L.roads, 4.2), ("trail", L.trails, None)):
         for r in l:
@@ -46,6 +46,8 @@ def main():
     if "look" in a: view.album(L, OUT, say)
     steep = slope(L.h); on = L.reach & ~L.water
     say("land %.1f km2, of it %.0f %% on foot, %.0f %% of that steeper than 15 degrees; highest %.0f m" % (float((~L.water).mean()) * 9.44, 100 * float(on.sum() / (~L.water).sum()), 100 * float((steep[on] > np.tan(np.radians(15))).mean()), L.h.max()))
+    soft = (~L.water) & (L.mount < 4)
+    say("ground out of the mountains steeper than 15 degrees: " + ", ".join("%s %.0f %%" % (z, 100 * float((steep[soft & (L.zone == i)] > np.tan(np.radians(15))).mean())) for i, z in enumerate(ZONES)))
     print("BAKE: %s" % ("no faults" if not L.faults else "%d faults" % len(L.faults))); [print("  !! " + q) for q in L.faults]
     return L
 

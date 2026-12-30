@@ -136,13 +136,12 @@ All have stand-ins of the right size (`tools/places/trades.py`). Used in every t
 
 ## Later: the Dawn Stair in the Golden Sands (Robin's additions, 6; Chuck)
 
-Stand-ins in `tools/places/dawn.py`. The first five are the ones Percy, AD has been asked for; the others would be a gift. Sandstone, lapis, gold; the way up a mesa 60 m high, seen from the road to Gull's Rest.
+Stand-ins in `tools/places/dawn.py`. The crystals are made; the others would be a gift. Sandstone, lapis, gold; the way up a mesa 60 m high, seen from the road to Gull's Rest.
 
 | Id | Size | What |
 | --- | --- | --- |
-| `ruins/goldsands/dawn_great` | 5.4 x 5.4 x 9 | the great crystal on a round of two steps 0.5 high, r 2.6, a ring of gold round its foot; pale as the sky before the sun comes; seen from 200 m below |
-| `ruins/goldsands/dawn_shell` | the same foot | what it is when it has opened: leaves of crystal laid outwards like a flower, light in the cup. The scene sets it (`Places.veil` takes the great one out of sight meanwhile) |
-| `ruins/goldsands/dawn_fire`, `dawn_frost`, `dawn_thunder` | 1.7 x 1.7 x 1.9 | a small crystal on a knee-high stone; one looks over it. Fire like flames, frost upright and even, thunder crooked |
+| `ruins/goldsands/dawn_great`, `dawn_fire`, `dawn_frost`, `dawn_thunder` | 6.8 x 6.4 x 6.5; 2.6 x 2.6 x 2.3 | made (drop 40): each holds the meshes `dead` and `lit`; the great one has bones and opens |
+| `ruins/goldsands/dawn_shell` | 1.1 x 0.8 x 0.35 | made (drop 40): half an eggshell; the scene sets it down, nobody else |
 | `ruins/goldsands/dawn_step_a` to `_c` | 3.6 x 0.72 x 0.4 | one step, top at y 0, front to +z: whole, of two stones, broken |
 | `ruins/goldsands/dawn_rail` | 0.3 x 3 x 1.2 | two posts with a sun on each and a bronze rope, along z, joins end to end |
 | `ruins/goldsands/dawn_lamp` | 0.7 x 0.7 x 1.9 | a bowl on a pillar, a splinter of light in it |

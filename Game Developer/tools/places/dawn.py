@@ -1,4 +1,4 @@
-"""The stand-ins, 6: the Dawn Stair in the Golden Sands (docs/additions.md, 6). dawn_lay.py sets them. The crystals and the shell are Percy, AD's to come. Owner: Chuck."""
+"""The stand-ins, 6: the Dawn Stair in the Golden Sands (docs/additions.md, 6). dawn_lay.py sets them. The crystals are Percy, AD's (drop 40). Owner: Chuck."""
 from standins import *
 
 G = "ruins/goldsands/dawn_"
@@ -84,12 +84,4 @@ def _(m, i):
     """The great one, 9 m high: pale as the sky before the sun comes; a ring of gold round its foot. One sees it from the road, 60 m further down."""
     m.lathe(0, -.8, 0, [(2.7, 0, SAND), (2.65, 1.02, SAND), (2.2, 1.05, PALE), (2.1, 1.32, PALE), (1.5, 1.36, PALE)], 12, smooth=False); m.lathe(0, .5, 0, [(1.72, 0, GOLD), (1.80, .10, GOLD), (1.72, .20, GOLD)], 24, cap=False)
     m.crystal(0, .3, 0, 1.05, 8.8, "ff9a6a", "fff2c0", .80, (.02, 0), 7); [m.crystal(math.sin(a) * .95, .3, math.cos(a) * .95, r, h, c, "fff0d0", .75, (math.sin(a) * l, math.cos(a) * l), 6, a * 40) for a, r, h, l, c in ((.4, .52, 5.4, .13, "ff8aa0"), (1.6, .42, 3.6, .22, "ffb05a"), (2.7, .50, 4.7, .15, "ff9a80"), (3.8, .40, 3.0, .28, "ffc86a"), (5.0, .54, 5.0, .14, "ff86b0"), (5.8, .30, 2.2, .40, "ffb05a"))]
-    m.light(0, 4.2, 0, "glow", "ffc890", 24, 1.7); sr(m, 0, 0, 2.55, -.8, .5); sr(m, 0, 0, 1.55, .5, 7)
-
-
-@K(G + "shell", 3200)
-def _(m, i):
-    """What the great one is when it has opened: seven leaves of crystal laid outwards like a flower, light in the cup. Same foot; nobody has set it, the scene does."""
-    m.lathe(0, -.8, 0, [(2.7, 0, SAND), (2.65, 1.02, SAND), (2.2, 1.05, PALE), (2.1, 1.32, PALE), (1.5, 1.36, PALE)], 12, smooth=False); m.lathe(0, .5, 0, [(1.72, 0, GOLD), (1.80, .10, GOLD), (1.72, .20, GOLD)], 24, cap=False)
-    for k in range(7): a = k * 2 * math.pi / 7; s, c = math.sin(a), math.cos(a); m.crystal(s * .75, .4, c * .75, .46, 2.5 + .5 * (k % 2), ["ff8aa0", "ffb05a", "ff9a80"][k % 3], "fff2c0", .85, (s * 1.05, c * 1.05), 5, math.degrees(a))
-    m.ball(0, .75, 0, .72, ("fff0b0", .95), 12, .5); m.light(0, 1.8, 0, "glow", "ffe0a0", 24, 2.0); sr(m, 0, 0, 2.55, -.8, .5); sr(m, 0, 0, 1.3, .5, 2)
+    m.light(0, 3.4, 0, "glow", "ffc890", 24, 1.7); sr(m, 0, 0, 2.55, -.8, .5); sr(m, 0, 0, 1.55, .5, 7)

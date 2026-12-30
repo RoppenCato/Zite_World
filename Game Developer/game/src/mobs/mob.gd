@@ -124,7 +124,7 @@ func _init(id_: String = "", at_ := Vector3.ZERO, level_ := 1, rank_ := "") -> v
 ## Its health and its blow, asked of Norm's rules.
 func numbers() -> void:
 	var n := Rules.mob(id, level, rank)
-	hp_max = float(n.hp) * float(K.get("hp_times", 1.0))
+	hp_max = float(n.hp) * float(K.get("hp_times", 1.0)) * float(K.get("feet_hp", 1.0))
 	hp = hp_max
 	dmg = float(n.dmg)
 	armour = float(n.get("armour", 0.0))
@@ -136,7 +136,7 @@ func dress() -> void:
 	node = fig
 	Mobs.it.add_child(fig)
 	fig.scale = Vector3.ONE * K.scale
-	if K.tint != "" or rank == "rare":
+	if K.tint != "" and not (fig is MobFig.Glb and K.model == id):      # who has a figure of his own has his own colours
 		tint = Color(K.tint if K.tint != "" else "ffffff")
 		fig.look(0.0, 0.0, tint)
 	_place()
@@ -153,7 +153,8 @@ func chest() -> Vector3: return at + Vector3(0, air + tall * 0.55, 0)
 func head() -> Vector3: return at + Vector3(0, air + tall, 0)
 func awake() -> bool: return not dead and st != "calm" and st != "wait"
 func sound(what: String, loud := 1.0, pitch := 1.0) -> void:
-	var n := "%s_%s" % [K.voice if K.voice != "" else id, what]
+	var n := "%s_%s" % [id, what]
+	if K.voice != "" and not Snd.has(n): n = "%s_%s" % [K.voice, what]
 	var t1 := Time.get_ticks_usec() if Mobs.weighs else 0
 	Snd.at(n, at, loud, pitch * K.pitch * (0.9 if rank != "" else 1.0))
 	if Mobs.weighs: Mobs.weigh("(sound)", t1)
@@ -314,13 +315,24 @@ func _hops(want: Vector2, dt: float) -> Vector2:
 	var T: float = K.hops
 	if want.length() < 0.2 and hop_t <= 0.0:
 		air = move_toward(air, 0.0, dt * 6.0)
+		fig.hop = -1.0
 		return Vector2.ZERO
 	hop_t += dt
+	var own: bool = K.has("feet")      # its own walk leaps: it is over the ground from .28 to .71 of it, and goes on only then
+	if own: T *= lerpf(1.15, 0.85, clampf(want.length() / 3.5, 0.0, 1.0))
 	var u := hop_t / T
 	if u >= 1.0:
 		hop_t = 0.0 if want.length() < 0.2 else fmod(hop_t, T)
 		if d < 30.0: Snd.at("slime_hop", at, 0.5)
 		u = hop_t / T
+	if own:
+		fig.hop = u
+		var w := (u - 0.28) / 0.43
+		if w <= 0.0 or w >= 1.0:
+			air = 0.0
+			return Vector2.ZERO
+		air = sin(w * PI) * minf(0.35, 0.07 * want.length()) * K.scale
+		return want / 0.43
 	if u < 0.35:
 		air = 0.0
 		return Vector2.ZERO
@@ -405,9 +417,10 @@ func goto(to: Vector3, speed: float, dt: float, look := true) -> void:
 # ---------------------------------------------------------------- the plain swing
 
 func begin_swing() -> void:
-	var n := "attack2" if rng.randf() < 0.35 and fig.has("attack2") else "attack"
-	var of := clampf(swing_time * 0.42, 0.55, 1.1)
-	blow = {"t": 0.0, "of": of, "at": of * float(K.lands), "did": false}
+	var L: Array = (K.get("strikes", ["attack", "attack", "attack2"]) as Array).filter(func(q: String) -> bool: return fig.has(q))
+	var n: String = L[rng.randi() % L.size()] if not L.is_empty() else "attack"
+	var of := clampf(fig.long(n), 0.55, maxf(0.8, swing_time * 0.55))      # at its own pace, if it has the time
+	blow = {"t": 0.0, "of": of, "at": of * fig.blow_at(n) / fig.long(n), "did": false}
 	swing_t = swing_time * rng.randf_range(0.95, 1.08)
 	fig.one(n, of)
 	sound("attack", 0.8, rng.randf_range(0.94, 1.06))
@@ -418,7 +431,7 @@ func _swings(dt: float) -> void:
 	if not b.did and b.t >= b.at:
 		b.did = true
 		var h := him()
-		if d <= K.reach + 0.7 and absf(angle_difference(yaw, yaw_to(h.at))) < 1.35 and level_with(h): hurt_him(1.0, "swing", K.school)
+		if d <= K.reach + 0.7 and absf(angle_difference(yaw, yaw_to(h.at))) < 1.35 and level_with(h): hurt_him(float(K.get("feet_swing", 1.0)), "swing", K.school)
 	if b.t >= b.of: blow = {}
 
 ## Whether nothing stands between it and him; asked anew five times a second.
@@ -436,6 +449,7 @@ func level_with(h: Unit) -> bool: return h.at.y - at.y < tall * 0.6 + 2.2 + air 
 func hurt_him(much: float, what: String, school := "physical", o := {}) -> float:
 	var h := him()
 	if h == null or h.dead: return 0.0
+	if what in ["bolt", "stone"]: much *= float(K.get("feet_swing", 1.0))
 	var how := {"id": what if what == "swing" else "%s_%s" % [id, what], "school": school}
 	how.merge(o, true)
 	var t1 := Time.get_ticks_usec() if Mobs.weighs else 0
@@ -481,12 +495,15 @@ func goes_down() -> void:
 	sound("death", 0.7)
 	Fx.play("%s_rise_again_cast" % id, {"unit": self, "at": at, "r": r * 2.0, "t": 2.6, "school": "shadow"})
 
-func _rises(_dt: float) -> void:
-	if t > 2.6:
+func _rises(dt: float) -> void:
+	var own := fig.has("rise")
+	if own and t > 1.0 and t - dt <= 1.0: fig.one("rise", fig.long("rise"))
+	if t > (3.0 if own else 2.6):
 		auras.clear()
 		hp = hp_max * float(K.get("rises_with", 0.4))
-		fig.free_one()
-		fig.one("cast", 0.7)
+		if not own:
+			fig.free_one()
+			fig.one("cast", 0.7)
 		Fx.play("%s_rise_again" % id, {"unit": self, "at": at, "r": r * 2.0, "school": "shadow"})
 		sound("call", 1.0, 0.85)
 		set_st("fight")
@@ -507,7 +524,9 @@ func stop_move(broken: bool) -> void:
 ## So many metres there are that way before it (a boss: to the edge of its lair).
 func room(_from: Vector3, _yaw: float) -> float: return 99.0
 ## Its run has ended at a stone or a wall.
-func ran_into(_p: Vector3) -> void: dazes(2.0)
+func ran_into(_p: Vector3) -> void:
+	dazes(2.0)
+	if fig.has("crash"): fig.one("crash", fig.long("crash"))
 ## It stands dazed for a while, and every blow tells. (Laid straight on it: a boss's own fault holds a boss too.)
 func dazes(secs: float, takes := 0.25) -> void:
 	stop_move(false)

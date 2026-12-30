@@ -27,6 +27,7 @@ static var _read := false
 static func start() -> void:
 	all.clear()
 	lairs.clear()
+	_next = []
 	_was = Vector3.INF
 	_fresh = 1.0
 	_read = false
@@ -36,7 +37,11 @@ static func start() -> void:
 		else: all[a.id] = {"row": a, "places": [], "made": false, "rare": {}, "rare_t": randf_range(20.0, 200.0), "at": Vector3(a.x, 0, a.z)}
 
 static func clear() -> void:
-	for k: String in all: for p: Dictionary in all[k].places: p.mob = null
+	_next = []
+	for k: String in all:
+		for p: Dictionary in all[k].places:
+			p.mob = null
+			p.erase("due")
 	for k: String in lairs: lairs[k].boss = null
 	_fresh = 1.0
 
@@ -80,11 +85,14 @@ static func good(x: float, z: float, wet: bool) -> bool:
 	var p := World.push(Vector3(x, h, z), 0.9)
 	return Vector2(p.x - x, p.z - z).length() < 0.4
 
-## The places of an area, always the same ones.
-static func _make(id: String) -> void:
+## The places of an area, always the same ones. bit_by_bit: over several frames.
+static func _make(id: String, bit_by_bit := false) -> void:
 	if not _read: _land()
 	var A: Dictionary = all[id]
-	A.made = true
+	A.making = true
+	var turn: int = int(A.get("turn", 0)) + 1      # who begins later has the word
+	A.turn = turn
+	var L: Array = []
 	var a: Dictionary = A.row
 	var c: Vector3 = A.at
 	var S: Dictionary = Data.table("spawns").get(id, {})
@@ -107,8 +115,16 @@ static func _make(id: String) -> void:
 	var made := 0
 	var tries := 0
 	var centres: Array[Vector2] = []
+	var since := 0
 	var many := ceili(n / 1.7)
 	while made < n and tries < many * 7:
+		if bit_by_bit:
+			var t0 := Time.get_ticks_usec()
+			while _slice > SLICE:
+				await Mobs.it.get_tree().process_frame
+				if Mobs.it == null or A.turn != turn or A.made: return
+				t0 = Time.get_ticks_usec()
+			since = t0
 		var g := _pick(groups, dice)
 		var i := tries
 		tries += 1
@@ -117,7 +133,9 @@ static func _make(id: String) -> void:
 		var close := false
 		for q in centres: if q.distance_to(at) < 13.0: close = true
 		var wet: bool = Mobs.kind(g.of[0]).swims or float(Mobs.kind(g.of[0]).hover) > 0.0
-		if close or not good(at.x, at.y, wet): continue
+		var fine := not close and good(at.x, at.y, wet)
+		if bit_by_bit: _slice += Time.get_ticks_usec() - since
+		if not fine: continue
 		centres.append(at)
 		var far := clampf((at - Vector2(c.x, c.z)).dot(from) / float(a.r) * 0.5 + 0.5, 0.0, 1.0)
 		var pack: Array = []
@@ -133,8 +151,11 @@ static func _make(id: String) -> void:
 					if good(p.x, p.y, wet): break
 			var q := {"area": id, "id": mob, "level": level + (1 if elite else 0), "rank": "elite" if elite or g.get("elite", false) else "", "x": p.x, "z": p.y, "roam": float(g.get("roam", Mobs.kind(mob).roam)), "back": 0.0, "mob": null, "new": true, "pack": pack, "yaw": dice.randf() * TAU}
 			pack.append(q)
-			A.places.append(q)
+			L.append(q)
 			made += 1
+	A.places = L
+	A.made = true
+	A.making = false
 
 static func _pick(groups: Array, dice: RandomNumberGenerator) -> Dictionary:
 	var sum := 0.0
@@ -151,7 +172,9 @@ static func places(id: String) -> Array:
 
 static func here(id: String, at: Vector3) -> void:
 	var A: Dictionary = all[id]
-	for p: Dictionary in A.places: if p.mob: Mobs.remove(p.mob)
+	for p: Dictionary in A.places:
+		p.erase("due")
+		if p.mob: Mobs.remove(p.mob)
 	A.places = []
 	A.at = at
 	_make(id)
@@ -167,41 +190,56 @@ static func tick(dt: float) -> void:
 	_was = h
 	_fresh -= dt
 	_t -= dt
+	_slice = 0
+	if not _next.is_empty(): _one_comes(h)
 	if _t > 0.0 and _fresh < 0.9: return
 	_t = 0.25
-	_take_in()
 	var near := 0
 	for u in Mobs.list: if u is Mob and not u.dead and u.d < 120.0: near += 1
 	for id: String in all:
 		var A: Dictionary = all[id]
 		var d := Vector2(A.at.x - h.x, A.at.z - h.z).length() - float(A.row.r)
 		if d > Mobs.FAR + 20.0: continue
-		if d < SHOWS + 90.0 and not A.has("warm"): _warm(A)
-		if d < SHOWS and not A.made: _make(id)
+		if d < SHOWS + AHEAD and not A.has("ahead"):
+			_ahead(A)
+			if _fresh <= 0.0: _make(id, true)
+		if d < SHOWS and not A.made and (_fresh > 0.0 or not A.get("making", false)): _make(id)
 		if not A.made: continue
 		if A.row.has("rare"): _rare(A, d, h)
-		var came := 0      # figures are made one or two at a time, but when he is set down among them
-		for p: Dictionary in A.places:
-			if came >= 2 and _fresh <= 0.0: break
-			var one := _place(p, h, near)
-			near += one
-			came += one
+		for p: Dictionary in A.places: near += _place(p, h, near)
 	_lairs(h)
 
-## The figures of an area are read from the disk beforehand, beside the game, and not in the frame in which the first one comes.
-static var _held := {}
-static func _warm(A: Dictionary) -> void:
-	A.warm = true
-	var ids: Array = A.row.mobs.map(func(q: Dictionary) -> String: return q.id)
-	if A.row.has("rare"): ids.append(A.row.rare.id)
-	for id: String in ids:
-		var f := "res://models/mobs/%s.glb" % (Mobs.kind(id).model if Mobs.kind(id).model != "" else id)
-		if _held.has(f) or not ResourceLoader.exists(f): continue
-		_held[f] = null
-		ResourceLoader.load_threaded_request(f)
-static func _take_in() -> void:
-	for f: String in _held:
-		if _held[f] == null and ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_LOADED: _held[f] = ResourceLoader.load_threaded_get(f)
+## So that nothing hitches: the figures of an area or a lair are read from the disk beside the game while he is still far off, its places are looked for a little in each frame, and only one creature is made in a frame.
+const AHEAD := 110.0        ## so much farther than SHOWS
+const SLICE := 700          ## microseconds a frame for looking for places
+static var _slice := 0
+static func _model(id: String) -> String:
+	var k := Mobs.kind(id)
+	return str(k.get("folder", "bosses/" if k.get("boss", false) else "mobs/")) + str(k.model if k.model != "" else id)
+static func _ahead(A: Dictionary) -> void:
+	A.ahead = true
+	for q: Dictionary in A.row.mobs: Models.ahead(_model(q.id))
+	if A.row.has("rare"): Models.ahead(_model(A.row.rare.id))
+static func _ahead_boss(id: String) -> void:
+	Models.ahead(_model(id))
+	for q: String in Mobs.kind(id).get("ahead", []): Models.ahead(q if "/" in q else _model(q))
+
+static var _next: Array = []        ## places at which somebody is to stand, as soon as it is its turn
+static func _one_comes(h: Vector3) -> void:
+	var i := 0
+	while i < _next.size():
+		var p: Dictionary = _next[i]
+		if p.mob or not p.has("due") or not _may(p, h):
+			p.erase("due")
+			_next.remove_at(i)
+			continue
+		if not Models.ready(_model(p.id)):
+			i += 1
+			continue
+		p.erase("due")
+		_next.remove_at(i)
+		_stand(p)
+		return
 
 ## A place: somebody comes to stand there, or goes. Gives 1 when somebody came.
 static func _place(p: Dictionary, h: Vector3, near: int) -> int:
@@ -214,12 +252,18 @@ static func _place(p: Dictionary, h: Vector3, near: int) -> int:
 			p.mob = null
 			p.new = true
 		return 0
-	if d > SHOWS or Mobs.clock < p.back or near >= Mobs.AWAKE and d > 40.0 or near >= Mobs.AWAKE + 8: return 0
-	if _fresh <= 0.0:
-		if d < NOT_NEAR or d < 125.0 and seen(Vector3(p.x, World.height(p.x, p.z), p.z)) and (not p.new or d < 90.0): return 0
-	elif d < 9.0: return 0
-	_stand(p)
+	if near >= Mobs.AWAKE and d > 40.0 or near >= Mobs.AWAKE + 8 or p.has("due") or not _may(p, h): return 0
+	if _fresh > 0.0 and d < 60.0: _stand(p)      # he is set down among them
+	else:
+		p.due = true
+		_next.append(p)
 	return 1
+
+static func _may(p: Dictionary, h: Vector3) -> bool:
+	var d := Vector2(p.x - h.x, p.z - h.z).length()
+	if d > SHOWS or Mobs.clock < p.back: return false
+	if _fresh > 0.0: return d > 9.0
+	return d > NOT_NEAR and not (d < 125.0 and (not p.new or d < 90.0) and seen(Vector3(p.x, World.height(p.x, p.z), p.z)))
 
 static func _stand(p: Dictionary) -> void:
 	var m := Mob.new(p.id, Vector3(p.x, 0, p.z), p.level, p.rank)
@@ -294,8 +338,11 @@ static func _lairs(h: Vector3) -> void:
 				Mobs.remove(b)
 				L.boss = null
 			continue
-		if d > SHOWS or Mobs.clock < L.back or not Mobs.known(id): continue
-		if _fresh <= 0.0 and d < 45.0: continue
+		if d > SHOWS + AHEAD or not Mobs.known(id): continue
+		if not L.has("ahead"):
+			L.ahead = true
+			_ahead_boss(id)
+		if d > SHOWS or Mobs.clock < L.back or _fresh <= 0.0 and (d < 45.0 or not Models.ready(_model(id))): continue
 		stand_boss(id, L.at)
 
 static func stand_boss(id: String, at: Vector3, level := 0) -> Unit:

@@ -223,7 +223,7 @@ func spokes(v: MobMove, n: int, secs: float, turns: float, wide := 1.6, long := 
 				var b := a + TAU * i / n
 				MobMove.reach(rays[i], chest(), end.call(b))
 				if bites[0] <= 0.0 and MobMove.in_line(him(), at, b, l, wide):
-					bites[0] = 0.8
+					bites[0] = 1.0
 					v.hit(much))
 	v.after(s + before + secs, func() -> void:
 		v.each = Callable()
@@ -388,6 +388,7 @@ func _next_act() -> void:
 	on_act(act)
 
 func gives_up() -> void:
+	fig.form = ""
 	Minds.go_home(self)
 	Bus.it.boss_ended.emit(self, false)
 	_tidy(false)

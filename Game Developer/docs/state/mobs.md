@@ -10,7 +10,8 @@ Owner: Curt. Code `game/src/mobs/`, tables `game/data/minds.json` (how each look
 | `mob_move.gd mob_moves.gd` | a special under way, and the 24 kinds of them (`rush leap line volley cone circle ring bomb shot cast follow whirl blink fade beam combo drain latch heal song own` ...); the fields of each stand over it |
 | `lies.gd` | what lies on the ground or rolls over it: pools, webs, fire, waves, whirlpools |
 | `camps.gd` | who stands where, coming back, elites, rare ones, the lairs |
-| `mob_fig.gd stand_ins.gd` | the figure: `models/mobs/<id>.glb`, `models/bosses/<id>.glb`; until it is there a shape in the right size and colour |
+| `mob_fig.gd stand_ins.gd` | the figure: `models/mobs/<id>.glb`, `models/bosses/<id>.glb`; until it is there a shape in the right size and colour. What it can be told stands over it: `tell meets breathes through holds` |
+| `data/mob_figures.json` | how tall each model stands and at what speed its feet hold still; written by `python tools/mob_figures.py` after every drop, never by hand |
 | `boss.gd bosses/<id>.gd` | what all bosses have in common; each one's own moves and acts |
 | `trial.gd` | for tests and pictures: `mob boss area`, and `step`: where a careful man would go |
 
@@ -18,6 +19,9 @@ Owner: Curt. Code `game/src/mobs/`, tables `game/data/minds.json` (how each look
 
 - **Told first.** Every special goes `MobMove.mark(shape)` (red on the ground, `Fx.mark`) or `cast(secs)` (a bar that can be broken), 0.8 to 2.2 s, then the blow in the same shape. What is hit is asked of `MobMove.in_circle in_ring in_cone in_line`: he is out as soon as his feet are.
 - **Far away nobody is there.** A figure within 150 m, asleep unless he is near, gone beyond `Mobs.FAR`. At most 40 awake.
+- **Blow and harm in one moment.** `when` in `minds.json` is the second of each movement at which it happens, from Percy, AD's notes ([from, to] for what is held); every tell, swing, leap and cast is timed by it. Unsaid: .45 of its length. A movement called like the special is taken by itself; `anim` names another; a rush with `strikes` is one movement for warning and blow.
+- **Feet hold still**: walk, trot or run, whichever has to be hurried least, at the pace it goes. A slime moves only while its own hop is in the air.
+- **What they cost**: calm ones over 60 m live every tenth frame, over 90 m they stand; at most six rays and feelers a frame for all; minds think ten to twenty times a second, in a crowd less; the ten nearest figures move in every picture, the rest in every second or third.
 - **Coming back** after 60 to 100 s, never within 25 m of him, never before his eyes nearer than 85 m. Elites 4.5 % of the single ones from level 5. A rare one: the dice every 4 to 9 minutes he is about, 4 in 10, stays 15 minutes.
 - **Never in a hub**, nor within 26 m of one, nor within 11 m of a road.
 - **A boss** begins when he comes within 0.85 of its lair's radius or strikes it, goes home whole when he is 20 m outside it for 4 s or falls, is angry after 5 minutes (a third harder every 20 s), back 10 minutes after falling.
@@ -30,7 +34,7 @@ A row in `mobs.json` (Norm) and one in `minds.json` (`"like": "meadow_wolf"` tak
 ## Names that are asked for
 
 Effects `<mob>_<special>` with nothing after it: the blow, in its true size `{at, r, yaw, wide, long, r0, t, school, level}`; `_cast` while it winds up; `_fly {from, to, t}`; `_lie {at, r, t}`; `_beam {from, to}` led by `reach`; `_in _out` when it hides and comes. For all: `mob_spawn mob_die mob_dazed elite_aura rare_aura enrage loot_glow boss_enter boss_act`. Things in a lair: `models/ruins/<zone>/<thing>.glb` (`sunblossom/ram_stone`, `evernight/safe_light`), `nature/dragonspine/crystal_a..d`.
-Sounds: the same names, with `_tell _cast _land _out _in`; a boss's single moves have none of their own yet: `Mobs.heard` plays one of its school.
+Sounds: the same names, with `_tell _cast _land _out _in` (Melvin, SD made one for nearly every move, 2026-12-30); where there is none, `Mobs.heard` plays one of its school.
 
 | Boss | Moves (`<boss>_<move>`) and what else it asks for |
 | --- | --- |
@@ -61,5 +65,6 @@ Sounds: the same names, with `_tell _cast _land _out _in`; a boss's single moves
 | `sh tools/play.sh mobs C:/folder [who=a,b] [secs=20] [pics=1] [on=old_bristleback]` | every kind against a man of straw, near and far: comes, strikes, uses its special, falls, leaves what it has, melts |
 | `sh tools/play.sh bosses C:/folder [who=skarn] [quick=1] [pics=1]` | every boss through all its acts against one who steps out of what he is told; then one flees and it goes home whole |
 | `sh tools/play.sh bosses C:/folder how=real [hand=0.7] [n=4] [cls=warrior]` | a player with his own health, skills and three potions: does he win, in how long, what hurt him |
-| `sh tools/play.sh camps C:/folder [quick=1] [area=x]` | every area and lair on the land: how many, where, coming back, what forty awake cost |
+| `sh tools/play.sh camps C:/folder [quick=1] [area=x] [cost=1]` | every area and lair on the land: how many, where, coming back, what forty awake cost |
+| `sh tools/play.sh looks C:/folder who=a,b` | each beside the hero in its moments, as pictures |
 | `play="area dewdrop_glade; mob wild_boar 8 4; boss skarn"` in `tools/run.sh` | to stand among them, for a picture |

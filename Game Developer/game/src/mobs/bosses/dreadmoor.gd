@@ -18,7 +18,7 @@ func do_ghost_crew(v: MobMove) -> void:
 	v.tell(1.0, "cast")
 	v.sound("tell")
 	v.after(1.0, func() -> void:
-		for i in mini(3, 5 - alive(helpers).size()): helper("pirate_cutthroat", on_floor(yaw + PI + (i - 1) * 0.8, 5.0, at), level - 1, {"name": "Drowned Hand", "hp": 0.024, "ghost": 0.45, "specials": []})
+		for i in mini(3, 5 - alive(helpers).size()): helper("pirate_cutthroat", on_floor(yaw + PI + (i - 1) * 0.8, 5.0, at), level - 1, {"name": "Drowned Hand", "hp": 0.024, "dmg": 0.3, "ghost": 0.45, "specials": []})
 		v.after(1.6, v.done))
 
 func do_pistol(v: MobMove) -> void:

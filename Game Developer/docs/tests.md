@@ -16,8 +16,10 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `saves` * | saved, left, gone on with; a broken save, one of a newer game | 30 s |
 | `sounds` * | every sound is there, opens, and is heard where it should | 30 s |
 | `monkey` * | presses everything at random: `minutes=10 seed=3` | 1 min |
-| `mobs` | every kind of mob: comes, strikes, uses its special, falls | 2 min |
-| `bosses` | every boss through all its acts, and home again when one flees (`only=skarn`) | 5 min |
+| `mobs` | every kind of mob: comes, strikes, uses its special, falls (`who=green_slime,wild_boar`) | 12 s a kind |
+| `looks` | pictures of each beside the hero: standing, coming, in the very moment of its blow and of each special, lying. After every drop of creatures: `python tools/mob_figures.py`, then this with `who=` the new ones | 10 s a kind |
+| `camps` | every area and lair on the land: how many, where, coming back; `cost=1`: only what the mobs cost a frame (budget 2.5 ms, 40 near) | 1 to 5 min |
+| `bosses` | every boss through all its acts, and home again when one flees (`who=skarn quick=1`); `how=real hand=0.8 n=4`: does a player win, in how long, what hurt him | 20 s a boss; real: 20 s a fight |
 | `folk_check` | every quest can be done, in order, by both classes | 10 s |
 | `life` | **lives a whole life**: hunts what is of his level, wears, learns, goes on; tells for each level how it went. `class=warrior from=1 to=12 kinds=1`, with `T=580 MOST=560` before it | 1 min a level |
 | `frames` | frame time in every zone, in real time. The card must be free | 3 min |

@@ -1,0 +1,109 @@
+extends Bot
+## Each creature beside the hero: as it stands, as it comes, in the very moment its plain blow lands, in the moment each of its specials strikes, and as it lies. For the eye: is it the right size, are its feet on the ground, do blow and harm fall together?
+## sh tools/play.sh looks C:/folder who=green_slime,wild_boar [on=old_bristleback]      Owner: Curt.
+
+var struck := ""
+var one_ := ""
+
+func play() -> void:
+	Save.began = true
+	Camps.on = false
+	Mobs.lawless = true
+	Ui.it.hud.unseen = true
+	var at := World.spot("start")
+	if Main.args.has("on"): at = Camps.lair(str(Main.args.on)).at
+	Bus.it.hit.connect(func(s: Unit, u: Unit, _n: float, how: Dictionary) -> void: if u == Combat.hero and s is Mob: struck = str(how.get("id", "?")))
+	for id: String in str(Main.args.get("who", "green_slime")).split(","): await _one(id, at)
+
+func _snap(m: Mob, what: String) -> void:
+	look_at_(m.at.x, m.at.z)
+	side = [1.25, 0.2, clampf(m.d * 0.75 + m.tall * 1.3 + 1.5, 5.0, 24.0), m.d * 0.5]
+	await pic("%s_%s" % [one_, what])
+
+func _straw() -> void:
+	var h := Combat.hero
+	h.hp = h.hp_max
+	h.dead = false
+	h.auras = h.auras.filter(func(a: Dictionary) -> bool: return a.id == "straw")
+
+func _back(m: Mob, metres: float, at: Vector3) -> void:
+	m.stop_move(true)
+	m.fig.free_one()
+	m.blow = {}
+	m.vel = Vector2.ZERO
+	await tp(at.x, at.z)
+	var p := Trial.before(metres)
+	m.at = Vector3(p.x, World.floor_at(p.x, p.z, p.y + 2.0), p.z)
+	m.yaw = m.yaw_to(Hero.it.at)
+	m.face = m.yaw
+	m.d = metres
+
+func _one(id: String, at: Vector3) -> void:
+	one_ = id
+	Mobs.clear()
+	Lies.clear()
+	await tp(at.x, at.z)
+	warrior(Trial.level_of(id))
+	var h := Combat.hero
+	h.auras.clear()
+	Combat.lay(h, {"id": "straw", "undying": true, "hidden": true})
+	var big: float = Mobs.kind(id).r
+	var m := Mobs.spawn(id, Trial.before(2.0 + big), Trial.level_of(id)) as Mob
+	if m == null: return say("!! %s: nobody comes" % id)
+	m.quiet = true
+	m.yaw = m.yaw_to(h.at)
+	m.face = m.yaw
+	await secs(0.8)
+	await _snap(m, "0")
+	var foot := m.at.y - World.floor_at(m.at.x, m.at.z, m.at.y + 0.5)
+	# it comes
+	await _back(m, 13.0, at)
+	m.quiet = false
+	for q: String in m.cd: m.cd[q] = 99.0
+	Minds.begin(m)
+	var t := 0.0
+	while t < 3.0 and (m.d > 7.0 or m.vel.length() < 1.5):
+		await step()
+		t += F
+	await _snap(m, "1")
+	# its plain blow
+	struck = ""
+	var told := 0.0
+	t = 0.0
+	if m.K.way in ["ranged", "caster"] and m.rank != "boss": await _back(m, 1.6 + big, at)
+	while t < 7.0 and not (struck == "swing" and not m.blow.is_empty()):
+		await step()
+		_straw()
+		t += F
+		for q: String in m.cd: m.cd[q] = 99.0
+		if not m.blow.is_empty(): told = m.blow.at
+		if m.K.way in ["ranged", "caster"] and m.blow.is_empty() and m.move == null and m.d < 2.6 + big: m.begin_swing()
+	await _snap(m, "2")
+	say("%-18s %.2f m, stands %.2f over the ground, comes with %s at %.1f m/s, %s after %.2f s" % [id, m.tall, foot, m.fig.now, m.K.run, "strikes" if struck == "swing" else "!! never strikes", told])
+	# its specials
+	for s: Dictionary in m.specials:
+		var from: Array = s.get("from", [0.0, 14.0])
+		await _back(m, clampf((float(from[0]) + minf(float(from[1]), 12.0)) * 0.5, 1.2 + big, 9.0), at)
+		for q: String in m.cd: m.cd[q] = 99.0
+		m.set_st("fight")
+		m.pause = 99.0
+		m._seen_t = 0.0
+		await step()
+		struck = ""
+		var mine := {}
+		if not Minds.start(m, s, h):
+			say("   !! %s does not begin" % s.id)
+			continue
+		mine = {"t": 0.0}
+		t = 0.0
+		while t < 9.0 and m.move and not struck.ends_with(str(s.id)):
+			await step()
+			_straw()
+			t += F
+		await _snap(m, "3" + str(s.id))
+		say("   %-18s %s %.2f s, movement %s" % [s.id, "strikes at" if struck.ends_with(str(s.id)) else "ends without a blow at", t, m.fig.now])
+		await secs(1.0)
+	Combat.fell(m, h, {"id": "swing"})
+	await secs(1.3)
+	await _snap(m, "4")
+	await secs(0.3)

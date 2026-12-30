@@ -31,6 +31,7 @@ func _dig(v: MobMove, left: int) -> void:
 			else: v.after(s + 2.2 + chase, v.done)))
 
 func do_poison_pool(v: MobMove) -> void:
+	v.sound("tell")
 	v.tell(0.8, "attack")
 	v.after(rain(v, 3 if act == 0 else 5, 3.0, 1.4, 0.45, 6.5, -1.0, {"throws": true, "lie": {"for": 13.0, "much": 0.45, "every": 0.8}}) + 0.2, v.done)
 

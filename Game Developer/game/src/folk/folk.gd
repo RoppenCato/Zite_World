@@ -53,6 +53,9 @@ static func start(main: Node3D) -> void:
 		_of[r.id] = r
 		people[r.id] = Person.new(r)
 	_spots()
+	for p: Person in people.values():      # on his deck from the first, not only once his figure is there
+		p.home = p._ground(p.home)
+		p.at = p.home
 	Streets.start()
 	for r: Dictionary in Data.table("passers").people:
 		_of[r.id] = Streets.row(r)
@@ -63,6 +66,7 @@ static func start(main: Node3D) -> void:
 	Stones.start(_root)
 	Mounts.start(_root)
 	Finds.start(_root)
+	DawnScene.start(_root)
 
 ## Every figure is read once from the first moment on, one after another beside the game, while the title stands: about 2 s, 60 MB on the card. Not for their own sake: when some 30 MB of figures have come the engine holds
 ## everybody up once for 65 to 80 ms (why was not found; docs/state/world.md), and that shall not fall into a ride.
@@ -150,6 +154,7 @@ static func tick(dt: float) -> void:
 	Stones.tick(dt)
 	Mounts.tick(dt)
 	Finds.tick(dt, h.at)
+	DawnScene.tick(dt, h.at)
 	_places(dt, h.at)
 	if with != "" and (Ui.panel == "" or people.has(with) and people[with].d > REACH + 3.0): _part()
 	_near = _nearest(h)
@@ -284,6 +289,7 @@ static func to(hub_or_person: String) -> void:
 	if people.has(hub_or_person):
 		var p: Person = people[hub_or_person]
 		at = p.home + Vector3(sin(p.home_yaw), 0, cos(p.home_yaw)) * 2.4
+		at.y = World.floor_at(at.x, at.z, p.home.y + 1.5)      # what is before him may lie a step higher than where he stands
 		yaw = p.home_yaw + PI
 	else:
 		var h := Zones.one(hub_or_person)

@@ -115,7 +115,8 @@ func _quests() -> void:
 				"talk": for who: String in _each_of(t.of): want(_npc(who), "%s: %s lives" % [where, who])
 				"reach": want(not Quests.place(t.of).is_empty(), "%s: there is a place %s" % [where, t.of])
 				"do":
-					want(t.of in ["wear", "learn", "talent", "mount", "bounty", "craft", "scroll"], "%s: a deed" % where)
+					want(t.of in ["wear", "learn", "talent", "mount", "bounty", "craft", "scroll", "light", "dawn"], "%s: a deed" % where)
+					if t.of == "light": want(t.what in DawnScene.SMALL and Rules.abilities("magician").any(func(a: String) -> bool: return Rules.ability(a).get("school", "") == t.what and Quests.first_level(a) <= int(r.level)), "%s: he has a spell of %s by then" % [where, str(t.what)])
 					if t.of in ["craft", "scroll"]: want(_npc(str(t.get("by", ""))) and Folk._of[t.by].has("craft"), "%s: somebody does it with him" % where)
 				"have":
 					want(Items.make(t.of).kind == "material" and Items.make(t.of).name in str(t.words) or str(t.words).contains(str(Items.make(t.of).name).left(8)), "%s: it is a %s, and is called so" % [where, Items.make(t.of).name])
@@ -175,6 +176,7 @@ func _do(id: String, i: int) -> int:
 				"learn": for q: Dictionary in Sheet.can_learn(60): if q.ok and open.call() and (not t.has("what") or Quests.mine(t.what) == q.id): Sheet.learn(q.id, int(q.rank))
 				"talent": for tr: String in Talents.rows(): if open.call(): Sheet.put_talent(tr)
 				"mount": Bus.it.mounted.emit(str(t.get("what", "mount_moonstag")))
+				"light", "dawn": Quests.did(t.of, str(t.get("what", "")))
 				"craft":
 					Sheet.gain_coins(200)
 					for q: Dictionary in Craft.list(Folk._of[t.by].craft, Sheet.cls):

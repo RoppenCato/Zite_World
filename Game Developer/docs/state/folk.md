@@ -19,6 +19,7 @@ Owner: Dale. Code `game/src/folk/`, tables `game/data/npcs.json passers.json que
 | `stones.gd` | waystones, the Homeward Charm (5 s, sleeps 10 min), rising at the nearest stone he knows (by himself after 8 s) |
 | `mounts.gd` | the animal and its sounds (`<mount>_call _step _idle`, `mount_starwyrm_wing`: Melvin, SD); how he goes on it is `Hero.ride`. Percy's paces: the feet hold still at walk 1.8, run_slow 5.4, run 8.64 (stag) or 10.8 m/s; it rears (`cast`) as it calls, and he leans with the whole `seat`. Figures brought in by Godot's own way are moved by the game's time (`advance`), and their loops are set here: the import does not know them |
 | `finds.gd` | what a quest asks him to pick up, chests, herbs |
+| `dawn.gd` | the top of the Dawn Stair: the three small crystals, the great one, and what falls out of it. `pet_name.gd`: the board that asks for its name |
 | `glow.gd` | their light, and plain turned shapes for what has no model |
 
 ## How a quest goes
@@ -40,6 +41,14 @@ In each of the nine towns from Millbrook on there are a **smith**, a **tailor** 
 **Elixirs** are with whoever sells potions: the strong ones of the town's size from Lanternroot on, and two or three odd ones each, not the same: Gillwater only at Stiltmere and Gull's Rest. All of it at Mirabel's in Aurenhal, but no Gillwater.
 **Learning it**, at level 5 on Millbrook's square: *Made to Measure* (Bergit, warriors) and *Hold Still* (Tibby Loom, magicians): bring what gloves are made of and have them made; then *It Sparkles or It Sulks* (Quentin Blot): two scrolls, one that always takes and one that takes three times of five.
 
+## The little dragon (Robin's additions, 6; the words and the times: mine)
+
+Three quests of Emrys' at 30, only for magicians: *gs_sparks* (twelve Sand Spirits), *gs_made* (6 Copper Scales, 6 Singing Sand, 3 Lapis Shells, handed over), *gs_dawn* (three deeds `light`, one `dawn`).
+On the Dawn Stair (`DawnScene`) the three small crystals can be struck while he has the last one; each is lit by any spell of its own school and says what it wants when it gets another. When all three shine and he has stood up there for 4.5 s without a fight, a spell or a board, the great one opens: `Fx.play("dawn_light")` (Stan) and `Voices.once("dawn_opens")` (Melvin, SD) begin in one moment; it opens at 4.0 s, the dragon falls at 26.7, its name is asked at 41, all is over at 46. The effect calls these times; should it not be there or be silent, `dawn.gd` has them itself half a second later.
+**He never loses it and never gets two.** Nothing is given before it falls; then the spell (`Sheet.gain_skill("m_dragon")`) and the quest's last step come in one moment. If he goes, falls, dies, gives the quest back or opens another save before that, the crystal closes and begins anew when he stands there again; the small ones go on shining. Whoever has the spell and takes the quest again has it done at once. While it lasts nobody minds him (`Mobs.peace`).
+The name that stands in the field when he shuts the board is its name; Emrys changes it whenever he likes.
+Where the crystals stand is asked of Chuck's place (`Places.where`, `Places.wake`, `Places.doze`); as long as it is not there, places of my own (`DawnScene.ELSE`), without anything to be seen.
+
 ## The passers-by
 
 Six in each town, ten on the plaza of Aurenhal and six in its market; two of them always together. They have a name of what they are, seen only within 7.5 m, three lines, no quest and no key: E and the prompt pass them by, a click gets a word.
@@ -54,6 +63,7 @@ Whoever is far beside the picture or behind the eye is moved only every fourth f
 | Command | What |
 | --- | --- |
 | `sh tools/folk.sh` | without the game, seconds: everybody and everything a quest names is there; a warrior and a magician do all 152 in order by events alone; the two rules above; bounties, stalls, saving |
+| `sh tools/play.sh dawn C:/folder [pics=1]` | three minutes: the dragon's three quests, the crystals by the right spell and the wrong one, the scene broken off by going, by loading and by falling, then the whole of it, its name, one dragon after loading |
 | `sh tools/play.sh people C:/folder [cls=magician]` | the first six quests by the keys, one slime fought for real (the others felled by word), a save in the middle, trainer, stall, inn, bounty, waystone, charm, the three mounts and what is heard of them, falling, the nearest chest and herb |
 | `sh tools/play.sh people C:/folder quests=sunblossom` | every quest of a land that is no boss's (or `quests=sb_ducks,sb_snore`), each by itself, by the keys: asked for, gone to, picked up, looked at, brought and told; whether its beasts live there is looked at, they fall by word. Pictures `<id>_a` the page, `_b` the place, `_c` the thanks. Some 20 s of play each: `T=900 MOST=880` |
 | `sh tools/play.sh people C:/folder only=mounts` | half a minute: the three mounts alone, how they rear, run, leap and sound (`course=1` says each step) |

@@ -24,7 +24,7 @@ A board is a script that extends `UiPanel` (its head says how) and a line in `Ui
 - **Title**: over the lake of the Crown City from the south, 16:48, the citadel beside the name (`HOUR FAR HIGH ASIDE SWING PACE` in `title.gd`). The eye swings very slowly; it is the only place where it moves by itself. `boards` looks that nothing stands within 6 m of it.
 - **Map**: opens on the whole land, the wheel goes nearer. `world/land/map.png` (Ross); without it one is painted from `data/zones.json`. Marks that would lie upon each other are one.
 - **Sounds**: `Ui.sound("click")` is `ui_click`. What `Bus` tells of is played by `Score`, never here.
-- **Skin, hair and eyes** to choose from: `UiLooks.dyes()`, which are the hero's own (`Hero.dyes()`, Percy's `models/hero/colours.json`) and, until that is there, `UiLooks.SKIN HAIR EYES`.
+- **Skin, hair and eyes** to choose from: `UiLooks.dyes()`, the hero's own (`Hero.dyes()`, Percy's `models/hero/colours.json`). They are multiplied on his bodies, so the swatches show `UiLooks.shown()`. The made hero wears what `classes.json` gives him first.
 - **Level up**: under the top of the glass, lower when a boss's bar is there; gone after 2.5 s in a fight.
 - **Picture low, middle, high**: `World.set_picture`, at once; the board says "One moment" first.
 

@@ -13,15 +13,21 @@ static func dye(kind: String, i: Variant) -> Color:
 	var L: Array = dyes()[kind]
 	return L[int(i) % L.size()]
 
+## What Percy's bodies are before they are dyed (his colours are multiplied on them), in linear light and as bright as they look: for the swatches, which show what one gets.
+const UNDER := {"SKIN": Color(0.86, 0.63, 0.53), "HAIR": Color(0.66, 0.57, 0.62), "EYES": Color(1, 1, 1)}
+static func shown(kind: String) -> Array:
+	var L: Array = dyes()[kind]
+	return L.map(func(c: Color) -> Color: return (c.srgb_to_linear() * (UNDER[kind] as Color)).linear_to_srgb()) if ours() else L
+
 const HAIRS := 6
 const BEARDS := 5            ## the first is none
 
 static func fresh(sex := "m") -> Dictionary: return {"sex": sex, "hair": 1, "hair_colour": 1, "beard": 0, "skin": 1, "face": 0, "eyes": 2}
-static func any() -> Dictionary: return {"sex": ["m", "f"].pick_random(), "hair": randi() % HAIRS, "hair_colour": randi() % 8, "beard": [0, 0, 1, 2, 3, 4].pick_random(), "skin": randi() % 6, "face": randi() % FACES, "eyes": randi() % EYES.size()}
+static func any() -> Dictionary: return {"sex": ["m", "f"].pick_random(), "hair": randi() % HAIRS, "hair_colour": randi() % dyes().HAIR.size(), "beard": [0, 0, 1, 2, 3, 4].pick_random(), "skin": randi() % mini(8, dyes().SKIN.size()), "face": randi() % FACES, "eyes": randi() % dyes().EYES.size()}
 
 static func ours() -> bool: return Fig.has("hero/hero_m")
 
-## A figure of him in the first things of his class, standing by himself (his world is whoever's he is laid in). gear: slot -> item, else the first.
+## A figure of him in the first things of his class, standing by himself (his world is whoever's he is laid in).
 static func figure(cls: String, look: Dictionary) -> Fig:
 	var skin := dye("SKIN", look.get("skin", 0))
 	var hair := dye("HAIR", look.get("hair_colour", 0))
@@ -33,12 +39,18 @@ static func figure(cls: String, look: Dictionary) -> Fig:
 		for n: String in ["face", "eyes", "iris", "brows"]: w.append("%s_%d" % [n, int(look.get("face", 0)) + 1])
 		if man and int(look.get("beard", 0)) > 0: w.append("beard_%d" % int(look.beard))
 		var f := Fig.person({"file": file, "wear": w.filter(func(n: String) -> bool: return M.has(n)), "tint": {}})
-		var c := "armor/%s_00" % cls
-		var end_ := "_m" if man else "_f"
-		if Fig.has(c):
-			for m: String in Fig.src(c).meshes: if m.ends_with(end_): f.put_on(m, Fig.src(c))
-		else:
-			for m: String in M: if m.begins_with("under"): f.put_on(m)
+		var bare := true
+		for id: String in Data.table("classes")[cls].first.wear:      # what he will wear when he steps into the world, no hat over the hair one chooses
+			var i := Items.make(id)
+			if i.slot == "weapon": f.hold("R", Hero.arm(i.model))
+			elif i.slot == "offhand": f.hold("arm", Hero.arm(i.model))
+			else:
+				var c := "armor/" + str(i.model)
+				var m := "%s_%s" % [i.slot, "m" if man else "f"]
+				if not Fig.has(c) or not Fig.src(c).meshes.has(m): continue
+				f.put_on(m, Fig.src(c))
+				if i.slot == "chest": bare = false
+		if bare and M.has("under"): f.put_on("under")
 		_dye(f, skin, hair, dye("EYES", look.get("eyes", 2)))
 		return f
 	# the starter's people, until Percy's heroes are there

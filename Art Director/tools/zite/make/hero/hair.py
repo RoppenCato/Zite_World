@@ -69,12 +69,12 @@ def m1(m):
     for i, (az, l, k) in enumerate(((36, .150, .75), (22, .175, 1.0), (7, .180, 1.08), (-9, .170, .95), (-25, .155, .80), (-42, .135, .60), (-57, .115, .42))):      # the crest: from the parting over to his right and back
         L.append(strand(lay(edge(az, .001), lambda p, t: V(-.62 + .35 * t - .3 * (az < -30), .55 + .7 * t, .75 * (1 - 2.2 * t) * k), l, [.000, .022 * k, .038 * k, .036 * k, .024 * k, .010], 8), .0235, .0145, (-.4, .5, -.1, .7, -.5, .4, -.2)[i], seg=8, wp=(.62, 1, 1.05, .9, .55, .03)))
     for i, (az, l) in enumerate(((44, .150), (56, .130), (66, .110))): L.append(strand(lay(edge(az, .001), lambda p, t: V(.55 - .9 * t, 1, .25 - .9 * t), l, [.000, .012, .016, .014, .008, .004], 6), .0195, .0095, (.5, -.4, .3)[i], seg=6))
-    for i in range(6): x = ((i + .5) / 6 * 2 - 1) * .074; L.append(strand(lay(V(x, -.012 + r.uniform(-.01, .01), 1.83 - abs(x) * .55), lambda p, t: V(-.28 + p[0] * .6, 1.0, -.1 - t), .150 * r.uniform(.9, 1.1), [.012, .026, .026, .018, .010, .004], 6), .0225, .0120, jit(r, .9)))
-    for i in range(6): x = ((i + .5) / 6 * 2 - 1) * .078; L.append(strand(lay(V(x, .055, 1.80 - abs(x) * .5), lambda p, t: V(p[0] * 1.2 - .12, .55, -.8 - t), .125 * r.uniform(.9, 1.1), [.010, .018, .018, .012, .003], 6), .0215, .0105, jit(r, .9)))
+    for i in range(6): x = ((i + .5) / 6 * 2 - 1) * .074; L.append(strand(lay(V(x, -.012 + r.uniform(-.01, .01), 1.83 - abs(x) * .55), lambda p, t: V(-.28 + p[0] * .6, 1.0, -.1 - t), .150 * r.uniform(.9, 1.1), [.012, .026, .028, .023, .018, .015], 6), .0265, .0125, jit(r, .9)))
+    for i in range(7): x = ((i + .5) / 7 * 2 - 1) * .080; L.append(strand(lay(V(x, .062, 1.775 - abs(x) * .5), lambda p, t: V(p[0] * 1.2 - .12, .55, -.8 - t), .125 * r.uniform(.9, 1.1), [.010, .019, .020, .016, .010], 6), .0250, .0110, jit(r, .9)))
     for x in (1, -1):
         for y, z, l, w in ((-.050, 1.744, .090, .0150), (-.028, 1.715, .070, .0135), (-.026, 1.762, .105, .0160), (.030, 1.735, .085, .0155), (.046, 1.700, .070, .0145)): L.append(strand(lay(V(x * .09, y, z), lambda p, t: V(-x * .1, 1, -.40 - .5 * t), l, [.001, .006, .008, .006, .001], 5), w, .0062, jit(r, .8), seg=5))
         L.append(strand(lay(V(x * .085, -.010, 1.702), lambda p, t: V(0, .15, -1), .048, [.003, .005, .001], 3), .0110, .0042, -.2, seg=3))
-    for a in (-46, -16, 14, 44): L.append(strand(lay(on(180 + a, 10), lambda p, t: V(p[0] * -2, .1, -1), .085, [.004, .010, .008, .001], 4), .0200, .0080, jit(r, .8), seg=5))
+    for a in (-58, -35, -12, 12, 35, 58): L.append(strand(lay(on(180 + a, 6), lambda p, t: V(p[0] * -2, .1, -1), .092, [.004, .012, .012, .006], 4), .0200, .0085, jit(r, .8), seg=5))
     return done(m, L)
 def away(c, down=.6):
     """the way out from a whorl at c, and down"""
@@ -141,9 +141,8 @@ def m5(m):
     q = edge(-20, .004); L.append(rope_(lay(q, lambda p, t: V(-.6 + .5 * t, -.4 + .3 * t, .8 - 3.0 * t), .125, [.004, .020, .024, .018, .014], 6, .6), .0098, .7)); return done(m, L, 'hair')
 def m6(m):
     """wild: a mane that stands up and back like fire"""
-    r = rng(17); L = [cap(420, .022, .012)]
-    for i, (az, l, k) in enumerate(((-58, .135, .6), (-40, .165, .85), (-22, .185, 1.05), (-4, .200, 1.2), (15, .185, 1.0), (33, .170, .9), (52, .140, .65))): L.append(strand(lay(edge(az, .001), lambda p, t: V(p[0] * 4 + .15 * math.sin(i * 2), .55 + .5 * t, 1.1 - 1.0 * t), l, [.001, .024 * k, .044 * k, .058 * k, .066 * k, .080 * k], 7, lambda t: 1 - .4 * t), .0240, .0150, jit(r, .9), seg=8, tip=.25))
-    rim(L, r, 'm', (-62, -47, -32, -17, -2, 13, 28, 43, 58), lambda p, t: V(p[0] * 4, .8, .7 - 1.0 * t), .115, (.001, .017, .027, .032, .036), .0205, .0110)
+    r = rng(17); L = [cap(380, .014, .010)]
+    for i, (az, l, k) in enumerate(((-64, .120, .55), (-49, .150, .75), (-34, .175, .95), (-19, .190, 1.1), (-4, .200, 1.2), (11, .190, 1.05), (26, .175, .95), (41, .150, .75), (57, .120, .55))): L.append(strand(lay(edge(az, .001), lambda p, t: V(p[0] * 4 + .15 * math.sin(i * 2), .75 + .5 * t, .9 - 1.0 * t), l, [.001, .015 * k + .004, .026 * k + .004, .036 * k + .004, .046 * k, .062 * k], 7, lambda t: 1 - .4 * t), .0265, .0140, jit(r, .9), seg=8, wp=(.75, 1, 1, .95, .8, .5), tip=.25))
     for row, (el, n, l, o) in enumerate(((66, 7, .150, .075), (40, 9, .150, .062), (14, 9, .135, .046), (-8, 7, .110, .030))):
         for i in range(n):
             az = 78 + (i + .5 * (row % 2)) / (n - .5) * 204 + jit(r, 6); p = on(az, el + jit(r, 4))
@@ -171,13 +170,13 @@ def f3(m):
     """a plait round the brow like a crown, a soft fringe, one long braid"""
     r = rng(9); L = [cap(460, .014, .010)]; K = V(0, .118, 1.665)
     for x in (1, -1):
-        L.append(braid(lay(V(x * .004, -.030, 1.832), lambda p, t: V(x * 1.0 * ss(.75, .25, t) - x * .5 * ss(.75, 1, t), -.15 + 1.2 * ss(.15, .55, t), -.15 - .75 * t), .235, [.014, .018, .018, .016, .012], 12, 1.0, 'f'), .0165, 4.0, 26, 'f', sides=4))
+        L.append(braid(lay(V(x * .004, -.030, 1.832), lambda p, t: V(x * 1.0 * ss(.75, .25, t) - x * .5 * ss(.75, 1, t), -.15 + 1.2 * ss(.15, .55, t), -.15 - .75 * t), .235, [.014, .018, .018, .016, .012], 12, 1.0, 'f'), .0165, 4.0, 21, 'f', sides=4))
         for i, (az, l) in enumerate(((14, .100), (34, .120), (56, .105))): L.append(strand(lay(V(x * (.006 + .012 * i), -.048 + .006 * i, 1.826 - .006 * i), lambda p, t: V(x * (.45 + 1.2 * t), -1 + 1.7 * t, .1 - 1.6 * t), l, [.006, .018, .020, .013, .010], 6, 1.0, 'f'), .0165, .0085, (.5, -.4, .3)[i] * x, 'f', seg=6))
         for y, z, l in ((-.010, 1.795, .17), (.030, 1.800, .16), (-.022, 1.725, .150), (.020, 1.712, .110), (.055, 1.665, .070)): q = V(x * .07, y, z); L.append(strand(lay(q, lambda p, t: K - p + V(0, .03, 0), l, [.008, .016, .017, .014, .010, .006], 6, 1.0, 'f'), .0200, .0095, jit(r, .8), 'f', seg=6))
         frame(L, r, 'f', x, x * .030, 1.590, .4 * x, .0095, .010, -.050, 1.79)
     for x in (1, -1): rim(L, r, 'f', (x * 5, x * 20, x * 36, x * 52), lambda p, t: V(x * (1.0 - .5 * t), .15 + 1.1 * t, .25 - 1.2 * t), .105, (.001, .010, .013, .011, .007), .0170, .0075)
     for x in (-.04, 0, .04): L.append(strand(lay(V(x, .010, 1.83), lambda p, t: V(-x * 4 * t, 1, .05 - 1.8 * t), .215, [.010, .018, .018, .016, .012], 8, 1.0, 'f'), .0230, .0105, jit(r, .8), 'f', seg=7))
-    L += [paint_(ball(K + V(0, .006, -.010), (.032, .024, .028), n=9, m=6), DARK)]; P = [K + V(0, .014, -.010), K + V(0, .032, -.055), V(0, .142, 1.52), V(0, .152, 1.40), V(0, .160, 1.27)]; L.append(braid(P, .032, 3.6, 28, 'f', up=lambda q: V(0, 1, .1), taper=.58)); L.append(tie(P[-1], V(0, .1, -1), .0170, '#d9668a')); L.append(strand([P[-1], P[-1] + V(.003, .004, -.04), P[-1] + V(-.006, .002, -.085)], .017, .013, .6, up=V(0, 1, 0), wp=(.6, 1.2, .1), tp=(.7, 1, .1), seg=5)); return done(m, L, 'braid')
+    L += [paint_(ball(K + V(0, .006, -.010), (.032, .024, .028), n=9, m=6), DARK)]; P = [K + V(0, .014, -.010), K + V(0, .032, -.055), V(0, .142, 1.52), V(0, .152, 1.40), V(0, .160, 1.27)]; L.append(braid(P, .032, 3.6, 24, 'f', up=lambda q: V(0, 1, .1), taper=.58)); L.append(tie(P[-1], V(0, .1, -1), .0170, '#d9668a')); L.append(strand([P[-1], P[-1] + V(.003, .004, -.04), P[-1] + V(-.006, .002, -.085)], .017, .013, .6, up=V(0, 1, 0), wp=(.6, 1.2, .1), tp=(.7, 1, .1), seg=5)); return done(m, L, 'braid')
 def f4(m):
     """drawn up into a high tail that swings, two loose locks at the temples"""
     r = rng(13); L = [cap(460, .012, .008)]; K = V(0, .098, 1.797)
@@ -195,13 +194,13 @@ def f5(m):
     P = spread(40, 6, lambda p: p[2] > line(p[1]) + .012, (-20, 90)); 
     for p in P: n = nrm(p, 'f')[0]; k = r.uniform(.020, .028); z = p + n * (.014 + .026 * float(ss(1.66, 1.80, p[2]))) ; f.ell(z, (k, k, k * .9), .006)
     f.push(lambda X, Y, Z: .0045 * (np.sin(X * 210 + 3 * np.sin(Z * 80)) * np.sin(Z * 190 + 2 * np.sin(Y * 90)))); s = f.mesh(620); s.relax(1, .2); s.paint(C(MID)); n = noise(s.p[:, 0] * 60, s.p[:, 1] * 60, s.p[:, 2] * 60); dye(s, LIGHT, ss(.55, .75, n) * .5); dye(s, DARK, ss(.45, .25, n) * .6); L = [s, cap(200, .012, .006)]
-    def curl(p, D, l, out, tone, R_=.0115, r_=.0090, turns=1.9): Q = lay(p, D, l, out, 4, .8, 'f'); L.append(coil(Q, R_, r_, turns, 4, 10, tone, r.uniform(0, 6)))
+    def curl(p, D, l, out, tone, R_=.0115, r_=.0090, turns=1.9): Q = lay(p, D, l, out, 4, .8, 'f'); L.append(coil(Q, R_, r_, turns, 4, 9, tone, r.uniform(0, 6)))
     E_ = np.eye(3) * .008; grad_ = lambda p: unit(np.array([f.at((p + e)[None])[0] - f.at((p - e)[None])[0] for e in E_]))
     def onto(p, h):
         for _ in range(6): p = p + grad_(p) * float(np.clip(h - f.at(p[None])[0], -.02, .02))
         return p
     for p in spread(44, 9, lambda p: p[2] > line(p[1]) + .010 and (p[1] > -.055 or p[2] > 1.80), (-22, 90)):      # fat short curls that lie on the cloud itself
-        q = onto(p + nrm(p, 'f')[0] * .045, .004); g = unit(V(q[0] * 2 + jit(r, .5), (q[1] - .02) * 2 + jit(r, .5), -.9)); l = r.uniform(.050, .070); Q = np.array([onto(q + g * l * s, h) for s, h in ((-.5, .000), (-.15, .006), (.2, .007), (.5, .001))]); L.append(coil(Q, .0135, .0118, 1.55, 4, 10, jit(r, .9), r.uniform(0, 6)))
+        q = onto(p + nrm(p, 'f')[0] * .045, .004); g = unit(V(q[0] * 2 + jit(r, .5), (q[1] - .02) * 2 + jit(r, .5), -.9)); l = r.uniform(.050, .070); Q = np.array([onto(q + g * l * s, h) for s, h in ((-.5, .000), (-.15, .006), (.2, .007), (.5, .001))]); L.append(coil(Q, .0145, .0122, 1.35, 4, 7, jit(r, .9), r.uniform(0, 6)))
     for i, x in enumerate((-.060, -.036, -.012, .012, .036, .060)): curl(V(x, -.090 + abs(x) * .4, 1.792 - abs(x) * .3), lambda p, t: V(x * 3, -.15, -1), .056 + .010 * (i % 2), [.026, .028, .020, .015], jit(r, .9), .0100, .0082, 1.5)
     for s in (1, -1):
         for y, e in ((-.036, .100), (.000, .118), (.036, .110)): curl(V(s * .092, y, 1.715), lambda p, t: V(s * .2, 0, -1), e, [.022, .030, .028, .024], jit(r, .9), .0125, .0092, 2.4)
@@ -254,14 +253,14 @@ def b1(m):
     return bdone(m, L)
 def b2(m):
     """great and full, down on his chest"""
-    r = rng(6); s = grain_(mass(lambda X, Y, Z: .012 + .016 * ss(-.02, -.08, Y) * ss(1.62, 1.56, Z), 700, -.002, extra=lambda f: f.chain([(0, -.082, 1.560), (0, -.106, 1.510), (0, -.112, 1.465)], [.050, .042, .020], .03, .62, (0, 1, 0)))); L = [s, *lip_beard(r, .0135, .0105, .068, 0, 1.1)]
-    for row, (z, n, l, o, wd) in enumerate(((1.612, 7, .085, .016, .064), (1.590, 7, .105, .022, .056), (1.565, 6, .118, .026, .044))):
-        for i in range(n): u = (i + .5 * (row % 2)) / (n - .5) * 2 - 1; x = u * wd; y = -.095 + .075 * u * u * (1.2 - .3 * row); L.append(tuft(jlay(V(x * 1.15, y, z + .016 * u * u), lambda p, t: V(-p[0] * (3 + 6 * t), -.45 + .75 * t, -1), l * (1 - .28 * abs(u)) * r.uniform(.9, 1.1), [.005, o * .8, o, o, o * .9], 6), .0165, .0110, jit(r, .9)))
+    r = rng(6); s = grain_(mass(lambda X, Y, Z: .009 + .010 * ss(-.02, -.08, Y) * ss(1.62, 1.56, Z), 560, -.002, extra=lambda f: f.chain([(0, -.082, 1.560), (0, -.106, 1.510), (0, -.112, 1.465)], [.042, .034, .014], .03, .62, (0, 1, 0)))); L = [s, *lip_beard(r, .0135, .0105, .068, 0, 1.1)]
+    for row, (z, n, l, o, wd) in enumerate(((1.612, 8, .085, .019, .066), (1.590, 7, .105, .026, .056), (1.565, 6, .118, .031, .044))):
+        for i in range(n): u = (i + .5 * (row % 2)) / (n - .5) * 2 - 1; x = u * wd; y = -.095 + .075 * u * u * (1.2 - .3 * row); L.append(tuft(jlay(V(x * 1.15, y, z + .016 * u * u), lambda p, t: V(-p[0] * (3 + 6 * t), -.45 + .75 * t, -1), l * (1 - .28 * abs(u)) * r.uniform(.9, 1.1), [.007, o * .85, o, o, o * .9], 6), .0175, .0125, jit(r, .9)))
     return bdone(m, L)
 def b3(m):
     """a moustache with turned ends and a pointed tuft on the chin"""
     r = rng(7); L = lip_beard(r, .0100, .0085, .070, .55, .75)
-    for x, l, w, tn in ((-.013, .054, .0110, -.4), (.013, .054, .0110, .5), (0, .074, .0125, .2)): L.append(tuft(jlay(V(x, -.103, 1.580), lambda p, t: V(-p[0] * 14 * t, -.35, -1), l, [.002, .008, .010, .009, .008], 6), w, .0095, tn))
+    for x, l, w, tn in ((-.013, .054, .0110, -.4), (.013, .054, .0110, .5), (0, .074, .0125, .2)): L.append(tuft(jlay(V(x, -.103, 1.580), lambda p, t: V(-p[0] * 14 * t, -.12, -1), l, [.002, .008, .010, .009, .008], 6), w, .0095, tn))
     L.append(tuft(jlay(V(0, -.106, 1.5835), lambda p, t: V(0, -.2, -1), .026, [.002, .006, .004], 4), .0060, .0050, .4)); return bdone(m, L)
 def b4(m):
     """two braids from a full jaw, with rings on them"""

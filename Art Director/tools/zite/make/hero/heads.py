@@ -109,7 +109,7 @@ def soft(s, a, n=3):
     for _ in range(n): a = .4 * a + .6 * np.stack([np.bincount(E_[:, 0], a[E_[:, 1], i], len(s.p)) for i in range(a.shape[1])], 1) / np.maximum(d, 1)[:, None]
     return a
 def finish_soft(s, n=3, **how): c = lab(s.c); finish(s, **how); s.c = unlab(c + soft(s, lab(s.c) - c, n)); return s
-def head(sex='m', i=1, tris=3100):
+def head(sex='m', i=1, tris=2700):
     P = want(sex, i); f = head_field(P); E, M, N = P['eye'], P['mouth'], P['nose']; g = Field.__new__(Field); g.__dict__ = {**f.__dict__, 'd': f.d.copy()}
     s = thinned(f, tris, [((E['x'], -.095, E['z']), .026, .055, 1.7), ((-E['x'], -.095, E['z']), .026, .055, 1.7), ((0, -.10, M['z'] + .004), .026, .055, 1.9), ((0, -.11, N['tip']), .016, .04, 1.4)]); s.paint(C(BASE)); s.n = grad(f, s.p); q = s.p; X, Y, Z = np.abs(q[:, 0]), q[:, 1], q[:, 2]; near = lambda c, r: np.exp(-(((np.stack([X, Y, Z], 1) - c) / r) ** 2).sum(1))
     dye(s, '#ef8f7c', P['blush'] * .62 * near((.050, -.075, 1.634), (.022, .05, .017))); dye(s, '#ef8f7c', .50 * near((0, N['out'], N['tip']), (.014, .016, .012))); dye(s, '#ea8d80', .55 * near((.095, .02, 1.665), (.012, .03, .035))); dye(s, '#f2a48c', .22 * near((0, -.08, C_z(P)), (.022, .03, .012)))

@@ -46,7 +46,7 @@ class Dragon(Four):
                 for nm, w in d.items(): W[b.ix(nm), q] += w
             if paint: paint(s)
             O.append((s, W / W.sum(0))); t = mirror(s); X = np.zeros_like(W)
-            for i_, nm in enumerate(b.order): j_ = b.ix(nm[:-1] + 'R') if nm.endswith('L') and nm[:-1] + 'R' in b.bones else i_; X[j_] = O[-1][1][i_]
+            for i_, nm in enumerate(b.order): j_ = b.ix(nm[:-1] + 'R') if nm.endswith('L') and nm[:-1] + 'R' in b.bones else i_; X[j_] += O[-1][1][i_]
             O.append((t, X))
         for i in range(1, n):      # between the fingers
             net, wt = [], []

@@ -95,7 +95,7 @@ def _():
     gx += ridge([(-.38, 0, zr - .38), (3.6, 0, zr - .48)], .18, 6, SUNF, 3) + [curl((-.30, 0, zr - .42), (-1, 0, .3), .24, .09, HONEY)]; B += put(turned(gx), (0, -D2 / 2 - .35, 0)); yf = D2 / 2 + .35
     B += on('f', window(1.35, 1.55, 'round', HONEY, 'coral', FLOW, (2, 2), seed=2), 0, z1 + .75, yf) + on('f', window(.8, .8, 'ring', HONEY, seed=3), 0, z0 + 1.0, yf) + wall_beams([(-1.65, z1, -1.65, z0 + .3), (1.65, z1, 1.65, z0 + .3), (-1.7, z0 + .25, 1.7, z0 + .25)], yf, .20, HONEY, 31)
     B += on('f', door(1.7, 2.5, 'red', HONEY, seed=3, planks=5, stone=('warmstone', 'whitestone', 'stone')), 0, .2, D / 2) + put(steps(2.3, 1, .2, .7, seed=6), (0, -D / 2, 0)) + put(eyebrow(3.0, .9, SUNF, 3, (0, 0, 0), .4, 3), (0, -yf - .0, z1 + .1))[:0]
-    for x in (-3.2, 3.2): B += on('f', window(1.5, 1.35, 'round', HONEY, 'coral', FLOW, (2, 1), seed=int(x)), x, 1.05, D / 2) + on('f', window(.9, 1.15, 'round', HONEY, 'coral', FLOW, seed=int(x) + 9), x * .80, z1 + .75, D2 / 2) 
+    for x in (-3.2, 3.2): B += on('f', window(1.5, 1.35, 'round', HONEY, 'coral', FLOW, (2, 1), seed=int(x)), x, 1.05, D / 2) + on('f', window(.9, 1.15, 'round', HONEY, 'coral', None, seed=int(x) + 9), x * .80, z1 + .75, D2 / 2) 
     for k in 'lr': B += on(k, window(1.2, 1.3, 'round', HONEY, None, None, seed=9), .8, 1.05, W / 2)
     for x in (-2.2, 2.2): B += on('b', window(1.0, 1.2, 'round', HONEY, None, None, seed=9), x, 1.05, D / 2)
     B += put(chimney(2.6, 1.05, seed=8, pots=2, lean=(.14, .06)), (3.3, 1.2, zr - 1.9)) + put(chimney(2.2, .85, seed=9, pots=1, lean=(-.12, .06), potcol='turquoise'), (-3.7, 1.4, zr - 2.1)); B = crook(B, z0, zr, W + 1.5, (.15, .05), .28, .02, .8, .08, 5); y = -D2 / 2

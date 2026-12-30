@@ -35,7 +35,7 @@ def shoulders(u):
     def blk(w, d, h, b, top=.82): s = box((w, d, h), b, 'steel', (1, 1, 1), top=top); return crisp(s, 25)
     # three square plates one under the other, their edges copper: two boxes in one, the lower a little wider
     for i, (c, roll, w, d_, h, d) in enumerate((((.088, 0, .058), 17, .235, .255, .105, .38), ((.128, 0, -.018), 32, .205, .235, .080, .52), ((.150, 0, -.082), 44, .180, .210, .070, .70))):
-        M = tiltM(roll); top = blk(w, d_, h, .026, .74); rimb = blk(w * 1.07, d_ * 1.06, .030, .010, .98); s = [steel_(top, ST), at(steel_(rimb, CO), (0, 0, -h * .5 + .006))]; u.add('shoulders', at(fuse(s), A + V(*c) * k, M, k), PW(d), st=True, twin=True)
+        M = tiltM(roll); top = blk(w, d_, h, .026, .74); rimb = blk(w * 1.07, d_ * 1.06, .030, 0, .98); s = [steel_(top, ST), at(steel_(rimb, CO), (0, 0, -h * .5 + .006))]; u.add('shoulders', at(fuse(s), A + V(*c) * k, M, k), PW(d), st=True, twin=True)
         if i == 0:
             for n, p, a, yaw in ((6, (0, d_ * .465, -.004), .075, 180), (2, (0, -d_ * .465, -.004), .075, 0), (4, (w * .455, 0, -.004), .070, 90)): r = at(rune(n, a, .19, '#66d0ff', .06, .012), (0, 0, -a / 2)); r = at(r, (0, 0, 0), (0, 0, yaw)); r.p[:, :2] *= 1; tiltin = {180: (-12, 0, 0), 0: (12, 0, 0), 90: (0, -14, 0)}[yaw]; u.add('shoulders', at(at(r, p, tiltin), A + V(*c) * k, M, k), PW(d), st=True, twin=True)
             for x, y, s_ in ((-.02, .0, 1.0), (.050, .0, .8)): f = box((.052 * s_, .075, .075 * s_), .010, top=.5); u.add('shoulders', at(at(steel_(crisp(f, 25), CO), (x, y, h * .5 + .018)), A + V(*c) * k, M, k), PW(d), st=True, twin=True)

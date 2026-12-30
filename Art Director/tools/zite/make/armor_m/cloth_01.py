@@ -23,7 +23,7 @@ def shoulders(c):
     r = pipe([(.108 * math.sin(a), .018 - .098 * math.cos(a), 1.510 - .026 * math.cos(a) - .010 * abs(math.sin(a))) for a in np.linspace(.25, TAU - .25, 11)], [.012, .020, .022, .022, .022, .012], 6, 16, HEART); dots = [ball((.108 * math.sin(a), .018 - .098 * math.cos(a), 1.530 - .026 * math.cos(a) - .010 * abs(math.sin(a))), .011, 'amber', 5, 4) for a in np.linspace(.5, TAU - .5, 12)]
     return [base, L, (fuse([r, *dots]), 'Spine2')]
 def hands(c):
-    g = glove(c, .007, 280, '#c98a4e'); q = cuff(c, .555, .70, .020, .024, n=14, m=3).skin(DARK); s = cuff(c, .60, .69, .020, .020, n=14, m=2); L = [leafy(cuff(c, .70, .56, .024, .024, n=14, m=4), k, 0, .15, .075, DARK, GRN, LIGHT, out=.006, curl=.035, cup=.008, m=5) for k in (0, 60, 120, 180, 240, 300)]; ri = cuff(c, .690, .715, .022, .020, n=14, m=2).skin('bronze', hem=.010); [metal(z[0], 'bronze') for z in ri]
+    g = glove(c, .007, 280, '#c98a4e'); q = cuff(c, .555, .70, .020, .024, n=14, m=3).skin(DARK); s = cuff(c, .60, .69, .020, .020, n=14, m=2); L = [leafy(cuff(c, .70, .56, .024, .024, n=14, m=4), k, 0, .15, .075, DARK, GRN, LIGHT, out=.004, curl=.008, cup=.006, m=5) for k in (0, 60, 120, 180, 240, 300)]; ri = cuff(c, .690, .715, .022, .020, n=14, m=2).skin('bronze', hem=.010); [metal(z[0], 'bronze') for z in ri]
     return [pair(g), pair(q), [pair(z) for z in L], [pair(z) for z in ri]]
 def feet(c):
     b = boots(c, .385, .020, 720, toe=.035, up=.045, col='#b56a34', sole='#6a3a3c', top=(.035, 'bronze'), wide=.008); L = []

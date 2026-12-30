@@ -19,10 +19,10 @@ def chest(c):
 def shoulders(c):
     y = yoke(c, -4, 28, -20, 58, (.036, .055), (.046, .070), n=32, m=5); L = []
     for i, a in enumerate((90, 270, 45, 135, 225, 315, 180, 0)): L.append(pet(y, a, .3 if i < 2 else .1, .25 if i < 2 else (.27 if i == 6 else .22), .22, DEEP, VIO, LIL, sil=True, out=[.004 + .010 * (i < 2) + .006 * (i > 5)] * 2, curl=.045, cup=.018, m=6))
-    base = y.skin(DEEP, ramp=[(0, NIGHT), (1, DEEP)], hem=.008); mo = moon(.120, .052, .030, .62, math.pi * 1.5, 'silver'); dye(mo, '#ffffff', ss(.02, .10, mo.p[:, 2]) * .5); mo = fuse([mo, at(shard(.075, .018, 5, '#d9b8ff', 3, .2), (0, 0, .015))]); mo = at(mo, (.262, .030, 1.622), R(-6, 0, 0) @ R(0, 16, 0)); W = {'LeftShoulder': .62, 'LeftArm': .38}
+    base = y.skin(DEEP, ramp=[(0, NIGHT), (1, DEEP)], hem=.008); mo = moon(.120, .052, .030, .62, math.pi * 1.5, 'silver'); dye(mo, '#ffffff', ss(.02, .10, mo.p[:, 2]) * .5); mo = fuse([mo, at(shard(.075, .018, 5, '#d9b8ff', 3, .2), (0, 0, .015))]); mo = at(mo, (.255, .030, 1.668), R(-6, 0, 0) @ R(0, 16, 0)); W = {'LeftShoulder': .62, 'LeftArm': .38}
     return [base, L, pair((mo, c.m.share(mo, W)))]
 def hands(c):
-    g = glove(c, .007, 280, NIGHT); q = cuff(c, .555, .70, .020, .022, n=14, m=3).skin(DEEP); b = cuff(c, .71, .56, .020, .026, n=16, m=4); L = [pet(b, a, 0, .15, .12, DEEP, VIO, LIL, sil=False, out=.004 + .005 * (i % 2), curl=.045, cup=.010, m=5) for i, a in enumerate((0, 90, 180, 270))]; ri = cuff(c, .690, .718, .020, .018, n=14, m=2).skin('silver', hem=.010); [metal(z[0], 'silver') for z in ri]
+    g = glove(c, .007, 280, NIGHT); q = cuff(c, .555, .70, .020, .022, n=14, m=3).skin(DEEP); b = cuff(c, .71, .56, .020, .026, n=16, m=4); L = [pet(b, a, 0, .15, .12, DEEP, VIO, LIL, sil=False, out=.003 + .004 * (i % 2), curl=.010, cup=.008, m=5) for i, a in enumerate((0, 90, 180, 270))]; ri = cuff(c, .690, .718, .020, .018, n=14, m=2).skin('silver', hem=.010); [metal(z[0], 'silver') for z in ri]
     return [pair(g), pair(q), [pair(z) for z in L], [pair(z) for z in ri]]
 def feet(c):
     b = boots(c, .39, .020, 720, toe=.050, up=.085, col=DEEP, sole=NIGHT, top=(.022, 'silver'), wide=.004, slant=.03); L = []

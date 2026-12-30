@@ -30,7 +30,7 @@ GEL = mix(MID, CORE, np.array(.45)); halo = np.zeros(len(body.p)); held = []
 def within(k, a, z_, turn_=0, tint=.22, thin=.30, shine_=0):
     global halo
     k.p = k.p * [1, thin, 1]; L = float(np.abs(k.p[:, [0, 2]]).max()); k.c = mix(k.c, np.broadcast_to(C(GEL), k.c.shape), np.full(len(k.p), tint)); s, at_ = lay_on(t, k, *ray(a, z_), .035, turn_); halo = np.maximum(halo, np.exp(-((body.p - at_) ** 2).sum(1) / (L * 1.05) ** 2)); parts.append((s, stick(W, body, s, at_)))
-def coin(r_): s = metal(turn([(.0, -.17), (.94, -.17), (1.0, .0), (.94, .17), (.72, .17), (.66, .10), (.0, .10)], 12, 'gold'), 'gold'); s = at(s, (0, 0, 0), (90, 0, 0), r_); s.a[:] = .72; return s
+def coin(r_): s = metal(turn([(.0, -.17), (.94, -.17), (1.0, .0), (.94, .17), (.72, .17), (.66, .10), (.0, .10)], 12, 'gold'), 'gold'); dye(s, '#f09a14', .55); s = at(s, (0, 0, 0), (90, 0, 0), r_); s.a[:] = .92; return s
 def bone_(L, r_): return blob((lambda f_: (f_.limb((0, 0, -L / 2), (0, 0, L / 2), r_ * .8, r_ * .8), [f_.ell((x * r_, 0, z_ * (L / 2 + r_ * .4)), (r_ * 1.15,) * 3, r_ * .4) for x in (1, -1) for z_ in (1, -1)], f_)[-1])(Field((-r_ * 4, -r_ * 3, -L / 2 - r_ * 3), (r_ * 4, r_ * 3, L / 2 + r_ * 3), r_ * .34)), 260, 'bone')
 def skull():
     f_ = Field((-.55, -.55, -.60), (.55, .55, .50), .028); f_.ell((0, 0, .08), (.36, .36, .34)); f_.limb((-.12, -.10, -.26), (.12, -.10, -.26), .17, .17, .10); [f_.ell((x * .15, -.32, .02), (.11, .16, .12), .02, cut=True) for x in (1, -1)]; f_.ell((0, -.36, -.14), (.045, .12, .07), .02, cut=True); [f_.box((x * .085, -.30, -.40), (.012, .14, .10), cut=True) for x in (-1, 0, 1)]; s = blob(f_, 520, 'bone'); dye(s, '#3a2a6a', ss(-.33, -.24, s.p[:, 1]) * (np.hypot(np.abs(s.p[:, 0]) - .15, (s.p[:, 2] - .02) * .9) < .125) * .9); return s

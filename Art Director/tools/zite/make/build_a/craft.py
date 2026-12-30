@@ -275,7 +275,7 @@ def eyebrow(w, d, cols, seed=0, p=(0, 0, 0), h=.28, rows=2, per=None):
     S = lambda u, v: np.stack([(np.asarray(u) - .5) * w * (1 + .10 * np.asarray(v)), -d * np.asarray(v) + .02, h * np.maximum(1 - np.asarray(v), 0) ** 1.3 - .25 * np.maximum(np.asarray(v) - 1, 0) - .16 * (2 * np.asarray(u) - 1) ** 2 + 0 * np.asarray(u)], -1); return put([shingle(S, rows, per or max(3, int(w / .32)), cols, seed, .05), deck(S, 4, 2, .06)], p)
 def flowerbox(w, cols=('pink', 'red', 'yellow'), seed=0, col=HONEY, n=None):
     """a trough full of flowers, hung on a wall: its back near y = +.15"""
-    t = [box((w, .28, .24), .03, col, at_=(0, 0, 0), top=1.12)]; t += [bx((.06, .24, .20), (x * w * .36, .04, -.18), tone(C(col), .8)) for x in (-1, 1)]; return t + put(posy(w * .98, .34, .24, cols, n or int(w * 9), seed), (0, -.02, .10))
+    t = [box((w, .28, .24), .03, col, at_=(0, 0, 0), top=1.12)]; t += [bx((.06, .24, .20), (x * w * .36, .04, -.18), tone(C(col), .8)) for x in (-1, 1)]; return t + put(posy(w * .98, .34, .24, cols, n or max(4, int(w * 5.5)), seed, lv=int(w * 9), m=max(1, round(w * 1.1)), r=.10), (0, -.02, .10))
 def door(w=1.3, h=2.4, col='turquoise', frame=HONEY, kind='round', seed=0, light=True, stone=None, planks=4, knob='gold', hood=None, latch=1, wreath=None):
     """facing -y, the wall at y = 0, its sill's middle at the nought. stone: colours, then the frame is of stones; light: a little round window; wreath: colours of a ring of flowers"""
     o = arch(w, h, 10, kind); L = []; g = rng(seed); top = lambda x: np.interp(x, o[2:, 0][::-1], o[2:, 1][::-1]) if kind != 'flat' else h
@@ -302,9 +302,9 @@ def blooms(P, r=.1, cols=('pink', 'yellow', 'white'), seed=0, N=(0, 0, 1), sway=
     ring = P[:, None] + (X[:, None] * np.cos(A)[:, None] + Y[:, None] * np.sin(A)[:, None]) * (rr * k[:, None])[..., None] + N[:, None] * (rr * k[:, None] * cup)[..., None]; q = np.concatenate([(P + N * (k * .12)[:, None])[:, None], ring], 1); i = np.arange(2 * n); F0 = np.stack([i * 0, 1 + i, 1 + (i + 1) % (2 * n)], 1); s = Skin(q.reshape(-1, 3), (np.arange(m)[:, None, None] * (2 * n + 1) + F0[None]).reshape(-1, 3)); base = np.array([C(c) for c in cols]); c = base[g.randint(len(base), size=m)]; c = np.stack([tone(z, g.uniform(.94, 1.06), 1, g.uniform(-6, 6)) for z in c]); s.c = np.concatenate([np.broadcast_to(C(heart), (m, 1, 3)), np.where((np.arange(2 * n) % 2 == 0)[None, :, None], sunny(c, .12)[:, None], tone(c, .84, 1.25)[:, None])], 1).reshape(-1, 3); s.n = np.repeat(unit(N + [0, 0, .3]), 2 * n + 1, 0); s.w = np.full(len(s.p), sway); s.k = np.repeat(g.rand(m), 2 * n + 1); s.leaf = True
     if a < 1: s.a[:] = a
     return s
-def posy(w, d, h, cols=('pink', 'yellow', 'white'), n=12, seed=0, green=('leafdark', 'leaf', 'leaf2'), r=.085, lv=None, sway=.3, spill=.25):
+def posy(w, d, h, cols=('pink', 'yellow', 'white'), n=12, seed=0, green=('leafdark', 'leaf', 'leaf2'), r=.085, lv=None, sway=.3, spill=.25, m=None):
     """a low mound of leaves with flowers on it, w by d, h high, its foot at z 0"""
-    g = rng(seed); m = max(1, int(round(w / max(d, .3) * .8))); L = []; H = []
+    g = rng(seed); m = m or max(1, int(round(w / max(d, .3) * .8))); L = []; H = []
     for i in range(m): x = ((i + .5) / m - .5) * w * .86; q = (x, g.uniform(-.06, .06) * d, h * .40, w / m * .62 + .02, d * .50, h * g.uniform(.50, .64)); H.append(q); b = ball(q[:3], np.array(q[3:]) * .92, green[0], 7, 5, .2, seed + i); dye(b, green[1], ss(-.2, .9, b.normals()[:, 2]) * .8); b.w[:] = sway * .4; L.append(b)
     for j, k in ((0, lv or int(n * 2.2)), (1, n)):
         i = g.randint(m, size=k); D = unit(g.normal(size=(k, 3)) * [1, 1, .8] + [0, -.25, .75]); D[:, 2] = np.abs(D[:, 2]) - spill * (j == 0); D = unit(D); q = np.array([H[z] for z in i]); p = q[:, :3] + D * q[:, 3:] * 1.0
@@ -471,6 +471,15 @@ def hat(r, z0, zr, cols=CORAL, eave=.6, k=.6, tip=(0, 0), c=(0, 0), tile=.42, sh
     if rim_: T = np.linspace(0, 1, 25); L.append(board(S(T, T * 0 + 1.0) - [0, 0, .07], .10, .15, rim_, (0, 0, 1), 24, seed, 0, False))
     if ball_: L.append(at(turn([(.13, -.25), (.10, .0), (.05, .10), (.11, .20), (.13, .30), (.08, .40), (0, .62)], 7, ball_), S(np.array([0.]), np.array([0.]))[0]))
     return L
+from zw import mushroom as _mushroom
+def mushroom(h, r, cap='red', col='cream', dots='white', n=12, lean=(0, 0), seed=0, a=1.0, tall=.62, under=None, droop=.25):
+    """zw's mushroom; a small one (under 1 m) with fewer corners and flat dots: 200 triangles for 470"""
+    if h >= 1.0: return _mushroom(h, r, cap, col, dots, n, lean, seed, a, tall, under, droop)
+    s = _mushroom(h, r, cap, col, None, min(n, 8), lean, seed, a, tall, under, droop)
+    if dots is None: return s
+    H = r * tall; top = V(lean[0] * h, lean[1] * h, h * (1 - tall * r / h * .6)); M = R(math.degrees(-lean[1] * 1.2), math.degrees(lean[0] * 1.2), 0); L = []
+    for i in range(5): b = i * 2.4 + seed; q = r * lerp(.22, .86, ((i + .5) / 5) ** .6); z = H * np.interp(q / r, [0, .32, .66, .93], [.99, .92, .69, .34]); L.append(at(turn([(r * .15, -.02 * r), (0, r * .035)], 6, dots), (math.cos(b) * q, math.sin(b) * q, z), aim(unit((math.cos(b) * q * .9, math.sin(b) * q * .9, r * .75))), 1.15 - .1 * i))
+    return fuse([s, at(fuse(L), top, M)])
 # ---------------------------------------------------------------- grown things: fat trunks one lives in, great rocks
 def bark_(s, col, seed=0, moss_=None, f=1.1, light=None):
     """a grown skin painted: long streaks up the wood, moss on what looks up and at the foot"""

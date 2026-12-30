@@ -361,6 +361,13 @@ def knee(u, r=.062, out=.048, kind='cup', n=12, tags=(0, 1), k=(1, 1), wing=0.0,
     A = (-72 + 10, 72 + 26); m = lambda x: 1 - np.clip(np.abs(x - 12) / 82, 0, 1) ** 2.0; hz = lambda v: r * 1.16 * (.52 + .48 * m(v)); Z = .520; g = lambda t: (lambda a: Z + t * hz(a) + (tip * m(a) ** 8 * abs(t) ** 3 * np.sign(t))); o = lambda t, e=0.0: (lambda a: .021 + e + (out * .92) * m(a) ** .9 * max(0, 1 - abs(t) ** 2.2) ** .75)
     return u.tube('leg', [(g(-1), o(1, .006), tags[1]), (g(-.80), o(.86, .006), tags[1]), (g(-.80), o(.80), tags[0]), (g(-.30), o(.25), tags[0]), (g(.30), o(.25), tags[0]), (g(.80), o(.80), tags[0]), (g(.80), o(.86, .006), tags[1]), (g(1), o(1, .006), tags[1])], 10 if n > 9 else 8, a=A, thick=.012)
 KW = {'LeftUpLeg': .5, 'LeftLeg': .5}
+def tass(w, l, tip=.32, top=.84, th=.020, rim=.013, ridge=.006, point=False, tags=(0, 1)):
+    """a tasset hanging from its nought: a field and a raised rim, light in faces; paint with mat"""
+    pr = [(0, top), (.38, lerp(top, 1, .75)), (1 - tip, 1.0), (1 - tip * .42, .70 if not point else .58), (1, .16 if not point else .02)]; ri = rim / l; R_ = []
+    for t, q in [(0, pr[0][1])] + pr[1:]: R_.append((t, q))
+    P = []
+    for i, (t, q) in enumerate(R_): h = w / 2 * q; k = max(h - rim, h * .25); y = -ridge * (1 - (2 * t - 1) ** 2); zi = -l * t + (rim * 1.2 if i == len(R_) - 1 else 0); P.append([(-h, 0, -l * t), (-k, -th * .55 + y * .3, zi), (0, -th * .75 + y, zi), (k, -th * .55 + y * .3, zi), (h, 0, -l * t)])
+    P.append([(x * w / 2 * pr[-1][1] * .9, 0, -l * (1 + .004)) for x in (-1, -.5, 0, .5, 1)]); P = np.array(P, float); P[-2, [0, 4], 2] += rim * .8; tg = np.full((len(P) - 1, 4), float(tags[0])); tg[:, 0] = tg[:, 3] = tg[-1] = tags[1]; return net(P, tg, False, th * .5, None, out=(0, -1, 0))
 def shaft(u, z0=.10, z1=.395, off=.020, flare=.012, n=14, tags=(0, 1), peak=.0, rim=.022, swell=.006, cuff=None, lip=.008, side_=0.0):
     """a boot's leg, its rim higher in front by `peak`; cuff: a turned-down edge so many metres deep"""
     P = lambda a: peak * max(0, math.cos(math.radians(a))) ** 3 + side_ * max(0, math.cos(math.radians(a - 90))) ** 3; T = lambda d: (lambda a: z1 + d + P(a)); o = off; q = [(z0, o + .004, tags[0]), (.17, o + .002, tags[0]), (.26, o + swell, tags[0])]

@@ -177,7 +177,7 @@ def piping(N, row, r=.007, col='gold', out=.0, n=4, kind=None, every=1):
     i = int(row); P = N.P[i] + N.N[i] * out; idx = np.arange(0, N.n, every); P = P[idx]; P = np.concatenate([P, P[:1]]) if N.closed else P; m = len(P); D = unit(np.gradient(P, axis=0)); D[0] = D[-1] = unit(P[1] - P[-2]) if N.closed else D[0]; A = np.arange(n) / n * TAU; nn = N.N[i][idx]; nn = np.concatenate([nn, nn[:1]]) if N.closed else nn; b = np.cross(D, nn); G = P[:, None] + nn[:, None] * (np.cos(A) * r)[None, :, None] + b[:, None] * (np.sin(A) * r)[None, :, None]; s = loft(G, col, (False, False)); s.normals(); c = G.mean(1); bad = ((s.n[:m * n] - 0) * (G.reshape(-1, 3) - np.repeat(c, n, 0))).sum() < 0; s.f = s.f[:, ::-1] if bad else s.f; s.normals(); kind and metal(s, kind); j = np.append(idx, idx[0]) if N.closed else idx; return (s, N.W if isinstance(N.W, str) else np.repeat(N.W[:, i][:, j], n, 1))
 def furry(part, n, ln=.06, wd=.035, col='#e8f2ff', tip='white', flow=(0, 0, -1), where=None, seed=0, lift=.5, k=.5):
     """tufts of fur on a part, going with it"""
-    s, W = part; f = fur_on(s, n, ln, wd, flow, col, tip, where, seed, lift, 1); f.k[:] = k; f.w[:] = 0; return (f, W if isinstance(W, str) else W[:, f.root])
+    s, W = part; f = fur_on(s, n, ln, wd, flow, col, tip, where, seed, lift, 2); f.k[:] = k; f.w[:] = 0; return (f, W if isinstance(W, str) else W[:, f.root])
 def hoodw(c, p, z0=1.50, z1=1.62): t = ss(z0, z1, p[..., 2]).ravel(); return c.m.share(Skin(np.zeros((len(t), 3)), [[0, 0, 0]]), {'Head': t, 'Neck': (1 - t) * .6, 'Spine2': (1 - t) * .4})
 def hood(c, rings, n=22, tilt=0.0):
     """a hood: rings from the neck up [(z, half width, half depth, middle y, open: degrees of the face each side[, x])]"""
@@ -287,7 +287,9 @@ def glove(c, out=.007, tris=300, col='leather', cut_=None, k=1.0, cols=None):
     """his left glove: the fist itself, `out` larger; cut_: metres from the wrist's joint beyond which it is open (half fingers: .078)"""
     s = B.fist(c.sex, 'Left', tris); s.normals(); s.p = s.p + s.n * out; O = c.J['LeftHand']; x = (s.p[:, 0] - O[0]) / (B.BIG * (1 if c.he else .94))
     if cut_: q = s.p[s.f].mean(1); t = (q[:, 0] - O[0]) / (B.BIG * (1 if c.he else .94)); th_ = (q[:, 1] - O[1]) / B.BIG < -.050; keep = (t < cut_) & ~(th_ & (t > .070)); s.f = s.f[keep]
-    s.f = s.f[s.p[s.f][:, :, 0].min(1) > O[0] - .055]; u, inv = np.unique(s.f, return_inverse=True); s = Skin(s.p[u], inv.reshape(-1, 3)); s.normals(); paint_(s, col); return (s, 'LeftHand')
+    s.f = s.f[s.p[s.f][:, :, 0].min(1) > O[0] - .055]; u, inv = np.unique(s.f, return_inverse=True); s = Skin(s.p[u], inv.reshape(-1, 3)); s.normals(); paint_(s, col)
+    N = cuff(c, .655, .748, out + .001, out + .003, n=10, m=4); N.W = c.wear(N.P).reshape(-1, N.m, N.n); t, W = N.skin(col, fold=0)      # the glove's wrist: closed also when the hand bends
+    W = np.concatenate([c.solid(len(s.p), 'LeftHand'), W], 1); return (fuse([s, t]), W)
 def cuff(c, x0=.60, x1=.715, r0=.012, r1=.03, n=16, m=4, droop=35, hang_=0.0, rows=None, bow=0.0, hem=None, **q):
     """a cuff on the left forearm from x0 to x1 (toward the hand), r0 and r1 off the skin"""
     a = c.arm = getattr(c, 'arm', None) or Arm(c); T = np.linspace(0, 1, m) if rows is None else np.asarray(rows, float); ph = np.arange(n) / n * 360 + droop; X = np.array([x0 + (x1 + (hem(p) if hem else 0) - x0) * T for p in ph - droop]).T; low = ((1 + np.cos(rad(ph - droop))) / 2) ** 1.6; r = a.skin(np.minimum(X, .735), ph[None]) + r0 + (r1 - r0) * T[:, None] ** (1 + bow) + hang_ * low * T[:, None]; N = Net(a.pt(X, ph[None], r), a.W(X, np.broadcast_to(ph, X.shape)), True, False, None); N.up = _inside(N); N.ang = np.arange(n) / n * 360; return N

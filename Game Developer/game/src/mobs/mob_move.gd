@@ -44,7 +44,9 @@ func fits(h: Unit) -> bool:
 func told() -> float: return float(o.get("told", 1.2))
 func much() -> float: return float(o.get("hit", 2.0))
 func school() -> String: return o.get("school", m.K.school)
-func fx_name(more := "") -> String: return str(o.get("fx", "%s_%s" % [m.id, o.id])) + more
+## What its effects and sounds are called by: <mob>_<special>.
+func tag() -> String: return "%s_%s" % [m.K.get("as", m.id), o.id]
+func fx_name(more := "") -> String: return str(o.get("fx", tag())) + more
 func him() -> Unit: return Combat.hero
 
 func after(secs: float, what: Callable) -> void:
@@ -65,11 +67,11 @@ func light(more: String, q := {}) -> Fx.Handle:
 	_ends.append(h)
 	return h
 func fx(more: String, q := {}) -> Fx.Handle: return Fx.play(fx_name(more), {"school": school(), "level": m.level, "scale": m.K.scale}.merged(q, true))
-func sound(what := "", loud := 1.0) -> void: Snd.at("%s_%s" % [m.id, o.id] + ("_" + what if what else ""), m.at, loud, m.K.pitch)
+func sound(what := "", loud := 1.0) -> void: Mobs.heard(tag() + ("_" + what if what else ""), m.at, loud, m.K.pitch, school())
 ## Every red shape of theirs goes through here, so that a test can know what he is told (Trial.reds) and get out of the way of it.
 static func red(shape: String, q: Dictionary) -> Fx.Handle:
 	var h := Fx.mark(shape, q)
-	if Trial.watches: Trial.reds.append({"shape": shape, "q": q.duplicate(), "h": h, "until": Mobs.clock + float(q.get("t", 1.0))})
+	if Trial.watches: Trial.reds.append({"shape": shape, "q": q.duplicate(), "h": h, "until": Mobs.clock + float(q.get("t", 1.0)), "born": Mobs.clock, "misses": randf() > Trial.hand})
 	return h
 static func shift(h: Fx.Handle, to: Vector3) -> void:
 	h.move(to)

@@ -136,13 +136,14 @@ All have stand-ins of the right size (`tools/places/trades.py`). Used in every t
 
 ## Later: the Dawn Stair in the Golden Sands (Robin's additions, 6; Chuck)
 
-Stand-ins in `tools/places/dawn.py`. The crystals are made; the others would be a gift. Sandstone, lapis, gold; the way up a mesa 60 m high, seen from the road to Gull's Rest.
+Stand-ins in `tools/places/dawn.py`. Made are all (drops 40 and 44) but the needle and the landing; those would be a gift. Sandstone, lapis, gold; the way up a mesa 60 m high, seen from the road to Gull's Rest.
 
 | Id | Size | What |
 | --- | --- | --- |
 | `ruins/goldsands/dawn_great`, `dawn_fire`, `dawn_frost`, `dawn_thunder` | 6.8 x 6.4 x 6.5; 2.6 x 2.6 x 2.3 | made (drop 40): each holds the meshes `dead` and `lit`; the great one has bones and opens |
 | `ruins/goldsands/dawn_shell` | 1.1 x 0.8 x 0.35 | made (drop 40): half an eggshell; the scene sets it down, nobody else |
-| `ruins/goldsands/dawn_step_a` to `_c` | 3.6 x 0.72 x 0.4 | one step, top at y 0, front to +z: whole, of two stones, broken |
+| `ruins/goldsands/dawn_step_a` to `_c` | 3.6 x 0.72 x 0.4 | made (drop 44): one step, top at y 0: whole, of two stones, broken. The game turns it by a quarter (`his.py`): it lies along z there and comes up towards -x, so that it can lean with the ground across the way |
+| `ruins/goldsands/dawn_landing` | 5.7 x 4.8, top at y 0 | three great slabs between the last step and the round floor, a band of lapis; a low kerb with two suns on the side that falls away (-x) and round its corner at -z |
 | `ruins/goldsands/dawn_rail` | 0.3 x 3 x 1.2 | two posts with a sun on each and a bronze rope, along z, joins end to end |
 | `ruins/goldsands/dawn_lamp` | 0.7 x 0.7 x 1.9 | a bowl on a pillar, a splinter of light in it |
 | `ruins/goldsands/dawn_shrine` | 4.4 x 1.7 x 3.5 | a niche with a small sun over a bowl of water, a seat at each side; its back to the rock |

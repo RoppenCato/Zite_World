@@ -34,7 +34,8 @@ func start() -> void:
 	B.made.connect(func() -> void: _xp_shown = -1.0)
 	B.xp.connect(func(_n: int, _why: String) -> void: _xp_flash = 1.0)
 
-static func at(i: int) -> String: return str(Sheet.bar[i]) if i < Sheet.bar.size() and Sheet.bar[i] else ""
+static func at(i: int) -> String: return Extras.shown(raw(i))      ## what is seen there: a potion key shows the best he has
+static func raw(i: int) -> String: return str(Sheet.bar[i]) if i < Sheet.bar.size() and Sheet.bar[i] else ""
 
 ## What is put on a place of the bar. "" takes it off.
 static func lay(i: int, id: String) -> void:
@@ -133,12 +134,12 @@ func _place(i: int) -> void:
 	var q := {}
 	var glow := false
 	if id and i != _held:
-		var w := Combat.ready(id)
+		var w := Combat.ready(raw(i))
 		var left := float(w.get("left", 0.0))
 		q = {"icon": id, "left": left, "of": w.get("of", 0.0)}
 		var b := Icons.bare(id)
 		if id.begins_with("potion:") or b.begins_with("food") or b.begins_with("drink"):
-			q.n = Sheet.count(b)
+			q.n = Extras.many(raw(i)) if id.begins_with("potion:") else Sheet.count(b)
 			q.counts = true
 			if q.n == 0: q.dim = true
 		elif int(w.get("charges", 0)) > 0:
@@ -293,7 +294,7 @@ func _get_drag_data(p: Vector2) -> Variant:
 	set_drag_preview(UiCells.carried(at(i), PX))
 	Ui.it.tip.away()
 	Ui.sound("drag")
-	return {"from": "bar", "i": i, "id": at(i)}
+	return {"from": "bar", "i": i, "id": raw(i)}
 
 func _can_drop_data(p: Vector2, d: Variant) -> bool:
 	var i := _under(p)
@@ -309,7 +310,7 @@ static func as_bar(d: Dictionary) -> String:
 
 func _drop_data(p: Vector2, d: Variant) -> void:
 	var i := _under(p)
-	var had := at(i)
+	var had := raw(i)
 	var id := as_bar(d)
 	if d.from == "bar": lay(int(d.i), had)
 	lay(i, id)

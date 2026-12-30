@@ -31,7 +31,7 @@ float blocks(float y,float u,float size){ float b=y/size, i=floor(b), f=b-i; vec
 void fragment(){
   vec3 p=vW; float d=distance(p,CAMERA_POSITION_WORLD); bool here=on_land(p.xz);
   vec3 n=here?land_normal(p.xz,max(w_land.y,d*.0035)):normalize(vN);
-  /* where two kinds meet, their edge is ragged */
+  /* where two kinds meet, their edge is ragged: the same sum as ragged() in land.gdshaderinc, by which all that grows on it goes */
   vec4 ns=texture(w_noise,p.xz*.047); vec2 q=p.xz+(vec2(ns.r,ns.g)-.5)*3.4+(vec2(texture(w_noise,p.xz*.21).rg)-.5)*1.1;
   vec2 u=land_uv(clamp(q,vec2(-w_land.x),vec2(w_land.x))); vec4 a=texture(w_ground,u), b=texture(w_ground2,u), T=texture(w_tint,land_uv(clamp(p.xz,vec2(-w_land.x),vec2(w_land.x)))); vec3 tint=paint(T.rgb);
   float steep=1.-smoothstep(.66,.80,n.y+(ns.g-.5)*.12); if(!here){ float hi=smoothstep(70.,190.,p.y+(ns.r-.5)*60.); a=vec4(1.-steep,0.,steep,0.)*(1.-hi*(1.-steep)); b=vec4(hi*(1.-steep),0.,0.,0.); }

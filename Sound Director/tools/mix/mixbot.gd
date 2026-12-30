@@ -483,6 +483,63 @@ func _ride(s: float) -> void:
 	if Folk.riding() == "": say("!! he does not ride")
 	await way(road, s)
 
+## The three mounts one after the other on the same road: the call, then at a run for a third of the time.
+func _mounts(s: float) -> void:
+	World.at_hour(9.0)
+	World.set_weather("clear", true)
+	warrior(60)
+	var road := _road("millbrook", "aurenhal").slice(12)
+	var ids := ["mount_moonstag", "mount_emberlion", "mount_starwyrm"]
+	for id: String in ids: Mounts.owned[id] = true
+	for id: String in ids:
+		await tp(road[0][0], road[0][1], road[2][0], road[2][1])
+		await secs(1.0)
+		if id == ids[0]: roll()
+		Folk.mount(id)
+		await secs(5.5)
+		if Folk.riding() == "": say("!! he does not ride " + id)
+		say("%s runs at %.1f" % [id, t])
+		var end := t + s / 3.0 - 6.5
+		hold("forward")      # way() lets go of the key at every point of the road
+		for q: Array in road:
+			while t < end and dist(q[0], q[1]) > 5.0:
+				look_at_(q[0], q[1])
+				await step()
+		say("%.1f m a second" % hero().speed)
+		let("forward")
+		await secs(0.6)
+		Folk.mount(id)
+		await secs(0.5)
+
+## What he does over and over with nobody there: ten swings into the air, five rolls, and Tab through some of them; then the map.
+func _alone(_s: float) -> void:
+	World.at_hour(10.0)
+	World.set_weather("clear", true)
+	warrior(12)
+	await goes("hearthglade")
+	roll()
+	await secs(1.0)
+	for i in 10:
+		Heard.swing(0.5)
+		await secs(1.6)
+	say("rolls at %.1f" % t)
+	for i in 6:
+		Snd.play("dodge_roll_plate" if i < 3 else "dodge_roll")
+		await secs(3.0)
+	say("targets at %.1f" % t)
+	for i in 5:
+		Snd.play("target_on")
+		await secs(0.8)
+	Snd.play("target_off")
+	await secs(1.0)
+	Snd.play("target_folk")
+	await secs(1.5)
+	say("map at %.1f" % t)
+	for n: String in ["map_open", "map_zone_out", "map_zone_in", "map_zone_out", "map_zone_in", "map_close"]:
+		Ui.sound(n)
+		await secs(1.3)
+	await secs(2.0)
+
 ## From the camp to the city by the road, on foot, then riding: about three minutes and a half, whatever for= says.
 func _walk(s: float) -> void:
 	World.at_hour(8.0)

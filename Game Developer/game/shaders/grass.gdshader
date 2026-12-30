@@ -8,8 +8,8 @@ varying vec3 vW; varying vec3 vN; varying vec3 vC; varying vec3 vGlow; varying f
 /* the kinds of tools/worldgen: how high, how wide, how soft, how it leans out by itself */
 const vec4 KINDS[11]={vec4(0.),vec4(.44,1.,1.,.34),vec4(.64,1.05,1.15,.40),vec4(.42,1.9,.6,.75),vec4(.25,.95,.7,.35),vec4(.62,.8,1.1,.55),vec4(.66,1.25,.6,.24),vec4(.20,1.,.4,.4),vec4(.62,.95,1.4,.40),vec4(.58,1.1,1.,.45),vec4(.50,1.5,.8,.6)};
 void vertex(){
-  vec4 own=CUSTOM0; vec2 r=root_of(VERTEX.xz,UV2); float d=distance(r,w_eye.xz), k=stands(own.r,d); vec4 T=vec4(0.); if(k>0.) T=textureLod(w_tint,land_uv(r),0.); int kind=0; vec4 G=vec4(0.);
-  if(k>0.&&on_land(r)&&own.g<mix(T.a*1.15,smoothstep(.03,.22,T.a)*1.02,sward)){ G=texelFetch(w_grass,ivec2(land_uv(r)*w_land.z),0); kind=int(G.r*255./24.+.5); }
+  vec4 own=CUSTOM0; vec2 r=root_of(VERTEX.xz,UV2); float d=distance(r,w_eye.xz), k=stands(own.r,d); vec4 T=vec4(0.); vec2 rq=r; if(k>0.){ rq=ragged(r); T=textureLod(w_tint,land_uv(r),0.); T.a=grown(rq); } int kind=0; vec4 G=vec4(0.);
+  if(k>0.&&on_land(r)&&own.g<mix(T.a*1.15,smoothstep(.03,.22,T.a)*1.02,sward)){ G=texelFetch(w_grass,ivec2(land_uv(rq)*w_land.z),0); kind=int(G.r*255./24.+.5); }
   if(kind<=0||kind>10){ VERTEX=vec3(0.,-1e6,0.); vW=VERTEX; vN=vec3(0.,1.,0.); vC=vec3(0.); vGlow=vC; vT=0.; vUnder=vec4(1.); }
   else {
     vec4 K=KINDS[kind]; float y=land_at(r), t=UV.y; k*=smoothstep(.9,3.4,distance(vec3(r.x,y+.4,r.y),w_eye));   /* none before the eye */

@@ -1,7 +1,7 @@
 class_name Mounts
 extends RefCounted
-## Riding. Owner: Dale; called through Folk.mount(id) (on, or off again; "any": the best he has), Folk.riding(). Which there are: ALL (name, level, price, speed: data/goods.json); bought at the stables in Aurenhal (trade.gd), the last one
-## is King Zithrael's gift. He is on in GETS seconds, never in battle; off at once: by the key, by an ability, by a blow, in deep water. How he goes meanwhile is Hero's (Hero.ride); here the animal is made and moved.
+## Riding. Owner: Dale; called through Folk.mount(id) (on, or off again; "any": the best he has), Folk.riding(). Which there are: ALL (name, level, speed: data/goods.json); each comes to him at its level (waits.gd). Z calls
+## the one he chose (pick, in the spellbook or at the stables), else the fastest. He is on in GETS seconds, never in battle; off at once: by the key, by an ability, by a blow, in deep water. How he goes meanwhile is Hero's (Hero.ride); here the animal is made and moved.
 ## Until game/models/mounts/<id>.glb is there (its node `seat` is where he sits) the starter's deer carries him.
 
 const ALL := {
@@ -16,6 +16,7 @@ const WING := 0.95               ## and again after so many
 
 static var owned := {}
 static var on := ""
+static var pick := ""              ## the one he would rather ride; "": the fastest he has
 static var _root: Node3D
 static var _node: Node3D
 static var _fig: Fig
@@ -24,6 +25,8 @@ static var _seat: Node3D            ## where he sits; it moves with the back
 static var _gait := ""
 static var _hears := false
 static var _step := 0.0
+static var _round := 9.0           ## how far the round of its legs was: at a run one sound for a whole round, so that it stays with the feet (Melvin, SD)
+static var _ran := 0.0
 static var _still := 0.0           ## seconds until he says something, standing
 static var _aloft := 0.0           ## seconds in the air
 static var _wing := LONG           ## when the wings beat next
@@ -32,13 +35,13 @@ static func start(root: Node3D) -> void:
 	_root = root
 	owned = {}
 	on = ""
+	pick = ""
 	_node = null
 	if _hears: return
 	_hears = true
 	var b := Bus.it
 	b.used.connect(func(id: String) -> void: if not id.begins_with("potion:"): off())      # a potion or an elixir is drunk in the saddle; for bread and water he gets down (Extras._eat)
 	b.cast_began.connect(func(u: Unit, _id: String, _s: float) -> void: if u == Combat.hero: off())
-	b.felled.connect(func(u: Unit, _by: Unit) -> void: if u != null and u.id == "zithrael": _his("mount_starwyrm", "The Starwyrm is free, and has decided to stay with you"))
 	b.got.connect(func(i: Dictionary, _n: int) -> void: if i.get("kind", "") == "mount": _out_of_bag.call_deferred(i.id))
 
 static func row(id: String) -> Dictionary: return Data.table("goods").get(id, {})
@@ -50,26 +53,49 @@ static func _his(id: String, say := "") -> void:
 	owned[id] = true
 	var i := Sheet.bar.find("", 12)
 	if i >= 0 and not "mount:" + id in Sheet.bar: Sheet.set_bar(i, "mount:" + id)
-	Ui.say(say if say else "%s is yours" % row(id).name)
+	if Ui.it: Ui.say(say if say else "%s is yours" % row(id).name)
+
+## A new one of his own, with the great board: what it is, and how it is called. It comes from now on when he calls.
+static func gets(id: String) -> void:
+	if owned.has(id): return
+	pick = ""
+	_his(id)
+	if Ui.it: Ui.it.hud.fan.event(row(id).name, ["He is yours, and runs %s" % how_fast(id), "%s calls him, and lets him go again" % Ui.key_of("mount")], id, Items.COLOURS.get(row(id).rarity, Color.WHITE))
+
+static func how_fast(id: String) -> String: return "%d %% faster than you" % roundi(float(row(id).get("speed", 0.6)) * 100.0)
+
+## Which one comes when he calls.
+static func choose(id: String) -> void:
+	if not owned.has(id): return
+	pick = id
+	Snd.play(id + "_call", 0.6)
+	Ui.say("%s comes when you call (%s)" % [row(id).name, Ui.key_of("mount")])
+
+## The next one that will come to him: {"id", "name", "level", "words"}, or {}. For the trainer's board and the one of a new level.
+static func next() -> Dictionary:
+	for id: String in ALL:
+		if owned.has(id) or int(row(id).level) <= Sheet.level: continue
+		return {"id": id, "name": row(id).name, "level": int(row(id).level), "words": "A mount, and it will be yours. It runs %s" % how_fast(id)}
+	return {}
+
+const TELLS := [10, 5, 2, 1]        ## so many levels before, a new level's board speaks of it
+static func news(l: int) -> Array:
+	var o := []
+	for id: String in ALL:
+		if owned.has(id): continue
+		var to := int(row(id).level) - l
+		if to == 0: o.append("Somebody has written to you")
+		elif to in TELLS: o.append("At level %d %s mount waits for you" % [l + to, "a" if id == "mount_moonstag" else "a faster" if id == "mount_emberlion" else "the fastest"])
+	return o
 
 ## A mount does not live in a bag.
 static func _out_of_bag(id: String) -> void:
 	Sheet.take(id)
 	_his(id)
 
-static func buy(w: Dictionary) -> String:
-	var id: String = w.mount
-	if owned.has(id): return Trade._no("He is yours already")
-	if Sheet.level < int(row(id).level): return Trade._no("Needs level %d" % int(row(id).level))
-	if Sheet.coins < int(w.cost): return Trade._no("Not enough coins")
-	Sheet.gain_coins(-int(w.cost))
-	_his(id)
-	w.why = "He is yours already"
-	Snd.play("ui_buy")
-	return ""
-
-## The best he has.
+## The one he chose, else the fastest he has.
 static func best() -> String:
+	if owned.has(pick): return pick
 	var b := ""
 	for id: String in ALL: if owned.has(id): b = id
 	return b
@@ -78,7 +104,7 @@ static func mount(id := "") -> void:
 	if on != "": return off()
 	if id == "" or id == "any": id = best()
 	if id == "" or not owned.has(id):
-		Bus.it.refused.emit("You have nothing to ride. They sell mounts at the stables in Aurenhal")
+		Bus.it.refused.emit("You have nothing to ride yet. The first mount comes to you at level %d" % int(row("mount_moonstag").level) if Sheet.level < int(row("mount_moonstag").level) else "You have nothing to ride yet. One waits for you: look in your quests (%s)" % Ui.key_of("quests"))
 		return
 	if Combat.hero.in_fight:
 		Bus.it.refused.emit("Not while you are fighting")
@@ -108,6 +134,7 @@ static func _get_on(id: String) -> void:
 	_from = h.at
 	_was = _node.rotation.y
 	_wing = LONG
+	_ran = 0.0
 	_still = randf_range(6.0, 12.0)
 	Bus.it.mounted.emit(id)
 
@@ -165,7 +192,13 @@ static func tick(dt: float) -> void:
 	_was = yaw
 	var way := -1.0 if h.v.x * sin(yaw) + h.v.z * cos(yaw) < -0.3 else 1.0      # backwards, with the right button held
 	_lies(dt, yaw, air)
-	if not air and v > 1.0:
+	if not air and _gait == "run" and _anim and Snd.has(on + "_run"):
+		var p := _anim.current_animation_position
+		if p < _round and Combat.clock - _ran > 0.4:
+			_ran = Combat.clock
+			Snd.play(on + "_run")
+		_round = p
+	elif not air and v > 1.0:
 		_step += v * dt
 		if _step > (1.5 if v > 4.0 else 0.9):
 			_step = 0.0
@@ -187,6 +220,7 @@ static func tick(dt: float) -> void:
 		var n := "jump" if air and _anim.has_animation("jump") else "run" if v > 7.0 else "run_slow" if v > 3.4 else "walk" if v > 0.3 else "step" if _spin > 0.7 and _anim.has_animation("step") else "idle"      # it steps round where it stands
 		if _gait != n:
 			_gait = n
+			_round = 9.0
 			_anim.play(n, 0.18)
 		_anim.speed_scale = clampf(v / cos(_lie.x) / float({"run": ALL[on].run, "run_slow": 5.4, "walk": 1.8}[n]), 0.6, 1.6) * way if n in ["run", "run_slow", "walk"] else clampf(_spin / 2.2, 0.8, 1.5) if n == "step" else 1.0      # Percy's paces: the feet do not slide
 		_leans()

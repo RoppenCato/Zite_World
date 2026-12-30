@@ -1,6 +1,6 @@
 extends Bot
 ## One after the other every kind of mob fights a man of straw who gives plain blows (a warrior near, then a magician from afar): does it come, strike, use its special, stay on the ground, fall, melt away?
-## sh tools/play.sh mobs C:/folder [who=green_slime,wild_boar] [secs=20] [pics=1] [on=old_bristleback] [stones=1]      Owner: Curt.
+## sh tools/play.sh mobs C:/folder [who=green_slime,wild_boar] [secs=20] [pics=1] [on=old_bristleback] [stones=1] [many=5]      Owner: Curt.
 
 var blows := 0
 var harm_ := 0.0
@@ -24,10 +24,58 @@ func play() -> void:
 	if Main.args.has("stones"):
 		await stones()
 		return
+	if Main.args.has("many"):
+		await many(at)
+		return
 	var who: Array = str(Main.args.who).split(",") if Main.args.has("who") else Array(Data.table("minds").keys()).filter(func(k: String) -> bool: return not k.begins_with("_") and not Mobs.is_boss(k) and not Mobs.kind(k).post)
 	await taken_away()
 	for id: String in Data.table("minds"): if not id.begins_with("_") and Trial.wears(id) != "": say("!! %s %s" % [id, Trial.wears(id)])
 	for id: String in who: await one(id, at)
+
+## many=5: so many of a kind about him at once: do at most two of them aim at him at the same time, and only one with a red shape? (Ross's find B8)
+func many(at: Vector3) -> void:
+	for id: String in (str(Main.args.who).split(",") if Main.args.has("who") else ["bone_archer", "goblin_hunter"]):
+		Mobs.clear()
+		if Main.args.has("home"): for a: Dictionary in Zones.areas(): if a.get("mobs", []).any(func(q: Dictionary) -> bool: return q.id == id): at = Vector3(a.x, 0, a.z)      # home=1: in their own land
+		await tp(at.x, at.z)
+		warrior(Trial.level_of(id))
+		var h := Combat.hero
+		h.auras.clear()
+		Combat.lay(h, {"id": "straw", "undying": true, "hidden": true})
+		var L: Array[Mob] = []
+		for i in int(Main.args.many): L.append(Mobs.spawn(id, h.at + Vector3.FORWARD.rotated(Vector3.UP, (i - (int(Main.args.many) - 1) * 0.5) * 0.45) * (11.0 + i % 2 * 2.0), Trial.level_of(id)) as Mob)
+		var most := 0
+		var reds := 0
+		var turns := []
+		var was := []
+		for m in L:
+			turns.append(0)
+			was.append(null)
+		var pics := 0
+		var t := 0.0
+		while t < 40.0:
+			await step()
+			t += F
+			h.hp = h.hp_max
+			look_at_(L[int(Main.args.many) / 2].at.x, L[int(Main.args.many) / 2].at.z)
+			var n := 0
+			var r := 0
+			var ripe := false
+			for i in L.size():
+				var v := L[i].move
+				if v != was[i] and v: turns[i] += 1
+				was[i] = v
+				if v == null or not v.o.kind in Minds.AIMS: continue
+				n += 1
+				if float(v.o.get("told", 0.0)) > 0.0:
+					r += 1
+					ripe = v.t > float(v.o.told) * 0.7
+			most = maxi(most, n)
+			reds = maxi(reds, r)
+			if ripe and pics < 2 and Main.args.has("pics") and t > 3.0 + pics * 12.0:
+				pics += 1
+				await pic("%s_many%d" % [id, pics])
+		say("%s%d of %s about him for 40 s: at most %d aimed at once, %d with a red shape; each aimed so often: %s" % ["!! " if most > Minds.AIM_AT_ONCE or reds > 1 or turns.min() == 0 else "", L.size(), id, most, reds, turns])
 
 ## stones=1: in the ring of stones round the well of the Dewdrop Glade a stone lies between it and him: does it find its way round, and how soon? (Ross's find 27)
 func stones() -> void:

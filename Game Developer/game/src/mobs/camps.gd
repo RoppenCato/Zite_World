@@ -14,6 +14,8 @@ const ELITE := 0.045
 const RARE_EACH := [240.0, 540.0]      ## the dice are thrown for the rare one every so many seconds that he is about,
 const RARE := 0.4                      ## and it comes so often
 const RARE_STAYS := 900.0
+const MET := 28.0            ## whoever stands so near the road is met,
+const ALONE := 62.0          ## and nobody goes further than some such stretch through an area without meeting anyone (Ross's find B11)
 
 static var all := {}         ## area id: {"row", "places": [], "made"}
 static var lairs := {}       ## boss id: {"row", "at", "r", "yaw", "back", "boss"}
@@ -159,7 +161,9 @@ static func _beside(id: String, bit_by_bit: bool) -> void:
 			var t0 := Time.get_ticks_usec()
 			var fine := good(at.x, at.y, K.swims or float(K.hover) > 0.0) and road(at.x, at.y) >= 14.0
 			if bit_by_bit: _slice += Time.get_ticks_usec() - t0
-			if not fine: continue
+			if not fine:
+				if try_ == 3: next = went + 7.0      # nobody can stand here: a little further on, and not a whole stretch left empty
+				continue
 			var pack: Array = []
 			for k in (2 if dice.randf() < 0.25 else 1):
 				var p := at + Vector2.from_angle(dice.randf() * TAU) * 2.4 * k
@@ -229,6 +233,7 @@ static func _make(id: String, bit_by_bit := false) -> void:
 	var centres: Array[Vector2] = []
 	var since := 0
 	var many := ceili(n / 1.7)
+	var apart := float(S.get("apart", 16.0 if int(a.mobs[0].levels[0]) < 8 else 13.0))      # from one group to the next: those who shoot need more, or nobody gets one alone
 	while made < n and tries < many * 7:
 		if bit_by_bit:
 			var t0 := Time.get_ticks_usec()
@@ -243,7 +248,7 @@ static func _make(id: String, bit_by_bit := false) -> void:
 		var at := Vector2(c.x, c.z) + Vector2.from_angle(i * 2.39996 + dice.randf() * 0.5) * float(a.r) * 0.96 * sqrt(fmod(i + 0.6, many) / many)
 		if i < found.size() and A.at == Vector3(a.x, 0, a.z): at = Vector2(found[i].x, found[i].z)
 		var close := false
-		for q in centres: if q.distance_to(at) < (16.0 if int(a.mobs[0].levels[0]) < 8 else 13.0): close = true
+		for q in centres: if q.distance_to(at) < apart: close = true
 		var wet: bool = Mobs.kind(g.of[0]).swims or float(Mobs.kind(g.of[0]).hover) > 0.0
 		var fine := not close and good(at.x, at.y, wet)
 		if bit_by_bit: _slice += Time.get_ticks_usec() - since
@@ -266,9 +271,52 @@ static func _make(id: String, bit_by_bit := false) -> void:
 			pack.append(q)
 			L.append(q)
 			made += 1
+	if A.at == Vector3(a.x, 0, a.z) and int(a.mobs[0].levels[0]) >= 8:      # a beginner's roads stay as they are
+		for line: PackedVector2Array in _through(A):
+			var gap := MET * 0.8      # as he comes in
+			var tried := 0.0
+			for i in range(1, line.size()):
+				var p := line[i]
+				if p.distance_to(Vector2(a.x, a.z)) > float(a.r):
+					gap = MET * 0.8
+					continue
+				gap += p.distance_to(line[i - 1])
+				if L.any(func(q: Dictionary) -> bool: return Vector2(q.x - p.x, q.z - p.y).length() < MET):
+					gap = 0.0
+					tried = 0.0
+				if gap < ALONE or gap < tried + 6.0: continue
+				while bit_by_bit and _slice > SLICE:
+					await Mobs.it.get_tree().process_frame
+					if Mobs.it == null or A.turn != turn or A.made: return
+				var t0 := Time.get_ticks_usec()
+				var g: Dictionary = _pick(groups, dice)
+				var mob: String = g.of[dice.randi() % g.of.size()]
+				var K := Mobs.kind(mob)
+				var side := (p - line[i - 1]).normalized().orthogonal() * (1.0 if dice.randf() < 0.5 else -1.0)
+				tried = gap
+				for off: float in [14.0, -14.0, 19.0, -19.0, 24.0, -24.0]:
+					var at := p + side * off
+					if not good(at.x, at.y, K.swims or float(K.hover) > 0.0): continue
+					var lv: Array = known.get(mob, a.mobs[0].levels)
+					var far := clampf((at - Vector2(c.x, c.z)).dot(from) / float(a.r) * 0.5 + 0.5, 0.0, 1.0)
+					var pack: Array = []
+					var q := {"area": id, "id": mob, "level": clampi(roundi(lerpf(lv[0], lv[1], far)), lv[0], lv[1]), "rank": "", "x": at.x, "z": at.y, "roam": 4.0, "back": 0.0, "mob": null, "new": true, "pack": pack, "yaw": dice.randf() * TAU}
+					pack.append(q)
+					L.append(q)
+					gap = 0.0
+					tried = 0.0
+					break
+				if bit_by_bit: _slice += Time.get_ticks_usec() - t0
 	A.places = L
 	A.made = true
 	A.making = false
+
+## The roads that lead through an area.
+static func _through(A: Dictionary) -> Array:
+	var box := Rect2(A.at.x - A.row.r, A.at.z - A.row.r, A.row.r * 2.0, A.row.r * 2.0)
+	var out_ := []
+	for k in _roads.size(): if _boxes[k].grow(-260.0).intersects(box): out_.append(_roads[k])
+	return out_
 
 static func _pick(groups: Array, dice: RandomNumberGenerator) -> Dictionary:
 	var sum := 0.0

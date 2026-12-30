@@ -11,6 +11,7 @@ var _t := 0.0
 var boxes: Array[Rect2] = []         ## where a name or a bar was drawn this time
 var _seen := {}                      ## somebody's id -> 0 to 1, how much of his name is there
 var _dt := 0.0
+var _up := {}                        ## a foe's id -> how far his name stands over its place, so that none lies over another
 var of := {}                         ## a foe's id -> his own: the numbers rise beside it
 
 func tick(dt: float) -> void:
@@ -32,8 +33,13 @@ func _draw() -> void:
 		if d > far: continue
 		L.append([d, u, far])
 	if Combat.target and not Combat.target.dead and not Mobs.list.has(Combat.target): L.append([Combat.target.at.distance_to(eye), Combat.target, FAR])
-	L.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])      # the nearest on top
-	for q: Array in L: _foe(q[1], q[0], q[2])
+	for q: Array in L:
+		var p: Variant = UiHud.on_glass(q[1].head() + Vector3(0, 0.32, 0))
+		q.append(p.y if p != null else -9999.0)
+	L.sort_custom(func(a: Array, b: Array) -> bool: return a[3] > b[3])      # the lowest first: the others step up over it
+	var had := _up
+	_up = {}
+	for q: Array in L: _foe(q[1], q[0], q[2], had)
 	_people(eye)
 	for id: String in Ui.plates:
 		var o: Dictionary = Ui.plates[id]
@@ -87,7 +93,8 @@ func _free(p: Vector2, w: float, up: float, down: float) -> Variant:
 	boxes.append(Rect2(p.x - w * 0.5, p.y - up, w, up + down))
 	return p
 
-func _foe(u: Unit, d: float, far: float) -> void:
+## had: how far each stood over its place a moment ago.
+func _foe(u: Unit, d: float, far: float, had: Dictionary) -> void:
 	if Ui.it.hud.frames.has_bar(u): return      # his name and his health stand at the top already, and he is to be seen
 	var aimed := u == Combat.target
 	var p: Variant = UiHud.on_glass(u.head() + Vector3(0, 0.32, 0))
@@ -106,9 +113,30 @@ func _foe(u: Unit, d: float, far: float) -> void:
 	var w := (112.0 if aimed else 88.0) * (1.25 if great else 1.0)
 	var lw := UiLook.wide(str(u.level), s - 1, UiLook.strong) if not thing else -6.0
 	var nw := UiLook.wide(name_, s, UiLook.strong)
-	p = _free(p, maxf(w, nw + lw + 6.0), 46.0 if aimed else 28.0 if bar else 16.0, 24.0 if bar else 4.0)
+	var casts: bool = bar and not u.cast.is_empty() and float(u.cast.get("of", 0)) > 0.0
+	var me := u.get_instance_id()
+	var wide_ := maxf(w, nw + lw + 6.0)
+	var up := 28.0 if bar else 16.0
+	var down := (24.0 if casts else 5.0) if bar else 4.0
+	var y0: float = p.y
+	p = _free(p, wide_, up, down)
 	if p == null: return
-	of[u.get_instance_id()] = boxes[-1]
+	var full: Rect2 = boxes[-1]
+	if p.y == y0:
+		var r_ := full
+		for i in 6:      # in a throng: over whoever stands there, and no higher than a hand
+			var on := of.values().filter(func(o: Rect2) -> bool: return o.intersects(r_))
+			if on.is_empty(): break
+			r_.position.y = on.map(func(o: Rect2) -> float: return o.position.y).min() - r_.size.y
+		var to := full.position.y - r_.position.y
+		if to > 130.0: to = 0.0
+		var now: float = lerpf(float(had.get(me, to)), to, 1.0 - exp(-14.0 * minf(_dt, 0.1)))
+		if absf(now - to) < 0.6: now = to
+		_up[me] = now
+		p.y = roundf(p.y - now)
+		full.position.y -= to
+		boxes[-1] = full
+	of[me] = full
 	var x: float = p.x - (nw + lw + 6.0) * 0.5
 	var y: float = p.y - (12.0 if bar else 2.0)
 	if aimed: UiLook.put(self, "glow", Vector2(p.x, y + 2.0), w * 1.9, Color(1.0, 0.85, 0.4, 0.20 * a))
@@ -119,20 +147,12 @@ func _foe(u: Unit, d: float, far: float) -> void:
 	var r := Rect2(p.x - w * 0.5, p.y - 6.0, w, 10.0 if aimed else 8.0)
 	UiLook.bar(self, r, u.share(), UiLook.hue("foe" if u.foe else "health"), 0.0, aimed, a)
 	if u.shield > 0.0: UiBox.nine(get_canvas_item(), "fill", Rect2(r.position + Vector2(1, 1), Vector2((r.size.x - 2.0) * clampf(u.shield / u.hp_max, 0.05, 1.0), 3.0)), Color(UiLook.hue("shield"), a))
-	if not u.cast.is_empty() and float(u.cast.get("of", 0)) > 0.0:
+	if casts:
 		var can: bool = u.cast.get("can_break", true)
 		var q := Rect2(r.position.x, r.end.y + 3.0, w, 9.0)
 		var k := clampf(float(u.cast.t) / float(u.cast.of), 0.0, 1.0)
 		UiLook.bar(self, q, 1.0 - k if u.cast.get("channel", false) else k, UiLook.hue("cast" if can else "locked"), 0.0, false, a)
 		UiLook.write(self, str(u.cast.get("name", "")), Vector2(p.x, q.end.y + 12.0), 13, Color(UiLook.hue("cast" if can else "locked").lightened(0.3), a), UiLook.strong, 0.5, 2.0)
-	if aimed:      # what he has laid on it himself, small
-		var ax := r.position.x
-		for au in u.auras:
-			if not au.get("bad", false) or float(au.get("of", 0)) <= 0.0 or ax > r.end.x - 16.0: continue
-			var k := Rect2(ax, r.position.y - 38.0, 17, 17)
-			Icons.draw(self, str(au.get("icon", au.get("id", ""))), k, Color(1, 1, 1, a))
-			UiCells.sweep(self, k, 1.0 - clampf(float(au.left) / float(au.of), 0.0, 1.0))
-			ax += 19.0
 
 func _somebody(f: Dictionary, eye: Vector3, much := 1.0) -> void:
 	if not f.get("at") is Vector3: return

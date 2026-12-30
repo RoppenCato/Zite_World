@@ -1,6 +1,6 @@
 class_name UiHud
 extends Control
-## What he sees while he plays. The parts stand beside this file: plates.gd (names over heads), numbers.gd (what a blow did), frames.gd (himself, his target, the boss, their casts and auras), bars.gd (his bars, his own cast, swing and charges),
+## What he sees while he plays. The parts stand beside this file: plates.gd (names over heads), numbers.gd (what a blow did), vitals.gd (his health and rage or mana beside him), frames.gd (his target, the boss, their casts and auras), bars.gd (his bars, his own cast, swing and charges),
 ## track.gd (quests at the side), mini.gd (the small map), fanfare.gd (a level, a great find). Here: words, loot, the prompt, and what Bus tells. Owner: Glenn.
 
 var ask := ""                       ## what E does here
@@ -11,13 +11,14 @@ var frames: UiFrames
 var bars: UiBars
 var track: UiTrack
 var mini: UiMini
+var vitals: UiVitals
 var still := false                  ## a scene plays (the little dragon comes out of its egg): whatever is to be told waits until it is over
 var fan: UiFanfare
 
 var _said: Array = []               ## {text, hue, t}
 var _got: Array = []                ## {name, icon, n, kind, t}
 var _head := {}
-const LOW := 0.795                 ## where a key is told: under his feet, over the bar; not across him
+const LOW := 0.785                 ## where a key is told: under his feet, over the bar; not across him
 var _did := {}                      ## the first steps he has taken already (see _lesson)
 var _sub := {}
 var _story := {}
@@ -29,6 +30,7 @@ var _ask_was := ""
 var _t := 0.0
 
 func start() -> void:
+	vitals = _part(UiVitals.new())      # under the names
 	plates = _part(UiPlates.new())
 	numbers = _part(UiNumbers.new())
 	track = _part(UiTrack.new())
@@ -134,13 +136,14 @@ func tick(dt: float) -> void:
 	still = DawnScene.phase != ""
 	var on: bool = not unseen and not "title" in Ui.shown and not "make" in Ui.shown and (Save.began or Main.args.has("quiet")) and Main.it.hero != null
 	visible = on or _said.size() > 0
-	for c: Control in [plates, numbers, track, mini, frames, bars, fan]: c.visible = on
+	for c: Control in [plates, numbers, track, mini, vitals, frames, bars, fan]: c.visible = on
 	if not still: _tells(dt)
 	if ask != "": _ask_was = ask
 	_ask_a = move_toward(_ask_a, 1.0 if ask != "" and Ui.panel == "" else 0.0, dt * 9.0)
 	if on:
 		plates.tick(dt)
 		numbers.tick(dt)
+		vitals.tick(dt)
 		frames.tick(dt)
 		bars.tick(dt)
 		track.tick(dt)
@@ -321,7 +324,7 @@ func _lines(mid: float, s: Rect2) -> void:
 ## What a boss says: a narrow band under the hero's feet and over his bars, never between the eye and the boss.
 func words_band(s: Rect2) -> Rect2:
 	var l := UiLook.broken(_told.text, minf(920.0, s.size.x - 40.0), 20, UiLook.strong).size() if _told else 1
-	var foot := bars.rect(12).position.y - (86.0 if Sheet.cls == "magician" else lerpf(38.0, 86.0, _ask_a))      # over her cast and charges; for the warrior only over what E does here
+	var foot := bars.rect(12).position.y - lerpf(62.0 if Sheet.cls == "magician" else 14.0, 100.0, _ask_a)      # over her cast and charges, and over what E does here
 	return Rect2(s.get_center().x - 470.0, foot - 26.0 * l - 4.0, 940.0, 26.0 * l + 8.0)
 
 ## Where they stand now; no size: nobody speaks. A name of what lies on the ground keeps off it (Drops).
@@ -334,6 +337,8 @@ func fast() -> Dictionary:
 	if track.area().has_area(): o.quests = track.area()
 	if mini.area().has_area(): o.map = mini.area()
 	for r in bars.areas(): o["bars %d" % o.size()] = r
+	var V := vitals.areas()
+	for i in V.size(): o["bows %d" % i] = V[i]
 	for i in frames._spots.size(): o["frame %d" % i] = frames._spots[i][0]
 	if _told: o.words = words_now()
 	return o

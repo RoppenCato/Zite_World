@@ -1,6 +1,6 @@
 class_name UiBars
 extends Control
-## Low in the middle: two bars of twelve (Sheet.bar), over them his health and his rage or mana, the thin line of his swing, his Static Charges and his own cast; under them the line of experience; beside them the small buttons of the boards. Owner: Glenn.
+## Low in the middle: two bars of twelve (Sheet.bar), over them his Static Charges and his own cast (and, while a board covers him, his health and rage or mana, which else stand beside him: UiVitals); under them the line of experience; beside them the small buttons of the boards. Owner: Glenn.
 ## A press uses what lies there. Drawn with Shift held (or always, when the settings say so, and while the spellbook, the bags or the character stand open) a thing goes to another place; let go in the open it is taken off the bar.
 
 const PX := 46.0
@@ -74,7 +74,8 @@ func _xp_rect() -> Rect2: return Rect2(_left(), _foot() - 17.0, W, 11.0)
 ## The two dark grounds under it all.
 func areas() -> Array[Rect2]:
 	var y := rect(12).position.y
-	return [Rect2(_left() - 10.0, y - 26.0, W + 20.0, _foot() - y + 20.0), Rect2(_left() + W + 12.0, y - 6.0, ROW * (BB + 4.0) + 8.0, PX * 2.0 + SEP + 12.0)]
+	var up := 26.0 if _thin_() else 8.0
+	return [Rect2(_left() - 10.0, y - up, W + 20.0, _foot() - y + up - 6.0), Rect2(_left() + W + 12.0, y - 6.0, ROW * (BB + 4.0) + 8.0, PX * 2.0 + SEP + 12.0)]
 
 func _under(p: Vector2) -> int:
 	for i in 24: if rect(i).grow(SEP * 0.5).has_point(p): return i
@@ -103,27 +104,29 @@ func tick(dt: float) -> void:
 		if _cast.end > (0.7 if _cast.get("bad", false) else 0.25): _cast = {}
 	queue_redraw()
 
+## His health and his power stand beside him; only while a board covers him are they two thin bars here.
+func _thin_() -> bool: return Ui.it.hud.vitals.here < 0.5
+
 func _draw() -> void:
 	var L := _left()
-	var F := _foot()
 	var U := Combat.hero
 	for r in areas(): UiLook.lay(self, "plate", r, 0.92)
 	for i in 24: _place(i)
 	for i in BOARDS.size(): _small(i)
 	_xp()
 	var y := rect(12).position.y - 21.0
-	if U:
+	if U and _thin_():
 		var w := (W - 6.0) * 0.5
 		_thin(Rect2(L, y, w, 16.0), U.hp, U.hp_max, UiLook.hue("health") if U.share() > 0.28 else Color("f0503c").lerp(Color("ff9a80"), 0.5 + 0.5 * sin(_t * 7.0)), U.shield)
 		if U.power_max > 0.0: _thin(Rect2(L + w + 6.0, y, w, 16.0), U.power, U.power_max, UiLook.hue(U.power_kind if U.power_kind else "mana"), 0.0)
 	var s := Combat.swing()
-	if s.get("on", false) and float(s.get("of", 0)) > 0.0:
+	if _thin_() and s.get("on", false) and float(s.get("of", 0)) > 0.0:
 		var k := clampf(float(s.t) / float(s.of), 0.0, 1.0)
 		var r := Rect2(L, y - 11.0, W, 6.0)
 		UiLook.bar(self, r, k, UiLook.hue("swing"), 0.0, false)
 		UiLook.put(self, "spark", Vector2(r.position.x + W * k, r.get_center().y), 14.0, Color(1, 0.95, 0.8, 0.9))
-	_charges(L + W * 0.5, y - 25.0)
-	if _cast: _casting(L + W * 0.5, y - (53.0 if Sheet.cls == "magician" else 30.0))      # one place, charges or none
+	_charges(L + W * 0.5, y - (25.0 if _thin_() else 1.0))
+	if _cast: _casting(L + W * 0.5, y - (53.0 if _thin_() else 26.0))      # one place, charges or none
 
 func _thin(r: Rect2, v: float, most: float, c: Color, shield: float) -> void:
 	UiLook.bar(self, r, v / maxf(1.0, most), c)
@@ -199,7 +202,7 @@ func _xp() -> void:
 	var r := _xp_rect()
 	if Sheet.level >= Rules.MAX_LEVEL:
 		UiLook.bar(self, r, 1.0, UiLook.hue("metal"))
-		return
+		return _level(r)
 	var need := maxf(1.0, Rules.xp_to(Sheet.level))
 	var k := clampf(Sheet.xp / need, 0.0, 1.0)
 	if _xp_shown < 0.0 or k < _xp_shown: _xp_shown = k if _xp_shown < 0.0 else 0.0
@@ -209,6 +212,13 @@ func _xp() -> void:
 	if _xp_shown > 0.002: UiBox.nine(get_canvas_item(), "fill", Rect2(i.position, Vector2(maxf(3.0, i.size.x * _xp_shown), i.size.y)), UiLook.hue("xp").lightened(0.10 + 0.35 * _xp_flash))
 	for j in range(1, 10): draw_line(Vector2(i.position.x + i.size.x * j / 10.0, i.position.y), Vector2(i.position.x + i.size.x * j / 10.0, i.end.y), Color(0, 0, 0.05, 0.55), 1.2)
 	UiBox.nine(get_canvas_item(), "bar_rim", r)
+	_level(r)
+
+## His level, at the beginning of the line that leads to the next.
+func _level(r: Rect2) -> void:
+	var at_ := Vector2(r.position.x - 5.0, r.get_center().y - 1.0)
+	UiLook.put(self, "badge", at_, 27.0)
+	UiLook.write(self, str(Sheet.level), at_ + Vector2(0, 4.8), 13, UiLook.hue("head"), UiLook.strong, 0.5, 2.0)
 
 func _charges(x: float, y: float) -> void:
 	var n := Combat.charges()

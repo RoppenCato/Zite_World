@@ -119,9 +119,13 @@ func _draw() -> void:
 		if mine:
 			x = -92.0 - absf(x) * 0.7
 			y = -float(K[2]) * up - 20.0
+			if Ui.it.hud.vitals.here > 0.5:      # what he loses falls from his bow, at its outer side
+				p = Ui.it.hud.vitals.edge()
+				x = -absf(x + 92.0) * 1.3
+				y = -float(K[2]) * up
 		else:
 			x = signf(x) * maxf(absf(x) * (0.7 + 0.5 * up), (float(q.wide) + float(_mid.get(q.who, [0.0])[0])) * 0.5 + 10.0)
-		var from := 0.5
+		var from := 1.0 if mine and Ui.it.hud.vitals.here > 0.5 else 0.5
 		var box: Variant = Ui.it.hud.plates.of.get(q.who)
 		if box and not mine:      # his name stands there: beside it, at the right, the left, and farther right
 			p = Vector2(box.end.x + 12.0 if q.lane != 1 else box.position.x - 12.0, box.get_center().y + 30.0)

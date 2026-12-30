@@ -6,11 +6,12 @@ func play() -> void:
 		out = ""
 		get_window().size = Vector2i(int(OS.get_environment("W")) if OS.get_environment("W") else 1600, int(OS.get_environment("H")) if OS.get_environment("H") else 900)
 		Ui.it.fit()
-	var only: PackedStringArray = Main.args.get("only", "crowd,boss,level,together,fallen,rising").split(",", false)
+	var only: PackedStringArray = Main.args.get("only", "near,crowd,boss,level,together,fallen,rising").split(",", false)
 	Ui.close()
 	Save.began = true
 	Camps.on = false         # nobody but whom the test sets out
 	Mobs.lawless = true      # they fight in the camp too, where the boars are set out
+	if "near" in only: await _near()
 	if "crowd" in only: await _crowd()
 	if "boss" in only:
 		for id: String in Main.args.get("of", "king_gloop,vexweave,nyxaroth").split(",", false):
@@ -19,6 +20,72 @@ func play() -> void:
 	if "together" in only: await _together()
 	if "fallen" in only: await _fallen()
 	if "rising" in only: await _rising()
+
+## What stands beside him (Robin, 2026-12-30): his bows, what is laid on him, whom he has chosen, his quests. At a standstill, against three, with boards open: none lies on another, and none on whom he strikes.
+func _near() -> void:
+	var H: UiHud = Ui.it.hud
+	for cls: String in ["warrior", "magician"]:
+		Mobs.clear()
+		Drops.clear()
+		Sheet.make("Robin", cls, {})
+		Sheet.set_level(22)
+		Sheet.outfit(20, "rare", true)
+		Sheet.learn_all()
+		await tp(-150, 1240)
+		Quests.log = []
+		for id: String in ["sb_gloves", "gs_sparks", "sb_tusks", "sb_road"]: if Quests.row(id): Quests.log.append({"id": id, "counts": Quests.row(id).tasks.map(func(_t: Dictionary) -> int: return 0), "ready": false, "tracked": true, "dry": Quests.row(id).tasks.map(func(_t: Dictionary) -> int: return 0)})
+		var h := Combat.hero
+		h.hp = h.hp_max
+		await secs(12.0)      # the greater names are gone, and he is whole
+		H.hush()
+		await pic("near_%s_rest" % cls)
+		_apart("%s at rest" % cls, null)
+		var L: Array[Unit] = []
+		for m: float in [3.0, 4.5, 6.0]: L.append(Trial.mob("goblin_scavenger", m, 21))
+		L.append(Trial.mob("goblin_hexer" if Data.table("mobs").has("goblin_hexer") else "goblin_slinger", 9.0, 22))
+		for u in L:
+			u.hp_max *= 8.0
+			u.hp = u.hp_max
+		Combat.aim_at(L[0])
+		_turn(L[0])
+		Combat.lay(h, {"id": "slimed", "name": "Slimed", "icon": "wild_boar", "of": 12.0, "bad": true, "school": "nature"})
+		Combat.lay(h, {"id": "might", "name": "Might", "icon": "w_war_cry", "of": 90.0})
+		Combat.lay(L[0], {"id": "bleeds", "name": "Open Wounds", "icon": "w_rend", "of": 12.0, "bad": true, "school": "physical"})
+		for i in 12:
+			h.hp = maxf(h.hp, h.hp_max * 0.55)
+			await fight(0.5)
+			if i == 3: L[0].cast = {"id": "goblin_bolt", "name": "Mudball", "t": 0.4, "of": 9.0, "icon": "m_fireball", "can_break": true}
+			if i == 4: Quests.log[1].counts[0] = 3
+			if i in [4, 5, 9]: await pic("near_%s_%d" % [cls, i])
+			if i > 1: _apart("%s against three, %.1f s" % [cls, i * 0.5], Combat.target)
+		Mobs.clear()
+		L = [Trial.mob("goblin_scavenger", 3.0, 21)]
+		Combat.aim_at(L[0])
+		for b: String in ["character", "bag"]:
+			Ui.open(b)
+			await fight(0.6)
+			await pic("near_%s_%s" % [cls, b])
+			for n in Ui.shown: want(not Ui.get_panel(n).get_global_rect().intersects(H.frames.target_rect()), "%s: the frame of whom he has chosen is beside %s" % [cls, n])
+		Ui.close()
+	Quests.log = []
+	Mobs.clear()
+
+func _apart(when: String, u: Unit) -> void:
+	var H: UiHud = Ui.it.hud
+	var F := H.fast()
+	var bad := []
+	var n: Array = F.keys()
+	for x in n.size(): for y in x:
+		if str(n[x]).get_slice(" ", 0) == str(n[y]).get_slice(" ", 0): continue
+		if (F[n[x]] as Rect2).grow(-1.0).intersects((F[n[y]] as Rect2).grow(-1.0)): bad.append([n[x], n[y]])
+	want(bad.is_empty() and F.has("bows 0") and F.has("quests"), "%s: his bows, their row, the frame and his quests lie apart (%s of %s)" % [when, bad, n])
+	var over := 0
+	var O: Array = H.plates.of.values()
+	for x in O.size(): for y in x: if (O[x] as Rect2).grow(-2.0).intersects((O[y] as Rect2).grow(-2.0)): over += 1
+	want(over == 0, "%s: no foe's name lies over another's (%d of %d)" % [when, over, O.size()])
+	if u == null or u.dead: return
+	var at: Variant = UiHud.on_glass(u.chest())
+	if at != null: want(not n.any(func(k: String) -> bool: return not k.begins_with("bars") and (F[k] as Rect2).has_point(at)), "%s: none of it lies on whom he strikes (%s)" % [when, at])
 
 ## In the middle of a town full of people no name lies over another, and whoever has something for him keeps his.
 func _crowd() -> void:
@@ -191,7 +258,7 @@ func _look(id: String, b: Unit, long := false) -> void:
 	var feet: Variant = UiHud.on_glass(hero().at)
 	# where the feet are on the glass goes with the ground: 675 to 711 of 900
 	if feet != null: want(band.position.y >= (feet as Vector2).y - (70.0 if long else 45.0), "%s: his words lie no higher than the hero's shins (%.0f, the feet %.0f)" % [id, band.position.y, feet.y])
-	want(band.end.y <= H.bars.rect(12).position.y - (80.0 if Sheet.cls == "magician" else 30.0), "%s: and over his bars (hers: over her cast and charges)" % id)
+	want(band.end.y <= H.bars.rect(12).position.y - (58.0 if Sheet.cls == "magician" else 10.0), "%s: and over his bars (hers: over her cast and charges)" % id)
 	var head: Variant = UiHud.on_glass(b.head() + Vector3(0, 0.32, 0))
 	if head != null: want(not H.plates.boxes.any(func(r: Rect2) -> bool: return absf(r.get_center().x - head.x) < 3.0 and r.has_point(head)), "%s: no plate over his head" % id)
 	want(H.frames.boss_end() < 100.0 or H.frames.room() <= 0.0, "%s: his bar ends at %.0f of %.0f" % [id, H.frames.boss_end(), s.size.y])

@@ -49,3 +49,7 @@ All tests run silent and out of sight and never touch a player's saves. More abo
 | `src/ui/`, `src/snd.gd`, `src/score.gd`, `src/save.gd` | the glass and the boards, sound, music, saves |
 | `data/` | every number and every word that can be changed without touching code |
 | `models/`, `sounds/` | as delivered by the studios; origins and licences in `sounds/CREDITS.md` and the studios' notes |
+
+## The packed program
+
+`node C:\dev\Baldr\tools\publish.mjs --to zip --as engine --build` makes `build/Zite-World.zip` (435 MB; about a minute): Godot's own program with the game's data beside it, nothing to install. It is not in the repo. Tried on 2026-12-30: land, boss, city, boards, no faults. The land's pictures (`game/world/land/*.png`) go in as they are (`importer="keep"`), but for `map.png`.

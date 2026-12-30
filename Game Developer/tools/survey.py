@@ -1,0 +1,61 @@
+"""What tools/survey.sh found, as a table: seconds and share of his health for a fight, both classes; and for each kind of mob what it has and what it should have (Norm).
+	python tools/survey.py C:/folder[,C:/another] [write]        write: into game/data/mobs.json. SOFT=0.6: only so much of the way"""
+import re,sys,glob,json,os
+from collections import defaultdict
+names=sys.argv[1].split(','); G=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','game','data','')
+HEAVY={"treant":1.15,"mountain_troll":1.15,"stone_golem":1.15,"bog_troll":1.12,"yeti":1.1,"frost_giant":1.2,"fallen_guardian":1.2,"dark_knight":1.1,"sea_serpent":1.12,"mummy":1.08,"ancient_dragon":1.2,"green_slime":0.9,"giant_bee":0.95}
+def curve(P,x):
+    for (a,p),(b,q) in zip(P,P[1:]):
+        if x<=b: return p+(q-p)*max(0,x-a)/(b-a)
+    return P[-1][1]
+def want_c(l): return curve([(1,8),(3,12),(4,16),(7,20),(12,25),(60,25)],l)      # Roland: 1 to 3 may be tame, early 15 to 25, from 12 on 20 to 35
+def want_t(l): return curve([(1,6.5),(3,7.5),(8,9.5),(60,10)],l)
+K=defaultdict(lambda:defaultdict(list)); L=defaultdict(dict)
+for n in names:
+  for f in glob.glob(f'{n}/*/life.txt'):
+    c='w' if 'warrior' in os.path.basename(os.path.dirname(f)) else 'm'; lv=None
+    for line in open(f,encoding='utf8',errors='replace'):
+        m=re.match(r'\[ *[\d.]+\] level +(\d+): +([\d.]+) s, +(\d+) % a fight, (\d+) falls in (\d+)',line)
+        if m: lv=int(m[1]); o=L[lv].setdefault(c,[0,0,0,0]); k=int(m[5]); o[0]+=k; o[1]+=float(m[2])*k; o[2]+=float(m[3])*k; o[3]+=int(m[4]); continue
+        m=re.match(r'\[ *[\d.]+\] +(\w+) ([+-]\d+) +(\d+) fights, +([\d.]+) s, costs +(-?\d+) %, +([\d.]+) at once, (\d+) falls',line)
+        if m and lv: K[m[1]][c].append((lv,int(m[3]),float(m[4]),float(m[5]),float(m[6]),int(m[7])))
+print('level   warrior: s   %  falls of     magician: s   %  falls of')
+T={'w':[0,0,0,0],'m':[0,0,0,0]}
+for l in sorted(L):
+    r=f'{l:5d}  '
+    for c in 'wm':
+        o=L[l].get(c)
+        if o and o[0]:
+            r+=f'        {o[1]/o[0]:5.1f} {o[2]/o[0]:4.0f} {o[3]:3d} {o[0]:3d}   '
+            if l>=8: T[c]=[a+b for a,b in zip(T[c],o)]
+        else: r+=' '*27
+    print(r)
+for c in 'wm':
+    o=T[c]
+    if o[0]: print(f'from 8 on, {c}: {o[1]/o[0]:.1f} s, {o[2]/o[0]:.0f} %, {o[3]} falls in {o[0]}')
+M=json.load(open(G+'mobs.json',encoding='utf8')); new={}
+band=lambda l:[L[q] for q in L if abs(q-l)<=4]
+print('kind               levels  warrior s %  | magician s %  | mean  want ->  hp, dmg')
+for k in sorted(K,key=lambda k:min(x[0] for c in K[k].values() for x in c)):
+    if k not in M or 'rank' in M[k]: continue
+    r={}; lv=[x[0] for c in K[k].values() for x in c]; l=sum(lv)/len(lv)
+    for c in 'wm':
+        x=K[k].get(c,[]); n=sum(a[1] for a in x); b=[o[c] for o in band(l) if c in o]; bn=sum(o[0] for o in b)
+        if not bn: continue
+        pt=sum(o[1] for o in b)/bn; pc=sum(o[2] for o in b)/bn; w=4
+        r[c]=((sum(a[1]*a[2] for a in x)+w*pt)/(n+w),(sum(a[1]*a[3] for a in x)+w*pc)/(n+w),n,(sum(a[1]*a[4] for a in x)+w*1.2)/(n+w))
+    t=sum(v[0]/(1+0.5*(v[3]-1)) for v in r.values())/len(r); cst=sum(v[1] for v in r.values())/len(r)
+    h=HEAVY.get(k,1); fh=max(0.7,min(1.25,(want_t(l)*h/t)**0.7)); left=cst*(0.35+0.65*fh); fd=max(0.45,min(2.2,(want_c(l)*h/max(1.5,left))**0.75))
+    soft=float(os.environ.get('SOFT','1')); fh**=soft; fd**=soft; o=M[k]; new[k]=(round(o['hp']*fh,2),round(o['dmg']*fd,2))
+    show=lambda c: f'{r[c][0]:5.1f} {r[c][1]:3.0f} ({r[c][2]:2d})' if c in r else ' '*14
+    print(f'{k:18s} {min(lv):2d}-{max(lv):2d}  {show("w")} | {show("m")} | {t:4.1f} {cst:3.0f}  want {want_t(l)*h:4.1f} {want_c(l)*h:3.0f}   hp {o["hp"]} -> {new[k][0]}   dmg {o["dmg"]} -> {new[k][1]}')
+print('not met:',[k for k in M if isinstance(M[k],dict) and 'hp' in M[k] and 'rank' not in M[k] and k not in new])
+if 'write' in sys.argv:
+    for k in M:
+        if isinstance(M[k],dict) and M[k].get('like') in new: q=M[k]['like']; p=M[q]['pack']; new[k]=(round(new[q][0]*p,2),round(new[q][1]*p,2))
+    out=[]
+    for line in open(G+'mobs.json',encoding='utf8').read().split('\n'):
+        m=re.match(r'\t"(\w+)": ',line)
+        if m and m[1] in new: line=re.sub(r'"hp": [\d.]+, "dmg": [\d.]+',f'"hp": {new[m[1]][0]}, "dmg": {new[m[1]][1]}',line,count=1)
+        out.append(line)
+    open(G+'mobs.json','w',encoding='utf8',newline='\n').write('\n'.join(out)); print('written')

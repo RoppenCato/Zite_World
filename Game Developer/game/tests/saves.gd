@@ -19,7 +19,8 @@ func play() -> void:
 	await go(s.x + 6.0, s.z + 5.0)
 	Sheet.give(Items.make("potion_health_1"), 3)
 	Sheet.coins = 77
-	hero().hp = 41.0
+	want(Combat.hero.share() == 1.0, "a new hero is whole (%.0f of %.0f)" % [hero().hp, hero().hp_max])
+	Combat.hero.hp = 41.0
 	World.at_hour(17.0)
 	await step(3)
 	kept = {"at": hero().at, "potions": Sheet.count("potion_health_1"), "hour": World.clock}
@@ -34,7 +35,7 @@ func play() -> void:
 	await secs(0.2)
 	want(hero().at.distance_to(kept.at) < 0.8, "he stands where he stood (%.2f m off)" % hero().at.distance_to(kept.at))
 	want(Sheet.coins == 77, "with his coins (%d)" % Sheet.coins)
-	want(absf(hero().hp - 41.0) < 6.0, "and his health (%.0f)" % hero().hp)
+	want(absf(hero().hp - 41.0) < 6.0, "and his health (%.0f of %.0f, level %d)" % [hero().hp, hero().hp_max, Sheet.level])
 	want(absf(World.clock - 17.0) < 0.3, "at the same hour (%.2f)" % World.clock)
 	_files()
 	Save.settings.lens = 61.0
@@ -48,7 +49,7 @@ func play() -> void:
 
 	Ui.begin(2, "Fern", "magician", {})
 	await secs(0.5)
-	want(Save.began and Sheet.coins != 77 and hero().hp == hero().hp_max and Sheet.name == "Fern" and World.kind != "", "and another new game knows nothing of the first (%d coins)" % Sheet.coins)
+	want(Save.began and Sheet.coins != 77 and Combat.hero.share() == 1.0 and Combat.hero.power == Combat.hero.power_max and Sheet.name == "Fern" and World.kind != "", "and another new game knows nothing of the first (%d coins, %.0f of %.0f health, %s, %s)" % [Sheet.coins, hero().hp, hero().hp_max, Sheet.name, World.kind])
 
 func _files() -> void:
 	var good := FileAccess.get_file_as_string(Save.path(1))

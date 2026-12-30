@@ -43,7 +43,10 @@ static func start(_main: Node3D) -> void:
 static func tick(dt: float) -> void:
 	clock += dt
 	(hero as Self).stand()
-	if _left:
+	if _left and _left[0] >= 1e9:      # a new hero, or one who had fallen: whole
+		_left = []
+		_made()
+	elif _left:
 		hero.hp = clampf(_left[0], 1.0, hero.hp_max)
 		hero.power = clampf(_left[1], 0.0, hero.power_max)
 		_left = []

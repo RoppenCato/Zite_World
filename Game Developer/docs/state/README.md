@@ -8,6 +8,7 @@ One file for each system, true today: what it does, its numbers and why, whose d
 | `rules.md` | levels, items, loot, talents, trinkets, the sheet; the balance |
 | `folk.md` | people, talk, quests, trainers, sellers, waystones, mounts |
 | `places.md` | towns, the city, lairs, bridges |
+| `world.md` | the land as seen: ground, grass, plants, water, sky, light, weather, the three pictures (Keith) |
 | `../contracts.md` | who owns which files; what each part promises the others |
 | `../../tools/worldgen/README.md` | the land: how it is baked, every file's form |
 | `mobs.md` | mobs, minds, specials, camps, bosses (Curt) |

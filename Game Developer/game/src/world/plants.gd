@@ -2,12 +2,15 @@ class_name Plants
 extends Node3D
 ## Everything that grows or lies in the land by the thousand: trees, bushes, rocks, ruins, as Ross's plants.bin says (docs/contracts.md, 5). Near the eye each is its real shape (Models.mesh, or StandIn while there is none), in blocks of 64 m
 ## that come and go as he walks; further off a picture of it on a card that turns to the eye (shaders/far.gdshader), taken at the start of every kind from eight sides; so a wood is seen to the horizon.
+## Places may have some left out: world/places/cut.json, {"count": how many plants the land had, "rows": [numbers of their lines in plants.bin]}, for what would stand inside a house; of another count it is not heeded.
 ## What is solid stands in Solid. thick(x, z): how much wood there is at a place, 0 to 1.
 
 const B := 64.0            ## metres a block
 const FB := 256.0          ## metres a block of far pictures
 const PX := 128            ## points a side of one far picture
 const GLASS := ["crystal", "shard", "ice"]      ## names that are drawn as crystal
+const GROWN := ["icetree"]                      ## and these are not, though they begin so: they have wind, and leaves with two sides
+const LEANS := {"nature/stormcoast/windpine": 25.0, "nature/stormcoast/seagrass": 25.0}      ## what the sea wind has bent, made leaning to +x: turned only so many degrees either way, so that a whole coast leans one way
 
 class Kind:
 	var id := ""
@@ -17,6 +20,7 @@ class Kind:
 	var near := 100.0           ## so far its real shape is drawn
 	var pic := -1               ## which far picture, -1 none
 	var solid := 0.0
+	var turn := PI              ## it may stand turned so far either way
 	var tall := 1.0
 	var wide := 1.0
 	var mid := 0.0
@@ -27,6 +31,7 @@ static var it: Plants
 static var stood := false         ## what is solid is in Solid already (the picture was only made finer or coarser)
 static var kinds: Array[Kind] = []
 static var _wood := PackedFloat32Array()
+static var _cut := PackedByteArray()      ## 1 for each plant that is left out
 const W := 192
 var _by := {}                   ## block -> [[kind, first, count]]
 var _have := {}
@@ -48,6 +53,7 @@ func start() -> void:
 	if not FileAccess.file_exists(js): return
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(js))
 	var P := FileAccess.get_file_as_bytes(Land.folder + "/plants.bin").to_float32_array()
+	_left_out(P.size() / 6)
 	var L := World.level()
 	var fine: float = [0.42, 0.7, 1.15][L]
 	var n := 0
@@ -58,7 +64,8 @@ func start() -> void:
 		k.mesh = Models.mesh(id) if Models.has(id) else null
 		if k.mesh == null: k.mesh = StandIn.mesh(id)      # not made yet, or it will not load: one such must not take all others with it
 		var name := id.get_slice("/", 2)
-		k.mat = mats[1] if GLASS.any(func(g: String) -> bool: return name.begins_with(g)) else mats[0]
+		k.mat = mats[1] if GLASS.any(func(g: String) -> bool: return name.begins_with(g)) and not GROWN.any(func(g: String) -> bool: return name.begins_with(g)) else mats[0]
+		for l: String in LEANS: if id.begins_with(l): k.turn = deg_to_rad(LEANS[l])
 		k.far = float(q.far)
 		k.solid = float(q.get("solid", 0.0))
 		var box := k.mesh.get_aabb()
@@ -69,7 +76,7 @@ func start() -> void:
 		if k.far >= 240.0 and k.far < 1500.0:
 			k.pic = n
 			n += 1
-			k.near = clampf(maxf(k.tall, k.wide) * 11.0, 45.0, 200.0) * fine
+			k.near = maxf(26.0, clampf(maxf(k.tall, k.wide) * 11.0, 45.0, 200.0) * fine)      # past the eye's furthest place (20 m): a picture on a card does not thin out before the hero
 			k.far = maxf(k.far, 1600.0 if k.tall > 4.0 else 700.0) * [0.6, 0.85, 1.0][L]
 		k.first = q.blocks
 		kinds.append(k)
@@ -80,6 +87,17 @@ func start() -> void:
 	_index()
 	_far_blocks(n)
 	if n > 0 and DisplayServer.get_name() != "headless": _pictures(n)
+
+static func _left_out(count: int) -> void:
+	_cut = PackedByteArray()
+	const F := "res://world/places/cut.json"
+	if not FileAccess.file_exists(F): return
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(F))
+	if not d is Dictionary or int(d.get("count", -1)) != count:
+		push_warning("Plants: %s is for another land; run tools/places/overlap.py again" % F)
+		return
+	_cut.resize(count)
+	for i: float in d.rows: if int(i) < count: _cut[int(i)] = 1
 
 ## The numbers of all of a kind as the card wants them. Several at once, each on its own kind only.
 func _fill(k: Kind, P: PackedFloat32Array) -> void:
@@ -93,8 +111,8 @@ func _fill(k: Kind, P: PackedFloat32Array) -> void:
 			var x := P[j]
 			var y := P[j + 1]
 			var z := P[j + 2]
-			var a := P[j + 3]
-			var s := P[j + 4]
+			var a := P[j + 3] if k.turn >= PI else (fposmod(P[j + 3] / TAU, 1.0) * 2.0 - 1.0) * k.turn
+			var s := P[j + 4] if _cut.is_empty() or _cut[at + i] == 0 else 0.0
 			var c := cos(a) * s
 			var e := sin(a) * s
 			var u := i * 16
@@ -123,6 +141,7 @@ func _stands(k: Kind) -> void:
 			var y := o[u + 7]
 			var z := o[u + 11]
 			var s := o[u + 15]
+			if s <= 0.0: continue
 			Solid.round_(x, z, k.solid * s, y - 0.5, y + k.tall * s * (0.8 if stone else 1.0), stone, k.solid >= 2.0)      # trees and boulders thin out before the eye; only cliffs, spires and mesas stop it
 			if tree: _wood[clampi(int((z - Land.x0) / 16.0), 0, W - 1) * W + clampi(int((x - Land.x0) / 16.0), 0, W - 1)] += 0.34
 

@@ -43,7 +43,7 @@ A place higher or lower: `HIGH` in `plan.py`. Another way for a road, a new trai
 
 ## Is it walked?
 
-`game/tests/ways.gd` walks every road and trail (29 km) with the hero's own legs, through all that is built, and says where he sticks, must swim, or finds no bridge; then to which hubs and lairs an unbroken way leads from Hearthglade. Two halves at once take some ten minutes:
+`game/tests/ways.gd` walks every road and trail (29 km) with the hero's own legs, through all that is built, and says where he sticks, must swim, or finds no bridge; then to which hubs and lairs an unbroken way leads from Hearthglade. Two halves at once take some four minutes:
 
 ```
 for p in 1 2; do FLAGS="--headless" PLACES=2 T=1700 MOST=1680 sh tools/play.sh ways C:/folder/$p part=$p/2 & done; wait

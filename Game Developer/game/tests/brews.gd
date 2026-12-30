@@ -18,6 +18,7 @@ func play() -> void:
 	await _runs()
 	await _falls()
 	await _shines()
+	await _saddle()
 	await _swims()
 	await _kept()
 
@@ -179,6 +180,39 @@ func _lamps() -> void:
 	Combat.use("mount:mount_moonstag")
 	await secs(4.0)
 	await pic("rides")
+
+## In the saddle: a potion and an elixir leave him there, for bread he gets down.
+func _saddle() -> void:
+	tp(-150, 1240)
+	var bread := "food_1"
+	Sheet.give(Items.make(bread), 2)
+	Mounts.owned["mount_moonstag"] = true
+	await secs(1.0)
+	Mounts.mount("mount_moonstag")
+	await secs(2.5)
+	want(Mounts.on != "", "he is in the saddle")
+	Combat.hero.hp = Combat.hero.hp_max * 0.5
+	Extras._waits.clear()
+	want(await _drinks("potion_health_3"), "he drinks a potion there")
+	if Main.args.has("pics"): for i in 4:
+		await secs(0.15)
+		await pic("saddle%d" % i)
+	await secs(0.5)
+	want(Mounts.on != "" and Combat.hero.share() > 0.55, "and stays up (%.2f)" % Combat.hero.share())
+	want(await _drinks("elixir_lightfoot") and Mounts.on != "", "an elixir too")
+	await secs(1.0)
+	want(Combat.use("food:" + bread) and Mounts.on == "", "for bread he gets down")
+	await secs(0.5)
+	want(hero().sits() and Combat.hero.has("eating"), "and sits with it")
+	var left := Sheet.count(bread)
+	hold("forward")
+	await secs(0.5)
+	want(not Combat.use("food:" + bread) and Sheet.count(bread) == left, "running he keeps his bread")
+	let("forward")
+	await secs(0.5)
+	_dry()
+	hero().sit(false)
+	await secs(1.0)
 
 func _swims() -> void:
 	var L := Vector2.INF

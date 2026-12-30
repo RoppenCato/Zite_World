@@ -138,8 +138,8 @@ func dress() -> void:
 	node = fig
 	Mobs.it.add_child(fig)
 	fig.scale = Vector3.ONE * K.scale
-	if K.tint != "" and not (fig is MobFig.Glb and K.model == id):      # who has a figure of his own has his own colours
-		tint = Color(K.tint if K.tint != "" else "ffffff")
+	if K.tint != "":      # only who borrows another's figure (Mobs.kind)
+		tint = Color(K.tint)
 		fig.look(0.0, 0.0, tint)
 	_place()
 	if rank == "elite": _aura = Fx.play("elite_aura", {"unit": self, "r": r * 1.6})
@@ -207,7 +207,7 @@ func tick(dt: float) -> void:
 		if move:
 			var t1 := Time.get_ticks_usec() if Mobs.weighs else 0
 			move.step(dt)
-			if Mobs.weighs: Mobs.weigh("(move)", t1)
+			if Mobs.weighs: Mobs.weigh("(move %s %s)" % [id, move.o.id if move else "over"], t1)
 		elif passive: pass
 		elif _think >= _every():
 			thinks(_think)
@@ -661,6 +661,13 @@ func glides(dt: float) -> void: if fig and fig.visible: fig.position += Vector3(
 ## So far away that nobody sees whether it moves: it stands, and only knows how far he is.
 func stands_far() -> void:
 	d = far(him())
+	if st == "home":      # on its way back it is there at once, and whole
+		at = Vector3(home.x, World.floor_at(home.x, home.z, home.y + 0.7), home.z)
+		air = hover
+		vel = Vector2.ZERO
+		Minds._goes_home(self, 0.0)
+		if fig: _place()
+		return
 	if vel == Vector2.ZERO and air == hover: return
 	vel = Vector2.ZERO
 	air = hover

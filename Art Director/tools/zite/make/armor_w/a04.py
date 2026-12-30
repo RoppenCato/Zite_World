@@ -11,7 +11,7 @@ def edged(s, k=ST, t=CO): steel_(s, k); m = s.rim if hasattr(s, 'rim') else 0; n
 def ru(i, h, y, a=.06): return cull(rune2(i, h, 0, 0, y, '#66d0ff', .19, a))
 def mail(s, k): dye(s, ML, k); q = s.p; dye(s, '#6f80c8', ss(.1, .6, np.sin(q[:, 2] * 210) * np.sin((q[:, 0] + q[:, 1]) * 170)) * .7 * k)
 def legs(u):
-    t = trousers(u, RED, 620, 5, .004); cloth_(t, '#6a3040', 5, .4, 7); u.add('legs', t); u.add('legs', u.wrap(edged(quad(.175, .165, .026, .016)), 'leg', .690, 38, .016), None, True); k = knee(u, .066, .052, n=8); u.add('legs', mat(k, {0: ST, 1: CO}, 20), KW, True); K = u.J['LeftLeg']; b = box((.100, .040, .080), .012, top=.8); u.add('legs', at(steel_(crisp(b, 30), CO), (K[0], K[1] - .108 + .006 * u.f, .522)), KW, True)
+    t = trousers(u, RED, 620, 5, .004); cloth_(t, '#6a3040', 5, .4, 7); u.add('legs', t); u.add('legs', u.wrap(edged(quad(.175, .165, .026, .016)), 'leg', .690, 38, .026), None, True); k = knee(u, .066, .052, n=8); u.add('legs', mat(k, {0: ST, 1: CO}, 20), KW, True); K = u.J['LeftLeg']; b = box((.100, .040, .080), .012, top=.8); u.add('legs', at(steel_(crisp(b, 30), CO), (K[0], K[1] - .108 + .006 * u.f, .522)), KW, True)
 def feet(u):
     def sq(f): f.box((.106, -.130, .044), (.074, .112, .052), None, .022, .014)
     b = boot(u, 340, .8, 'steel', .15, more=sq, sole=RED, ang=36); m = ss(.024, .018, b.p[:, 2]); steel_(b, ST); dye(b, RED, m); u.add('feet', b, None, True); u.add('feet', mat(shaft(u, .10, .36, .022, .004, 12, rim=.02), {0: ML, 1: CO}), 'LeftLeg', True)

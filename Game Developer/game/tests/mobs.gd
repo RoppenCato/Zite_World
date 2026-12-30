@@ -26,12 +26,14 @@ func play() -> void:
 		return
 	var who: Array = str(Main.args.who).split(",") if Main.args.has("who") else Array(Data.table("minds").keys()).filter(func(k: String) -> bool: return not k.begins_with("_") and not Mobs.is_boss(k) and not Mobs.kind(k).post)
 	await taken_away()
+	for id: String in Data.table("minds"): if not id.begins_with("_") and Trial.wears(id) != "": say("!! %s %s" % [id, Trial.wears(id)])
 	for id: String in who: await one(id, at)
 
 ## stones=1: in the ring of stones round the well of the Dewdrop Glade a stone lies between it and him: does it find its way round, and how soon? (Ross's find 27)
 func stones() -> void:
 	for id: String in (str(Main.args.who).split(",") if Main.args.has("who") else ["green_slime", "wild_boar", "treant", "goblin_slinger"]):
 		var took := []
+		var chosen := []
 		for q: Array in [[-173.3, 1279.0], [-175.87, 1286.07], [-182.39, 1289.83], [-189.8, 1288.53], [-194.64, 1275.24], [-182.39, 1268.17]]:
 			Mobs.clear()
 			var o := (Vector3(q[0], 0, q[1]) - Vector3(-184.13, 0, 1277.01)).normalized()
@@ -42,7 +44,33 @@ func stones() -> void:
 			Combat.lay(h, {"id": "straw", "undying": true, "hidden": true})
 			var m := Mob.new(id, Vector3(q[0] - o.x * 4.0, 0, q[1] - o.z * 4.0), Trial.level_of(id))
 			Mobs.add(m)
-			await step()
+			m.quiet = true
+			look_at_(m.at.x, m.at.z)
+			await step(20)
+			# can he choose it there? by Tab, and by a click on each part of it that is in the picture
+			Combat.aim_at(null)
+			Combat._tabbed.clear()
+			Combat.next_target()
+			var tab := Combat.target == m
+			var hits := 0
+			var shows := 0
+			var there := m.at
+			var across := Vector3(View.cam.global_basis.x.x, 0, View.cam.global_basis.x.z).normalized()
+			for out_: float in [0.0, 1.0, 1.4, 1.8, 2.2, -1.0, -1.4, -1.8, -2.2]:      # behind the middle of the stone, and half beside it
+				m.at = there + across * out_
+				m.at.y = World.floor_at(m.at.x, m.at.z, there.y + 1.0)
+				for up: float in [0.3, 0.5, 0.8]: for aside: float in [-0.8, 0.0, 0.8]:
+					var p := m.at + across * m.r * aside + Vector3(0, m.air + m.tall * up, 0)
+					if World.clear(View.cam.global_position, p) < 0.99: continue
+					shows += 1
+					if Does.under(View.cam.unproject_position(p)) == m: hits += 1
+			m.at = there
+			if Main.args.has("pics"): await pic("%s_stone%d" % [id, chosen.size()])
+			chosen.append("%s %d/%d" % ["Tab" if tab else "no Tab", hits, shows])
+			if not tab: say("!! %s behind the stone at %.0f,%.0f is not chosen by Tab" % [id, q[0], q[1]])
+			if hits < shows: say("!! %s behind the stone at %.0f,%.0f: a click takes it at %d of the %d points that are seen" % [id, q[0], q[1], hits, shows])
+			Combat.aim_at(null)
+			m.quiet = false
 			blows = 0
 			Combat.harm(h, m, m.hp_max * 0.1, {"id": "swing", "sure": true})
 			var t := 0.0
@@ -52,7 +80,7 @@ func stones() -> void:
 				h.hp = h.hp_max
 			took.append("%.1f" % t)
 			if blows == 0: say("!! %s does not come round the stone at %.0f,%.0f: it is %.1f m from him, %s, stuck %.1f, lost %.1f" % [id, q[0], q[1], m.d, m.st, m.stuck, m.lost])
-		say("%-16s round six stones, strikes after s: %s" % [id, ", ".join(took)])
+		say("%-16s round six stones, strikes after s: %s; chosen from behind them: %s" % [id, ", ".join(took), ", ".join(chosen)])
 
 func one(id: String, at: Vector3) -> void:
 	var L := float(Main.args.get("secs", "20"))

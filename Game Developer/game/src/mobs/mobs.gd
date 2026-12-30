@@ -82,6 +82,9 @@ static func kind(id: String) -> Dictionary:
 		var mind: Dictionary = Data.table("minds").get(id, {})
 		var o: Dictionary = kind(mind.like) if mind.has("like") else PLAIN.duplicate(true)
 		o.merge(mind.duplicate(true), true)
+		if mind.has("like") and not mind.has("model") and Models.has("%s%s" % [o.get("folder", "bosses/" if o.get("boss", false) else "mobs/"), id]):      # a cousin's mind in a skin of its own: the copy came with the cousin's model in it
+			o.model = id
+			o.tint = ""
 		for f: String in ["mobs", "bosses"]:
 			var row: Dictionary = _table(f).get(id, {})
 			for k: String in row: if not k in MINE: o[k] = row[k]
@@ -220,7 +223,10 @@ static func _spread() -> void:
 	var h := him()
 	for i in range(beat % 6, n, 6):
 		var a := list[i] as Mob
-		if a == null or a.dead or a.d > 60.0: continue
+		if a == null or a.dead: continue
+		if a.d > 60.0:
+			a.apart = Vector2.ZERO      # or it would slide on for ever with the last push it had when he went away
+			continue
 		var p := Vector2.ZERO
 		for j in n:
 			if j == i: continue

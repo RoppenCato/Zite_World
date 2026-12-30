@@ -6,7 +6,7 @@ func play() -> void:
 	for h: String in str(Main.args.get("hubs", "hearthglade,millbrook,aurenhal,lanternroot,anvilrest,saffra,stiltmere,emberhall,gullsrest,lastlight")).split(","):
 		var f := folder.path_join("routes_%s.json" % h)
 		if not FileAccess.file_exists(f):
-			say("   no ways written for %s: python tools/places/... first" % h)
+			want(false, "no ways written for %s, so nothing was tried there: python tools/places/... first, or routes=<folder>" % h)
 			continue
 		var ways: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(f))
 		var came: Array[String] = []

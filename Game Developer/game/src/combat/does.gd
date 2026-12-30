@@ -27,6 +27,8 @@ static var _num_at := -1
 static var _next := {}             ## the press kept: {"id", "where", "till"}
 static var _go := {}               ## the cast under way: {"id", "N", "to", "at", "fx", "beat", "pushed"}
 static var _charge_t := 0.0
+static var _calm := 0.0             ## so long he has been out of the fight: his charges leak away after LEAK seconds
+const LEAK := 6.0
 static var _row_t := 0.0
 static var _said := 0.0
 
@@ -56,9 +58,10 @@ static func tick(dt: float) -> void:
 	since_cast += dt
 	_row_t += dt
 	if _row_t > 4.0: row = 0
+	_calm = 0.0 if h.in_fight else _calm + dt
 	if charges > 0:
 		_charge_t += dt
-		if _charge_t > 25.0: spark(-1)
+		if _charge_t > 25.0 or _calm > LEAK or h.dead: spark(-1)
 	if h.dead:
 		drop_aim()
 		return
@@ -472,6 +475,7 @@ static func under(mouse: Vector2) -> Unit:
 	var o := c.project_ray_origin(mouse)
 	var d := c.project_ray_normal(mouse)
 	var best: Unit = null
+	var on := o
 	var m := INF
 	for u in Combat.everybody():
 		if u == Combat.hero or u.dead or u.is_("gone"): continue
@@ -481,7 +485,8 @@ static func under(mouse: Vector2) -> Unit:
 		if q[0].distance_to(q[1]) < maxf(0.35, u.r) + 0.012 * away and away < m:
 			m = away
 			best = u
-	if best and World.clear(o, best.chest()) < 0.9 and World.clear(o, best.head()) < 0.9: return null
+			on = q[0]
+	if best and World.clear(o, on) < 0.97 and World.clear(o, best.chest()) < 0.9 and World.clear(o, best.head()) < 0.9: return null      # whatever is seen of it can be clicked, be it only a flank beside a stone
 	return best
 
 # ---------------------------------------------------------------- his hands

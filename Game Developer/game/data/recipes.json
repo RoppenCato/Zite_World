@@ -1,0 +1,62 @@
+{
+	"_": "What smith, tailor and scribe make (src/rules/craft.gd, owner Norm). who: mats: the materials of each tier, 1 to 12, all from those who live at its level (rules_check.gd looks); makes: how many of the first, second and third of them a piece wants. A material falls from three in ten of its kind, so three of them are about ten fells. bags: what a bag wants. work: coins for the work, in kills of its level for each material.",
+	"work": 1.5,
+	"who": {
+		"smith": {
+			"mats": [
+				["junk_goblin_1", "junk_beast_1", "junk_goblin_2"],
+				["junk_goblin_2", "junk_spider_2", "junk_beast_4"],
+				["junk_kobold_2", "junk_plant_1", "junk_beast_4"],
+				["junk_troll_2", "junk_kobold_2", "junk_troll_1"],
+				["junk_dragon_1", "junk_dragon_2", "junk_stone_1"],
+				["junk_insect_3", "junk_sand_2", "junk_undead_2"],
+				["junk_lizardman_1", "junk_leech_2", "junk_undead_2"],
+				["junk_ice_1", "junk_beast_6", "junk_undead_2"],
+				["junk_giant_1", "junk_ice_1", "junk_giant_2"],
+				["junk_harpy_4", "junk_seafolk_1", "junk_pirate_2"],
+				["junk_knight_1", "junk_dragon_3", "junk_construct_1"],
+				["junk_knight_1", "junk_dragon_3", "junk_knight_2"]
+			],
+			"makes": {"warrior_hands": [2, 1, 0], "warrior_feet": [2, 1, 0], "warrior_shoulders": [2, 2, 0], "warrior_head": [2, 2, 0], "warrior_legs": [2, 2, 1], "warrior_chest": [3, 2, 1], "sword": [2, 2, 1], "greatsword": [3, 2, 1], "shield": [2, 2, 0]}},
+		"tailor": {
+			"mats": [
+				["junk_beast_2", "junk_insect_2", "junk_insect_1"],
+				["junk_spider_1", "junk_fae_1", "junk_beast_3"],
+				["junk_beast_3", "junk_harpy_1", "junk_plant_2"],
+				["junk_harpy_1", "junk_kobold_1", "junk_harpy_2"],
+				["junk_human_1", "junk_sand_1", "junk_insect_4"],
+				["junk_undead_1", "junk_human_1", "junk_sand_1"],
+				["junk_undead_1", "junk_lizardman_2", "junk_leech_1"],
+				["junk_beast_5", "junk_yeti_1", "junk_troll_4"],
+				["junk_yeti_1", "junk_beast_5", "junk_yeti_2"],
+				["junk_harpy_3", "junk_water_1", "junk_seafolk_2"],
+				["junk_shadow_1", "junk_water_1", "junk_seafolk_1"],
+				["junk_shadow_1", "junk_construct_2", "junk_shadow_2"]
+			],
+			"makes": {"magician_hands": [2, 1, 0], "magician_feet": [2, 1, 0], "magician_shoulders": [2, 2, 0], "magician_head": [2, 2, 0], "magician_legs": [2, 2, 1], "magician_chest": [3, 2, 1]}},
+		"scribe": {
+			"mats": [
+				["junk_slime_1", "junk_slime_2"],
+				["junk_fae_2", "junk_plant_2"],
+				["junk_plant_1", "junk_kobold_1"],
+				["junk_stone_1", "junk_stone_2"],
+				["junk_stone_2", "junk_sand_2"],
+				["junk_insect_4", "junk_human_2"],
+				["junk_witch_1", "junk_witch_2"],
+				["junk_troll_3", "junk_ice_2"],
+				["junk_ice_2", "junk_harpy_3"],
+				["junk_pirate_1", "junk_water_2"],
+				["junk_mage_1", "junk_seafolk_2"],
+				["junk_mage_2", "junk_dragon_4"]
+			],
+			"makes": {"staff": [3, 3], "wand": [3, 2], "orb": [2, 2]}}
+	},
+	"bags": {
+		"bag_1": {"junk_beast_2": 4, "junk_insect_1": 3},
+		"bag_2": {"junk_spider_1": 5, "junk_beast_3": 4},
+		"bag_3": {"junk_harpy_1": 5, "junk_dragon_2": 4},
+		"bag_4": {"junk_undead_1": 6, "junk_lizardman_1": 4},
+		"bag_5": {"junk_yeti_1": 6, "junk_ice_1": 5},
+		"bag_6": {"junk_shadow_1": 7, "junk_construct_2": 6}
+	}
+}

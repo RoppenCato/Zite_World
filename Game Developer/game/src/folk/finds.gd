@@ -127,11 +127,13 @@ static func tick(dt: float, at: Vector3) -> void:
 static func _round(at: Vector3) -> void:
 	for id: String in _nodes.keys(): if Vector2(_nodes[id].at.x - at.x, _nodes[id].at.z - at.z).length() > SEE + 15.0: _lose(id)
 	for t: Dictionary in _things:
-		if not _nodes.has(t.id) and Vector2(t.at.x - at.x, t.at.z - at.z).length() < SEE and not _gone(t.id): _make(t.id, t.at, Quests.thing(t.of), t)
+		if not _nodes.has(t.id) and Vector2(t.at.x - at.x, t.at.z - at.z).length() < SEE and not _gone(t.id) and Models.ready(_model(t.id, "", t.of)): _make(t.id, t.at, Quests.thing(t.of), t)
 	for s: Dictionary in spots():
 		if s.kind == "waystone" or _nodes.has(s.id) or absf(float(s.x) - at.x) > SEE or absf(float(s.z) - at.z) > SEE or _gone(s.id): continue
-		if not _good(float(s.x), float(s.z)): continue
+		if not _good(float(s.x), float(s.z)) or not Models.ready(_model(s.id, s.kind, "")): continue
 		_make(s.id, Vector3(s.x, 0, s.z), {"looks": s.kind, "glow": "#ffe08a" if s.kind == "chest" else "#8affb0"}, {"spot": s})
+
+static func _model(id: String, looks: String, of: String) -> String: return "quest/" + of if of else "props/chest" if looks == "chest" else "props/herb_%d" % (1 + absi(hash(id)) % 3)
 
 static func _gone(id: String) -> bool:
 	if not _taken.has(id): return false
@@ -150,8 +152,7 @@ static func _make(id: String, where: Vector3, th: Dictionary, more: Dictionary) 
 	n.rotation.y = float(hash(id) % 628) / 100.0
 	var looks: String = th.get("looks", "box")
 	var hue := Color(str(th.get("glow", "#ffe9a0")))
-	var name_: String = more.get("of", "")
-	var model := "quest/" + name_ if name_ else "props/chest" if looks == "chest" else "props/herb_%d" % (1 + absi(hash(id)) % 3)
+	var model := _model(id, looks, more.get("of", ""))
 	n.add_child(Models.make(model) if Models.has(model) else _stand_in(looks, hue))
 	var glow := Glow.motes(hue, 0.45, 1.3, 9)
 	n.add_child(glow)

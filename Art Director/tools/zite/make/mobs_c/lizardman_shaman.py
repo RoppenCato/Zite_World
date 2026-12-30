@@ -35,7 +35,7 @@ for row, (cnt, L, z, R_, tilt) in enumerate(((13, .40, -.03, .155, 28), (11, .30
 n_ = 7; ap = []
 for y0, sg, L, w in ((-.115, -1, .62, .135), (.135, 1, .40, .13)):
     P_ = np.array([[(lerp(-w, w, j / (n_ - 1)) * (1 + .18 * i / 8), hp[1] + y0 * (1.12 if 1 < j < 5 else 1) + sg * .045 * i / 8, hp[2] + .01 - L * i / 8 + (.06 * abs(j - 3) / 3 if i == 8 else 0)) for j in range(n_)] for i in range(9)]); c = cloth(P_, '#8a2f6e', .018, '#5a2a68'); z = (hp[2] - c.p[:, 2]) / L; dye(c, 'orange', ss(.80, .84, z)); dye(c, 'yellow', ss(.70, .72, z) * ss(.79, .77, z)); dye(c, 'orange', ss(.035, .02, np.abs(np.abs(c.p[:, 0]) - w * .82 - .02 * z)) * .8); ap.append((c, L))
-run = at(rune(4, .17, .15, 'lime', .1, .012), V(0, hp[1] - .172, hp[2] - .30), R(-4, 0, 0))
+run = at(rune(4, .125, .15, 'lime', .1, .010), V(0, hp[1] - .172, hp[2] - .125), R(-4, 0, 0))
 cl_ = ap[0][0].p; md = np.median(run.p[:, 1])      # the sign lies on the apron's folds
 for q in run.p: d = np.hypot(cl_[:, 0] - q[0], cl_[:, 2] - q[2]); i_ = np.argsort(d)[:10]; w_ = 1 / (d[i_] + .01); q[1] += np.minimum((cl_[i_, 1] * w_).sum() / w_.sum(), cl_[i_[:4], 1].min()) - .010 - md
 belt = at(paint_(turn([(.128, -.04), (.148, -.025), (.148, .03), (.128, .04)], 16, 'rope', (1, .88)), 'rope'), hp + V(0, .01, .015)); gourd = at(turn([(0, -.11), (.055, -.09), (.066, -.05), (.040, -.005), (.034, .02), (.045, .045), (.018, .06), (.016, .085)], 9, 'amber'), hp + V(-.15, -.02, -.07), (8, 14, 0)); skull = ball(hp + V(.14, -.06, -.045), (.045, .05, .045), 'bone', 7, 5)

@@ -43,6 +43,12 @@ var _said := 0
 var _frame := 0
 var _due := 0.0
 var _speaks := false
+var _his := false                ## his figure is Percy's own, not the starter's in other clothes
+var _talks := false
+var _word := "talk"              ## which of the two ways he talks this time
+var _cheers := 0.0
+var _glad := "cheer"
+var _pace := 1.0
 
 func _init(r: Dictionary) -> void:
 	row = r
@@ -77,15 +83,23 @@ func _make(into: Node3D) -> void:
 	home.y = _ground(home).y
 	var m: String = row.model
 	if Models.has(m):
-		var s: Node = load("res://models/%s.glb" % m).instantiate()
+		var s := Models.make(m, "figure")
 		if s.has_meta("own"):
 			s.free()
 			_fig = _own_figure(m)
 		else:      # brought in by Godot's own way: its own player moves it
 			node = s
-			Look.lay(node, "figure")
 			_anim = node.find_child("AnimationPlayer", true, false)
+			if _anim: _anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+			_borrow()
+			for n: String in ROUND: if _anim and _anim.has_animation(n): _anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+			_pace = 0.93 + (absi(hash(id)) % 15) / 100.0      # no two breathe in step
 			node.scale = Vector3.ONE * float(row.get("tall", 1.0))
+			var cloth := node.find_child("dye", true, false) as MeshInstance3D      # his own colour: two of one model are no twins
+			var dye := str(row.get("tint", Data.table("npcs").get("dyes", {}).get(m.trim_prefix("folk/"), "")))
+			if cloth and dye: cloth.set_instance_shader_parameter("tint", Color(dye))
+			tall = 1.0
+			for q: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false): tall = maxf(tall, q.get_aabb().end.y * node.scale.y)      # his name over his hat, not in it
 	if node == null and _fig == null:
 		var q := _stand_in()
 		var tint := {}
@@ -100,6 +114,20 @@ func _make(into: Node3D) -> void:
 	into.add_child(node)
 	if row.model == "folk/ghost" and _fig: for p: String in _fig.parts: (_fig.parts[p] as MeshInstance3D).transparency = 0.45
 
+## Percy's first sixteen have five movements, the later ones fifteen on the same bones: whoever lacks one takes it from them.
+const LENDER := "folk/desert_f"
+static var _lent := {}
+func _borrow() -> void:
+	if _anim == null or not Models.has(LENDER): return
+	if _lent.is_empty():
+		var from := Models.make(LENDER, "figure")
+		var a := from.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if a: for n in a.get_animation_list(): _lent[n] = a.get_animation(n)
+		from.free()
+	var mine := _anim.get_animation_library("")
+	for n: String in _lent:
+		if not mine.has_animation(n): mine.add_animation(n, _lent[n])
+
 ## A weapon of the starter's in his hand, those whose shape there is.
 func _arms(a: Dictionary) -> Dictionary:
 	var o := {}
@@ -109,8 +137,12 @@ func _arms(a: Dictionary) -> Dictionary:
 ## Percy, AD's: his meshes, and the starter's movements for all that he left out.
 func _own_figure(m: String) -> Fig:
 	var s := Fig.src(m)
-	var from := Fig.src("people")
-	if s.own == from.own: for k: String in from.clips: if not s.clips.has(k): s.clips[k] = from.clips[k]
+	for file: String in ["hero/hero_m", "people"]:      # Percy's hero first: he talks, sweeps, stirs, cheers
+		if not Models.has(file): continue
+		var from := Fig.src(file)
+		if s.own == from.own: for k: String in from.clips: if not s.clips.has(k): s.clips[k] = from.clips[k]
+	for n: String in ROUND: if s.clips.has(n): s.clips[n].loop = true      # talk2 stir sweep: models/import.gd does not know them for such as go round
+	_his = true
 	var f := Fig.person({"file": m, "wear": s.meshes.keys(), "tall": float(row.get("tall", 1.0))})
 	if row.has("tint"): f.tint("dye", Color(str(row.tint)))
 	return f
@@ -122,8 +154,10 @@ func lose() -> void:
 	_anim = null
 	_now = ""
 
-func _ground(p: Vector3) -> Vector3:
-	return Vector3(p.x, World.floor_at(p.x, p.z, World.height(p.x, p.z) + float(row.get("y", 0.0)) + 0.6), p.z)
+## The floor under a place: a deck or a stair too. y: how high he comes from; else his own (row.y, over the sea) or the land's.
+func _ground(p: Vector3, y := -INF) -> Vector3:
+	if y == -INF: y = float(row.y) if row.has("y") else World.height(p.x, p.z)
+	return Vector3(p.x, World.floor_at(p.x, p.z, y + 0.6), p.z)
 
 # ---- once a frame ----
 
@@ -132,7 +166,7 @@ func tick(dt: float, h: Vector3, into: Node3D, speaks: bool, may_make: bool) -> 
 	var made := false
 	d = Vector2(at.x - h.x, at.z - h.z).length()
 	if node == null:
-		if d > MAKE or not may_make: return false
+		if d > MAKE or not may_make or not Models.ready(row.model): return false
 		_make(into)
 		made = true
 	elif d > LOSE:
@@ -179,6 +213,12 @@ func _live(dt: float, h: Vector3) -> void:
 			elif sees or _speaks: want = to_him
 		_: want = home_yaw if not sees else home_yaw + clampf(angle_difference(home_yaw, to_him), -1.5, 1.5)
 	if _speaks and way != "sit": want = to_him
+	if (_speaks or line != "") and not _talks: _word = "talk2" if randf() < 0.5 else "talk"
+	_talks = _speaks or line != ""
+	_cheers -= dt
+	if go <= 0.0 and way != "sit":
+		if _cheers > 0.0: clip = _glad
+		elif _talks and clip == "" and (_his or _anim): clip = _word      # the starter's people speak with their hands by themselves
 	_v = lerpf(_v, go, 1.0 - exp(-6.0 * dt))
 	yaw = wrapf(yaw + angle_difference(yaw, want) * (1.0 - exp(-(4.5 if go > 0.0 or _speaks else 3.0) * dt)), -PI, PI)
 	if _v > 0.05: _go(dt)
@@ -191,6 +231,21 @@ func _speak_up() -> void:
 	_line_t = 2.2 + line.length() * 0.05
 	_hush = Main.it.clock + _line_t + 2.5
 	_next_line = 45.0 + randf() * 60.0
+
+## A quest is done: he is glad of it, where his figure can be.
+func glad() -> void:
+	_glad = "cheer" if _can("cheer") else "greet"
+	if _can(_glad): _cheers = 1.55
+
+const ROUND := ["idle", "walk", "talk", "talk2", "work", "tend", "sit", "sit_ground", "stir", "sweep"]
+const ELSE := {"stir": "tend", "sweep": "tend", "tend": "work", "work": "chop", "sit_drink": "sit", "sit_ground": "sit", "sit": "sit_ground", "talk2": "talk"}      ## what stands in for a movement his figure has not
+func _can(n: String) -> bool: return _fig.has_clip(n) if _fig else _anim.has_animation(n) if _anim else false
+func _nearest_clip(n: String) -> String:
+	for i in 4:
+		if _can(n): return n
+		if not ELSE.has(n): break
+		n = ELSE[n]
+	return "idle"
 
 ## He goes about: gives how fast.
 func _stroll(dt: float, way: String, sees: bool) -> float:
@@ -213,19 +268,20 @@ func _go(dt: float) -> void:
 	var step := Vector3(sin(yaw), 0, cos(yaw)) * _v * dt
 	var to := at + step
 	var free := World.push(to, 0.35)
-	if World.water(free.x, free.z) - World.height(free.x, free.z) > 0.35: free = at      # nobody walks into the river
+	free = _ground(free, at.y)
+	if World.water(free.x, free.z) - free.y > 0.35 or at.y - free.y > 1.2: free = at      # nobody walks into the river, nor off a deck
 	if Vector2(free.x - to.x, free.z - to.z).length() > 0.004:
 		_stuck += dt
 		if _stuck > 1.2:
 			_to = at
 			_stuck = 0.0
-	at = _ground(free)
+	at = free
 
 func _show(dt: float, o: Dictionary, clip: String, sits: bool) -> void:
 	if _fig:
 		o.v = _v if _v > 0.1 else 0.0
 		if clip:
-			o.clip = clip if _fig.has_clip(clip) else {"work": "chop", "sit": "sit_ground"}.get(clip, "idle")
+			o.clip = _nearest_clip(clip)
 			o.sits = sits
 		elif row.has("calling"): o.calling = row.calling
 		Man.folk(_fig, at, yaw, dt, o)
@@ -233,13 +289,12 @@ func _show(dt: float, o: Dictionary, clip: String, sits: bool) -> void:
 	node.position = at
 	node.rotation.y = yaw
 	if _anim == null: return
-	var n := "walk" if _v > 0.1 else "talk" if _speaks else clip if clip else "idle"
-	for q: String in [n, {"tend": "work", "sit_ground": "sit", "sit_drink": "sit", "walk": "idle"}.get(n, "idle"), "idle"]:
-		if not _anim.has_animation(q): continue
-		if _now != q:
-			_anim.play(q, 0.25)
-			_now = q
-		break
+	var n := _nearest_clip("walk" if _v > 0.1 else clip if clip else "idle")
+	if _now != n and _anim.has_animation(n):
+		_anim.play(n, 0.25)
+		if _now == "": _anim.seek(randf() * _anim.get_animation(n).length)
+		_now = n
+	_anim.advance(dt * _pace)
 
 ## What the others are told of him (Folk.list).
 func told() -> Dictionary:

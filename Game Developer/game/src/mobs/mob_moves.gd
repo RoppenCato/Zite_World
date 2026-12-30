@@ -480,7 +480,7 @@ class Blink extends MobMove:
 			fx("_out", {"at": m.at + Vector3(0, 0.6, 0), "r": m.r * 1.5})
 			sound("out")
 			m.out = true)
-		if not back: mark("circle", {"at": to, "r": m.r + 0.9, "t": goes + 0.45})
+		if not back: mark("circle", {"at": to, "r": m.r + 0.3, "t": goes + 0.45})      # only where it will stand, not under his feet: this red does not hurt, and who dodged it had no dodge left for the bite
 		goes += 0.45
 		after(goes, _comes.bind(back))
 	func _comes(back: bool) -> void:

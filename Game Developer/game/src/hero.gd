@@ -376,6 +376,7 @@ func _clothe() -> void:
 		_heads = j if j is Dictionary else {"": {}}
 	var bare := {"head": true, "chest": true, "legs": true}
 	var hides := {}
+	var firm := 0.0
 	for slot: String in WORN:
 		var q: Dictionary = Sheet.gear.get(slot, {})
 		if q.is_empty(): continue
@@ -384,6 +385,7 @@ func _clothe() -> void:
 		on[_put(fig, f, slot, x)] = Color.WHITE
 		bare.erase(slot)
 		if slot == "head": hides = _heads.get(f.get_file(), {})
+		if slot == "chest": firm = 0.0 if "magician" in f else 0.5 if f.ends_with("_00") or f.ends_with("_01") else 0.8      # cloth, the first leather, plate (mine)
 	if bare.has("legs"): on["under"] = Color.WHITE
 	if bare.has("chest") and fig.S.meshes.has("shirt"): on["shirt"] = Color.WHITE      # once Percy, AD's bodies have one
 	var hair := int(L.get("hair", 0)) + 1
@@ -394,6 +396,7 @@ func _clothe() -> void:
 		if not fig.parts.has(n): fig.put_on(n, fig.S)
 		fig.tint(n, on[n])
 	for n: String in fig.parts: fig.parts[n].visible = on.has(n)
+	if hang: hang.firm = firm
 
 ## One piece on any figure with his bones; gives what it is called among the figure's parts.
 static func _put(who: Fig, f: String, slot: String, x: String) -> String:
@@ -1164,6 +1167,7 @@ func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 	fig.write()
 	fig.pale(real)
 	hang.swing_hair(dt)
+	hang.swing_soft(dt)
 	hang.coat = 0.12 if mount else 0.05 if not ground else 0.02      # off the saddle, off his legs as he jumps
 	hang.swing_cape(dt, swim, func(x: float, z: float) -> float: return World.height(x, z)) if down else hang.swing_cape(dt, swim)
 	_face(dt)

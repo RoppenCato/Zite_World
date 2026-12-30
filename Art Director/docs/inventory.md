@@ -26,7 +26,8 @@
 | shadow_beast in Evernight | mended, drop 34 | told from the grass at 28 m; not seen in fog or rain |
 | Small things on the squares: cats, chess, cups, crates, tubs, snow folk, snow lantern (14) | finished, drop 35 | cups not seen from near in the game |
 | Mounts | finished; the two upper ones raised in drop 50 | ridden and measured in the land (drop 36); the upper two are over 13,000 triangles; the wyrm's wings go through trees |
-| The great map: frames, corners, ribbons, signs, cloud (63) | finished, drop 51 | hung in Vera's page by a patch; the lands' small signs not used yet |
+| The great map: frames, corners, ribbons, signs, cloud, compass rose (64) | finished, drops 51 and 53 | hangs in Vera's page, the rose not yet; the lands' small signs not used yet |
+| Her figure and four soft bones; all fifty suits on it | finished, drops 52 and 54 | the game's import must know the bones first; the spring is Stan's |
 | Hearthglade, Millbrook, Lanternroot, props | finished | `goblin_hut` plain; the scars of `ram_stone` look laid on; `wonder_harp` 4,157 triangles (4,000 asked) |
 | Aurenhal and the land | finished | eight great buildings are over their triangles; smooth clouds |
 | Emberhall, Rime, Saffra, Stiltmere, Blackwake, Gullsrest, Lastlight, the tombs, all ruins | finished | see drops 20, 22, 26, 32 and 37 (six ruins made again); `great_hall` 16,961 triangles (14,000 asked) |

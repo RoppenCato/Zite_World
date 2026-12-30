@@ -49,7 +49,6 @@ var cd := {}                 ## special id: seconds until it may again
 var pause := 0.0             ## no special before this is over
 var swing_t := 0.0
 var blow := {}               ## a plain swing under way: {t, wind, of, did}
-var spring := {}             ## it draws back to leap: {s: the special, t}
 var lost := 0.0              ## so long it cannot reach him
 var nearest := 99.0          ## so near it has come to him since it last saw him,
 var no_nearer := 0.0         ## and for so long it has not come nearer

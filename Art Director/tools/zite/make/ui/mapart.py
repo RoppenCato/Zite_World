@@ -121,6 +121,29 @@ def ring(size=256):
     p = Pen(size, 128, 4); s = Sheet(p); d = np.hypot(p.x - 64, p.y - 64); s.lay(C('#ffc83a'), np.where(d < 54, .10 + .26 * np.clip(d / 54, 0, 1) ** 5, 0)); s.lay(C('#ffcf4a'), np.exp(-((d - 55) / 4.5) ** 2) * .55); s.lay(C('#2a1030'), np.clip((3.9 - np.abs(d - 55)) * p.k / 2, 0, 1) * .9); t = np.clip(.5 - (p.x + p.y - 128) / 150, 0, 1)[..., None]; s.lay(C('#fff4c0') * t + C('#e8921c') * (1 - t), np.clip((2.4 - np.abs(d - 55)) * p.k / 2, 0, 1))
     for i in range(4): a = i * np.pi / 2; s.lay(C('#2a1030'), p.poly(star(64 + 55 * np.cos(a), 64 + 55 * np.sin(a), 8.8, 5.6, 2)).astype(np.float32)); s.lay(C('#fff0b0'), p.poly(star(64 + 55 * np.cos(a), 64 + 55 * np.sin(a), 6.2, 3.6, 2)).astype(np.float32))
     return s.small()
+def rose(size=384):
+    """the compass rose: north is a crystal, the others gold; a letter over north. Lit from the upper left, a dark line round all of it, for any ground"""
+    p = Pen(size, 128, 4); s = Sheet(p); X, Y = 64, 71; k = p.k; r = np.hypot(p.x - X, p.y - Y); aa = lambda v: np.clip(v * k / 2 + .5, 0, 1); L = np.clip(.5 - (p.x - X + p.y - Y) / 110, 0, 1)[..., None]; ink = C('#1c0f36'); gold = C('#fff2bc') * L + C('#d98a22') * (1 - L)
+    at = lambda t, d, w=0: (X + d * np.sin(t) + w * np.cos(t), Y - d * np.cos(t) + w * np.sin(t)); full = lambda t, R, w, b: [at(t, R), at(t, b, w), at(t, 0), at(t, b, -w)]; P = np.pi
+    long_ = [(i * P / 2, 53 if i == 0 else 50) for i in (2, 1, 3, 0)]; short = [(P / 4 + i * P / 2, 35) for i in range(4)]
+    leaves = [[(at(t, 41 + 0 * u)[0] + u * np.cos(q) - v * np.sin(q), at(t, 41)[1] + u * np.sin(q) + v * np.cos(q)) for u, v in ((0, 0), (3, -2.6), (7, -2.9), (13, 0), (7, 2.9), (3, 2.6))] for t, _ in short for q in (t - P / 2 - .62, t - P / 2, t - P / 2 + .62)]
+    n = [(0, 0), (4.2, 0), (9.6, 8.6), (9.6, 2), (8, 2), (8, 0), (14, 0), (14, 2), (12.4, 2), (12.4, 13), (9.4, 13), (3.8, 4), (3.8, 11), (5.4, 11), (5.4, 13), (0, 13), (0, 11), (1.4, 11), (1.4, 2), (0, 2)]; N_ = p.poly([(X - 7 + x, 1.8 + y) for x, y in n])
+    all_ = r < 44.6
+    for t, R in long_: all_ = all_ | p.poly(full(t, R, 8.6, 9.5))
+    for q in leaves: all_ = all_ | p.poly(q)
+    all_ = all_ | N_; d = far(~all_) / k; s.lay(C('#170b30'), np.roll(s.blur(d < 1.5, 2.2), (int(1.6 * k), int(1.1 * k)), (0, 1)) * .55); s.lay(ink, aa(1.7 - d))
+    for i, q in enumerate(leaves): m = p.poly(q); s.lay(ink, aa(1.0 - far(~m) / k)); s.lay(gold * (1.0 if i % 3 == 1 else .86), m)
+    s.lay(gold, aa(2.0 - np.abs(r - 42.4))); s.lay(ink, aa(.55 - np.abs(r - 40.0))); s.lay(C('#4a56cc') * L + C('#20206a') * (1 - L), aa(39.6 - r)); s.lay(C('#8f7cf0'), aa(.35 - np.abs(r - 30.2)) * .9); s.lay(C('#ffffff'), np.exp(-(r / 17) ** 2) * .38)
+    th = np.arctan2(p.x - X, -(p.y - Y)); u = np.abs((th / (P / 16) + .5) % 1 - .5) * (P / 16) * r; s.lay(C('#ffe9ae'), aa(.42 - u) * aa(38.0 - r) * aa(r - np.where(np.abs((th / (P / 8) + .5) % 1 - .5) < .25, 33.0, 35.4)))
+    def point(t, R, w, b, light, dark):
+        m = p.poly(full(t, R, w, b)); s.lay(ink, aa(1.25 - far(~m) / k)); left, right = p.poly([at(t, R), at(t, 0), at(t, b, -w)]), p.poly([at(t, R), at(t, b, w), at(t, 0)])      # its two slopes: the one that looks up and to the left is light
+        up = np.cos(t) * -1 * .7071 + np.sin(t) * -1 * .7071; a, c = (light, dark) if up < .1 else (dark, light); f = np.clip(1 - r / R, 0, 1)[..., None]
+        for q, col in ((left, a), (right, c)): s.lay(np.clip(C(col) * (1.04 - .20 * f), 0, 1), q)
+        s.lay(C('#fffdf0'), aa(.28 - np.abs((p.x - X) * np.cos(t) + (p.y - Y) * np.sin(t))) * m * .75)
+    for t, R in short: point(t, R, 6.4, 8.5, '#b9b4ff', '#5b4fc0')
+    for t, R in long_: point(t, R, 8.6, 9.5, *(('#d2fdff', '#22a4d4') if R == 53 else ('#fff4c8', '#dc9328')))
+    s.lay(ink, aa(8.4 - r)); s.lay(gold, aa(7.4 - r)); s.lay(ink, aa(5.4 - r)); s.lay(C('#c8fff6') * L + C('#149ab4') * (1 - L), aa(4.8 - r)); s.lay(C('#ffffff'), p.ell(X - 1.7, Y - 1.9, 1.6, 1.0, -40) * .9)
+    s.lay(gold * .55 + C('#fff6d8') * .45, N_); return s.small()
 def cloud(n=768):
     """the tile of cloud, in the form the map's shader reads: red how thick, green how the light lies on it. Heaps of round puffs, each heap small on large"""
     r = np.random.default_rng(29); h = np.zeros((n, n), np.float32); y, x = np.mgrid[0:n, 0:n].astype(np.float32)
@@ -150,8 +173,8 @@ def make(where):
     for n in LANDS:
         im['frame_' + n] = frame(n, B); im['ribbon_' + n] = ribbon(n, B); im['land_' + n] = sign('land_' + n, LAND[n])
         for k in ('top', 'foot'): im['%s_%s' % (k, n)] = painted('%s_%s' % (n, k), size=400, gain=1.12)
-    for n in ('town', 'city', 'camp', 'stone', 'lair'): im[n] = sign(n, SHIELD[n]); im[n + '_dark'] = sign(n, SHIELD['dark'], True)
-    im['me'] = me(); im['ring'] = ring(); im['cloud'] = cloud(); size = 0
+    for n in ('town', 'city', 'camp', 'stone', 'lair'): z = 128 if n in ('stone', 'lair') else 96; im[n] = sign(n, SHIELD[n], size=z, gain=.86 if n == 'lair' else 1.12); im[n + '_dark'] = sign(n, SHIELD['dark'], True, size=z, gain=1.7 if n == 'stone' else 1.12)
+    im['me'] = me(); im['ring'] = ring(); im['compass'] = rose(); im['cloud'] = cloud(); size = 0
     for n, p in im.items(): f = os.path.join(where, n + '.png'); p.save(f, optimize=True); size += os.path.getsize(f)
     print(len(im), 'pictures', size // 1024, 'KB'); return im
 if __name__ == '__main__': make(OUT if 'out' in sys.argv else os.path.join(ROOT, 'work', 'mapart', 'png'))

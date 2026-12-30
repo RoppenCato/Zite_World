@@ -1039,6 +1039,7 @@ func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 	fig.write()
 	fig.pale(real)
 	hang.swing_hair(dt)
+	hang.coat = 0.12 if mount else 0.05 if not ground else 0.02      # off the saddle, off his legs as he jumps
 	hang.swing_cape(dt, swim, func(x: float, z: float) -> float: return World.height(x, z)) if down else hang.swing_cape(dt, swim)
 	_face(dt)
 

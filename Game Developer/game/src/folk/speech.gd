@@ -74,8 +74,7 @@ static func _gives(c: Dictionary) -> String:
 
 static func _taken(who: String, id: String) -> void:
 	Quests.take(id)
-	if Quests.state(id) == "ready" and Quests.ender(id) == who: quest(who, id)      # he had done it already
-	else: after(who, id)
+	after(who, id)
 static func _told(who: String, id: String, pick: int) -> void:
 	Quests.finish(id, pick)
 	if Quests.state(id) == "ready": bye()      # the bag was full
@@ -86,7 +85,7 @@ static func _not_now(who: String, id: String) -> void: after(who, id)
 static func after(who: String, id := "") -> void:
 	if id and Quests.state(id) == "open": _put_off[id] = true
 	for q: Array in _quests(who):
-		if q[0] != id and (q[1] == "ready" or q[1] == "open" and not _put_off.has(q[0])): return quest(who, q[0])
+		if q[1] == "ready" or q[0] != id and q[1] == "open" and not _put_off.has(q[0]): return quest(who, q[0])      # also the one just taken, if he had done it already
 	if Quests.state(id) == "open" and _menu(who).choices.size() > 2: _talk(who)
 	else: bye()
 

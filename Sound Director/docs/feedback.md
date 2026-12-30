@@ -14,3 +14,7 @@ His words are quoted as he wrote them. The rules drawn from them stand under the
 - 2026-12-30 (mine): the letters of origin in Baldr's library are its own: read what they mean in its `CREDITS.md`, never carry a letter over by its look.
 - 2026-12-30 (mine): the mix is made in the running game, not on the table: songs that sat right by themselves were as faint as the wind once the sliders, the air and the blows were there. Record the buses apart, compare, change, record again.
 - 2026-12-30 (mine): a creature that cries at every blow covers the blow. One cry every other second is plenty for a boss.
+- 2026-12-30 (mine): a family of finds: the fall throws a phrase up and leaves it open, the taking brings it home. Two joys, one song, and the second may be small.
+- 2026-12-30 (mine): a creature's voice from a sound model: measure which of its tones are clean and what note they are, and build all it says from those few. It has one throat then, and it is in tune.
+- 2026-12-30 (mine): keep one note back. A song that lacks its third all the way up the stair has something to give at the top.
+- 2026-12-30 (mine): weather is weighed against the cries of foes, not against silence.

@@ -264,3 +264,6 @@ def _():
     for i in range(4): p.bolt([T[i], ((T[i][0] + T[i + 1][0]) / 2 * .8, (T[i][1] + T[i + 1][1]) / 2 * .8 - .12), T[i + 1]], .020, '#ffc02a', '#fffde0', .8, .2, seed=i + 5, branch=1, fork=.25)
     for i, t in enumerate(T): p.bolt([t, (t[0] * .5, .30), (.05, .02)], .014, '#c090ff', 'white', .7, .2, seed=i + 15, branch=1, fork=.2); orbglow(p, *t, .085, '#ffd04a', k=.9)
     orbglow(p, .05, .06, .20, '#ffd86a'); return p
+@icon('m_dragon')
+def _():      # the dawnling before the rising light it was born from
+    p = P('#120838', '#5a3ae0', at=(.05, -.05), k=.8, r=1.1); p.rays(.02, .02, 18, '#ffd07a', .42, .2, 1.8); p.glow(.02, .06, .85, '#7a6aff', .35); p.stars(26); p.obj('dawnling_head', .46, .10, 1.62, key=('#ffd6b4', .66), rl=('#ff6ab0', .8), rr=('#ffc060', 1.0), amb=('#b89cf4', .52), aura=('#fff0b0', .8, .05)); return p

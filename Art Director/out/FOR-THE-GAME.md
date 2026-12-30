@@ -80,3 +80,7 @@ No `paces` are set in the game's data, so every creature is taken to walk 1.4 an
 ## 9. Corners without a way they look
 
 Until 2026-12-30, night, 85 files had corners with a normal of no length. Such a corner is no number to the shader; with the glow it can make a whole picture black for a moment. All are mended (drop 3y) and every file is checked as it is written. If the game ever showed a black flash, this may have been it: **take those 85 files again.** They are simply all files that changed with that commit.
+
+## 10. What I saw in the running game
+
+Ten things, worst first, in `out/30-seen-in-the-game/NOTES.md`. The first one matters most: the eight rare creatures are never shown, their cousins are dyed instead.

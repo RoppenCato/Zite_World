@@ -203,7 +203,8 @@ func _first_quests() -> void:
 	await _choose(TAKE)
 	_is("sb_dress", "taken")
 	await _shut()
-	for b in Sheet.BAG: if not Sheet.bag[b].is_empty() and Sheet.bag[b].item.slot == "feet": want(Sheet.wear(b) == "", "he puts the boots on")
+	var boots := range(Sheet.BAG).filter(func(b: int) -> bool: return not Sheet.bag[b].is_empty() and Sheet.bag[b].item.slot == "feet" and Sheet.why_not(Sheet.bag[b].item) == "")      # a slime may have dropped a pair that is not for him
+	if want(not boots.is_empty(), "Odrin's boots are in his bag"): want(Sheet.wear(boots[0]) == "", "he puts the boots on")
 	await _hand_in("sb_dress")
 	# learn, and a talent
 	if Sheet.level < 2: Sheet.gain_xp(Rules.xp_to(1) - Sheet.xp)

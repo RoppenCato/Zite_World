@@ -139,7 +139,10 @@ static func _nearest(h: Hero) -> Dictionary:
 		var reach: float = {"person": REACH, "waystone": 4.2}.get(q.kind, 2.6)
 		if way.length() > reach or absf(q.at.y - h.at.y) > 3.5: continue
 		var w := way.length() - 1.2 * look.dot(way.normalized())      # what he faces goes before what is behind him
-		if q.kind == "person" and q.mark != "" and not q.dim: w -= 0.8
+		if q.kind == "waystone": w -= 1.8      # from its edge: it is wide
+		elif q.kind == "person":
+			if q.mark != "" and not q.dim: w -= 0.8
+			elif people[q.id].row.does.is_empty(): w += 1.2      # who only passes by does not take the key from a stone or a chest
 		if w >= least: continue
 		least = w
 		best = q

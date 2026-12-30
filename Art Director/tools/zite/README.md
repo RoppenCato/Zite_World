@@ -43,3 +43,5 @@ Run them from `C:/dev/Zite World/Art Director`. Then LOOK at the picture with th
 ## How to work
 Make the first thing all the way, look at it large and at the game's size, mend what is weak, twice or three times; only then the next. Reuse your own functions, but change proportion, stance and outline every time. Look at your sheet as a stranger: what is the ugliest thing on it? Mend that one. Stop when each is good, not when each is perfect: there are nine hundred things to make.
 **Report** (short): what is delivered, what is weak or not looked at, the path of one sheet for each group (`work/<yours>/sheet_*.png`, at most 1900 pixels wide), blow times for movements.
+- `four.py`: in `tail_` (and `tup` of the gaits) a POSITIVE `up` lowers the tail. It stays so, for finished beasts were judged with it: give a negative number to lift it, and look at the run from the side.
+- `fall_dead` and `rise` lent to a body much larger or smaller than a man go into the earth: call `m.ground('fall_dead')` after lending.

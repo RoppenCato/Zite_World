@@ -64,6 +64,13 @@ func start() -> void:
 	env.adjustment_enabled = true
 	env.fog_enabled = true          # only for what has a plain material of its own; our shaders bring their air with them
 	env.fog_sky_affect = 0.0
+	# air that takes the light: every shaft between trees, every lamp and spell has its glow in it; how thick: Moods, "volume"
+	env.volumetric_fog_enabled = L == 2
+	env.volumetric_fog_length = 90.0
+	env.volumetric_fog_detail_spread = 2.0
+	env.volumetric_fog_anisotropy = 0.45
+	env.volumetric_fog_ambient_inject = 0.0
+	env.volumetric_fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -176,6 +183,9 @@ func _shine(dt: float, jump: bool) -> void:
 	env.ambient_light_energy = 1.0
 	env.fog_light_color = colour((M.fog as Vector3).clamp(Vector3.ZERO, Vector3.ONE))
 	env.fog_density = M.fog_ * 1.1
+	if env.volumetric_fog_enabled:
+		env.volumetric_fog_density = M.volume * (0.6 + 0.8 * M.rays)
+		env.volumetric_fog_albedo = colour(((M.glow as Vector3) * 0.6 + (M.fog as Vector3) * 0.4).clamp(Vector3.ZERO, Vector3.ONE))
 	env.adjustment_saturation = M.grade.x
 	env.adjustment_contrast = M.grade.y * 1.06
 	env.adjustment_brightness = M.grade.z

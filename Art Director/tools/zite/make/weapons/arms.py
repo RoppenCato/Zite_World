@@ -32,6 +32,9 @@ def rays_out(n, r0, r1, c=(0, 0), a0=0.0, w=.5, r_mid=None):
 def crescent(r, w, open_=.55, c=(0, 0), a0=0.0, n=14):
     """a moon: r its outer radius, w how thick its middle is, open_ how far its horns stand apart (radians each side); its belly looks along a0"""
     t = np.linspace(-(math.pi - open_), math.pi - open_, n * 2 + 1); out = np.stack([np.cos(t), np.sin(t)], 1) * r; tip = out[-1]; x0 = r - w; k = (tip[1] ** 2 + (tip[0]) ** 2 - x0 ** 2) / (2 * (x0 - tip[0])) if abs(x0 - tip[0]) > 1e-6 else 1e3; cx = -k; ri = x0 + k; a1 = math.atan2(tip[1], tip[0] - cx); t2 = np.linspace(a1, -a1, n * 2 + 1)[1:-1]; inn = np.stack([cx + np.cos(t2) * ri, np.sin(t2) * ri], 1); o = np.concatenate([out, inn]); ca, sa = math.cos(a0), math.sin(a0); return o @ np.array([[ca, sa], [-sa, ca]]) + np.array(c)
+def ribbon(P, L, R_=None, n=5, tip=True):
+    """an outline along a middle line P [(x, z)], L and R_ how wide it is to the left and the right at each point (n places between two points); tip: it ends in a point"""
+    P = np.asarray(P, float); m = (len(P) - 1) * n + 1; T = np.linspace(0, 1, m); Q = np.array([spline(np.concatenate([P, P[:, :1] * 0], 1), t)[:2] for t in T]); D = unit(np.gradient(Q, axis=0)); N = np.stack([-D[:, 1], D[:, 0]], 1); R_ = L if R_ is None else R_; f = lambda w: np.interp(T, np.linspace(0, 1, len(w)), w)[:, None]; a, b = Q + N * f(L), Q - N * f(R_); return np.concatenate([b[:-1], Q[-1:], a[:-1][::-1]]) if tip else np.concatenate([b, a[::-1]])
 def shift(o, d=(0, 0), a=0.0, k=1.0): ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a)); return (np.asarray(o, float)[:, :2] * k) @ np.array([[ca, sa], [-sa, ca]]) + np.array(d, float)
 def _seg(L): A = np.concatenate([q for q in L]); B = np.concatenate([np.roll(q, -1, 0) for q in L]); return A, B
 def _dist(P, A, B):
@@ -85,21 +88,23 @@ def wood_(s, col='wood', seed=0, f=16): paint_(s, col); streaks(s, sunny(C(col),
 def grip(z0, z1, r=.021, col='leather', col2=None, turns=6, n=7, belly=.12, deep=.13):
     """a thick grip wound with a strap; col2: the thread in the groove"""
     turns = min(turns, 8); m = int(turns * 3.2); T = np.linspace(0, 1, m + 1); A = np.arange(n) / n * TAU; R_ = []; w = []
-    for t in T: ph = np.cos(A - t * turns * TAU); q = r * (1 + belly * math.sin(math.pi * t)) * (1 + deep * ph * .7); w.append(ph); R_.append(np.stack([np.cos(A) * q, np.sin(A) * q, A * 0 + z0 + (z1 - z0) * t], 1))
+    for t in T: ph = np.cos(A - t * turns * TAU); q = r * (1 + belly * math.sin(math.pi * t)) * (1 + deep * np.where(ph > 0, ph * .8, ph * .25)); w.append(ph); R_.append(np.stack([np.cos(A) * q, np.sin(A) * q, A * 0 + z0 + (z1 - z0) * t], 1))
     s = loft(np.array(R_), col); w = np.concatenate([np.concatenate(w), [0, 0]]); dye(s, sunny(C(col), .8), ss(.2, 1, w) * .6); dye(s, col2 or dusky(C(col), 1), ss(-.35, -.9, w) * .9); return s
 def haft(z0, z1, r, col='wood', n=7, bow=(0, 0), wob=.12, seed=0, seg=None, knots=0, paint=True, metal_=None):
     """a long haft from z0 to z1; r: its radius (a number or several from below upward); bow: how far its middle stands out (x, y)"""
     m = seg or max(5, int((z1 - z0) / .09)); T = np.linspace(0, 1, 5); P = [(bow[0] * math.sin(math.pi * t), bow[1] * math.sin(math.pi * t), z0 + (z1 - z0) * t) for t in T]; g = rng(seed); K = [(g.uniform(.1, .95), g.uniform(0, TAU)) for _ in range(knots)]
-    s = pipe(P, r, n, m, col, bump=lambda t, a: wob * (noise(np.cos(a) + seed, np.sin(a), t * 7) - .5) * 2 + sum(.5 * math.exp(-((t - u) / .025) ** 2) * np.maximum(0, np.cos(a - v)) ** 2 for u, v in K))
+    calm = lambda t: .12 if -.43 < z0 + (z1 - z0) * t < .19 else 1.0      # smooth under the grips
+    s = pipe(P, r, n, m, col, bump=lambda t, a: calm(t) * (wob * (noise(np.cos(a) + seed, np.sin(a), t * 7) - .5) * 2 + sum(.5 * math.exp(-((t - u) / .025) ** 2) * np.maximum(0, np.cos(a - v)) ** 2 for u, v in K)))
     if metal_: s = steel_(crisp(s, 60), metal_)
     elif paint: wood_(s, col, seed, 20)
     q = np.array([spline(np.array(P, float), u) for u in np.linspace(0, 1, 40)]); s.ax = lambda z: np.stack([np.interp(z, q[:, 2], q[:, 0]), np.interp(z, q[:, 2], q[:, 1]), np.asarray(z) * 0], -1); return s
-def collar(z, r, h=.03, kind='iron', n=10, sq=(1, 1), fat=.25, col=None):
+def collar(z, r, h=.03, kind='iron', n=8, sq=(1, 1), fat=.25, col=None):
     """a ring of metal round a haft or grip"""
     s = crisp(loft(turn_rings([(r * .9, z - h / 2), (r * (1 + fat), z - h * .30), (r * (1 + fat), z + h * .30), (r * .9, z + h / 2)], n, sq), col or 'steel', (False, False)), 40); return s if col else steel_(s, kind)
 def turn_rings(prof, n, sq=(1, 1)): A = np.arange(n) / n * TAU; return np.array([np.stack([np.cos(A) * r * sq[0], np.sin(A) * r * sq[1], A * 0 + z], 1) for r, z in prof])
 def knob(z, r, kind='iron', k=(1, 1, 1), n=10, m=7, col=None, rough=0): s = ball((0, 0, z), (r * k[0], r * k[1], r * k[2]), col or 'steel', n, m, rough); return s if col else steel_(s, kind)
-def turned(prof, kind='steel', n=12, sq=(1, 1), col=None, ang=38): s = crisp(turn(prof, n, col or 'steel', sq), ang); return s if col else steel_(s, kind)
+def turned(prof, kind='steel', n=12, sq=(1, 1), col=None, ang=38):
+    prof = prof if prof[0][1] <= prof[-1][1] else prof[::-1]; s = crisp(turn(prof, n, col or 'steel', sq), ang); return s if col else steel_(s, kind)
 def rod(P, r, kind='gold', n=6, seg=None, flat=None, ends=('round', 'round'), up=(0, 1, 0), col=None): s = pipe(P, r, n, seg, col or 'gold', flat, up, ends=ends); return s if col else steel_(crisp(s, 60), kind)
 def spike(P, r, kind=None, col=None, n=6, seg=None, ridges=0, flat=None, power=.8, ang=50):
     s = crisp(horn(P, r, n, col or 'bone', seg, .03, ridges, flat, (0, 1, 0), power), ang); return steel_(s, kind) if kind else s
@@ -130,7 +135,7 @@ def cut(r, col='cyan', n=8, a=.25, k=(1, 1, 1), seed=0, hi='white', lo=None):
     s = ball((0, 0, 0), (r * k[0], r * k[1], r * k[2]), col, n, max(4, n // 2 + 1)).facet(); s.normals(); return ice_(s, col, a, seed, lo or tone(C(col), .62, 1.2, -10), hi)
 def orbstone(r, col, a=.2, hi='white', lo=None, n=14, m=10, swirl=.5, seed=0):
     """a smooth ball with light turning in it"""
-    s = ball((0, 0, 0), r, col, n, m); p = s.p / r; w = fbm(p[:, 0] * 1.6 + seed + p[:, 2] * swirl, p[:, 1] * 1.6, p[:, 2] * 2.2 - p[:, 0] * swirl, 3); t = np.clip((w - .32) / .36, 0, 1); lo = C(lo) if lo is not None else tone(C(col), .62, 1.2, -16); s.c = np.where(t[:, None] < .5, mix(np.broadcast_to(lo, s.p.shape), np.broadcast_to(C(col), s.p.shape), np.clip(t * 2, 0, 1)), mix(np.broadcast_to(C(col), s.p.shape), np.broadcast_to(C(hi), s.p.shape), np.clip(t * 2 - 1, 0, 1))); s.a[:] = a; return s
+    s = ball((0, 0, 0), r, col, n, m); p = s.p / r; w = fbm(p[:, 0] * 1.6 + seed + p[:, 2] * swirl, p[:, 1] * 1.6, p[:, 2] * 2.2 - p[:, 0] * swirl, 3); t = np.clip((w - .32) / .36, 0, 1); lo = C(lo) if lo is not None else tone(C(col), .62, 1.2, -16); col, lo, hi = tone(C(col), .86, 1.18), tone(lo, .85, 1.15), mix(C(hi), C(col), .30); s.c = np.where(t[:, None] < .5, mix(np.broadcast_to(lo, s.p.shape), np.broadcast_to(C(col), s.p.shape), np.clip(t * 2, 0, 1)), mix(np.broadcast_to(C(col), s.p.shape), np.broadcast_to(C(hi), s.p.shape), np.clip(t * 2 - 1, 0, 1))); s.a[:] = np.clip(.34 + .5 * a - .22 * np.clip(t * 2 - 1, 0, 1), 0, 1); return s
 def gemstone(x, z, r, col, y=.0, kind='gold', a=.35, k=1.0, n=8):
     """a stone in a rim of metal, on the flat side at height y"""
     s = cut(r, col, n, a, (1, .62, k), 3); ri = steel_(crisp(at(turn([(r * .8, -.004), (r * 1.34, -.004), (r * 1.28, r * .34), (r * .98, r * .42), (r * .9, r * .2)], max(8, n), 'gold', (1, k)), (0, 0, 0), (90, 0, 0)), 40), kind); return at(fuse([s, ri]), (x, -y, z))
@@ -172,10 +177,10 @@ def shell(R_, thick=.05, spread=66, n=9, cols=('#ffe8d0', '#ff9f86'), deep=.35, 
     s = plate(o, thick, R_ * .16, .25, grid=R_ * .13, relief=lambda x, z, d: thick * deep * np.cos((u(x, z) * n / 2 + .5 * (n % 2 == 0)) * TAU) * ss(0, R_ * .25, np.hypot(x, z)) * ss(0, R_ * .1, d) + thick * .5 * np.clip(1 - (np.hypot(x, z) / R_ - .5) ** 2 * 4, 0, 1), ang=60); q = np.hypot(s.p[:, 0], s.p[:, 2]) / R_; c = np.cos((u(s.p[:, 0], s.p[:, 2]) * n / 2 + .5 * (n % 2 == 0)) * TAU); paint_(s, cols[0]); dye(s, cols[1], ss(.15, 1, q) * .75); dye(s, cols[0], ss(.0, 1, c) * .75); dye(s, dusky(C(cols[1]), .7), ss(0, -1, c) * .6); return s
 def scarab(L, body='#2a2450', gold='gold', stone=TURQ, wings=False, a=.3):
     """a beetle seen from above on the side -y, head up, L long, its middle at the nought"""
-    k = L; o = []; sh = ball((0, 0, -.10 * k), (.30 * k, .20 * k, .40 * k), 'violet', 14, 9); q = sh.p / k; paint_(sh, stone); steel_(sh, ('#0f5a7a', TURQ, '#8dfff0', '#ffffff')); dye(sh, 'gold', ss(.030, .012, np.abs(q[:, 0]))); dye(sh, 'gold', ss(.235, .275, np.abs(q[:, 0]) / np.sqrt(np.clip(1 - ((q[:, 2] + .1) / .42) ** 2, .02, 1)))); o.append(sh); o.append(at(steel_(ball((0, 0, 0), (.26 * k, .17 * k, .13 * k), 'gold', 12, 6), gold), (0, 0, .26 * k))); o.append(steel_(ball((0, 0, .42 * k), (.14 * k, .12 * k, .10 * k), 'gold', 8, 5), 'obsidian'));
+    k = L; o = []; sh = ball((0, 0, -.10 * k), (.30 * k, .20 * k, .40 * k), 'violet', 10, 7); q = sh.p / k; paint_(sh, stone); steel_(sh, ('#0f5a7a', TURQ, '#8dfff0', '#ffffff')); dye(sh, 'gold', ss(.030, .012, np.abs(q[:, 0]))); dye(sh, 'gold', ss(.235, .275, np.abs(q[:, 0]) / np.sqrt(np.clip(1 - ((q[:, 2] + .1) / .42) ** 2, .02, 1)))); o.append(sh); o.append(at(steel_(ball((0, 0, 0), (.26 * k, .17 * k, .13 * k), 'gold', 9, 5), gold), (0, 0, .26 * k))); o.append(steel_(ball((0, 0, .42 * k), (.14 * k, .12 * k, .10 * k), 'gold', 7, 4), 'obsidian'));
     for x in (1, -1):
         o.append(spike([(x * .06 * k, -.02 * k, .46 * k), (x * .16 * k, -.05 * k, .58 * k), (x * .05 * k, -.06 * k, .68 * k)], .035 * k, gold, n=5, seg=4)); o.append(glow(ball((x * .09 * k, -.10 * k, .45 * k), .035 * k, WISP if 0 else stone, 5, 4), stone, .15))
-        for z, e, u in ((.20, .34, .20), (-.05, .02, .20), (-.28, -.42, .22)): o.append(rod([(x * .20 * k, 0, z * k), (x * .40 * k, -.05 * k, (z + (e - z) * .35 + .05) * k), (x * (.42 + u * .4) * k, .0, (e + .02) * k)], [.035 * k, .032 * k, .018 * k], gold, 5, 4))
+        for z, e, u in ((.20, .34, .20), (-.05, .02, .20), (-.28, -.42, .22)): o.append(rod([(x * .20 * k, 0, z * k), (x * .40 * k, -.05 * k, (z + (e - z) * .35 + .05) * k), (x * (.42 + u * .4) * k, .0, (e + .02) * k)], [.035 * k, .032 * k, .018 * k], gold, 4, 3, ends=(None, 'tip')))
     return fuse(o)
 def wing(L, n=5, W=.07, thick=.016, a0=10, a1=80, cols=('white', LAPIS), kind=None, spine='gold', shrink=.45, step=.045, curve=.18):
     """a wing of stout feathers from the nought out to +x: the first feather points a0 degrees over level, the last a1"""
@@ -188,7 +193,7 @@ def fur(c, r, h, n=60, ln=.05, wd=.03, col='#dfe8ff', tip='white', flow=(0, 0, -
     b = ball(c, (r * k[0], r * k[1], h / 2), dusky(C(col), .25), 10, 7); b.normals(); f = fur_on(b, n, ln, wd, (0, 0, 1) if up else flow, col, tip, None, seed, .55); return fuse([b, f])
 def curl(c, r, turns=1.4, a0=0.0, way=1, w=.012, tail=None, y=0.0, n=16, kind='silver', flat=False, r1=.12):
     """a volute of wire: from its tail (points before) winding in to c"""
-    T = np.linspace(0, 1, n); P = [(c[0] + math.cos(math.radians(a0) + way * t * turns * TAU) * r * (1 - (1 - r1) * t), y, c[1] + math.sin(math.radians(a0) + way * t * turns * TAU) * r * (1 - (1 - r1) * t)) for t in T]; P = [tuple(q) if len(q) == 3 else (q[0], y, q[1]) for q in (tail or [])] + P; return rod(P, [w * .8, w, w * .9, w * .75, w * 1.1], kind, 5, len(P) + 4)
+    T = np.linspace(0, 1, n); P = [(c[0] + math.cos(math.radians(a0) + way * t * turns * TAU) * r * (1 - (1 - r1) * t), y, c[1] + math.sin(math.radians(a0) + way * t * turns * TAU) * r * (1 - (1 - r1) * t)) for t in T]; P = [tuple(q) if len(q) == 3 else (q[0], y, q[1]) for q in (tail or [])] + P; return rod(P, [w * .9, w * 1.1, w, w * .8, w * 1.1], kind, 4, len(P) + 2)
 def root(P, r, col='bark', seed=0, n=6, seg=None, tip=True, twist=60): s = pipe(P, r, n, seg, col, ends=('round', 'tip' if tip else 'round'), twist=twist, bump=lambda t, a: .16 * np.cos(a * 3 + t * 9 + seed) + .16 * (noise(np.cos(a) + seed, np.sin(a), t * 9) - .5)); return bark_(s, col, seed=seed)
 def rune2(i, h, x, z, y, col=RUNE, thick=.17, a=.08): return at(rune(i, h, thick, col, a, .008), (x, -y - .001, z - h / 2))
 def cone_(prof, n, kind=None, col=None): s = turn(prof, n, col or 'steel').facet(); s.normals(); return steel_(s, kind) if kind else s

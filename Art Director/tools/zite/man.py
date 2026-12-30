@@ -16,7 +16,7 @@ from rig import *
 _L = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lend', 'man.npz')); _LN = [str(n) for n in _L['names']]; _C = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)
 _X = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lend', 'more.npz'); _M = np.load(_X) if os.path.exists(_X) else {}
 SRC = dict(zip(_LN, _L['at'])); AX = {n: _C @ a for n, a in zip(_LN, _L['axes'])}
-LOOPING = 'idle idle_look walk jog run sneak sneak_walk swim tread carry row lie block sit sit_ground sleep tend ready guard mine ready_1h ready_2h ready_staff ready_wand charge_run spin_loop leap_air cast_loop_1h cast_loop_staff channel_loop ride_idle ride_run talk work hold'.split()
+LOOPING = 'idle idle_look walk jog run sneak sneak_walk swim tread carry row lie block sit sit_ground sleep tend ready guard mine ready_1h ready_2h ready_staff ready_wand charge_run spin_loop leap_air cast_loop_1h cast_loop_staff channel_loop ride_idle ride_run talk talk2 work stir sweep cheer float_idle float_go hold'.split()
 PAR = {'Hips': None, 'Spine': 'Hips', 'Spine1': 'Spine', 'Spine2': 'Spine1', 'Neck': 'Spine2', 'Head': 'Neck'}
 for _s in ('Left', 'Right'): PAR.update({_s + 'Shoulder': 'Spine2', _s + 'Arm': _s + 'Shoulder', _s + 'ForeArm': _s + 'Arm', _s + 'Hand': _s + 'ForeArm', _s + 'UpLeg': 'Hips', _s + 'Leg': _s + 'UpLeg', _s + 'Foot': _s + 'Leg', _s + 'ToeBase': _s + 'Foot'})
 WIDE = {'Hips': .13, 'Spine': .125, 'Spine1': .13, 'Spine2': .13, 'Neck': .055, 'Head': .10, 'Shoulder': .062, 'Arm': .050, 'ForeArm': .040, 'Hand': .036, 'UpLeg': .080, 'Leg': .050, 'Foot': .038, 'ToeBase': .028}

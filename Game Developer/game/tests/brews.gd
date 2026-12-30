@@ -10,6 +10,9 @@ func play() -> void:
 	tp(-150, 1240)
 	for id: String in ["elixir_bigly", "elixir_tiny_tea", "elixir_lightfoot", "elixir_feather", "elixir_firefly", "elixir_gillwater", "elixir_might_2", "potion_health_3"]: Sheet.give(Items.make(id), 3)
 	await secs(1.0)
+	if Main.args.has("lamp"):
+		await _lamps()
+		return
 	await _waits()
 	await _size()
 	await _runs()
@@ -53,7 +56,7 @@ func _size() -> void:
 	var high := View.cam.global_position.y - h.at.y
 	want(await _drinks("elixir_bigly"), "Bigly")
 	var w := await _watch(3.0)
-	want(absf(h.grown - 1.33) < 0.01 and absf(h.fig.scale.x - 1.33) < 0.01 and absf(Combat.hero.tall - 1.8 * 1.33) < 0.03, "he is a third larger (%.2f)" % h.grown)
+	want(absf(h.grown - 1.6) < 0.01 and absf(h.fig.scale.x - 1.6) < 0.01 and absf(Combat.hero.tall - 1.8 * 1.6) < 0.03, "he is more than half as large again (%.2f)" % h.grown)
 	want(Combat.hero.hp_max > hp * 1.04, "with more health (%.0f, was %.0f)" % [Combat.hero.hp_max, hp])
 	want(w < 0.05, "the eye rises gently: %.3f m a frame at most" % w)
 	want(View.cam.global_position.y - h.at.y > high + 0.3, "and stands higher (%.2f m, was %.2f)" % [View.cam.global_position.y - h.at.y, high])
@@ -143,6 +146,28 @@ func _shines() -> void:
 	await secs(1.6)
 	want(not Brews.it.visible, "and are gone with it")
 	World.at_hour(11.0)
+
+## lamp=2,3,5: only pictures of his light, so strong, by night in three lands; in pale clothes and in what he has on, and on a mount.
+func _lamps() -> void:
+	magician(40)
+	Sheet.give(Items.make("elixir_firefly"), 3)
+	Sheet.give(Items.make("mount_moonstag"))
+	World.at_hour(23.0)
+	for at: Array in [["moon", -900, 1010], ["ever", 40, -760], ["sun", -150, 1240]]:
+		tp(at[1], at[2])
+		_dry()
+		await secs(4.0)
+		await pic(at[0] + "_dark")
+		want(await _drinks("elixir_firefly"), at[0])
+		await secs(2.0)
+		for s: String in str(Main.args.lamp).split(","):
+			Brews.STRONG = float(s)
+			await secs(0.4)
+			await pic("%s_%s" % [at[0], s])
+	Brews.STRONG = 4.5
+	Combat.use("mount:mount_moonstag")
+	await secs(4.0)
+	await pic("rides")
 
 func _swims() -> void:
 	var L := Vector2.INF

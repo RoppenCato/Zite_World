@@ -18,7 +18,7 @@ Owner: Dale. Code `game/src/folk/`, tables `game/data/npcs.json passers.json que
 | `trade.gd` | stalls, what a scribe lays out, buying back the last eight, the stables. Prices are Norm's |
 | `stones.gd` | waystones, the Homeward Charm (5 s, sleeps 10 min), rising at the nearest stone he knows (by himself after 8 s) |
 | `mounts.gd` | the animal and its sounds (`<mount>_call _step _idle`, `mount_starwyrm_wing`: Melvin, SD); how he goes on it is `Hero.ride`. Percy's paces: the feet hold still at walk 1.8, run_slow 5.4, run 8.64 (stag) or 10.8 m/s; it rears (`cast`) as it calls, and he leans with the whole `seat`. Figures brought in by Godot's own way are moved by the game's time (`advance`), and their loops are set here: the import does not know them |
-| `finds.gd` | what a quest asks him to pick up, chests, herbs |
+| `finds.gd` | what a quest asks him to pick up, chests on land and under water, herbs |
 | `dawn.gd` | the top of the Dawn Stair: the three small crystals, the great one, and what falls out of it. `pet_name.gd`: the board that asks for its name |
 | `glow.gd` | their light, and plain turned shapes for what has no model |
 
@@ -49,6 +49,13 @@ On the Dawn Stair (`DawnScene`) the three small crystals can be struck while he 
 The name that stands in the field when he shuts the board is its name; Emrys changes it whenever he likes.
 Where the crystals stand is asked of Chuck's place (`Places.where`, `Places.wake`, `Places.doze`); as long as it is not there, places of my own (`DawnScene.ELSE`), without anything to be seen.
 
+## Chests
+
+`spots.json` (Ross): `chest`, six a land, and `sunken`, sixteen in lakes and the sea. Each is full again on the third day after. The lid goes up, it stands open for 14 s and is gone. A weapon or a piece of armour springs out of it as out of a body (`Drops.lay`), so nothing is lost when the bags are full; with fewer than two free places a chest stays shut and says so.
+**Sunken ones** (what is in them: mine) lie at the height of their row and are reached from 1.7 m, also from above, so not by who only swims over them. Bubbles rise from each while he is within 25 m of it along the water, not farther (Roland, GD). The lock is rusty and takes 2.5 s (a cast `lock` of my own, `Finds._turns`): whoever swims off or must go up begins anew. In it are the coins of 10 to 16 kills of that land, three and two of what one of his makers works with there (`Finds._works_with`: Norm's recipes; enough for gloves or shoes), and a piece that is rare at least: 26 in a hundred at 3 m, 40 at 10, 70 at 25 (`Finds.rare`).
+From straight above the way down takes 0.1 s (3 m) to 8.0 s (25.8 m, the deepest): all sixteen can be had with the 12 s of one breath. Gillwater is for looking about and for those he has not seen from above.
+Where he is under water a piece has nowhere to lie: it springs up and flies to him.
+
 ## The passers-by
 
 Six in each town, ten on the plaza of Aurenhal and six in its market; two of them always together. They have a name of what they are, seen only within 7.5 m, three lines, no quest and no key: E and the prompt pass them by, a click gets a word.
@@ -64,6 +71,7 @@ Whoever is far beside the picture or behind the eye is moved only every fourth f
 | --- | --- |
 | `sh tools/folk.sh` | without the game, seconds: everybody and everything a quest names is there; a warrior and a magician do all 152 in order by events alone; the two rules above; bounties, stalls, saving |
 | `sh tools/play.sh dawn C:/folder [pics=1]` | three minutes: the dragon's three quests, the crystals by the right spell and the wrong one, the scene broken off by going, by loading and by falling, then the whole of it, its name, one dragon after loading |
+| `sh tools/play.sh sunken C:/folder [of=sunken_goldsands_1,...] [pics=1]` | a minute: three sunken chests (or those named): seen from above, dived to, with full bags, the lock, what was in them, a save, the third day; and how long the way down is |
 | `sh tools/play.sh people C:/folder [cls=magician]` | the first six quests by the keys, one slime fought for real (the others felled by word), a save in the middle, trainer, stall, inn, bounty, waystone, charm, the three mounts and what is heard of them, falling, the nearest chest and herb |
 | `sh tools/play.sh people C:/folder quests=sunblossom` | every quest of a land that is no boss's (or `quests=sb_ducks,sb_snore`), each by itself, by the keys: asked for, gone to, picked up, looked at, brought and told; whether its beasts live there is looked at, they fall by word. Pictures `<id>_a` the page, `_b` the place, `_c` the thanks. Some 20 s of play each: `T=900 MOST=880` |
 | `sh tools/play.sh people C:/folder only=mounts` | half a minute: the three mounts alone, how they rear, run, leap and sound (`course=1` says each step) |

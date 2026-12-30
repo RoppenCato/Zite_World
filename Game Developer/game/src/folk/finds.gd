@@ -2,6 +2,8 @@ class_name Finds
 extends RefCounted
 ## What lies in the world to be taken: things a quest asks for, chests with a little treasure, herbs that heal. Owner: Dale. E takes what is near (Folk.near, Folk.speak).
 ## Where: a quest's things round the area its task names, by a rule that always gives the same places; chests and herbs at the places Ross found (world/land/spots.json, kinds "chest" and "herb"), until then strewn by rule under the same ids.
+## Sunken chests (Robin's additions, 5; kind "sunken", sixteen, Ross's): on the bottom at the height their row says, reached only by who has dived to them. Bubbles come up from each: so one finds them from above, but only from close by. The lock is rusty: it takes LOCK seconds.
+## What is in a chest of the land and in a sunken one: _open. The deeper it lies, the likelier a rare piece.
 ## A quest's thing grows again after AGAIN seconds, an herb after HERB; a chest is full again on the third day after.
 
 const SEE := 70.0
@@ -9,6 +11,11 @@ const AGAIN := 40.0
 const HERB := 240.0
 const CHESTS := 6                ## a zone, by rule
 const HERBS := 14
+const ARM := 1.7                 ## a sunken chest is reached from so near, above it too: not by who only swims over the shallowest (3 m)
+const BUBBLES := 25.0            ## from so near its bubbles are seen, along the water (Roland, GD)
+const LOCK := 2.5                ## seconds until it gives way (Roland, GD)
+const LID := deg_to_rad(-104.0)  ## so far its lid stands open (Percy, AD)
+const STAYS := 14.0              ## seconds it stands there open
 const HEAL := 0.25               ## an herb gives so much of his health, over some seconds
 
 static var _root: Node3D
@@ -18,6 +25,9 @@ static var _taken := {}                  ## id -> until when (Save.played second
 static var _asked := 0.0
 static var _things: Array = []           ## what the quests he has ask for, now: [{"id", "at", "quest", "i", "of"}]
 static var _fly: Array = []
+static var _open_: Array = []            ## chests that stand open for a while: [{"n", "lid", "t"}]
+static var _bubble := 0.0
+static var _lock := {}                   ## the lock he is at: {"id", "beat"}
 static var _heal := 0.0
 static var _hears := false
 static var _stale := true
@@ -29,6 +39,9 @@ static func start(root: Node3D) -> void:
 	_taken = {}
 	_things = []
 	_fly = []
+	_open_ = []
+	_bubble = 0.0
+	_lock = {}
 	_heal = 0.0
 	_stale = true
 	_asked = 0.0
@@ -49,7 +62,7 @@ static func spots() -> Array:
 		var f := "res://world/land/spots.json"
 		var t: Variant = JSON.parse_string(FileAccess.get_file_as_string(f)) if FileAccess.file_exists(f) else null
 		var l: Array = t if t is Array else t.get("spots", []) if t is Dictionary else []
-		for s: Variant in l: if s is Dictionary and s.get("kind", "") in ["chest", "herb", "waystone"]: _spots.append(s)
+		for s: Variant in l: if s is Dictionary and s.get("kind", "") in ["chest", "sunken", "herb", "waystone"]: _spots.append(s)
 		for k: Array in [["chest", CHESTS], ["herb", HERBS]]:
 			if not _spots.any(func(s: Dictionary) -> bool: return s.kind == k[0]): _strew(k[0], k[1])
 		_spots.append_array(Data.table("npcs").get("wayside", []))
@@ -147,6 +160,12 @@ static func tick(dt: float, at: Vector3) -> void:
 		Glow.much(q.glow, (1.0 - smoothstep(35.0, SEE, d)) * (0.75 + 0.25 * sin(Main.it.clock * 2.4 + q.at.x)))
 		if q.get("floats", false): q.node.get_child(0).position.y = 0.9 + 0.12 * sin(Main.it.clock * 1.7 + q.at.z)
 	_flies(dt)
+	_lids(dt)
+	if _lock: _turns(dt, at)
+	_bubble -= dt
+	if _bubble <= 0.0:
+		_bubble = randf_range(1.2, 2.6)
+		for id: String in _nodes: if _nodes[id].looks == "sunken" and Vector2(_nodes[id].at.x - at.x, _nodes[id].at.z - at.z).length() < BUBBLES: Dive.puff(_nodes[id].at + Vector3(0, 0.6, 0), 1 + randi() % 3, 0.2)
 	if _heal > 0.0 and Combat.hero:
 		var h := minf(_heal, Combat.hero.hp_max * HEAL / 4.0 * dt)
 		_heal -= h
@@ -159,15 +178,18 @@ static func _round(at: Vector3) -> void:
 		if not _nodes.has(t.id) and Vector2(t.at.x - at.x, t.at.z - at.z).length() < SEE and not _gone(t.id) and Models.ready(_model(t.id, "", t.of)): _make(t.id, t.at, Quests.thing(t.of), t)
 	for s: Dictionary in spots():
 		if s.kind == "waystone" or _nodes.has(s.id) or absf(float(s.x) - at.x) > SEE or absf(float(s.z) - at.z) > SEE or _gone(s.id): continue
+		if s.kind == "sunken":      # where Ross laid it: nothing of the land is in its way down there
+			if Models.ready(_model(s.id, s.kind, "")): _make(s.id, Vector3(float(s.x), float(s.y), float(s.z)), {"looks": "sunken", "glow": "#ffe08a"}, {"spot": s})
+			continue
 		if _aside(s) == Vector2.INF or not Models.ready(_model(s.id, s.kind, "")): continue
 		_make(s.id, Vector3(_aside(s).x, 0, _aside(s).y), {"looks": s.kind, "glow": "#ffe08a" if s.kind == "chest" else "#8affb0"}, {"spot": s})
 
 ## A thing's own model (props/quest/<its id>), else another's that will do ("model" in its row, "size" times as large), else a turned shape ("looks").
-static func _model(id: String, looks: String, of: String) -> String: return "props/quest/" + of if of and Models.has("props/quest/" + of) else str(Quests.thing(of).get("model", "none")) if of else "props/chest" if looks == "chest" else "props/herb_%d" % (1 + absi(hash(id)) % 3)
+static func _model(id: String, looks: String, of: String) -> String: return "props/quest/" + of if of and Models.has("props/quest/" + of) else str(Quests.thing(of).get("model", "none")) if of else "props/chest_sunken" if looks == "sunken" else "props/chest" if looks == "chest" else "props/herb_%d" % (1 + absi(hash(id)) % 3)
 
 static func _gone(id: String) -> bool:
 	if not _taken.has(id): return false
-	if (World.day if id.begins_with("chest") else int(Save.played)) < int(_taken[id]): return true
+	if (World.day if id.begins_with("chest") or id.begins_with("sunken") else int(Save.played)) < int(_taken[id]): return true
 	_taken.erase(id)
 	return false
 
@@ -180,6 +202,9 @@ static func _make(id: String, where: Vector3, th: Dictionary, more: Dictionary) 
 	_root.add_child(n)
 	n.position = Vector3(where.x, World.floor_at(where.x, where.z, World.height(where.x, where.z) + 0.6), where.z)
 	n.rotation.y = float(hash(id) % 628) / 100.0
+	if more.get("spot", {}).get("kind", "") == "sunken":
+		n.position.y = where.y
+		n.rotation.y = float(more.spot.get("yaw", 0.0))
 	var looks: String = th.get("looks", "box")
 	var hue := Color(str(th.get("glow", "#ffe9a0")))
 	var model := _model(id, looks, more.get("of", ""))
@@ -241,6 +266,8 @@ static func near(at: Vector3) -> Array:
 			var th := Quests.thing(q.of)
 			o.append({"id": id, "kind": "thing", "name": th.name, "do": "Take: %s" % th.name, "at": q.at})
 		elif q.looks == "chest": o.append({"id": id, "kind": "chest", "name": "Chest", "do": "Open the chest", "at": q.at})
+		elif q.looks == "sunken":
+			if absf(q.at.y - at.y) < ARM: o.append({"id": id, "kind": "chest", "name": "Sunken chest", "do": "Open the sunken chest", "at": q.at})
 		else: o.append({"id": id, "kind": "herb", "name": "Healing herb", "do": "Pick the healing herb", "at": q.at})
 	return o
 
@@ -249,15 +276,26 @@ static func touch(id: String) -> void:
 	Mounts.off()
 	var q: Dictionary = _nodes[id]
 	var h := Hero.it
-	if h.fixed == null: h.act("pickup", {"dur": 0.7, "root": true})
-	if q.looks != "chest": Snd.play("gather")
+	var box: bool = q.looks in ["chest", "sunken"]
+	if h.fixed == null and not h.swim: h.act("pickup", {"dur": 0.7, "root": true})
+	if not box: Snd.play("gather")
+	elif Sheet.bag_free() < 2:      # nothing out of a chest is lost: it stays shut
+		Bus.it.refused.emit("Your bags are full")
+		return
 	if q.has("quest"):
 		_taken[id] = int(Save.played + AGAIN)
 		var e := Quests.entry(q.quest)
 		_lose(id)
 		if e: Quests.found(e, int(q.i), q.at)
 		return
-	if q.looks == "chest": _open(id, q)
+	if q.looks == "sunken":
+		var U := Combat.hero
+		if U.cast or not U.can_act(): return
+		_lock = {"id": id, "beat": 0.0}
+		U.cast = {"id": "lock", "name": "A rusty lock", "icon": "chest", "t": 0.0, "of": LOCK, "channel": false, "can_break": true, "school": "physical"}
+		Bus.it.cast_began.emit(U, "lock", LOCK)
+		return
+	if box: _open(id, q)
 	else:
 		_taken[id] = int(Save.played + HERB)
 		_lose(id)
@@ -266,20 +304,86 @@ static func touch(id: String) -> void:
 		Ui.say("The herb does you good")
 	flies(q.at, q.hue)
 
-## A chest: coins, and by turns a potion, a thing of the zone's tier, or both.
+## A chest: coins, and by turns a potion, a thing of the zone's tier, or both. A sunken one: twice the coins, three and two of what one of his makers works with at that level (enough for gloves or shoes), and a piece that is rare at least,
+## in one of four in the shallows and seven of ten in the deepest (all mine). Full again on the third day after, as the others are.
 static func _open(id: String, q: Dictionary) -> void:
 	_taken[id] = World.day + 3
-	_lose(id)
+	_opens(id, q)
 	var z := _zone(q.spot)
 	var lvl := roundi(lerpf(float(z.levels[0]), float(z.levels[1]), randf()))
 	Fx.play("chest_open", {"at": q.at})
+	if q.looks == "sunken":
+		Feel.sound("chest_sunken", q.at, 1.0, 1.0, "swim")
+		Dive.puff(q.at + Vector3(0, 0.6, 0), 14, 0.35)
+		Sheet.gain_coins(roundi(Rules.coins(lvl) * randf_range(10.0, 16.0)))
+		var m := _works_with(lvl)
+		Sheet.give(Items.make(m[0]), 3)
+		Sheet.give(Items.make(m[1]), 2)
+		var dice := RandomNumberGenerator.new()
+		dice.randomize()
+		if dice.randf() < rare(float(q.spot.get("depth", 0.0))): Drops.lay(q.at, [Loot.piece(lvl, "rare", dice, true)])
+		return
 	Snd.play("chest_open")
 	Sheet.gain_coins(roundi(Rules.coins(lvl) * randf_range(4.0, 8.0)))
 	var tier := Items.tier_of(lvl)
 	if randf() < 0.55:
 		var kinds := ["head", "shoulders", "chest", "hands", "legs", "feet", "weapon"]
-		Sheet.give(Quests.make({"slot": kinds[randi() % kinds.size()], "hand": 1 + randi() % 2, "tier": tier, "rarity": "rare" if randf() < 0.18 else "uncommon"}, id + str(World.day)))
+		Drops.lay(q.at, [Quests.make({"slot": kinds[randi() % kinds.size()], "hand": 1 + randi() % 2, "tier": tier, "rarity": "rare" if randf() < 0.18 else "uncommon"}, id + str(World.day))])
 	else: Sheet.give(Items.make("potion_health_%d" % clampi(1 + floori(lvl / 10.0), 1, 6)), 2)
+
+## The lock turns, bubbles come out under the lid, and it trembles. Whoever swims off (or has to go up: out of breath) begins anew.
+static func _turns(dt: float, at: Vector3) -> void:
+	var U := Combat.hero
+	if U.cast.get("id", "") != "lock" or not _nodes.has(_lock.id):      # something else broke it, or the chest is gone
+		if U.cast.get("id", "") == "lock": Does.broken("let go")
+		_lock = {}
+		return
+	var q: Dictionary = _nodes[_lock.id]
+	var lid: Node3D = q.node.find_child("lid", true, false)
+	if Hero.it.moves() or not U.can_act() or absf(q.at.y - at.y) > ARM + 0.4 or Vector2(q.at.x - at.x, q.at.z - at.z).length() > 3.0:
+		_lock = {}
+		if lid: lid.rotation.x = 0.0
+		return Does.broken("moved")
+	U.cast.t = float(U.cast.t) + dt
+	_lock.beat -= dt
+	if _lock.beat <= 0.0:
+		_lock.beat = 0.28
+		Dive.puff(q.at + Vector3(0, 0.5, 0), 2, 0.3)
+	var u: float = U.cast.t / LOCK
+	if lid: lid.rotation.x = -0.05 * u * absf(sin(U.cast.t * 14.0))
+	if u < 1.0: return
+	U.cast = {}
+	Bus.it.cast_done.emit(U, "lock")
+	var id: String = _lock.id
+	_lock = {}
+	_open(id, q)
+	flies(q.at, q.hue)
+
+## So likely a rare piece lies in a chest so many metres deep.
+static func rare(depth: float) -> float: return clampf(0.20 + depth * 0.02, 0.25, 0.70)
+
+## The two materials that most of what somebody makes him at that level is made of. Which: Norm's recipes.
+static func _works_with(level: int) -> Array:
+	var who: String = "smith" if Sheet.cls == "warrior" else ["tailor", "scribe"][randi() % 2]
+	var t: Array = Data.table("recipes").who[who].mats
+	return t[clampi(Items.tier_of(level), 1, t.size()) - 1]
+
+## Its lid goes up, it stands there open for a while, and is gone.
+static func _opens(id: String, q: Dictionary) -> void:
+	_nodes.erase(id)
+	if is_instance_valid(q.glow): q.glow.queue_free()
+	_open_.append({"n": q.node, "lid": q.node.find_child("lid", true, false), "t": 0.0})
+
+static func _lids(dt: float) -> void:
+	for o: Dictionary in _open_.duplicate():
+		o.t += dt
+		if o.t > STAYS or not is_instance_valid(o.n):
+			if is_instance_valid(o.n): o.n.queue_free()
+			_open_.erase(o)
+			continue
+		var u := clampf(o.t / 0.55, 0.0, 1.0)
+		if o.lid: o.lid.rotation.x = LID * (1.0 - pow(1.0 - u, 3.0))
+		if o.t > STAYS - 0.6: o.n.scale = Vector3.ONE * maxf(0.01, (STAYS - o.t) / 0.6)
 
 ## A spark that goes from there into the splinter in his hand.
 static func flies(at: Vector3, hue: Color) -> void:

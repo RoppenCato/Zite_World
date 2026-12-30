@@ -1,7 +1,7 @@
 extends "res://tests/first_hour.gd"
 ## The zones beyond the first, as a player has them who has grown up to them: he comes down the road into the hub, asks who has work, goes where the tasks send him, fights, learns, falls, buys, rides. By the real keys and the mouse, a picture every 17 seconds (tests/first_hour.gd, whose hands these are).
 ##     W=1920 H=1080 T=900 MOST=880 N=300 sh tools/play.sh beyond C:/folder trip=woods        until=660 seconds of play   lvl=9  cls=magician  hub=lanternroot: others than the trip's own      look=vexweave: that boss at the end, from the edge of his lair ("" none)
-## Trips: woods city sands marsh peaks coast night. He is dressed in uncommon things of his level, has learnt all and put his talents; what lies before the zone is behind him.      Owner: Ross
+## Trips: woods city sands marsh peaks coast night, and dragon (a magician of 30 with nothing but the three quests of Emrys, to the dragon at her side; it ends when the last is handed in). At the end: what sprang out, what he had made, what he could have had made. He is dressed in uncommon things of his level, has learnt all and put his talents; what lies before the zone is behind him.      Owner: Ross
 
 const TRIPS := {
 	"woods": {"cls": "magician", "lvl": 9, "hub": "lanternroot", "from": "millbrook", "look": "vexweave", "undone": []},
@@ -10,7 +10,8 @@ const TRIPS := {
 	"marsh": {"cls": "warrior", "lvl": 33, "hub": "stiltmere", "from": "saffra", "look": "mother_murkroot", "undone": []},
 	"peaks": {"cls": "magician", "lvl": 44, "hub": "emberhall", "from": "anvilrest", "look": "hrimgar", "undone": []},
 	"coast": {"cls": "warrior", "lvl": 50, "hub": "gullsrest", "from": "lastlight", "look": "dreadmoor", "undone": []},
-	"night": {"cls": "warrior", "lvl": 56, "hub": "lastlight", "from": "aurenhal", "look": "morvane", "undone": []}}
+	"night": {"cls": "warrior", "lvl": 56, "hub": "lastlight", "from": "aurenhal", "look": "morvane", "undone": []},
+	"dragon": {"cls": "magician", "lvl": 30, "hub": "saffra", "from": "aurenhal", "look": "", "undone": [], "only": ["gs_sparks", "gs_made", "gs_dawn"]}}
 const LATE := {"w_second_wind": 0.5, "w_iron_skin": 0.5, "w_aegis": 0.45, "m_crystal_tomb": 0.25, "m_wellspring": 0.0, "m_blink": 0.0}      ## what he keeps until he has no more health than that
 const CELL := 1.5
 
@@ -29,6 +30,7 @@ func play() -> void:
 	every = float(Main.args.get("every", "17"))
 	ends = float(Main.args.get("until", "660"))
 	_log = FileAccess.open(out.path_join("shots.txt"), FileAccess.WRITE)
+	if DisplayServer.get_name() == "headless": get_window().size = Vector2i(1920, 1080)      # else the mouse finds nothing; there are no pictures then, only the words
 	hub = Zones.one(trip.hub)
 	zone_ = hub.zone
 	Trial.watches = true
@@ -47,7 +49,14 @@ func play() -> void:
 			await _looks_at(trip.look)
 			continue
 		if not await _next(): break
+		if trip.has("only") and trip.only.all(func(q: String) -> bool: return q in _done): break
 	await shot("the end")
+	_still.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	note("the longest with nothing: %s" % str(_still.slice(0, 5)))
+	note("he has on at the end: %s; %s" % [_has_on(), _carries()])
+	note("from the ground: %d pieces sprang out (%s), he took %d: %s; %d lie there still" % [_laid.size(), _by_rarity(_laid.values()), _took.size(), str(_took), Drops.list.size()])
+	note("materials: %s" % str(_materials()))
+	for id: String in _could: note("he had what %s wants (%s, made at %d) after %d s in %s; %s" % [_could[id].name, _could[id].who, _could[id].level, _could[id].t, _could[id].where, _could[id].end if _could[id].end else "nobody has made it"])
 	note("the end: level %d, %d coins, %d falls; done: %s; in his book: %s" % [Sheet.level, Sheet.coins, falls, str(_done), str(Quests.log.map(func(q: Dictionary) -> String: return "%s %s" % [q.id, str(q.counts)]))])
 
 var _done := []
@@ -58,12 +67,15 @@ func _hears() -> void:
 		if b == Combat.hero:
 			_blows.append([played, a.name if a else "-", str(h.get("id", "")), roundi(n)])
 			if _blows.size() > 9: _blows.pop_front())
-	Bus.it.got.connect(func(_i: Dictionary, _n: int) -> void: _event = played)
+	Bus.it.got.connect(func(i: Dictionary, _n: int) -> void:
+		_event = played
+		if i and Ui.panel == "" and Drops.belongs(i): _took.append([Sheet.level, str(i.rarity), str(i.name)])
+		_counted = false)
 	Bus.it.quest.connect(func(id: String, s: String) -> void:
 		_event = played
 		if s == "done": _done.append(id)
 		if s != "step": note("quest %s: %s" % [id, s]))
-	Bus.it.level_up.connect(func(l: int) -> void: note("LEVEL %d" % l))
+	Bus.it.level_up.connect(func(l: int) -> void: note("LEVEL %d; %s" % [l, _carries()]))
 	Bus.it.felled.connect(func(u: Unit, _by: Unit) -> void:
 		if u != Combat.hero: return
 		falls += 1
@@ -78,6 +90,7 @@ func _hears() -> void:
 func step(n := 1) -> void:
 	for i in n:
 		await super.step(1)
+		if not _counted: _counts_up()
 		if _busy or _wish.is_empty() or played < _wish[0][0]: continue
 		await shot(_wish.pop_front()[1])
 
@@ -101,6 +114,7 @@ func _grown(l: int) -> void:
 		var r := Quests.row(q)
 		if (int(r.level) < least or zone_ == "crownlands" and int(r.level) < l and not q.begins_with("cr_")) and not q in trip.undone: Quests.done[q] = 1
 		if zone_ != "crownlands" and q.begins_with("cr_") and int(r.level) < l: Quests.done[q] = 1
+		if trip.has("only") and not q in trip.only: Quests.done[q] = 1
 	Quests._stale = true
 	for z: Dictionary in Zones.hubs():
 		if int(Zones.one(z.zone).levels[0]) < least or z.id == trip.from:
@@ -183,6 +197,17 @@ func _next() -> bool:
 		if t and Sheet.can_learn(int(Folk.who(t).upto)).any(func(q: Dictionary) -> bool: return q.get("ok", false)):
 			await _learns(t)
 			return true
+	if home and not Stones.known.has(home.id) and not _told.has("stone " + home.id):
+		_told["stone " + home.id] = true
+		var s := Stones.spot(home.id)
+		doing = "to the waystone of %s" % home.name
+		if await _travels(s.x, s.z, 2.5):
+			act("use")
+			await secs(2.0)
+			if not Stones.known.has(home.id): note("E does not wake the stone of %s" % home.name)
+			await shot("the stone is touched")
+		return true
+	if home and (await _has_made(home.id) or await _shops()): return true
 	var best := {}
 	var cost := INF
 	for q: Dictionary in Quests.log:
@@ -190,7 +215,7 @@ func _next() -> bool:
 		if w.is_empty() or w.kind == "boss" or _shuns(str(w.get("area", {}).get("id", ""))): continue
 		if _told.has("cannot " + q.id): continue
 		var far: float = H.distance_to(w.at)
-		if far > 900.0: continue
+		if far > (4000.0 if trip.has("only") else 900.0): continue
 		var c := far + (float(Quests.row(q.id).level) - Sheet.level) * 60.0 + (400.0 if _spent.get(q.id, 0.0) > 200.0 else 0.0)
 		if c < cost:
 			cost = c
@@ -250,7 +275,163 @@ func _does_quest(w: Dictionary) -> void:
 			doing = "'%s': the board" % n
 			if not Quests.log.any(func(q: Dictionary) -> bool: return q.id.begins_with("b.")): await _takes_bounty()
 			_told["cannot " + w.id] = true
+		"light": await _lights(w)
+		"dawn": await _waits(w)
 		_: await super._does_quest(w)
+
+## Of several things a quest wants, that which is nearest to him.
+func _where_to(q: Dictionary) -> Dictionary:
+	var T: Array = Quests.row(q.id).tasks
+	if q.ready or T.size() < 2: return super._where_to(q)
+	var best := {}
+	for i in T.size():
+		if int(q.counts[i]) >= int(T[i].n): continue
+		var w := {}
+		if T[i].kind == "do" and T[i].of in ["light", "dawn"]:
+			var p := Quests.place(T[i].at)
+			w = {"kind": T[i].of, "school": T[i].get("what", ""), "at": Vector2(p.x, p.z), "id": q.id}
+		else:
+			var c := q.duplicate(true)
+			for k in T.size(): if k != i: c.counts[k] = 99999
+			w = super._where_to(c)
+		if w and (best.is_empty() or dist(w.at.x, w.at.y) < dist(best.at.x, best.at.y) - 1.0): best = w
+	return best
+
+# ---------------------------------------------------------------- the top of the Dawn Stair
+
+func _climbs(w: Dictionary) -> bool:
+	if dist(w.at.x, w.at.y) < 5.0: return true
+	doing = "'%s': up the Dawn Stair" % Quests.row(w.id).name
+	var t := played
+	if not await _travels(w.at.x, w.at.y, 2.0): return false
+	note("he stands on top of the stair at %.1f m, after %.0f s" % [hero().at.y, played - t])
+	await shot("on top of the stair")
+	return true
+
+func _lights(w: Dictionary) -> void:
+	if not await _climbs(w): return
+	var s: String = w.school
+	doing = "the crystal that wants %s" % s
+	await _rests()
+	var u: Unit = DawnScene._hits.get(s)
+	if u == null:
+		note("the crystal for %s cannot be struck" % s)
+		await secs(3.0)
+		return
+	look_at_(u.at.x, u.at.z)
+	await secs(1.0)
+	await shot("before the crystal that wants %s" % s)
+	for i in 6:
+		if Combat.target == u: break
+		act("next")
+		await step(3)
+	if Combat.target != u:
+		note("the key for the next foe does not choose %s (he has %s); he clicks on it" % [u.name, Combat.target.name if Combat.target else "nobody"])
+		var g: Variant = UiHud.on_glass(u.at + Vector3(0, 1.3, 0))
+		if g != null: click(g)
+		await step(3)
+	if Combat.target != u:
+		note("nor does a click")
+		Combat.aim_at(u)
+	var i := Sheet.bar.find({"fire": "m_fireball", "frost": "m_frostbolt", "thunder": "m_thunderbolt"}[s])
+	if i < 0: return note("no spell of %s lies on his bars" % s)
+	_presses(i)
+	if not await until(func() -> bool: return DawnScene.shines(s), 8.0): note("%s does not light %s" % [_key, u.name])
+	else: note("%s is lit" % u.name)
+	_event = played
+	await secs(1.5)
+	await shot("%s: lit" % s)
+
+func _waits(w: Dictionary) -> void:
+	if not await _climbs(w): return
+	doing = "he is quiet, and waits"
+	var t := played
+	if not await until(func() -> bool: return DawnScene.phase != "", 30.0): return note("nothing begins in half a minute")
+	note("it begins after %.0f s of quiet" % (played - t))
+	t = played
+	var was := ""
+	while DawnScene.phase and Ui.panel != "pet_name" and played - t < 90.0:
+		if DawnScene.phase != was: note("the scene: %s after %.0f s" % [DawnScene.phase, played - t])
+		was = DawnScene.phase
+		_event = played
+		await shot("the scene, %.0f s" % (played - t))
+		if played - t > 2.0: look_at_(DawnScene._at.great.x, DawnScene._at.great.z)      # it sounds and shines behind him: he turns round. The eye does not do so by itself
+		await secs(3.0)
+	if Ui.panel == "pet_name":
+		await secs(2.0)
+		await shot("its name")
+		for b in _buttons(): if _words_of(b) == "That is its name":
+			await _press(b)
+			break
+		note("he is asked for its name after %.0f s: %s" % [played - t, Dawnling.says_name()])
+	else: note("he is not asked for a name")
+	await until(func() -> bool: return DawnScene.phase == "", 20.0)
+	note("the dragon is %s" % ("at her side" if Dawnling.it else "NOT there"))
+	await secs(2.0)
+	await shot("at her side")
+
+# ---------------------------------------------------------------- the stalls and the makers of every town
+
+func _stalls(hub_: String) -> Dictionary:
+	var o := {}
+	for q: String in Folk.people:
+		var r := Folk.who(q)
+		if r.hub != hub_: continue
+		if str(r.get("craft", "")) == "smith" and not o.has("arms"): o.arms = q
+		if str(r.get("shop", "")).begins_with("goods"): o.potions = q
+	return o if o.size() == 2 else {}
+
+var _could := {}             ## what he has had the materials for: id -> {"name", "who", "level", "t", "where", "end"}
+var _counted := true
+
+## Is there now enough in his bags for something better than what he wears?
+func _counts_up() -> void:
+	_counted = true
+	for who: String in ["smith", "tailor"]: for m: Dictionary in _made(who):
+		if _could.has(m.id): continue
+		_could[m.id] = {"name": m.item.name, "who": who, "level": Craft.at_level(m.id), "t": int(played), "where": str(Zones.area_at(hero().at.x, hero().at.z).get("name", Zones.at(hero().at.x, hero().at.z))), "end": ""}
+		note("he now has what %s wants (%s)" % [m.item.name, who])
+
+func _made(who: String) -> Array:
+	return Craft.list(who, cls).filter(func(m: Dictionary) -> bool:
+		var slot := str(m.item.get("slot", ""))
+		return Craft.at_level(m.id) <= Sheet.level and m.needs.all(func(n: Dictionary) -> bool: return n.have >= n.n) and (slot == "" and Sheet.bags.any(func(b: Dictionary) -> bool: return b.is_empty()) or slot != "" and _worth(m.item) > _worth(Sheet.gear.get("trinket1" if slot == "trinket" else slot, {})) * 1.02))
+
+func _has_made(hub_: String) -> bool:
+	for q: String in Folk.people:
+		var r := Folk.who(q)
+		if r.hub != hub_ or not str(r.get("craft", "")) in ["smith", "tailor"]: continue
+		var l := _made(r.craft).filter(func(m: Dictionary) -> bool: return not _told.has("made " + m.id))
+		if l.is_empty(): continue
+		var m: Dictionary = l[-1]
+		_told["made " + m.id] = true
+		if m.why:
+			note("%s could make %s, but: %s (%d coins, he has %d)" % [r.name, m.item.name, m.why, m.coins, Sheet.coins])
+			if _could.has(m.id): _could[m.id].end = "%s: %s" % [r.name, m.why]
+			continue
+		doing = "%s makes him something" % r.name
+		if not await _says(q, ["Can you make me something?"]): return true
+		for b in _buttons(): if _words_of(b) == str(m.item.name):
+			await _press(b)
+			break
+		await secs(1.0)
+		await shot("what he wants made")
+		var had := Sheet.count(str(m.id))
+		for b in _buttons(): if _words_of(b) == "Make" and not b.disabled:
+			await _press(b)
+			break
+		await until(func() -> bool: return Sheet.count(str(m.id)) > had, 6.0)
+		var ok := Sheet.count(str(m.id)) > had
+		note("%s has made him %s for %d coins" % [r.name, m.item.name, m.coins] if ok else "the board does not make %s" % m.item.name)
+		if ok and _could.has(m.id): _could[m.id].end = "made by %s after %d s" % [r.name, played]
+		await _shut()
+		return true
+	return false
+
+func _materials() -> Dictionary:
+	var o := {}
+	for q: Dictionary in Sheet.bag: if not q.is_empty() and Craft.users(str(q.item.id)): o[str(q.item.name)] = int(o.get(str(q.item.name), 0)) + int(q.n)
+	return o
 
 # ---------------------------------------------------------------- the city: stalls, the board, the stables, the stone
 
@@ -329,7 +510,39 @@ func _mounts_up() -> bool:
 	if not await until(func() -> bool: return Folk.riding() != "" or Combat.hero.in_fight or hero().down, 5.0): note("Z does not bring his mount at %.0f, %.0f" % [hero().at.x, hero().at.z])
 	return Folk.riding() != ""
 
+## So far off that a waystone he knows is the shorter way: to the nearest of them, and on from the other.
+func _by_stone(x: float, z: float) -> void:
+	var here := ""
+	var there := ""
+	for id: String in Stones.known:
+		var q := Zones.one(id)
+		if here == "" or dist(q.x, q.z) < dist(Zones.one(here).x, Zones.one(here).z): here = id
+		if there == "" or Vector2(q.x - x, q.z - z).length() < Vector2(Zones.one(there).x - x, Zones.one(there).z - z).length(): there = id
+	var hub_ := Zones.hub_at(hero().at.x, hero().at.z)
+	if hub_: here = hub_.id      # its stone he touches in passing
+	if here == there or here == "" or dist(Zones.one(here).x, Zones.one(here).z) + Vector2(Zones.one(there).x - x, Zones.one(there).z - z).length() + 250.0 > dist(x, z): return
+	var was := doing
+	doing = "%s, by the stone of %s" % [was, Zones.one(here).name]
+	var t := played
+	var s := Stones.spot(here)
+	if not await _travels(s.x, s.z, 2.5) or hero().down: return
+	look_at_(s.x, s.z)
+	await secs(0.5)
+	for i in 2:
+		if Ui.panel == "map": break
+		act("use")
+		await secs(1.8)
+	if Ui.panel != "map": note("the stone of %s opens '%s'" % [here, Ui.panel])
+	await shot("where to")
+	Folk.travel(there)
+	await secs(8.0)
+	note("by the stone from %s to %s, %.0f s with the way to it" % [here, there, played - t])
+	if dist(Stones.spot(there).x, Stones.spot(there).z) > 40.0: note("the stone did not bring him to %s" % there)
+	await shot("come out in %s" % Zones.one(there).name)
+	doing = was
+
 func _travels(x: float, z: float, r := 3.0, stop := Callable()) -> bool:
+	if dist(x, z) > 900.0: await _by_stone(x, z)
 	if dist(x, z) > 70.0 and Mounts.owned:
 		if await _mounts_up() and not _told.has("rode"):
 			_told["rode"] = true

@@ -107,6 +107,16 @@ static func _waysides() -> void:
 				if long > 40.0 and piece.size() > 1: _wayside("way_%d_%d" % [i, k], piece, of)
 				piece = PackedVector2Array([p]) if empty_ else PackedVector2Array()
 				long = 0.0
+	var S := Data.table("spawns")
+	for id: String in S: if S[id] is Dictionary and S[id].has("quarrel"): _two(id, S[id])
+
+## Two by the wayside who quarrel ("quarrel" in spawns.json: [[kind, level], [kind, level]], x, z): each a place of its own, so neither calls the other to help; what they do is in Minds._quarrels. (Ross, for the road to Millbrook)
+static func _two(id: String, q: Dictionary) -> void:
+	var L: Array = []
+	var both := {"two": L, "turn": 0, "at": -9.0, "next": 0.0}
+	for i in 2: L.append({"area": id, "id": q.quarrel[i][0], "level": int(q.quarrel[i][1]), "rank": "", "x": float(q.x) + 1.8 * (i * 2 - 1), "z": float(q.z), "roam": 2.0, "back": 0.0, "mob": null, "new": true, "pack": [], "yaw": PI / 2.0 * (1 - i * 2),
+		"nr": i, "mid": Vector3(q.x, 0, q.z), "rival": both})
+	all[id] = {"row": {"id": id, "x": float(q.x), "z": float(q.z), "r": 5.0, "mobs": q.quarrel.map(func(k: Array) -> Dictionary: return {"id": k[0], "levels": [k[1], k[1]]})}, "line": PackedVector2Array(), "places": L, "made": true, "rare": {}, "rare_t": 1e9, "at": Vector3(q.x, 0, q.z)}
 
 static func _empty(p: Vector2) -> bool:
 	for q: Dictionary in Zones.hubs(): if Vector2(q.x, q.z).distance_to(p) < float(q.r) + 40.0: return false

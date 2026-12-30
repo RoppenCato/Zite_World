@@ -15,7 +15,7 @@ Owner: Keith. Code `game/src/world/` (not `zones.gd`, `places.gd`), shaders `gam
 | grass | `grass.gd`, `grass clover flower pebble` | rings round the eye: fine turf, clover and small flowers to 17-24 m, blades to 34 m, tufts to 96, broad tufts to 240. Bends for wind and feet; none stands right before the eye |
 | plants | `plants.gd`, `plant_many crystal_many far` | 104,000, in blocks of 64 m; far off a picture on a card, taken at the start from eight sides. What stands between the eye and the hero thins out |
 | shade | `crown.gd` | a map from above, 1 m a point: less sky under crowns and along walls; past the real shadows it stands for them; where blossom hangs, petals fall and lie |
-| water | `water.gd`, `water` | lakes, rivers, sea, black marsh, ice, glowing pools; surf only on flat shores |
+| water | `water.gd`, `water` | lakes, rivers, sea, the marsh as a dark mirror (sky, clouds and a dark line of wood lie in it; the wood is painted, not what really stands there), ice, glowing pools; surf only on flat shores |
 | air | `motes.gd`, `motes shaft` | pollen, petals, fireflies, wisps, snow, sand, rain; shafts of light where a wood is thick |
 | weather | `weather.gd` | clear clouds rain storm snow sand mist, by lot for each zone, a new one every 330 s |
 | lamps | `lamps.gd fire.gd` | the nearest lamps and fires get a real light; `color`, `always` |
@@ -27,6 +27,9 @@ Owner: Keith. Code `game/src/world/` (not `zones.gd`, `places.gd`), shaders `gam
 - `him` in `sky.gd`: a faint light beside the hero where it is dark, so that he and his foe read in Moonwhisper, Evernight and at night.
 - Nothing that glows may take the power of a number under 0: it gives white squares through the glow. Always `max(0., ...)`.
 - `LEANS` in `plants.gd`: the coast's wind pines and sea grass turn only 25 degrees either way. `world/places/cut.json`: plants left out because a house stands there.
+- `clear` in `moods.json`: so many metres from the eye the low mist leaves alone; 5, in Mistveil 25, so that Mawgrim keeps his colours (asked by Percy, AD). `volume` there is 0.0045: the air that takes the light has no such start, so it must be thin.
+- `DUST` in `weather.gd`: a sandstorm is apricot low down, coral away from the sun, and leaves the blue overhead (Percy, AD). It takes colour and distance, never the way ahead: 40 m stay plain.
+- Evernight: a cold white light from above, pale moonstone paths, grass from violet to magenta. Path, grass and rock must stay three colours; one violet over all of them made the zone flat (Percy, AD).
 
 ## Low, middle, high
 
@@ -52,7 +55,7 @@ Beside it `Pace` (`Save.settings.fine`) draws coarser by itself when the card is
 
 ## Looked at
 
-All nine zones at dawn (6.3), late afternoon (16.5) and night (23) on high; noon in Aurenhal, Hearthglade, Millbrook and Lastlight; six places on low and middle; storm at the coast, snow in Frostfang, sand in the Goldsands, mist in Sunblossom. At 1280x720 and 1600x900, eleven places at 3440x1440.
+All nine zones at dawn (6.3), late afternoon (16.5) and night (23) on high; noon in Aurenhal, Hearthglade, Millbrook and Lastlight; six places on low and middle; storm at the coast, snow in Frostfang, mist in Sunblossom and at Mawgrim's shrine, sand in the Goldsands at noon, evening and night; the marsh water by day, evening and night. At 1280x720 and 1600x900, eleven places at 3440x1440.
 
 ## Nobody has tried
 

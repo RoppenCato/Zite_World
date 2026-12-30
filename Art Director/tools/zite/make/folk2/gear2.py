@@ -6,6 +6,7 @@ from gear import *
 import folk as FK
 WORK2 = os.path.join(AD, 'work', 'folk2')
 # ---------------------------------------------------------------- the build
+def top(p, col='linen', out=.014, **k): k.setdefault('x1', .222); return FK.top(p, col, out, **k)
 class Bend2(FK.Bend):
     """as the kit's, with legs of another length: what hangs from the hips (skirts, tails of coats) comes up with them, and a cloak by `cape` (1: as long as on the hero)"""
     def __init__(s, m, bd):
@@ -36,6 +37,9 @@ class Folk(_Folk):
     glowing = None      # a number: all of him shines by so much (alpha), the ghost's way
     def save(p, *a, **k):
         if p.glowing is not None: [s.a.__setitem__(slice(None), np.minimum(s.a, p.glowing)) for L in (p.L, p.D) for s, _ in L]; [s.a.__setitem__(slice(None), np.minimum(s.a, p.glowing)) for n, s, _ in p.done if n not in ('iris',)]
+        try:      # where his head is in the file, for touch.py
+            b = Bend2(p.m, p.build); S = b.S['Head'] * b.size; f = os.path.join(WORK2, 'heads', p.id + '.json'); os.makedirs(os.path.dirname(f), exist_ok=True); json.dump(dict(at=[float(q) for q in b.new['Head'] + (V(0, -.004, 1.690) - b.old['Head']) * S], r=[float(q) for q in V(.080, .100, .118) * S], arm=float(b.S['LeftArm'][1] * b.size)), open(f, 'w'))
+        except Exception as x: print('no head for touch.py:', x)
         return super().save(*a, **k)
     def moves(p):
         super().moves(); m = p.m; h = p.how; L = dict(tend='tend', sit_ground='sit_ground')
@@ -283,16 +287,16 @@ def jug(k=1.0, col='turquoise', kind='gold'):
     return at(fuse(o), k=k)
 def carpet(L=.62, r=.055, cols=('#c8323f', '#f2b83a', '#2f3f9f')):
     """rolled up, its length along x"""
-    s = pipe([(-L / 2, 0, 0), (-L / 4, 0, 0), (0, 0, 0), (L / 4, 0, 0), (L / 2, 0, 0)], r, 9, 16, cols[0], ends=('flat', 'flat')); x = np.abs(s.p[:, 0]) / (L / 2); [dye(s, c, (np.abs(x - m) < w) * 1.0) for c, m, w in ((cols[1], .86, .07), (cols[2], .55, .09), (cols[1], .30, .05), (cols[2], .0, .09))]; o = [s]
+    s = pipe([(-L / 2, 0, 0), (-L / 4, 0, 0), (0, 0, 0), (L / 4, 0, 0), (L / 2, 0, 0)], r, 8, 12, cols[0], ends=('flat', 'flat')); x = np.abs(s.p[:, 0]) / (L / 2); [dye(s, c, (np.abs(x - m) < w) * 1.0) for c, m, w in ((cols[1], .86, .07), (cols[2], .55, .09), (cols[1], .30, .05), (cols[2], .0, .09))]; o = [s]
     for k in (1, -1):
-        o.append(at(pipe([(0, math.cos(a) * r * (1 - a / 16), math.sin(a) * r * (1 - a / 16)) for a in np.linspace(0, 12, 13)], .0045, 3, 12, cols[1], ends=(None, None)), (k * (L / 2 + .003), 0, 0))); [o.append(pipe([(k * L / 2, r * .7 * math.cos(b), r * .7 * math.sin(b)), (k * (L / 2 + .045), r * .85 * math.cos(b), r * .85 * math.sin(b) - .012)], [.006, .003], 3, 1, cols[1])) for b in (0, 1.05, 2.1, 3.14, 4.2, 5.2)]
+        o.append(at(pipe([(0, math.cos(a) * r * (1 - a / 16), math.sin(a) * r * (1 - a / 16)) for a in np.linspace(0, 12, 13)], .0045, 3, 9, cols[1], ends=(None, None)), (k * (L / 2 + .003), 0, 0))); [o.append(pipe([(k * L / 2, r * .7 * math.cos(b), r * .7 * math.sin(b)), (k * (L / 2 + .045), r * .85 * math.cos(b), r * .85 * math.sin(b) - .012)], [.006, .003], 3, 1, cols[1])) for b in (0, 1.57, 3.14, 4.7)]
     return fuse(o)
 def cushion(w=.34, h=.12, col='coral', trim='gold'): b = box((w, w * .8, h), .045, col, (2, 2, 1), top=.9, belly=.10); return fuse([b, *[pipe([(x * w * .47, y * w * .37, 0), (x * w * .56, y * w * .44, -.035)], [.008, .013], 5, 2, trim) for x in (1, -1) for y in (1, -1)]])
 def genie_lamp(k=1.0): return at(fuse([metal(turn([(.030, 0), (.020, .012), (.052, .030), (.058, .052), (.036, .074), (.012, .086), (.012, .098), (0, .102)], 10), 'gold'), metal(pipe([(.045, 0, .044), (.090, 0, .052), (.120, 0, .082)], [.020, .012, .009], 6, 6), 'gold'), metal(pipe([(-.050, 0, .060), (-.098, 0, .066), (-.092, 0, .024), (-.050, 0, .034)], .006, 4, 7), 'gold'), glow(ball((.124, 0, .096), (.010, .010, .017), 'cyan', 6, 5), None, .0)]), k=k)
 def cage(k=1.0):
     """a small golden cage hanging from the nought, a bird in it"""
     o = [metal(turn([(.052, -.170), (.060, -.166), (.060, -.150), (.052, -.146)], 9), 'gold'), metal(pipe([(0, 0, 0), (0, 0, -.022)], .006, 5, 1), 'gold')]
-    for i in range(8): a = i / 8 * TAU; c, s = math.cos(a), math.sin(a); o.append(metal(pipe([(.056 * c, .056 * s, -.150), (.058 * c, .058 * s, -.080), (.034 * c, .034 * s, -.032), (0, 0, -.018)], .0030, 3, 6), 'gold'))
+    for i in range(6): a = i / 6 * TAU; c, s = math.cos(a), math.sin(a); o.append(metal(pipe([(.056 * c, .056 * s, -.150), (.058 * c, .058 * s, -.080), (.034 * c, .034 * s, -.032), (0, 0, -.018)], .0034, 3, 4), 'gold'))
     o.append(at(chick(.72, '#ff7a5a', '#ffd84a'), (0, 0, -.148), (0, 0, 40))); return at(fuse(o), k=k)
 def parasol(r=.46, h=.17, cols=('#ff7a5a', '#fff0d0'), n=16, trim='gold'):
     """open, its middle at the nought (the top of its pole)"""
@@ -306,7 +310,7 @@ def bazaar():
     o = [at(box((.40, .24, .34), .030, '#2f3f9f', (2, 1, 2)), (0, .15, -.12))]
     for x in (-.17, .17): o += [metal(crisp(box((.050, .262, .362), .010, 'gold', (1, 1, 1), (x, .15, -.12)), 30), 'gold')]
     for i, (x, z, c) in enumerate(((-.08, -.05, 'coral'), (.08, -.05, 'cyan'), (0, -.17, 'yellow'))): o.append(at(lozenge(.034, .046, c), (x, .277, z), (0, 0, 180)))
-    o += [at(cushion(.38, .10, '#ff7a5a'), (0, .15, .10)), at(cushion(.33, .09, '#8a4ab8'), (.015, .15, .185), (0, 0, 14)), at(carpet(.66, .058), (0, .11, .285)), at(carpet(.60, .052, ('#1f9aa0', '#ffe2a0', '#c8323f')), (.02, .215, .270), (0, 0, 4)), at(carpet(.56, .050, ('#e8903a', '#5a2f8a', '#fff0d0')), (-.02, .165, .365), (0, 0, -6)), at(genie_lamp(1.25), (.10, .16, .410), (0, 0, 60))]
+    o += [at(cushion(.38, .10, '#ff7a5a'), (0, .15, .10)), at(cushion(.33, .09, '#8a4ab8'), (.015, .15, .185), (0, 0, 14)), at(carpet(.66, .058), (0, .11, .285)), at(carpet(.60, .052, ('#1f9aa0', '#ffe2a0', '#c8323f')), (.02, .215, .270), (0, 0, 4)), at(genie_lamp(1.25), (.10, .16, .335), (0, 0, 60))]
     pole = V(-.135, .17, 0); o.append(wood_(pipe([pole + V(0, 0, -.28), pole + V(0, 0, 1.0)], .013, 6, 4, 'redwood'), 'redwood', 2, 22)); o.append(at(parasol(), pole + V(.10, -.16, 1.02), (12, 6, 11))); K = pole + V(.10, -.16, 1.02)
     for d, s in ((V(.40, .16, -.30), at(lantern(.75, 'brass', 'coral', .10), (0, 0, 0))), (V(-.30, .30, -.24), cage(1.1)), (V(.20, .43, -.24), lamplet(1.7, 'cyan', 'brass'))): o += [pipe([K + d + V(0, 0, .08), K + d], .0035, 3, 1, 'rope'), at(s, K + d)]
     o += [at(teapot(1.15, '#e8a03a', '#2f3f9f'), (-.285, .15, -.05), (0, 14, 90)), at(camel_toy(1.15), (.245, .17, .02), (0, 0, 20)), at(jug(.62), (-.235, .19, -.33), (0, 0, 0)), at(crisp(slab(circle(.075, 11), .014, .004, 'gold'), 30), (.225, .20, -.17), (0, 10, 90))]; metal(o[-1], 'copper'); return fuse(o)
@@ -448,3 +452,24 @@ def puff_body(p, zs=(1.345, 1.262, 1.180, 1.090), n=22, depth=.020, out=.034, co
     for i in range(len(zs) - 1):
         for t, d in ((0, 0), (.28, depth * .86), (.62, depth), (.92, depth * .4)): z = lerp(zs[i], zs[i + 1], t); r = p.c.torso(th, np.full(n, z)) + out + d; P.append(np.stack([np.sin(rad(th)) * r, .012 - np.cos(rad(th)) * r, np.full(n, z)], 1))
     P = np.array(P); N = Net(P, p.c.wear(P - np.stack([np.sin(rad(th)), -np.cos(rad(th)), th * 0], 1)[None] * out), True, False, th); N.fold = np.repeat([-.9 if i % 4 == 0 else .35 if i % 4 in (1, 2) else -.2 for i in range(len(P))], n).reshape(len(P), n) * 1.0; return N.skin(col, fold=.75)
+def fur_line(N, idx, r=.020, n=44, ln=.062, wd=.044, col='#f0dcc0', tip='#fff6ea', flow=(0, 0, -1), lift=.35, seed=0):
+    """thick fur along a line of a net's corners [(row, column)]"""
+    P = np.array([N.P[i, k] for i, k in idx]); f = pipe(P, r, 6, len(P) - 1, col, ends=(None, None)); W = np.stack([N.W[:, i, k] for i, k in idx], 1)[:, np.clip(np.arange(len(f.p)) // 6, 0, len(P) - 1)]; return [(f, W), furry((f, W), n, ln, wd, col, tip, flow, lift=lift, seed=seed)]
+ROLL = [(.0, .0), (.10, .52), (.32, .94), (.62, 1.0), (.86, .74), (1.0, .06)]
+def padded(p, rolls, H=None, gap=17, n=23, col='#c4552e', band='#e8a53a', out=.036, k=9):
+    """a padded coat open before: rolls [(from, to, how thick)], flat cloth of another colour between them, fur along each roll's foot and up both fronts. H: the Hang it follows; None: the ribs"""
+    th = np.linspace(gap, 360 - gap, n); P, lab, foot = [], [], []; st = 1 - .16 * np.abs(np.cos(rad(th * k / 2))) ** 5
+    def row(z, d):
+        if H is None: r = p.c.torso(th, np.full(n, z)) + out + d; return np.stack([np.sin(rad(th)) * r, .012 - np.cos(rad(th)) * r, np.full(n, z)], 1)
+        return H.pt(th, z, d)
+    for i, (a, b, t) in enumerate(rolls):
+        for u, d in ROLL: P.append(row(lerp(a, b, u), t * d * st)); lab.append(0)
+        foot.append(len(P) - 1); lab[-1] = 1
+    P = np.array(P); Zs = P[..., 2]; W = H.W(np.broadcast_to(th, Zs.shape), Zs) if H is not None else p.c.wear(P - np.stack([np.sin(rad(th)), -np.cos(rad(th)), th * 0], 1)[None] * out)
+    N = Net(P, W, False, False, th); N.up = bool((N.N * (P - V(0, .012, 0)) * [1, 1, 0]).sum() < 0); N._n = None; N.fold = np.repeat([-.7 if j % 6 in (0, 5) else .25 for j in range(len(P))], n).reshape(len(P), n) * 1.0; q = N.skin(col, np.repeat(np.array(lab[:-1])[:, None], n - 1, 1), [col, band], fold=.6); o = [*(q if isinstance(q, list) else [q])]
+    for j, i in enumerate(foot): o += fur_line(N, [(i, c) for c in range(n)], .017, 40, seed=j)
+    for c in (0, n - 1): o += fur_line(N, [(i, c) for i in range(len(P))], .022, 9 * len(rolls), .052, .040, seed=9 + c)
+    return o, N
+def padded_sleeves(p, col='#c4552e', band='#e8a53a', n=11):
+    """two unequal rolls down each arm, a strip of the other cloth between them, fur at the wrist"""
+    pr = [(.205, .014, .016), (.225, .038, .044), (.290, .054, .066), (.370, .054, .068), (.425, .038, .046), (.445, .016, .020), (.480, .016, .020), (.500, .038, .046), (.560, .048, .060), (.620, .046, .058), (.665, .030, .036), (.685, .014, .018)]; N = sleeve(p.c, pr, n, len(pr), 38, 0, 4, .0, 1, rows=np.array([(q[0] - .205) / .480 for q in pr])); lab = np.zeros((len(pr) - 1, n), int); lab[5] = 1; o = N.skin(col, lab, [col, band], fold=0); return pair(o) + pair(each_part(cuff(p.c, .655, .735, .030, .040, n=10, m=3).skin('#f0dcc0', hem=.012, fold=0)))

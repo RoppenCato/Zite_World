@@ -2,10 +2,11 @@
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from grow2 import *
 MAKE = {}
-STONE, SLIGHT, SDARK = '#6a60c4', '#bcb2ff', '#322c80'; NMOSS = '#4a4ce0'; TUFT = ('#3c2c96', '#c080ff'); GOLD, CYAN, VIOLET, ROSE = '#ffcf5a', '#5ad8ff', '#a45cff', '#ff4a94'
-MOON = ('#20248c', '#2a4ad0', '#3a86f2', '#7ccaff', '#e2f8ff'); SILVER, SLIT, SDRK = '#8ea0ec', '#eef4ff', '#4448b4'; DEAD, DLIGHT, DDARK = '#6452b4', '#b8a4ff', '#30267c'
+STONE, SLIGHT, SDARK = '#6a60c4', '#bcb2ff', '#322c80'; NMOSS = '#4a4ce0'; TUFT = ('#3a4cb8', '#a8e4f4'); GOLD, CYAN, VIOLET, ROSE = '#ffcf5a', '#5ad8ff', '#a45cff', '#ff4a94'
+MOON = ('#20248c', '#2a4ad0', '#3a86f2', '#7ccaff', '#e2f8ff'); SILVER, SLIT, SDRK = '#8ea0ec', '#eef4ff', '#4448b4'; DEAD, DLIGHT, DDARK = '#8f86d4', '#f0e8ff', '#4a3a9c'
 HAND = dict(sun=.18, low=.30, edge=.75)
-def ground_(b, n, seed, h=.30, heads=(), nh=0, arc=(0, 360)): return skirt(b, n, seed, h, TUFT, heads, nh, arc)
+def tipped(s, a=.55): s.a = np.minimum(s.a, 1 - (1 - a) * ss(.45, 1, s.w)); return s      # the ends of the blades catch the moon
+def ground_(b, n, seed, h=.30, heads=(), nh=0, arc=(0, 360)): return tipped(skirt(b, n, seed, h, TUFT, heads, nh, arc))
 def starhead(r=.10, col='#fff0b0', i=1): return head('star', r, col, '#ffffff', i, a=.18, n=5)
 # ---------------------------------------------------------------- trees
 def starfall(C_, n, l, seed, cols=('#2a6ae0', '#a8ecff'), light='#e8f8ff', w=.07):
@@ -13,9 +14,9 @@ def starfall(C_, n, l, seed, cols=('#2a6ae0', '#a8ecff'), light='#e8f8ff', w=.07
     L = []; g = rng(seed)
     for p, d in on_puffs(C_, n, seed, -.95, -.2, .95):
         h = min(l * g.uniform(.5, 1.25), p[2] - .8); k = g.rand(); s_ = pol(g.uniform(0, 360), 0, .06 * h); q = [p + V(0, 0, .2), p - V(0, 0, h * .5) + s_, p - V(0, 0, h)]; r = ribbon(q, [w, w * .8, w * .5], cols[0], cols[1], pol(g.uniform(0, 360)), (.1, .9), k, False, 3); r.a = np.linspace(.8, .25, len(r.p)); L.append(r)
-        for t in (.45, .74, 1.0): s = ball(along(q, t), (.055 + .035 * t,) * 2 + (.075 + .05 * t,), light if g.rand() < .75 else GOLD, 4, 2); s.a[:] = .05; s.w[:] = .1 + .8 * t; s.k[:] = k; L.append(s)
+        for t in (.45, .74, 1.0): s = ball(along(q, t), (.055 + .035 * t,) * 2 + (.075 + .05 * t,), light if g.rand() < .62 else GOLD, 4, 2); s.a[:] = .05; s.w[:] = .1 + .8 * t; s.k[:] = k; L.append(s)
     return fuse(L)
-def moonwood(w, C_, cols, seed, n=1150, size=.44, wood=950, more=None, vz=(.2, 3.2), centre=(0, 0), nv=6, **kw): return hand(crowned(w, C_, cols, n, size, seed, wood, SILVER, SLIT, SDRK, None, 0, tops=.10, lit=.16, litcol=('#8fdcff', '#c4f0ff', '#7ab8ff'), lita=.30, litk=.8, more=lambda b, q: fuse([veins(b, nv, seed, *vz, .075, '#9ae8ff', .10, 11, centre, slant=.45), more(b, q) if more else None]), **kw), **HAND)
+def moonwood(w, C_, cols, seed, n=1150, size=.44, wood=950, more=None, vz=(.2, 3.2), centre=(0, 0), nv=6, **kw): return hand(crowned(w, C_, cols, n, size, seed, wood, SILVER, SLIT, SDRK, None, 0, tops=.10, lit=.24, litcol=('#7fe8ff', '#d8f6ff', '#58c4ff', '#ffe0a0'), lita=.30, litk=.7, more=lambda b, q: fuse([veins(b, nv, seed, *vz, .075, '#9ae8ff', .10, 11, centre, slant=.45), more(b, q) if more else None]), **kw), **HAND)
 def moonwood_a():      # the great one: tall, her clouds a staircase to the stars
     P = [(0, 0, 0), (.40, 0, 1.9), (-.10, .1, 4.3), (-.45, 0, 6.8), (.25, 0, 9.4)]; w = Wood2(801); w.limb([(-.05, 0, -.6)] + P, [.92, .72, .56, .48, .40, .22], n=18); w.roots(7, .78, 2.2, 801, 1.1, 15, thick=.46)
     C_ = boughs(w, P, [(.46, 5, 22, 3.6, .30, (2.0, 1.8, .95)), (.56, 184, 22, 3.6, .30, (2.1, 1.9, 1.0)), (.64, 96, 26, 2.9, .25, (1.8, 1.7, .95)), (.68, 274, 24, 3.0, .25, (1.9, 1.7, .95)), (.84, 30, 34, 2.4, .20, (1.8, 1.6, 1.0)), (.88, 205, 38, 2.2, .20, (1.7, 1.6, 1.0))], .45, 801) + [(.3, 0, 11.6, 2.3, 2.15, 1.5), (.6, 0, 13.3, 1.2, 1.1, .85)]
@@ -55,29 +56,29 @@ def thorn_b():      # a gate no one planted
 MAKE['thorn_b'] = thorn_b
 def rosehead(r, col, seed=0, a=.40): s = head('rose', r, col, '#ffe0a0', seed, a=a); q = np.hypot(s.p[:, 0], s.p[:, 1]) / r; dye(s, '#ffc4dc' if C(col)[0] > .7 else '#ffffff', ss(.75, 1.05, q) * .55); return s
 def nightrose_a():      # five in a bunch, embers in the dark
-    g = rng(821); H = [rosehead(.19, ROSE, 1), rosehead(.17, '#e0308c', 2)]; s = patch(H, 5, (.46, .78), .28, 821, '#3a4ab0', .036, 30, .26); L = [s]
-    for i, p in enumerate(scatter(9, .30, 822)): a = i * 80.0; L.append(ribbon([p, p + pol(a, 52, .22), p + pol(a, 22, .46)], [.04, .18, .02], '#2c3a9c', '#5a8af0', pol(a + 180, 40), (0, .7), .1 * i, True))
+    g = rng(821); H = [rosehead(.19, ROSE, 1), rosehead(.17, '#e0308c', 2)]; s = patch(H, 5, (.46, .78), .28, 821, '#2f8aa8', .036, 30, .26); L = [s]
+    for i, p in enumerate(scatter(9, .30, 822)): a = i * 80.0; L.append(ribbon([p, p + pol(a, 52, .22), p + pol(a, 22, .46)], [.04, .18, .02], '#1f5a94', '#5fe0d8', pol(a + 180, 40), (0, .7), .1 * i, True))
     return fuse(L), BLOOM
 MAKE['nightrose_a'] = nightrose_a
 def nightrose_b():      # one queen on a winding stem, her buds about her
-    T = np.linspace(0, 1, 9); q = [V(.11 * math.cos(t * 9) * (1 - .3 * t), .11 * math.sin(t * 9) * (1 - .3 * t), -.1 + .84 * t) for t in T]; s = pipe(q, [.030, .026, .022], 4, 12, '#3a4ab0', ends=(None, None)); s.c = mix('#3a3a9c', '#7a9af8', ss(0, .8, s.p[:, 2])); s.w = np.clip(s.p[:, 2], 0, 1); L = [s, at(rosehead(.30, '#5f8cff', 3, .62), q[-1] + V(0, -.02, 0), (34, 6, 0))]; L[-1].w[:] = .8
+    T = np.linspace(0, 1, 9); q = [V(.11 * math.cos(t * 9) * (1 - .3 * t), .11 * math.sin(t * 9) * (1 - .3 * t), -.1 + .84 * t) for t in T]; s = pipe(q, [.030, .026, .022], 4, 12, '#3a4ab0', ends=(None, None)); s.c = mix('#1f5a94', '#5fc8d8', ss(0, .8, s.p[:, 2])); s.w = np.clip(s.p[:, 2], 0, 1); L = [s, at(rosehead(.30, '#b8d0ff', 3, .55), q[-1] + V(0, -.02, 0), (34, 6, 0))]; L[-1].w[:] = .8
     for i, (a, h, l) in enumerate(((200, .52, .26), (330, .40, .30), (80, .60, .20))): p = along(q, h / .9); e = p + pol(a, 40, l); L += [ribbon([p, p + pol(a, 15, l * .55), e], .026, '#3a4ab0', '#7a9af8', pol(a + 90), (.4, .8), 0, False), at(head('tulip', .062, '#c0dcff', GOLD, i, a=.35), e, R(0, 0, a) @ R(0, 26, 0))]; L[-1].w[:] = .8
-    for i in range(7): a = i * 51.4; L.append(ribbon([V(0, 0, .0) + pol(a, 0, .04), pol(a, 46, .24), pol(a, 14, .48)], [.05, .19, .02], '#2c3a9c', '#6a9af4', pol(a + 180, 40), (0, .6), .13 * i, True))
-    for i, t in enumerate((.3, .48, .66)): p = along(q, t); a = i * 140; L.append(kites([p, p], [pol(a, 25), pol(a + 180, 20)], [(0, 0, 1)] * 2, .10, .18, '#2c3a9c', '#6a9af4', .5, .15, .7, .5))
+    for i in range(7): a = i * 51.4; L.append(ribbon([V(0, 0, .0) + pol(a, 0, .04), pol(a, 46, .24), pol(a, 14, .48)], [.05, .19, .02], '#1f5a94', '#5fe0d8', pol(a + 180, 40), (0, .6), .13 * i, True))
+    for i, t in enumerate((.3, .48, .66)): p = along(q, t); a = i * 140; L.append(kites([p, p], [pol(a, 25), pol(a + 180, 20)], [(0, 0, 1)] * 2, .10, .18, '#1f5a94', '#5fe0d8', .5, .15, .7, .5))
     return fuse(L), BLOOM
 MAKE['nightrose_b'] = nightrose_b
 def starflower():
-    H = [head('star', .13, '#fff0b8', '#ffffff', 1, a=.22, n=5), head('star', .11, '#bfe4ff', '#ffffff', 2, a=.22, n=5), head('star', .12, '#ffe08a', '#ffffff', 3, a=.22, n=5)]; g = rng(824); L = [patch(H, 9, (.18, .40), .42, 824, '#3a4ab8', .026, 24, .22), blades((0, 0, 0), 9, .26, .05, TUFT, seed=824, spread=.30)]
+    H = [head('star', .13, '#ffc860', '#ffffff', 1, a=.45, n=5), head('star', .12, '#e4f0ff', '#ffe08a', 2, a=.35, n=5), head('star', .11, '#6ff0e4', '#ffffff', 3, a=.45, n=5)]; g = rng(824); L = [patch(H, 9, (.18, .40), .42, 824, '#4a9ac8', .026, 24, .22), blades((0, 0, 0), 9, .26, .05, TUFT, seed=824, spread=.30)]
     for i, p in enumerate(scatter(4, .34, 825)): s = ball(p + V(0, 0, g.uniform(.42, .60)), (.018, .018, .028), '#ffffff', 4, 2); s.a[:] = .03; s.w[:] = .8; L.append(s)
     return fuse(L), BLOOM
 MAKE['starflower_a'] = starflower
 def glowbush():      # a dark cushion with a fountain of lights over it
-    C_ = [(-.08, 0, .36, .66, .62, .44), (.48, -.05, .26, .44, .42, .34), (-.55, .08, .26, .42, .40, .32), (.05, -.45, .22, .44, .34, .28)]; L = [cloud2(C_, ('#221f7c', '#3a34b4', '#5a5ae8', '#8094ff', '#b0c8ff'), 230, .25, 831, -.6, .1, .4, .7, .82, 6, shape='kite', lit=.06, litcol=(CYAN, '#a8c8ff'), lita=.3)]; g = rng(831)
-    for i in range(13): a = i * 137.5 + g.uniform(-12, 12); l = g.uniform(.34, .85); h = 1.22 - .50 * l; k = g.rand(); q = [V(0, 0, .4), pol(a, 0, l * .45) + V(0, 0, h * .92), pol(a, 0, l * .85) + V(0, 0, h), pol(a, 0, l * 1.12) + V(0, 0, h * .86)]; r = ribbon(q, [.028, .024, .018], '#3a4ad0', '#8ae0ff', pol(a + 90), (.1, .8), k, False, 4); r.a = np.linspace(1, .3, len(r.p)); s = ball(q[-1], (.045, .045, .062), (CYAN, '#c8f4ff', GOLD)[(i % 5 == 0) * 2 or i % 2], 4, 3); s.a[:] = .04; s.w[:] = .8; s.k[:] = k; L += [r, s]
+    C_ = [(-.08, 0, .36, .66, .62, .44), (.48, -.05, .26, .44, .42, .34), (-.55, .08, .26, .42, .40, .32), (.05, -.45, .22, .44, .34, .28)]; L = [cloud2(C_, ('#164a86', '#1f7aa8', '#2fb0b8', '#6fe4d4', '#d8fff0'), 230, .25, 831, -.6, .1, .4, .7, .82, 6, shape='kite', lit=.08, litcol=('#7ff4e4', '#d8fff4'), lita=.3)]; g = rng(831)
+    for i in range(13): a = i * 137.5 + g.uniform(-12, 12); l = g.uniform(.34, .85); h = 1.22 - .50 * l; k = g.rand(); q = [V(0, 0, .4), pol(a, 0, l * .45) + V(0, 0, h * .92), pol(a, 0, l * .85) + V(0, 0, h), pol(a, 0, l * 1.12) + V(0, 0, h * .86)]; r = ribbon(q, [.028, .024, .018], '#3a4ad0', '#8ae0ff', pol(a + 90), (.1, .8), k, False, 4); r.a = np.linspace(1, .3, len(r.p)); s = ball(q[-1], (.045, .045, .062), ('#ffb84a', '#eaffff', GOLD)[i % 3], 4, 3); s.a[:] = .04; s.w[:] = .8; s.k[:] = k; L += [r, s]
     s = fuse(L); s.p[:, 2] -= .06; f = turn([(.40, -.35), (.48, .15)], 6, '#2a2484'); return hand(fuse([s, f]), **HAND)
 MAKE['glowbush_a'] = glowbush
 def violetgrass():
-    g = rng(834); L = [blades(scatter(8, .40, 834), 22, .70, .075, ('#38289a', '#b878ff'), .50, 834, .14, 3, .7)]
+    g = rng(834); L = [blades(scatter(8, .40, 834), 22, .70, .075, ('#4a30b0', '#e0a8ff'), .50, 834, .14, 3, .7)]; L[0].a = 1 - .45 * ss(.45, 1, L[0].w)
     for i, p in enumerate(scatter(5, .34, 835)): a = g.uniform(0, 360); h = g.uniform(.60, .82); k = g.rand(); e = p + pol(a, 0, .22) + V(0, 0, h); L.append(ribbon([p - V(0, 0, .1), p + pol(a, 0, .04) + V(0, 0, h * .6), e], [.022, .016], '#4a38b0', '#d0a0ff', pol(a + 90), (0, 1), k, False)); D = [pol(a, 50), pol(a + 40, 30), pol(a - 40, 30)]; q = kites([e - V(0, 0, .02)] * 3, D, [pol(a + 180, 40)] * 3, .055, [.17, .12, .12], '#d8a8ff', '#fff0ff', .45, .2, 1, k=k); q.a[:] = .30; L.append(q)
     return fuse(L), dict(BLOOM, ao=.3)
 MAKE['violetgrass_a'] = violetgrass
@@ -114,7 +115,7 @@ MAKE['shard_c'] = shard_c
 # ---------------------------------------------------------------- land that has let go of the ground
 def islet(B, tris, seed, top, vox=.09): b = hewn(B, tris, STONE, vox, .06, .06, None, None, .4, 31, [(-4.0, '#3c3ab0'), (-1.5, '#5048b4'), (0, '#6a5cc8'), (1.5, '#8478dc'), (4, '#9a8cf0')], seed, 8, None, (.76, .96), cut=lambda f: f.halve(2, top, -1)); b = rim(b, SLIGHT, .55, 0, .35); z = b.p[:, 2]; dye(b, '#7a4ae0', ss(.55, .85, b.n[:, 2]) * ss(top - .5, top - .1, z)); return b
 def meadow(b, top, n, seed, r, h=.42, heads=3, over=20):
-    g = rng(seed); hit = onto(b); L = [turf(b, top - .35, over, seed, .40, .62, ('#38289a', '#7a4ae0', '#c080ff'))]
+    g = rng(seed); hit = onto(b); L = [turf(b, top - .35, over, seed, .40, .62, ('#3a3cb0', '#5a78e0', '#a8dcf8'))]
     for i, p in enumerate(scatter(n, r, seed)):
         q = hit(p + V(0, 0, top + 2), (0, 0, -1))
         if q is None or q[0][2] < top - .5: continue
@@ -186,8 +187,8 @@ def statue_b():      # she has lost a wing and still holds up her bowl of starli
     b = at(fuse([s, bw] + W + plinth(1.9, 1.9, .8, 1031)), (0, 0, 0), (0, -2, 0)); return fuse([rim(b, SLIGHT, .55, .18, .13), at(fuse([li, sp, tr]), (0, 0, 0), (0, -2, 0)), veins(b, 6, 1031, 1.0, 2.0, .045, GOLD, .10, 8, slant=.5), ground_(b, 8, 8, .36, [starhead(.10, '#bfe4ff')], 3, (180, 360))]), HAND
 MAKE['statue_b'] = statue_b
 # ---------------------------------------------------------------- dragons
-BONE, BLIT = '#c4bcf4', '#fff6f0'
-def bony(s, seed=0): s.normals() if s.n is None else None; dye(s, BLIT, ss(.1, .95, s.n[:, 2]) * .75); dye(s, '#7a68d8', ss(-.1, -.9, s.n[:, 2]) * .6); return s
+BONE, BLIT = '#dcd2f0', '#fff4e0'
+def bony(s, seed=0): s.normals() if s.n is None else None; dye(s, BLIT, ss(.1, .95, s.n[:, 2]) * .75); dye(s, '#8a74d8', ss(-.1, -.9, s.n[:, 2]) * .5); s.a = s.a * (1 - .22 * ss(-.2, .9, s.n[:, 2])); return s      # bone keeps some of the moon's light
 def dragonbone_a():      # the skull, as long as a cart; violet fire has come back into its eyes
     f = Field((-1.6, -2.7, -.6), (1.6, 1.9, 2.8), .062); f.ell((0, .55, 1.30), (.80, .85, .66), 0); f.limb((0, .10, 1.25), (0, -1.95, .92), .60, .34, .15, .80); f.ell((0, -2.05, .95), (.36, .32, .26), .08); f.limb((-.52, -.55, 1.55), (-.72, .70, 1.80), .15, .22, .08); f.limb((.52, -.55, 1.55), (.72, .70, 1.80), .15, .22, .08); f.limb((-.70, .60, 1.0), (-.55, -.55, .85), .20, .13, .08); f.limb((.70, .60, 1.0), (.55, -.55, .85), .20, .13, .08); f.limb((0, -1.2, 1.35), (0, .2, 1.85), .06, .10, .10)
     for x in (1, -1): f.ell((x * .66, -.02, 1.36), (.30, .40, .27), .04, cut=True); f.ell((x * .20, -2.22, 1.08), (.10, .16, .09), .03, cut=True); f.ell((x * .52, -.95, 1.10), (.10, .30, .08), .03, cut=True); f.limb((x * .70, .85, .55), (x * .56, -.4, .05), .20, .16, .06); f.limb((x * .56, -.4, .05), (x * .20, -2.0, -.02), .16, .12, .06)

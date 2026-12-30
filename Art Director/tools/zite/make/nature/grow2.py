@@ -231,7 +231,7 @@ def wall(w, h, t, sw, sh, col, seed=0, only=None, light=None, moss=None, much=.4
 def star5(r, thick=.3, col='#ffe89a', a=.05, seed=0, inner=.46):
     """a small star, standing, face to -y"""
     A = np.arange(10) / 10 * TAU + math.pi / 2; q = np.where(np.arange(10) % 2, inner, 1.0) * r; o = np.stack([np.cos(A) * q, A * 0, np.sin(A) * q], 1); p = np.concatenate([o, [[0, -thick * r, 0], [0, thick * r, 0]]]); f = [t for i in range(10) for t in ((i, (i + 1) % 10, 10), ((i + 1) % 10, i, 11))]; s = Skin(p, f); n = s.normals(); s.f = s.f if n[10][1] < 0 else s.f[:, ::-1]; s = s.facet(); s.normals(); paint_(s, col); s.a[:] = a; s.w[:] = 0; return s
-def briar(P, r, n, seed, col='#5a3f9c', light='#a884f0', tip='#ff7ad8', a=.15, sides=5, seg=None, long=3.4, sway=.05):
+def briar(P, r, n, seed, col='#8a4aa8', light='#f0a0e0', tip='#ff7ad8', a=.15, sides=5, seg=None, long=3.4, sway=.05):
     """a thorny bough along P, its thorns lit at their tips"""
     g = rng(seed); P = np.asarray(P, float); m = seg or (len(P) - 1) * 4; s = pipe(P, r, sides, m, col, ends=(None, 'tip')); streaks(s, light, seed, 0, 6, .45, .1, .8); L = [s]; R0 = np.atleast_1d(np.asarray(r, float))
     for i in range(n):

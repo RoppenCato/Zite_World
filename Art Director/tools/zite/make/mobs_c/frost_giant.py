@@ -52,7 +52,7 @@ axe = m.hold(fuse([hf, *tw, bl, *ib, rp]), 'Right', slide=.0); put(axe, 'RightHa
 [print('%6d %s %s' % (len(k_.f), w if isinstance(w, str) else '-', np.round(k_.p.mean(0), 1))) for k_, w in sorted(parts, key=lambda q: -len(q[0].f))[:34]] if 'COUNT' in os.environ else None; parts = [(k_, m.solid(k_, w) if isinstance(w, str) else w) for k_, w in parts]; m.one(parts, reach=.35, low=.35)
 # ================================================================ movements: slow, wide, the fire always held level
 AN = J['LeftFoot'][2]; FX = J['LeftFoot'][0] + .12; SIDES = (('Left', 1), ('Right', -1)); T0 = dict(Spine=7, Spine1=7, Spine2=6, Neck=-4, Head=-10)
-SHLD = (V(-1.22, -.46, 1.74), unit(V(-.30, .62, .75)), V(-.2, -.8, -.6), (-1, .5, -.5))      # the axe on his shoulder
+SHLD = (V(-1.22, -.46, 1.74), unit(V(-.30, .62, .75)), V(.40, -.52, .59), (-1, .5, -.5))      # the axe on his shoulder
 def trunk(p, k=1.0, dn=.0, x=0.0, y=0.0, yaw=0, roll=0, head=(0, 0, 0)): p.move('Hips', x, y, -.07 - dn); [p.rot(b, a * k, yaw * (b[:5] == 'Spine') / 3, roll * (b[:5] == 'Spine') / 3) for b, a in T0.items()]; p.rot('Head', *head)
 def feet(p, L=(0, 0, 0), R_=(0, 0, 0)):
     for (s, x), (y, z, q) in zip(SIDES, (L, R_)): legs_(p, s, V(FX * x, -y, AN + z), q, 12 * x, (.30 * x, -1, 0))
@@ -75,12 +75,12 @@ def swing(secs, name, pts, body, away=(.30, .10, .0)):
             if u <= b or b == pts[-1][0]: k = float(ss(a, b, u)); q = [np.asarray(v, float) for v in A]; w = [np.asarray(v, float) for v in B]; d0, d1 = unit(q[1]), unit(w[1]); M = least(d0, d1); import man as _m; d = _m._part(M, k) @ d0; grip(p, 'Right', lerp(q[0], w[0], k) + o, d, unit(lerp(q[2], w[2], k)), tuple(lerp(q[3], w[3], k))); break
         c = bump(u, .08, .40, .85); fire(p, u, place(p, 'Spine2') + V(.80, -.94, -.62) + V(*away) * c, wind=(0, 20 * c), n=3)
     m.clip(name, secs, f, False)
-UPP = (V(-1.00, .10, 3.55), V(-.10, .75, .65), V(0, .3, 1), (-1, .5, .3)); DWN = (V(-.55, -1.42, 1.55), V(.05, -.86, -.52), V(0, .4, -1), (-1, .4, .2))
+UPP = (V(-1.00, .10, 3.55), V(-.10, .75, .65), V(1, 0, .1), (-1, .5, .3)); DWN = (V(-.55, -1.42, 1.55), V(.05, -.86, -.52), V(1, .06, 0), (-1, .4, .2))
 swing(1.9, 'attack', [(0, SHLD), (.30, UPP), (.36, UPP), (LAND, DWN), (.60, DWN), (1, SHLD)], lambda u: ((lambda g, s: dict(k=1 - 1.5 * g + 1.9 * s, dn=-.03 * g + .14 * s, y=.10 * g - .22 * s, yaw=-14 * g + 16 * s, roll=6 * g, head=(4 * s, 8 * g - 8 * s, 0)))(key(u, (0, 0), (.30, 1), (.37, 1), (.46, 0), (1, 0)), key(u, (0, 0), (.36, 0), (LAND, 1), (.60, 1), (1, 0))), ((.0, 0, 0), (.42 * key(u, (0, 0), (.30, 0), (LAND, 1), (.62, 1), (1, 0)), .20 * bump(u, .30, .38, LAND), 0)), 22 * bump(u, .15, .42, .7)))
-BK = (V(-1.45, .20, 2.05), V(-.75, .62, .10), V(.3, .3, -1), (-.6, .8, .2)); MID = (V(-.42, -1.48, 1.72), V(-.15, -.98, -.12), V(-.7, .1, -.7), (-1, .5, .3)); THR = (V(.42, -1.20, 1.80), V(.95, -.30, .0), V(0, .3, -1), (-1, .2, .5))
+BK = (V(-1.45, .20, 2.05), V(-.75, .62, .10), V(.1, -.1, 1), (-.6, .8, .2)); MID = (V(-.42, -1.48, 1.72), V(-.15, -.98, -.12), V(0, -.12, 1), (-1, .5, .3)); THR = (V(.42, -1.20, 1.80), V(.95, -.30, .0), V(0, 0, 1), (-1, .2, .5))
 turn_ = lambda u, a=1.0: ((lambda g, s: dict(k=1 + .3 * s * a, dn=.05 * abs(g) + .10 * s * a, x=-.08 * g, y=-.10 * s, yaw=-26 * g * a, roll=5 * g, head=(0, 18 * g * a, 0)))(key(u, (0, 0), (.30, 1), (.37, 1.05), (.54, -1), (.64, -1), (1, 0)), bump(u, .36, .47, .90)), ((0, 0, 0), (.20 * key(u, (0, 0), (.32, 0), (LAND, 1), (.66, 1), (1, 0)), .14 * bump(u, .32, .39, LAND), 0)), 20 * bump(u, .15, .42, .7))
 swing(1.9, 'attack2', [(0, SHLD), (.30, BK), (.36, BK), (LAND, MID), (.54, THR), (.62, THR), (1, SHLD)], turn_, (.34, .26, .05))
-LOW = (V(-.55, -1.36, 1.10), V(-.20, -.92, -.42), V(-.7, .1, -.7), (-1, .5, .3)); STK = (V(.55, -1.22, 1.16), V(.80, -.55, -.50), V(0, .3, -1), (-1, .2, .5)); HI = (V(-1.30, .34, 2.75), V(-.55, .70, .50), V(.2, .5, -1), (-.7, .8, .3))
+LOW = (V(-.55, -1.36, 1.10), V(-.20, -.92, -.42), V(0, -.4, .9), (-1, .5, .3)); STK = (V(.55, -1.22, 1.16), V(.80, -.55, -.50), V(0, -.4, .9), (-1, .2, .5)); HI = (V(-1.30, .34, 2.75), V(-.55, .70, .50), V(.3, -.2, .9), (-.7, .8, .3))
 swing(2.6, 'cleave', [(0, SHLD), (.28, HI), (.37, HI), (LAND, LOW), (.52, STK), (.80, STK), (.86, (STK[0] + V(0, .1, .25), *STK[1:])), (1, SHLD)], lambda u: (lambda t, ft, j: ({**t, 'dn': t['dn'] + .16 * bump(u, .38, .50, .92)}, ft, j))(*turn_(u, 1.25)), (.40, .34, .10))
 def blow(u, p):
     """he bends over his little fire and blows on it; goes round"""
@@ -88,10 +88,10 @@ def blow(u, p):
 m.clip('cast', 2.0, blow)
 def hit(u, p): q = key(u, (0, 0), (.22, 1), (.5, .5), (1, 0)); trunk(p, 1 + .4 * q, .05 * q, -.04 * q, .12 * q, -20 * q, 6 * q, (0, 10 * q, 8 * q)); feet(p); life(p, u, 2, 18 * q, 14 * q); axe_(p, (SHLD[0] + V(-.10, .10, .10) * q, *SHLD[1:])); fire(p, u, place(p, 'Spine2') + V(.80, -.94, -.62) + V(.12, .30, .08) * q, wind=(0, 26 * q), n=2)
 m.clip('hit', .57, hit, False)
-def death(u, p):
+def death(u, p, dz=0.0):
     """to his knees; he sets the fire down where the wind does not come, and lies down round it"""
-    w = S_(u * 3) * bump(u, 0, .10, .26); kn = float(ss(.08, .32, u)); ly = key(u, (0, 0), (.46, 0), (.72, 1), (.78, .96), (.84, 1), (1, 1)); dn = .92 * kn; p.move('Hips', -.30 * ly + .05 * w, .10 * kn + .10 * ly, -.07 - dn - .02 * ly); p.R['Hips'] = ry(-78 * ly) @ rx(10 * kn * (1 - ly)); [p.rot(b, a * (1 + 1.6 * kn * (1 - .75 * ly)), 0, 4 * w) for b, a in T0.items()]; p.rot('Head', 10 * kn, 0, -14 * ly); life(p, u, 1 - .8 * ly, 14 * bump(u, 0, .1, .3) + 6 * ly, 14 * kn)
+    w = S_(u * 3) * bump(u, 0, .10, .26); kn = float(ss(.08, .32, u)); ly = key(u, (0, 0), (.46, 0), (.72, 1), (.78, .96), (.84, 1), (1, 1)); dn = .92 * kn; p.move('Hips', -.30 * ly + .05 * w, .10 * kn + .10 * ly, -.07 - dn - .02 * ly + dz); p.R['Hips'] = ry(-78 * ly) @ rx(10 * kn * (1 - ly)); [p.rot(b, a * (1 + 1.6 * kn * (1 - .75 * ly)), 0, 4 * w) for b, a in T0.items()]; p.rot('Head', 10 * kn, 0, -14 * ly); life(p, u, 1 - .8 * ly, 14 * bump(u, 0, .1, .3) + 6 * ly, 14 * kn)
     for s, x in SIDES: a = V(FX * x, .50 * kn, AN + .10 * kn); b_ = V(-.10 + (.42 if x > 0 else -.12), .55 + .25 * x, .50 + .28 * x); legs_(p, s, lerp(a, b_, ly), 60 * kn, 12 * x, (.30 * x * (1 - ly), -1, -.35 * kn))
-    o = place(p, 'Spine2'); dr = float(ss(.10, .34, u)); gx = lerp(np.asarray(SHLD[0]), V(-1.25, -.95, .20), dr); grip(p, 'Right', gx, unit(lerp(np.asarray(SHLD[1]), V(-.72, .70, .02), dr)), V(-.2, -.4, -1), (-1, .5, .2)); c = lerp(lerp(o + V(.80, -.94, -.62), V(.10, -1.42, .52), float(ss(.12, .34, u))), V(.10, -1.42, .150), float(ss(.32, .44, u))); fire(p, u, c, n=5)
-m.clip('death', 2.6, death, False); m.ground('death', only=lambda u: u > .60, both=False)
+    o = place(p, 'Spine2'); dr = float(ss(.10, .34, u)); gx = lerp(np.asarray(SHLD[0]), V(-1.25, -.95, .20), dr); grip(p, 'Right', gx, unit(lerp(np.asarray(SHLD[1]), V(-.72, .70, .02), dr)), V(-.2, -.4, -1), (-1, .5, .2)); c = lerp(lerp(o + V(.80, -.94, -.62), V(.10, -1.42, .52), float(ss(.12, .34, u))), V(.10, -1.42, .150), float(ss(.32, .44, u))); c = lerp(c, V(.34, -1.30, .62), float(ss(.46, .66, u))); fire(p, u, c, n=5); G, P = p.solve(); w = P['LeftHand'] + G['LeftHand'] @ (FO - LH); p.t['fire'] = G['LeftHand'].T @ (lerp(w, V(-.02, -1.62, .07), float(ss(.34, .45, u))) - P['LeftHand']) - (FO - LH)      # the fire stays where he set it down
+q = m.parts[0][1].p; BODY = (np.abs(q[:, 0]) < 1.25) & (q[:, 2] > .9) & (q[:, 2] < 3.5) & (np.hypot(q[:, 0] - SP[0], q[:, 1] - SP[1]) > .30) & (q[:, 1] < .85); settle(m, 'death', 2.6, death, BODY, .42, .66, -.04)
 lands(m, 'attack', 'attack2', 'cleave'); print('    standing in idle: %.2f m high' % np.sort(m.posed('idle', 0)[:, 2])[-400]); m.save(OUT)

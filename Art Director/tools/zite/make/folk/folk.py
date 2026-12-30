@@ -185,6 +185,11 @@ class Folk:
         for i, (n, s, W) in enumerate(p.done):
             if n == name: o, WW = cut_(s, ~where(s.p[s.f].mean(1)), W); p.done[i] = (n, o, WW)
         return p
+    def lit(p, a=.85, names=('face',)):
+        """a face in the shade of a hat or a veil: its skin shines a little by itself (a: 1 not at all)"""
+        for n, s, _ in p.done:
+            if n in names: s.a = np.minimum(s.a, a)
+        return p
     def save(p, out=None, clips=True):
         m = p.m; N = len(m.order); bend = Bend(m, p.build); W_ = lambda k, w: m.solid(k, w) if isinstance(w, str) else np.asarray(w)
         for n, k, w in p.done:      # hair and face were painted when they were made
@@ -235,9 +240,9 @@ def sleeves(p, kind='long', col='linen', cuffcol=None, n=11, m=6, amp=.004, k=4,
 def ring_on_arm(p, x, w, col, r0=.014, r1=.018, n=11):
     """a thick turned-up edge, a wrap, a bracelet round the left arm at x"""
     N = cuff(p.c, x - w, x + w, r0, r0, n=n, m=5, rows=[0, .12, .5, .88, 1]); a = p.c.arm; o = np.array([-.010, r1 - r0 + .004, r1 - r0 + .010, r1 - r0 + .004, -.010]); mid = N.P.mean(1, keepdims=True); d = unit((N.P - mid) * [0, 1, 1]); N.P = N.P + d * o[:, None, None]; N._n = None; q = N.skin(col, fold=0); return [q] if isinstance(q, tuple) else q
-def skirt(p, col='linen', a=.33, z0=1.0, z1=.12, n=30, m=6, k=8, amp=.020, seed=1, hem=None, hemcol=None, under=None, bands=None, back=.92, ramp=None, front=.62, snug=.020):
-    """a skirt to z1; a: half its width at the ground; bands: [(from, to, colour)] parts of its length; hem: a function of the angle"""
-    pr = [q for q in flare(a, front, back)]; H = Hang(p.c, pr, snug); T = list(np.linspace(0, 1, m)); lab, cols = None, None
+def skirt(p, col='linen', a=.33, z0=1.0, z1=.12, n=30, m=6, k=8, amp=.020, seed=1, hem=None, hemcol=None, under=None, bands=None, back=.92, ramp=None, front=.62, snug=.020, prof=None):
+    """a skirt to z1; a: half its width at the ground; bands: [(from, to, colour)] parts of its length; hem: a function of the angle; prof: its outline said outright, [(z, half its width, before, behind)] from below upward"""
+    pr = prof or [q for q in flare(a, front, back)]; H = Hang(p.c, pr, snug); T = list(np.linspace(0, 1, m)); lab, cols = None, None
     if hemcol or bands:
         bs = list(bands or []) + ([(.90, 1.0, hemcol)] if hemcol else []); T = sorted({round(t, 3) for t in T if not any(abs(t - e) < .05 for b in bs for e in b[:2])} | {e for b in bs for e in b[:2]}); cols = [col] + [b[2] for b in bs]; lab = np.zeros((len(T) - 1, n), int)
         for i in range(len(T) - 1):

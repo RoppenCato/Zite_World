@@ -7,7 +7,7 @@ static var _put_off := {}            ## quests he has said "not now" to this eve
 
 static func open(who: String) -> void:
 	var said := Quests.spoken(who)
-	if said: return show({"text": said, "choices": [["Farewell", bye, "bye"]]}, who)
+	if said: return show({"text": said, "choices": ([["Something else", _talk.bind(who), ""]] if _menu(who).choices.size() > 1 else []) + [["Farewell", bye, "bye"]]}, who)
 	for q: Array in _quests(who): if q[1] == "ready" or q[1] == "open" and not _put_off.has(q[0]): return quest(who, q[0])
 	_talk(who)
 
@@ -74,7 +74,8 @@ static func _gives(c: Dictionary) -> String:
 
 static func _taken(who: String, id: String) -> void:
 	Quests.take(id)
-	after(who, id)
+	if Quests.state(id) == "ready" and Quests.ender(id) == who: quest(who, id)      # he had done it already
+	else: after(who, id)
 static func _told(who: String, id: String, pick: int) -> void:
 	Quests.finish(id, pick)
 	if Quests.state(id) == "ready": bye()      # the bag was full

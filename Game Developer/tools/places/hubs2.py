@@ -64,7 +64,7 @@ def anvilrest():
     L.put(T + "statue", -866.8, -13.2, 60, s=1.25); L.free(cx, cz, 7)
     for x, z in ((-852.5, -2.5), (-866.5, -2.6), (-853.0, -20.0), (-869.8, -20.5)): L.put(T + "brazier", x, z, face(x, z))
     # the gate in the cliff, its stairs, walls along the foot of the rock
-    gx = -900.5; L.put(T + "hold_gate", gx, -12, 90, s=1.25); L.way([(gx + 5, -12), (-872, -11)], 4.0); L.spot("mine", gx + 9.4, -8.4, 60); [L.put(T + "banner", gx + 7.4, -12 + s * 9.0, 90) for s in (-1, 1)]; [L.put(T + "statue", gx + 9.0, -12 + s * 7.0, 90 - s * 20, s=.9) for s in (-1, 1)]
+    gx = -900.5; L.put(T + "hold_gate", gx, -12, 90, s=1.25); [L.put("nature/dragonspine/boulder_a", gx - 4.6, z, z * 40, s=2.2, Y=104.6, clear=False) for z in (-15.0, -12.0, -9.0)]; L.way([(gx + 5, -12), (-872, -11)], 4.0); L.spot("mine", gx + 9.4, -8.4, 60); [L.put(T + "banner", gx + 7.4, -12 + s * 9.0, 90) for s in (-1, 1)]; [L.put(T + "statue", gx + 9.0, -12 + s * 7.0, 90 - s * 20, s=.9) for s in (-1, 1)]
     for z in (-33, 11): L.put(T + "hold_tower", -899.0, z, 90)
     L.run(T + "hold_wall", [(-898.8, 7.6), (-898.8, 1.0)][::-1], 8); L.run(T + "hold_wall", [(-898.8, -29.6), (-898.8, -24)], 8)
     L.put("props/cart_a", -888.5, 1.8, 70); L.put(D + "crystal_c", -891.4, 3.4, 0); L.put(D + "crystal_b", -890.0, 4.6, 40); goods(L, -893.6, -24.6, 6)

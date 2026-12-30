@@ -43,7 +43,16 @@ func _falls(h: Dictionary, t: Array, at: Array[Vector3], back: PackedByteArray) 
 		if hero().at.y > y0 - 1.0: continue
 		var near := 0
 		for u in at.size(): if at[u].distance_squared_to(hero().at) < at[near].distance_squared_to(hero().at): near = u
-		if not back[near]: say("!! %s: from %.1f, %.1f (%.1f) he falls to %.1f, %.1f (%.1f), and there is no way back" % [h.id, p.x, p.z, y0, hero().at.x, hero().at.z, hero().at.y])
+		if back[near]: continue
+		var o_ := hero().at
+		for i in 8:      # he tries to leap out, to every side
+			main.view.yaw = i * TAU / 8.0
+			hold("forward")
+			act("jump")
+			await secs(1.0)
+			let("forward")
+			if hero().at.distance_to(o_) > 3.5 or hero().at.y > o_.y + 1.1: break
+		if hero().at.distance_to(o_) <= 3.5 and hero().at.y <= o_.y + 1.1: say("!! %s: from %.1f, %.1f (%.1f) he falls to %.1f, %.1f (%.1f), and there is no way back" % [h.id, p.x, p.z, y0, o_.x, o_.z, o_.y])
 
 func _look(h: Dictionary) -> void:
 	var t0 := Time.get_ticks_msec()
@@ -113,6 +122,9 @@ func _look(h: Dictionary) -> void:
 	back.resize(at.size())
 	back[0] = 1
 	var l := PackedInt32Array([0])
+	for q: Vector2i in id: if q.x % n in [0, n - 1] or q.x / n in [0, n - 1]:      # where the net ends he goes on
+		back[id[q]] = 1
+		l.append(id[q])
 	var j := 0
 	while j < l.size():
 		for u in into[l[j]]: if not back[u]:

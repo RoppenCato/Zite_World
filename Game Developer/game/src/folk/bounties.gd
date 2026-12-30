@@ -62,10 +62,11 @@ static func row(id: String) -> Dictionary:
 		else:
 			for m: Dictionary in a.get("mobs", []):
 				var top := int(m.levels[-1])
-				if m.id != "ancient_dragon" and (not city or int(m.levels[0]) <= lvl + 1 and top >= lvl - 5): l.append([m.id, clampi(lvl, int(m.levels[0]), top), a])
+				if m.id != "ancient_dragon" and not l.any(func(q: Array) -> bool: return q[0] == m.id) and int(m.levels[0]) <= lvl + (1 if city else Quests.EARLY) and (not city or top >= lvl - 5): l.append([m.id, clampi(lvl, int(m.levels[0]), top), a])
 	if l.is_empty(): return {}
 	# the three beside each other want different things
-	var w: Array = l[(dice.randi() if boss else int(p[2]) * 7 + hash(p[1] + p[3])) % l.size()]
+	var i := int(p[2])
+	var w: Array = l[(dice.randi() if boss else i + PLACES * ((hash(p[1]) + int(p[3])) % maxi(1, ceili((l.size() - i) / float(PLACES))))) % l.size()]
 	var many := 1 if boss else 10 + dice.randi() % 4
 	var name_ := mob_name(w[0], not boss)
 	var far := clampf(1.0 - 0.12 * maxf(0.0, lvl - int(w[1]) - 4.0), 0.1, 1.0)      # what is far below him gives little

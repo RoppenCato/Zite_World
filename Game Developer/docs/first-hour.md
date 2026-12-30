@@ -81,3 +81,53 @@ Mine: the small map drowned in trees; the ways and the clearings now show (`worl
 ## Again
 
 `GATE_WAIT=2400 W=1920 H=1080 T=2400 MOST=2370 N=400 sh tools/play.sh first_hour C:/folder cls=warrior until=1800 every=17`; `cls=magician` for her, `from=4` begins in Millbrook at that level. `shots.txt` in the folder says for each picture when, where and what he was about, and notes levels, tasks, falls and every minute in which nothing happened.
+
+# Beyond the first zone
+
+Ross, 2026-12-30, early morning. The same player, the same way: real keys, a picture every 17 seconds. Five short trips of 10 to 15 minutes, each with a hero of the zone's level **put there** in uncommon things of his tier, all skills learnt, talents placed. So these are not hours he has lived: nobody has yet come to level 9, 20, 33, 44 or 56 by playing.
+
+| Run | Who, where | How it went |
+| --- | --- | --- |
+| `c_woods` | magician 9, Lanternroot, Hunter's Rise, the Moonpool, Vexweave | 748 s. One of four tasks done. Three falls: two hunters, Vexweave (88 % left), one wolf |
+| `d_city` | warrior 20, over the bridge into Aurenhal, then Anvilrest and the kobolds | 908 s, **480 of them in the city**. One task and a bounty filled. No fall |
+| `c_marsh`, `d_marsh` | warrior 33, Stiltmere, Scaleback Huts, Leech Shallows, Sunken Graves | 645 and 621 s. One task done each. Two falls and one |
+| `c_peaks`, `d_peaks` | magician 44, Emberhall, Howling Firs, Yeti Terraces, Hrimgar | 755 and 728 s. One task done each. Two falls each; Hrimgar at 30 % after 92 s, she at 21 |
+| `c_night` | warrior 56, Lastlight, Ashen March, Fallen Abbey, Morvane | 735 s. Two of six tasks done. One fall: Morvane, 53 % left after 62 s |
+
+`c_` was played before the mends of Glenn and Curt of this morning, `d_` on 1a56ce5, with them. In `c_peaks` and `c_woods` the bot did not know that the upper bar lies on Shift; what it says of her fights there is too dark, `d_peaks` is the fair one. **Nobody has played** Golden Sands and the Stormbreaker Coast this way, the magician in the marsh and in Evernight, the warrior in the woods and the peaks.
+
+## The fifteen worst
+
+| | What he meets | Where, picture | Whose |
+| --- | --- | --- | --- |
+| B1 | **With his back to a wall he is gone from his own fight.** The eye is pressed to his neck and he melts away: forty seconds of Hrimgar's boots, no hero, and nothing of the shapes beneath him. Or the eye stands inside a thing, and one flat colour fills half the glass or all of it: the great bell and a house of Anvilrest while he takes two tasks, the mine at Copperdig in a fight | `d_peaks/083-090` (-1396, -878). `d_city/061 062 063` (-847, -25), `086` (-790, 143). `c_woods/036 037`, `c_marsh/020` | Neil (`view.gd`). Chuck for two of them: the solids of `mine_entrance` cover its mouth and not its hill, `great_bell` has none for its roof |
+| B2 | **The city is a walk, not a town.** Of his 480 s there about 400 are the way from one to the next: 43, 74, 70, 74, 83 and 63 s between messenger, stable, bounties, smith and apothecary, up and down the same two slopes, six times a whole minute in which nothing happens. It is lovely to look at once. The stone of the city stands at the very top, so he found it last | `d_city/010-047` | **Mended in part**: both maps now show in a town who teaches him, sells, keeps the inn, the stable and the bounties (`map.gd`, Glenn's). What is left is the design: the five things of every day round the market, or a second stone there. Roland, Chuck |
+| B3 | **The marsh was a meadow.** Yellow-green grass to the knee, where the design has black water and fog | `c_marsh/032 038 051`, now `d_marsh/040 053` | **Mended**, mine. Leech Shallows 29 % water, now 51; Sunken Graves 14, now 36 |
+| B4 | **Behind the rails of the city's slopes one fell into a trench 3 m deep and never got out**, and a hole 7 m deep lay behind the gate of Anvilrest | (-82, 95), (-903, -11) | **Mended** (Chuck's `aurenhal.py`, `hubs2.py`). A test finds such places now; there is none left in a town or a lair |
+| B5 | **The Drowned Dead fell him in both runs**, at the same end of the Sunken Graves, and he never saw Mother Murkroot, to whom he was going. One strikes for 250 to 277 every two seconds, 474 with his heave, of his 1619, and a Bone Archer stands behind. He wins the first two and falls in the next, no potion left. The task wants nine and four | `c_marsh/053-063` (1066, 901), `d_marsh/051-058` (1045, 929) | Norm, Curt |
+| B6 | **A single Yeti fells a magician of 44**: 27 to 42 s a fight, 340 to 420 a blow of her 2311, in both runs, with both bars too. The task wants six. And Snowmane, a rare one, comes with two wolves and bites for 942: nothing said that he is no common wolf | `d_peaks/043-053`, (-634, -815) | Norm, Curt (a sign for rares: Glenn) |
+| B7 | **The magician of 9 is prey.** Two Goblin Hunters (11) take her 381 in twenty seconds from afar, one Enchanted Wolf (12) by himself. 56 s of walking after each | `c_woods/035-043` (-757, 1236), `077-080` (-943, 986) | Norm, Curt. Casters have been measured anew since; not played again |
+| B8 | **Too many lines on the ground.** Each Bone Archer lays his own long lines, two archers five of them, across each other, over water and road. Which one comes next is not to be read, so he heeds none | `d_marsh/053 055`, `c_marsh/016 052` | Curt |
+| B9 | **Her own ice hides everything.** The pillars stand between eye and foe and fill the glass; leaves thin out before the eye, effects do not | `d_peaks/046 048 049` | Stan |
+| B10 | **Orin Nightjar cannot be found.** The tracker sends him to Orin, who stands on the platform in the tree over his head: no name, no sign from below, E speaks to nobody, a click says "Too far away". He can be reached, but nothing says that one must climb | `c_woods/012` (-836, 931) | Chuck (bring him down), or Glenn (an arrow up beside a name) |
+| B11 | **Long ways with no living thing.** Castle Rime to the Mirror Lake and on to the giants 116 s; Fallen Abbey to the Observatory 108 s, through the Shattered Gardens. No beast, nobody, nothing to pick up. All other ways stayed under 90 s | `d_peaks/059-066`, `c_night/058-064` | Curt |
+| B12 | **Things hang right before the eye where he arrives.** The flags of the market, three as large as he, in his first sight of the city's square; a lamp before Tilda; the beams of the watchtower across Runa Snowstep | `d_city/005 007 012`, `d_peaks/037-039` | Chuck; some of it lies ready in his branch |
+| B13 | **Three bounties on one board, and all three were Kobold Candlers.** And who had brought a trader his letter got only "Farewell" and had to speak to him again before he saw his wares | `d_city/027`, `033`, `046` | **Mended** (Dale's `bounties.gd`, `speech.gd`): three different ones in every town |
+| B14 | **The maps lied.** On the small map the city was empty ground, on the great one stood houses that are not there. And the ground of a task was laid on in blue: in the marsh, at the coast and in the snow it looked like a lake | `c_city`, `c_marsh/039` | **Mended**: what is built is drawn as it stands (mine), a task's ground is gold on the small map (`mini.gd`, Glenn's) |
+| B15 | **In Evernight all is one violet**: his night armour, the grass, the way, the Shadow Beasts, whom one sees by their name first. It is beautiful and it tires; on the open March he loses the way | `c_night/020 025 049 063` | The way is lighter now (mine). The foes need a rim of light or paler eyes: Percy, AD, Keith |
+
+Smaller: five names lie over each other above the stalls of the market (`d_city/005`, Glenn). Philippa Keel at Gull's Rest stands 0.4 m inside something (877.5, -836.8, Chuck). In Stiltmere he can swim under the decks and talk up through the boards (Dale). The great map uses half its board, sea to both sides (`d_city/006`, Glenn). A stone he has not touched yet is on no map, not even in the town he stands in (Glenn).
+
+Mended besides: a task that is done as he takes it is told at once (`speech.gd`). Seven ends of rivers that hung in the air over lower ground have a bank.
+
+## What is good there, and should stay
+
+- The bridge, the gate and the first square of Aurenhal. The gate of Lanternroot at dusk. Emberhall, Castle Rime, Hrimgar in his hall, the Observatory.
+- The bosses speak, and their fights have a shape. Hrimgar against a magician of his level, alone, is as near as a fight should be.
+- Riding: the moonstag for 660 coins at level 20 is the best thing he buys, and he may ride in the city.
+- The words of the tasks, all the way to Evernight.
+- The clothes of 33, 44 and 56. One knows the zone by them.
+
+## Again
+
+`GATE_WAIT=2400 W=1920 H=1080 T=1000 MOST=980 N=400 sh tools/play.sh beyond C:/folder trip=woods until=720`; trips: `woods city marsh peaks night`. Places without a way out: `LIGHT=1 FLAGS=--headless T=600 MOST=580 sh tools/play.sh traps C:/folder`, all towns and lairs, or `hub=aurenhal`.

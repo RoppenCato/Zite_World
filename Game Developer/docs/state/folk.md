@@ -34,6 +34,7 @@ A new quest is a row in `quests.json`; a new person a row in `npcs.json`. Then `
 | `sh tools/play.sh people C:/folder see=aurenhal lvl=20 from=20` | a picture of a hub and of twenty of its people, and what a frame of them costs |
 | `sh tools/play.sh people C:/folder looks_of=all` | three minutes: every one of `models/folk` alone in a field: beside the hero, talking, working (or names with commas instead of `all`) |
 | `sh tools/play.sh people C:/folder comes=millbrook` | he rides in from 240 m and each frame of Folk is timed: nothing may hitch |
+| `sh tools/play.sh people C:/folder rises=all` | he falls in every hub (or one: `rises=saffra`) and rises: what he sees then; and the sailor, the chest and the herbs by the first road |
 | `play="hub hearthglade; hub maela; quest sb_drops ready; snap a"` | in `tools/run.sh`: he stands in a hub, or before somebody; a quest taken (with all before it done), made ready, done, or one step on |
 
 ## The people's movements
@@ -46,3 +47,11 @@ A person on a deck: `y` in `world/places/<hub>.json` is the height over the sea.
 ## What stands in for something
 
 Clothes of the starter's people (`npcs.json`, `stand_ins`) until `models/folk/<id>.glb`; its deer until `models/mounts/<id>.glb` (a node `seat`); turned shapes until `models/quest/<thing>.glb`, `props/chest props/herb_1..3 props/waystone` (a node `core` that turns).
+
+## Small rules worth knowing
+
+- He rises at the nearest hub he has **been in** (`Stones.been`); to travel by a stone he must have touched it (`Stones.known`).
+- `Stones.stand(hub)`: where he stands on coming to a stone and which way he looks: the town before him, the stone beside him, nothing behind him where the eye is.
+- A key in a quest's words is written `(<bag>)` and said with the key it lies on, "(B)" (`Quests.keyed`; the names are those of `Ui.KEYS` and `Hands.KEYS`).
+- A quest marks on the map only the areas where its mobs are no stronger than the quest.
+- Nothing to pick up stands in a bush (`Finds._good`); a chest or herb of the land steps aside. More of them beside a road: `npcs.json`, `wayside`.

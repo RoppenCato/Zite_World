@@ -16,7 +16,7 @@ x east, z south, y up, metres, sea level 0. A grid is **1537 x 1537** points, 2 
 | File | Bytes | What |
 | --- | --- | --- |
 | `height.bin` | float32, little end first, 1537 x 1537 | the ground; under water its bottom |
-| `water.bin` | the same | the water's face, there where water is or lies within 6 m; else -1000. There is water where it is above `height`. The round lake 40, rivers fall with the land, sea and marsh 0. Outside the map: sea in the north-east, east and south |
+| `water.bin` | the same | the water's face, there where water is or lies within 6 m; else -1000; not where it would come out of dry ground behind the bank (`shore.py`; run by itself it counts such places). There is water where it is above `height`. The round lake 40, rivers fall with the land, sea and marsh 0. Outside the map: sea in the north-east, east and south |
 | `flow.png` | RGB8 | R: how fast it goes east, G: how fast south, (value - 128) / 127 * 4 m/s; still water 128, 128 |
 | `ground.png` | RGBA8 | how much of it is grass, path, rock, sand |
 | `ground2.png` | RGBA8 | how much is snow, moss or mud, paving, special. **All eight together are 1 (255).** `special` by zone: sunblossom and crownlands fallen blossom; moonwhisper glowing veins of moss; dragonspine crystal ground (rose and blue); goldsands old tiles; mistveil glowing algae; frostfang clear ice (the lake, ice walls); stormcoast foam and shells; evernight the glowing edges of the chasms |

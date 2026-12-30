@@ -6,6 +6,7 @@ import sys, os
 from nz import *
 from plan import *
 sys.path.insert(0, os.path.join(HERE, "..", "places"))
+import shore
 import flat                                   # Chuck's: what must be level where something is built, and the city's hill
 
 
@@ -427,6 +428,7 @@ def build(quick=False, say=print):
         if not miss.any(): break
         p = np.pad(L.face, 1, constant_values=-1000); n_ = np.maximum.reduce([p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:]]); L.face = np.where(miss, n_, L.face); miss = near6 & (L.face < -900)
     L.h = np.round(H.astype(f32) * 128) / 128; L.face = np.round(L.face * 128) / 128; L.F = F; L.free = free; L.inn = inn; L.mesa = mesa * np.clip(sand * 2, 0, 1); L.rug = rug
+    L.face = shore.trim(L.face.astype(f32), L.h, say)      # what of the face would come out of dry ground
     L.vf = vf; L.vw = vw; L.hr = hr
     say("  water")
     return L

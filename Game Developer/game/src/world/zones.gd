@@ -19,8 +19,9 @@ static func one(id: String) -> Dictionary:
 	for k: String in ["zones", "hubs", "areas"]: if _all()[k].has(id): return _of[k][id]
 	return {}
 
-## The zone at a place: the baked map says (World), else the nearest centre by the zone's own size.
+## The zone at a place. A hunting ground, a lair and a town lie whole in their own zone, wherever the border runs (the marsh began inside Bristleback's Den); else the nearest centre by the zone's own size.
 static func at(x: float, z: float) -> String:
+	for l: Dictionary in [area_at(x, z), hub_at(x, z)]: if l.get("zone", ""): return l.zone
 	var best := ""
 	var least := INF
 	for q: Dictionary in zones():

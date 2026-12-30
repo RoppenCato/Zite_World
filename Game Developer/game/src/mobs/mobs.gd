@@ -223,7 +223,10 @@ static func _spread() -> void:
 	var h := him()
 	for i in range(beat % 6, n, 6):
 		var a := list[i] as Mob
-		if a == null or a.dead or a.d > 60.0: continue
+		if a == null or a.dead: continue
+		if a.d > 60.0:
+			a.apart = Vector2.ZERO      # or it would slide on for ever with the last push it had when he went away
+			continue
 		var p := Vector2.ZERO
 		for j in n:
 			if j == i: continue

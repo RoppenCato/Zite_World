@@ -472,6 +472,7 @@ static func under(mouse: Vector2) -> Unit:
 	var o := c.project_ray_origin(mouse)
 	var d := c.project_ray_normal(mouse)
 	var best: Unit = null
+	var on := o
 	var m := INF
 	for u in Combat.everybody():
 		if u == Combat.hero or u.dead or u.is_("gone"): continue
@@ -481,7 +482,8 @@ static func under(mouse: Vector2) -> Unit:
 		if q[0].distance_to(q[1]) < maxf(0.35, u.r) + 0.012 * away and away < m:
 			m = away
 			best = u
-	if best and World.clear(o, best.chest()) < 0.9 and World.clear(o, best.head()) < 0.9: return null
+			on = q[0]
+	if best and World.clear(o, on) < 0.97 and World.clear(o, best.chest()) < 0.9 and World.clear(o, best.head()) < 0.9: return null      # whatever is seen of it can be clicked, be it only a flank beside a stone
 	return best
 
 # ---------------------------------------------------------------- his hands

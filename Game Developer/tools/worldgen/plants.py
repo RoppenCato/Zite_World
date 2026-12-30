@@ -14,14 +14,14 @@ def fields(L):
     n = fbm(X, Z, 120, 3, 201); n2 = noise(X, Z, 38, 204); f["n"] = n; f["n2"] = n2
     # groves: noise against how wooded a stretch is
     w = np.zeros((N, N), f32)
-    for zone, much in dict(sunblossom=.40, moonwhisper=.80, dragonspine=.50, crownlands=.34, goldsands=.10, mistveil=.46, frostfang=.46, stormcoast=.30, evernight=.42).items(): w += L.w[ZI[zone]] * much
+    for zone, much in dict(sunblossom=.40, moonwhisper=.80, dragonspine=.56, crownlands=.34, goldsands=.10, mistveil=.50, frostfang=.46, stormcoast=.40, evernight=.42).items(): w += L.w[ZI[zone]] * much
     south = ss(1120, 1230, Z) * L.w[0]; w = w + south * .34                                        # the woods round the camp
     w = w + ss(60, 10, L.edge) * .14 - inn * .20 + ss(5, 40, L.mount) * .10
     v = n * .55 + n2 * .28 + .5; f["wood"] = ss(1 - w - .10, 1 - w + .14, v); f["rim"] = np.clip(1 - np.abs(v - (1 - w)) / .13, 0, 1) * (1 - lair)
     f["much"] = w; f["patch"] = ss(.12, .34, noise(X, Z, 30, 207)); f["patch2"] = ss(.12, .34, noise(X, Z, 26, 208)); f["patch3"] = ss(.15, .36, noise(X, Z, 34, 209)); f["patch4"] = ss(.15, .36, noise(X, Z, 22, 210))
     f["shore"] = ss(9, 2, dry) * (dry > .5); f["bank"] = ss(26, 6, dry) * (dry > 1.5); f["wade"] = ss(0, .15, dep) * ss(1.1, .6, dep)
     f["stone"] = np.clip(ss(.30, .62, s) + ss(1.5, 8, L.mount) * ss(30, 8, L.mount) * .8, 0, 1); f["cliff"] = ss(.75, 1.15, s); f["foot"] = ss(.5, 4, L.mount) * ss(26, 7, L.mount)
-    f["high"] = L.mount; f["by"] = ss(26, 6, way) * ss(1, 3, way); f["round"] = np.clip(1 - np.abs(L.dl - 6) / 12, 0, 1) * ss(5, 9, L.dt); f["beach"] = ss(20, 6, L.coast) * (L.coast > 1); f["sea"] = ss(-90, -14, L.coast) * (L.coast < -7)
+    f["crag"] = L.crag; f["skirt"] = np.clip(blur(L.crag, 7) * 2.2, 0, 1) * (L.crag < .5); f["high"] = L.mount; f["by"] = ss(26, 6, way) * ss(1, 3, way); f["round"] = np.clip(1 - np.abs(L.dl - 6) / 12, 0, 1) * ss(5, 9, L.dt); f["beach"] = ss(20, 6, L.coast) * (L.coast > 1); f["sea"] = ss(-90, -14, L.coast) * (L.coast < -7)
     f["chasm"] = ss(14, 3, L.chasm) * (L.chasm > .5); f["lair"] = lair
     return f
 
@@ -87,7 +87,7 @@ def grow(L, f):
 
     # ---- Dragonspine Mountains
     z = "dragonspine"; line = ss(205, 165, L.h + f["n"] * 40)
-    put(z, dict(pine_a=2, pine_b=2, pine_c=1), 6.2, (wood * .55 + rim * .12) * line * calm, **{**T, "far": BIG, "slope": .85})
+    put(z, dict(pine_a=2, pine_b=2, pine_c=1), 6.2, ((wood * .55 + rim * .12) * calm + inn * f["patch"] * ss(0, .3, f["n"]) * .26 + f["skirt"] * .22) * line, **{**T, "far": BIG, "slope": .85})
     put(z, dict(snowpine_a=1, snowpine_b=1), 7, (wood * .40 + rim * .1) * (1 - line) * calm, **{**T, "far": BIG, "slope": .85})
     put(z, dict(dwarfpine_a=1), 5, f["stone"] * .14 + rim * .12, **{**B, "slope": 1.0, "far": 260})
     put(z, dict(spire_a=1, spire_b=1), 44, f["foot"] * .20 + near("crystal_hollow", 150, 40) * .10, **{**K, "far": GIANT, "solid": 4, "free": 6, "size": (.7, 1.3)})
@@ -98,9 +98,9 @@ def grow(L, f):
     put(z, dict(crystal_small_a=1, crystal_small_b=1), 4, cr * .13 + vault * .2 + f["stone"] * .012, **{**K, "solid": 0, "free": .6, "far": 130})
     put(z, dict(nest_a=1), 24, near("feather_crags", 115, 10) * .22 + near("wyvern_roost", 120, 10) * .26, **{**K, "size": (.8, 1.3), "far": 420, "slope": .5, "tilt": 0})
     put(z, dict(bones_a=1), 18, near("trollbridge", 120, 10) * .2 + near("wyvern_roost", 120, 10) * .22 + near("gorroks_throne", 38, 10) * .4, **{**B, "size": (.8, 1.3)})
-    put(z, dict(boulder_a=1, boulder_b=1), 11, f["foot"] * .20 + f["stone"] * .10 + .012, **{**K, "solid": 1.5, "free": 2, "far": 420, "slope": 1.0})
-    put(z, dict(rock_a=1, rock_b=1, rock_c=1, rock_d=1), 6, f["stone"] * .22 + .02 + f["shore"] * .2, **K)
-    put(z, dict(heather_a=1), 3, f["patch"] * op * .15 * line, **S); put(z, dict(alpine_a=1, alpine_b=1), 3, f["patch3"] * op * .14, **S)
+    put(z, dict(boulder_a=1, boulder_b=1), 9, f["foot"] * .20 + f["stone"] * .10 + .018 + f["crag"] * .30 + f["skirt"] * .34, **{**K, "solid": 1.5, "free": 2, "far": 420, "slope": 1.0})
+    put(z, dict(rock_a=1, rock_b=1, rock_c=1, rock_d=1), 5.5, f["stone"] * .22 + .026 + f["shore"] * .2 + f["skirt"] * .26, **K)
+    put(z, dict(heather_a=1), 3, f["patch"] * op * .34 * line * lowland, **S); put(z, dict(alpine_a=1, alpine_b=1), 3, f["patch3"] * op * .28 * lowland, **S)
     put(z, dict(bush_a=1, fern_a=1), 5, wood * .12 * line, **S); put(z, dict(log_a=1), 16, wood * .12, **{**B, "solid": .4})
 
     # ---- The Crownlands
@@ -130,7 +130,7 @@ def grow(L, f):
 
     # ---- Mistveil Marshes
     z = "mistveil"; gr = near("sunken_graves", 122, 20)
-    put(z, dict(willow_a=1, willow_b=1, willow_c=1), 11, wood * .55 + f["bank"] * .16, **{**T, "free": 2.8, "solid": .6, "far": BIG})
+    put(z, dict(willow_a=1, willow_b=1, willow_c=1), 10.5, wood * .55 + f["bank"] * ss(-.2, .2, f["n2"]) * .34, **{**T, "free": 2.8, "solid": .6, "far": BIG})
     put(z, dict(mangrove_a=1, mangrove_b=1), 9, f["wade"] * .16 + f["shore"] * .14, **{**T, "wet": 1, "far": BIG}); put(z, dict(deadtree_a=1, deadtree_b=1, deadtree_c=1), 10, wood * .16 + f["wade"] * .05 + near("witchlight_fen", 120, 20) * .14 + .01, **{**T, "wet": 1})
     put(z, dict(mound_a=1), 22, near("bogtroll_mounds", 120, 15) * .45, **{**K, "solid": 2.2, "free": 4, "size": (.8, 1.5), "far": 420, "slope": .3, "tilt": 0})
     put(z, dict(tomb_a=1, ruin_arch_a=1), 26, gr * .30, **{**K, "far": BIG, "solid": 1.6, "free": 3, "size": (.9, 1.15), "slope": .3}); put(z, dict(ruin_column_a=1), 14, gr * .08 + near("drowned_shrine", 60, 40) * .2, **{**K, "far": 420, "wet": 1, "size": (.8, 1.2)})
@@ -152,12 +152,12 @@ def grow(L, f):
 
     # ---- Stormbreaker Coast
     z = "stormcoast"; land_ = ss(4, 16, L.coast)
-    put(z, dict(windpine_a=1, windpine_b=1, windpine_c=1), 7.5, (wood * .5 + rim * .16) * land_, **{**T, "far": BIG}); put(z, dict(seastack_a=1, seastack_b=1, seastack_c=1), 46, f["sea"] * (.10 + .5 * f["patch"]) * (L.cliff * .6 + .4), **{**K, "far": GIANT, "solid": 5, "free": 8, "size": (.7, 1.4), "deep": 1, "tilt": 0})
-    put(z, dict(cliff_a=1, cliff_b=1), 16, f["cliff"] * .15, **{**K, "far": BIG, "solid": 4, "free": 4, "size": (.8, 1.4), "slope": 3}); put(z, dict(whalebone_a=1), 48, f["beach"] * .5, **{**K, "far": BIG, "free": 3, "slope": .3, "size": (.8, 1.3)})
+    put(z, dict(windpine_a=1, windpine_b=1, windpine_c=1), 7.2, (wood * .52 + rim * .20 + inn * f["patch"] * ss(0, .3, f["n"]) * .24 + f["skirt"] * .16) * land_, **{**T, "far": BIG}); put(z, dict(seastack_a=1, seastack_b=1, seastack_c=1), 46, f["sea"] * (.10 + .5 * f["patch"]) * (L.cliff * .6 + .4), **{**K, "far": GIANT, "solid": 5, "free": 8, "size": (.7, 1.4), "deep": 1, "tilt": 0})
+    put(z, dict(cliff_a=1, cliff_b=1), 13, f["cliff"] * .15 + f["crag"] * near("screaming_cliffs", 130, 20) * .5, **{**K, "far": BIG, "solid": 4, "free": 4, "size": (.7, 1.4), "slope": 3}); put(z, dict(whalebone_a=1), 48, f["beach"] * .5, **{**K, "far": BIG, "free": 3, "slope": .3, "size": (.8, 1.3)})
     put(z, dict(barnacle_rock_a=1), 8, f["beach"] * .12 + f["wade"] * .06, **{**K, "wet": 1}); put(z, dict(coral_a=1, coral_b=1, coral_c=1), 5, f["wade"] * f["patch"] * .30 + near("tidepools", 115, 10) * f["shore"] * .25, **{**K, "wet": 1, "solid": 0, "size": (.7, 1.6)})
     put(z, dict(shell_a=1, shell_b=1), 8, f["beach"] * .12 + f["shore"] * .06, **{**S, "size": (.6, 1.3)}); put(z, dict(driftwood_a=1, driftwood_b=1), 13, f["beach"] * .20 + f["shore"] * .05, **{**B, "size": (.8, 1.3)}); put(z, dict(kelp_a=1), 4, f["shore"] * f["patch2"] * .3, **{**S, "wet": 1})
-    put(z, dict(seagrass_a=1), 3, land_ * op * f["patch"] * .14 + f["beach"] * f["patch3"] * .10, **S); put(z, dict(thrift_a=1), 3, land_ * op * f["patch2"] * .14, **S); put(z, dict(bush_a=1), 6, rim * .16 * land_, **B)
-    put(z, dict(boulder_a=1), 12, f["foot"] * .16 + f["shore"] * .05 + .008, **{**K, "solid": 1.5, "free": 2, "far": 420, "wet": 1}); put(z, dict(rock_a=1, rock_b=1, rock_c=1), 7, f["stone"] * .22 + f["shore"] * .10 + .012, **{**K, "wet": 1})
+    put(z, dict(seagrass_a=1), 3, land_ * op * f["patch"] * .14 + f["beach"] * f["patch3"] * .10, **S); put(z, dict(thrift_a=1), 3, land_ * op * f["patch2"] * .32, **S); put(z, dict(bush_a=1), 5.5, (rim * .22 + f["skirt"] * .2 + op * f["patch3"] * .07) * land_, **B)
+    put(z, dict(boulder_a=1), 10, f["foot"] * .16 + f["shore"] * .05 + .016 * land_ + f["crag"] * .28 + f["skirt"] * .34, **{**K, "solid": 1.5, "free": 2, "far": 420, "wet": 1}); put(z, dict(rock_a=1, rock_b=1, rock_c=1), 6.5, f["stone"] * .22 + f["shore"] * .10 + .02 + f["skirt"] * .24, **{**K, "wet": 1})
 
     # ---- Evernight Kingdom
     z = "evernight"; ru = np.maximum(near("fallen_abbey", 112, 20), near("shattered_gardens", 118, 20)); field = near("knights_field", 125, 15)

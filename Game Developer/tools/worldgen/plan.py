@@ -71,7 +71,7 @@ TRAILS = [
     ("copper", 3.5, [(-925, 150), (-850, 176), "copperdig", (-730, 96), (-700, 22)]),
     ("feather", 3.5, [(-920, 322), (-985, 304), (-1040, 272), "feather_crags"]),
     ("troll", 4.0, [(-900, 62), (-965, 82), (-1040, 48), (-1110, 70), "trollbridge"]),
-    ("feather_troll", 3.0, ["feather_crags", (-1172, 205), (-1160, 130), "trollbridge"]),
+    ("feather_troll", 3.0, ["feather_crags", (-1172, 205), (-1204, 152), (-1194, 113), (-1166, 63)]),
     ("crystal", 4.0, [(-832, -160), (-900, -150), "crystal_hollow"]),
     ("roost", 4.0, ["trollbridge", (-1228, 0), (-1210, -60), (-1250, -100), "wyvern_roost"]),
     ("crystal_roost", 3.0, ["crystal_hollow", (-1080, -160), (-1118, -118), (-1168, -96), (-1212, -130), "wyvern_roost"]),

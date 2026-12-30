@@ -1,12 +1,12 @@
 # The land, baked
 
 ```
-python tools/worldgen/bake.py            everything into game/world/land/, about two minutes; numpy and pillow, no more
+python tools/worldgen/bake.py            everything into game/world/land/, about three minutes (four with look); numpy and pillow, no more
 python tools/worldgen/bake.py look       and pictures for our own eyes into tools/worldgen/out/ (not in git)      quick: without rain on the mountains      dry: writes nothing into the game
 ```
 
 It ends with 1 and says what is wrong when a place or a way cannot be walked to, an area is not level and dry enough, a lair's floor is not level, or one could walk out of the world. Owner: Ross.
-**Order:** `plan.py` (the land as thought out: heights, roads, trails, rivers, coast, masses) → `land.py` (the shape) → `spots.py` (who can walk where; level places) → `plants.py` → `paint.py` (kinds of ground, colour, grass) → `picture.py` (the map).
+**Order:** `plan.py` (the land as thought out: heights, roads, trails, rivers, coast, masses) → `land.py` (the shape) → `spots.py` (who can walk where; level places) → `plants.py` → `paint.py` (kinds of ground, colour, grass) → `picture.py` (the map). The little houses, castles, ships and peaks on it are drawn in `little.py`.
 After the hills and before the rivers it works in Chuck's `tools/places/flat.json`. After a change there or in `game/data/zones.json`: bake again.
 
 ## The files, `game/world/land/`

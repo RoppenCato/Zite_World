@@ -260,6 +260,9 @@ def build(quick=False, say=print):
             if min(at(dr, x1, z1), at(dt, x1, z1)) < r + 6 or at(dv - vw, x1, z1) < r + 5 or any(np.hypot(x1 - b, z1 - c) < r + d + 9 for b, c, d in got): continue
             got.append((x1, z1, r)); d = np.hypot(X - x1, Z - z1); m = d < r * 1.6; t = rng.uniform(h0, h1); e = d[m] / r + noise(X[m][None], Z[m][None], r * .9, 125)[0] * .34 + noise(X[m][None], Z[m][None], r * .35, 126)[0] * .10
             H[m] += t * (ss(1.0, .62, e) * .82 + ss(.7, .2, e) * .18 if hard else ss(1.1, .1, e)); L.knolls.append((x1, z1, r, hard))
+    L.crag = np.zeros((N, N), f32)
+    for x1, z1, r, hard in L.knolls:
+        if hard: L.crag = np.maximum(L.crag, ss(1.18, .78, np.hypot(X - x1, Z - z1) / r + noise(X, Z, 9, 128) * .22))
     L.greats = []; ls = []; moon = g("moonwhisper")
     for a in np.arange(-HALF, HALF, 44.0):
         for b in np.arange(-HALF, HALF, 44.0):

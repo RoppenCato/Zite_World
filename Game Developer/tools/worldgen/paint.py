@@ -38,7 +38,7 @@ def paint(L, say=print):
     for q_, r in enumerate(L.spots):
         if r["kind"] in ("waystone", "lair") or r["kind"] == "camp" and q_ * 37 % 100 < 34:          # one camp in three has worn the ground
             R = 26 if r["kind"] == "lair" else 3.5 + q_ * 13 % 7 * .55; i = int((r["x"] + HALF) / STEP); j = int((r["z"] + HALF) / STEP); k = int(R / STEP) + 3; sl = (slice(max(0, j - k), j + k), slice(max(0, i - k), i + k)); camp[sl] = np.maximum(camp[sl], ss(R, R * .4, np.hypot(X[sl] - r["x"], Z[sl] - r["z"]) + n8[sl] * 2.4 + n4[sl]))
-    path = np.maximum(path, camp * .55 * (1 - qz("frostfang") * .7 - qz("goldsands") * .8)); far0 = np.hypot(X, Z) > 260; pave = np.where(far0, look(L.pave, X + n30 * 16 + n8 * 5, Z + noise(X, Z, 21, 306) * 9 + n4 * 2) * mix(1, ss(-.42, .05, n8 + n30 * .7 + n4 * .3), .75), L.pave)
+    path = np.maximum(path, camp * .55 * (1 - qz("frostfang") * .7 - qz("goldsands") * .8)); far0 = np.hypot(X, Z) > 260; pave = np.where(far0, look(L.pave, X + n30 * 16 + n8 * 5, Z + noise(X, Z, 21, 306) * 9 + n4 * 2) * mix(1, ss(-.42, .05, n8 + n30 * .7 + n4 * .3), .75), L.pave); pave = np.where(L.water, 0, pave)
     c = L.coast; beach = ss(24, 9, c + n30 * 9 + n8 * 2) * ss(5.5, 2.2, h) * (c > -400) * (1 - .8 * qz("mistveil")); under = ss(-.1, .5, L.face - h); shorew = ss(3.6, .6, dry + n8 * 1.2) * (1 - qz("mistveil"))
     desert = cl(qz("goldsands") * (1 - .85 * ss(46, 10, np.minimum(np.hypot(X - 936, Z - 62) - 34, np.hypot(X - 882, Z - 98) - 15) + n30 * 14)))
     sand = np.maximum(np.maximum(desert, beach), np.maximum(under * .9, shorew * .6)); sand = sand * (1 - cl(rock * 1.1))
@@ -55,6 +55,7 @@ def paint(L, say=print):
     special = cl(qz("moonwhisper") * vein * (.4 + .6 * cl(f["bank"] + wood)) + qz("dragonspine") * crystal + qz("frostfang") * ice + qz("evernight") * np.maximum(crack, veine) + (qz("crownlands") + .35 * qz("sunblossom")) * petals * .6 + qz("stormcoast") * foam + qz("mistveil") * algae * .7 + qz("goldsands") * tiles)
     # they share the ground: what lies on top first
     left = np.ones((N, N), f32); G = {}
+    rock = np.maximum(rock, L.crag * (.55 + n8 * .5 + n4 * .3))
     for k, v in (("paving", pave), ("special", special * .92), ("path", path * (1 - .5 * qz("frostfang"))), ("rock", rock), ("snow", snow), ("sand", sand), ("moss", moss)): v = cl(v) * left; G[k] = v; left = left - v
     G["grass"] = left
     L.G = G

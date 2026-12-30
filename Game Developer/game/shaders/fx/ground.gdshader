@@ -26,5 +26,5 @@ void fragment(){
 	else if(K==9){ float y=q.y, n=texture(noise,vec2(m.x*.24,m.y*.24-T*.25)+own).g, f=texture(noise,vec2(m.x*.17,m.y*.17-T*.12)+own).b; float ed=.72+.5*(texture(noise,vec2(m.y*.12+own,.3)).r-.5), s=smoothstep(ed,ed-.45,abs(q.x))*smoothstep(0.,.05,y)*smoothstep(1.,.95,y)*smoothstep(y-.01,y+.02,g*1.03); float heat=when.y>0.?pow(max(1.-u,0.),.8):1.; float soot=s*.55; d=max(s*smoothstep(.25,.75,n*.7+f*.5)*(.3+.7*heat),soot*.6); v=clamp((f*1.0+n*.5-.25)*heat*(1.1-abs(q.x)*.6),0.,1.); }
 	else if(K==10){ float a=atan(q.y,q.x), w=a*4.+log(r+.08)*7.+T*G.w*4.; float n=texture(noise,vec2(a/PI2*2.+T*.12*G.w,r*.7+T*.1)).b, arm=smoothstep(-.1,1.,sin(w)); d=(arm*.75+.30+n*.4)*smoothstep(1.,.72,r)*g; v=.18+arm*.5*n*1.6+.45*exp(-sq((r-.92)/.05))+.5*exp(-r*r*40.); }
 	else { float a=atan(q.y,q.x)/PI2, n=texture(noise,vec2(a*2.+own+T*.02,.4)).b, n2=texture(noise,vec2(a*5.-own-T*.03,.8)).r; d=pow(max(n*n2*2.1,0.),1.4)*smoothstep(max(g,.01),0.,r)*smoothstep(0.,.12,r)+exp(-r*r*14.)*.7; v=d; }
-	if(K!=3&&K!=12&&K!=5&&K!=8){ d=clamp(d*fade*going()*k*coming(.15),0.,1.); PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(clamp(v,0.,1.))*d*c2.a; ALPHA=d*c2.a*(1.-c1.a); }
+	if(K!=3&&K!=12&&K!=5&&K!=8){ d=clamp(d*fade*going()*k*coming(.15),0.,1.); PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(clamp(v,0.,1.))*d*c2.a; ALPHA=d*c2.a*(1.-lit()); }
 }

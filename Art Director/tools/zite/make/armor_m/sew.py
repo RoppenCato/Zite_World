@@ -217,7 +217,8 @@ class Arm:
     """the left arm's axis and how thick it is, for sleeves and cuffs; x from .19 (the shoulder) to .73 (the wrist)"""
     def __init__(a, c):
         a.c = c; a.x = np.linspace(.17, .76, 21); R_ = []; J = c.J; ax = np.stack([a.x, np.interp(a.x, [.192, .474, .728], [J['LeftArm'][1], J['LeftForeArm'][1], J['LeftHand'][1]]), np.interp(a.x, [.192, .474, .728], [J['LeftArm'][2], J['LeftForeArm'][2], J['LeftHand'][2]])], 1); a.ax = ax
-        ph = rad(np.arange(0, 360, 30.0)); O = np.repeat(ax, 12, 0); D = np.tile(np.stack([ph * 0, np.sin(ph), -np.cos(ph)], 1), (21, 1)); r = c.ray(O, D, 0.0, .11, .004).reshape(21, 12); a.r = r; a.ph = np.arange(0, 360, 30.0)
+        ph = rad(np.arange(0, 360, 30.0)); O = np.repeat(ax, 12, 0); D = np.tile(np.stack([ph * 0, np.sin(ph), -np.cos(ph)], 1), (21, 1)); r = c.ray(O, D, 0.0, .17, .004).reshape(21, 12); r = np.minimum(r, .11 + .06 * ss(-.1, .5, -np.cos(ph))); a.r = r;      # upward room for his broad shoulder (z 1.55); downward it would run into the trunk
+        a.ph = np.arange(0, 360, 30.0)
     def skin(a, x, ph):
         x, ph = np.broadcast_arrays(np.asarray(x, float), np.asarray(ph, float) % 360); u = np.clip((x - a.x[0]) / (a.x[1] - a.x[0]), 0, 19.999); i = u.astype(int); u = u - i; v = ph / 30; k = v.astype(int) % 12; v = v - np.floor(v); j = (k + 1) % 12; return (a.r[i, k] * (1 - v) + a.r[i, j] * v) * (1 - u) + (a.r[i + 1, k] * (1 - v) + a.r[i + 1, j] * v) * u
     def pt(a, x, ph, r): x, ph, r = np.broadcast_arrays(x, ph, r); return np.stack([x, np.interp(x, a.ax[:, 0], a.ax[:, 1]) + r * np.sin(rad(ph)), np.interp(x, a.ax[:, 0], a.ax[:, 2]) - r * np.cos(rad(ph))], -1)
@@ -264,15 +265,15 @@ def brim(r0, r1, z, n=28, m=4, tilt=8, droop=None, c=(0, .012), W='Head', thick=
 # ---------------------------------------------------------------- the robe's upper part, hands, feet
 def lump(f, tris, inside=None, relax=1):
     s = f.mesh(tris); s.relax(relax, .3); return s
-def body_(c, out=.020, tris=900, z0=.89, x1=.27, neck=1.535, col='linen', more=None, vneck=0.0, relax=2, squash=.35):
+def body_(c, out=.020, tris=900, z0=.89, x1=.34, neck=1.535, col='linen', more=None, vneck=0.0, relax=2, squash=.35):
     """neck to hips, with the beginnings of the sleeves; out: a number or a function of X, Y, Z; vneck: how deep it is open before (metres); squash: the hollows filled as cloth fills them"""
-    f = crop(c.f, (-x1 - .05, -.24, z0 - .06), (x1 + .05, .24, neck + .06)); X, Y, Z = f.grid()[1:]; d = f.d
+    f = crop(c.f, (-x1 - .05, -.24, z0 - .06), (x1 + .05, .24, neck + .10)); X, Y, Z = f.grid()[1:]; d = f.d
     if squash:      # cloth goes from height to height: a wide soft ball against the skin
         q = Field.__new__(Field); q.__dict__ = {**f.__dict__, 'd': np.clip(d, -.05, .06)}; q.smooth(14); d = np.minimum(d, q.d * 1.0 + .012 * (1 - squash))
-    f.d = (d - (out(X, Y, Z) if callable(out) else out)).astype(np.float32)
+    f.d = (d - (out(X, Y, Z) if callable(out) else out) - .006 * ss(.16, .20, np.abs(X)) * ss(1.43, 1.49, Z)).astype(np.float32)      # a little more on the shoulder's top, which bends most when the arm hangs
     if more: more(f, c)
-    nk = neck - .055 * ss(-.02, -.09, Y) - vneck * np.maximum(0, 1 - np.abs(X) / (.035 + vneck * .28)) * (Y < .0); f.d = np.maximum(f.d, np.maximum(np.maximum(z0 - Z, Z - nk), np.abs(X) - x1)).astype(np.float32); s = lump(f, tris, relax=relax); p = s.p; deep = c.f.at(p) < -.004; s.f = s.f[~deep[s.f].all(1)]; u, inv = np.unique(s.f, return_inverse=True); s = Skin(p[u], inv.reshape(-1, 3)); s.normals(); paint_(s, col); return s
-def worn(c, s, soft=2): return (s, c.m.smooth(s, c.wear(c.on(s.p, .0, 3)), soft))
+    nk = neck - .055 * ss(-.02, -.09, Y) - vneck * np.maximum(0, 1 - np.abs(X) / (.035 + vneck * .28)) * (Y < .0) + .08 * ss(.115, .150, np.abs(X)); f.d = np.maximum(f.d, np.maximum(np.maximum(z0 - Z, Z - nk), np.abs(X) - x1)).astype(np.float32); s = lump(f, tris, relax=relax); p = s.p; deep = c.f.at(p) < -.004; s.f = s.f[~deep[s.f].all(1)]; u, inv = np.unique(s.f, return_inverse=True); s = Skin(p[u], inv.reshape(-1, 3)); s.normals(); paint_(s, col); return s
+def worn(c, s, soft=1): return (s, c.m.smooth(s, c.wear(c.on(s.p, .0, 3)), soft))
 def band(c, z0, z1, out=.03, thick=.014, n=30, col='leather', lab=None, cols=None, tilt=0.0, bulge=.0, k=0.0, hang=None, m=1):
     """a belt or sash round the waist or ribs, `out` off the skin; tilt: metres it sits lower before; hang: a skirt it must lie over"""
     th = np.arange(n) / n * 360; T = [0, 0, *np.linspace(0, 1, m + 2)[1:-1], 1, 1]; O = [-.012, thick * .8, *[thick * (1 + bulge)] * m, thick * .8, -.012]; P, Zs = [], []
@@ -309,14 +310,14 @@ def boots(c, z1=.39, out=.020, tris=700, toe=.0, up=.0, sole='darkleather', col=
             s = 'Left' if x > 0 else 'Right'; O = c.J[s + 'ToeBase']; f.chain([O + V(x * .010, -.02, -.012), O + V(x * .012, -.085, -.014), O + V(x * .012, -.105 - toe * .6, -.014 + up * .30), O + V(x * .012, -.115 - toe, -.012 + up)], [.040, .032, .020, .012], .03)
     q = Field.__new__(Field); q.__dict__ = {**f.__dict__, 'd': np.clip(f.d, -.05, .06)}; q.smooth(16); X, Y, Z = f.grid()[1:]; ty = c.J['LeftToeBase'][1]; f.d = np.minimum(f.d, q.d - .004 + .03 * ss(.08, .12, Z) + .05 * ss(ty + .02, ty + .06, Y) + .06 * ss(.050, .030, np.abs(X)))
     for x in (1, -1): O = c.J['LeftToeBase' if x > 0 else 'RightToeBase']; f.ell((O[0] + x * .010, O[1] - .040, .034), (.054, .080, .040), .020)      # a round toe over his toes
-    f.d = (f.d - out - wide * ss(z1 - .12, z1, Z) - .006 * ss(.10, .03, Z) - .014 * np.exp(-((Y + .045) / .045) ** 2 - ((Z - .115) / .038) ** 2) - .008 * ss(ty - .02, ty - .07, Y) * ss(.10, .05, Z)).astype(np.float32)      # room over the instep, which bends most in a sprint, and before the toes
+    f.d = (f.d - out - wide * ss(z1 - .12, z1, Z) - .006 * ss(.10, .03, Z) - .025 * np.exp(-((Y + .048) / .050) ** 2 - ((Z - .112) / .042) ** 2) - .008 * ss(ty - .02, ty - .07, Y) * ss(.10, .05, Z)).astype(np.float32)      # room over the instep, which bends most in a sprint, and before the toes
     if more: more(f, c, X, Y, Z)
     f.d = np.maximum(np.maximum(f.d, .014 - np.abs(X)), np.maximum(Z - z1 - slant * ss(.06, -.06, Y - .02), -.013 - Z)).astype(np.float32); s = lump(f, tris); p = s.p; deep = c.f.at(p) < -.004; s.f = s.f[~deep[s.f].all(1)]; u, inv = np.unique(s.f, return_inverse=True); s = Skin(p[u], inv.reshape(-1, 3)); s.normals(); paint_(s, col); z = s.p[s.f].mean(1)[:, 2]; nz = np.cross(s.p[s.f[:, 1]] - s.p[s.f[:, 0]], s.p[s.f[:, 2]] - s.p[s.f[:, 0]]); W = c.wear(c.on(s.p, 0.0, 3)); W = own_side(c, W, s.p); lab = np.where((unit(nz)[:, 2] < -.72) & (z < .05), 1, 0); cols = [col, sole]
     if top: lab = np.where(z > z1 - top[0] + slant * ss(.06, -.06, s.p[s.f].mean(1)[:, 1] - .02), 2, lab); cols.append(top[1])
     o = zones(s, lab, cols); return (o, c.m.smooth(o, W[:, o.src], 1))
-def trousers(c, out=.010, tris=700, col='linen', z0=.24, z1=1.06, puff=None):
-    """close hose under a skirt, so that no skin shows through a slit; puff(X, Y, Z): metres wider (wide trousers)"""
-    f = crop(c.f, (-.34, -.26, z0 - .04), (.34, .28, z1 + .05)); X, Y, Z = f.grid()[1:]; f.d = np.maximum(f.d - out - (puff(X, Y, Z) if puff else 0), np.maximum(z0 - Z, Z - z1)).astype(np.float32); s = lump(f, tris); deep = c.f.at(s.p) < -.004; s.f = s.f[~deep[s.f].all(1)]; u, inv = np.unique(s.f, return_inverse=True); s = Skin(s.p[u], inv.reshape(-1, 3)); s.normals(); paint_(s, col); return (s, c.m.smooth(s, c.wear(c.on(s.p, 0.0, 3)), 2))
+def trousers(c, out=.010, tris=700, col='linen', z0=.24, z1=1.06, puff=None, thigh=None):
+    """close hose under a skirt, so that no skin shows through a slit; puff(X, Y, Z): metres wider (wide trousers); thigh: the colour above the knee, that of the skirt over it (a raised thigh may lift through it when he rides)"""
+    f = crop(c.f, (-.34, -.26, z0 - .04), (.34, .28, z1 + .05)); X, Y, Z = f.grid()[1:]; f.d = np.maximum(f.d - out - (puff(X, Y, Z) if puff else 0), np.maximum(z0 - Z, Z - z1)).astype(np.float32); s = lump(f, tris); deep = c.f.at(s.p) < -.004; s.f = s.f[~deep[s.f].all(1)]; u, inv = np.unique(s.f, return_inverse=True); s = Skin(s.p[u], inv.reshape(-1, 3)); s.normals(); paint_(s, col); s = dye(s, thigh, ss(.46, .56, s.p[:, 2])) if thigh is not None else s; return (s, c.m.smooth(s, c.wear(c.on(s.p, 0.0, 3)), 2))
 # ---------------------------------------------------------------- done
 PIECES = 'head shoulders chest hands legs feet'.split()
 def tint(part, col, mask=1.0): dye(part[0], col, mask(part[0].p) if callable(mask) else mask); return part

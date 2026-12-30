@@ -48,6 +48,12 @@ An effect that goes on until it is stopped (`_cast _aura _loop`) is either kept 
 
 `hero.dress_sheet()` (on `Bus.worn`, `Bus.made`) shows what `Sheet.gear` and `Sheet.look` say. Bodies `models/hero/hero_m hero_f`: `body under face_n eyes_n iris_n brows_n hair_n beard_n`; each slot a mesh `<slot>_<m|f>` out of `models/armor/<class>_<tier>`; `models/armor/heads.json` says which hats hide hair or beard. A piece, a weapon or a movement that is not made yet: the nearest lower tier's, the starter's movement. Until the bodies are there he is the starter's hero in a tunic. Colours: `Hero.dyes()` (Percy's `models/hero/colours.json`). Others in his armour: `Hero.another("warrior_08", tall, face)`, `Hero.arm("greataxe_08")`.
 
+**How he moves**: `data/moves.json`, `moves`: `clip` is Percy's movement, `lands` the seconds from the key to the blow, `hits` (top of the file) the second of his clip at which it meets; between them the clip is stretched, after it it goes on at `pace`. `track`: what stands in when his file has no such clip. Stands and loops (`ready_*`, `cast_loop_*`, `charge_run`, `spin_loop`, `leap_air`) are chosen in `Moves.carry` through `hero.hold`. A cape hangs on springs (`Hang.swing_cape`), held off his legs and the saddle. In the water his weapon and shield hang on his back, the orb is put away (`hero._stows`).
+
+**Where he finds no foothold**: land steeper than `SLIDES` (51 degrees over 2 m) lets him slide down; he has one low jump there and gets the next on level ground, on a stone, or where something holds him. In the air such a wall stops him. What is built (`Solid`) always holds him.
+
+**What stops the eye**: the ground, houses, and plants-table things at least 2 m wide (cliffs, spires, mesas; `plants.gd _stands`). Trees and boulders thin out before it (`plant.gdshaderinc`). It goes in at 14 a second and comes back at 3.2.
+
 ## The numbers that are felt
 
 | What | Where | Now |
@@ -65,3 +71,4 @@ Never: the eye shaking or turning by itself, a flash over the picture (Robin).
 ## Tried by
 
 `sh tools/run.sh play="cls warrior; lvl 40; gear 40 epic; learn all; dummy 4; target near; rage 100; use w_cyclone; strip c 12,2" out=C:/folder` (words: head of `src/shot.gd`; his looks: `him f hair 2 hair_colour 4 skin 3 face 1`). `sh tools/play.sh fight C:/folder`: both classes at 60, every ability used and looked after (`look=all`, or ids: twelve pictures of each from the side); `gifts`: every talent, trinket and weapon element; `walk`: his feet; `saves`.
+`steep` (eight walls jumped at, four hills walked), `eye` (how far off it can be, zone by zone, and what stops it), `hero` (pictures: both classes at 1, 20, 40, 60, run to fall; `rows= lvl= cls= turn= sex=`).

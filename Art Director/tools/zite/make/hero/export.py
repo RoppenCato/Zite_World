@@ -3,7 +3,7 @@
     m.hair_3 f.head_1 m.beard_* f.* all      these are modelled anew first (head_1 is face_1, eyes_1, iris_1, brows_1 together). What was never made is always made
     clips=idle,run     only these (for a quick look);   to=work/hero   somewhere else than out/game/models/hero"""
 import sys, os, time, fnmatch; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hair import *; from under import under; from parts import keep, kept, there; import man
+from hair import *; from under import under; from hero_parts import keep, kept, there; import man
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..'));
 A = args(); K = dict(q.split('=', 1) for q in A if '=' in q); ask = ['*' if q == 'all' else q for q in A if '=' not in q]; to = os.path.join(ROOT, K.get('to', 'out/game/models/hero')); os.makedirs(to, exist_ok=True)
 PARTS = {'m': ['body', 'under'] + ['head_%d' % i for i in range(1, 5)] + ['hair_%d' % i for i in range(1, 7)] + ['beard_%d' % i for i in range(1, 5)], 'f': ['body', 'under'] + ['head_%d' % i for i in range(1, 5)] + ['hair_%d' % i for i in range(1, 7)]}

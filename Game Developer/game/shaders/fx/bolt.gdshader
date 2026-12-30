@@ -24,5 +24,5 @@ void vertex(){
 void fragment(){
 	float T=age(), st=floor(T*K.y), u=when.y>0.?T/when.y:.2, y=abs(q.y)*7.; float beat=.62+.38*h1(st*3.3+K.x*7.); if(when.y>0.) beat*=st<1.5?1.25:1.-smoothstep(.45,1.,u);
 	float core=smoothstep(1.25,.55,y), halo=exp(-y*y*.13)*.42+exp(-y*y*.9)*.45; float d=max(core,halo*smoothstep(7.,5.,y))*vB; float v=max(core,halo*.62);
-	d=clamp(d*beat*going()*near(VERTEX.z),0.,1.); PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(clamp(v,0.,1.))*d*c2.a; ALPHA=d*c2.a*(1.-c1.a)*mix(.35,1.,core);
+	d=clamp(d*beat*going()*near(VERTEX.z),0.,1.); PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(clamp(v,0.,1.))*d*c2.a; ALPHA=d*c2.a*(1.-lit())*mix(.35,1.,core);
 }

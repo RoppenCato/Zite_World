@@ -25,8 +25,7 @@ def _(m, i):
     c, c2 = [("f8ecd0", "8cc152"), ("f3e0b8", "e08a5a"), ("eef0d8", "5fae8a")][V(i)]
     m.tent(4.0, 4.2, 3.0, c, c2, 8); m.lathe(0, 2.6, 2.1, [(.07, 0, HG["wood"]), (.09, .4, HG["wood"]), (.02, .9, GOLD)], 6); m.lathe(0, 0, 2.05, [(.07, -.3, HG["wood"]), (.06, 2.9, HG["wood"])], 6); m.lathe(0, 0, -2.0, [(.07, -.3, HG["wood"]), (.06, 3.3, HG["wood"])], 6)
     m.box(.7, .1, -.5, .9, .3, 2.0, "8a5a3a"); m.box(.7, .38, -.5, .84, .14, 1.6, c2, bev=.05); m.box(-.4, .02, .3, 1.3, .04, 2.2, "c4453a", bev=.01); lantern(m, 0, 2.7, 1.2, s=.8)
-    for s in (-1, 1): sb(m, s * 1.55, 0, .4, 2.1, 0, 2.2)
-    sb(m, 0, -2.0, 1.8, .15, 0, 2.6)
+    sb(m, 0, 0, 1.75, 2.0, 0, 2.4)      # shut: the eye behind the hero must not end inside
 
 
 @K("town/hearthglade/bigtent", 400)
@@ -297,7 +296,7 @@ def _(m, i):
 
 @K("town/aurenhal/bridge", 4000)
 def _(m, i):
-    stone_span(m, 40, 9, 0, "f2e8e2", "f8f0ea", 9, arches=3, rh=1.1)
+    stone_span(m, 40, 9, 0, "d9cdc6", "e8ddd5", 9, arches=3, rh=1.1)
     for z in (-20, -6.67, 6.67, 20):
         for s in (-1, 1): m.box(s * 4.35, -9, z, 1.3, 10.8, 1.5 if abs(z) < 19 else .8, "f8f0ea", bev=.08); m.box(s * 4.35, 1.8, z, 1.5, .25, 1.7 if abs(z) < 19 else 1.0, GOLD, bev=.05); (m.lathe(s * 4.35, 2.05, z, [(.1, 0, GOLD), (.08, 1.5, GOLD), (.3, 1.7, GOLD), (.42, 2.0, ("7ff0e6", .95)), (.3, 2.6, ("c8fff6", .95)), (.05, 2.9, GOLD)], 8) if abs(z) < 19 else 0)
 
@@ -398,11 +397,19 @@ def _(m, i):
 
 @K("town/aurenhal/plaza", 900)
 def _(m, i):
-    R = [(26, "e6dade"), (24.5, "3fbcb8"), (24.0, "f4eae6"), (19, "e0d2da"), (18.6, "f8f0ea"), (13, GOLD), (12.7, "e6dade"), (9, "3fbcb8"), (8.6, "f8f0ea")]
-    for (r, c), (r1, _) in zip(R, R[1:] + [(0.01, "")]): m.lathe(0, 0, 0, [(r1, .06, c), (r, .06, c)][::-1], 48, cap=False, smooth=False)
-    m.lathe(0, 0, 0, [(26.1, -.6, "d0c4cc"), (26, .06, "e6dade")], 48, cap=False)
-    for k in range(24): a = k * 15; q = math.radians(a); m.box(math.sin(q) * 21.5, .06, math.cos(q) * 21.5, .5 + .3 * (k % 2), .02, 2.2, ("5fe8e0", .85) if k % 2 else ("b58af0", .8), yaw=a, bev=.004)
-    for k in range(12): a = k * 30 + 15; q = math.radians(a); m.box(math.sin(q) * 15.9, .06, math.cos(q) * 15.9, .22, .015, 5.0, GOLD, yaw=a, bev=.003)
+    """A star of eight points, half light and half dark, in rings of stone; small lights along its rim."""
+    R = [(26, "bdb0b2"), (24.5, "3f9d9c"), (24.0, "cabdb9"), (19.2, "a99cae"), (18.7, "c6b8b4"), (8.4, "4f9f9f"), (8.0, "bfb1b4"), (3.4, GOLD), (3.1, "8f7fb8")]
+    for (r, c), (r1, _) in zip(R, R[1:] + [(0.01, "")]): m.lathe(0, 0, 0, [(r1, .06, c), (r, .06, c)][::-1], 64, cap=False, smooth=False)
+    m.lathe(0, 0, 0, [(26.1, -.6, "a89ca4"), (26, .06, "bdb0b2")], 64, cap=False); at = lambda r, a, y=.075: (r * math.sin(math.radians(a)), y, r * math.cos(math.radians(a)))
+    for k in range(16):      # long points between short ones
+        a = k * 22.5; tip, w, y = ((18.4, 45, .09) if k % 4 == 0 else (15.4, 45, .084) if k % 2 == 0 else (12.4, 45, .076)); b = 6.4 if k % 2 == 0 else 7.6
+        for s, c in ((-1, "e2cfa4" if k % 2 == 0 else "9fd0cc"), (1, "b98f5a" if k % 2 == 0 else "4f9c9c")):
+            P = [at(3.4, a, y), at(b, a + s * w * .5, y), at(tip, a, y)]; m.raw(P, [(0, 1, 2), (0, 2, 1)], c)
+    for k in range(24):
+        a = k * 15 + 7.5; P = [at(20.7, a, .08), at(21.6, a + .8, .08), at(22.5, a, .08), at(21.6, a - .8, .08)]; m.raw(P, [(0, 1, 2), (0, 2, 3), (0, 2, 1), (0, 3, 2)], ("4fbfb8", .45) if k % 2 else ("9a7cd0", .4))
+    for k in range(48): a = k * 7.5; m.box(math.sin(math.radians(a)) * 25.2, .06, math.cos(math.radians(a)) * 25.2, .12, .012, 1.3, "8f8290", yaw=a, bev=.003)
+    for r in (10.6, 13.2, 15.8, 20.1, 23.1): m.lathe(0, 0, 0, [(r - .05, .066, "9b8f98"), (r, .066, "9b8f98")][::-1], 64, cap=False, smooth=False)
+    for k in range(40): a = k * 9; m.box(math.sin(math.radians(a)) * 13.6, .058, math.cos(math.radians(a)) * 13.6, .07, .012, 10.0, "9b8f98", yaw=a, bev=.002)
     m.solids.append(["r", 0, 0, 26, -.6, .06])
 
 
@@ -415,8 +422,11 @@ def _(m, i):
 
 @K("town/aurenhal/terrace_wall", 2600)
 def _(m, i):
-    w = "efe4e0"; t = m.T.copy(); m.on(0, 0, 0, -90); m.prism([(1.0, -1), (.72, 3.7), (-.9, 3.7), (-.9, -1)], -5.02, 5.02, w); m.T = t; m.box(0, 3.66, -.05, 10.05, .34, 2.1, "f8f0ea", bev=.06); m.box(0, -1, .95, 10.05, 1.45, .3, "d9cfd6", bev=.06); [m.box(x, -1, .82, .8, 4.75, .5, "f8f0ea", taper=.05, bev=.06) for x in (-5, -1.66, 1.66)]
-    g = np.random.default_rng(3); [m.ball(-3.6 + g.random() * 1.6 + 3.4 * (k % 2) * 1.0, 3.9 - g.random() ** 1.5 * 2.8, .95 + g.random() * .12, .2 + g.random() * .2, ["6fae58", "8cc86a", "5a9a58", "f7a0c8", "fff0f6"][g.integers(5)], 6, .8) for k in range(26)]; [m.box(-4 + k * 1.3, .6 + 1.0 * (k % 3), .86 - .05 * (k % 3), .7, .28, .1, "e4d8da", bev=.02) for k in range(7)]
+    w = "e4d8d1"; t = m.T.copy(); m.on(0, 0, 0, -90); m.prism([(1.0, -1), (.72, 3.7), (-.9, 3.7), (-.9, -1)], -5.02, 5.02, w); m.T = t; m.box(0, 3.66, -.05, 10.05, .34, 2.1, "e8ddd4", bev=.06); m.box(0, -1, .95, 10.05, 1.45, .3, "c9bdc2", bev=.06); [m.box(x, -1, .82, .8, 4.75, .5, "e8ddd4", taper=.05, bev=.06) for x in (-5, -1.66, 1.66)]
+    g = np.random.default_rng(3); GREEN = ["5f9a4e", "78b85c", "4f8a50", "8cc86a"]
+    for x, long in ((-3.7, 2.9), (-2.4, 1.6), (.4, 3.2), (3.0, 2.2), (4.1, 1.2)):      # ivy that hangs from the edge, with flowers in it
+        for k in range(int(long / .42)): q = k * .42; m.leaves(x + .35 * math.sin(q * 2 + x), 3.75 - q, .82 + .07 * q, .42 - .07 * q, 6, GREEN, g, .24); (k % 3 == 1 and m.leaves(x + .3 * math.sin(q * 2 + x), 3.7 - q, .95 + .07 * q, .3, 2, ["f7a0c8", "fff0f6", "ffc8e0"], g, .15))
+    [m.box(-4 + k * 1.3, .6 + 1.0 * (k % 3), .86 - .05 * (k % 3), .7, .28, .1, "e4d8da", bev=.02) for k in range(7)]
     sb(m, 0, 0, 5.03, 1.02, -1, 4)
 
 
@@ -429,11 +439,11 @@ def stairs(m, w, rise, run, c, trim, n=None, side=True, low=1.):
 
 
 @K("town/aurenhal/stairs", 1500)
-def _(m, i): stairs(m, 7.4, 4, 9, "f0e6e4", "f8f0ea")
+def _(m, i): stairs(m, 7.4, 4, 9, "cfc2bd", "e6dad2")
 
 
 @K("town/aurenhal/balustrade", 500)
-def _(m, i): m.box(0, 0, 0, 5.02, .2, .5, "e6dade", bev=.04); m.box(0, .9, 0, 5.02, .2, .5, "fbf4ee", bev=.05); [m.lathe(-2.2 + k * .55, .2, 0, [(.09, 0, "f8f0ea"), (.16, .25, "f8f0ea"), (.07, .7, "f8f0ea")], 7) for k in range(9)]; [m.box(x, -.2, 0, .5, 1.45, .6, "f8f0ea", bev=.06) for x in (-2.5,)]; m.ball(-2.5, 1.45, 0, .25, GOLD, 8); sb(m, 0, 0, 2.52, .25, 0, 1.1)
+def _(m, i): m.box(0, 0, 0, 5.02, .2, .5, "d2c6c4", bev=.04); m.box(0, .9, 0, 5.02, .2, .5, "e6dbd2", bev=.05); [m.lathe(-2.2 + k * .55, .2, 0, [(.09, 0, "dfd3cb"), (.16, .25, "dfd3cb"), (.07, .7, "dfd3cb")], 7) for k in range(9)]; [m.box(x, -.2, 0, .5, 1.45, .6, "dfd3cb", bev=.06) for x in (-2.5,)]; m.ball(-2.5, 1.45, 0, .25, GOLD, 8); sb(m, 0, 0, 2.52, .25, 0, 1.1)
 
 
 @K("town/aurenhal/arch", 1500)
@@ -1057,7 +1067,7 @@ def _(m, i): m.lathe(0, 0, 0, [(.24, 0, "8a5434"), (.31, .35, "a86a40"), (.24, .
 
 
 @K("town/blackwake/tent", 700)
-def _(m, i): m.tent(4, 4.4, 2.8, "d8c8a8", "b84a3a", 8); [sb(m, s * 1.55, 0, .4, 2.1, 0, 2) for s in (-1, 1)]; sb(m, 0, -2.1, 1.8, .15, 0, 2.4)
+def _(m, i): m.tent(4, 4.4, 2.8, "d8c8a8", "b84a3a", 8); sb(m, 0, 0, 1.75, 2.1, 0, 2.3)
 
 
 @K("town/blackwake/flag", 700)
@@ -1177,7 +1187,7 @@ def _(m, i): w, h2 = "54548c", "9a98d4"; m.box(-4, -1.5, 0, 2, 15.5, 1.4, w, bev
 
 # ---------------------------------------------------------------- what the city's hill asked for besides (mine)
 @K("town/aurenhal/terrace_walk", 1500)
-def _(m, i): m.box(0, 3.55, -2.6, 10.05, .5, 3.4, "e6dade", bev=.04); [m.box(-4 + 2 * k, 4.05, -2.6, 1.86, .02, 3.1, ["f0e4e2", "e9dcdf"][k % 2], bev=.006) for k in range(5)]; sb(m, 0, -2.6, 5.02, 1.7, 3.5, 4.06)
+def _(m, i): m.box(0, 3.55, -2.6, 10.05, .5, 3.4, "cdc1bf", bev=.04); [m.box(-4 + 2 * k, 4.05, -2.6, 1.86, .02, 3.1, ["cbbeba", "c2b4b4"][k % 2], bev=.006) for k in range(5)]; sb(m, 0, -2.6, 5.02, 1.7, 3.5, 4.06)
 
 
 @K("town/aurenhal/canal", 700)

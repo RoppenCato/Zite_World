@@ -246,6 +246,43 @@ class Lay:
                         if best is None or d < best[0]: best = (d, (a * n + b, k))
         return best and best[1]
 
+    def settle(self):
+        """Small things on a slope go down until no corner floats."""
+        for t in self.things:
+            b = KIT[t["m"]]["box"]; s = t.get("s", 1)
+            if t.get("Y") is not None or t.get("y") or "lean" in t or max(b[1][0] - b[0][0], b[1][2] - b[0][2]) * s > 4.6 or t.get("solid") == "no": continue
+            h = high(t["x"], t["z"]); d = h - min(high(*q) for q in self.foot(t, -.1 * s))
+            if d > .06: t["y"] = -round(min(d, .5), 2)
+
+    JOIN = ("wall", "terrace", "stairs", "bridge", "deck", "walkway", "balustrade", "canal", "gate", "palisade", "fence", "jetty", "quay", "plaza", "zite_anchor", "waystone")
+    def clash(self):
+        """Things that stand in one another: a point of one's solid well inside the other's. A small one goes; two great ones are told of."""
+        A = []; gone = set()
+        for t in self.things:
+            if t.get("solid") == "no" or any(q in t["m"].split("/")[-1] for q in self.JOIN): continue
+            one = Lay.solids.__get__(type("o", (), {"things": [t], "base": self.base})())(); P = []
+            for q in one:
+                if q[0] == "r": P += [(q[1], q[2])] + [(q[1] + q[4] * .8 * math.cos(a), q[2] + q[4] * .8 * math.sin(a)) for a in (0, 1.57, 3.14, 4.71)] if q[4] > .5 else [(q[1], q[2])]
+                else: c, n = math.cos(q[3]), math.sin(q[3]); P += [(q[1] + u * q[4] * .85 * c + v * q[5] * .85 * n, q[2] - u * q[4] * .85 * n + v * q[5] * .85 * c) for u in (-1, 0, 1) for v in (-1, 0, 1)]
+            if P: A.append((t, one, P, min(q[6] for q in one), max(q[7] for q in one)))
+        for k, (t, S, P, lo, hi) in enumerate(A):
+            for t2, S2, P2, lo2, hi2 in A[k + 1:]:
+                if abs(t["x"] - t2["x"]) + abs(t["z"] - t2["z"]) > 45 or lo > hi2 - .3 or lo2 > hi - .3: continue
+                def inside(P, S):
+                    for x, z in P:
+                        for q in S:
+                            dx, dz = x - q[1], z - q[2]
+                            if q[0] == "r":
+                                if math.hypot(dx, dz) < q[4] - .12: return True
+                            else:
+                                c, n = math.cos(q[3]), math.sin(q[3])
+                                if abs(dx * c - dz * n) < q[4] - .12 and abs(dx * n + dz * c) < q[5] - .12: return True
+                if not (inside(P, S2) or inside(P2, S)): continue
+                b, b2 = KIT[t["m"]]["box"], KIT[t2["m"]]["box"]; w, w2 = [(q[1][0] - q[0][0]) * (q[1][2] - q[0][2]) * o.get("s", 1) ** 2 for q, o in ((b, t), (b2, t2))]; o = t if w < w2 else t2
+                if min(w, w2) < 9 and (o["m"].startswith(("props/", "nature/")) or o["m"].split("/")[-1] in ("lamp", "brazier", "banner", "totem", "flower_urn", "flowerbox")) and "say" not in o and (not o.get("Y") or o["m"].startswith("nature/")): gone.add(id(o)); continue
+                self.notes.append("!! %s at %d, %d stands in %s at %d, %d" % (t["m"], t["x"], t["z"], t2["m"], t2["x"], t2["z"]))
+        self.things = [t for t in self.things if id(t) not in gone]
+
     def ground(self):
         """What floats and what sinks: under each thing's feet the land may not fall away."""
         for t in self.things:
@@ -281,12 +318,13 @@ class Lay:
         os.makedirs(HERE + "/out", exist_ok=True); im.save(HERE + "/out/%s.png" % self.id); return im
 
     def done(self, check=True, picture=True, cell=.5):
-        if check: self.check(cell); self.ground()
+        self.settle()
+        if check: self.check(cell); self.ground(); self.clash()
         if picture: self.picture()
         f = os.path.join(GAME, "world", "places", self.id + ".json"); row = lambda q: json.dumps(q, separators=(",", ":"))
         with open(f, "w", newline="\n") as o: o.write('{"id":"%s","x":%g,"z":%g,"r":%g,\n"spots":{%s},\n"things":[\n%s\n]}\n' % (self.id, self.cx, self.cz, self.r, ",\n".join('"%s":%s' % (k, row(v)) for k, v in self.spots.items()), ",\n".join(row(t) for t in self.things)))
         if check: json.dump({k: self.route(v["x"], v["z"], v.get("y")) for k, v in self.spots.items()}, open(os.path.join(HERE, "out", "routes_%s.json" % self.id), "w"))
-        tri = sum(KIT[t["m"]]["tris"] for t in self.things); print("%s: %d things, %d kinds, %dk triangles, %d solids, %d spots%s" % (self.id, len(self.things), len({t["m"] for t in self.things}), tri / 1000, len(self.solids()), len(self.spots), "".join("\n   " + n for n in self.notes[:40])))
+        tri = sum(KIT[t["m"]]["tris"] for t in self.things); print("%s: %d things, %d kinds, %dk triangles, %d solids, %d spots%s" % (self.id, len(self.things), len({t["m"] for t in self.things}), tri / 1000, len(self.solids()), len(self.spots), "".join("\n   " + n for n in self.notes[:60])))
         return not any(n.startswith("!!") for n in self.notes)
 
 

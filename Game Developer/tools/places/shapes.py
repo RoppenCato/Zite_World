@@ -69,6 +69,12 @@ class M:
             self._put(W[I].reshape(-1, 3), np.repeat(fn, 3, axis=0), C[I].reshape(-1, 4), U[I].reshape(-1, 2), np.arange(len(I) * 3).reshape(-1, 3))
         return self
 
+    def leaves(self, x, y, z, r, n, cols, g, size=.26, deep=.35):
+        """A tuft of leaves (or petals) on a wall that looks to +z: four-cornered, each a little otherwise."""
+        for k in range(n):
+            a, q = g.random() * 6.283, r * math.sqrt(g.random()); cx, cy, cz = x + q * math.cos(a), y + q * math.sin(a), z + deep * r * (1 - (q / r) ** 2) * (.5 + .5 * g.random()); l = size * (.7 + .6 * g.random()); t = g.random() * 6.283; u = np.array([math.cos(t), math.sin(t), .5 * g.random() - .1]); v = np.array([-math.sin(t), math.cos(t), .5 * g.random() - .1]); c = np.array([cx, cy, cz])
+            self.raw([c - u * l, c - v * l * .55 + [0, 0, .04], c + u * l, c + v * l * .55 + [0, 0, .04]], [(0, 1, 2), (0, 2, 3)], cols[int(g.integers(len(cols)))])
+
     def _put(self, V, N, C, U, I):
         p = self.parts.setdefault(self.part, [[], [], [], [], [], 0])
         p[0].append(V); p[1].append(N); p[2].append(C); p[3].append(U); p[4].append(I + p[5]); p[5] += len(V)

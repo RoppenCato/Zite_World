@@ -15,7 +15,7 @@ def hearthglade():
     # the two trees, their stairs and the bridge from deck to deck
     L.put(T + "treehouse_a", -84, 1282.4, 0); L.put(T + "treehouse_b", -84, 1297.2, 180); L.put(T + "rope_bridge", -84, 1289.8, 0, y=5.0, clear=False); L.goals.append((-84, 1289.8, high(-84, 1289.8) + 4.5, "the rope bridge"))
     # tents: his own by the south path, the others about the fire
-    for k, (r, a) in enumerate(((17.5, 62), (18.5, 90), (17, 34), (18, 212), (24, 118))): x, z = at(r, a); L.put(T + "tent_" + "abcab"[k], x, z, face(x, z) + (-12, 8, 0, 10, 0)[k]); goods(L, x + 3.4 * math.cos(rad(a + 70)), z + 3.4 * math.sin(rad(a + 70)), 3, 1.0)
+    for k, (r, a) in enumerate(((17.5, 62), (18.5, 90), (18, 212), (24, 118))): x, z = at(r, a); L.put(T + "tent_" + "abab"[k], x, z, face(x, z) + (-12, 8, 10, 0)[k]); goods(L, x + 3.4 * math.cos(rad(a + 70)), z + 3.4 * math.sin(rad(a + 70)), 3, 1.0)
     L.put(T + "bigtent", -40.5, 1285, face(-40.5, 1285)); L.spot("inn", -45.6, 1287.2, -90); L.put("props/table_a", -46.4, 1282.2, 20); L.put("props/stool_a", -47.5, 1281.4); L.put("props/stool_a", -45.4, 1281.0); goods(L, -40, 1291.4, 5)
     # who teaches: steel in the west, wonders in the south-east
     f = yard(L, -78, 1310, -35); f.spot("trainer_warrior", 0, 1.5, 0); L.put(T + "banner", -71.5, 1312.6, 40)
@@ -34,7 +34,7 @@ def hearthglade():
     L.spot("lanterns", *at(9.5, 45), 200); L.spot("fire", *at(6.4, 232), 55); L.spot("stream", -89, 1312, 210); L.put("props/basket_a", -90.2, 1311); L.put("props/fish_rack_a", -92.5, 1308.5, 60)
     L.put(T + "totem", -49, 1319, 205); L.put(T + "totem", -76.5, 1323, 160); L.put("props/laundry", -50.4, 1313.4, 70); L.put("props/hay_a", -70, 1262.8, 0, s=1.1) if False else None; L.put("props/woodpile_a", -94, 1289.6, 90); L.put("props/woodpile_a", -94.2, 1292.6, 84); L.put("props/cart_a", -36, 1296, 60)
     # the wood comes in: oaks between and behind, bushes and flowers at their feet
-    d = lambda x, z: math.hypot(x + 60, z - 1290); L.strew(OAKS + [SBN + "blossom_a"], 22, lambda x, z: 34 < d(x, z) < 57, 3.4, s=(.9, 1.25)); L.put(SBN + "oak_c", -30.5, 1289, 0, s=1.2); L.put(SBN + "blossom_b", -52.6, 1308.6, 0, s=1.0); L.put(SBN + "oak_a", -70.8, 1301.4, 0, s=.95) if False else None
+    d = lambda x, z: math.hypot(x + 60, z - 1290); L.strew(OAKS + [SBN + "blossom_a"], 22, lambda x, z: 34 < d(x, z) < 57, 3.4, s=(.9, 1.25)); L.put(SBN + "oak_c", -30.5, 1289, 0, s=1.2); L.put(SBN + "blossom_b", -37.5, 1310.5, 0, s=1.0); L.put(SBN + "oak_a", -70.8, 1301.4, 0, s=.95) if False else None
     L.strew(BUSH, 46, lambda x, z: 15 < d(x, z) < 57, .8); L.strew(ROCK, 14, lambda x, z: 26 < d(x, z) < 57, .8, s=(.5, .9)); L.strew(["nature/crownlands/flowerbed_a", "nature/crownlands/flowerbed_b"], 16, lambda x, z: 12 < d(x, z) < 34, 1.1, s=(.6, .9))
     return L.done()
 

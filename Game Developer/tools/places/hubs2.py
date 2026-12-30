@@ -37,7 +37,7 @@ def lanternroot():
     L.put(T + "roothouse_a", *A, face(*A)); L.put(T + "roothouse_b", *B, face(*B)); L.put(T + "roothouse_c", *C, face(*C))
     L.spot("elder", *L.frame(*C, face(*C)).at(3.0, 7.4), face(*C)); f = L.frame(*B, face(*B)); f.spot("inn", 2.6, 7.6, 0); [f.put("props/table_a", x, z, 20 * x) for x, z in ((-5.2, 7.2), (6.2, 8.2))]; [f.put("props/stool_a", x, z) for x, z in ((-6.0, 8.2), (-4.4, 8.3), (5.6, 9.3), (7.1, 9.2))]; f.put(T + "mushroom_lamp_b", -2.6, 7.0)
     # up: a stair, platforms round two elder trees, rope bridges between them; from the last one sees the whole village
-    S = (-849.5, 915.5); q = L.frame(*S, 90); L.put(T + "spiral_stair", *S, 90); P1 = q.at(-4.62, 4.62); hub = high(*P1) + 5.0; h = lambda p: hub
+    S = (-849.5, 915.5); q = L.frame(*S, 90); L.put(T + "spiral_stair", *S, 90, y=-.2); P1 = q.at(-4.62, 4.62); hub = high(*P1) + 5.0; h = lambda p: hub
     d = (math.cos(rad(68)), math.sin(rad(68))); P2 = (P1[0] + 16.4 * d[0], P1[1] + 16.4 * d[1]); d2 = (math.cos(rad(-8)), math.sin(rad(-8))); P3 = (P2[0] + 16.4 * d2[0], P2[1] + 16.4 * d2[1])
     for k, p in enumerate((P1, P2, P3)): L.put(T + "platform", *p, 0, Y=hub, clear=False); L.put(MW + ["moontree_a", "moontree_c", "moontree_b"][k], *p, 40 * k, s=1.25); L.goals.append((p[0] + 2.2, p[1], hub, "platform %d" % (k + 1)))
     for a, b in ((P1, P2), (P2, P3)): L.put(T + "rope_bridge", (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, look(*a, *b), Y=hub, clear=False)
@@ -94,7 +94,7 @@ def saffra():
     T = "town/saffra/"; G = "nature/goldsands/"; cx, cz = 900, 20; L = Lay("saffra", cx, cz, 84, seed=23, home=(896, 24)); face = lambda x, z, tx=cx, tz=cz: look(x, z, tx, tz); pool = (937, 62)
     L.put(T + "well", 898.6, 21.2, 40); L.free(cx, cz, 8)
     # the palace looks over the pool, a minaret at its shoulder
-    L.put(T + "palace", 943, 17, 4, s=1.25); p = L.frame(943, 17, 4); p.put(T + "minaret", -14.5, -2, 0, s=1.15); p.put(T + "minaret", 15.0, -3, 0, s=.95); p.spot("scholar", -4.4, 11.4, -20); p.put("props/book_stand_a", -6.0, 10.8, 0); p.put(T + "cushions", 5.8, 11.0, 0); [p.put(T + "lamp", s * 9.0, 10.8, 0) for s in (-1, 1)]; [p.put(T + "pots", s * 3.4, 9.6, 0) for s in (-1, 1)]
+    L.put(T + "palace", 943, 17, 4, s=1.25, door=0); p = L.frame(943, 17, 4); p.put(T + "minaret", -14.5, -2, 0, s=1.15); p.put(T + "minaret", 15.0, -3, 0, s=.95); p.spot("scholar", -4.4, 11.4, -20); p.put("props/book_stand_a", -6.0, 10.8, 0); p.put(T + "cushions", 5.8, 11.0, 0); [p.put(T + "lamp", s * 9.0, 10.8, 0) for s in (-1, 1)]; [p.put(T + "pots", s * 3.4, 9.6, 0) for s in (-1, 1)]
     for a in range(0, 360, 12):      # the rim of the pool where the town touches it
         x, z = polar(*pool, 40, a); r = next((q / 4 for q in range(40, 180) if not wet(*polar(*pool, q / 4, a))), 40); x, z = polar(*pool, r + 1.4, a)
         if 185 < a < 325 and not L.near(x, z, 1.4) and abs(high(x, z) - 30) < 1.2: L.put(T + "pool_rim", x, z, look(x, z, *pool), y=-.05)

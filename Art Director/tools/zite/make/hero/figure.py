@@ -12,7 +12,7 @@ H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirna
 from glb import Glb
 AD = os.path.normpath(os.path.join(H, '../../../..')); VERSION = 1
 BUST, SEAT, HIP, WAIST = .058, .066, .034, .010      # how far out, at the most
-TUCK = .018
+TUCK, THIGH = .028, .013      # her skin at the hips, and at the thighs, beneath the cloth
 def ss(a, b, v): t = np.clip((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def bell(v, mid, up, down, e=2.0): d = v - mid; return np.exp(-np.abs(d / np.where(d > 0, up, down)) ** e)      # e over 2: rounder, with a flatter top
 def bend(p, cape=None):
@@ -50,6 +50,41 @@ def finer(P, F, A, cape, fine):
             o += [(t[0], c[0], t[2]), (c[0], t[1], t[2])] if n == 1 else [(c[0], t[1], c[1]), (t[0], c[0], c[1]), (t[0], c[1], t[2])]
         F = np.array([[int(x) for x in q] for q in o])
     return P, F, A
+ROOM = .004      # and this much is left between them and her skin
+UNDER = .015      # trousers beneath a skirt or a coat are drawn in by this much, so that they stay beneath it when she moves
+def hits(P, D, V, T, lo, hi):
+    """for each corner P the nearest place along D, between lo and hi, where the surface (V, T) lies; inf where there is none"""
+    a, e1, e2 = V[T[:, 0]], V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]; mid = V[T].mean(1); rad = np.linalg.norm(V[T] - mid[:, None], axis=2).max(1); o = np.full(len(P), np.inf)
+    for i in range(len(P)):
+        q = np.linalg.norm(mid - P[i], axis=1) < rad + hi + .005; A, E, G = a[q], e1[q], e2[q]; h = np.cross(np.broadcast_to(D[i], G.shape), G); det = (E * h).sum(1); ok = np.abs(det) > 1e-12; det = np.where(ok, det, 1); s_ = P[i] - A; u = (s_ * h).sum(1) / det; c = np.cross(s_, E); v = (c * D[i]).sum(1) / det; t = (G * c).sum(1) / det
+        ok &= (u > -1e-4) & (v > -1e-4) & (u + v < 1.0002) & (t > lo) & (t < hi)
+        if ok.any(): o[i] = t[ok].min()
+    return o
+def covered(P, N, F, V, T):
+    """0 to 1: does the cloth (V, T) hang over the corners P of the trousers, at most 8 cm out? Their neighbours are drawn along a little"""
+    d = N * [1, 1, .3]; d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9); o = np.zeros(len(P)); up = P[:, 2] > .50; o[up] = hits(P[up], d[up], V, T, -.006, .08) < 1
+    _, w = np.unique(np.round(P, 5), axis=0, return_inverse=True); w = w.ravel(); f = w[F]; n = w.max() + 1; k = np.zeros(n); np.maximum.at(k, w, o); e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]])
+    for _ in range(3): m = np.bincount(e[:, 0], k[e[:, 1]], n) / np.maximum(np.bincount(e[:, 0], minlength=n), 1); k = .5 * k + .5 * m
+    return k[w]
+SKIN = []
+HERO = os.path.join(AD, 'out', 'game', 'models', 'hero', 'hero_f.glb')
+def skin():
+    """her skin as it is now, bent, from hero_f.glb"""
+    if not SKIN: g = Glb(HERO); assert g.j['asset'].get('extras', {}).get('figure'), 'hero_f.glb first'; p = next(g.j['meshes'][q['mesh']]['primitives'][0] for q in g.j['nodes'] if q.get('name') == 'body' and 'mesh' in q); SKIN.extend([g.acc(p['attributes']['POSITION']) @ C_, g.acc(p['indices']).astype(int).reshape(-1, 3)])
+    return SKIN
+TAUT = {'warrior_00.glb'}      # suits laced in front: their laces go straight across the middle, not down into it
+def laces(P, F):
+    """the small pieces that lie across the middle of her chest: for each corner how far out its lace reaches, or 0"""
+    _, w = np.unique(np.round(P, 5), axis=0, return_inverse=True); w = w.ravel(); f = w[F]; lab = np.arange(w.max() + 1)
+    while True:
+        m = lab[f].min(1); new = lab.copy(); np.minimum.at(new, f.ravel(), np.repeat(m, 3)); new = new[new]
+        if (new == lab).all(): break
+        lab = new
+    o = np.zeros(len(P)); l = lab[w]
+    for k in np.unique(l):
+        q = l == k; a, b = P[q].min(0), P[q].max(0)
+        if a[0] < -.015 and b[0] > .015 and max(-a[0], b[0]) < .05 and b[1] < -.05 and a[2] > 1.08 and b[2] < 1.40: o[q] = max(-a[0], b[0])
+    return o
 def quat(R):
     """[n, 3, 3] to [n, 4], x y z w"""
     o = np.empty((len(R), 4)); K = np.empty((len(R), 4, 4)); a, b, c, d, e, f, g_, h, i = (R[:, k // 3, k % 3] for k in range(9))
@@ -90,6 +125,7 @@ def dress(src, dst, only=None, clip=False):
         pi = names.index(par); a, b = C_ @ np.array(bend(np.array([a], float))[0]), C_ @ np.array(bend(np.array([b], float))[0]); y = (b - a) / np.linalg.norm(b - a); x = np.array([1., 0, 0]); x = x - y * (x @ y); x /= np.linalg.norm(x); A = np.stack([x, y, np.cross(x, y)], 1); W = np.eye(4); W[:3, :3] = A; W[:3, 3] = a; L = np.linalg.inv(whole[pi]) @ W; R = L[:3, :3]
         w = np.sqrt(max(0, 1 + np.trace(R))) / 2; q = np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]]) / (4 * w); j['nodes'].append({'name': n, 'translation': L[:3, 3].tolist(), 'rotation': [*q.tolist(), float(w)]}); k = len(j['nodes']) - 1; j['nodes'][pi].setdefault('children', []).append(k); new[n] = len(J); J.append(k); ib = np.concatenate([ib, np.linalg.inv(W).T[None]])
     sk['joints'] = J; sk['inverseBindMatrices'] = push(ib.astype('<f4').reshape(-1, 16), 'MAT4', 5126); trunk = {k: [jn.index(q) for q in v if q in jn] for k, v in FROM.items()}; far = 0
+    over = next((j['meshes'][q['mesh']]['primitives'] for q in j['nodes'] if 'mesh' in q and only and q['name'] == 'chest_f'), []); V = np.concatenate([g.acc(p['attributes']['POSITION']) @ C_ for p in over]) if over else None; at = np.cumsum([0] + [j['accessors'][p['attributes']['POSITION']]['count'] for p in over]); T = np.concatenate([g.acc(p['indices']).astype(int).reshape(-1, 3) + i for p, i in zip(over, at)]) if over else None      # as it was before it is bent
     tri = [0, 0]; cape = [i for i, q in enumerate(jn) if q.startswith('cape')]
     for q in j['nodes']:
         if 'mesh' not in q or 'skin' not in q or only and not q['name'].endswith(only): continue
@@ -97,12 +133,16 @@ def dress(src, dst, only=None, clip=False):
             A = pr['attributes']; assert set(A) <= {'POSITION', 'NORMAL', 'COLOR_0', 'JOINTS_0', 'WEIGHTS_0'}, set(A)
             # the skin goes a little less far than the cloth over it, so that they keep apart in the folds
             P = g.acc(A['POSITION']) @ C_; N = g.acc(A['NORMAL']) @ C_; f = g.acc(pr['indices']).astype(int).reshape(-1, 3); jo, w = g.acc(A['JOINTS_0']).astype(int), g.acc(A['WEIGHTS_0']); K = g.acc(A['COLOR_0']); W = np.zeros((len(P), len(J))); np.add.at(W, (np.arange(len(P))[:, None], jo), w); tri[0] += len(f)
-            P, f, (N, K, W) = finer(P, f, [N, K, W], cape, FINE if only else FINE / 2); c = W[:, cape].sum(1); tri[1] += len(f); k = {'body': .93, 'under': .965}.get(q['name'], 1.0); Q = P + k * (bend(P, c) - P); h = .0015; D = np.stack([(bend(P + np.eye(3)[i] * h, c) - bend(P - np.eye(3)[i] * h, c)) / (2 * h) for i in range(3)], 2)      # D[n, out, in]
+            P, f, (N, K, W) = finer(P, f, [N, K, W], cape, FINE if only else FINE / 2); c = W[:, cape].sum(1); tri[1] += len(f); k = {'body': .93, 'under': .965}.get(q['name'], 1.0); Q = P + k * (bend(P, c) - P); la = laces(P, f) if os.path.basename(src) in TAUT and q['name'] == 'chest_f' else np.zeros(len(P)); ti = la > 0; h = .0015; D = np.stack([(bend(P + np.eye(3)[i] * h, c) - bend(P - np.eye(3)[i] * h, c)) / (2 * h) for i in range(3)], 2)      # D[n, out, in]
             M = np.linalg.solve(D.transpose(0, 2, 1), N[..., None])[..., 0]; M /= np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-9); assert (np.linalg.det(D) > .2).all(), 'the space folds'; far = max(far, np.abs(Q - P).max()); S = soft(P)
+            if ti.any(): e = P[ti].copy(); e[:, 0] = np.where(e[:, 0] < 0, -1, 1) * la[ti]; e = bend(e) - e; e[:, 0] *= np.abs(P[ti, 0]) / la[ti]; Q[ti] = P[ti] + e; M[ti] = N[ti]; print('  %d corners of laces drawn straight' % ti.sum())
             for k in ('bust', 'seat'):
                 t = W[:, trunk[k]].sum(1); l, r = S[k + 'L'], S[k + 'R']; W[:, new[k + 'L']] = t * l; W[:, new[k + 'R']] = t * r; W[:, trunk[k]] *= np.maximum(1 - l - r, 0)[:, None]
             
-            if q['name'] == 'body': Q = Q - M * ((TUCK * ss(.70, .80, P[:, 2]) * ss(1.17, 1.07, P[:, 2]) + .008 * ss(.40, .50, P[:, 2]) * ss(.80, .70, P[:, 2])) * ss(.34, .26, np.abs(P[:, 0])))[:, None]      # hips and belly are always under cloth: drawn in, so that nothing shows when she sits; the thighs a little, for the tights
+            if q['name'] == 'legs_f' and over:
+                u = covered(P, N, f, V, T); d = u * (.008 * ss(.52, .66, P[:, 2]) + (UNDER - .008) * ss(.72, .82, P[:, 2])); m = d > .0005; gap = np.full(len(P), 9.0); gap[m] = hits(Q[m], -M[m], *skin(), 0, .03); d = np.minimum(d, np.maximum(gap - ROOM, 0)); Q = Q - M * d[:, None];      # no farther in than her skin allows
+                print('  %d of %d corners of the trousers lie under something' % ((u > .5).sum(), len(u)))
+            if q['name'] == 'body': Q = Q - M * ((TUCK * ss(.70, .80, P[:, 2]) * ss(1.17, 1.07, P[:, 2]) + THIGH * ss(.50, .60, P[:, 2]) * ss(.80, .70, P[:, 2]) + .008 * ss(.40, .50, P[:, 2]) * ss(.60, .50, P[:, 2])) * ss(.34, .26, np.abs(P[:, 0])))[:, None]      # hips and belly are always under cloth: drawn in, so that nothing shows when she sits; the thighs a little, for the tights
             o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w[w < .01] = 0; w /= w.sum(1, keepdims=True); Q = (Q @ C_.T).astype('<f4'); A['POSITION'] = push(Q, 'VEC3', 5126); j['accessors'][A['POSITION']].update(min=[float(x) for x in Q.min(0)], max=[float(x) for x in Q.max(0)]); A['NORMAL'] = push((M @ C_.T).astype('<f4'), 'VEC3', 5126)
             A['COLOR_0'] = push(np.round(np.clip(K, 0, 1) * 65535).astype('<u2'), 'VEC4', 5123); j['accessors'][A['COLOR_0']]['normalized'] = True; A['JOINTS_0'] = push(np.where(w > 0, o, 0).astype('u1'), 'VEC4', 5121); A['WEIGHTS_0'] = push(w.astype('<f4'), 'VEC4', 5126); pr['indices'] = push(f.astype('<u2' if len(P) < 65536 else '<u4').reshape(-1, 1), 'SCALAR', 5123 if len(P) < 65536 else 5125)
     if clip:      # a movement only for looking: the four thrown up and down, to and fro

@@ -5,7 +5,7 @@ extends RefCounted
 ## A row of data/quests.json, "quests": id: {"name", "zone", "level" (it can be taken from two below, a boss's from there, or "from"), "giver", "ender" (a person's id, or one for each class: {"warrior": .., "magician": ..}), "after": [ids that must be done],
 ##   "say" (the offer), "wait" (asked about it meanwhile), "done" (the thanks), "tasks": [...], "xp" (a share of the level's own), "coins" (in kills of its level), "pick": [he chooses one], "gift": [he gets all], "with": [he gets when he takes it],
 ##   "fragment": the how-manieth piece of the Zite it brings}
-## Things given: {"slot": "chest", "tier": 2, "rarity": "rare"}, {"slot": "weapon", "hand": 1 or 2, ...}: of his class; or {"id": "trk_...", "rarity"}; {"id": "food_1", "n": 3}.
+## Things given: {"slot": "chest", "tier": 2, "rarity": "rare"}, {"slot": "weapon", "hand": 1 or 2, ...}: of his class; or {"id": "trk_...", "rarity"}; {"id": "food_1", "n": 3}, with "or": "food_2" what the other class gets, if the first is nothing to him.
 ## A task: {"kind", "of", "n", "words"} and
 ##   kill    of: a mob's id or several; at: only in that area          boss   the same, one
 ##   gather  of: a row of "things"; from: [mobs], chance: it drops from them; or at: an area, where it lies on the ground
@@ -201,6 +201,7 @@ static func make(s: Dictionary, of_: String) -> Dictionary:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = hash(of_ + Sheet.name + str(s))
 	var id := str(s.get("id", ""))
+	if s.has("or") and str(Data.table("goods")[id].get("cls", Sheet.cls)) != Sheet.cls: id = s["or"]      # a drink is nothing to a warrior: he gets the cake
 	if s.has("slot"):
 		var kind := str(s.slot)
 		if kind == "weapon":

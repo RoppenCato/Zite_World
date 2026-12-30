@@ -84,15 +84,18 @@ def shell(P, step=12, y=(.5, 2.2), top=20):
     return out
 
 
-def helix(a0, y0, turn, n, rise, r0, r1, deep=.5, inner=True, off=.6):
+def helix(a0, y0, turn, n, rise, r0, r1, deep=.5, inner=True, off=.6, early=0.):
     """A winding stair of n treads from the angle a0, each `turn` degrees on and `rise` higher. The walls of it are lower steps (.16) than one sees: two steps ahead must never stand in his way."""
     out = []; up, round_ = rise * n, turn * n; k = math.ceil(up / .16); w = math.radians(abs(round_ / k)) * (r0 + r1 * 2) / 3 / 2 * 1.08; R = (r0 + r1) / 2
-    for i in range(k): a = a0 - turn / 2 + round_ * (i + .5) / k; y = y0 - rise + up * (i + 1) / k; out.append(["b", math.sin(math.radians(a)) * R, math.cos(math.radians(a)) * R, a, w, (r1 - r0) / 2, y - deep, y])
-    # rails, so that nobody steps off: outside to the top, inside till the floor is near; open where one steps on, and outside for the last `off` where a landing goes on
+    level = lambda i: y0 - rise + up * min(1., (i + 1) / k * abs(round_) / (abs(round_) - early))      # `early` degrees before the end he is at the top: room to turn in
+    for i in range(k): a = a0 - turn / 2 + round_ * (i + .5) / k; y = level(i); out.append(["b", math.sin(math.radians(a)) * R, math.cos(math.radians(a)) * R, a, w, (r1 - r0) / 2, y - deep, y])
+    # rails, so that nobody steps off: outside to the top, inside till the floor is a step away (sooner, and he walks in under it); open where one steps on, and outside for the last `off` where a landing goes on
     for i in range(k):
-        a = a0 - turn / 2 + round_ * (i + .5) / k; y = y0 - rise + up * (i + 1) / k
-        for q, on in ((r1 + .3, y0 + .5 < y < y0 - rise + up - off), (r0 - .3, inner and y0 + .5 < y < y0 - rise + up - .7)):
-            if on: out.append(["b", math.sin(math.radians(a)) * q, math.cos(math.radians(a)) * q, a, math.radians(abs(round_ / k)) * q / 2 * 1.1, .06, y - .1, y + .95])
+        a = a0 - turn / 2 + round_ * (i + .5) / k; y = level(i)
+        for q, on in ((r1 + .3, y0 + .5 < y < y0 - rise + up - off + .01), (r0 - .3, inner and y0 + .5 < y < y0 - rise + up - .33)):
+            if on: out.append(["b", math.sin(math.radians(a)) * q, math.cos(math.radians(a)) * q, a, math.radians(abs(round_ / k)) * q / 2 * 1.1, .06, y - .1, y + .95 if q > R else min(y + .95, y0 - rise + up + .3)])      # the inner one never stops him who stands above
+    if early:      # the open end over the drop is closed
+        a = a0 - turn / 2 + round_ * 1.0 + math.copysign(4, round_); out.append(["b", math.sin(math.radians(a)) * (R + .35), math.cos(math.radians(a)) * (R + .35), a, .06, (r1 - r0) / 2 - .05, y0 - rise + up - .1, y0 - rise + up + .95])
     return out
 
 
@@ -104,8 +107,8 @@ def ring(cx, cz, r, y0, y1, gaps, step=15):
 def own(m, P):
     n = m.split("/", 1)[1]
     # a floor or a rail whose lower edge is said to lie over its top carries him and holds him, but never stops the head of him who climbs under it
-    if n == "hearthglade/treehouse_a": return [["r", 0, 0, 1.0, -1, 4.7], ["r", 0, 0, 2.55, 6.95, 5.0], ["r", 0, 0, 1.45, 5, 9], *helix(258, .2, 6.2, 25, .2, 2.6, 3.6, off=0), *ring(0, 0, 2.62, 6.85, 5.95, [(42, 80)])]
-    if n == "hearthglade/treehouse_b": return [["r", 0, 0, 1.0, -1, 4.7], ["r", -.2, .25, 2.5, 6.95, 5.0], ["r", -.2, .1, 1.45, 5, 9], *helix(92, .2, -5.75, 25, .2, 2.55, 3.65, off=0), *ring(-.2, .25, 2.6, 6.85, 5.95, [(293, 338), (88, 128)])]
+    if n == "hearthglade/treehouse_a": return [["r", 0, 0, 1.0, -1, 4.7], ["r", 0, 0, 2.55, 6.95, 5.0], ["r", 0, 0, 1.45, 5, 9], *helix(258, .2, 6.2, 25, .2, 2.6, 3.6, off=0, early=9), *ring(0, 0, 2.62, 6.85, 5.95, [(42, 80)])]
+    if n == "hearthglade/treehouse_b": return [["r", 0, 0, 1.0, -1, 4.7], ["r", -.2, .25, 2.5, 6.95, 5.0], ["r", -.2, .1, 1.45, 5, 9], *helix(92, .2, -5.75, 25, .2, 2.55, 3.65, off=0, early=9), *ring(-.2, .25, 2.6, 6.85, 5.95, [(293, 338), (88, 128)])]
     if n == "lanternroot/spiral_stair":      # the landing lies low over the stair: it holds him up and never stops his head
         return [["r", 0, 0, .3, -1, 6.5], *helix(-8, .2, 14.4, 25, .2, .2, 1.72, .35, False), ["b", 0, -1.48, 0, 1.05, .9, 5.7, 5.0]]
     if n == "lanternroot/platform": return [["r", 0, 0, 3.5, -.4, 0.], *ring(0, 0, 3.34, 0, 1.2, [(-14, 14), (76, 104), (166, 194), (256, 284)], 10)]

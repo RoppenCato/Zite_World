@@ -13,13 +13,15 @@ def kept(sex, n):
 def names_of(n): return [k + n[4:] for k in ('face', 'eyes', 'iris', 'brows')] if n[:4] == 'head' else [n]
 def make(m, n):
     sex = m.sex; t = time.time()
-    if n == 'body': s, W = flesh(sex); finish(s, brush=.3); keep(sex, n, s, W)
+    if n == 'body':
+        s, W = flesh(sex); q = s.p; k = ss(1.47, 1.55, q[:, 2]) * ss(.135, .100, np.abs(q[:, 0])); q[:, :2] = V2 + (q[:, :2] - V2) * (1 - (.14 if sex == 'm' else .02) * k)[:, None]      # the throat drawn in beneath the jaw, so that the jaw has an edge (armour does not reach there)
+        finish(s, brush=.3); dye(s, '#c4857c', (.60 if sex == 'm' else .40) * ss(1.500, 1.560, q[:, 2]) * ss(.05, -.01, q[:, 1]) * ss(.11, .07, np.abs(q[:, 0]))); keep(sex, n, s, W)
     elif n == 'under': keep(sex, n, *under(m))
     elif n[:4] == 'head': h = head(sex, int(n[5:])); [keep(sex, k + n[4:], h[k], m.solid(h[k], 'Head')) for k in ('face', 'eyes', 'iris', 'brows')]
     elif n[:4] == 'hair': keep(sex, n, *hair(m, int(n[5:])))
     elif n[:5] == 'beard': keep(sex, n, *beard(m, int(n[6:])))
     print('  made %s %s  %.0f s' % (sex, n, time.time() - t), flush=True)
-bad = []
+V2 = np.array([0, .015]); bad = []
 for sex in 'mf':
     m = hero(sex)
     for n in PARTS[sex]:

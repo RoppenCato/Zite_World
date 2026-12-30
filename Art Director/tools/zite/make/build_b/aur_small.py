@@ -55,7 +55,7 @@ def statue_b():
     P = lambda *q: np.array(q, float) + [0, 0, z0]; hr = [lock([P(sg * .06, .16, 3.66), P(sg * .26, .28, 3.3), P(sg * .34, .40, 2.7), P(sg * .22, .56, 2.0), P(sg * .34, .74, 1.45)], [.10, .20, .24, .18, .03], [.10, .14, .14, .10, .03], (0, 1, .3), '#ece2ff') for sg in (1, -1)] + [lock([P(0, .06, 3.74), P(0, .34, 3.5), P(0, .50, 2.8), P(0, .72, 1.9), P(0, .92, 1.2)], [.16, .26, .30, .22, .03], [.10, .14, .16, .10, .03], (0, 1, .3), '#ece2ff')]; L += hr
     L += [gold(at(hoop(.26, .06, .10, 16, 'gold', 1), P(0, -.05, 3.62), (-10, 0, 0))), gold(at(hoop(.385, .07, .12, 16, 'gold', 1), P(0, 0, 2.28), (0, 0, 0), (1, .92, 1))), small_crystal(1.5, .30, P(0, -.28, 4.32), 5, a=.12), gold(at(hoop(.95, .09, .09, 28, 'gold', 1), P(0, -.28, 4.95), (90, 0, 0)))]
     for i in range(8): q = i / 8 * TAU; L.append(gold(at(slab([(0, .0), (.07, .12), (0, .42), (-.07, .12)], .06, .015, C('gold')), P(math.sin(q) * 1.02, -.28, 4.95 + math.cos(q) * 1.02), (0, math.degrees(q), 0))))
-    L.append(gold(sweep([P(-.5, -.62, .22), P(0, -.88, .16), P(.5, -.62, .22)], .10, .05, (0, 0, 1)))); return [at(q, (0, 0, 0), (0, 0, 0), .87) for q in L], None
+    return [at(q, (0, 0, 0), (0, 0, 0), .87) for q in L], None
 def plaza():
     """a great round of stones laid in rings, the lily of the Zite in turquoise and gold in its middle, and a ring of signs that shine. One walks on it: its face is at 4 cm, level"""
     look(**CROWN); g = rng(5); P, F, K, A_ = [], [], [], []; z = .04

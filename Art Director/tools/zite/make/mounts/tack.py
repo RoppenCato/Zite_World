@@ -149,6 +149,24 @@ def veins(k, starts, col='yellow', a=.05, w=.014, n=5, step=.05, way=(0, 0, -1),
 def slim(s, c, look, cut=.12):
     """an eye without the back of it, that lies in the head"""
     q = (s.p[s.f].mean(1) - np.asarray(c, float)); q = q @ unit(look) / np.linalg.norm(q, axis=1); f = s.f[q > cut]; u, inv = np.unique(f, return_inverse=True); o = Skin(s.p[u], inv.reshape(-1, 3)); o.c, o.a, o.w, o.k = s.c[u], s.a[u], s.w[u], s.k[u]; o.n = None if s.n is None else s.n[u]; o.eye = True; return o
+def mouth(b, s, d, line, hinge, mid, inner='#5e1238', lip=None):
+    """a head that can open: the skin is cut along the lips (line: their y's rising and their z's, in head units d), the lower part goes with the jaw (from hinge[0], where it turns, to hinge[1], where it goes wholly), a dark roof and floor inside (mid: y, z of the roof, z of the floor). -> [(skin, weights)]"""
+    if s.n is None: s.normals()
+    q = s.p / d; g = q[:, 2] - np.interp(q[:, 1], *line); g = np.where(np.abs(g) < 1e-6, 1e-6, g); P, N, Cc, A, Gv = list(s.p), list(s.n), list(s.c), list(s.a), list(g); F, new = [], {}
+    def mid_(i, j):
+        k = (min(i, j), max(i, j))
+        if k not in new: t = g[i] / (g[i] - g[j]); new[k] = len(P); P.append(lerp(s.p[i], s.p[j], t)); N.append(unit(lerp(s.n[i], s.n[j], t))); Cc.append(lerp(s.c[i], s.c[j], t)); A.append(lerp(s.a[i], s.a[j], t)); Gv.append(0.0)
+        return new[k]
+    up, lo = [], []
+    for f in s.f:
+        u = g[f] > 0
+        if q[f, 1].min() > hinge[0] or u.all() or not u.any(): (up if u.sum() > 1 else lo).append(tuple(f)); continue
+        k = int(np.argmax(u if u.sum() == 1 else ~u)); a, m, e = f[k], f[(k + 1) % 3], f[(k + 2) % 3]; x, y = mid_(a, m), mid_(a, e); one, two = (up, lo) if g[a] > 0 else (lo, up); one.append((a, x, y)); two += [(x, m, e), (x, e, y)]
+    P, N, Cc, A = np.array(P), np.array(N), np.array(Cc), np.array(A); rim = np.array(sorted(new.values(), key=lambda i: math.atan2(P[i, 0], mid[0] * d - P[i, 1])))
+    if lip is not None: Cc[rim] = mix(Cc[rim], np.broadcast_to(C(lip), (len(rim), 3)), .5)
+    def part(fs): fs = np.array(fs); u, inv = np.unique(fs, return_inverse=True); o = Skin(P[u], inv.reshape(-1, 3)); o.n, o.c, o.a = N[u], Cc[u], A[u]; return o
+    def bag(z, down): m = len(rim); f = [(m, i, (i + 1) % m) for i in range(m)]; o = Skin.of(np.vstack([P[rim], [(0, mid[0] * d, z * d)]]), f); nn = o.normals()[-1][2]; o.f = o.f[:, ::-1] if (nn > 0) == down else o.f; o.n = None; o.normals(); paint_(o, inner); return o
+    wt = lambda o: b.share(o, (lambda h: {'head': 1 - h, 'jaw': h})(ss(hinge[0], hinge[1], o.p[:, 1] / d))); U, L = part(up), part(lo); B1, B2 = bag(mid[1], True), bag(mid[2], False); return [(U, 'head'), (L, wt(L)), (B1, 'head'), (B2, wt(B2))]
 def bell(r=.045, kind='silver', a=1.0, small=False):
     """a round bell, its loop at the nought, hanging down"""
     if small: s = turn([(1.0, -2.0), (1.10, -1.75), (.72, -.9), (.12, -.1)], 6, 'silver'); s.p = s.p * r; s.normals(); return metal(s, kind)

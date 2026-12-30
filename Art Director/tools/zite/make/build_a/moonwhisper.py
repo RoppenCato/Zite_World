@@ -79,7 +79,7 @@ def _():
     for P, r in top: f.chain(P, r, .8)
     f.push(lambda X, Y, Z: (noise(X * .28, Y * .28, Z * .12) - .5) * 1.1); f.put(lambda X, Y, Z: np.maximum(np.sqrt((X / (4.75 - .035 * 0)) ** 2 + (np.maximum(Z - 7.0, 0) / 7.6) ** 2) * 4.75 - 4.75 - .25 * np.sin(Z * .9), Y + 6), (-6, -19, -3), (6, -5, 16), .5, True)
     f.put(lambda X, Y, Z: np.maximum(np.sqrt(X * X + Y * Y) - 13.0, np.abs(Z - 20) - 24), (-13, -13, -3), (13, 13, 40), .1, True)
-    s = blob(f, 5200, DEAD); a = ang(s.p[:, 0], s.p[:, 1]); r = np.hypot(s.p[:, 0], s.p[:, 1]); z = s.p[:, 2]; inside = ss(14.0, 13.3, r); q = noise(np.cos(a) * 5, np.sin(a) * 5, z * .10); dye(s, '#aca2e2', ss(.54, .80, q) * .75); dye(s, '#4a3a86', ss(.45, .20, q) * .8); dye(s, '#3c3a8c', inside * ss(22, 2, z) * .55); s.normals(); m = noise(s.p[:, 0] * .3, s.p[:, 1] * .3, z * .3); dye(s, '#3f9a98', ss(.40, .85, s.n[:, 2] + (m - .5) * 1.1) * .9); dye(s, '#3f9a98', ss(4, 0, z + (m - .5) * 6) * .5 * (1 - inside)); s = crisp(s, 58); T = tree_of(s); L = [s]
+    s = blob(f, 4700, DEAD); a = ang(s.p[:, 0], s.p[:, 1]); r = np.hypot(s.p[:, 0], s.p[:, 1]); z = s.p[:, 2]; inside = ss(14.0, 13.3, r); q = noise(np.cos(a) * 5, np.sin(a) * 5, z * .10); dye(s, '#aca2e2', ss(.54, .80, q) * .75); dye(s, '#4a3a86', ss(.45, .20, q) * .8); dye(s, '#3c3a8c', inside * ss(22, 2, z) * .55); s.normals(); m = noise(s.p[:, 0] * .3, s.p[:, 1] * .3, z * .3); dye(s, '#3f9a98', ss(.40, .85, s.n[:, 2] + (m - .5) * 1.1) * .9); dye(s, '#3f9a98', ss(4, 0, z + (m - .5) * 6) * .5 * (1 - inside)); s = crisp(s, 58); T = tree_of(s); L = [s]
     def crack(a0, z0, z1, w, seed, inner=False):      # blue light in the bark: a thin leaf-shaped cleft that follows the skin
         g_ = rng(seed); n = 9; Q = []; W = []; aa = a0
         for i in range(n):
@@ -95,7 +95,7 @@ def _():
             d = V(math.cos(aa), math.sin(aa), 0); p = hit(T, d * 40 + [0, 0, zz], -d); aa += sw + g_.uniform(-.045, .045)
             if p is not None and math.hypot(p[0], p[1]) > 13.2: Q.append(p + d * .12)
         if len(Q) < 4: return []
-        d = V(math.cos(math.radians(a0)), math.sin(math.radians(a0)), 0); c = pipe([Q[0] + d * 1.6 - [0, 0, 2.2]] + Q, [r0 * 1.5, r0 * 1.25] + [r0 * (1 - .75 * i / len(Q)) for i in range(len(Q) - 1)], 6, 12, DEAD, ends=(None, 'tip')); q = noise(c.p[:, 0] * .5, c.p[:, 1] * .5, c.p[:, 2] * .25); dye(c, '#b4aae6', ss(.5, .75, q) * .8); dye(c, '#4a3a86', ss(.45, .2, q) * .7); return [c]
+        d = V(math.cos(math.radians(a0)), math.sin(math.radians(a0)), 0); c = pipe([Q[0] + d * 1.6 - [0, 0, 2.2]] + Q, [r0 * 1.5, r0 * 1.25] + [r0 * (1 - .75 * i / len(Q)) for i in range(len(Q) - 1)], 6, 10, DEAD, ends=(None, 'tip')); q = noise(c.p[:, 0] * .5, c.p[:, 1] * .5, c.p[:, 2] * .25); dye(c, '#b4aae6', ss(.5, .75, q) * .8); dye(c, '#4a3a86', ss(.45, .2, q) * .7); return [c]
     for i, (a0, z1, r0) in enumerate(((-128, 19, .72), (-113, 14.5, .62), (-146, 24, .8), (-163, 16, .7), (-66, 15, .66), (-50, 21, .74), (-33, 13, .62), (-16, 22, .8), (8, 17, .7), (32, 21, .74), (66, 18, .8), (98, 23, .8), (130, 19, .74), (160, 21, .8))): L += climb(a0, z1, r0, i + 3)
     for P in ([(-13.4, 3.2, 33), (-11.5, 3.2, 36.4), (-8.6, 2.6, 38.6)], [(16.6, 5.0, 31.5), (16.6, 4.7, 34.6), (13.7, 4.0, 37.6)], [(16.8, 5, 32.4), (18.4, 3, 33.4)], [(2.6, 13.8, 31), (2.6, 13.6, 35.5), (.6, 12.4, 39)], [(-15.6, 3.6, 29.2), (-18.4, 2.2, 32), (-19.2, .8, 35.4)]): L.append(pipe(P, [.85, .55, .12][:len(P)], 6, 7, '#8a80b8', ends=(None, 'tip')))
     # great shelves, ferns and lamps by the way in, roots hanging over it, and the one green bough

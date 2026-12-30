@@ -28,9 +28,9 @@ f.ell(q_(0, -.14, .04), q_(.325, .34, .285)); f.ell(q_(0, .08, .0), q_(.29, .28,
 f.chain([q_(0, -.30, .10), q_(0, -.52, .055), q_(0, -.76, .005)], np.array([.17, .135, .125]) * d, .08 * d, flat=.82); f.ell(q_(0, -.70, -.055), q_(.185, .195, .135), .07 * d); [f.ell(q_(.085 * x, -.77, -.085), q_(.110, .125, .095), .04 * d) for x in (1, -1)]
 f.chain([q_(0, -.26, -.24), q_(0, -.55, -.26), q_(0, -.76, -.245)], np.array([.17, .125, .098]) * d, .05 * d); [f.limb(q_(.05 * x, -.44, .215), q_(.25 * x, -.33, .225), .062 * d, .060 * d, .05 * d) for x in (1, -1)]
 [f.ell(q_(.205 * x, -.435, .085), q_(.090, .085, .078), .045 * d, cut=True) for x in (1, -1)]; [f.chain([q_(.012 * x, -.96, -.100), q_(.07 * x, -.92, -.165), q_(.16 * x, -.76, -.185), q_(.225 * x, -.55, -.150)], [.014 * d] * 4, .02 * d, cut=True) for x in (1, -1)]
-head = blob(f, 900, GO); q = head.p / d; mu = ss(-.56, -.70, q[:, 1]) * ss(.03, -.03, q[:, 2]); dye(head, LG, ss(.10, .02, np.abs(q[:, 0])) * ss(-.86, -.3, q[:, 1]) * ss(0, .1, q[:, 2]) * .8); dye(head, RE, ss(.18, .30, q[:, 2]) * ss(-.40, -.2, q[:, 1]) * .8); dye(head, CR, np.maximum(mu, ss(-.16, -.24, q[:, 2]) * ss(-.35, -.5, q[:, 1]))); dye(head, CR, np.exp(-((np.abs(q[:, 0]) - .20) ** 2 + (q[:, 1] + .40) ** 2 + (q[:, 2] - .20) ** 2) / .004) * .8); dye(head, RE, ss(.24, .34, np.abs(q[:, 0])) * ss(-.42, -.2, q[:, 1]) * .55)
+head = blob(f, 780, GO); q = head.p / d; mu = ss(-.56, -.70, q[:, 1]) * ss(.03, -.03, q[:, 2]); dye(head, LG, ss(.10, .02, np.abs(q[:, 0])) * ss(-.86, -.3, q[:, 1]) * ss(0, .1, q[:, 2]) * .8); dye(head, RE, ss(.18, .30, q[:, 2]) * ss(-.40, -.2, q[:, 1]) * .8); dye(head, CR, np.maximum(mu, ss(-.16, -.24, q[:, 2]) * ss(-.35, -.5, q[:, 1]))); dye(head, CR, np.exp(-((np.abs(q[:, 0]) - .20) ** 2 + (q[:, 1] + .40) ** 2 + (q[:, 2] - .20) ** 2) / .004) * .8); dye(head, RE, ss(.24, .34, np.abs(q[:, 0])) * ss(-.42, -.2, q[:, 1]) * .55)
 for x in (1, -1): dye(head, DR, np.exp(-(((q[:, 0] - (.13 + .06 * ss(-.45, -.7, q[:, 1])) * x) / .028) ** 2 + ((q[:, 2] - .02) / .07) ** 2)) * ss(-.42, -.50, q[:, 1]) * ss(-.72, -.6, q[:, 1]) * .8)      # the dark line from the eye down beside the nose
-jw = ss(-.195, -.235, q[:, 2]) * ss(-.30, -.46, q[:, 1]); HD = [(head, b.share(head, {'head': 1 - jw, 'jaw': jw}))]
+HD = mouth(b, head, d, ([-.92, -.76, -.55, -.35], [-.180, -.187, -.160, -.150]), (-.30, -.44), (-.55, -.115, -.245), '#6a1238', DR)
 no = at(ball((0, 0, 0), q_(.105, .070, .068), '#7a2348', 10, 6), q_(0, -.895, .045)); no.p[:, 2] -= .035 * d * ss(0, .1 * d, np.abs(no.p[:, 0])); HD.append((no, 'head'))
 HD += [(slim(eye(q_(.172 * x, -.405, .088), .082 * d, (x * .60, -1, .02), '#ffd23f', '#fff3cc', .36, 1.0, .35, RE, .10, size=1.05), q_(.172 * x, -.405, .088), (x * .60, -1, .02)), 'head') for x in (1, -1)]; HD += [(pipe([q_(.075 * x, -.505, .045), q_(.17 * x, -.488, .015), q_(.275 * x, -.40, .055), q_(.31 * x, -.34, .10)], [.006 * d, .016 * d, .014 * d, .004 * d], 5, 6, DR, ends=('tip', 'tip')), 'head') for x in (1, -1)]
 HD += [(horn([q_(.100 * x, -.870, -.13), q_(.102 * x, -.878, -.185), q_(.096 * x, -.87, -.225)], .020 * d, 6, '#fff6e0', 4), 'head') for x in (1, -1)]
@@ -38,7 +38,7 @@ E = ball((0, 0, 0), q_(.125, .055, .135), RE, 11, 8); E.p[:, 1] += .050 * d * ss
 br = pipe([q_(-.23, -.36, .315), q_(-.12, -.45, .325), q_(0, -.49, .275), q_(.12, -.45, .325), q_(.23, -.36, .315)], [.022 * d, .034 * d, .046 * d, .034 * d, .022 * d], 6, 10, 'gold'); br.normals(); HD.append((metal(br, 'gold'), 'head'))
 def ruby(r, a=.18, col='#ff2f58'): s = ball((0, 0, 0), (r, r * .55, r * 1.25), col, 6, 4); s = crisp(s, 12); s.normals(); dye(s, '#ffd0c8', ss(.45, .9, s.n[:, 2] - .3 * s.n[:, 0]) * .9); dye(s, '#8a1048', ss(-.2, -.9, s.n[:, 2]) * .7); s.a[:] = a; return s
 rb = ruby(.055 * d / .56, .75, '#d8143c'); HD.append((at(rb, q_(0, -.500, .268), (-52, 0, 0)), 'head')); st = pipe([q_(0, -.52, .24) + V(math.cos(t) * .044, -math.sin(t) * .040, math.sin(t) * .050 + .012) for t in np.linspace(0, TAU, 9)], .010, 5, 9, 'gold', ends=(None, None)); st.normals(); HD.append((metal(st, 'gold'), 'head'))
-to = at(ball((0, 0, 0), q_(.075, .22, .030), '#ff6f86', 8, 5), q_(0, -.62, -.175)); HD.append((to, 'jaw')); pa = at(ball((0, 0, 0), q_(.115, .24, .035), '#5e1238', 8, 5), q_(0, -.62, -.150)); HD.append((pa, 'head'))
+to = at(ball((0, 0, 0), q_(.080, .20, .024), '#ff6f86', 8, 5), q_(0, -.62, -.192)); HD.append((to, 'jaw'))
 # ---------------------------------------------------------------- fire: tongues of flame, broad at the root, a turn in the middle, a sharp tip that licks up
 def flame(P, w, th, cols, up, al=(.62, .30, .10), seg=4):
     """cols root, middle, tip"""
@@ -74,8 +74,8 @@ for l in LEGS:
     lo = c + (V(0, 0, .22) if l[0] == 'f' else V(0, .05, .20))
     for v in veins(body, [lo + V(.08 * x, -.02, .05), lo + V(.03 * x, -.09, -.02), lo + V(.07 * x, .06, 0)], '#ff9a24', .25, .022, 5, .060, (0, 0, 1), 45, 21 + LEGS.index(l), .005, .5): parts.append((v, W[:, v.root]))
 # ---------------------------------------------------------------- the saddle: gold and ruby on wine-dark cloth
-def sign(): return [(stroke([(-.055, -.05), (-.05, .02), (0, .10), (.02, .03), (.055, .045), (.06, -.03), (0, -.07), (-.055, -.05)], .016, '#ffd45a', .20, 18), (.24, -.33)), (dot(.024, '#ff4a5e', .3), (.24, -.345))]
-look = dict(seat='#c2283f', dark='#6b1a4a', trim='gold', blanket='#6a1f63', inner='#8a2368', edge='#f2a21e', line='#ffdf86', under='#511a55', sign=sign, jewel=lambda: [at(ruby(.050), (0, -.012, .05))])
+def sign(): return [(stroke([(-.036, -.033), (-.033, .013), (0, .066), (.013, .02), (.036, .03), (.040, -.02), (0, -.046), (-.036, -.033)], .011, '#ffd45a', .30, 18), (.26, -.25)), (dot(.015, '#ff4a5e', .3), (.26, -.258))]
+look = dict(seat='#c2283f', dark='#6b1a4a', trim='gold', blanket='#6a1f63', inner='#8a2368', edge='#d9860f', line='#ffdf86', under='#511a55', sign=sign, jewel=lambda: [at(ruby(.050), (0, -.012, .05))])
 sd, blanket = saddle(b, body, W, .14, look, kw=1.0, hem=lambda y: .48 - .06 * ss(.25, .52, y), cloth_=(.24, .38, .5), flap=.38, pad=.026); parts += sd
 Bp = lambda P_: [V(*q) + Y for q in P_]
 pass

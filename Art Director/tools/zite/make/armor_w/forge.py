@@ -42,7 +42,7 @@ def hleaf(w, l, col, tip, th=.012, rib=None, prof=((0, .30), (.22, .82), (.52, 1
     """a leaf or long scale hanging from its nought along -z: two halves and a rib between them (some fifty triangles)"""
     P = [];
     for t, q in prof: k = min(wr, q * .5); P.append([(-w / 2 * q, th * .3, -l * t), (-w / 2 * k, -th * .9, -l * t), (w / 2 * k, -th * .9, -l * t), (w / 2 * q, th * .3, -l * t)])
-    P = np.array(P); P[..., 1] -= bow * np.sin(np.array([q[0] for q in prof]) * math.pi)[:, None]; tg = np.tile([0., 1, 2], (len(prof) - 1, 1)); s = crisp(net(P, tg, False, th * .8, None, out=(0, -1, 0)), 14); k = [(np.abs(s.w - i) < .1).astype(float) for i in range(3)]; paint_(s, col); dye(s, tip, ss(-l * .30, -l, s.p[:, 2]) * .8); dye(s, sunny(C(tip), .8), k[0] * .40); dye(s, tone(C(col), .80, 1.12, -12), k[2] * .55)
+    P = np.array(P); P[..., 1] -= bow * np.sin(np.array([q[0] for q in prof]) * math.pi)[:, None]; tg = np.tile([0., 1, 2], (len(prof) - 1, 1)); s = crisp(net(P, tg, False, th * .8, None, out=(0, -1, 0)), 14); k = [(np.abs(s.w - i) < .1).astype(float) for i in range(3)]; k[1] = k[1] * ss(-l * .93, -l * .80, s.p[:, 2]); paint_(s, col); dye(s, tip, ss(-l * .30, -l, s.p[:, 2]) * .8); dye(s, sunny(C(tip), .8), k[0] * .40); dye(s, tone(C(col), .80, 1.12, -12), k[2] * .55)
     if isinstance(rib, tuple) or rib in METAL: n = s.n.copy(); s.n[:, 1] = -np.abs(n[:, 1]); metal(s, rib, k[1]); s.n = n
     elif rib: dye(s, rib, k[1])
     s.w[:] = 0; return s
@@ -114,16 +114,19 @@ class Suit:
         if cv is not None and callable(w) and w == u.capew: G = Cape.last.g[2]; W = Cape.last.mix(w(G.reshape(-1, 3)).T.reshape(*G.shape[:2], -1), cv[:, 0], cv[:, 1]).T
         if st: M, _ = u.blend(W); p = u.rest(s.p, W); s.n = unit(np.einsum('nji,nj->ni', M, s.n)); s.p = p
         u.L[piece].append((s, W)); s.cape = bool(callable(w) and w == u.capew)
+        s.worn = w is None
         if s.cape: u.cp = Cape.last
         if LEDGER is not None: fr = sys._getframe(1); fr = fr if fr.f_code.co_name != "<listcomp>" else fr.f_back; LEDGER.append((len(s.f) * (1 + twin), piece, "%d.%d" % (fr.f_lineno, fr.f_lasti)))
-        if twin: t = mirror(s); t.cape = s.cape; u.L[piece].append((t, W[u.swap]))
+        if twin: t = mirror(s); t.cape = s.cape; t.worn = s.worn; u.L[piece].append((t, W[u.swap]))
         return s
     def done(u, piece, **how):
         L = u.L[piece]
         if piece == 'chest' and getattr(u, 'cp', None):      # nothing sticks through the cape
             for q, _ in L:
-                if q.cape: continue
-                c = u.cp; x, y, z = q.p.T; z1 = np.array([c.z1(v) for v in np.zeros(1)]) if callable(c.z1) else c.z1; v = np.clip((c.z0 - z) / (c.z0 - np.min(z1)), 0, 1); w = np.interp(v, np.linspace(0, 1, len(c.wid)), c.wid); X = np.clip(x / w, -1, 1); m = c.on(X, v)[:, 1] - .034; k = ss(1.06, .98, np.abs(x) / w) * (y > .04) * ss(1.486, 1.470, z) * ss(-.02, .0, z - np.min(z1)); q.p[:, 1] = np.where(y > m, lerp(y, m - .06 * np.clip(y - m, 0, .1), k), y)
+                if q.cape or getattr(q, 'worn', False): continue
+                c = u.cp; x, y, z = q.p.T; z1 = np.array([c.z1(v) for v in np.zeros(1)]) if callable(c.z1) else c.z1; v = np.clip((c.z0 - z) / (c.z0 - np.min(z1)), 0, 1); w = np.interp(v, np.linspace(0, 1, len(c.wid)), c.wid); X = np.clip(x / w, -1, 1); m = c.on(X, v)[:, 1] - .034; k = ss(1.06, .98, np.abs(x) / w) * (y > .04) * ss(1.486, 1.470, z) * ss(-.02, .0, z - np.min(z1)); y2 = np.where(y > m, lerp(y, m - .06 * np.clip(y - m, 0, .1), k), y); q.p[:, 1] = y2
+                C_ = u.cen('torso', np.clip(z, .80, 1.50)); dx, dy = x - C_[:, 0], y2 - C_[:, 1]; an = np.degrees(np.arctan2(dx, -dy)); sk = u._r('torso', np.clip(z, .80, 1.50), an, False) + .009; r = np.hypot(dx, dy); r0 = np.hypot(dx, y - C_[:, 1]); kk = np.where((y2 != y) & (r < sk) & (r > .02), np.minimum(sk, r0) / np.maximum(r, .02), 1)      # never under the skin
+                q.p[:, 0] = C_[:, 0] + dx * kk; q.p[:, 1] = C_[:, 1] + dy * kk
         s = fuse([q for q, _ in L]); W = np.concatenate([w for _, w in L], 1); M, o = u.blend(W); t = copy(s); t.p = np.einsum('nij,nj->ni', M, s.p) + o; t.n = unit(np.einsum('nij,nj->ni', M, s.n)); a = s.a.copy(); t.a = a * (1 - .8 * np.clip(s.k, 0, 1)); h = dict(ao=.72, reach=.075, edge=.45, sun=.30, low=.34, brush=.38, ground=0.0 if piece == 'feet' else None, rays=14); h.update(how); finish(t, **h); s.c = t.c; s.a = a; s.k = np.zeros(len(s.p)); s.w = np.zeros(len(s.p)); return s, W
     # -------------------- places
     def _r(u, part, t, a, hull=True):

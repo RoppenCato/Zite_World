@@ -73,6 +73,7 @@ else:
     def item(n, kind, tier):
         def f():
             h = '#' + TIERS[min(tier, 12)]; c = C(h); hi = tier >= 6; top = tier >= 10; p = P(c * .035 + C('#0a0618') * .6, c * .62, at=(.12, .12), k=.62 + .03 * tier, seed=tier * 7 + len(kind))
+            if tier == 11: p.glow(.12, .12, .95, '#b884ff', .95)      # its things are black: they need the light behind them
             if hi: p.rays(0, 0, 14, h, .22 + .05 * (tier - 6), .2, 1.7)
             x, y, z = HOLD.get(kind, (0, 0, 1.10)); p.obj('item_' + n, x, y, z, key=('#fff2e2', .52), amb=('#c8c0ff', .60), rl=(mix(h, '#ffffff', .35), 1.35), rr=(mix(h, '#ffd8a0', .45), 1.2), low=('#7a5aff', .22), glow=.85, sat=1.18, aura=(h, .18 + .06 * tier, .07), shadow=.8)
             if hi: p.sparks(10 + 5 * (tier - 6), mix(h, '#ffffff', .6), 1.4, 0, 0, 1.15)

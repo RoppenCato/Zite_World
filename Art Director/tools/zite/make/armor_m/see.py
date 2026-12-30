@@ -15,6 +15,26 @@ hi, mi = float(K.get('high', 2.35)), float(K.get('mid', 1.08))
 if mode == 'turn':
     for t in tiers: job(t, [shot(v, K.get('clip', 'idle'), float(K.get('t', 0)), t + ' ' + v, hi, mi) for v in K.get('views', 'front,three,side,threeback,back,eye').split(',')])
     cols = int(K.get('cols', 3 if len(tiers) == 1 else 6))
+elif mode == 'mix':     # pieces of several sets on one figure: mix head=magician_09,shoulders=warrior_04,.. (what is left out is not worn); several outfits apart by /
+    import struct, copy as cp
+    def raw(p): b = open(p, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; return json.loads(b[20:20 + n]), b[28 + n:]
+    for no, fit in enumerate(A[1].split('/')):
+        J = None; B_ = b''; fit = dict(q.split(':') for q in fit.split(','))
+        for piece, src in fit.items():
+            q = os.path.join(AD, 'out/game/models/armor', src + '.glb'); q = q if os.path.exists(q) and not (T and src.startswith('mag')) else os.path.join(AD, 'work', 'armor_m' if src.startswith('mag') else 'armor_w', 'try', src + '.glb'); j, b = raw(q); nm = '%s_%s' % (piece, sx)
+            if J is None: J = {**j, 'meshes': [], 'accessors': [], 'bufferViews': []}; J['nodes'] = cp.deepcopy(j['nodes']); base = [i for i, n in enumerate(J['nodes']) if 'mesh' in n]; tmpl = cp.deepcopy(J['nodes'][base[0]]); a0 = 0
+            av, aa = len(J['bufferViews']), len(J['accessors']); J['bufferViews'] += [{**v, 'byteOffset': v.get('byteOffset', 0) + len(B_)} for v in j['bufferViews']]; J['accessors'] += [{**a, 'bufferView': a['bufferView'] + av} for a in j['accessors']]
+            if aa == 0: J['skins'] = cp.deepcopy(j['skins'])
+            m = cp.deepcopy(next(m for m in j['meshes'] if m['name'] == nm))
+            for pr in m['primitives']: pr['indices'] += aa; pr['attributes'] = {k: v + aa for k, v in pr['attributes'].items()}
+            J['meshes'].append(m); B_ += b + b'\0' * (-len(b) % 4)
+        for k, i in enumerate(base):
+            if k < len(J['meshes']): J['nodes'][i]['mesh'] = k; J['nodes'][i]['name'] = J['meshes'][k]['name']
+            else: J['nodes'][i].pop('mesh'); J['nodes'][i].pop('skin', None)
+        J['buffers'] = [{'byteLength': len(B_)}]; js = json.dumps(J).encode(); js += b' ' * (-len(js) % 4); g_ = '%s/mix%d.glb' % (tmp, no); open(g_, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(B_)) + struct.pack('<II', len(js), 0x4E4F534A) + js + struct.pack('<II', len(B_), 0x004E4942) + B_)
+        hid = heads.get(fit.get('head', ''), {}).get('hides_hair'); wp = os.path.join(H, '..', 'armor_w', 'heads.json'); hid = hid or (json.load(open(wp)).get(fit.get('head', ''), {}).get('hides_hair') if os.path.exists(wp) else False)
+        t = '%d' % no; job('00', [shot(v, K.get('clip', 'idle'), float(K.get('t', 0)), t + ' ' + v, hi, mi) for v in K.get('views', 'front,three,side,threeback,back,eye').split(',')]); jobs[-1]['over'] = g_.replace('\\', '/'); jobs[-1]['wear'] = ['%s_%s' % (p, sx) for p in fit] + ['body', 'face', 'eyes', 'iris', 'brows'] + ([] if hid else ['hair'])
+    cols = int(K.get('cols', 6))
 elif mode == 'clips':
     g = Glb(man); secs = {q['name']: max(g.j['accessors'][s['input']]['max'][0] for s in q['samplers']) for q in g.j['animations']}; cols = n = int(K.get('n', 6))
     for t in tiers: job(t, [shot(v, c, secs[c] * i / max(1, n - 1) * (1 if c in ('death', 'sit') else .85), '%s %.2f' % (c, secs[c] * i / max(1, n - 1)), hi, mi) for c in K.get('only', 'idle,run,cast,sit,death').split(',') for v in K.get('views', 'back,side').split(',') for i in range(n)])

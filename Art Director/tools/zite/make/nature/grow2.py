@@ -166,7 +166,7 @@ def gull(k=1.0):
     s = bird(k, 'white', 'white', '#ffae2a'); dye(s, '#7f98c0', ss(-.035, .02, s.p[:, 1] / k) * ss(.115, .15, s.p[:, 2] / k)); return s
 def flying(k=1.0, col='white', tip='#53608f', yaw=0):
     """a bird far out on its wings: a few faces"""
-    o = [kites([(x * .04, 0, 0)], [(x, -.25, .28)], [(0, 0, 1)], .26, .55, col, col, .5, .05, 0), kites([(x * .50, -.12, .15)], [(x, .35, -.10)], [(0, 0, 1)], .18, .48, col, tip, .35, .05, 0)] if 0 else []
+    o = []
     for x in (1, -1): o += [kites([(x * .03, .02, 0)], [(x, -.22, .30)], [(0, 0, 1)], .26, .56, col, col, .5, .05, 0), kites([(x * .48, -.10, .15)], [(x, .38, -.12)], [(0, 0, 1)], .17, .46, col, tip, .3, .05, 0)]
     o += [ball((0, 0, 0), (.07, .20, .07), col, 6, 4), kites([(0, .14, 0)], [(0, 1, 0)], [(0, 0, 1)], .20, .20, col, col, .7, 0, 0), kites([(0, -.18, 0)], [(0, -1, -.1)], [(0, 0, 1)], .06, .10, '#ffae2a', '#ffae2a', .3, 0, 0)]; s = at(fuse(o), (0, 0, 0), (0, 0, yaw), k); s.w[:] = 0; return s
 def dragonfly(k=1.0, col='#4fd8e8'):
@@ -191,4 +191,3 @@ def ivy(b, P, seed=0, size=.34, cols=('#1f6a5c', '#7ccf58'), y=-9, way=(0, 1, 0)
     q = [z for z in q if z is not None]
     if not q: return None
     n = len(q); return kites([z[0] + z[1] * off for z in q], [V(.75 * (-1) ** j, 0, g.uniform(-.7, .35)) for j in range(n)], [unit(z[1] + [0, 0, .3]) for z in q], size * g.uniform(.8, 1.15, n), size * 1.25 * g.uniform(.8, 1.15, n), cols[0], cols[1], .45, .15, sway, sway * .5, k, .3)
-def sheets(zone): return AD + '/work/nature2/' + zone

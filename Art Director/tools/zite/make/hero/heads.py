@@ -5,22 +5,22 @@ All share the skull above the ears (B.HEAD), so that every hair and helmet fits 
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from body import *
-COM = dict(wide=.071, jaw=.053, jawz=1.606, jawr=.023, chin=(.025, -.083, 1.565, .021), cheek=.35, bone=.5, ridge=.5, brow_y=0.0,
+COM = dict(cheekz=1.632, bonez=1.650, wide=.071, jaw=.053, jawz=1.606, jawr=.023, chin=(.025, -.083, 1.565, .021), cheek=.35, bone=.5, ridge=.5, brow_y=0.0,
     nose=dict(top=1.692, tip=1.632, out=-.124, w=.0125, bridge=.0085, wing=.0095, hump=0.0, up=0.0),
     mouth=dict(z=1.5965, w=.0280, up=.0055, low=.0074, smile=.0040, skew=0.0, full=1.0, open=0.0),
     eye=dict(x=.0365, z=1.672, y=-.0695, r=.0260, hw=.0232, hu=.0138, hl=.0116, slant=.0018, peak=.10, iris=.0148, lash=.0026, flick=0.0),
     brow=dict(z=1.7030, arch=.006, peak=.35, drop=.002, w=.0062, inner=.012, outer=.066, tail=.35, tilt=0.0, thick=.0032, skew=0.0),
     ear=1.0, lip='#d98a7c', blush=.5, freckles=0, age=0.0, stubble=0.0, lids=.35)
-BASE_M = {**COM}
+BASE_M = {**COM, 'jaw': .0440, 'jawz': 1.6120, 'jawr': .0195, 'chin': (.0205, -.0860, 1.5610, .0200), 'cheekz': 1.641, 'bonez': 1.6570, 'wide': .0705, 'bone': .8}
 BASE_F = {**COM, 'wide': .068, 'jaw': .046, 'jawz': 1.610, 'jawr': .022, 'chin': (.017, -.082, 1.569, .018), 'cheek': .7, 'bone': .5, 'ridge': .0, 'lip': '#dc7470', 'blush': .7, 'ear': .86,
     'nose': dict(top=1.690, tip=1.6345, out=-.1175, w=.0100, bridge=.0065, wing=.0072, hump=0.0, up=.004), 'mouth': dict(z=1.5975, w=.0245, up=.0062, low=.0084, smile=.0040, skew=0.0, full=1.25, open=0.0),
     'eye': dict(x=.0375, z=1.672, y=-.0685, r=.0270, hw=.0250, hu=.0163, hl=.0122, slant=.0032, peak=.15, iris=.0162, lash=.0036, flick=.006),
     'brow': dict(z=1.7070, arch=.0075, peak=.45, drop=.002, w=.0038, inner=.013, outer=.064, tail=.25, tilt=0.0, thick=.0022, skew=0.0)}
 MEN = {      # 1 the young one with the open face; 2 the old hand: broad, weathered, a broken nose; 3 lean and sharp, one brow up; 4 round and warm
     1: dict(),
-    2: dict(wide=.075, jaw=.062, jawz=1.600, jawr=.027, chin=(.032, -.083, 1.564, .023), cheek=.35, bone=.8, ridge=1.6, age=1.0, stubble=.35, nose=dict(w=.0150, bridge=.0105, wing=.0108, hump=.006, out=-.126, tip=1.629), mouth=dict(w=.0290, up=.0038, low=.0060, smile=.0015, full=.8), eye=dict(hw=.0212, hu=.0098, hl=.0100, slant=-.0012, iris=.0128, lash=.0022), brow=dict(z=1.6985, w=.0078, arch=.004, tilt=-.003, thick=.0045, tail=.5), blush=.45, lip='#c98174'),
-    3: dict(wide=.067, jaw=.049, jawz=1.604, jawr=.021, chin=(.021, -.085, 1.561, .021), cheek=.0, bone=1.0, ridge=.8, nose=dict(w=.0108, bridge=.0078, wing=.0084, hump=.0045, out=-.130, tip=1.627), mouth=dict(w=.0280, up=.0046, low=.0064, smile=.0030, skew=.0022, full=.85), eye=dict(hw=.0225, hu=.0105, hl=.0098, slant=.0038, iris=.0132, peak=.25), brow=dict(z=1.7015, w=.0052, arch=.0065, tilt=.006, skew=.0022, peak=.5), blush=.3),
-    4: dict(wide=.078, jaw=.060, jawz=1.603, jawr=.028, chin=(.026, -.080, 1.567, .021), cheek=1.0, bone=.2, ridge=.3, nose=dict(w=.0158, bridge=.0098, wing=.0125, out=-.121, tip=1.633, up=.002), mouth=dict(w=.0300, up=.0072, low=.0092, smile=.0050, full=1.35), eye=dict(hw=.0225, hu=.0138, hl=.0112, slant=.0006, iris=.0146), brow=dict(z=1.7060, w=.0066, arch=.0075, tilt=.001), blush=.7, lip='#c9786e', ear=1.08)}
+    2: dict(wide=.0735, jaw=.0510, jawz=1.6060, jawr=.0225, chin=(.0275, -.0860, 1.5610, .0220), cheek=.35, bone=.8, ridge=1.6, age=1.0, stubble=.35, nose=dict(w=.0150, bridge=.0105, wing=.0108, hump=.006, out=-.126, tip=1.629), mouth=dict(w=.0290, up=.0038, low=.0060, smile=.0015, full=.8), eye=dict(hw=.0212, hu=.0098, hl=.0100, slant=-.0012, iris=.0128, lash=.0022), brow=dict(z=1.6985, w=.0078, arch=.004, tilt=-.003, thick=.0045, tail=.5), blush=.45, lip='#c98174'),
+    3: dict(wide=.0675, jaw=.0415, jawz=1.6110, jawr=.0180, chin=(.0180, -.0870, 1.5580, .0195), cheek=.0, bone=1.0, ridge=.8, nose=dict(w=.0108, bridge=.0078, wing=.0084, hump=.0045, out=-.130, tip=1.627), mouth=dict(w=.0280, up=.0046, low=.0064, smile=.0030, skew=.0022, full=.85), eye=dict(hw=.0225, hu=.0105, hl=.0098, slant=.0038, iris=.0132, peak=.25), brow=dict(z=1.7015, w=.0052, arch=.0065, tilt=.006, skew=.0022, peak=.5), blush=.3),
+    4: dict(wide=.0765, jaw=.0505, jawz=1.6080, jawr=.0235, chin=(.0225, -.0845, 1.5630, .0205), cheek=.9, bone=.4, ridge=.3, nose=dict(w=.0158, bridge=.0098, wing=.0125, out=-.121, tip=1.633, up=.002), mouth=dict(w=.0300, up=.0072, low=.0092, smile=.0050, full=1.35), eye=dict(hw=.0225, hu=.0138, hl=.0112, slant=.0006, iris=.0146), brow=dict(z=1.7060, w=.0066, arch=.0075, tilt=.001), blush=.7, lip='#c9786e', ear=1.08)}
 WOMEN = {    # 1 the young one, eyes wide; 2 strong, square, brows straight; 3 older, fine and long; 4 round, freckled, a broad smile
     1: dict(),
     2: dict(wide=.071, jaw=.054, jawz=1.603, jawr=.022, chin=(.022, -.083, 1.566, .019), cheek=.4, bone=.9, ridge=.3, nose=dict(w=.0112, bridge=.0078, wing=.0080, out=-.1215, tip=1.632, up=.001), mouth=dict(w=.0262, up=.0060, low=.0084, smile=.0020, full=1.2), eye=dict(hw=.0232, hu=.0132, hl=.0108, slant=.0034, iris=.0142), brow=dict(z=1.7030, w=.0050, arch=.0050, tilt=.004, thick=.0028, tail=.35), blush=.5, lip='#cc7468'),
@@ -28,7 +28,8 @@ WOMEN = {    # 1 the young one, eyes wide; 2 strong, square, brows straight; 3 o
     4: dict(wide=.075, jaw=.052, jawz=1.606, jawr=.026, chin=(.018, -.080, 1.570, .019), cheek=1.2, bone=.2, nose=dict(w=.0122, bridge=.0072, wing=.0094, out=-.1165, tip=1.637, up=.004), mouth=dict(w=.0290, up=.0066, low=.0090, smile=.0062, full=1.3), eye=dict(hw=.0228, hu=.0162, hl=.0112, slant=.0010, iris=.0154), brow=dict(z=1.7085, w=.0042, arch=.0085, peak=.4), blush=1.0, freckles=26, lip='#dc7a68')}
 def want(sex, i):
     b = BASE_M if sex == 'm' else BASE_F; d = (MEN if sex == 'm' else WOMEN)[i] if isinstance(i, int) else i
-    return {**{k: dict(v) if isinstance(v, dict) else v for k, v in b.items()}, **{k: {**b[k], **v} if isinstance(b.get(k), dict) else v for k, v in d.items()}}
+    o = {**{k: dict(v) if isinstance(v, dict) else v for k, v in b.items()}, **{k: {**b[k], **v} if isinstance(b.get(k), dict) else v for k, v in d.items()}}
+    E = o['eye']; E.update({k: E[k] * 1.10 for k in ('hw', 'hu', 'hl', 'iris')}, r=E['r'] * 1.08, y=E['y'] + E['r'] * .08, x=E['x'] + .0012); o['brow']['z'] += .0014; return o      # a storybook's eyes: a tenth larger than they are written above
 # ---------------------------------------------------------------- lines on the face, seen from before: all of them heights over x
 def lid(E, x, up=True):
     """the lid's edge over x (its own side turned to +x)"""
@@ -48,13 +49,13 @@ def head_field(P, vox=.0023):
     f.ell((0, -.018, 1.652), (w, .077, .092), .040); jx = P['jaw']
     for x in (1, -1):
         f.chain([(x * (jx + .002), .020, 1.655), (x * jx, .006, P['jawz']), (x * lerp(jx, C_[0], .62), lerp(.006, C_[1] + .012, .62), lerp(P['jawz'], C_[2], .72)), (x * C_[0] * .55, C_[1] + .010, C_[2] + .002)], [.016, P['jawr'] * .85, P['jawr'] * .95, C_[3] * .9], .036)
-        f.ell((x * .038, -.064, 1.618), (.027, .022 * (.7 + .6 * P['cheek']), .029), .028); f.ell((x * (w - .024), -.022, 1.632), (.018 + .012 * P['cheek'], .044, .034), .030)
+        f.ell((x * .038, -.064, 1.618), (.027, .022 * (.7 + .6 * P['cheek']), .029), .028); f.ell((x * (w - .024), -.022, P['cheekz']), (.018 + .012 * P['cheek'], .044, .034), .030)
     f.ell((0, C_[1], C_[2]), (C_[0], .021, C_[3]), .022); f.ell((0, -.079, M['z'] + .001), (.034, .024, .023), .026)      # chin; the mound the mouth lies on
     f.smooth(13)
     for x in (1, -1):
-        if P['bone']: f.ell((x * (w - .019), -.055, 1.650), (.022, .020 + .006 * P['bone'], .014 + .003 * P['bone']), .026)
+        if P['bone']: f.ell((x * (w - .019), -.055, P['bonez']), (.022, .020 + .006 * P['bone'], .014 + .003 * P['bone']), .026)
         f.limb((x * .008, -.0905 - .004 * P['ridge'], 1.7010), (x * .058, -.0720 - .004 * P['ridge'], 1.7040), .0100, .0095, .020)
-        f.ell((x * .038, -.115, 1.677), (.024, .022, .016), .020, cut=True)      # the socket
+        f.ell((x * .039, -.115, 1.677), (.0260, .022, .0175), .020, cut=True)      # the socket
     f.smooth(4)
     # the nose
     f.chain([(0, -.080, N['top'] - .002), (0, -.084, lerp(N['top'], N['tip'], .5)), (0, -.090, N['tip'] + .004)], [.0125, .0150, .0130], .014)      # the root of the nose, so that it stands on the face
@@ -116,6 +117,7 @@ def head(sex='m', i=1, tris=2700):
     dye(s, '#d58a90', P['lids'] * ss(E['hw'] * 1.15, E['hw'] * .85, np.abs(X - E['x'])) * ss(lid(E, X) + .009, lid(E, X) + .004, Z) * ss(lid(E, X) - .002, lid(E, X), Z) * ss(-.05, -.07, Y)); dye(s, '#d89a9c', .30 * near((E['x'], -.092, E['z'] - E['hl'] - .006), (.018, .02, .0045)))
     if P['stubble']: dye(s, '#a88a92', P['stubble'] * ss(1.628, 1.606, Z + .25 * np.maximum(0, .05 - X) * 0) * ss(.045, .0, Y) * (1 - near((0, -.10, M['z']), (.026, .05, .011))))
     if P['age']: dye(s, '#c98a88', .5 * P['age'] * np.exp(-((X - .018 - (1.636 - Z) * .42) / .0045) ** 2) * ss(1.642, 1.630, Z) * ss(1.590, 1.604, Z) * ss(-.03, -.05, Y))
+    dye(s, '#c4857c', .55 * ss(-.35, -.80, s.n[:, 2]) * ss(1.625, 1.605, Z) * ss(.06, .02, Y))      # the shade beneath the jaw
     dye(s, '#8a4a50', near((N['w'] * .60, N['out'] + .0135, N['tip'] - N['w'] * .78 + N['up'] * .5), (.0042, .007, .0040)) * .95)
     finish_soft(s, 4, ao=.50, reach=.030, edge=.18, sun=.25, low=.30, brush=.25, ground=None)
     # lips and the line between them, each a skin of its own so that their edges are clean

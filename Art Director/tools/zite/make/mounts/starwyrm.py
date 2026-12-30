@@ -45,8 +45,8 @@ AX = [V(0, -1.17, 2.03), V(0, -1.00, 1.93), V(0, -.86, 1.72), V(0, -.72, 1.45), 
 for i in range(NP):
     t = i / (NP - 1) * .93; c = spline(AX, t) + Y; D = unit(spline(AX, min(1, t + .02)) - spline(AX, max(0, t - .02))); X = V(1, 0, 0); U = np.cross(X, D); U = U if U[2] > 0 or abs(D[2]) > .9 else -U
     if U @ V(0, 1, .6) < 0: U = -U
-    wa = 40 + 6 * math.sin(i * 1.7) + 14 * ss(.25, .55, t) - 16 * ss(.66, .95, t) - 10 * ss(.44, .52, t) * ss(.66, .60, t); L = .072 + .034 * ss(.2, .5, t); rows = []
-    for dl, off in ((-L * .55, .003), (L * .62, .024), (L * .66, .002)):
+    wa = 40 + 6 * math.sin(i * 1.7) + 14 * ss(.25, .55, t) - 16 * ss(.66, .95, t) - 10 * ss(.44, .52, t) * ss(.66, .60, t); L = max(.072 + .034 * ss(.2, .5, t), 1.04 * np.linalg.norm(spline(AX, t + .022) - spline(AX, max(0, t - .022)))); rows = []
+    for dl, off in ((-L * .55, .010), (L * .62, .030), (L * .66, .006)):
         row = []
         for a in np.linspace(180 - wa, 180 + wa, 7): k = 1 - .30 * ((a - 180) / wa) ** 2; o = U * math.cos(math.radians(a)) + X * math.sin(math.radians(a)); c2 = c + D * dl * (k if dl > 0 else 1); h = tr.ray_cast(Vec(c2), Vec(o), .6); q = (np.array(h[0]) if h[0] is not None else c2 + o * .12); row.append(q + o * off)
         rows.append(row)
@@ -58,7 +58,7 @@ d = .62; q_ = lambda x, y, z: V(x, y, z) * d; f = Field(V(-.45, -1.2, -.5) * d, 
 f.ell(q_(0, -.10, .0), q_(.205, .29, .185)); [f.ell(q_(.105 * x, -.20, -.055), q_(.110, .21, .135), .07 * d) for x in (1, -1)]; f.chain([q_(0, -.26, .03), q_(0, -.52, -.005), q_(0, -.80, -.035), q_(0, -.98, -.045)], np.array([.165, .118, .100, .088]) * d, .08 * d, flat=.85); f.ell(q_(0, -.97, .01), q_(.075, .085, .06), .05 * d)
 f.chain([q_(0, -.22, -.15), q_(0, -.54, -.150), q_(0, -.90, -.140)], np.array([.115, .080, .058]) * d, .04 * d); [f.limb(q_(.05 * x, -.48, .105), q_(.175 * x, -.23, .145), .032 * d, .055 * d, .04 * d) for x in (1, -1)]; [f.ell(q_(.165 * x, -.335, .045), q_(.065, .100, .062), .035 * d, cut=True) for x in (1, -1)]
 [f.chain([q_(.02 * x, -1.08, -.105), q_(.085 * x, -.92, -.110), q_(.115 * x, -.62, -.095), q_(.17 * x, -.36, -.10)], [.012 * d] * 4, .016 * d, cut=True) for x in (1, -1)]; [f.ell(q_(.050 * x, -1.035, .018), q_(.018, .032, .020), .014 * d, cut=True) for x in (1, -1)]
-head = blob(f, 880, BL); q = head.p / d; hn = head.normals(); dye(head, NI, ss(.2, .8, hn[:, 2]) * .75); dye(head, VI, ss(-.55, -.95, q[:, 1]) * .55); dye(head, WG, ss(-.125, -.165, q[:, 2]) * .95); dye(head, WG, np.exp(-((np.abs(q[:, 0]) - .115) ** 2 + ((q[:, 1] + .36) / 2.2) ** 2 + (q[:, 2] - .15) ** 2) / .0016) * .8); dye(head, '#b558e0', ss(-.16, -.02, q[:, 1]) * ss(.05, -.05, q[:, 2]) * .5); jw = ss(-.115, -.150, q[:, 2]) * ss(-.24, -.42, q[:, 1]); HD = [(head, b.share(head, {'head': 1 - jw, 'jaw': jw}))]
+head = blob(f, 800, BL); q = head.p / d; hn = head.normals(); dye(head, NI, ss(.2, .8, hn[:, 2]) * .75); dye(head, VI, ss(-.55, -.95, q[:, 1]) * .55); dye(head, WG, ss(-.125, -.165, q[:, 2]) * .95); dye(head, WG, np.exp(-((np.abs(q[:, 0]) - .115) ** 2 + ((q[:, 1] + .36) / 2.2) ** 2 + (q[:, 2] - .15) ** 2) / .0016) * .8); dye(head, '#b558e0', ss(-.16, -.02, q[:, 1]) * ss(.05, -.05, q[:, 2]) * .5); HD = mouth(b, head, d, ([-1.08, -.92, -.62, -.36], [-.105, -.110, -.097, -.100]), (-.24, -.40), (-.62, -.060, -.150), '#4a1a6a', NI); HD.append((at(ball((0, 0, 0), q_(.045, .24, .016), '#e27cf0', 6, 4), q_(0, -.68, -.112)), 'jaw'))
 HD += [(slim(eye(q_(.126 * x, -.335, .052), .074 * d, (x * 1.0, -.75, .10), '#4fe4ff', '#d8f0ff', .44, 1.7, .45, NI, .34, size=1.15), q_(.126 * x, -.335, .052), (x * 1.0, -.75, .10)), 'head') for x in (1, -1)]
 HD += [(horn([q_(.088 * x, y, -.085), q_(.092 * x, y - .01, -.135), q_(.086 * x, y, -.175)], .018 * d, 5, '#fff6e0', 3), 'head') for x in (1, -1) for y in (-.93, -.74)]
 def crystal(P, r, cols=('#5b6cf0', '#8fd8ff', '#f4fdff'), n=5, seg=8, a=(.65, .30, .10), flat=None):
@@ -121,7 +121,7 @@ def wing():
     kt = KDTree(len(s.p)); [kt.insert(Vec(q), i) for i, q in enumerate(s.p)]; kt.balance(); done = []; gg = rng(31); ft = s.p[s.f]; ar = np.linalg.norm(np.cross(ft[:, 1] - ft[:, 0], ft[:, 2] - ft[:, 0]), axis=1); fn = unit(np.cross(ft[:, 1] - ft[:, 0], ft[:, 2] - ft[:, 0]))
     for j in gg.choice(len(ft), 400, True, ar / ar.sum()):
         c = ft[j].mean(0); r = gg.choice([.020, .028, .040, .062], p=[.36, .34, .20, .10])
-        if len(done) >= 20 or any(np.linalg.norm(c - q) < .11 + r + e_ for q, e_ in done) or min(np.linalg.norm(c - Y - fing(i, t)) for i in range(4) for t in (.2, .4, .6, .8, 1)) < r + .05: continue
+        if len(done) >= 17 or any(np.linalg.norm(c - q) < .11 + r + e_ for q, e_ in done) or min(np.linalg.norm(c - Y - fing(i, t)) for i in range(4) for t in (.2, .4, .6, .8, 1)) < r + .05: continue
         done.append((c, r)); m = aim_face(fn[j], (0, 1, 0)); w = W0[:, kt.find(Vec(c))[1]][:, None]
         for sg in (1, -1): z = at(star(r, 4, .30, '#fffbe6' if gg.rand() < .6 else '#bff4ff', .02, gg.uniform(-20, 20)), c + fn[j] * .010 * sg, m); z.n = np.repeat(fn[j][None], len(z.p), 0); out.append((z, np.repeat(w, len(z.p), 1)))
     return out
@@ -133,7 +133,7 @@ for x in (1, -1):
     m = 0; seen = []
     for i in range(140):
         y, z = g.uniform(-.62, .98), g.uniform(.80, 1.34); r = g.choice([.014, .020, .028, .038], p=[.35, .33, .20, .12])
-        if -.44 < y < .44 or any(math.hypot(y - a, z - c) < .085 for a, c in seen) or m > 15: continue
+        if -.44 < y < .44 or any(math.hypot(y - a, z - c) < .085 for a, c in seen) or m > 11: continue
         o = lay(body, star(r, 4, .30, '#fffbe6' if m % 3 else CY, .03, g.uniform(-15, 15)), (.16 * x, y + b.sh, z), (x, .3 * ss(.6, .95, y) - .4 * ss(-.4, -.6, y), .15), lift=.007, quiet=True)
         if o is not None: m += 1; seen.append((y, z)); parts.append((o, W[:, o.root]))
 def ruby_(r=.045): s = crisp(ball((0, 0, 0), (r, r * .6, r * 1.3), '#7ff0ff', 6, 4), 12); s.normals(); dye(s, '#ffffff', ss(.4, .9, s.n[:, 2]) * .9); dye(s, VI, ss(-.2, -.9, s.n[:, 2]) * .7); s.a[:] = .15; return s

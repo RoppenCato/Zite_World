@@ -212,7 +212,7 @@ func _prompt(mid: float, s: Rect2) -> void:
 	UiLook.write(self, _ask_was, Vector2(r.position.x + 16.0 + kw, r.get_center().y + 6.0), 18, UiLook.hue("hud", _ask_a), UiLook.strong)
 
 func _lines(mid: float, s: Rect2) -> void:
-	var y := s.size.y * (0.425 if fan.busy() else 0.345)
+	var y := s.size.y * (0.395 if fan.busy() and frames.boss() else 0.345)
 	for q: Dictionary in _said:
 		var a := clampf(q.t * 9.0, 0.0, 1.0) * clampf((3.2 - q.t) * 1.8, 0.0, 1.0)
 		for l in UiLook.broken(q.text, 640.0, 20, UiLook.strong):

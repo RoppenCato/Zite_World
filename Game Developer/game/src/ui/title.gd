@@ -3,6 +3,7 @@ extends UiPanel
 
 var _t := 0.0
 var _song := ""
+var _hour := 9.0                ## what it was before the title
 static var _logo: Texture2D
 
 func make() -> void:
@@ -15,7 +16,7 @@ func make() -> void:
 	body.add_theme_constant_override("separation", 9)
 	var c := Control.new()
 	c.top_level = true
-	c.show_behind_parent = true
+	c.z_index = -1      # under the buttons
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.draw.connect(func() -> void: _paint(c))
 	add_child(c)
@@ -34,10 +35,13 @@ func fresh() -> void:
 
 func come() -> void:
 	super()
+	_hour = World.clock
 	if Snd.here() and Snd.it.wish != "title": _song = Snd.it.wish
 	Snd.music("title")
 
-func gone() -> void: if not "make" in Ui.shown and Snd.here() and Snd.it.wish == "title": Snd.music(_song)
+func gone() -> void:
+	if not Save.began: World.clock = _hour      # a game that was opened has brought its own
+	if not "make" in Ui.shown and Snd.here() and Snd.it.wish == "title": Snd.music(_song)
 
 func tick(dt: float) -> void:
 	_t += dt
@@ -47,22 +51,34 @@ func tick(dt: float) -> void:
 	c.size = Ui.size()
 	c.queue_redraw()
 
-## The eye goes round the place where the story begins, high enough to see the valley; the world lives though the game stands still.
+const HOUR := 16.8              ## the golden hour, and it stands still
+const FAR := 455.0              ## metres from the city's middle: over the south road, on this side of the lake
+const HIGH := 74.0              ## and over the city's ground: well above every crown
+const ASIDE := 0.50             ## radians it looks past the city to the left: the citadel in the sky stands free beside the name
+const SWING := 0.24             ## radians to either side
+const PACE := 0.0087            ## radians a second at the most: half a degree
+
+## Where the eye is after t seconds, and what it looks at: the Crown City over its lake, seen from the south, swinging very slowly.
+static func view(t: float) -> Array:
+	var c := World.spot("aurenhal")
+	var a := 0.10 + sin(t * PACE / SWING) * SWING
+	var at := Vector3(c.x + sin(a) * FAR, 0.0, c.z + cos(a) * FAR)
+	at.y = maxf(c.y, World.height(at.x, at.z)) + HIGH
+	return [at, at + (c + Vector3(0, 52.0, 0) - at).rotated(Vector3.UP, ASIDE)]
+
 static func eye(dt: float, t: float) -> void:
-	var s := World.spot("start")
-	var a := 0.6 + sin(t * 0.021) * 0.55
-	var at := s + Vector3(sin(a) * 34.0, 0, cos(a) * 34.0)
-	at.y = maxf(maxf(World.height(at.x, at.z), World.water(at.x, at.z)) + 5.5, s.y + 9.0) + sin(t * 0.11) * 0.8
-	View.cam.look_at_from_position(at, s + Vector3(0, 7.5, 0))
+	World.clock = HOUR
+	var v := view(t)
+	View.cam.look_at_from_position(v[0], v[1])
 	Fig.look_from(View.cam.global_transform)
-	World.step(minf(dt, 0.05), at)
+	World.step(minf(dt, 0.05), v[0])
 
 func _paint(c: Control) -> void:
 	var g := c.size
 	var mid := g.x * 0.5
 	var night := Color(0.02, 0.03, 0.12)
-	_shade(c, Rect2(0, 0, g.x, g.y * 0.46), Color(night, 0.62), Color(night, 0.0))
-	_shade(c, Rect2(0, g.y * 0.42, g.x, g.y * 0.58), Color(night, 0.0), Color(night, 0.78))
+	_shade(c, Rect2(0, 0, g.x, g.y * 0.46), Color(night, 0.40), Color(night, 0.0))
+	_shade(c, Rect2(0, g.y * 0.42, g.x, g.y * 0.58), Color(night, 0.0), Color(night, 0.50))
 	logo(c, Vector2(mid, g.y * 0.235), minf(660.0, g.x * 0.62), _t)
 	UiLook.write(c, "Chapter 1", Vector2(g.x - 18.0, g.y - 16.0), 14, UiLook.hue("hud", 0.6), UiLook.soft, 1.0, 1.5)
 

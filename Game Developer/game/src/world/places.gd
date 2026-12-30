@@ -8,6 +8,7 @@ class_name Places
 ##     solid(m, at, yaw, s, sx)    makes a model of the kit solid at a place (for whoever sets one down himself);  gives what World.gone takes, each
 ##     ground(at) -> String        what he treads on where he stands on something built ("wood", "cobble"), "" on the land itself
 ##     near(at, r) -> Array        the ids of the places within r
+## "his" in the kit: how Percy, AD's model of it is turned and what of it is solid (tools/places/his.py), taken where his model is there.
 
 const BLOCK := 64.0
 const MINE := ["ruin", "grave", "bones", "skull", "ribs", "standing", "hedge", "topiary", "giant", "floating"]      ## of nature/: what my own stand-ins do better
@@ -59,6 +60,8 @@ static var _on := -1                  ## World.built when this was laid out
 static var _k := 0
 static var _was := Vector3.INF
 static var _cloth: ShaderMaterial
+const OPEN: Array[String] = ["/tent", "rug", "stall", "bazaar", "cushions", "campfire", "goblin_hut", "/forge", "market_hall", "wagon", "anvil"]
+static var _worn: Array = []           ## [x, z, how far, whose earth or null]: where the grass is trodden
 static var _treads := {}              ## solids one walks on -> wood or cobble
 static var _time := 0.0
 static var _keith: GDScript            ## his plants by rule, for what has no model yet
@@ -77,19 +80,24 @@ static func start(main: Node) -> void:
 	_was = Vector3.INF
 	_on = World.built
 	var t := Time.get_ticks_msec()
-	if kit.is_empty(): kit = _read("res://world/places/kit.json")
+	if kit.is_empty():
+		kit = _read("res://world/places/kit.json")
+		for m: String in kit: if kit[m].has("his") and Models.has(m): kit[m].merge(kit[m].his, true)      # Percy, AD's own shape has its own walls and floors
 	var by := {}
 	var n := 0
 	var solids := 0
+	_worn = []
 	for f in DirAccess.get_files_at("res://world/places"):
 		if f == "kit.json" or not f.ends_with(".json"): continue
 		var d := _read("res://world/places/" + f)
 		if not d.has("things"): continue
 		places[str(d.id)] = {"id": str(d.id), "x": float(d.x), "z": float(d.z), "r": float(d.r), "spots": d.get("spots", {})}
+		for o: Array in d.get("trod", []): _worn.append([float(o[0]), float(o[1]), float(o[2]), d.earth])
 		for q: Dictionary in d.things:
 			n += 1
 			solids += _lay(q, by)
 	for key: String in by: _close(by[key])
+	_wear()
 	made = {"things": n, "lots": lots.size(), "solids": solids, "ms": Time.get_ticks_msec() - t}
 	if World.args.has("quiet"): print("the places stand after %d ms: %s" % [made.ms, made])
 
@@ -168,7 +176,40 @@ static func _lay(q: Dictionary, by: Dictionary) -> int:
 		for o: Array in k.get("lights", []): l.lights.append([at + b * Vector3(o[0], o[1], o[2]), str(o[3]), str(o[4]), float(o[5]), float(o[6]), float(o[7]) * s])
 		for o: Array in k.get("smokes", []):
 			if fposmod(x * 1.37 + z * 2.11, 1.0) < 0.55: l.smokes.append([at + b * Vector3(o[0], o[1], o[2]), float(o[3])])
+	if not q.has("Y") and float(q.get("y", 0.0)) < 0.3 and OPEN.any(func(w: String) -> bool: return w in m): _worn.append([x, z, maxf(1.1, minf(k.box[1][0] - k.box[0][0], k.box[1][2] - k.box[0][2]) * 0.5 * s), null])
 	return 0 if str(q.get("solid", "")) == "no" else solid(m, at, yaw, s, sx, lean).size()
+
+## Where one treads every day no grass stands: under what is open below (OPEN), and on the footpaths a place's "trod" tells of, which have the earth of its road ("earth"). The land's maps are changed in the memory alone.
+static func _wear() -> void:
+	if _worn.is_empty() or not World.built or Land.tint.is_empty() or not Land.tex.get("tint") is ImageTexture: return
+	_rub(Land.tint, "tint", func(p: int, k: float, e: Variant) -> void:
+		var t := Land.tint
+		if e != null:
+			var o := Land._at(t, e[0], e[1])
+			for i in 3: t[p + i] = int(lerpf(t[p + i], t[o + i], k * 0.85))
+		t[p + 3] = int(t[p + 3] * (1.0 - k)))
+	_rub(Land.g1, "ground", func(p: int, k: float, e: Variant) -> void:
+		if e == null: return
+		var g := Land.g1
+		for i in 4: g[p + i] = int(lerpf(g[p + i], 255.0 if i == 1 else 0.0, k)))
+
+static func _rub(q: PackedByteArray, name_: String, how: Callable) -> void:
+	var side := roundi(sqrt(q.size() / 4.0))
+	var cell := (Land.x1 - Land.x0) / (side - 1)
+	var most := {}      # a point of the map -> how much, and whose earth
+	for o: Array in _worn:
+		var r: float = o[2]
+		var reach := r + 1.6
+		for j in range(ceili((o[1] - reach - Land.x0) / cell), floori((o[1] + reach - Land.x0) / cell) + 1):
+			for i in range(ceili((o[0] - reach - Land.x0) / cell), floori((o[0] + reach - Land.x0) / cell) + 1):
+				if i < 0 or j < 0 or i >= side or j >= side: continue
+				var k := 1.0 - smoothstep(r * 0.6, reach, Vector2(Land.x0 + i * cell - o[0], Land.x0 + j * cell - o[1]).length())
+				var p := (j * side + i) * 4
+				if k > 0.02 and (not most.has(p) or most[p][0] < k): most[p] = [k, o[3]]
+	for p: int in most: how.call(p, most[p][0], most[p][1])
+	var im := Image.create_from_data(side, side, false, Image.FORMAT_RGBA8, q)
+	im.generate_mipmaps()
+	(Land.tex[name_] as ImageTexture).update(im)
 
 static func _close(l: Lot) -> void:
 	for t in l.xf: l.mid += t.origin
@@ -366,6 +407,10 @@ static func _mesh(m: String, now := false) -> Array:
 				up = up.get_parent()
 			L.append([q.mesh, t, _mat(m, str(q.name))])
 		n.free()
+	var fit: Array = kit.get(m, {}).get("fit", [])
+	if fit.size() >= 5 and Models.has(m):      # his nought or his front is not the one the places were laid out with
+		var to := Transform3D(Basis(Vector3.UP, deg_to_rad(float(fit[0]))) * Basis.from_scale(Vector3(1, 1, float(fit[5]) if fit.size() > 5 else 1.0) * float(fit[4])), Vector3(float(fit[1]), float(fit[2]), float(fit[3])))
+		for q: Array in L: q[1] = to * (q[1] as Transform3D)
 	_meshes[m] = L
 	return L
 
@@ -375,9 +420,9 @@ static func _mat(m: String, part: String) -> Material:
 			_cloth = ShaderMaterial.new()
 			_cloth.shader = load("res://world/places/cloth.gdshader")
 		return _cloth
-	if not m.begins_with("nature/") or not (Models.has(m) or _grown(m)): return Look.mat("thing")
+	if not m.begins_with("nature/") or not (Models.has(m) or _grown(m)): return Look.mat("built")
 	var name := m.get_slice("/", 2)
-	for w: String in STONE: if w in name: return Look.mat("thing")
+	for w: String in STONE: if w in name: return Look.mat("built")
 	for w: String in GLASS: if name.begins_with(w): return Look.mat("crystal")
 	return Look.mat("plant")
 

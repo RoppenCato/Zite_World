@@ -11,7 +11,7 @@ def lair(R=25, far=60):
     def deco(fn):
         def go():
             id = fn.__name__; s = S[id]; x, z = s["x"], s["z"]; t = road(TRAIL[id], (x, z, far - 6)); home = max(t, key=lambda p: math.hypot(p[0] - x, p[1] - z)); L = Lay(id, x, z, far, seed=len(id) * 7, home=home); L.free(x, z, R); L.goals.append((x, z, high(x, z), "the arena")); L.R = R; L.d = lambda a, b: math.hypot(a - x, b - z)
-            f = L.frame(x, z, deg(s["yaw"])); fn(L, f, R); L.spot("throne", *f.at(0, -R + 3), deg(s["yaw"])); return L.done()
+            f = L.frame(x, z, deg(s["yaw"])); fn(L, f, R); L.spot("throne", *f.at(0, -R + 3), deg(s["yaw"])); return L.done(seat=True)
         ALL[fn.__name__] = go; return go
     return deco
 
@@ -24,6 +24,14 @@ def rim(L, f, ids, n, r, gap=24, face=True, s=(1., 1.), jr=0., wide=1.2, only=No
         q = r + (L.g.random() - .5) * 2 * jr; lx, lz = q * math.sin(rad(a)), q * math.cos(rad(a)); x, z = f.at(lx, lz)
         if L.near(x, z, wide): continue
         f.put(ids[k % len(ids)] if isinstance(ids, (list, tuple)) else ids, lx, lz, a + 180 if face else L.g.random() * 360, s=s[0] + (s[1] - s[0]) * L.g.random(), **more)
+
+
+def nave(L, m, trail, far, off, s=1.):
+    """The same thing left and right of the way in, its face to it, so far from the middle: a church without a roof."""
+    P = road(TRAIL.get(L.id, trail), (L.cx, L.cz, 70)); D = [(abs(math.hypot(a[0] - L.cx, a[1] - L.cz) - r), k) for r in far for k, a in [min(enumerate(P[:-1]), key=lambda q: abs(math.hypot(q[1][0] - L.cx, q[1][1] - L.cz) - r))]]
+    for _, k in D:
+        a, b = P[k], P[k + 1]; l = math.dist(a, b) or 1; nx, nz = (b[1] - a[1]) / l, -(b[0] - a[0]) / l
+        for q in (-1, 1): L.put(m, a[0] + nx * off * q, a[1] + nz * off * q, look(0, 0, -nx * q, -nz * q), s=s)
 
 
 def side(L, f, m, r, size=1., free=70, **more):
@@ -94,7 +102,7 @@ def colossus_vault(L, f, R):
 @lair(25)
 def stormnest(L, f, R):
     """The highest place of the west: a nest of whole trees, needles of rock and copper round it that catch the lightning."""
-    a = side(L, f, "ruins/dragonspine/storm_nest", R + 7, 1.1, 60); rim(L, f, "ruins/dragonspine/storm_spike", 9, R + 3.4, 22, True, (.75, 1.25), .8, 1.4, only=lambda b: abs((b - a + 180) % 360 - 180) > 26); q = gate_on(L, "ruins/dragonspine/storm_spike", "stormnest", R + 14, s=.01) if 0 else None
+    a = side(L, f, "ruins/dragonspine/storm_nest", R + 7, 1.1, 60, y=-1.5); rim(L, f, "ruins/dragonspine/storm_spike", 9, R + 3.4, 22, True, (.75, 1.25), .8, 1.4, only=lambda b: abs((b - a + 180) % 360 - 180) > 26); q = gate_on(L, "ruins/dragonspine/storm_spike", "stormnest", R + 14, s=.01) if 0 else None
     for t in (R + 9, R + 19): 
         for s in (-1, 1): x, z = f.at(s * 6.4, t); L.near(x, z, .8) or L.put("ruins/dragonspine/storm_spike", x, z, 0, s=.6)
     rim(L, f, n_("dragonspine", "boulder_a", "rock_d", "rock_b"), 18, R + 6.4, 24, False, (1.1, 2.0), 1.6); wild(L, [N + "dragonspine/bones_a", "props/bone_pile_a", N + "stormcoast/driftwood_a"], 12, R + .8, R + 9, .9, (1.0, 1.7)); wild(L, n_("dragonspine", "rock_a", "rock_b", "snowpine_b"), 18, R + 8, 57, 1.8)
@@ -126,7 +134,7 @@ def murkroots_hut(L, f, R):
 @lair(27, 62)
 def drowned_shrine(L, f, R):
     """Broken arches over black stone, bells in a tower that leans, at the end the shrine the water gave back."""
-    f.put("town/stiltmere/shrine", 0, -R - 6.2, 0, s=1.2, Y=high(L.cx, L.cz) - .9); f.put("ruins/mistveil/bell_tower", -19, -R + 2.6, 30, s=1.1) if 0 else f.put("ruins/mistveil/bell_tower", -22, -R - 3, 30, s=1.1); gate_on(L, N + "mistveil/ruin_arch_a", "shrine", R + 5, s=1.7); gate_on(L, N + "mistveil/ruin_arch_a", "shrine", R + 16, s=1.4)
+    f.put("town/stiltmere/shrine", 0, -R - 6.2, 0, s=1.2, Y=high(L.cx, L.cz) - .9); f.put("ruins/mistveil/bell_tower", -19, -R + 2.6, 30, s=1.1) if 0 else f.put("ruins/mistveil/bell_tower", -22, -R - 3, 30, s=1.1); nave(L, N + "mistveil/ruin_arch_a", "shrine", (R + 5, R + 12, R + 19, R + 26), 4.6, s=1.45)
     rim(L, f, n_("mistveil", "ruin_column_a", "ruin_arch_a", "ruin_column_a"), 15, R + 2.8, 22, True, (1.1, 1.5), .5, 1.2, only=lambda a: abs(a - 180) > 20); rim(L, f, "town/lastlight/brazier", 5, R + .4, 40, True, (1, 1), 0, 0) if 0 else None; [f.put("ruins/evernight/safe_light", s * 9, -R - .6, 0) for s in (-1, 1)]
     wild(L, n_("mistveil", "grave_a", "grave_b", "cattail_a", "reeds_a", "rock_b"), 50, R + 3, 58, 1); wild(L, n_("mistveil", "willow_a", "deadtree_a", "willow_b"), 9, R + 9, 58, 4)
 
@@ -134,7 +142,7 @@ def drowned_shrine(L, f, R):
 @lair(26, 64)
 def hrimgars_hall(L, f, R):
     """An arch of ice, then a hall for one who is as high as a house, its door open and red with fire."""
-    gate_on(L, "ruins/frostfang/ice_arch", "hrim", R + 7); f.put("town/emberhall/giants_hall", 0, -R - 9, 0, s=1.15, clear=True); f.put("town/emberhall/giant_table", -12, -R + 1.2, 80, s=1.3) if 0 else None; [f.put("town/emberhall/totem", s * 12, -R + .2, -s * 10, s=1.5) for s in (-1, 1)]; [f.put("town/emberhall/brazier", s * 6.6, -R + .6, 0, s=1.7) for s in (-1, 1)]
+    gate_on(L, "ruins/frostfang/ice_arch", "hrim", R + 7); f.put("town/emberhall/giants_hall", 0, -R - 14, 0, s=1.15, clear=True); f.put("town/emberhall/giant_table", -12, -R + 1.2, 80, s=1.3) if 0 else None; [f.put("town/emberhall/totem", s * 12, -R + .2, -s * 10, s=1.5) for s in (-1, 1)]; [f.put("town/emberhall/brazier", s * 6.6, -R + .6, 0, s=1.7) for s in (-1, 1)]
     rim(L, f, "town/emberhall/brazier", 6, R + 1.4, 34, True, (1.3, 1.3), 0, .8, only=lambda a: abs(a - 180) > 40); rim(L, f, n_("frostfang", "boulder_a", "iceshard_c", "rock_b", "iceshard_d"), 24, R + 5, 26, False, (1.2, 2.3), 1.4, 1, only=lambda a: abs(a - 180) > 46); f.put("town/emberhall/giant_table", 20, 8, 78, s=1.1) if 0 else None
     wild(L, n_("frostfang", "fir_a", "fir_b", "fir_c"), 16, R + 8, 60, 2.6); wild(L, n_("frostfang", "snowdrift_a", "snowdrift_b", "rock_a", "bones_a"), 26, R + 2, 60, 1.4)
 
@@ -150,7 +158,7 @@ def rime_throne(L, f, R):
 def the_black_wake(L, f, R):
     """The wreck lies on the sand as she ran aground, broken open; lanterns still burn in her stern. The fight is on the beach before her, for nobody but the hero climbs planks (mine)."""
     f.put("town/blackwake/galleon", -2, -R - 9.5, 82, s=1.45); f.put("ruins/stormcoast/wreck_ribs", 23, -R + 3, 25, s=1.25) if 0 else f.put("ruins/stormcoast/wreck_ribs", 30, -14, 12, s=1.4); f.put("ruins/stormcoast/wreck_ribs", -33, 4, -20, s=1.2); [f.put("town/blackwake/mast", x, z, y, s=1.1) for x, z, y in ((32, 12, 60), (-30, 20, 130))]
-    gate_on(L, "ruins/stormcoast/sea_arch", "black_wake", R + 9, s=.85); rim(L, f, ["town/blackwake/cannon", "town/blackwake/keg", "props/barrel_b", "props/crate_a", "town/blackwake/keg"], 24, R + 1.4, 24, True, (1.1, 1.3), .7, .4, only=lambda a: abs(a - 180) > 50); rim(L, f, "town/blackwake/flag", 6, R + 2.6, 26, True, (1.1, 1.1), .4, .6, only=lambda a: abs(a - 180) > 60); f.put("town/blackwake/treasure", 15, -R + 1.4, 20, s=1.3); f.put("town/blackwake/treasure", -17.5, -R + 3.0, -40, s=1.1)
+    gate_on(L, "ruins/stormcoast/sea_arch", "black_wake", R + 9, s=.85); rim(L, f, ["town/blackwake/cannon", "town/blackwake/keg", "props/barrel_b", "props/crate_a", "town/blackwake/keg"], 24, R + 1.4, 24, True, (1.1, 1.3), .7, .4, only=lambda a: abs(a - 180) > 50); rim(L, f, "town/blackwake/flag", 6, R + 2.6, 26, True, (1.1, 1.1), .4, .6, only=lambda a: abs(a - 180) > 60); f.put("town/blackwake/treasure", 17, -R + 5.4, 20, s=1.3); f.put("town/blackwake/treasure", -17.5, -R + 3.0, -40, s=1.1)
     [f.put("props/campfire_a", x, z, 0, s=1.4) for x, z in ((21, -22.5), (-24.5, -19))]; wild(L, n_("stormcoast", "rock_b", "driftwood_a", "shell_a", "coral_a", "driftwood_b"), 44, R + 2, 63, 1.2); wild(L, n_("stormcoast", "boulder_a", "windpine_a"), 9, R + 8, 62, 3)
 
 
@@ -164,7 +172,7 @@ def leviathans_maw(L, f, R):
 @lair(25, 62)
 def hollow_observatory(L, f, R):
     """Silver rings as high as a house turn over broken marble round a star that went out."""
-    f.put("ruins/evernight/armillary", 0, 0, 0, y=15.5, s=1.35, clear=False, spin=["y", .16], bob=.7); a = side(L, f, "town/evernight/observatory", R + 12, 1.05, 60); gate_on(L, "town/evernight/arch", "observatory", R + 6, s=.95)
+    f.put("ruins/evernight/armillary", 0, 0, 0, y=15.5, s=1.35, clear=False, spin=["y", .16], bob=.7); a = side(L, f, "town/evernight/observatory", R + 12, 1.05, 60, y=-.8); gate_on(L, "town/evernight/arch", "observatory", R + 6, s=.95)
     rim(L, f, n_("evernight", "ruin_column_a", "ruin_column_b", "ruin_column_a", "ruin_column_c"), 14, R + 2.4, 20, True, (1.2, 1.4), .3, 1.2, only=lambda b: abs(b - a) > 28); rim(L, f, "props/orb", 8, R + .8, 30, True, (1.3, 1.5), 0, .3, only=lambda b: abs(b - a) > 28); [f.put("town/evernight/brazier", s * 11.6, -R + .2, 0) for s in (-1, 1)]; [f.put("props/bookshelf_a", s * 14.2, -R - .6, -s * 24, s=1.3) for s in (-1, 1)]
     for k, (x, z, y) in enumerate(((-30, -20, 9), (31, -12, 12), (26, 24, 8), (-28, 22, 13))): f.put("town/evernight/floating_ruin_" + "abc"[k % 3], x, z, k * 70, y=y, s=.8, bob=.6, clear=False, solid="no")
     f.put("town/aurenhal/orrery", -R - 1.8, -9, 0, y=2.8, spin=["y", -.3], bob=.2, s=1.2, clear=False); wild(L, n_("evernight", "shard_a", "shard_b", "nightrose_a", "rock_b", "glowbush_a"), 46, R + 2, 59, 1.1); wild(L, n_("evernight", "moonwood_a", "deadtree_a"), 8, R + 9, 59, 3.4)
@@ -193,4 +201,5 @@ if __name__ == "__main__":
         if len(sys.argv) < 2 or k in sys.argv[1:]: go()
     if len(sys.argv) < 2:
         from PIL import Image
-        P = Image.new("RGB", (2500, 2000)); [P.paste(Image.open("out/%s.png" % k).convert("RGB").resize((500, 500)), (500 * (n % 5), 500 * (n // 5))) for n, k in enumerate(ALL)]; P.save("out/_lairs.png")
+        import os; O = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out") + "/"
+        P = Image.new("RGB", (2500, 2000)); [P.paste(Image.open(O + "%s.png" % k).convert("RGB").resize((500, 500)), (500 * (n % 5), 500 * (n // 5))) for n, k in enumerate(ALL)]; P.save(O + "_lairs.png")

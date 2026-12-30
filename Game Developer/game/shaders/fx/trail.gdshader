@@ -4,12 +4,13 @@ render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, cull_d
 #include "res://shaders/fx/fx.gdshaderinc"
 uniform sampler2D streak : repeat_enable, filter_linear_mipmap;
 uniform vec4 a[32]; uniform vec4 b[32]; uniform int n = 2; uniform bool blade = false;
-instance uniform vec4 K = vec4(0.,.3,.4,0.);      // kind: 0 fire, 1 smooth light, 2 crackling, 3 steel, 4 smoke, 5 an arc that stands and then burns away from where it began; half as wide; lives so long (s); its own number
+instance uniform vec4 K = vec4(0.,.3,.4,0.);      // kind: 0 fire, 1 smooth light, 2 crackling, 3 steel, 4 smoke, 5 an arc that stands and then burns away from where it began, 6 a strip of night sky with stars in it; half as wide; lives so long (s); its own number
 varying vec2 q; varying float vK; varying float vL;
 /* a.w: when it was there; b.w: how many metres it had gone, so that the drawing stays where it is in the air */
 vec4 at(int i){ return a[clamp(i,0,n-1)]; }
 vec4 bt(int i){ return b[clamp(i,0,n-1)]; }
 vec4 cr(vec4 p,vec4 q0,vec4 r,vec4 s,float t){ return .5*(2.*q0+(r-p)*t+(2.*p-5.*q0+4.*r-s)*t*t+(3.*q0-p-3.*r+s)*t*t*t); }
+float there(float x){ return abs(fract(x*.5)*2.-1.); }      // there and back: the streaks do not join on to themselves
 void vertex(){
 	float f=UV.x*float(max(n-1,1)); int i=min(int(f),max(n-2,0)); float t=f-float(i); vec4 p=cr(at(i-1),at(i),at(i+1),at(i+2),t), w=cr(at(i-1),at(i),at(i+1),at(i+2),min(t+.06,1.1)); vK=clamp((fxT-p.w)/K.z,0.,1.); q=vec2(UV.x,UV.y*2.-1.); vL=mix(bt(i).w,bt(i+1).w,t);
 	if(n<2||fxT>when.w+when.z+K.z) VERTEX=vec3(0.,0.,9.);
@@ -24,8 +25,11 @@ void fragment(){
 	else if(k==2){ float st=floor(T*18.), j=(texture(noise,vec2(vL*.35+h1(st),.2)).r-.5)*1.5+(texture(noise,vec2(vL*1.1+h1(st+3.),.6)).r-.5)*.7; float x=abs(q.y-j*.75); d=(exp(-x*x*160.)+exp(-x*x*18.)*.42+exp(-y*y*4.)*.18)*o*smoothstep(1.,.8,y); v=d; }
 	else if(k==3){ float e=blade?UV.y:1.-y; vec2 s=texture(streak,vec2(1.-vK*.7,UV.y*.9+K.w)).rg; float edge=smoothstep(.80,.95,e)*smoothstep(1.,.98,e); d=o*o*(smoothstep(0.,.7,e)*(.15+.8*s.g)+edge*.9); d*=smoothstep(1.,.985,e); v=edge*.9+s.r*.6; }
 	else if(k==5){      // threads of light drawn along it, bright within, deep at the rim (it must stand before a pale sky), frayed at its edges; it burns away from where it began
-		float a1=texture(streak,vec2(vL*.045-T*.05,q.y*.36+.5+K.w)).r, a2=texture(streak,vec2(vL*.10-T*.16,q.y*.21+.3+K.w*2.)).g, g=texture(noise,w*vec2(1.3,1.7)+vec2(T*.12,T*.05)).g, eat=smoothstep(.55,1.,vK), th=clamp(a1*.9+a2*.7,0.,1.3);
+		float a1=texture(streak,vec2(there(vL*.045-T*.05),q.y*.36+.5+K.w)).r, a2=texture(streak,vec2(there(vL*.10-T*.16),q.y*.21+.3+K.w*2.)).g, g=texture(noise,w*vec2(1.3,1.7)+vec2(T*.12,T*.05)).g, eat=smoothstep(.55,1.,vK), th=clamp(a1*.9+a2*.7,0.,1.3);
 		float body=exp(-y*y*2.6)*smoothstep(1.,.62,y+(1.-th)*.30), core=exp(-sq((q.y-.16*sin(vL*1.7+K.w*9.))*3.6)); d=body*(.30+.75*th)+core*.55; d*=smoothstep(eat*1.45-.40,eat*1.45-.02,g*.62+th*.30+.10*(1.-y)); v=.10+.42*th*body+.62*core*(.6+.6*a2)+.35*eat*(1.-eat)*4.*g; }
+	else if(k==6){ float a1=texture(noise,vec2(vL*.05-T*.07,q.y*.22+K.w)).g, a2=texture(noise,vec2(vL*.12-T*.16,q.y*.40+K.w*2.)).r, th=smoothstep(.75,1.25,a1+a2), edge=smoothstep(1.,.55,y+(a2-.5)*.5), out_=pow(o,.8);
+		vec2 g=vec2(vL*3.6,(q.y+1.)*2.6*max(K.y*3.,.6)), c=floor(g), f=fract(g)-.5; float h=h1(c.x*1.7+c.y*37.3), st=step(.80,h)*exp(-dot(f,f)*70.)*(.55+.45*sin(T*(3.+h*5.)+h*40.));
+		float rim=exp(-sq((y-.60)*6.))*.5; d=clamp(edge*(.62+.38*th)+st,0.,1.)*out_; v=.06+.30*th*(1.-y*.6)+rim*(.35+.4*a1)+st*1.1; }
 	else { float e=texture(noise,w*vec2(.6,1.)+vec2(T*.2,0.)).r*.6+texture(noise,w*vec2(1.3,2.)).g*.45; float bd=(1.-y*y)*(1.-vK*.6)+(e-.62)*1.2-vK*.35; d=smoothstep(0.,.5,bd)*.8*o; v=.25+.6*e*(1.-.5*q.y); }
 	if(k==0||k==1||k==5) v+=.35*smoothstep(.75,1.,q.x)*(1.-y); d*=smoothstep(0.,.06,q.x);
 	d=clamp(d*near(VERTEX.z)*soft(SCREEN_UV,VERTEX.z,INV_PROJECTION_MATRIX,.12),0.,1.); PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(clamp(v,0.,1.))*d*c2.a; ALPHA=d*c2.a*(1.-lit());

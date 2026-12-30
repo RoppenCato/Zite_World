@@ -47,6 +47,17 @@ Owner: Stan. `game/src/fx/`, `game/data/fx.json` (368 rows), `game/shaders/`. Ev
 - `sh tools/play.sh ring C:/folder [only=grass,high,sand,snow,night,water,sizes,crowd,folk]`; `cost=1` with `W=3440 H=1440`: 0.1 ms for three rings and the edge.
 - The key's sign over the person's head is Glenn's (`src/ui/plates.gd`), asked for on 30 December.
 
+## The three mounts (Robin: "at 20, 40 and 60. Being faster and cooler at 40 and fastest and coolest at 60")
+
+- `src/fx/book_ride.gd` looks at `Mounts.on` and at the animal's own bones; nobody need call it. A footfall is found from the foot itself: it came down and stands.
+- 20, the Moonstag: a pale print, silver dust and glints under each hoof, dust that falls from the moon in its antlers. 40, the Emberlion: every paw leaves a small fire that burns a second and a half (steam in water), sparks from the mane, a burning tail. 60, the Starwyrm: two bands of night sky with stars in them from its wing tips, a river of stars behind its tail, light under its wings.
+- Called, the wyrm comes as a star: it rises over the hills before him while he calls, falls to where he stands, and the ground rings with light. Each leaves in its own way.
+- `sh tools/play.sh ride C:/folder [ground=grass,night,sand,snow] [only=starwyrm]`; `cost=1` with `W=3440 H=1440`: COSTS.
+
+## The step aside
+
+- `Fx.play("dodge", {"unit", "way", "far", "t"})`, `air` or `wet` if it is there: three streaks in the class's own colour and a little dust where he stood, over in half a second (`book_ride.gd`; Neil calls it).
+
 ## Scrolls (Robin's additions, 4)
 
 - Over a piece on a board: `FxBoard.play("scroll_read", over, its rectangle)` while it is read (0.8 s, or `secs`), then `scroll_took` (with `strong`: 0 sure, 1 bold, 2 mad) or `scroll_lost`. Each is gone by itself; what it gives back is the card, to be freed if the reading is broken off.

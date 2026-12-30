@@ -235,7 +235,7 @@ def _one(job):
     name, i = job; f = RECIPES[name][0]; how = RECIPES[name][3]; SEEN.clear(); r = np.random.default_rng(zlib.crc32((name + str(i)).encode()))
     try: x = np.asarray(f(i, r), float)
     except Exception as e: return name, i, None, ["%s: %s line %s" % (type(e).__name__, str(e)[:90], e.__traceback__.tb_next.tb_lineno if e.__traceback__.tb_next else "?")]
-    x = np.nan_to_num(x); x = highpass(x, 38)
+    x = np.nan_to_num(x); x = highpass(x, 38) if x.ndim == 1 else x
     if how.get("kind") == "hit": e = frames(x, .005, .001); j = int(np.nonzero(e > e.max() * .3)[0][0]); x = x[max(0, int((j * .001 - .005) * SR)):]
     if not how.get("loop"): x = trim(x, -58, .001, .02); x = fade(x, .0004 if how.get("kind") == "hit" else .002, .06 if len(x) > .5 * SR else .02)
     return name, i, norm(x, 0).astype(np.float32), sorted(SEEN)
@@ -251,15 +251,15 @@ def run(argv=None, workers=5):
 
 def finish(n, X, marks, takes, at, how, doc=""):
     """Every take of a sound equally loud to the ear, its peak under -1.5 dB, and beside it the number that says how loud the game plays it."""
-    loop_ = how.get("loop"); L = [float(db(np.sqrt((weighted(x) ** 2).mean()))) if loop_ else loud50(x) for x in X]; head_ = [-1.5 - float(db(np.abs(x).max())) for x in X]; to = min(l + h for l, h in zip(L, head_)); g = lin(at - to); note_ = []
+    loop_ = how.get("loop"); L = [float(db(np.sqrt((weighted(x) ** 2).mean()))) if loop_ else loud50(x) for x in [x if x.ndim == 1 else x.mean(1) for x in X]]; head_ = [-1.5 - float(db(np.abs(x).max())) for x in X]; to = min(l + h for l, h in zip(L, head_)); g = lin(at - to); note_ = []
     if g > 1.35:       # too thin a peak: held a little, so that it can be as loud as it should
         X = [np.tanh(norm(x, 0) * 2.2) / np.tanh(2.2) for x in X]; L = [loud50(x) for x in X]; to = min(l - 1.5 - float(db(np.abs(x).max())) for l, x in zip(L, X)); g = lin(at - to); note_.append("held")
     X = [x * lin(to - l) for x, l in zip(X, L)]; files = []; size = 0
     for p in glob.glob(os.path.join(glob.escape(OUT), n + "_[0-9]*.ogg")):
         if re.fullmatch(re.escape(n) + r"_\d+\.ogg", os.path.basename(p)): os.remove(p)
     for i, x in enumerate(X): f = "%s_%d.ogg" % (n, i); p = os.path.join(OUT, f); write(p, x, SR, how.get("q", 4)); files.append(f); size = max(size, os.path.getsize(p))
-    M = [measure(x) for x in X]; late = []
-    for x in X: e = frames(x, .005, .001); late.append(round(float(np.nonzero(e > e.max() * .7)[0][0]) * .001, 3))
+    M = [measure(x if x.ndim == 1 else x.mean(1)) for x in X]; late = []
+    for x in [x if x.ndim == 1 else x.mean(1) for x in X]: e = frames(x, .005, .001); late.append(round(float(np.nonzero(e > e.max() * .7)[0][0]) * .001, 3))
     e = {"f": files, "g": round(g, 4)}; e.update({k: how[k] for k in ("bus", "spread", "far", "loop") if k in how})
     if how.get("kind") == "hit" and max(late) > .025: note_.append("LATE %s" % late)
     if size > 60 * 1024 and not loop_: note_.append("BIG %d KB" % (size // 1024))

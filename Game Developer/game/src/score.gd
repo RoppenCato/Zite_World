@@ -8,6 +8,7 @@ static var boss := ""
 static var _fight := 0.0             ## seconds a fight goes on, or, under nought, since it ended
 static var _next := {}
 static var _look := 0.0
+static var _end := 0.0               ## so long the ending's song still has its turn
 static var _rich := 0.0
 
 static func start() -> void:
@@ -33,6 +34,9 @@ static func tick(dt: float) -> void:
 			place = at
 			Snd.place("")
 			Snd.around(_row().get("round", {}))
+	if _end > 0.0:
+		_end -= dt
+		if _end <= 0.0 and boss == "ending": boss = ""
 	var fights: bool = Combat.hero != null and Combat.hero.in_fight
 	_fight = maxf(0.0, _fight) + dt if fights else minf(0.0, _fight) - dt
 	Snd.music(_wish())
@@ -91,6 +95,9 @@ static func _boss_on(u: Unit) -> void:
 static func _boss_act(u: Unit, act: int) -> void:
 	if Snd.has_music("boss_%s_%d" % [u.id, act]): boss = "boss_%s_%d" % [u.id, act]
 	Snd.play("boss_act")
-static func _boss_off(_u: Unit, won: bool) -> void:
+static func _boss_off(u: Unit, won: bool) -> void:
 	boss = ""
 	if won: Snd.play("boss_won")
+	if won and u.id == "zithrael":      # the last of them: the ending's song, once
+		boss = "ending"
+		_end = 150.0

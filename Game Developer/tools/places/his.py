@@ -20,6 +20,11 @@ RINGS = {      # floors in steps: [radius, top]
 STEPS = {"town/aurenhal/crown_hall": [(-3.95, 3.95, 9, 11.65, .2), (-3.95, 3.95, 9, 11.15, .4), (-3.95, 3.95, 9, 10.65, .6)], "town/aurenhal/warriors_hall": [(-2.95, 2.95, 6.4, 8.25, .2), (-2.95, 2.95, 6.4, 7.85, .4), (-2.95, 2.95, 6.4, 7.35, .6)], "town/aurenhal/mages_tower": [(-1.95, 1.95, 5.4, 6.95, .2), (-1.95, 1.95, 5.4, 6.55, .4), (-1.95, 1.95, 5.4, 6.25, .6)],
          "town/aurenhal/market_hall": [(-9.4, 9.4, -6.45, 6.45, .05), (-8.95, 8.95, -6.0, 6.0, .22)], "town/aurenhal/gate": [(-3.4, 3.4, -3.1, 3.1, .1)]}
 KEEP = {"town/aurenhal/market_hall": .3}       # nothing lower than this counts as a wall
+SMOKE = {      # the mouths of his chimneys; none: he gave it none
+    "props/forge": [0, 3.5, 0, .6], "town/anvilrest/dwarf_house_a": [2.3, 8.0, -1.5, .6], "town/anvilrest/dwarf_house_b": [2.0, 10.0, -1.4, .6], "town/anvilrest/great_forge": [-2, 12, -2, 1.1], "town/aurenhal/house_a": [2.3, 11, -1.7, .5], "town/aurenhal/house_b": [-3.3, 11, -1.1, .5], "town/aurenhal/house_c": [3.9, 6.8, -1, .5],
+    "town/aurenhal/house_d": [3.3, 9, -1.3, .5], "town/aurenhal/house_e": None, "town/aurenhal/house_f": [2.8, 10.4, -1.3, .5], "town/aurenhal/house_narrow": [1.3, 12, -1.5, .5], "town/aurenhal/inn": [-5.6, 12.6, -1.9, .6], "town/aurenhal/smithy": [-2.7, 12, -.9, .9], "town/lanternroot/mushroom_house_a": [.9, 7.3, -.6, .4], "town/lanternroot/mushroom_house_b": None,
+    "town/millbrook/cottage_a": [2.1, 7, -.8, .5], "town/millbrook/cottage_b": [1.2, 6.2, -1.1, .5], "town/millbrook/cottage_c": [1.7, 6.5, -.8, .5], "town/millbrook/inn": [3.5, 10, -1.3, .5]}
+SOLID = ("house", "hall", "inn", "forge", "tower", "tent", "hut", "gate", "arch", "statue", "throne", "pillar", "column", "wall", "barn", "mill", "temple", "tomb", "palace", "domed", "minaret", "observatory", "pyramid", "sphinx", "obelisk")      # his own walls when they are not mine
 r2 = lambda s: [q if isinstance(q, str) else round(float(q), 2) for q in s]
 
 
@@ -108,8 +113,15 @@ def own(m, P):
     return None
 
 
+def area(S, P, st=.15):
+    """How much of what stands in a walker's way has no wall, how much wall stands where nothing is seen, and all that stands (m2)."""
+    r = np.abs(P[:, [0, 2]]).max() + .3; n = int(2 * r / st) + 1; i = ((P[:, [0, 2]] + r) / st).astype(int); w = (P[:, 1] > .45) & (P[:, 1] < 1.7); m = np.zeros((n, n), int); np.add.at(m, (i[w, 1], i[w, 0]), 1); m = m > 0; c = (np.arange(n) + .5) * st - r; X, Z = np.meshgrid(c, c); q = np.zeros((n, n), bool)
+    for k, a, b in fit.raster(S, X, Z): q |= k & (a < 1.6) & (b > .5)
+    f = filled(m); return (m & ~q).sum() * st * st, (q & ~f).sum() * st * st, f.sum() * st * st
+
+
 def main():
-    R = sys.argv[1] if len(sys.argv) > 1 else GAME + "/models"; kit = json.load(open(F)); k = 0; bad = []
+    R = sys.argv[1] if len(sys.argv) > 1 else GAME + "/models"; kit = json.load(open(F)); k = 0; bad = []; new = []
     for m, v in kit.items():
         f = "%s/%s.glb" % (R, m)
         if not os.path.exists(f): continue
@@ -117,6 +129,12 @@ def main():
         if m in FIT: h["fit"] = FIT[m]
         s = own(m, P)
         if s is None and m in SHUT: s = walls(P[P[:, 1] > KEEP.get(m, -9)], 20 if "market" in m or "hall" in m else 12)
+        if s is None and m in kit and m.startswith(("town/", "ruins/")) and m not in RINGS and not m.endswith(("_wheel", "_sails")) and any(w in m.split("/")[-1] for w in SOLID):
+            w = walls(P); a, b = area(w, P), area(v.get("solids", []), P)
+            if b[0] > max(1.0, .10 * b[2]) or b[1] > max(1.5, .2 * b[2]):
+                if any(q[0] == "s" or .1 < q[-1] < 1.0 or q[-2] > .5 for q in v.get("solids", [])): bad.append("%s: seen, not solid %.1f, solid, not seen %.1f of %.1f m2; one walks on it, look at it by hand" % (m, *b))
+                else: s = w; new.append(m)
+        if m in SMOKE: h["smokes"] = [SMOKE[m]] if SMOKE[m] else []
         if m in RINGS: s = (walls(P[np.hypot(P[:, 0], P[:, 2]) < 9], 24) if m != "town/aurenhal/zite_anchor" else [["r", 0, 0, 1.4, 0, 3.7], *[["r", math.sin(a) * 4.5, math.cos(a) * 4.5, .35, 0, 4] for a in np.arange(8) * math.pi / 4]]) if m != "ruins/moonwhisper/moon_well" else [["r", 0, 0, 1.95, -1, 1.25]]; s = [["r", 0, 0, a, -1.5, y] for a, y in RINGS[m]] + s
         if m in STEPS: s = [["b", (a + b) / 2, (c + d) / 2, 0, (b - a) / 2, (d - c) / 2, -1.5, y] for a, b, c, d, y in STEPS[m]] + (s or [])
         if s is not None: h["solids"] = [r2(q) for q in s]
@@ -124,7 +142,7 @@ def main():
         v.pop("his", None)
         if h: v["his"] = h
     with open(F, "w", newline="\n") as o: o.write("{\n" + ",\n".join('"%s": %s' % (i, json.dumps(kit[i], separators=(",", ":"))) for i in sorted(kit)) + "\n}\n")
-    print(k, "of his models have their own way of standing")
+    print(k, "of his models have their own way of standing; walls taken from the shape:", ", ".join(new)); [print("  ?? " + q) for q in bad]
 
 
 if __name__ == "__main__": main()

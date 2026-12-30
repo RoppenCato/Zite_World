@@ -102,12 +102,13 @@ static func _sign(it: Dictionary) -> String:
 	var id := str(it.get("id", ""))
 	return "quest" if for_quest(id) == 2 else str(makers(id)[0]) if makers(id) else ""
 
-## Of no use to him: a material that nobody wants of him, and common gear that is not better than what he wears. What will be better at a higher level, what he laid a scroll on, and all from uncommon up is kept.
+## Of no use to him: a material that nobody wants of him, common and uncommon gear of the other class, and his own common gear that is not better than what he wears. What will be better at a higher level, what he laid a scroll on, his own from uncommon up and everything rare is kept.
 static func no_use(it: Dictionary) -> bool:
 	if int(it.get("worth", 0)) <= 0 or for_quest(str(it.id)): return false
 	if it.kind == "material": return makers(str(it.id)).is_empty()
-	if it.get("slot", "") in ["", "trinket"] or it.rarity != "common" or Items.plus(it) > 0 or Items.scrolls(it).get("lost", 0): return false
+	if it.get("slot", "") in ["", "trinket"] or not it.rarity in ["common", "uncommon"] or Items.plus(it) > 0 or Items.scrolls(it).get("lost", 0): return false
 	if not it.cls in ["", Sheet.cls]: return true
+	if it.rarity != "common": return false
 	if it.slot == "offhand" and int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2: return false      # nothing to hold it against
 	return not _beats(it)
 

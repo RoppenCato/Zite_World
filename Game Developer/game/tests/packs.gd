@@ -333,6 +333,9 @@ func _sells() -> void:
 	var other := Items.make("magician_chest_01")
 	var green := Items.make("warrior_head_01", "uncommon")
 	var laid := Items.make("warrior_feet_01")
+	var hers := Items.make("magician_head_02", "uncommon")      # green, and not for him: of no use either; a blue one he may keep
+	Sheet.give(hers)
+	Sheet.give(Items.make("magician_head_04", "rare"))
 	laid.scrolls = {"left": 4, "took": ["stone_sure_1"], "lost": 0}
 	for q: Array in [[worse, 1], [later, 1], [other, 1], [green, 1], [laid, 1], [Items.make("junk_goblin_1"), 5], [Items.make("junk_beast_2"), 6], [Items.make("potion_health_2"), 2], [Items.make("scroll_might_sure_1"), 1], [Items.make("bag_1"), 1]]: Sheet.give(q[0], q[1])
 	var idle: String = _materials().filter(func(id: String) -> bool: return UiBagTools.makers(id).is_empty())[0]
@@ -347,22 +350,22 @@ func _sells() -> void:
 	Folk.to("millbrook")
 	Trade.open("pim")
 	await secs(0.5)
-	for q: Array in [["junk_goblin_1", "quest"], ["junk_beast_2", "tailor"], [idle, "coin"], ["warrior_head_01", "coin"], ["warrior_head_08", ""], ["magician_chest_01", "coin"], ["warrior_feet_01", ""], ["potion_health_2", ""], ["scroll_might_sure_1", ""], ["bag_1", ""]]:
+	for q: Array in [["junk_goblin_1", "quest"], ["junk_beast_2", "tailor"], [idle, "coin"], ["warrior_head_01", "coin"], ["warrior_head_08", ""], ["magician_chest_01", "coin"], ["magician_head_02", "coin"], ["magician_head_04", ""], ["warrior_feet_01", ""], ["potion_health_2", ""], ["scroll_might_sure_1", ""], ["bag_1", ""]]:
 		want(sign_of.call(q[0]) == q[1], "%s bears the sign '%s' ('%s')" % [q[0], q[1], sign_of.call(q[0])])
 	var S := Ui.get_panel("shop")
-	var sum: int = int(worse.worth) + int(other.worth) + 3 * int(Items.make(idle).worth)
-	want(S.foot.visible and S._many.text == "Sell 3 things of no use: %s" % UiLook.num(sum), "the button says how many and for how much (%s)" % S._many.text)
+	var sum: int = int(worse.worth) + int(other.worth) + int(hers.worth) + 3 * int(Items.make(idle).worth)
+	want(S.foot.visible and S._many.text == "Sell 4 things of no use: %s" % UiLook.num(sum), "the button says how many and for how much (%s)" % S._many.text)
 	_whole_glass(S)
 	await pic("sells")
 	var had := Sheet.coins
-	await press_on("Sell 3")
+	await press_on("Sell 4")
 	await secs(0.3)
-	want(Sheet.coins == had + sum and Trade.back.size() == 3 and not S.foot.visible, "a press sells the three for %d, and the button is gone" % sum)
+	want(Sheet.coins == had + sum and Trade.back.size() == 4 and not S.foot.visible, "a press sells the four for %d, and the button is gone" % sum)
 	want(sign_of.call("junk_goblin_1") == "quest" and sign_of.call("warrior_head_08") == "" and Sheet.count("warrior_head_01") == 1 and Sheet.count("potion_health_2") == 2, "and nothing else")
 	for i in Sheet.bag.size(): if UiBagTools.item(i).get("id", "") in ["junk_goblin_1", "junk_beast_2"]: UiBagTools.sell(i)
 	await press_on("Sold by you")
 	await secs(0.3)
-	want(_rows_of(S).size() == 5, "all five are to be had again (%d)" % _rows_of(S).size())
+	want(_rows_of(S).size() == 6, "all six are to be had again (%d)" % _rows_of(S).size())
 	await pic("sold")
 	while Trade.back:
 		var n := Trade.back.size()

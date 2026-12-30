@@ -9,7 +9,7 @@
     L.done()                                          checks it on foot, draws it from above into tools/places/out/<id>.png, writes game/world/places/<id>.json
 In the file: x, z, yaw in radians (as spots.json), y over the ground or Y; "spin": [axis, how fast], "bob": metres, "say": words on it, "lean": how much it rises for each metre towards its front (upright things stay upright).
 Heights: Ross's bake in game/world/land/, or where LAND= says."""
-import json, math, os, sys
+import collections, json, math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -182,10 +182,10 @@ class Lay:
             with np.errstate(invalid="ignore"): ok[id_] &= ~((y > q[6] - TALL) & (y < top - STEP - .02))
         self.grid = (x0, z0, n, cell, Fl, ok); seen = np.zeros_like(ok); sx, sz = start or self.home or (self.cx, self.cz); st = self._cell(sx, sz)
         if st is None: self.notes.append("!! the start %d, %d is blocked" % (sx, sz)); return False
-        todo = [st]; seen[st] = True; up = .52
+        todo = collections.deque([st]); seen[st] = True; self.came = {st: None}
         FL = Fl.tolist(); OK = ok.tolist(); SE = seen.tolist()
         while todo:
-            i, k = todo.pop(); y = FL[i][k]; a, b = divmod(i, n); ground = k == 0
+            i, k = todo.popleft(); y = FL[i][k]; a, b = divmod(i, n); ground = k == 0
             for da, db in ((0, 1), (0, -1), (1, 0), (-1, 0)):
                 p, q = a + da, b + db
                 if not (0 <= p < n and 0 <= q < n): continue
@@ -194,7 +194,7 @@ class Lay:
                     e = FL[j][h]
                     if e != e: break
                     if e <= y + (.62 if ground and h == 0 else .37) and (best is None or e > FL[j][best]): best = h
-                if best is not None and OK[j][best] and not SE[j][best] and FL[j][best] > y - 3: SE[j][best] = True; todo.append((j, best))
+                if best is not None and OK[j][best] and not SE[j][best] and FL[j][best] > y - 3: SE[j][best] = True; self.came[(j, best)] = (i, k); todo.append((j, best))
         self.seen = np.array(SE); good = True
         for name, s in self.spots.items():
             c = self._cell(s["x"], s["z"], s.get("y"))
@@ -210,6 +210,19 @@ class Lay:
                 if abs(X_ - self.cx) > R - 2 or abs(Z_ - self.cz) > R - 2: continue
                 if c is None or not self._been(X_, Z_, self.base(t) + .4): self.notes.append("!! the door of %s at %d, %d is %s" % (t["m"], t["x"], t["z"], "blocked" if c is None else "not reached")); good = False
         return good
+
+    def route(self, x, z, y=None):
+        """The way on foot from the start to a place, a point every metre and a half: [[x, z, y]]"""
+        x0, z0, n, cell, Fl, ok = self.grid; y = high(x, z) if y is None else y; best = None
+        for da in range(-3, 4):
+            for db in range(-3, 4):
+                a, b = int(round((z - z0) / cell)) + da, int(round((x - x0) / cell)) + db
+                for k in range(Fl.shape[1]):
+                    if (a * n + b, k) in self.came and abs(Fl[a * n + b, k] - y) < 1.2 and (best is None or abs(da) + abs(db) < best[0]): best = (abs(da) + abs(db), (a * n + b, k))
+        if not best: return None
+        c = best[1]; P = []
+        while c is not None: P.append([round(x0 + (c[0] % n) * cell, 1), round(z0 + (c[0] // n) * cell, 1), round(float(Fl[c]), 2)]); c = self.came[c]
+        P = P[::-1]; return P[::3] + ([P[-1]] if len(P) % 3 != 1 else [])
 
     def _been(self, x, z, y=None):
         """Did the walk come within a metre of it, at its height?"""
@@ -272,6 +285,7 @@ class Lay:
         if picture: self.picture()
         f = os.path.join(GAME, "world", "places", self.id + ".json"); row = lambda q: json.dumps(q, separators=(",", ":"))
         with open(f, "w", newline="\n") as o: o.write('{"id":"%s","x":%g,"z":%g,"r":%g,\n"spots":{%s},\n"things":[\n%s\n]}\n' % (self.id, self.cx, self.cz, self.r, ",\n".join('"%s":%s' % (k, row(v)) for k, v in self.spots.items()), ",\n".join(row(t) for t in self.things)))
+        if check: json.dump({k: self.route(v["x"], v["z"], v.get("y")) for k, v in self.spots.items()}, open(os.path.join(HERE, "out", "routes_%s.json" % self.id), "w"))
         tri = sum(KIT[t["m"]]["tris"] for t in self.things); print("%s: %d things, %d kinds, %dk triangles, %d solids, %d spots%s" % (self.id, len(self.things), len({t["m"] for t in self.things}), tri / 1000, len(self.solids()), len(self.spots), "".join("\n   " + n for n in self.notes[:40])))
         return not any(n.startswith("!!") for n in self.notes)
 

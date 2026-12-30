@@ -93,6 +93,30 @@ static func start(main: Node) -> void:
 	made = {"things": n, "lots": lots.size(), "solids": solids, "ms": Time.get_ticks_msec() - t}
 	if World.args.has("quiet"): print("the places stand after %d ms: %s" % [made.ms, made])
 
+## The two long arms of light a lighthouse sends round.
+static func _beam(to: Node3D) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 20:
+		var a := TAU * i / 20.0
+		var b := TAU * (i + 1) / 20.0
+		for q: Array in [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]]:
+			var u := Vector3(cos(q[0]), sin(q[0]), 0)
+			var end: float = q[1]
+			st.set_normal(u)
+			st.set_uv(Vector2(0, end))
+			st.add_vertex(u * lerpf(0.5, 9.0, end) + Vector3(0, 0, end * 130.0))
+	var mesh := st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://world/places/beam.gdshader")
+	for k in 2:
+		var n := MeshInstance3D.new()
+		n.mesh = mesh
+		n.material_override = mat
+		n.rotation.y = PI * k
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		to.add_child(n)
+
 static func _read(f: String) -> Dictionary:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(f))
 	if d is Dictionary: return d

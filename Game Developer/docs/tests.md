@@ -47,6 +47,7 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `beast_pics` | takes the pictures for that book, after every drop of creatures; then `python tools/ui/beasts.py`. `who=green_slime` only one, `lands=all` the lands. `T=800 MOST=780` | 3 min |
 | `afar` | whoever shoots or casts harms one who stands at its full reach | 1 min |
 | `arms` | at a run, with each kind of weapon and with nothing: neither upper arm hangs back more than 22 degrees in the middle of its swing, and his hands are never both behind him (from Skargard, Robin, 2026-12-30: "looks nice now") | |
+| `soft` | her soft bones: they move at a run and in a leap, stay within their bounds, are still again after a second, plate holds them firmer than cloth; he has none | 1 min |
 | `sh tools/run.sh bot=rules_saved` | a hero with everything on him goes through a real save and comes back the same | 20 s |
 | `ways` | walks every road and trail on his own legs: where he sticks, swims or falls (`only=dawn_stair` one alone, with its seconds, `back=1` and back again; `edge=828,-384` over the edge of a height, twelve ways: what it costs him) | 5 min |
 | `traps` | where one falls in and has no way out, whom nobody can get to, who stands in a wall: every town and lair, or `hub=aurenhal`; judged by a true fall and a true leap (`LIGHT=1 FLAGS=--headless T=600 MOST=580`). `things=1`: does a way on foot lead to everything a quest wants gathered, to every chest and herb (under a minute) | 5 min |

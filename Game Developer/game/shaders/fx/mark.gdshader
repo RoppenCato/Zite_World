@@ -17,7 +17,7 @@ void fragment(){
 	float glow=exp(-max(d,0.)*2.6)*in_;
 	float fill=M.w>0.?smoothstep(to+.012,to-.012,f+(n-.5)*.03)*in_:0., lead=M.w>0.?smoothstep(.05,.0,abs(f-to))*in_*step(.02,to)*(1.-smoothstep(.97,1.,to)):0.;
 	float last=M.w>0.?smoothstep(.82,1.,to)*(.6+.4*sin(T*34.)):0.;
-	float al=in_*(.24+.10*n)+glow*.30+fill*(.30+.10*fine)+lead*.35+rim; float v=.30+.18*glow+fill*.16+lead*.35+last*.22; vec3 c=mix(c2.rgb,c1.rgb,clamp(v*1.7,0.,1.)); c=mix(c,c0.rgb,clamp(lead*.55+last*.35*fill,0.,1.)); c=mix(c,c0.rgb*1.25,rim);
+	float al=in_*(.33+.10*n)+glow*.30+fill*(.30+.10*fine)+lead*.35+rim; float v=.30+.18*glow+fill*.16+lead*.35+last*.22; vec3 c=mix(c2.rgb,c1.rgb,clamp(v*1.7,0.,1.)); c=mix(c,c0.rgb,clamp(lead*.55+last*.35*fill,0.,1.)); c=mix(c,c0.rgb*1.25,rim);
 	al=clamp(al,0.,.94); float on=k*going()*smoothstep(0.,.10,T)*(M.w>0.?1.-smoothstep(M.w,M.w+.14,T):1.);
 	c=mix(c2.rgb*.12,c,clamp(in_+rim,0.,1.)); al=max(al,dark*.55);
 	PREMUL_ALPHA_FACTOR=1.; ALBEDO=c*al*on; ALPHA=al*on*(1.-.25*c1.a);

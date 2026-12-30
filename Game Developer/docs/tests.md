@@ -33,6 +33,9 @@ A picture of any place or moment: `tools/run.sh looks=` and `play=` (`README.md`
 | Date, version | Where | Milliseconds on the card | Note |
 | --- | --- | --- | --- |
 | 2026-12-30, before the towns | all nine zones, 3440x1440, picture high | 3 to 6 (budget 12) | Keith; other games ran beside it. Our own code 13 to 27 ms near mistveil_view_5: the mobs, given to Curt |
+| 2026-12-30, towns, fine turf, soft shadows | 18 places in all nine zones, 3440x1440, picture high | 5.7 to 8.9 (budget 12); dearest moonpool 8.9, emberhall 8.6, elder_grove 8.6; Aurenhal 6.4 | Keith; other games ran beside it. 103 to 158 a second, slowest hundredth 10 to 18 ms; the world's share of our own code 0.3 to 0.5 ms; 4 to 10 M triangles, 820 to 2150 draws |
+| the same | three rides at a gallop | 8.0 to 8.4 | 95 to 99 a second, slowest hundredth 17 to 19 ms; one step of 21 ms between lastlight and fallen_abbey each time (11 of it plants) |
+| the same day, a little earlier | the start: low, middle, high | 3.3, 4.1, 6.8 | `levels=1` |
 
 ## Rounds
 

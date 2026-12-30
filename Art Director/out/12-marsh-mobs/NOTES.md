@@ -6,24 +6,26 @@
 - **`armor/heads.json`**: which hats and helmets hide the hair or the beard; `hero.gd` asks for it. It was missing until now: hair stuck through closed helmets.
 - **All creatures and mounts made before: take them again.** Godot's import throws away the track of a bone that lies at rest in a movement; the bone then stays where the movement before left it (a mouth open, a hat in the air). Every such bone now has a track. Tried in Godot 4.8 with the goblin slinger: 1 to 4 bones were missing in each movement, now none.
 **Why so:** the marsh is where the game is strangest and funniest: a leech with somebody's boot on its tail, a troll aunt in a sun hat, a mushroom witch whose cauldron walks on legs, one in a striped sock. Mine.
-**When things happen** (seconds from the start):
+**Built again (later the same night):** every blow lands at .45 of its movement as the game wants it, `cast` goes round, shaman, archer, witch and Murkroot carry the world's own signs. This table replaces the first one.
 
-| Creature | `attack` | `attack2` | `cast` | Special |
-| --- | --- | --- | --- | --- |
-| giant_leech | .48 | .69 | spits .72 | `latch` (3.0): springs .60, hangs on from .8, drinks till 2.6 |
-| lizardman_warrior | .45 | .62 | .46 | `dash` (1.23): spear out .45 to .95 |
-| lizardman_shaman | .54 | .51 | .65 | `rain` (2.23): staff up .8 to 1.6 |
-| drowned_dead | .58 | .47 | .75 | `rise` (2.27): begins where `death` ends |
-| bone_archer | looses 1.02 | .58 | .75 | `volley` (2.43): looses .82, 1.30, 1.78 |
-| bog_troll, rare_auntie | .72 | .61 | roars (1.63) | `heal` (2.43): works .4 to 1.5, well at 1.6 |
-| swamp_witch | .54 | .45 | .67 | `hex` (2.1): stirs till 1.45 (break it before), points 1.55 |
-| mother_murkroot | .72 | stomps .75 | .78 | `great_hex` goes off 2.3; `cauldron_splash` .94; `bog_pools` .54 left, 1.24 before her, 1.94 right; `false_images` fades from .75, gone .95 |
-| mawgrim | fire head .77 | frost .57, venom 1.0 | roars (1.8) | `head_slam` 1.37; `fire_breath`, `frost_breath`, `venom_breath` 1.05 to 2.40, from its right to its left; `fourth` (4.23): the egg cracks 1.1, the head is out 2.2, all roar 2.9 to 3.6 |
+**When each blow lands** / the movement's length, seconds
+
+| Creature | attack | attack2 | others | walk / run, m/s |
+|---|---|---|---|---|
+| giant_leech | .47/1.04 | .68/1.52 | windup 1.0 held, latch 2.67 goes round | .19 / .62 |
+| lizardman_warrior | .45/1.00 | .62/1.39 | windup .7 held, spear_dash .53 goes round | 1.25 / 4.85 * |
+| lizardman_shaman | .53/1.18 | .51/1.12 | cast 1.8 goes round, cast_go .6, healing_rain 2.23 | 1.12 / 3.88 * |
+| drowned_dead | .58/1.29 | .47/1.05 | cast .68/1.51 | .94 / 4.10 * |
+| bone_archer | .95/2.10 (also as `shoot`) | .58/1.29 | cast .75/1.66, volley .81/1.80 | 1.56 / 5.56 * |
+| bog_troll, rare_auntie | .72/1.60 | .61/1.36 | heal 2.43, works .4 to 1.5 | 1.04 / 5.84 |
+| swamp_witch | .53/1.18 | .45/1.00 | hex 1.08/2.40, cast 1.43 goes round, cast_go .36/.80 | 1.00 / 3.73 * |
+| mawgrim | .77/1.71 | frost head .81, venom head 1.22, of 1.80 | head_slam 1.36/3.02, cast .85/1.90, each breath 1.60/3.55 (from .45 to .82 of it) | 1.34 / 4.67 |
+| mother_murkroot | .72/1.60 | .75/1.67 | great_hex .88/1.96, cauldron_splash .94/2.09, bog_pools throws at .54, 1.24, 2.02 of 2.76, false_images gone at .95/2.11, cast 1.43 goes round, cast_go .36/.80 | 1.34 / 4.26 |
+
+\* measured; a little sliding is likely.
 
 - **After `fourth`, play Mawgrim's movements that end in `_4`** (`idle_4`, `attack_4` ...): the plain ones show three heads and a closed egg.
 - Places to hang effects on: Murkroot `brew`, `hand`; Mawgrim `mouth_a` fire, `mouth_b` frost, `mouth_c` venom, `mouth_d` the newborn.
-- Four names differ from `mobs.json`: `dash` is `spear_dash`, `rain` is `healing_rain`, `rise` is `rise_again`, `heal` is `regrow`.
-- Speeds at which the feet hold still (m/s, walk and run): trolls 1.04, 5.84; Murkroot 1.34, 4.26; Mawgrim 1.34, 4.67; leech .19, .62 (it will slide at the game's speed). The others are not measured.
-**What is weak:** on some of the warrior's sets (05, 10, 12) small dark patches of the cloth beneath come through the plate: being mended. Sets 03 to 08 and 10 are up to 4k over the 24k for both bodies in one file. The trolls stand 2.8 m bent, not 3; shaman, archer and witch are taller than their data because of plume, hood and hat. Mawgrim's fourth head hides behind the king's from some sides.
+**What is weak:** (the warrior's sets: see 23-warrior-sets.) The tip of Mawgrim's tail dips 40 cm into the ground in his run. The signs on the archer's bow are too small to be read. The trolls stand 2.8 m bent, not 3; shaman, archer and witch are taller than their data because of plume, hood and hat. Mawgrim's fourth head hides behind the king's from some sides.
 **Not tested:** not seen in the game, judged in still moments. The cure was tried on one creature in Godot, and run over all.
 **Origin:** made here by script (`tools\zite\make\mobs_c\`, `armor_w\`); movements of those on two legs partly lent (Mixamo, may be used: Robin, 2026-12-29).

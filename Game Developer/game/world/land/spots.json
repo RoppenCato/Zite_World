@@ -1605,5 +1605,6 @@
 {"id":"sunken_stormcoast_2","kind":"sunken","x":1376,"y":-12.68,"z":-1322,"yaw":3.75,"r":1.5,"zone":"stormcoast","depth":12.7,"face":0.0},
 {"id":"sunken_stormcoast_3","kind":"sunken","x":904,"y":-17.28,"z":-1288,"yaw":4.31,"r":1.5,"zone":"stormcoast","depth":17.3,"face":0.0},
 {"id":"sunken_stormcoast_4","kind":"sunken","x":766,"y":-25.84,"z":-1412,"yaw":2.39,"r":1.5,"zone":"stormcoast","depth":25.8,"face":0.0},
-{"id":"sunken_evernight_1","kind":"sunken","x":524,"y":-9.11,"z":-1172,"yaw":4.74,"r":1.5,"zone":"evernight","depth":9.1,"face":0.0}
+{"id":"sunken_evernight_1","kind":"sunken","x":524,"y":-9.11,"z":-1172,"yaw":4.74,"r":1.5,"zone":"evernight","depth":9.1,"face":0.0},
+{"id":"chest_sunblossom_7","kind":"chest","x":-56.2,"y":21.59,"z":1185.0,"yaw":-1.3,"r":1.5,"zone":"sunblossom"}
 ]}

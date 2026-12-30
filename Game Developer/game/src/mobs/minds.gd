@@ -35,6 +35,7 @@ static func _calm(m: Mob, dt: float) -> void:
 	if _sees(m, dt):
 		_notice(m)
 		return
+	if m.spot_.has("rival") and _quarrels(m, dt): return
 	var from := m.flat(m.home)
 	if m._said <= 0.0:
 		m._said = m.rng.randf_range(2.5, 7.5)
@@ -51,6 +52,30 @@ static func _calm(m: Mob, dt: float) -> void:
 			m._goes_to = false
 			m.stuck = 0.0
 		else: m.goto(m._goal, m.K.walk, dt)
+
+## Two who quarrel (Camps._two) go round each other; by turns one threatens or snaps, and the other gives way a step. Nobody is hurt, and it is over as soon as one of them has seen him. False: there is nobody to quarrel with. (Ross)
+const SNAPS := [1.6, 3.4]
+static func _quarrels(m: Mob, dt: float) -> bool:
+	var p := m.spot_
+	var q: Dictionary = p.rival
+	var o := q.two[1 - int(p.nr)].mob as Mob
+	if o == null or o.dead or o.st != "calm": return false
+	if Mobs.clock >= q.next:
+		q.turn = 1 - int(q.turn)
+		q.at = Mobs.clock
+		q.next = Mobs.clock + m.rng.randf_range(SNAPS[0], SNAPS[1])
+		var w := m if q.turn == p.nr else o
+		var n := "warn" if w.rng.randf() < 0.3 else "attack"
+		w.fig.one(n, maxf(0.6, w.fig.long(n)))
+		if w.d < 40.0: w.sound("idle" if n == "warn" else "attack", 0.5, w.rng.randf_range(0.95, 1.08))
+	var since: float = Mobs.clock - q.at
+	var off := 1.2 + m.r + (-0.4 if q.turn == p.nr and since < 0.6 else 0.8 if q.turn != p.nr and since > 0.3 and since < 1.3 else 0.0)
+	var a := Mobs.clock * 0.2 + PI * int(p.nr)
+	var to: Vector3 = p.mid + Vector3(sin(a), 0, cos(a)) * off
+	if m.flat(to) > 0.2: m.goto(to, m.K.walk * (1.8 if since < 1.3 else 1.0), dt, false)
+	m.face = m.yaw_to(o.at)
+	m.turn = 6.0
+	return true
 
 ## In a beginner's land one at a time turns on him (`one` in spawns.json; Roland, GD after Ross's find 37): who lives there leaves him alone while another is at him, and BREATH seconds after.
 const BREATH := 8.0

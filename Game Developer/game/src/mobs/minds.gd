@@ -92,7 +92,7 @@ static func _sees(m: Mob, dt: float) -> bool:
 	m._eyes = 0.22 + m.rng.randf() * 0.1
 	if m.d > 40.0: return false
 	var h := m.him()
-	var see: float = m.K.see * Mobs.dares(m)
+	var see: float = m.K.see * Mobs.dares(m) * float(m.K.get("shy", 1.0))      # shy: it leaves him alone until he is so much nearer
 	if absf(angle_difference(m.yaw, m.yaw_to(h.at))) > 1.7: see *= 0.6
 	if m.d > see or absf(h.at.y - m.at.y) > 9.0: return false
 	Mobs.asks += 1
@@ -197,7 +197,10 @@ static func _special(m: Mob, h: Unit) -> bool:
 
 ## Whether it is its turn to aim at him.
 static func may_aim(m: Mob, s: Dictionary) -> bool:
-	if m is Boss or not s.kind in AIMS: return true
+	if m is Boss: return true
+	if s.get("alone", false):      # while one rolls the others wait: two such at one moment nobody can step out of
+		for u in Mobs.list: if u != m and u is Mob and not u.dead and u.move and u.move.o.get("id", "") == s.id: return false
+	if not s.kind in AIMS: return true
 	var red := float(s.get("told", 0.0)) > 0.0
 	var n := 0
 	for u in Mobs.list:

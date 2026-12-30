@@ -167,6 +167,7 @@ func m_frost_ring(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 			Warrior.lays(N, u)
 			for a in u.auras: if a.id == "m_frost_ring" and not a.has("fx"): a.fx = Fx.play("m_frost_ring_aura", {"unit": u}))
 
+func m_dragon(_N: Dictionary, _to: Unit, _at: Vector3) -> void: pass      # Dawnling hears Bus.used and comes, or goes (dawnling.gd; Curt)
 func m_kindled_mind(N: Dictionary, _to: Unit, _at: Vector3) -> void: own(N)
 func m_frost_ward(N: Dictionary, _to: Unit, _at: Vector3) -> void: own(N, "", {"fx": Fx.play("m_frost_ward_aura", {"unit": me()})})
 func m_combustion(N: Dictionary, _to: Unit, _at: Vector3) -> void: own(N, "", {"fx": Fx.play("m_combustion_aura", {"unit": me()})})

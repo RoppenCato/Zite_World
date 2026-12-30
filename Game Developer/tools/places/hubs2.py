@@ -67,6 +67,7 @@ def lanternroot():
     S = Square(L); S.tell("reading", -7, -7); S.tell("broth", 6.5, -7); S.tell("chess", 7, 3.5); S.tell("crates_cat", -9, 4); S.tell("moontubs", -4, -7); S.tell("moontubs", 6.5, 9.5); S.tell("moontubs", -6.6, 9); S.wide()
     d = lambda x, z: math.hypot(x - cx, z - cz); L.strew([MW + "elder_a", MW + "elder_b", MW + "elder_c"], 7, lambda x, z: 50 < d(x, z) < 76, 7, s=(.8, 1.05)); L.strew([MW + "moontree_a", MW + "moontree_b", MW + "moontree_c"], 16, lambda x, z: 32 < d(x, z) < 76, 3.2)
     L.strew([MW + "glowcap_a", MW + "glowcap_b", MW + "glowcap_c", MW + "glowcap_a"], 26, lambda x, z: 13 < d(x, z) < 72, 1.4, s=(.6, 1.1)); L.strew([MW + "glowfern_a", MW + "moonflower_a", MW + "moonflower_a", T + "mushroom_lamp_a"], 110, lambda x, z: 11 < d(x, z) < 70, .5); L.strew([MW + "root_a", MW + "root_b"], 7, lambda x, z: 26 < d(x, z) < 74, 2.6, s=(.7, 1.)); L.strew([MW + "crystal_a", MW + "crystal_b", MW + "rock_a", MW + "rock_b"], 16, lambda x, z: 24 < d(x, z) < 74, 1.2)
+    L.shift(("mushroom_lamp_c",), -834.66, 896.51, .3, -2.9, -.8); L.away("mushroom_lamp_c", (-800.51, 900.78, .3))      # Thessaly stood in the one (Ross), the tailor in the other: his stall has a lamp
     stalls(L, scribe=(-805.4, 893.4, 285)); loom(L)
     return L.done(cell=.25)
 

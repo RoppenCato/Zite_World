@@ -154,8 +154,10 @@ L.spot("plaza", *P(15.5, 100), look(*P(15.5, 100), 0, 0)); L.spot("waystone", 14
 # a ring of stalls, seats, banners and tubs of flowers about the Zite; the four ways to the stairs stay open, 6 m
 SQ = Square(L, Y=TOP); SQ.floor = lambda x, z: 8.4 < math.hypot(x, z) < 27.5
 for f in [90.0, 180.0, 285.0, 0.0]: SQ.low.append((*P(5, f), *P(33, f), 3.0))
-for name, r, f in (("city_flowers", 17.5, 318), ("city_stall", 17.5, 226), ("city_books", 18.0, 340), ("city_stall", 18.5, 156), ("city_flowers", 20.5, 118), ("city_chess", 13.6, 208), ("city_chess", 20.5, 24), ("seat", 12.4, 330), ("seat_cat", 12.4, 232), ("seat", 12.4, 258), ("seat", 12.4, 306), ("seat_cat", 12.4, 150), ("seat", 12.4, 122), ("seat", 13.4, 20), ("banners", 15.6, 298), ("banners", 15.6, 246), ("banners", 15.6, 194), ("banners", 15.6, 346), ("banners", 16.5, 134), ("banners", 22.5, 66)):
+for name, r, f in (("city_flowers", 17.5, 318), ("city_stall", 17.5, 226), ("city_books", 18.0, 340), ("city_stall", 18.5, 156), ("city_flowers", 20.5, 118), ("city_chess", 13.6, 208), ("city_chess", 20.5, 24), ("seat", 12.4, 330), ("seat_cat", 12.4, 232), ("seat", 12.4, 258), ("seat", 12.4, 306), ("seat_cat", 12.4, 150), ("seat", 12.4, 122), ("seat", 13.4, 20)):
     x, z = P(r, f); SQ.tell(name, x, z, look(x, z, 0, 0), within=3, turns=(0,))
+for f in (90.0, 180.0, 285.0, 0.0):      # two banners at each stair, at the rim: in the ring, where one walks, they hung before the eye behind him
+    for s in (-1, 1): x, z = P(28.6, f + s * 9.5); L.put(A + "banner", x, z, out(f) + 180 + (180 if s > 0 else 0), Y=TOP, s=.9); [L.put("props/flower_tub_" + "ab"[q > 0], *P(28.2, f + s * (9.5 + q)), 0, Y=TOP, s=.8) for q in (-1.7, 1.7)]
 SQ.wide()
 
 

@@ -42,6 +42,10 @@ STORIES = {
     "vigil": [("town/copperdig/candles_a", 0, 0, 0, {}), ("nature/evernight/shard_a", 0, -1.2, 20, dict(s=.8)), (P + "rug_a", 0, 1.0, 0, {}), ("town/copperdig/candles_a", 1.3, -.6, 80, dict(s=.8)), ("town/copperdig/candles_a", -1.3, -.5, 200, dict(s=.8)), (P + "flower_tub_c", -2.1, .2, 0, {})],
     "map": [(P + "table_a", 0, 0, 0, {}), (P + "book_stand_a", 1.5, .2, -20, {}), (P + "stool_a", -.4, 1.0, 0, {}), (P + "banner_a", -1.8, -.6, 0, {}), (P + "crate_a", 1.6, -.9, 10, {}), (P + "cups", -.55, 0, 0, dict(y=.82)), (P + "cat_b", 1.6, -.9, 90, dict(y=.8))],
     "arms": [(P + "weapon_rack_a", 0, 0, 0, {}), (P + "armour_stand_a", 1.7, .1, -12, {}), (P + "barrel_b", -1.6, .1, 0, {}), (P + "crate_a", -1.5, 1.05, 12, {}), (P + "stool_a", .5, 1.1, 0, {})],
+    # the great fire of the last camp: seats all round it, the night's supper on it
+    "watchfire": [("town/lastlight/brazier", 0, 0, 0, dict(s=1.25)), ("town/hearthglade/log_bench", 2.7, 0, -90, {}), ("town/hearthglade/log_bench", -2.7, 0, 90, {}), ("town/hearthglade/log_bench", 0, -2.7, 0, {}), (P + "woodpile_a", -2.6, -2.5, 40, dict(s=.8)), (P + "cat_a", 2.75, .5, -70, dict(y=.46))],
+    "shards": [("town/lastlight/shard", 0, 0, 0, dict(s=.42)), ("town/copperdig/candles_a", 1.25, .5, 0, dict(s=.8)), ("town/copperdig/candles_a", -1.2, .6, 120, dict(s=.8)), ("nature/evernight/nightrose_a", .5, 1.3, 0, {}), ("nature/evernight/nightrose_a", -.6, 1.4, 80, dict(s=.8))],
+    "tent_out": [("town/lastlight/tent_a", 0, 0, 0, dict(s=.62)), (P + "crate_a", 2.4, 1.0, 10, {}), (P + "sack_a", -2.3, 1.2, 0, {}), (P + "rug_a", 0, 3.0, 90, {}), (P + "cat_c", .5, 3.0, 30, dict(y=.05))],
     "warm": [("town/lastlight/brazier", 0, 0, 0, dict(s=.8)), ("town/hearthglade/log_bench", 0, 2.0, 180, {}), ("town/hearthglade/log_bench", 2.0, -.2, -90, {}), (P + "sack_a", -1.8, .3, 0, {}), (P + "cat_b", .35, 2.0, 20, dict(y=.46))],
     # the city's
     "seat": [("town/aurenhal/bench", 0, 0, 0, {}), ("town/aurenhal/flower_urn", -1.75, 0, 0, {}), ("town/aurenhal/flower_urn", 1.75, 0, 0, {})],

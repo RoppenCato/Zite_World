@@ -30,7 +30,7 @@ func _ready() -> void:
 	if args.has("at"):
 		var q: PackedStringArray = args.at.split(",")
 		at = Vector3(float(q[0]), 0.0, float(q[1]))
-	hero.start(at, float(args.get("yaw", 0.0)))
+	hero.start(at, float(args.get("yaw", 0.0 if args.has("at") else World.turn("start"))))
 	view = View.new(self)
 	add_child(_add(fx))
 	Places.start(self)

@@ -28,6 +28,9 @@ func make() -> void:
 	g.show_behind_parent = true      # light behind him, not over him: his armour may be as dark as the glass
 	g.draw.connect(func() -> void: UiLook.put(g, "glow", _hero.size * Vector2(0.5, 0.52), 400.0, Color(0.42, 0.62, 1.0, 0.75)))
 	_hero.add_child(g)
+	_hero.mouse_target = true      # a thing from the bags may be let go on himself: it finds its place
+	_hero.set_drag_forwarding(Callable(), func(_p: Vector2, d: Variant) -> bool: return d is Dictionary and d.get("from", "") == "bag" and d.get("item", {}).get("slot", "") != "",
+		func(_p: Vector2, d: Variant) -> void: UiBagTools.wear(int(d.i)))
 	c.add_child(_hero)
 	var r := begin_row(0)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER

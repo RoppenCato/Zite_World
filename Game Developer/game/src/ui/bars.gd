@@ -184,16 +184,11 @@ func _xp() -> void:
 	var k := clampf(Sheet.xp / need, 0.0, 1.0)
 	if _xp_shown < 0.0 or k < _xp_shown: _xp_shown = k if _xp_shown < 0.0 else 0.0
 	_xp_shown = move_toward(_xp_shown, k, _dt * maxf(0.04, absf(k - _xp_shown) * 3.0))
-	var rest := _rest()
 	UiBox.nine(get_canvas_item(), "bar", r)
 	var i := r.grow(-1.8)
-	if rest > 0.0: UiBox.nine(get_canvas_item(), "fill", Rect2(i.position, Vector2(i.size.x * clampf(k + rest / need, 0.0, 1.0), i.size.y)), Color(UiLook.hue("rest"), 0.42))
-	if _xp_shown > 0.002: UiBox.nine(get_canvas_item(), "fill", Rect2(i.position, Vector2(maxf(3.0, i.size.x * _xp_shown), i.size.y)), UiLook.hue("rest" if rest > 0.0 else "xp").lightened(0.10 + 0.35 * _xp_flash))
+	if _xp_shown > 0.002: UiBox.nine(get_canvas_item(), "fill", Rect2(i.position, Vector2(maxf(3.0, i.size.x * _xp_shown), i.size.y)), UiLook.hue("xp").lightened(0.10 + 0.35 * _xp_flash))
 	for j in range(1, 10): draw_line(Vector2(i.position.x + i.size.x * j / 10.0, i.position.y), Vector2(i.position.x + i.size.x * j / 10.0, i.end.y), Color(0, 0, 0.05, 0.55), 1.2)
 	UiBox.nine(get_canvas_item(), "bar_rim", r)
-
-static func _rest() -> float:
-	return float(Ui.maybe(Sheet, "rested", [], 0.0))
 
 func _charges(x: float, y: float) -> void:
 	var n := Combat.charges()
@@ -231,7 +226,7 @@ func _casting(x: float, y: float) -> void:
 func _card(i: int) -> Dictionary:
 	if i >= 200:
 		if Sheet.level >= Rules.MAX_LEVEL: return UiCard.words("Level 60", "There is no higher.")
-		return UiCard.words("Level %d" % Sheet.level, "%s of %s experience to level %d." % [UiLook.num(Sheet.xp), UiLook.num(Rules.xp_to(Sheet.level)), Sheet.level + 1] + ("\nRested: twice as much from the next kills." if _rest() > 0.0 else ""))
+		return UiCard.words("Level %d" % Sheet.level, "%s of %s experience to level %d." % [UiLook.num(Sheet.xp), UiLook.num(Rules.xp_to(Sheet.level)), Sheet.level + 1])
 	if i >= 100:
 		var n: String = BOARDS[i - 100][0]
 		if n == "home": return charm()

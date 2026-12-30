@@ -63,6 +63,7 @@ func _quests() -> void:
 	var frag := []
 	for id: String in T:
 		var r: Dictionary = T[id]
+		for t: String in [r.say, r.wait, r.done] + (r.tasks as Array).map(func(t: Dictionary) -> String: return t.words): want(not "<" in Quests.keyed(t) and not "()" in Quests.keyed(t), "%s: its keys can be said: %s" % [id, t])
 		for who: String in _each_of(r.giver) + _each_of(r.ender): want(_npc(who), "%s: %s lives" % [id, who])
 		for a: String in r.after: want(T.has(a) and int(T[a].level) <= int(r.level), "%s comes after %s, which is there and not harder" % [id, a])
 		var z := Zones.one(r.zone)

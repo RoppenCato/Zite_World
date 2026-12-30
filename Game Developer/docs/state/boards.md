@@ -25,7 +25,12 @@ A board is a script that extends `UiPanel` (its head says how) and a line in `Ui
 - **Map**: opens on the whole land, the wheel goes nearer. `world/land/map.png` (Ross); without it one is painted from `data/zones.json`. Marks that would lie upon each other are one.
 - **Sounds**: `Ui.sound("click")` is `ui_click`. What `Bus` tells of is played by `Score`, never here.
 - **Skin, hair and eyes** to choose from: `UiLooks.dyes()`, the hero's own (`Hero.dyes()`, Percy's `models/hero/colours.json`). They are multiplied on his bodies, so the swatches show `UiLooks.shown()`. The made hero wears what `classes.json` gives him first.
-- **Level up**: under the top of the glass, lower when a boss's bar is there; gone after 2.5 s in a fight.
+- **Level up** (`fanfare`): in a fight at the very top, without its small words, gone after 2.5 s; the words come as lines when the fight is over. While a boss has his bar it waits.
+- **A boss** (`frames.boss()`): his bar at the very top, his acts under it. While it is up no zone's name comes and one that stands goes in 0.3 s, he has no plate, and what he says (`Ui.say("King Gloop: ...")`) stands in a band over the action bars, under the hero's feet. He himself is never covered.
+- **Names over heads** (`plates`) step down from under a zone's name or a level up in a fight; else they go for that while.
+- **Faces in the rings** (`portrait`): not the one who runs about, but a body of its own that stands at ease in a small world with its own light. Taken once, and anew only when hat, hair, face, shoulders or chest change. Until it is there the ring shows the sign of his kind (`SIGNS`, by race). Whoever's eyes do not lie on the bone of his head gets a line in `EYES`.
+- **Talents** (`talent_board`): an arrow from each one to the one that needs it, gold once it is met. The card of a shut one says all that is missing, in red.
+- **Rest**: there is none in this game for now (Roland, GD), so the xp bar shows none.
 - **Picture low, middle, high**: `World.set_picture`, at once; the board says "One moment" first.
 
 ## Keys
@@ -37,4 +42,6 @@ A board is a script that extends `UiPanel` (its head says how) and a line in `Ui
 - `W=1600 H=900 MOST=300 T=500 sh tools/play.sh boards C:/folder` (`cls=magician`, `only=bag,talents`): every board with a hero of level 60 of each class: drawn, worn, learnt, bought, sold; a picture of each. Also at 1920x1080 and 3440x1440.
 - `saves`: a hero made, left, gone on with. `monkey`: everything pressed at random.
 - One board in the game: `sh tools/run.sh play="cls magician; lvl 20; secs 1; board bag; secs 1; snap a" out=C:/folder`.
-- A test's window is out of sight, so Godot does not know where a drawn thing is let go: `carry` in `boards.gd` hands it over by the board's own two functions. **The letting go itself has only been tried so, never by a hand.**
+- `FLAGS=--headless W=1600 H=900 MOST=90 T=110 sh tools/play.sh hands C:/folder`: **the dragging, by real mouse events from pressing to letting go**: book to bar, bar to bar, off the bar, bag to the hero (his places and himself), hero to bag, potion to bar, right click to wear and to sell, a real stall, then sixty wild drags after which nothing is lost. It must run headless: in a window Godot takes the place of letting go from the computer's own pointer, which a test never moves.
+- `W= H= MOST=140 T=160 sh tools/play.sh glass C:/folder` (`only=boss,level`, `of=king_gloop,vexweave`): a boss wakes and is to be seen; a real level up in the middle of a fight.
+- `sh tools/play.sh faces C:/folder` (`only=still,mobs,heroes`, `clock=0.5`): every creature, every boss and the hero in every hat on two sheets; his own face does not stir while he casts.

@@ -111,7 +111,7 @@ func tick(dt: float) -> void:
 	for l: Array in [[_said, 3.2], [_got, 5.0]]:
 		for q: Dictionary in l[0]: q.t += dt
 		while l[0] and l[0][0].t > l[1]: l[0].pop_front()
-	if _head:
+	if _head and not fan.busy():      # one great thing at a time
 		_head.t += dt
 		if _head.t > 4.0: _head = {}
 	elif _sub:
@@ -157,7 +157,7 @@ func _draw() -> void:
 
 func _places(mid: float, s: Rect2) -> void:
 	var q := _head if _head else _sub
-	if q:
+	if q and not (fan.busy() and q == _head):
 		var t: float = q.t
 		var big := q == _head
 		var a := clampf(t * 5.0, 0.0, 1.0) * clampf(((4.0 if big else 3.0) - t) * 1.4, 0.0, 1.0)

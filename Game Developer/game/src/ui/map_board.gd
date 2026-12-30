@@ -33,12 +33,16 @@ class Map_ extends Control:
 	var quest := ""
 	var _near := 1.0                ## 1: all of the land
 	var _mid := Vector2(0.5, 0.5)   ## the share of the picture in the middle
+	var _aim: Variant = null        ## what it was opened on, until he moves it
 	var _held := false
 	var _moved := 0.0
 	var _over := {}
 	var _t := 0.0
 	func _init() -> void:
 		clip_contents = true
+		resized.connect(func() -> void:      # it knows its own size only when it is laid out: then what it was opened on is in the middle again
+			if _aim != null: _mid = _aim
+			_keep())
 		mouse_exited.connect(func() -> void:
 			_over = {}
 			Ui.it.tip.away(self))
@@ -51,6 +55,7 @@ class Map_ extends Control:
 				_near = 2.6
 				_mid = UiMap.uv(m.at.x, m.at.z)
 				break
+		_aim = _mid
 		_keep()
 	func _least() -> float: return size.y / maxf(size.x * 0.80, size.y)      ## so far off that all of the land is seen
 	func _side() -> float: return maxf(size.x * 0.80, size.y) * _near
@@ -117,7 +122,7 @@ class Map_ extends Control:
 		return o
 	func _ink(w: String, p: Vector2, s: int, f: Font, c := Color("3a2c44")) -> void:
 		var n := UiLook.wide(w, s, f)
-		draw_string_outline(f, p - Vector2(n * 0.5, 0), w, HORIZONTAL_ALIGNMENT_LEFT, -1, s, 5, Color(0.98, 0.93, 0.78, 0.82))
+		draw_string_outline(f, p - Vector2(n * 0.5, 0), w, HORIZONTAL_ALIGNMENT_LEFT, -1, s, 8, Color(0.99, 0.95, 0.82, 0.92))
 		draw_string(f, p - Vector2(n * 0.5, 0), w, HORIZONTAL_ALIGNMENT_LEFT, -1, s, c)
 	func _under(p: Vector2) -> Dictionary:
 		var best := {}
@@ -136,6 +141,7 @@ class Map_ extends Control:
 		if e is InputEventMouseMotion:
 			if _held:
 				_moved += e.relative.length()
+				_aim = null
 				_mid -= e.relative / _side()
 				_keep()
 				return
@@ -151,6 +157,7 @@ class Map_ extends Control:
 			match e.button_index:
 				MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
 					if not e.pressed: return
+					_aim = null
 					var at: Vector2 = _mid + (e.position - size * 0.5) / _side()
 					_near = clampf(_near * (1.22 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.22), _least(), 6.0)
 					_mid = at - (e.position - size * 0.5) / _side()

@@ -1,9 +1,8 @@
 extends Bot
-## ALL a phone: the stick runs and sprints him, the right thumb turns the eye, the round buttons strike, guard, jump and dodge, the belt and the boards answer a finger
+## ALL a phone: the stick runs him, the right thumb turns the eye, the round buttons strike, jump and dodge, the belt and the boards answer a finger
 ## ARGS touch=1 dp=1 W=412 H=915
 
 func play() -> void:
-	Foes.peace = true
 	Save.began = true
 	await tp(0, 0)
 	await secs(0.3)
@@ -17,10 +16,6 @@ func play() -> void:
 	await secs(2.0)
 	var run := hero().at.distance_to(was)
 	want(run > 6.0, "the stick runs him %.1f m in 2 s" % run)
-	was = hero().at
-	finger_to(0, s + Vector2(0, -95))
-	await secs(2.0)
-	want(hero().at.distance_to(was) > run * 1.15, "pushed past its rim he sprints: %.1f m" % hero().at.distance_to(was))
 	var yaw := main.view.yaw
 	finger(1, Vector2(g.x * 0.6, g.y * 0.42))
 	finger_to(1, Vector2(g.x * 0.6 - 70.0, g.y * 0.42))
@@ -43,18 +38,13 @@ func play() -> void:
 	await secs(0.6)
 	want(hero().at.distance_to(was) > 1.0, "he dodges")
 	await secs(0.6)
-	finger(0, T._place("guard")[0])
-	await secs(0.5)
-	want(hero().guarding, "the shield is up while its button is held")
-	finger_up(0)
-	await secs(0.5)
-	want(not hero().guarding, "and down again")
+	var d := dummy(1.5)
 	Snd.heard.clear()
 	finger(0, T._place("strike")[0])
 	await step(2)
 	finger_up(0)
 	await secs(0.6)
-	want(Snd.heard.any(func(n: String) -> bool: return n.begins_with("swish")), "he strikes")
+	want(Does.attacking and Combat.target == d, "he strikes")
 	hero().hp = 40.0
 	var b: Rect2 = Ui.it.hud._belt_at[0]
 	finger(0, b.get_center())

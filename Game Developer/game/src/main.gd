@@ -4,7 +4,6 @@ extends Node3D
 ##
 ## Words after `--` on the command line come into `args`: `godot --path game -- world=desert clock=20` gives {"world": "desert", "clock": "20"}.
 ##   bot=<name>     runs game/tests/<name>.gd, which sets `by_hand` and calls `step(dt)` itself
-##   file=<path>    begins from another idea than data/game.json (src/idea.gd)
 ##   at=x,z  yaw=a  where he begins;  full  fills the screen;  quiet=1  a test: no window in sight, no sound, no saves of the player's touched
 
 static var it: Main
@@ -14,8 +13,6 @@ static var by_hand := false        ## a test drives: `_process` does nothing, th
 var hands := Hands.new()
 var hero: Hero
 var view: View
-var goal: Goal
-var aim := Aim.new()
 var clock := 0.0                   ## seconds the game has stood, real ones
 var fx := Fx.new()
 
@@ -23,11 +20,9 @@ func _ready() -> void:
 	it = self
 	by_hand = false
 	args = words()
-	var idea := Idea.read(args.get("file", ""))
 	Save.load_settings()
-	World.build(self, args.merged({"world": Idea.world(idea, args), "look": idea.get("look", {})}, true))
+	World.build(self, args.merged({"world": _land(), "look": Data.table("game").get("look", {})}, true))
 	add_child(_add(Bits.new()))
-	add_child(_add(Edge.new()))
 	hero = Hero.new()
 	add_child(hero)
 	var at := World.spot("start")
@@ -36,21 +31,15 @@ func _ready() -> void:
 		at = Vector3(float(q[0]), 0.0, float(q[1]))
 	hero.start(at, float(args.get("yaw", 0.0)))
 	view = View.new(self)
-	Fight.start(self)
-	Foes.start(self)
-	Idea.lay(idea, hero)
-	Ui.build(self)
-	add_child(aim)
-	_window()
-	goal = Goal.new(idea)
 	add_child(_add(fx))
 	Combat.start(self)
+	Ui.build(self)
+	_window()
 	Mobs.start(self)
 	Folk.start(self)
 	Score.start()
-	Idea.people(idea)
 	World.on_built.append(_landed)
-	Save.keep("hero", func() -> Dictionary: return {"at": hero.at, "yaw": hero.yaw, "hp": hero.hp}, _stand)
+	Save.keep("hero", func() -> Dictionary: return {"at": hero.at, "yaw": hero.yaw, "hp": hero.hp, "power": Combat.hero.power}, _stand)
 	if args.has("bot"):
 		var test: GDScript = load("res://tests/%s.gd" % args.bot)
 		if test and test.can_instantiate(): add_child(test.new())
@@ -59,24 +48,28 @@ func _ready() -> void:
 			get_tree().quit(1)
 	elif (args.has("shot") or args.has("looks") or args.has("play")) and ResourceLoader.exists("res://src/shot.gd"): add_child(load("res://src/shot.gd").new())
 
+## The ground there is until the world itself stands (data/game.json; `world=snow` goes before it).
+func _land() -> Dictionary:
+	var w: Dictionary = Data.table("game").get("world", {}).duplicate()
+	if args.has("world"): w.kind = args.world
+	return w
+
 ## Another land has been built (World.go): nothing of the old one goes with him, and he stands where it begins. Whoever sent him there may set him elsewhere after it: hero.place(...).
 func _landed() -> void:
-	Fight.let_go()
-	Foes.clear()
+	Combat.let_go()
+	Mobs.clear()
 	Bits.it.clear()
-	Idea.landed()
 	hero.one = {}
 	hero.place(World.spot("start"), World.turn("start"))
 	view.yaw = hero.yaw
 
 ## From a save, or from the beginning again.
 func _stand(d: Dictionary) -> void:
-	Fight.let_go()
-	Foes.clear()
-	Idea.landed()
+	Combat.let_go()
+	Mobs.clear()
 	hero.rise(d.at)
 	hero.yaw = d.yaw
-	hero.hp = d.hp if d.hp > 0.0 else hero.hp_max
+	Combat.left_with(d.hp if d.hp > 0.0 else 1e9, d.get("power", 0.0))
 	view.yaw = hero.yaw
 
 ## A game that is played takes the keyboard and fills the screen, as the settings say: an exported one, and one begun with `full` (Play.bat). Run from the Godot program without that word it
@@ -106,44 +99,36 @@ func _process(dt: float) -> void:
 	hands.read(dt)
 	step(minf(dt, 0.1))
 
-## One frame. real: seconds that went by. The world's own time (dt) may go slower: a blow that lands holds its breath (Fight.flow). The eye and the boards go by the real one.
+## One frame. real: seconds that went by. The world's own time (dt) may go slower: a blow that lands holds its breath (Feel.flow). The eye and the boards go by the real one.
 func step(real: float) -> void:
 	clock += real
 	var stands := Ui.pauses()
-	var dt := 0.0 if stands else Fight.flow(real)
+	var dt := 0.0 if stands else Feel.flow(real)
 	if not stands:
 		view.look(hands.turn)
-		Fight.tick(dt, real)
-		hero.tick(dt)
-		Foes.tick(dt, hero)
-		Fight.after(dt, real)
-		Bits.it.tick(dt)
-		Idea.tick(dt)
-		goal.tick(dt)
 		Combat.tick(dt)
+		hero.tick(dt)
 		Mobs.tick(dt)
 		Folk.tick(dt)
+		Bits.it.tick(dt)
 		fx.tick(dt)
+		Feel.it.after(dt)
 	World.walkers = _walkers()
 	World.step(dt, view.cam.global_position)
-	view.tick(0.0 if stands else real, hero, Fight.near)
+	view.tick(0.0 if stands else real, hero)
 	Score.tick(real)
 	Snd.step(real)
 	Ui.step(real)
-	aim.tick(real)
 	hands.done()
 
 ## Whose feet bend the grass: his first, then those near him.
 func _walkers() -> Array[Vector3]:
 	var l: Array[Vector3] = [hero.at]
-	for b: Foe in Foes.list:
-		if b.d < 14.0 and l.size() < 8: l.append(b.at)
+	for b in Mobs.list: if not b.dead and l.size() < 8 and b.at.distance_squared_to(hero.at) < 196.0: l.append(b.at)
 	return l
 
-func _mouse() -> void:
-	if args.has("quiet"): return
-	var want := Input.MOUSE_MODE_VISIBLE if Ui.wants_mouse() or hands.free_mouse() else Input.MOUSE_MODE_CAPTURED
-	if Input.mouse_mode != want: Input.mouse_mode = want
+## The pointer is free; only while it turns the eye it is held (Hands does that).
+func _mouse() -> void: if not args.has("quiet") and Ui.pauses() and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE: hands.drop()
 
 func _unhandled_input(e: InputEvent) -> void:
 	if by_hand or Ui.key(e): return

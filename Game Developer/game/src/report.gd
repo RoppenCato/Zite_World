@@ -220,12 +220,12 @@ static func _state(short := false) -> Dictionary:
 	var h: Hero = Main.it.hero
 	var v: View = Main.it.view
 	var near := []
-	for b: Foe in Foes.list: if b.d < 40.0: near.append([snappedf(b.d, 0.1), UiHud.foe_name(b) + (" (dead)" if b.dead else ""), _p(b.at), roundi(b.hp)])
+	for b in Mobs.list: if b.far(Combat.hero) < 40.0: near.append([snappedf(b.far(Combat.hero), 0.1), b.name + (" (dead)" if b.dead else ""), _p(b.at), roundi(b.hp)])
 	near.sort_custom(func(a: Array, c: Array) -> bool: return a[0] < c[0])
 	var d := {"p": _p(h.at), "yaw": snappedf(h.yaw, 0.001), "eye": [snappedf(v.yaw, 0.001), snappedf(v.pitch, 0.001), snappedf(v.want, 0.01)], "doing": str(h.one.get("name", "")), "board": Ui.panel, "place": Ui.where(), "near": near.slice(0, 14)}
 	if more.is_valid(): d.merge(more.call(), true)
 	if short: return d
-	d.merge({"when": Time.get_datetime_string_from_system(false, true), "game": Ui.called(), "hour": snappedf(World.clock, 0.01), "weapon": h.weapon, "hp": roundi(h.hp), "breath": roundi(h.breath), "fps": roundi(Engine.get_frames_per_second()),
+	d.merge({"when": Time.get_datetime_string_from_system(false, true), "game": Ui.called(), "hour": snappedf(World.clock, 0.01), "who": Sheet.about(), "weapon": str(Sheet.gear.get("weapon", {}).get("id", "")), "hp": roundi(h.hp), "power": roundi(Combat.hero.power), "fps": roundi(Engine.get_frames_per_second()),
 		"worst": roundi(_worst), "size": [Main.it.get_window().size.x, Main.it.get_window().size.y], "version": _version(), "trail": _trail.duplicate(), "keys": _keys.duplicate(), "faults": _ear.list.slice(-20) if _ear else []})
 	return d
 

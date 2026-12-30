@@ -1,15 +1,228 @@
 class_name Folk
 extends RefCounted
 ## The people of the hubs: givers of quests, trainers, sellers, innkeepers, the stable, waystones, mounts, falling and rising. Owner: Dale. Who they are: data/npcs.json.
-## What others may call is written here first, and stays.
+## What others may call is written here first, and stays. How the boards are handed what they show: docs/folk-ids.md, 3.
+##
+## The parts behind it, in this folder: person.gd (one of them, what he does all day), speech.gd (what is said, and what may be chosen), quests.gd, bounties.gd, trade.gd (stalls), stones.gd (waystones, the charm, falling and
+## rising), mounts.gd, finds.gd (things to gather, chests, herbs), casting.gd (what takes a moment and may be broken off), glow.gd (their light).
 
-static var list: Array[Dictionary] = []                      ## those near: {"id", "name", "words", "at", "yaw", "node", "mark" ("!" "?" "")}
-static func start(_main: Node3D) -> void: pass
-static func tick(_dt: float) -> void: pass
-static func near() -> Dictionary: return {}                  ## whom E would speak to, or {}: also a waystone, a thing to gather, a chest
-static func speak(_id: String) -> void: pass
-static func waystones() -> Array: return []                  ## [{"id", "name", "at", "known": bool}]
-static func travel(_id: String) -> void: pass
-static func home() -> void: pass                             ## the Homeward Charm
-static func mount(_id := "") -> void: pass                   ## on, or off
-static func riding() -> String: return ""
+const REACH := 3.4
+
+static var list: Array[Dictionary] = []                      ## those near: {"id", "name", "words", "at", "yaw", "tall", "node", "mark" ("!" "?" ""), "dim", "line", "kind", "d", "hub"}
+static var with := ""                                        ## whom he speaks with
+static var people := {}                                      ## id -> Person, all of them
+static var _of := {}                                         ## id -> row
+static var _root: Node3D
+static var _near := {}
+static var _marked := 0.0
+static var _where := {"zone": "", "area": "", "hub": ""}
+static var _look := 0.0
+static var _plated := {}
+static var _plate_them := false                              ## names over heads through Ui.plate, as long as there are no plates (src/ui/plates.gd) that read Folk.list themselves
+
+static func start(main: Node3D) -> void:
+	list.clear()
+	Person._hush = 0.0
+	people = {}
+	_of = {}
+	_near = {}
+	_plated = {}
+	_plate_them = not ResourceLoader.exists("res://src/ui/plates.gd")
+	with = ""
+	_where = {"zone": "", "area": "", "hub": ""}
+	_root = Node3D.new()
+	_root.name = "Folk"
+	main.add_child(_root)
+	for r: Dictionary in Data.table("npcs").people:
+		_of[r.id] = r
+		people[r.id] = Person.new(r)
+	_spots()
+	Quests.start()
+	Trade.start()
+	Casting.start()
+	Stones.start(_root)
+	Mounts.start(_root)
+	Finds.start(_root)
+
+## Who lays out a hub may name the places in it: world/places/<hub>.json, "spots".
+static func _spots() -> void:
+	for h: Dictionary in Zones.hubs():
+		var f := "res://world/places/%s.json" % h.id
+		if not FileAccess.file_exists(f): continue
+		var t: Variant = JSON.parse_string(FileAccess.get_file_as_string(f))
+		if not t is Dictionary or not t.get("spots") is Dictionary: continue
+		var used := {}
+		for p: Person in people.values():
+			if p.row.hub != h.id or not t.spots.has(p.row.spot): continue
+			var s: Dictionary = t.spots[p.row.spot]
+			var n: int = used.get(p.row.spot, 0)
+			used[p.row.spot] = n + 1
+			var yaw := float(s.get("yaw", p.home_yaw))
+			var aside := (1.3 * ceilf(n / 2.0)) * (1.0 if n % 2 else -1.0)      # two with one place stand side by side
+			p.row = p.row.merged({"x": float(s.x) + cos(yaw) * aside, "z": float(s.z) - sin(yaw) * aside, "y": float(s.get("y", 0.0))}, true)
+			_of[p.id] = p.row
+			p.set_home(Vector3(p.row.x, 0, p.row.z), yaw)
+		if t.spots.has("waystone"): Stones.placed[h.id] = t.spots.waystone
+
+static func who(id: String) -> Dictionary: return _of.get(id, {})
+## Where somebody is, or null.
+static func place(id: String) -> Variant: return people[id].home if people.has(id) else null
+## The first in a hub with this deed (inn, bounty, sell, stable, train), or "".
+static func with_deed(deed: String, hub: String) -> String:
+	for r: Dictionary in _of.values(): if r.hub == hub and deed in r.does: return r.id
+	return ""
+
+# ---- once a frame ----
+
+static func tick(dt: float) -> void:
+	if _root == null or not is_instance_valid(_root): return
+	var h := Hero.it
+	_marked -= dt
+	if _marked <= 0.0:
+		_marked = 0.4
+		_marks(h.at)
+	list.clear()
+	var may := true       # one new figure a frame at the most
+	var talks := Ui.panel != "" and with != ""
+	for p: Person in people.values():
+		if p.node == null and absf(p.at.x - h.at.x) > Person.MAKE: continue
+		if p.tick(dt, h.at, _root, talks and with == p.id, may): may = false
+		if p.node and p.d < Person.FAR: list.append(p.told())
+	Quests.tick(dt, h.at)
+	Casting.tick(dt)
+	Stones.tick(dt)
+	Mounts.tick(dt)
+	Finds.tick(dt, h.at)
+	_places(dt, h.at)
+	if with != "" and (Ui.panel == "" or people.has(with) and people[with].d > REACH + 3.0): _part()
+	_near = _nearest(h)
+	_prompt()
+	if _plate_them: _plates()
+
+## Where he has come: a zone, an area, a hub, told once each.
+static func _places(dt: float, at: Vector3) -> void:
+	_look -= dt
+	if _look > 0.0: return
+	_look = 0.3
+	for q: Array in [["zone", Zones.at(at.x, at.z)], ["area", str(Zones.area_at(at.x, at.z).get("id", ""))], ["hub", str(Zones.hub_at(at.x, at.z).get("id", ""))]]:
+		if _where[q[0]] == q[1]: continue
+		_where[q[0]] = q[1]
+		Bus.it.emit_signal(q[0], q[1])
+
+static func _marks(at: Vector3) -> void:
+	for p: Person in people.values():
+		if absf(p.at.x - at.x) > 130.0 or absf(p.at.z - at.z) > 130.0: continue
+		p.mark = ""
+		p.dim = false
+		var l := Quests.of(p.id) if _ends(p.id) else []
+		if "bounty" in p.row.does: for q in Quests.log: if q.ready and q.id.begins_with("b.") and Quests.ender(q.id) == p.id: l.push_front([q.id, "ready"])
+		if l.is_empty(): continue
+		p.mark = {"ready": "?", "open": "!", "taken": "?", "soon": "!"}[l[0][1]]
+		p.dim = l[0][1] in ["taken", "soon"]
+		if l[0][1] == "taken" and l.any(func(q: Array) -> bool: return q[1] == "open"):
+			p.mark = "!"
+			p.dim = false
+
+static var _enders := {}
+static func _ends(id: String) -> bool:
+	if _enders.is_empty():
+		for q: Dictionary in Quests.table().values():
+			for v: Variant in [q.ender, q.giver]:
+				for n: String in (v.values() if v is Dictionary else [v]): _enders[n] = true
+	return _enders.has(id)
+
+static func _nearest(h: Hero) -> Dictionary:
+	if h.down or Mounts.on != "" and h.v.length() > 1.0: return {}
+	var best := {}
+	var least := INF
+	var look := Vector2(sin(h.yaw), cos(h.yaw))
+	for q: Dictionary in list + Stones.near(h.at) + Finds.near(h.at):
+		var way := Vector2(q.at.x - h.at.x, q.at.z - h.at.z)
+		var reach: float = {"person": REACH, "waystone": 4.2}.get(q.kind, 2.6)
+		if way.length() > reach or absf(q.at.y - h.at.y) > 3.5: continue
+		var w := way.length() - 1.2 * look.dot(way.normalized())      # what he faces goes before what is behind him
+		if q.kind == "person" and q.mark != "" and not q.dim: w -= 0.8
+		if w >= least: continue
+		least = w
+		best = q
+	if best and best.kind == "person": return best.merged({"do": "Talk to %s" % best.name})
+	return best
+
+static func _prompt() -> void:
+	var hands: Hands = Main.it.hands
+	if Ui.panel != "" or Casting.now or Stones.under_way() or _near.is_empty():
+		Ui.prompt("")
+		return
+	Ui.prompt(str(_near.do))
+	if hands.use:
+		hands.use = false
+		speak(_near.id)
+
+static func _plates() -> void:
+	var now := {}
+	for q in list:
+		if q.d > 22.0: continue
+		now[q.id] = true
+		Ui.plate("folk " + q.id, {"at": q.at, "name": q.name, "words": q.line if q.line else q.words, "mark": q.mark, "far": 22.0, "tall": q.tall})
+	for id: String in _plated: if not now.has(id): Ui.plate("folk " + id, {})
+	_plated = now
+
+## He leaves off talking.
+static func _part() -> void:
+	if Ui.panel != "" and Ui.panel in ["talk", "quest", "shop", "trainer"]: Ui.shut()
+	with = ""
+	Trade.now = {}
+
+# ---- what others call ----
+
+static func near() -> Dictionary: return _near               ## whom E would speak to, or {}: also a waystone, a thing to gather, a chest: {"id", "kind": "person waystone chest thing herb", "name", "do": "Talk to Odrin Oakhand", "at"}
+
+static func speak(id: String) -> void:
+	if people.has(id):
+		if people[id].d > REACH + 2.0: return
+		Mounts.off()
+		with = id
+		Snd.play("ui_talk", 0.7)
+		Speech.open(id)
+	elif id.begins_with("stone "): Stones.touch(id.trim_prefix("stone "))
+	else: Finds.touch(id)
+
+## The one the pointer is on: from the eye along dir. An entry of the list, or {}.
+static func under(from: Vector3, dir: Vector3) -> Dictionary:
+	var best := {}
+	var least := 60.0
+	for q in list:
+		var c: Vector3 = q.at + Vector3(0, q.tall * 0.5, 0) - from
+		var t := c.dot(dir)
+		if t < 0.0 or t > least: continue
+		var off := c - dir * t
+		if Vector2(off.x, off.z).length() < 0.55 and absf(off.y) < q.tall * 0.6:
+			least = t
+			best = q
+	return best
+
+static func waystones() -> Array: return Stones.all()        ## [{"id", "name", "at", "known": bool, "levels": [a, b]}]
+static func travel(id: String) -> void: Stones.travel(id)
+static func home() -> void: Stones.home()                    ## the Homeward Charm
+static func charm() -> Dictionary: return Stones.charm()     ## {"left", "of" (seconds of its wait), "hub": where it brings him}
+static func rises() -> Dictionary: return Stones.rises()     ## fallen: {"id", "name", "in": seconds until he rises by himself}, else {}
+static func rise() -> void: Stones.rise()                    ## at once
+static func mount(id := "") -> void: Mounts.mount(id)        ## on, or off
+static func riding() -> String: return Mounts.on
+
+# ---- for tests (src/shot.gd) ----
+
+## He stands in the middle of a hub, or before one of its people.
+static func to(hub_or_person: String) -> void:
+	var at := Vector3.ZERO
+	var yaw := PI
+	if people.has(hub_or_person):
+		var p: Person = people[hub_or_person]
+		at = p.home + Vector3(sin(p.home_yaw), 0, cos(p.home_yaw)) * 2.4
+		yaw = p.home_yaw + PI
+	else:
+		var h := Zones.one(hub_or_person)
+		if h.is_empty(): return
+		at = Vector3(h.x, 0, h.z + 9.0)
+	Hero.it.place(at, yaw)
+	Main.it.view.yaw = yaw

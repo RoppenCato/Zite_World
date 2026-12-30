@@ -11,6 +11,7 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `fight` * | both classes at sixty use every skill; casts broken, bars pressed | 40 s |
 | `gifts` * | every talent, trinket and element that changes how something behaves | 1 min |
 | `people` * | the first quests by a player's own keys; waystone, inn, mount, falling and rising, a save | 1 min |
+| `people passers=all` | who has somewhere to go, in all ten towns by day and night; what the people cost. `T=900 MOST=880` before it. `squares=all`: a sheet of the squares | 8 min |
 | `errands` * | to every person and thing in every town, on foot | 1 min |
 | `boards` * | the start screen, every board, drag, wear, learn, buy. Pictures | 1 min |
 | `saves` * | saved, left, gone on with; a broken save, one of a newer game | 30 s |

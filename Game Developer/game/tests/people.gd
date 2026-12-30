@@ -18,8 +18,18 @@ func play() -> void:
 	Save.began = true
 	_houses()
 	Sheet.make("Testling", str(Main.args.get("cls", "warrior")), {})
+	Person.spares = false
 	if Main.args.get("only", "") == "mounts":
 		await _mounts_heard()
+		return
+	if Main.args.has("moves_of"):
+		await _all_moves(str(Main.args.moves_of))
+		return
+	if Main.args.has("passers"):
+		await _passers(str(Main.args.passers))
+		return
+	if Main.args.has("squares"):
+		await _squares(str(Main.args.squares))
 		return
 	if Main.args.has("looks_of"):
 		await _line_up(str(Main.args.looks_of).split(","))
@@ -204,6 +214,231 @@ func _line_up(which: PackedStringArray) -> void:
 		var s := Image.create_empty(W * 10, H * ceili(l.size() / 10.0), false, l[0].get_format())
 		for i in l.size(): s.blit_rect(l[i], Rect2i(0, 0, W, H), Vector2i(i % 10 * W, i / 10 * H))
 		s.save_png(out.path_join("line_%d.png" % part))
+
+## Who has somewhere to go: a town (or all) by day and by night. Their ways are found, everybody gets about, nobody goes through a wall or stands in water or gets stuck; at night the half have gone home. passers=all [long=90] [night=0]
+func _passers(which: String) -> void:
+	Mobs.peace = true
+	Person.spares = not Main.args.has("near")
+	var all: Array[Image] = []
+	var long := float(Main.args.get("long", "80"))
+	for h: Dictionary in Zones.hubs():
+		if which != "all" and not h.id in which.split(","): continue
+		var parts: Array = Data.table("passers").towns.keys().filter(func(t: String) -> bool: return Data.table("passers").towns[t].get("hub", t) == h.id)
+		World.clock = 10.0
+		await tp(h.x, h.z + 12.0, h.x, h.z)
+		if Stones.placed.get(h.id, {}).has("y"): Folk.to(h.id)
+		await until(func() -> bool: return parts.all(func(t: String) -> bool: return Streets.towns.has(t) and Streets.towns[t].lives), 40.0)
+		for id: String in parts:
+			if not want(Streets.towns.has(id) and Streets.towns[id].ready, "the ways of %s are found" % id): return
+			var t: Streets.Town = Streets.towns[id]
+			var kinds := {}
+			for p in t.places: kinds[p.kind] = kinds.get(p.kind, 0) + 1
+			say("%s: %d ms beside the game, %d cells to walk on, places %s" % [id, t.ms, Array(t.y).filter(func(y: float) -> bool: return y > -INF).size(), kinds])
+			var who: Array = Folk.people.values().filter(func(p: Person) -> bool: return p is Passer and p.row.town == id)
+			for p: Passer in who:
+				if p._mate: continue
+				var r: Dictionary = t.rounds.get(p.id, {"at": [], "door": -1})
+				say("  %s: %s%s" % [p.row.name, " > ".join(r.at.map(func(i: int) -> String: return "%s %d,%d" % [t.places[i].kind, t.places[i].at.x, t.places[i].at.z])), " home %d,%d" % [t.places[r.door].at.x, t.places[r.door].at.z] if r.door >= 0 else " no door"])
+				want(r.at.size() >= 2, "%s has somewhere to go" % p.row.name)
+				if not p.row.get("stays", false): want(r.door >= 0, "%s has a door to go home to" % p.row.name)
+			if t.mid.distance_to(Vector3(hero().at.x, 0, hero().at.z)) > 60.0:
+				await tp(t.mid.x, t.mid.z + 12.0, t.mid.x, t.mid.z)
+			await until(func() -> bool: return who.all(func(p: Passer) -> bool: return p.node != null), 8.0)
+			want(who.all(func(p: Passer) -> bool: return p.node != null), "all of them are there: %d" % who.filter(func(p: Passer) -> bool: return p.node != null).size())
+			var close: Array[Image] = []
+			var went := {}
+			var visits := {}
+			var stood := {}
+			var bad := {}
+			var was := {}
+			for p: Passer in who:
+				went[p] = 0.0
+				visits[p] = {}
+				stood[p] = 0.0
+				was[p] = p.at
+			for k in int(long * 4.0):
+				await secs(0.25)
+				for p: Passer in who:
+					var l := Vector2(p.at.x - was[p].x, p.at.z - was[p].z).length()
+					went[p] += l
+					stood[p] = stood[p] + 0.25 if p.goes and l < 0.05 else 0.0
+					if stood[p] > 4.0: bad["%s is stuck at %d,%d" % [p.id, p.at.x, p.at.z]] = true
+					if l > 1.5: bad["%s jumps %.1f m at %d,%d" % [p.id, l, p.at.x, p.at.z]] = true
+					if absf(p.at.y - was[p].y) > 1.0: bad["%s falls or climbs %.1f m at %d,%d" % [p.id, p.at.y - was[p].y, p.at.x, p.at.z]] = true
+					was[p] = p.at
+					if World.water(p.at.x, p.at.z) > p.at.y + 0.3: bad["%s wades at %d,%d" % [p.id, p.at.x, p.at.z]] = true
+					var out_ := World.push(p.at, 0.1)
+					if p._in == 0.0 and Vector2(out_.x - p.at.x, out_.z - p.at.z).length() > 0.06 and not p._now.begins_with("sit") and not (p.town.places.any(func(q: Dictionary) -> bool: return q.kind in ["bench", "cushions"] and (q.at as Vector3).distance_to(p.at) < 1.4)): bad["%s stands in a wall at %d,%d (%s)" % [p.id, p.at.x, p.at.z, p._now]] = true
+					if not p.goes and p._mate == null and p.place >= 0: visits[p][p.place] = true
+				if Main.args.has("near") and k % 24 == 12 and k < 24 * 5: for p: Passer in who: close.append(await _close(p))
+				if k == 60: all.append(await _from_above(t.mid, "square_" + id))
+			for b: String in bad: want(false, b)
+			if close:
+				var c := Image.create_empty(300 * who.size(), 400 * (close.size() / who.size()), false, close[0].get_format())
+				for i in close.size(): c.blit_rect(close[i], Rect2i(0, 0, 300, 400), Vector2i(i % who.size() * 300, i / who.size() * 400))
+				c.save_png(out.path_join("near_%s.png" % id))
+			for p: Passer in who: want(went[p] > 12.0, "%s got about: %.0f m, %d places in %.0f s" % [p.id, went[p], visits[p].size(), long])
+			Folk.tick(F)
+			var us := Time.get_ticks_usec()
+			for i in 90: Folk.tick(F)
+			var ms := (Time.get_ticks_usec() - us) / 90000.0
+			us = Time.get_ticks_usec()
+			for i in 90: for p in Folk._about: if p.node: p.tick(F, hero().at, Folk._root, false, false)
+			say("%s: %d people near, a frame of Folk %.2f ms, %.2f of it they themselves" % [id, Folk.list.size(), ms, (Time.get_ticks_usec() - us) / 90000.0])
+			want(ms < 0.6, "the people cost under 0.6 ms")
+			var each_ := {"marks": func() -> void: Folk._marks(hero().at), "quests": func() -> void: Quests.tick(F, hero().at), "stones": func() -> void: Stones.tick(F), "finds": func() -> void: Finds.tick(F, hero().at),
+				"places": func() -> void: Folk._places(F, hero().at), "nearest": func() -> void: Folk._nearest(hero()), "told": func() -> void: for p in Folk._about: if p.node: p.told(), "streets": func() -> void: Streets.tick(hero().at)}
+			for k: String in each_:
+				us = Time.get_ticks_usec()
+				for i in 90: each_[k].call()
+				each_[k] = "%.3f" % ((Time.get_ticks_usec() - us) / 90000.0)
+			say("  %s" % each_)
+			if Main.args.get("night", "1") == "0": continue
+			World.clock = 21.7
+			var left: Array = who.filter(func(p: Passer) -> bool: return not p.row.get("stays", false))
+			await until(func() -> bool: return left.all(func(p: Passer) -> bool: return p.gone), 170.0)
+			await secs(0.5)
+			want(left.all(func(p: Passer) -> bool: return p.gone and p.node == null), "at night %d of %d are at home: still about %s" % [left.filter(func(p: Passer) -> bool: return p.gone).size(), who.size(), left.filter(func(p: Passer) -> bool: return not p.gone).map(func(p: Passer) -> String: return "%s at %d,%d for %d, %s, %d of %d, %.1f s left, his turn %.1f" % [p.id, p.at.x, p.at.z, p.place, "goes" if p.goes else "stands", p._pi, p._path.size(), p._until, p._line_t])])
+			want(who.all(func(p: Passer) -> bool: return p.gone or p.row.get("stays", false) and p.node != null), "the others are about by night")
+			all.append(await _from_above(t.mid, "night_" + id))
+			World.clock = 7.2
+			await secs(12.0)
+			want(left.all(func(p: Passer) -> bool: return not p.gone), "in the morning they come out again")
+	Mobs.peace = false
+	if all.is_empty(): return
+	var s := Image.create_empty(1920, 540 * ceili(all.size() / 2.0), false, all[0].get_format())
+	for i in all.size(): s.blit_rect(all[i], Rect2i(0, 0, 960, 540), Vector2i(i % 2 * 960, i / 2 * 540))
+	s.save_png(out.path_join("passers.png"))
+
+## A sheet of the squares with whoever is about, each from where most of them are seen, without the glass: squares=all [hour=22]
+func _squares(which: String) -> void:
+	Mobs.peace = true
+	if Main.args.has("one"):      # one of them alone, close by, fifteen times: squares=millbrook one=by_millbrook_4
+		var o: Passer = Folk.people[str(Main.args.one)]
+		await tp(o.at.x, o.at.z + 9.0, o.at.x, o.at.z)
+		World.clock = 10.0
+		await until(func() -> bool: return o.node != null, 40.0)
+		var l := Image.create_empty(1500, 1200, false, Image.FORMAT_RGB8)
+		for i in 15:
+			await secs(1.0 if o.goes else 0.6)
+			var im := await _close(o)
+			im.convert(Image.FORMAT_RGB8)
+			l.blit_rect(im, Rect2i(0, 0, 300, 400), Vector2i(i % 5 * 300, i / 5 * 400))
+			if i == 2: await until(func() -> bool: return o._now == str(Main.args.get("until", "sweep")), 90.0)
+		l.save_png(out.path_join("one.png"))
+		return
+	var all: Array[Image] = []
+	for id: String in Data.table("passers").towns:
+		var h := Zones.one(Data.table("passers").towns[id].get("hub", id))
+		if which != "all" and not id in which.split(","): continue
+		World.clock = float(Main.args.get("hour", "10"))
+		var x := float(Data.table("passers").towns[id].get("x", h.x))
+		var z := float(Data.table("passers").towns[id].get("z", h.z))
+		await tp(x, z + 9.0, x, z)
+		if Stones.placed.get(h.id, {}).has("y"): Folk.to(h.id)
+		await until(func() -> bool: return Streets.towns.has(id) and Streets.towns[id].lives, 40.0)
+		var who: Array = Folk.people.values().filter(func(p: Person) -> bool: return p is Passer and p.row.town == id)
+		await until(func() -> bool: return who.all(func(p: Passer) -> bool: return p.node != null or p.gone), 8.0)
+		var best: Image = null
+		var most := -INF
+		for k in 7:
+			await secs(5.0)
+			var y := hero().at.y
+			var at := Transform3D()
+			var much := -INF
+			for i in 16:
+				for r: float in [11.0, 16.0]:
+					var a := i * TAU / 16.0
+					var eye := Vector3(x + sin(a) * r, y + 4.6, z + cos(a) * r)
+					if World.push(eye, 1.0).distance_to(eye) > 0.05: continue
+					var t := Transform3D(Basis.looking_at(Vector3(x, y + 0.6, z) - eye), eye)
+					var sum := 0.0
+					for p: Person in Folk._about:
+						if p.node == null: continue
+						var q := t.affine_inverse() * (p.at + Vector3(0, 1, 0))
+						if q.z > -3.0 or absf(q.x / q.z) > 0.82 or absf(q.y / q.z) > 0.45 or q.z < -34.0: continue
+						if World.clear(eye, p.at + Vector3(0, 1.2, 0)) < 0.98: continue
+						sum += (3.0 if p is Passer else 1.0) * clampf(1.4 + q.z / 34.0, 0.3, 1.2)
+					if sum > much:
+						much = sum
+						at = t
+			if much <= most: continue
+			most = much
+			Person.spares = false
+			hero().visible = false
+			Ui.it.visible = false
+			for i in 3:
+				await get_tree().process_frame
+				View.cam.global_transform = at
+				View.cam.fov = 52.0
+				Fig.look_from(at)
+			await RenderingServer.frame_post_draw
+			best = get_viewport().get_texture().get_image()
+			hero().visible = true
+			Ui.it.visible = true
+		say("%s: %.1f of them seen" % [id, most])
+		best.save_png(out.path_join("sheet_%s.png" % id))
+		best.resize(960, 540, Image.INTERPOLATE_LANCZOS)
+		all.append(best)
+	Mobs.peace = false
+	var s := Image.create_empty(1920, 540 * ceili(all.size() / 2.0), false, all[0].get_format())
+	for i in all.size(): s.blit_rect(all[i], Rect2i(0, 0, 960, 540), Vector2i(i % 2 * 960, i / 2 * 540))
+	s.save_png(out.path_join("squares.png"))
+
+## One of them from a little before him, as he goes.
+func _close(p: Person) -> Image:
+	hero().visible = false
+	for i in 2:
+		await get_tree().process_frame
+		var eye := p.at + Vector3(sin(p.yaw + 0.45), 0.42, cos(p.yaw + 0.45)) * 4.4
+		View.cam.global_transform = Transform3D(Basis.looking_at(p.at + Vector3(0, 0.95, 0) - eye), eye)
+		View.cam.fov = 40.0
+		Fig.look_from(View.cam.global_transform)
+	await RenderingServer.frame_post_draw
+	var im := get_viewport().get_texture().get_image()
+	hero().visible = true
+	return im.get_region(Rect2i(im.get_width() / 2 - 150, im.get_height() / 2 - 200, 300, 400))
+
+## The square from over the roofs.
+func _from_above(mid: Vector3, name_: String) -> Image:
+	hero().visible = false
+	await get_tree().process_frame
+	var y := hero().at.y
+	View.cam.global_transform = Transform3D(Basis.looking_at(Vector3(0, -0.62, -1.0)), Vector3(mid.x, y + 17.0, mid.z + 24.0))
+	View.cam.fov = 55.0
+	Fig.look_from(View.cam.global_transform)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var im := get_viewport().get_texture().get_image()
+	im.save_png(out.path_join(name_ + ".png"))
+	hero().visible = true
+	im.resize(960, 540, Image.INTERPOLATE_LANCZOS)
+	return im
+
+## Every movement there is, two moments of each, by one of them: moves_of=villager_m_2 [from the side: aside=1]
+func _all_moves(id: String) -> void:
+	var field := Zones.one("dewdrop_glade")
+	Mobs.peace = true
+	await tp(field.x + 6.0, field.z + 6.0, field.x, field.z)
+	var p := Person.new({"id": "look", "name": "", "words": "", "hub": "none", "spot": "", "x": field.x, "z": field.z, "yaw": 1.57 if Main.args.has("aside") else 0.0, "model": "folk/" + id, "does": [], "say": []})
+	p._make(main)
+	say("the feet of walk go %.2f m/s, his legs are %.2f of the hero's" % [Lent.pace, p._legs])
+	var cells: Array[Image] = []
+	var names: PackedStringArray = str(Main.args.get("only_moves", ",".join(p._anim.get_animation_list()))).split(",")
+	for n in names:
+		for k in 2:
+			p._anim.play(n)
+			p._anim.seek(p._anim.get_animation(n).length * (0.2 + 0.4 * k), true)
+			p.node.position = World.floor_at(p.at.x, p.at.z, World.height(p.at.x, p.at.z)) * Vector3.UP + Vector3(p.at.x, 0, p.at.z)
+			p.at = p.node.position
+			await _front(p, false)
+			cells.append(_shot)
+	say("in rows of ten, two of each: " + ", ".join(names))
+	p.lose()
+	var s := Image.create_empty(3000, 400 * ceili(cells.size() / 10.0), false, cells[0].get_format())
+	for i in cells.size(): s.blit_rect(cells[i], Rect2i(0, 0, 300, 400), Vector2i(i % 10 * 300, i / 10 * 400))
+	s.save_png(out.path_join("moves.png"))
+	Mobs.peace = false
 
 var _shot: Image
 ## A picture from before somebody: he alone, or with the hero beside him.

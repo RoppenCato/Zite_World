@@ -1,6 +1,6 @@
 # The people, the quests, and all that is done in a hub
 
-Owner: Dale. Code `game/src/folk/`, tables `game/data/npcs.json quests.json shops.json`. What others are handed, and the models, props and effects asked for: `docs/folk-ids.md`. Whoever wants something of a person asks `Folk`, of a quest `Quests`, of a stall `Trade`.
+Owner: Dale. Code `game/src/folk/`, tables `game/data/npcs.json passers.json quests.json shops.json`. What others are handed, and the models, props and effects asked for: `docs/folk-ids.md`. Whoever wants something of a person asks `Folk`, of a quest `Quests`, of a stall `Trade`.
 
 ## The parts
 
@@ -8,6 +8,10 @@ Owner: Dale. Code `game/src/folk/`, tables `game/data/npcs.json quests.json shop
 | --- | --- |
 | `folk.gd` | the door: who is near (`Folk.near`), who is there (`Folk.list`), speaking, marks over heads, where he has come (`Bus.zone area hub`), the prompt of E |
 | `person.gd` | one of them: his figure, his day (`way`: stand work sit walk child guard), turning to the hero, a line in passing. Whoever lives within 200 m is read beside the game (`Models.ahead`); a figure is made within 85 m once it is read, one a frame, and let go beyond 120 |
+| `passer.gd` | a passer-by (`way` errand): his round, what he does at each place, two who walk and talk, home at dusk and out again in the morning. Who they are: `passers.json` |
+| `streets.gd` | the ways of a town, found by themselves on a thread beside the game: what can be walked on, what there is to go to, each one's round and the ways between |
+| `lent.gd` | every movement for every one of Percy's townspeople, and those put together out of two (walk and talk) |
+| `carried.gd` | the yoke with two baskets, the broom |
 | `speech.gd` | what is said and what may be chosen. Until the glass has the boards "quest" and "trainer" all of it is a talk |
 | `quests.gd` | taken, counted, told, marks for the maps. Its head says every field of `quests.json` |
 | `bounties.gd` | from level 20, without end, by rule: three to fell and a boss a day in every hub that has a board; in Aurenhal of the whole land at his level. An id is all of it: `b.<hub>.<place>.<turn>.<level>` |
@@ -24,6 +28,15 @@ It can be taken two levels before its own (or from `from`), and is seen in grey 
 `xp` is a share of its level's own (all quests of a level together 0.42 to 0.5 of it), `coins` are kills of its level. The eight pieces of the Zite hang on each other in order.
 A new quest is a row in `quests.json`; a new person a row in `npcs.json`. Then `sh tools/folk.sh`.
 
+## The passers-by
+
+Six in each town, ten on the plaza of Aurenhal and six in its market; two of them always together. They have a name of what they are, seen only within 7.5 m, three lines, no quest and no key: E and the prompt pass them by, a click gets a word.
+**Nothing about their ways is written by hand.** `Streets.open` looks at the town as it lies in `world/places/<hub>.json` and `Solid` when the hero comes within 320 m (0.1 to 0.5 s on a thread, nothing of it in a frame): cells of 0.8 m, flooded from where the people stand, 0.42 m from every wall, no step over 0.6 m, no water, no flower bed, paved ground before grass. Whoever lays out a square anew has nothing to do here.
+What there is to go to is known by the names of the models (`Streets.KINDS`: stall well bench cushions warm board gaze tend work door, and `person`, `stone`). A new model that somebody should go to: a word there. A row's `goes` names two to four kinds; each takes one near the middle that few others go to.
+At night (20:00 to 21:24, each at his own time) whoever has not `stays` goes in at a door; from 5:36 they come out. When the hero is 260 m off, the town is let go, and begun anew when he comes back.
+A seller with `"stall": true` in `npcs.json` stands behind the next free stall of his place (the market of Aurenhal).
+Whoever is far beside the picture or behind the eye is moved only every fourth frame, and his limbs not at all (`Person.spares`; a test with an eye of its own puts it off).
+
 ## Trying it
 
 | Command | What |
@@ -33,6 +46,9 @@ A new quest is a row in `quests.json`; a new person a row in `npcs.json`. Then `
 | `sh tools/play.sh people C:/folder only=mounts` | half a minute: the three mounts alone, how they rear, run, leap and sound (`course=1` says each step) |
 | `sh tools/play.sh people C:/folder see=aurenhal lvl=20 from=20` | a picture of a hub and of twenty of its people, and what a frame of them costs |
 | `sh tools/play.sh people C:/folder looks_of=all` | three minutes: every one of `models/folk` alone in a field: beside the hero, talking, working (or names with commas instead of `all`) |
+| `sh tools/play.sh people C:/folder passers=all` | ten minutes (`T=900 MOST=880` before it; or `passers=saffra`): the passers-by of every town by day and by night: their ways are found, everybody gets about, nobody in a wall or in water or stuck, half at home at night, and what a frame of the people costs (under 0.6 ms). `near=1`: each of them from close by |
+| `sh tools/play.sh people C:/folder squares=all` | two minutes: a sheet of the squares without the glass, each from where most people are seen (`hour=22`); `squares=millbrook one=by_millbrook_4 until=sweep`: one of them alone, fifteen moments |
+| `sh tools/play.sh people C:/folder moves_of=villager_m_2` | every movement there is, two moments of each |
 | `sh tools/play.sh people C:/folder comes=millbrook` | he rides in from 240 m and each frame of Folk is timed: nothing may hitch |
 | `sh tools/play.sh people C:/folder rises=all` | he falls in every hub (or one: `rises=saffra`) and rises: what he sees then; and the sailor, the chest and the herbs by the first road |
 | `play="hub hearthglade; hub maela; quest sb_drops ready; snap a"` | in `tools/run.sh`: he stands in a hub, or before somebody; a quest taken (with all before it done), made ready, done, or one step on |
@@ -40,7 +56,7 @@ A new quest is a row in `quests.json`; a new person a row in `npcs.json`. Then `
 ## The people's movements
 
 `idle walk talk talk2 work tend sit stir sweep cheer`: a figure of its own (`models/folk/`) uses those it has, takes the rest from `hero/hero_m`, then from `people.glb`; what nobody has is replaced by `Person.ELSE`. One who speaks takes `talk` or `talk2`; one whose quest is done cheers once. The starter's people in other clothes speak with their hands as before.
-Percy's townspeople come by Godot's own import: his first sixteen have five movements, the later ones fifteen on the same bones, and the sixteen borrow the rest from `Person.LENDER`. No `sweep stir cheer` among them yet: `work` stands in, and who is glad does `greet`.
+Percy's townspeople come by Godot's own import: his first sixteen have five movements, the later ones fifteen, the hero ninety-five, all on the same bones and the same rest. `Lent` gives everybody all of them, with the hips at his own height, and `sweep stir cheer talk2 carry wave interact pickup channel_loop` of the hero's; `Lent.MIX` puts new ones together: the legs of one, the arms of another, the head turned. The feet hold still on the ground at any pace (`Lent.pace`).
 Colours: `tint` of the person, else `dyes` in `npcs.json` (Percy's four). Children are built as tall as grown people: every child needs its `tall` (.56 to .74).
 A person on a deck: `y` in `world/places/<hub>.json` is the height over the sea.
 

@@ -106,10 +106,20 @@ static func _may(id: String) -> bool:
 static func of(who: String) -> Array:
 	var o := []
 	for q in log: if q.ready and ender(q.id) == who: o.append([q.id, "ready"])
-	for id: String in table(): if giver(id) == who and state(id) == "open": o.append([id, "open"])
+	for id: String in _given(who): if state(id) == "open": o.append([id, "open"])
 	for q in log: if not q.ready and (ender(q.id) == who or giver(q.id) == who): o.append([q.id, "taken"])
-	for id: String in table(): if giver(id) == who and soon(id): o.append([id, "soon"])
+	for id: String in _given(who): if soon(id): o.append([id, "soon"])
 	return o
+
+## All that somebody ever gives, for a class: looked up once.
+static var _gives := {}
+static var _gives_for := ""
+static func _given(who: String) -> Array:
+	if _gives_for != Sheet.cls or _gives.is_empty():
+		_gives_for = Sheet.cls
+		_gives = {}
+		for id: String in table(): _gives.get_or_add(giver(id), []).append(id)
+	return _gives.get(who, [])
 
 # ---- taken, told, dropped ----
 

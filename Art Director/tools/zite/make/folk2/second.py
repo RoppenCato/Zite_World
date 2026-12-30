@@ -233,9 +233,10 @@ def ruffle():
     """a jabot of three falls, its face to -y"""
     return fuse([at(slab([(-w, 0), (w, 0), (w * 1.35, -h), (w * .5, -h * .86), (0, -h * 1.08), (-w * .5, -h * .86), (-w * 1.35, -h)], .014, .004, 'white'), (0, -.012 * i, -.034 * (2 - i) + .02)) for i, (w, h) in enumerate(((.040, .062), (.034, .056), (.026, .050)))])
 def epaulets(p):
-    J = p.c.J['LeftArm']; o = [metal(at(ball((0, 0, 0), (.066, .060, .018), 'gold', 10, 5), (J[0] - .012, J[1], J[2] + .074), (0, 12, 0)), 'gold')]
-    for i in range(9): a = rad(-20 + 220 * i / 8 - 90); q = V(J[0] - .012 + .058 * math.cos(a), J[1] + .058 * math.sin(a), J[2] + .070 - .018 * max(0, math.cos(a))); o.append(pipe([q, q + V(.014 * math.cos(a), .014 * math.sin(a), -.050)], [.008, .0065], 4, 2, 'gold'))
-    s = fuse(o); return pair((s, 'LeftArm'))
+    """gold on both shoulders, with a fringe; they lie on the shoulder and stay there when the arm goes down"""
+    J = p.c.J['LeftArm']; K = V(J[0] - .018, J[1], J[2] + .078); T = R(0, 16, 0); o = [metal(ball((0, 0, 0), (.072, .064, .017), 'gold', 10, 5), 'gold')]
+    for i in range(9): a = rad(-105 + 210 * i / 8); q = V(.066 * math.cos(a), .058 * math.sin(a), -.004); o.append(pipe([q, q + V(.012 * math.cos(a), .012 * math.sin(a), -.046)], [.009, .0075], 4, 2, '#f2b83a'))
+    return pair((at(fuse(o), K, T), 'LeftShoulder'))
 @who
 def lightkeeper():      # Ambrose Beam: the yellow coat, the lamp itself on his back, a white beard full of salt; a puffin in the pocket
     p = Folk('lightkeeper', 'm', 2, dict(age=1.15, stubble=0, blush=1.4, nose=dict(w=.0165, out=-.130), cheek=.6, eye=dict(hu=.0108, hl=.0104), mouth=dict(smile=.0042)), 'peach', 'sky', ('m1', 'white'), (2, 'white'), None, build(BROAD, size=1.05, scale=dict(Spine=(1.20, 1.18, 1), Spine1=(1.22, 1.18, 1), Spine2=(1.24, 1.18, .98), Arm=(1, 1.18, 1.18), ForeArm=(1, 1.16, 1.16), Head=1.06), move=dict(Neck=(0, -.030, -.014), Head=(0, -.026, -.012)), hump=.040, belly=.055, out=9), clips=dict(work='tend', talk='talk'))

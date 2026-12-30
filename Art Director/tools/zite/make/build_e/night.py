@@ -53,13 +53,13 @@ def moonlit(s, z0, z1, lo='#6a48b4', mid=None, hi='#9aa6ff', seed=0, a=.78, patc
 def stone(n, spot, seed, size=(1.1, .55), out_=.16, cols=None, a=.86):
     """hewn stones that show where the smooth of a wall has gone: n of them, four or five together, laid in their courses. spot: on_round or on_flat"""
     g = rng(seed); L = []; cols = cols or ('#7680ec', '#8f6ed6', '#5560c8', '#8a94f2'); w, h = size; LAY = ((0, 0), (1.04, 0), (.50, 1.06), (-.55, 1.06), (.0, -1.06), (1.5, 1.06), (.1, 2.12)); k = 0
-    while k < n:
+    for _ in range(n * 8):
+        if k >= n: break
         u, z = spot.pick(g); m = min(n - k, g.randint(3, 6)); sg = 1 if g.rand() < .5 else -1
         for x, y in LAY[:m]:
             if spot.taken(u + sg * x * w, z + y * h, w * .55, h * .6): continue
-            p, r = spot.put(u + sg * x * w, z + y * h); L.append(at(block((w * .95, out_ * 2, h * .92), (0, 0, 0), pick(g, cols), (.94, .7), sit=False, wob=.03, seed=g.randint(9999), a=a), p, (0, 0, r)))
-        k += m
-    return fuse(L)
+            p, r = spot.put(u + sg * x * w, z + y * h); k += 1; L.append(at(block((w * .95, out_ * 2, h * .92), (0, 0, 0), pick(g, cols), (.94, .7), sit=False, wob=.03, seed=g.randint(9999), a=a), p, (0, 0, r)))
+    return fuse(L) if L else None
 class on_round:
     """no: what is taken, [(turn, height, half its width, its height)]"""
     def __init__(s, rf, z0, z1, c=(0, 0), arc=(0, 360), no=()): s.rf, s.z0, s.z1, s.c, s.arc, s.no = rf, z0, z1, c, arc, no
@@ -168,9 +168,15 @@ def hat(r, h, kind='hat', lean_=(0, 0), tile=1.4, cols=None, n_stars=10, seed=0,
     v = .15; L.append(band_(S(U, np.full(seg, v)), .07 * tile ** .5, .20 * tile ** .5, GOLD, gilt_=True)); tip = S(np.array([0.0]), np.array([0.0]))[0]; w = unit(tip - (S(np.array([0.0]), np.array([.12]))[0] + S(np.array([.5]), np.array([.12]))[0]) / 2)
     if fin: L.append(topping(tip, w, max(.5, r * .20), fin, seed))
     return fuse(L)
+def planet(r, col='#ffe9b0'):
+    """a globe that shines, a gold ring round it (no crescent on a roof: that is a real faith's sign)"""
+    return fuse([shine(ball((0, 0, 0), r, col, 8, 6), .12), at(gold(hoop(r * 1.75, r * .38, r * .14, 14, GOLD, 1)), (0, 0, 0), (24, 14, 0))])
+def sleepy(r, turn_=105, a=.08, col='#fff0b8', fat=.52, thick=.18):
+    """a crescent with her eye shut"""
+    t = math.radians(turn_ + 180); m = V(math.cos(t), 0, math.sin(t)) * r * (1 - fat * .52); e = strip([(m[0] + math.cos(q) * r * .15, m[2] + r * .02 - math.sin(q) * r * .11) for q in np.linspace(.15, math.pi - .15, 6)], r * .055, -r * thick * .5 - .02, '#4a2f9c', .9); return fuse([moon(r, thick, col, a, 300, turn_, fat), e])
 def topping(tip, w, k, fin='star', seed=0):
     """gold on a roof's end, with a star, a moon or a globe that shines"""
-    c = tip + w * k * 1.9; e = (0, 0, seed * 40 % 60 - 30); return fuse([gold(pipe([tip - w * k * 1.2, tip + w * k * .9], [k * .16, k * .10], 5, 1, GOLD, ends=(None, None))), gold(ball(tip + w * k * .1, k * .30, GOLD, 6, 4)), at(star(k * 1.15) if fin == 'star' else moon(k * 1.15, turn_=118) if fin == 'moon' else shine(ball((0, 0, 0), k * .8, '#ffe8a8', 8, 6), .12), c, e)])
+    c = tip + w * k * 1.9; e = (0, 0, seed * 40 % 60 - 30); return fuse([gold(pipe([tip - w * k * 1.2, tip + w * k * .9], [k * .16, k * .10], 5, 1, GOLD, ends=(None, None))), gold(ball(tip + w * k * .1, k * .30, GOLD, 6, 4)), at(star(k * 1.15) if fin == 'star' else planet(k * .72) if fin == 'moon' else shine(ball((0, 0, 0), k * .8, '#ffe8a8', 8, 6), .12), c, e)])
 def barn(w, d, h, over=.9, front=.8, rise=.8, p=1.35, tile=1.9, cols=None, seed=0, n_stars=16, fin='star', starr=.34, thick=.16, back=True, lip=False):
     """a swept roof with a ridge along y over walls w by d whose top is z 0, stars in it. Gives (skin, z(x))"""
     cols = cols or ST['roof']; W = w / 2 + over; vw = (w / 2) / W; H = h / (1 - (1 - vw) ** p); base = -H * (1 - vw) ** p; zz = lambda x: H * np.clip(1 - np.abs(x) / W, 0, 1) ** p + base; yf = d / 2 + front; L = []; rows = max(3, round(math.hypot(W, H) / tile)); n = max(2, round(2 * yf / tile)); g = rng(seed + 3)

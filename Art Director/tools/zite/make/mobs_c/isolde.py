@@ -169,8 +169,9 @@ def tomb(u, p):
     a = float(ss(.06, .28, u)) if u < .39 else float(ss(LAND + .01, .39, u)); s = float(ss(.40, LAND, u) * ss(.98, .84, u)); sh = S_(u * 22) * .4 * bump(u, .24, .36, .42); body(p, 0, -.12 * a + .08 * s, .05 * a - .03 * s, 9 * a + 2 * s, 0, -9 * a, -3 * a + 7 * s, (-4 * a + 16 * s, 9 * a, 13 * s)); dress(p, u, (10 * a - 8 * s, 0), -3 * a - 5 * s, 2, 1, -8 * a, (16 * a - 10 * s, 0), 1.2); clock(p, u, turn_=90 * float(ss(.38, .50, u)), spread=.08 * a - .10 * s); arms(p, u, path(u, ((0, LOWM), (.28, SHOW), (.39, SHOW), (LAND, KEEP), (.82, KEEP), (1, LOWM))), path(u, ((0, REST), (.28, ((-.44, -.36, .20), (-.35, -.70, .60), (.3, -.7, -.6), (-1, .4, -.3))), (.39, ((-.44, -.36, .20), (-.35, -.70, .60), (.3, -.7, -.6), (-1, .4, -.3))), (LAND, ((-.02, -.38, .06), (.80, -.25, .50), (.1, .95, .2), (-1, .3, -.6))), (.82, ((-.02, -.38, .06), (.80, -.25, .50), (.1, .95, .2), (-1, .3, -.6))), (1, REST))), 2); quiet(p, u, 1, s)
 r.clip('ice_tomb', 3.5, tomb, False)
 RAISE = lambda x, q: ((.56 * x, -.24, .56 + q), (.20 * x, -.20, .96), (-1 * x if x > 0 else .5, -.6, 0), (1 * x, .4, -.2))
-def cast(u, p): w = S_(u); body(p, 0, 0, .12 + .03 * w, -4, 0, 2 * w, -7, (-10, 0, 3 * w)); dress(p, u, (0, 0), 8 + 2 * w, 1, 1.5, 8, (14, 0), 2.0, (4, 0)); clock(p, u, turn_=60 * u, spread=.10 + .04 * w); arms(p, u, RAISE(1, .03 * w), RAISE(-1, -.03 * w), 1, 1.6); quiet(p, u, 1, 1)
-r.clip('cast', 2.0, cast)
+def cast(U, p):      # the wheel goes once round in the clip, the rest three times
+    u = U * 3; w = S_(u); body(p, 0, 0, .12 + .03 * w, -4, 0, 2 * w, -7, (-10, 0, 3 * w)); dress(p, u, (0, 0), 8 + 2 * w, 1, 1.5, 8, (14, 0), 2.0, (4, 0)); clock(p, u, turn_=360 * U, spread=.10 + .04 * w); arms(p, u, RAISE(1, .03 * w), RAISE(-1, -.03 * w), 1, 1.6); quiet(p, u, 1, 1)
+r.clip('cast', 6.0, cast)
 def go(u, p): s = key(u, (0, 0), (.32, 1), (1, 0)); body(p, 0, -.12 * s, .12 * (1 - u), -4 + 14 * s, 0, 0, -7 + 7 * s, (-10 + 8 * s, 0, 0)); dress(p, u, (8 * s, 0), 8 * (1 - u) + 8 * s, 1, 1, 0, (14, 0)); clock(p, u, spread=.10 * (1 - u) + .12 * s); arms(p, u, mixa(RAISE(1, 0), ASIDE, s), mixa(RAISE(-1, 0), FWD, s), 1, 1, 12 * s); quiet(p, u, 1, s)
 r.clip('cast_go', .5, go, False)
 def enter(u, p):

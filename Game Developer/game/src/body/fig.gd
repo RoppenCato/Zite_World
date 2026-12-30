@@ -181,7 +181,7 @@ func _build(s: Src, wear: Array) -> void:
 	low = Layer.new(s, 0, s.own)
 
 ## The files whose clothes anybody of people's bones may wear: add yours here.
-const CLOTHES := ["hero", "people"]
+const CLOTHES := ["people"]
 
 ## Whose mesh that is: his own file's, or one of the clothes'.
 static func whose(n: String, s: Src) -> Src:

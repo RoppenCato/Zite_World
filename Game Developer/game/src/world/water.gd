@@ -40,7 +40,7 @@ static func in_square(x: float, z: float, size: float) -> bool:
 func tick(_eye: Vector3, jump := false) -> void:
 	var M: Dictionary = Sky3.now.M
 	var to := below if _under else mat
-	if _under != (Deep.under > 0.5):
+	if _under != Deep.wet:
 		_under = not _under
 		to = below if _under else mat
 		for o: MeshInstance3D in _have.values() + _free: o.material_override = to

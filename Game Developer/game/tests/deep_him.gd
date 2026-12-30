@@ -7,10 +7,11 @@ const OF := "sunken_crownlands_2,sunken_stormcoast_3,sunken_evernight_1,sunken_g
 
 func play() -> void:
 	Save.began = true
-	Ui.it.hud.unseen = true
 	Mobs.peace = true
 	World.set_weather("clear", true)
 	warrior(40)
+	await secs(7.0)      # the word of his level goes by
+	Ui.it.hud.unseen = true
 	for h: String in str(Main.args.get("hours", "12,23")).split(","):
 		for id: String in str(Main.args.get("of", OF)).split(","):
 			World.at_hour(float(h))
@@ -53,9 +54,17 @@ func _dives(s: Dictionary, n: String) -> void:
 	await pic(n + "_1_top")
 	real = true
 	hold("dive")
-	await secs(0.45)
-	await pic(n + "_2_through")
-	await secs(0.75)
+	var went := false      # the water's edge going over the picture: three frames of it
+	for i in 90:
+		await step(1)
+		if absf(main.view.cam.global_position.y - Deep.face) < 0.05 or Deep.wet:
+			went = true
+			break
+	want(went, "%s: the eye goes under" % n)
+	for i in 3:
+		await pic("%s_2_edge%d" % [n, i])
+		await step(1)
+	await secs(0.6)
 	main.view.pitch = 0.55
 	hold("forward")
 	await secs(0.5)
@@ -75,6 +84,7 @@ func _dives(s: Dictionary, n: String) -> void:
 			most = least
 			a = p
 	await _float(a.x, a.y)
+	up = Sky3.now.M.up
 	main.view.yaw = atan2(float(s.x) - a.x, float(s.z) - a.y)
 	hero().yaw = main.view.yaw
 	main.view.pitch = 0.35
@@ -86,6 +96,8 @@ func _dives(s: Dictionary, n: String) -> void:
 	await until(func() -> bool: return Vector2(hero().at.x - float(s.x), hero().at.z - float(s.z)).length() < 2.6, 5.0)
 	let("forward")
 	await secs(0.4)
+	main.view.yaw += 0.75      # the eye stands beside him, that one sees the chest too
+	await secs(0.5)
 	want(Finds._nodes.has(s.id) and Vector2(hero().at.x - float(s.x), hero().at.z - float(s.z)).length() < 3.4, "%s: he hangs by the chest (%.1f m off, %.1f m deep)" % [n, Vector2(hero().at.x - float(s.x), hero().at.z - float(s.z)).length(), float(s.depth)])
 	want(await until(func() -> bool: return Dive.it._l.filter(func(b: Dive.Bubble) -> bool: return Vector2(b.at.x - float(s.x), b.at.z - float(s.z)).length() < 0.8).size() > 0, 6.0), "%s: bubbles come up from it" % n)
 	real = true
@@ -108,6 +120,12 @@ func _dives(s: Dictionary, n: String) -> void:
 	main.view.pitch = 0.1
 	await pic(n + "_8_face")
 	let("jump")
+	for i in 90:
+		await step(1)
+		if not Deep.wet: break
+	for i in 2:
+		await pic("%s_8_edge%d" % [n, i])
+		await step(1)
 	await secs(1.2)
 	await pic(n + "_9_out")
 	real = false

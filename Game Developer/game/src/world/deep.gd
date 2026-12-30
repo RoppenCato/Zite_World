@@ -8,6 +8,7 @@ static var it: Deep
 static var under := 0.0
 static var face := 0.0             ## how high the water stands where the eye is
 static var depth := 0.0
+static var wet := false              ## the eye is under it now (under comes after it, softly)
 const SEES := 0.021                ## how thick the water is to look through: a foe at 25 m keeps two thirds of his colours
 ## what kind of fish: back, belly, fins, how much they shine by themselves, how long one is
 const FISH := {
@@ -20,6 +21,8 @@ const SHOALS := 8
 const REACH := 34.0                ## so far weed stands
 const NET := 2.4                   ## a clump in every square so wide, where the bed is right for it
 
+var _lens: MeshInstance3D          ## the water's edge going over the picture (lens.gdshader)
+static var _over := {}             ## what it lays over what is under the edge
 var _air := {}                     ## the forms of deep.gdshader: rays, bubbles, what floats
 var _weed: MultiMeshInstance3D
 var _reeds: ShaderMaterial
@@ -31,6 +34,7 @@ var _at := Vector3.INF
 var _shoals_at := Vector3.INF
 var _row := 999
 var _buf := PackedFloat32Array()
+var _chests := PackedVector2Array()
 var _hue := Vector3(0.3, 0.8, 0.8)
 
 func start() -> void:
@@ -58,6 +62,16 @@ func start() -> void:
 	_weed.material_override = _reeds
 	_hang(_weed)
 	_school = _one_fish()
+	_lens = MeshInstance3D.new()
+	var q2 := QuadMesh.new()
+	q2.size = Vector2(2, 2)
+	_lens.mesh = q2
+	var tint := Shade.file("res://shaders/lens.gdshader")
+	tint.render_priority = 110
+	_lens.material_override = tint
+	tint.next_pass = Shade.file("res://shaders/lens_murk.gdshader")
+	tint.next_pass.render_priority = 111
+	_hang(_lens)
 
 func _hang(o: GeometryInstance3D) -> void:
 	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -65,16 +79,27 @@ func _hang(o: GeometryInstance3D) -> void:
 	o.visible = false
 	add_child(o)
 
+## How far the sea's swell lifts its face there (the same sum as in water_face.gdshaderinc)
+static func swell(x: float, z: float, w: float) -> float:
+	var sea := 1.0 - smoothstep(0.02, 0.5, absf(w))
+	if sea <= 0.01: return 0.0
+	var t: float = Sky3.time
+	var a := sin(x * 0.071 + z * 0.043 + t * 0.72) * 0.5 + sin(z * 0.092 - x * 0.038 + t * 0.93 + 1.7) * 0.32 + sin(x * 0.15 - z * 0.11 + t * 1.5) * 0.18
+	return a * 0.28 * sqrt(float(Sky3.now.M.get("wind", 1.0))) * sea * smoothstep(0.1, 3.5, w - Land.height(x, z))
+
 ## The light under the water, laid over the hour's (from Sky3, after the weather): the deeper the darker and the bluer.
 static func light(dt: float, M: Dictionary, jump: bool) -> void:
 	var e := World.eye
 	var w := Land.water(e.x, e.z)
-	var wet := w > -INF and e.y < w - 0.04
+	var up_ := swell(e.x, e.z, w) if w > -INF and absf(e.y - w) < 1.0 else 0.0
+	wet = w > -INF and e.y < w + up_
 	under = float(wet) if jump else move_toward(under, float(wet), dt / 0.22)
 	if wet: face = w
 	depth = maxf(0.0, face - e.y) if under > 0.0 else 0.0
 	Shade.put("w_deep", Vector4(under, face, 0, 0))
-	if under < 0.004: return
+	var edge := w > -INF and (absf(e.y - w - up_) < 0.3 or wet and under < 0.996)      # it goes over the picture just now
+	_over = {}
+	if under < 0.004 and not edge: return
 	var a := Vector3.ZERO
 	var b := Vector3.ZERO
 	var murk := 0.0
@@ -93,10 +118,17 @@ static func light(dt: float, M: Dictionary, jump: bool) -> void:
 	var sky: float = (M.up as Vector3).dot(L)
 	var sun: float = (M.sun as Vector3).dot(L)
 	var lit := (sky + 0.40 * sun) * (0.26 + 0.74 * fall)
+	a = a.lerp(a * (M.up as Vector3) / maxf(sky, 0.001), 0.40)      # and a little of the hour's own colour comes down with it: by night it is bluer
 	var to := {"up": a * lit * 1.5, "side": a.lerp(b, 0.45) * lit * 1.35, "down": b.lerp(a, 0.25) * lit * 1.1, "fog": a.lerp(b, 0.60 + 0.32 * (1.0 - fall)) * lit * 1.05, "far": b * lit * 0.9, "glow": a * lit * 1.5}
+	var sunk: Vector3 = M.sun * Vector3(0.50, 0.92, 0.95) * (0.30 + 0.70 * fall)
+	var thick := SEES * (1.0 + 0.13 * clampf(murk - 0.4, 0.0, 1.4))
+	if edge:
+		var was: Vector3 = M.up + M.sun * 0.4 + Vector3.ONE * 0.001
+		_over = {"tint": ((to.up + sunk * 0.4) / was).clamp(Vector3.ZERO, Vector3.ONE * 1.3), "murk": Sky3._full(to.fog, 1.35) * 0.92, "thick": thick, "under": under, "face": w + up_}
+	if under < 0.004: return
 	for k: String in to: M[k] = (M[k] as Vector3).lerp(to[k], under)
-	M.sun = (M.sun as Vector3).lerp(M.sun * Vector3(0.50, 0.92, 0.95) * (0.30 + 0.70 * fall), under)
-	M.fog_ = lerpf(M.fog_, SEES * (1.0 + 0.13 * clampf(murk - 0.4, 0.0, 1.4)), under)
+	M.sun = (M.sun as Vector3).lerp(sunk, under)
+	M.fog_ = lerpf(M.fog_, thick, under)
 	M.glow_ = lerpf(M.glow_, 0.9, under)
 	M.mist.x *= 1.0 - under
 	M.rays *= 1.0 - under
@@ -104,6 +136,10 @@ static func light(dt: float, M: Dictionary, jump: bool) -> void:
 
 func tick(eye: Vector3) -> void:
 	var near := wet_near(eye)
+	_lens.visible = not _over.is_empty()
+	for k: String in _over:
+		_lens.material_override.set_shader_parameter(k, _over[k])
+		_lens.material_override.next_pass.set_shader_parameter(k, _over[k])
 	for k: String in _air:
 		var o: MeshInstance3D = _air[k]
 		o.visible = under > 0.02
@@ -129,6 +165,9 @@ static func wet_near(p: Vector3) -> bool:
 
 func _begin(eye: Vector3) -> void:
 	_at = eye
+	_chests.clear()
+	for s: Dictionary in Finds.spots():
+		if s.kind == "sunken" and Vector2(float(s.x) - eye.x, float(s.z) - eye.z).length() < REACH * 1.5 + 6.0: _chests.append(Vector2(s.x, s.z))
 	_row = 0
 	_buf.clear()
 	var id := Land.zone_id(eye.x, eye.z)
@@ -155,10 +194,16 @@ func _lay() -> void:
 			var y := Land.height(x, z)
 			var deep := w - y
 			if deep < 1.1 or Land.zone_id(x, z) == "frostfang": continue
+			var steep := Vector2(Land.height(x + 0.8, z) - Land.height(x - 0.8, z), Land.height(x, z + 0.8) - Land.height(x, z - 0.8)).length() / 1.6
+			if steep > 0.95: continue      # none on a wall: its foot would hang in the water
 			var own := ((h >> 5) & 511) / 511.0
 			var high := minf(deep * lerpf(0.35, 0.80, own), 6.5) * clampf(0.35 + bed, 0.4, 1.0)
 			var other := (h >> 14) % 5 == 0
 			if other: high = minf(high, 1.0 + 0.9 * own)
+			var room := INF      # about a sunken chest the bed is open: it is there to be found
+			for c: Vector2 in _chests: room = minf(room, c.distance_to(Vector2(x, z)))
+			if room < 3.4: continue
+			high = minf(high, 0.5 * room)
 			_buf.append_array([1.0, 0.0, 0.0, x, 0.0, 1.0, 0.0, y, 0.0, 0.0, 1.0, z, high, own, 1.0 if Land.zone_id(x, z) in ["moonwhisper", "evernight"] else 0.0, float(other)])
 		_row += 1
 	if _row < rows: return

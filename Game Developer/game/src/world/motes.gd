@@ -3,30 +3,31 @@ extends Node3D
 ## What floats in the air (shaders/motes.gdshaderinc): pollen, petals, leaves, fireflies, snow, sand, embers, will-o'-the-wisps, spores, mist, rain and what the lands' own weathers bring, as each zone and the weather have it (data/moods.json, "air"; Moods and Weather give the amounts).
 ## And the shafts of light between trees (shaft.gdshader), where a wood is thick (Plants.thick) and the hour has them ("rays").
 
+## Robin, 2026-12-30: "Theres too much pedals blowing, should be maybe half of it at most": 40 % of the petals he saw, about 60 % of what else floats; how small it stays on the picture, and that little of it flies before the hero, is in the shader.
 ## which form of the shader, how many on high, the box they fill, their colours where a zone says nothing else
 const KINDS := {
-	"pollen":    [0, 700, Vector3(26, 9, 26), "#fff0a8", "#fffbe0"],
-	"petals":    [1, 1700, Vector3(34, 12, 34), "#ff9ccc", "#ffe0ee"],
-	"leaves":    [1, 200, Vector3(34, 12, 34), "#b8cc58", "#d8b04c"],
+	"pollen":    [0, 500, Vector3(26, 9, 26), "#fff0a8", "#fffbe0"],
+	"petals":    [1, 680, Vector3(34, 12, 34), "#ff9ccc", "#ffe0ee"],
+	"leaves":    [1, 90, Vector3(34, 12, 34), "#b8cc58", "#d8b04c"],
 	"fireflies": [2, 260, Vector3(54, 4, 54), "#ffd860", "#d8ff78"],
-	"snow":      [3, 6000, Vector3(26, 14, 26), "#ffffff", "#ffffff"],
-	"snowfar":   [3, 8000, Vector3(78, 24, 78), "#ffffff", "#ffffff"],
-	"sand":      [4, 1300, Vector3(44, 4, 44), "#ffdc9c", "#f0bc78"],
-	"embers":    [5, 320, Vector3(40, 14, 40), "#ff9440", "#ffc860"],
+	"snow":      [3, 3600, Vector3(26, 14, 26), "#ffffff", "#ffffff"],
+	"snowfar":   [3, 6400, Vector3(78, 24, 78), "#ffffff", "#ffffff"],
+	"sand":      [4, 850, Vector3(44, 4, 44), "#ffdc9c", "#f0bc78"],
+	"embers":    [5, 200, Vector3(40, 14, 40), "#ff9440", "#ffc860"],
 	"wisps":     [6, 34, Vector3(110, 4, 110), "#8cffd0", "#a8c8ff"],
-	"spores":    [7, 480, Vector3(38, 10, 38), "#6cf0ff", "#c08cff"],
+	"spores":    [7, 260, Vector3(38, 10, 38), "#6cf0ff", "#c08cff"],
 	"mist":      [8, 90, Vector3(130, 4, 130), "#ffffff", "#ffffff"],
 	"rain":      [9, 4600, Vector3(26, 16, 26), "#ffffff", "#ffffff"],
 	"rainfar":   [18, 620, Vector3(96, 1, 96), "#ffffff", "#ffffff"],
 	"splash":    [10, 1500, Vector3(24, 1, 24), "#ffffff", "#ffffff"],
 	# the lands' own weathers
-	"petalwind": [11, 4200, Vector3(46, 9, 46), "#ff5ca8", "#ff9cc8"],
-	"petalfar":  [11, 4200, Vector3(150, 20, 150), "#ff5ca8", "#ff9cc8"],
+	"petalwind": [11, 1650, Vector3(46, 9, 46), "#ff5ca8", "#ff9cc8"],
+	"petalfar":  [11, 1650, Vector3(150, 20, 150), "#ff5ca8", "#ff9cc8"],
 	"starfall":  [12, 1100, Vector3(64, 24, 64), "#cfe0ff", "#e4c4ff"],
 	"starland":  [13, 1100, Vector3(64, 24, 64), "#cfe0ff", "#e4c4ff"],
 	"starfar":   [12, 900, Vector3(560, 170, 560), "#cfe0ff", "#e4c4ff"],
-	"sporelight":[14, 1300, Vector3(70, 13, 70), "#5cf0ff", "#c88cff"],
-	"diamonds":  [15, 5000, Vector3(40, 13, 40), "#ffffff", "#ffffff"],
+	"sporelight":[14, 700, Vector3(70, 13, 70), "#5cf0ff", "#c88cff"],
+	"diamonds":  [15, 3000, Vector3(40, 13, 40), "#ffffff", "#ffffff"],
 	"crownlight":[16, 180, Vector3(640, 1, 640), "#ffdf9c", "#ffeec4"],
 	"cloudsea":  [17, 330, Vector3(760, 1, 760), "#ffffff", "#ffffff"]}
 ## a kind that goes with another's strength

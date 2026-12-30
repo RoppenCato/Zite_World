@@ -5,6 +5,7 @@ His words are quoted as he wrote them. The rules drawn from them stand under the
 | Piece | Date | Robin's words | What was done, what waits |
 | --- | --- | --- | --- |
 | Everything of the big first build | 2026-12-30 | "Dont stop to ask questions" (by Roland, GD's message) | one version of each. **All of it waits for his ear** |
+| The game with drops 1 to 13, a warrior, one hour | 2026-12-30 | 26 notes, none about sound (Roland, GD: "I have not asked") | nothing to conclude from it; drop 16 is made for what he asked for |
 
 ## Rules that hold for every game (for the next harvest)
 
@@ -20,3 +21,4 @@ His words are quoted as he wrote them. The rules drawn from them stand under the
 - 2026-12-30 (mine): weather is weighed against the cries of foes, not against silence.
 - 2026-12-30 (mine): two beds that are right by themselves (a coast's wind, a storm) are too much together: when the weather comes, the land's own air steps back.
 - 2026-12-30 (mine): count how often a sound comes in real play before deciding how many takes it needs.
+- 2026-12-30 (mine): before a beast's run is made, read its animation: when do the feet come down, does it touch the ground at all. One sound for one round of the legs stays with them at any speed.

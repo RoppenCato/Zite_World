@@ -7,7 +7,7 @@ By Melvin, SD, 2026-12-30. **Nobody has heard any of this yet.** It is measured;
 
 **The names** are those that Curt's `src/mobs/boss.gd` and `src/mobs/bosses/` ask: `<boss>_<move>_tell` before, `<boss>_<move>` when it happens, `_land` for what rains down. Every tell rises until the deed: with closed eyes one should hear that something comes, and from where. Also here: herbs picked, a quest's thing found and shining, the travel by waystone.
 
-**The mounts** have a step for each foot that comes down, a call, a small sound to themselves: `mount_moonstag_step`, `_call`, `_idle`, the same for `mount_emberlion` and `mount_starwyrm`, and `mount_starwyrm_wing`. The game does not ask for them yet: it plays the hero's step in grass.
+**The mounts** (their runs and calls are new since drop 16) have a step for each foot that comes down, a call, a small sound to themselves: `mount_moonstag_step`, `_call`, `_idle`, the same for `mount_emberlion` and `mount_starwyrm`, and `mount_starwyrm_wing`. The game does not ask for them yet: it plays the hero's step in grass.
 
 **The rare mobs** (`rare_moonfang` and the others) and Murkroot's false images have their kin's voices: rows of their own on the same files, no weight.
 

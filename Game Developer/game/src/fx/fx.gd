@@ -1,31 +1,429 @@
 class_name Fx
 extends Node3D
-## Every light, spark, bolt, ring, burst and ghost in the world. Owner: Stan. What there is: data/fx.json. A name that is not there yet draws a plain small burst in the school's colour and says so once.
+## Every light, spark, bolt, ring, burst and ghost in the world. Owner: Stan. What there is: data/fx.json and the books in src/fx/book_*.gd. A name that is not there yet draws a decent one of its school and kind, and says so once.
 ##   var f := Fx.play("m_fireball_cast", {"unit": hero})                    stays with a unit until f.stop()
-##   Fx.play("m_fireball_fly", {"from": a, "to": unit, "t": 0.4})           flies; the one who sent it says when it lands
+##   Fx.play("m_fireball_fly", {"from": a, "to": unit, "t": 0.4})           flies; the one who sent it says when it lands (left out: 26 m/s, f.t says how long)
 ##   Fx.play("m_fireball_hit", {"at": p, "crit": true})
-##   Fx.mark("circle", {"at": p, "r": 5.0, "t": 1.8})                       a red shape on the ground that fills until t; follows {"unit": u}
-##       circle  r          ring  r, r0 (its hole)          cone  r, yaw, wide (its whole angle, radians)          line  begins at `at`, `long` along yaw, `wide` broad
-## In `o`: at, from, to (Vector3 or Unit), unit, r, t, yaw, school, level (1 to 60: greater ranks look greater), crit, scale, tint.
+##   Fx.mark("circle", {"at": p, "r": 5.0, "t": 1.8})                       a red shape on the ground that fills until t; follows {"unit": u}; no t: it stands until f.stop()
+##       circle  r          ring  r, r0 (its hole)          cone  r, yaw, wide (its whole angle, radians)          line  begins at `at`, `long` along yaw, `wide` broad          own: true  the hero's own, blue: where his Blizzard will fall
+## In `o`: at, from, to (Vector3 or Unit), unit, r, t, yaw, school, level (1 to 60: greater ranks look greater), crit, scale, tint, charges.
+## What the end of a name says:  _cast gathers in the hands, _loop goes on, _fly a bolt, _hit a burst, _aura a glow about him, _area on the ground, _lie what stays there, _beam from here to there.
 ## Ids of the mobs (Curt): <mob>_<special> as it lands, _cast {unit} while it is told, _fly {from, to, t}, _lie {at, r, t} what stays on the ground, _beam {from, to}.
 ## For all of them: mob_spawn mob_die loot_glow {at, colour} elite_aura rare_aura boss_enter boss_act enrage mob_heal mob_shield
+## Others: Fx.swing(unit, 0.3, "fire") the band behind his weapon; Fx.arm(unit, "fire") the element on it; Fx.coat(node, "frost") a coat of light over a figure; Fx.ghost(node, "frost") makes one of light.
+##
+## How it is made: nothing is a node. Each part is an instance on the RenderingServer, taken from a pool, drawn by a shader that knows from its own age where it is; so an effect that stands costs next to nothing.
+## All goes by `clock` (fxT in the shaders): when the game stands, the sparks stand.
 
 static var it: Fx
+static var floor_: Variant = null          ## a test's own floor: its height; null: the land
 
 class Handle:
-	var node: Node3D
+	var node: Node3D                       ## none; kept because it was promised
+	var one: FxOne
+	var t := 0.0                           ## how long it flies or lives
 	func stop() -> void:
-		if is_instance_valid(node): node.queue_free()
+		if one: one.stop()
 	func move(to: Vector3) -> void:
-		if is_instance_valid(node): node.global_position = to
+		if one: one.move(to)
 	## Turns a mark, a cone of breath, a beam that sweeps: it looks along (sin yaw, cos yaw).
 	func turn(yaw: float) -> void:
-		if is_instance_valid(node): node.rotation.y = yaw
+		if one: one.turn(yaw)
 	## A beam from here to there, each frame anew.
-	func reach(from: Vector3, _to: Vector3) -> void: move(from)
+	func reach(from: Vector3, to: Vector3) -> void:
+		if one: one.reach(from, to)
+	## A number of its own that changes while it lasts: how many Static Charges.
+	func set_n(n: int) -> void:
+		if one: one.set_n(n)
 
-static func play(_id: String, _o := {}) -> Handle: return Handle.new()
-static func mark(_shape: String, _o := {}) -> Handle: return Handle.new()
-static func light(_at: Vector3, _colour: Color, _energy := 2.0, _r := 8.0, _t := 0.3) -> void: pass      ## a lamp for a moment
-func start() -> void: it = self
-func tick(_dt: float) -> void: pass
+const MOTES := 6144
+const TRAILS := 40
+const POINTS := 32
+const LAMPS := 12
+const MOST := 140                          ## so many effects at once; then the oldest that is only for show ends
+## What a part is drawn with: its shader, when it is drawn among the see-through things.
+const LOOKS := {"ground": ["ground", 1], "ground2": ["ground", 2], "low": ["flare", 2], "smoke": ["swarm", 3], "shell": ["shell", 4], "flame": ["flame", 5], "swarm": ["swarm", 6], "flare": ["flare", 6], "beam": ["beam", 6], "slash": ["slash", 7], "bird": ["bird", 6],
+	"bolt": ["bolt", 8], "ice": ["ice", 0], "rock": ["rock", 0], "mark": ["mark", 30]}
+const TEX := {"noise": "noise", "sprites": "sprites", "runes_a": "runes_a", "runes_b": "runes_b", "masks": "ground", "streak": "streak"}
+const SHADES := ["ground", "flare", "swarm", "shell", "flame", "beam", "slash", "bird", "bolt", "ice", "rock", "mark", "trail", "mote", "skin", "ghost"]
+
+var clock := 1.0
+var ones: Array[FxOne] = []
+var books: Array[RefCounted] = []
+var _where := {}                           ## id -> Callable
+var _said := {}
+var _mats := {}
+var _tex := {}
+var _pool := {}
+var _all: Array[RID] = []
+var _mm: RID
+var _mi: RID
+var _next := 0
+var _trails: Array[Dictionary] = []
+var _lamps: Array[OmniLight3D] = []
+var _lit: Array[Dictionary] = []           ## {"at", "c", "e", "r", "born", "t" (0 stays), "over", "one", "on", "off", "n"}
+var _scenario: RID
+var made := 0                              ## parts made so far, for the tests
+
+# ---------------------------------------------------------------- what others call
+
+static func play(id: String, o := {}) -> Handle:
+	var h := Handle.new()
+	if it == null: return h
+	h.one = it._play(id, o)
+	h.t = h.one.flight if h.one else 0.0
+	return h
+
+static func mark(shape: String, o := {}) -> Handle:
+	var h := Handle.new()
+	if it == null: return h
+	h.one = FxOne.new(it, "mark_" + shape, o, {"school": "own" if o.get("own", false) else "danger"})
+	h.one.mark(shape, o)
+	it.ones.append(h.one)
+	h.t = float(o.get("t", 0.0))
+	return h
+
+## A lamp for a moment.
+static func light(at: Vector3, colour: Color, energy := 2.0, r := 8.0, t := 0.3) -> void:
+	if it: it._lit.append({"at": at, "c": colour, "e": energy, "r": r, "born": it.clock, "t": t, "over": INF, "n": randf()})
+
+static func swing(unit: Unit, t := 0.3, school := "physical", o := {}) -> Handle: return play("swing", {"unit": unit, "t": t, "school": school}.merged(o))
+static func arm(unit: Unit, school: String, o := {}) -> Handle: return play("elem_" + {"fire": "flaming", "frost": "frozen", "thunder": "thundering"}.get(school, "flaming"), {"unit": unit, "school": school}.merged(o))
+
+## A coat of light over a whole figure: `Fx.coat(unit.node, "frost", 3.0)`; 0 s: until uncoat(node).
+static func coat(node: Node, school: String, t := 0.0, thick := 0.35, grow := 0.02) -> void: if it: it._coat(node, school, t, thick, grow)
+static func uncoat(node: Node) -> void: if it: it._uncoat(node)
+## A figure of light: every mesh under the node is drawn as a ghost from now on.
+static func ghost(node: Node, school := "ghost", foot := NAN) -> ShaderMaterial: return it._ghost(node, school, foot) if it else null
+
+## Names there are, for the gallery and for whoever looks.
+static func ids() -> Array:
+	var l: Array = Data.table("fx").rows.keys()
+	for k: String in it._where: if not k in l and not k.begins_with("_"): l.append(k)
+	l.sort()
+	return l
+
+static func colours(school: String) -> Array: return it._pal(school)
+
+## A test's own level floor instead of the land; null: the land again.
+static func stage(y: Variant) -> void:
+	floor_ = y
+	if y == null: return it._land()
+	var im := Image.create_empty(2, 2, false, Image.FORMAT_RF)
+	im.fill(Color(float(y), 0, 0))
+	it._tex.land = ImageTexture.create_from_image(im)
+	RenderingServer.global_shader_parameter_set("fxH", it._tex.land)
+
+static func ground(x: float, z: float) -> float: return World.height(x, z) if floor_ == null else float(floor_)
+
+# ---------------------------------------------------------------- begin
+
+## Main calls start() before this stands in the tree; what needs the world is made as it comes in.
+func start() -> void: name = "Fx"
+
+func _ready() -> void:
+	it = self
+	floor_ = null
+	FxMesh.fresh()
+	_scenario = get_world_3d().scenario
+	for g: Array in [["fxT", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, clock], ["fxHB", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 1, 1)], ["fxH", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, null]]:
+		if not RenderingServer.global_shader_parameter_get_list().has(StringName(g[0])): RenderingServer.global_shader_parameter_add(g[0], g[1], g[2])
+	_land()
+	if not World.on_built.has(_land): World.on_built.append(_land)
+	for k: String in TEX: _tex[k] = load("res://world/fx/%s.png" % TEX[k])
+	for k: String in LOOKS: _mats[k] = _mat(LOOKS[k][0], LOOKS[k][1])
+	_motes()
+	for i in TRAILS:
+		var m := _mat("trail", 6)
+		var r := _instance(FxMesh.of("strip60"), m)
+		RenderingServer.instance_set_custom_aabb(r, AABB(Vector3.ONE * -500, Vector3.ONE * 1000))
+		_trails.append({"r": r, "m": m, "one": null, "till": 0.0})
+	for i in LAMPS:
+		var l := OmniLight3D.new()
+		l.shadow_enabled = false
+		l.visible = false
+		l.omni_attenuation = 1.3
+		l.light_specular = 0.3
+		add_child(l)
+		_lamps.append(l)
+	books = [FxPlain.new(), FxMage.new(), FxWarrior.new(), FxMobs.new(), FxBosses.new(), FxWorld.new()]
+	for b in books:
+		for m: Dictionary in (b.get_script() as Script).get_script_method_list():
+			if not str(m.name).begins_with("_"): _where[m.name] = Callable(b, m.name)
+	_warm()
+
+func _exit_tree() -> void:
+	for r in _all: RenderingServer.free_rid(r)
+	_all.clear()
+	if _mm.is_valid(): RenderingServer.free_rid(_mm)
+	if it == self: it = null
+
+func _mat(shader: String, prio: int) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/fx/%s.gdshader" % shader)
+	m.render_priority = prio
+	for k: String in TEX: m.set_shader_parameter(k, _tex[k])
+	return m
+
+## The land's height as a picture, so that what lies on the ground and what falls on it know where it is without asking us.
+func _land() -> void:
+	var f := "res://world/land/height.bin"
+	var n := 0
+	var im: Image
+	var b := Vector4()
+	if FileAccess.file_exists(f):
+		var d := FileAccess.get_file_as_bytes(f)
+		n = roundi(sqrt(d.size() / 4.0))
+		im = Image.create_from_data(n, n, false, Image.FORMAT_RF, d)
+		var size := (n - 1) * 2.0
+		b = Vector4(-size / 2.0 - 1.0, -size / 2.0 - 1.0, 1.0 / (size + 2.0), 1.0 / (size + 2.0))
+		if absf(World.height(20.0, 1080.0) - im.get_pixel((20 + int(size / 2.0)) / 2, (1080 + int(size / 2.0)) / 2).r) > 1.5: im = null      # another land than that one stands here
+	if im == null:
+		n = 257
+		im = Image.create_empty(n, n, false, Image.FORMAT_RF)
+		var step := 2.0
+		for j in n: for i in n: im.set_pixel(i, j, Color(World.height((i - 128) * step, (j - 128) * step), 0, 0))
+		b = Vector4(-128.5 * step, -128.5 * step, 1.0 / (n * step), 1.0 / (n * step))
+	_tex.land = ImageTexture.create_from_image(im)
+	RenderingServer.global_shader_parameter_set("fxH", _tex.land)
+	RenderingServer.global_shader_parameter_set("fxHB", b)
+
+func _motes() -> void:
+	_mm = RenderingServer.multimesh_create()
+	RenderingServer.multimesh_allocate_data(_mm, MOTES, RenderingServer.MULTIMESH_TRANSFORM_3D, true, true)
+	RenderingServer.multimesh_set_mesh(_mm, FxMesh.of("quad"))
+	for i in MOTES: RenderingServer.multimesh_instance_set_transform(_mm, i, Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO))
+	RenderingServer.multimesh_set_custom_aabb(_mm, AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4))
+	_mats.mote = _mat("mote", 5)
+	_mi = _instance(_mm, _mats.mote)
+
+func _instance(base: RID, m: Material) -> RID:
+	var r := RenderingServer.instance_create2(base, _scenario)
+	RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+	RenderingServer.instance_geometry_set_material_override(r, m.get_rid())
+	_all.append(r)
+	return r
+
+## Each kind of thing is drawn once before the eye while the game begins, too faint to be seen: the first of a kind else stops the game for a moment.
+func _warm() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null: return
+	var at := cam.global_position - cam.global_basis.z * 6.0
+	for k: String in LOOKS:
+		var e := FxOne.new(self, "warm", {"at": at}, {})
+		var p := e.part(k, {"ground": "box", "ground2": "box", "mark": "box", "shell": "ball", "flame": "flame5", "swarm": "swarm12", "smoke": "swarm12", "beam": "strip24", "slash": "strip40", "bird": "bird", "bolt": "bolt", "ice": "crystals9", "rock": "rock"}.get(k, "quad"), Transform3D(Basis.from_scale(Vector3.ONE * 0.02), Vector3.ZERO), 0.4, {"a": 0.004})
+		p.free = true
+		ones.append(e)
+
+# ---------------------------------------------------------------- playing one
+
+func _play(id: String, o: Dictionary) -> FxOne:
+	var rows: Dictionary = Data.table("fx").rows
+	var row: Dictionary = rows.get(id, {})
+	var from := id
+	while row.has("like"):      # as another, with what differs
+		from = row.like
+		row = (rows.get(from, {}) as Dictionary).merged(row.merged({"like": null}))
+		if row.like == null: row.erase("like")
+	var does: String = row.get("do", from)
+	if not _where.has(does) and does == id: row = _guess(id).merged(row)
+	does = row.get("do", does)
+	if not _where.has(does):
+		if not _said.has(id): push_warning("Fx: there is no '%s' (%s)" % [does, id])
+		_said[id] = true
+		does = "burst"
+	if ones.size() > MOST:
+		for q in ones:
+			if not q.stays:
+				q.free_all()
+				ones.erase(q)
+				break
+	var e := FxOne.new(self, id, o, row)
+	_where[does].call(e)
+	ones.append(e)
+	return e
+
+## What a name says by itself: its school from the ability or the mob it begins with, its kind from its end.
+func _guess(id: String) -> Dictionary:
+	var ends := {"_cast": "cast", "_loop": "cast", "_fly": "fly", "_hit": "burst", "_aura": "aura", "_area": "area", "_lie": "lie", "_beam": "beam", "_heal": "mend"}
+	var kind := "burst"
+	var stem := id
+	for q: String in ends:
+		if id.ends_with(q):
+			kind = ends[q]
+			stem = id.trim_suffix(q)
+	if not _said.has(id):
+		_said[id] = true
+		print("Fx: '%s' is not made yet; a plain %s stands in" % [id, kind])
+	return {"do": kind, "school": school_of(stem)}
+
+func school_of(stem: String) -> String:
+	var of: Dictionary = Data.table("fx").of
+	if of.has(stem): return of[stem]
+	for q: String in of: if stem.begins_with(q): return of[q]
+	if ResourceLoader.exists("res://data/abilities.json") or FileAccess.file_exists("res://data/abilities.json"):
+		var a: Dictionary = Rules.ability(stem)
+		if a.has("school"): return a.school
+	return "physical"
+
+## The three colours of a school: the heart, the body, the rim, linear, with how bright, how much light, how thick.
+func _pal(school: String) -> Array:
+	if not _pals.has(school):
+		var s: Dictionary = Data.table("fx").schools.get(school, {})
+		if s.is_empty(): s = Data.table("fx").schools.physical
+		var l := []
+		for i in 3:
+			var c := Color(str(s.c[i])).srgb_to_linear()
+			l.append(Vector4(c.r, c.g, c.b, [float(s.get("hot", 1.2)), float(s.get("light", 0.6)), 1.0][i]))
+		_pals[school] = l
+	return _pals[school]
+var _pals := {}
+
+func school(name_: String) -> Dictionary:
+	var S: Dictionary = Data.table("fx").schools
+	return S.get(name_, S.physical)
+
+# ---------------------------------------------------------------- the pool
+
+func take(look: String, mesh: String) -> RID:
+	var k := look + ":" + mesh
+	var l: Array = _pool.get_or_add(k, [])
+	made += 1
+	if l.size():
+		var r: RID = l.pop_back()
+		RenderingServer.instance_set_visible(r, true)
+		return r
+	return _instance(FxMesh.of(mesh), _mats[look])
+
+func give(r: RID, key: String) -> void:
+	RenderingServer.instance_set_visible(r, false)
+	_pool[key].append(r)
+
+func take_trail(one: FxOne) -> Dictionary:
+	var best := _trails[0]
+	for q in _trails:
+		if q.one == null and q.till < clock:
+			best = q
+			break
+		if q.till < best.till: best = q
+	best.one = one
+	best.till = INF
+	RenderingServer.instance_set_visible(best.r, true)
+	return best
+
+## One mote in the air, and it is forgotten: it finds its way by itself. sprite: which shape (world/fx/sprites.png, from 0); add: light (1) or paint (0).
+func mote(at: Vector3, v: Vector3, c: Color, sprite: int, life: float, s0: float, s1: float, fall := 0.0, air := 1.0, add := 1.0, stretch := 0.0) -> void:
+	_next = (_next + 1) % MOTES
+	RenderingServer.multimesh_instance_set_transform(_mm, _next, Transform3D(Basis(at, v, Vector3(clock, life, s0)), Vector3(s1, fall, air)))
+	RenderingServer.multimesh_instance_set_color(_mm, _next, c)
+	RenderingServer.multimesh_instance_set_custom_data(_mm, _next, Color(sprite, add, stretch, randf()))
+
+# ---------------------------------------------------------------- one frame
+
+func tick(dt: float) -> void:
+	clock += dt
+	RenderingServer.global_shader_parameter_set("fxT", clock)
+	for i in range(ones.size() - 1, -1, -1):
+		var e := ones[i]
+		if not e.tick(dt):
+			e.free_all()
+			ones[i] = ones[-1]
+			ones.pop_back()
+	for q in _trails:
+		if q.one == null and q.till < clock and q.till > 0.0:
+			q.till = 0.0
+			RenderingServer.instance_set_visible(q.r, false)
+	_light(dt)
+	if _later.size(): undress()
+
+## Of all that would shine the nearest and strongest get the lamps there are. They breathe a little, no two alike.
+func _light(_dt: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null: return
+	var eye := cam.global_position
+	var l := []
+	for i in range(_lit.size() - 1, -1, -1):
+		var q := _lit[i]
+		var t: float = clock - q.born
+		if q.has("one") and q.one.gone or (q.t > 0.0 and t >= q.t) or clock > q.over + 0.4:
+			_lit.remove_at(i)
+			continue
+		if t < 0.0: continue
+		if q.has("one"): q.at = q.one.place(q.on) + q.off
+		var k: float = smoothstep(0.0, 0.10, t)
+		if q.t > 0.0: k *= pow(1.0 - t / q.t, 1.4)
+		else: k *= 0.90 + 0.07 * sin(clock * 7.3 + q.n * 40.0) + 0.05 * sin(clock * 11.9 + q.n * 90.0)
+		if clock > q.over: k *= 1.0 - (clock - q.over) / 0.4
+		q.now = q.e * k
+		l.append([q.now * q.r / (6.0 + eye.distance_to(q.at)), q])
+	l.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for i in LAMPS:
+		var o := _lamps[i]
+		if i >= l.size():
+			if o.visible: o.visible = false
+			continue
+		var q: Dictionary = l[i][1]
+		o.visible = true
+		o.position = q.at
+		o.light_color = q.c
+		o.light_energy = q.now
+		o.omni_range = q.r
+
+func clear() -> void:
+	for e in ones: e.free_all()
+	ones.clear()
+	_lit.clear()
+
+## What it costs just now, for the tests: effects, parts, lamps wanted.
+func tell() -> Dictionary:
+	var n := 0
+	for e in ones: n += e.parts.size()
+	return {"effects": ones.size(), "parts": n, "lamps": _lit.size(), "pool": _all.size()}
+
+# ---------------------------------------------------------------- coats and ghosts
+
+func _meshes(n: Node, l: Array[GeometryInstance3D] = []) -> Array[GeometryInstance3D]:
+	if n is MeshInstance3D: l.append(n)
+	for c in n.get_children(): _meshes(c, l)
+	return l
+
+func _dress(shader: String, school_: String) -> ShaderMaterial:
+	var m := _mat(shader, 2)
+	var p := _pal(school_)
+	for i in 3: m.set_shader_parameter("k%d" % i, p[i])
+	m.set_shader_parameter("born", clock)
+	return m
+
+func _coat(node: Node, school_: String, t: float, thick: float, grow: float) -> void:
+	if node == null or not is_instance_valid(node): return
+	var m := _dress("skin", school_)
+	m.set_shader_parameter("thick", thick)
+	m.set_shader_parameter("grow", grow)
+	if t > 0.0: m.set_shader_parameter("over", clock + t)
+	for g in _meshes(node):
+		if g.visible: g.material_overlay = m
+	node.set_meta("fx_coat", m)
+	if t > 0.0: _later.append([clock + t + 0.45, node.get_instance_id(), m])
+
+func _uncoat(node: Node) -> void:
+	if node == null or not is_instance_valid(node) or not node.has_meta("fx_coat"): return
+	var m: ShaderMaterial = node.get_meta("fx_coat")
+	m.set_shader_parameter("over", clock)
+	_later.append([clock + 0.45, node.get_instance_id(), m])
+var _later: Array[Array] = []
+
+## Coats whose time is over are taken off; called by the effects' own tick.
+func undress() -> void:
+	for i in range(_later.size() - 1, -1, -1):
+		if _later[i][0] > clock: continue
+		var n := instance_from_id(_later[i][1])
+		if n is Node:
+			for g in _meshes(n): if g.material_overlay == _later[i][2]: g.material_overlay = null
+			if n.has_meta("fx_coat") and n.get_meta("fx_coat") == _later[i][2]: n.remove_meta("fx_coat")
+		_later.remove_at(i)
+
+func _ghost(node: Node, school_: String, foot: float) -> ShaderMaterial:
+	var m := _dress("ghost", school_)
+	m.set_shader_parameter("foot", foot if not is_nan(foot) else (node as Node3D).global_position.y if node is Node3D else 0.0)
+	for g in _meshes(node): g.material_override = m
+	return m

@@ -12,4 +12,9 @@ for s in "../Art Director/out/game" "../Sound Director/out/game"; do
     [ -n "$LIST" ] || { mkdir -p "game/$(dirname "$f")"; cp "$s/$f" "game/$f"; }
   done < "${TMPDIR:-/tmp}/take_list.txt"
 done
+# the hero and his armour are brought in by a script of our own, as the starter's hero.glb: each says so in its .import
+for f in game/models/hero/*.glb game/models/armor/*.glb; do
+  [ -f "$f" ] && [ ! -f "$f.import" ] || continue
+  sed -e '/^uid=/d' -e '/^path=/d' -e '/^dest_files=/d' -e "s#res://models/hero.glb#res://${f#game/}#" game/models/hero.glb.import > "$f.import"
+done
 echo "TAKE: $n files"

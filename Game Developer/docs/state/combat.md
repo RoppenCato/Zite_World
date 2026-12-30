@@ -1,0 +1,60 @@
+# The fight and the hero in the hand
+
+Owner: Neil. Code `game/src/combat/`, `hero.gd hands.gd view.gd`, `src/body/`; tables `game/data/moves.json` (which movement for which deed). Numbers are asked of Rules and Sheet (`rules.md`), looks of Fx, sounds of Snd.
+
+| File | What |
+| --- | --- |
+| `combat.gd` | everybody's: harm, heal, auras, falling, targets, who is near; what others may call stands at its head |
+| `does.gd` | his side: may he, waits, the press kept 0.4 s, casts and channels, his own swing, the ring under the mouse, clicks |
+| `warrior.gd magician.gd` | one function for each ability, by its own name; `<name>_beat` and `<name>_end` for a channel |
+| `called.gd` | bolts, ground that burns, ancestors, phoenix, ball lightning, orb, the ring |
+| `extras.gd` | talents, trinkets, weapon elements that change behaviour; potions, food, trinkets used |
+| `heard.gd` | which sound goes with what: his blade by what it meets, loops, wards, ticks, his voice |
+| `feel.gd` | the held breath, the sweep of the blade, the eye a little nearer |
+| `unit.gd dummy.gd` | the Unit; the practice dummy |
+| `body/moves.gd deeds.gd stance.gd` | how it looks on him |
+
+## In every frame
+
+`Feel.flow` (how much of the time goes by in the world) -> the eye turned -> `Combat.tick` (what is due, his hands, cast, swing, called things, auras of everybody, mending) -> hero -> `Mobs.tick` -> `Folk.tick` -> Fx -> the eye placed. `Combat.hero.at yaw dead r tall` are right in every frame. `Combat.clock` stands while a board pauses the game; `Combat.later(secs, func)` goes by it.
+
+## For whoever strikes (Curt)
+
+- `Combat.harm(mob, Combat.hero, amount, {"id": "<mob>_<special>" or "swing", "school", "dot", "spell": true (no shield arm stops it), "from": place, "still": true (not felt)})`, before armour. Gives what went through. It lowers hp, sets `dead`, tells `Bus.hit` and `Bus.felled`. In `how` as Bus gives it: `crit miss blocked absorbed raw at way great`.
+- `Combat.lay(unit, aura)`: the keys are listed over `lay` in combat.gd: `slow root stun silence frozen dot+tick heal_pct shield guard takes armour throws free still stats mods fear frog more weak less sealed undying gone hidden on_tick on_end fx`. A boss is not stunned, rooted, frightened, frozen or a frog; slows count half.
+- `Combat.break_cast(unit, silence)`, `Combat.shove(unit, to, secs, up)` (the hero: stopped by walls, or not at all while nothing holds him; a mob: `shoved` is called), `Combat.throw(unit, from, metres, up)`, `Combat.fell(unit, by)`.
+- A mob with `lives_on()` is asked before it falls; true: it goes on.
+- Read of a mob: `at yaw r tall level rank armour? resist shield auras cast chest() head() spot(what) in_fight target foe dead`.
+- He is missed never, he misses only what is three or more levels above him (5 % a level).
+
+## For the effects and sounds (Stan, Melvin's list)
+
+Ids: the ability's, with `_cast` {unit, to, t, level, school}: at the beginning of a cast, or as the blow begins; `_go` (sound only): thrown; `_fly` {from, to, t, scale}; `_hit` {at, unit}; `_area` {at, r, t, yaw, long, wide}; `_aura` {unit, t} until stopped. Of its own: `m_phoenix_rise`, `m_stormcaller_sky m_stormcaller_hit`, `m_cataclysm_hit` {at, r, school}, `static_charges` {unit, n}, `weapon_flaming weapon_frozen weapon_thundering` {unit} (along his weapon: `unit.spot("weapon")` is its tip, `spot("grip")` its beginning), `quick_aura`, `potion_cast`.
+Talents and trinkets: `conflagration_area flashover_area aftershock_area heart_of_the_phoenix_area icicle_fly icicles_aura absolute_zero_hit zite_wave_area draw_in_area ember_ground_area rime_mirror_area gloop_guard_aura silk_web_aura prism_fly storm_swing_fly thundering_fly flaming_aura wisp_fly acorn_root_aura honey_jar_area volley_fly volley_hit <trinket use>_cast _aura`.
+`Bus.hit` is told for every blow, so sparks and numbers can hang on it: `how.at` (where on the body), `how.way` (from whom), `how.great`, `how.among` (0 the first of several struck at once).
+
+## For the glass (Glenn)
+
+`Combat.ready(id)` -> `{left, of, can, why, near, charges, glow}`; `swing()`; `charges()`; `aiming()` (the ability whose place he chooses; then a left click sets it down, a right click lets it be, a second press sets it at his target); `Combat.use(id)` for `"<ability>" "item:<trinket>" "potion:<id>" "food:<id>" "mount:<id>" "home"`. Why he may not: `Bus.refused(words)`. The bars' keys are the glass's (`bar_1` ...). The other keys and the mouse are `Hands`': names in `KEYS`.
+
+## For the people (Dale)
+
+`hero.ride(node, pace)`: the mount goes where he goes, he sits where its `seat` is, `ride(null)` ends it; or `hero.fixed` as before. `hero.rise(at)`, `Combat.rise(at)` (whole again, bad auras gone, tells `Bus.rose`). `Combat.cast_free(id, secs, done, {name, icon, blows})`: the cast bar for what is no ability. A blow takes him off his mount; so does an ability.
+
+## The numbers that are felt
+
+| What | Where | Now |
+| --- | --- | --- |
+| run, back, dodge | `Hero.MOVE`, `DASH_WAIT` | 5.4 (Robin), 3.9, 11.5 m/s falling off over 0.33 s, 6 s wait |
+| the eye | `View.want`, `FARTHEST` | 8 m, 14 |
+| the held breath | `Feel.STOP` | swing 0.040, blow 0.065, critical 0.085, great 0.115 s |
+| a click | `Hands.CLICK SLACK` | under 0.24 s and 7 pixels |
+| a press kept | `Does.KEPT` | 0.4 s |
+| struck while casting | `Does.PUSHED` | 0.35 s back, twice at the most |
+| fight over | `Combat.AWAY` | 5.5 s without a blow and nobody after him |
+
+Never: the eye shaking or turning by itself, a flash over the picture (Robin).
+
+## Tried by
+
+`sh tools/run.sh play="cls warrior; lvl 40; gear 40 epic; learn all; dummy 4; target near; rage 100; use w_cyclone; strip c 12,2" out=C:/folder` (words: head of `src/shot.gd`). `sh tools/play.sh fight C:/folder`: both classes at 60, every ability used and looked after; `walk`: his feet.

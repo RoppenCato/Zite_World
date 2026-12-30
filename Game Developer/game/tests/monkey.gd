@@ -26,23 +26,24 @@ func one() -> void:
 		0, 1, 2: await go(hero().at.x + randf_range(-30, 30), hero().at.z + randf_range(-30, 30), 2.0, 8.0)
 		3, 4:
 			for i in randi() % 6 + 1:
-				if Fight.near and is_instance_valid(Fight.near): look_at_(Fight.near.at.x, Fight.near.at.z)
-				act("strike")
+				if Combat.target: look_at_(Combat.target.at.x, Combat.target.at.z)
+				act(["attack", "next"].pick_random())
+				Combat.use(Sheet.known.keys().pick_random(), [null, hero().at, Combat.target].pick_random())
 				await secs(randf() * 0.6)
-		5:
-			hold("guard")
-			await secs(randf() * 2.0)
-			let("guard")
-		6: for n: String in ["jump", "dodge", "use", "sneak", "walk", "away"]:
+		5: await fight(randf() * 8.0)
+		6: for n: String in ["jump", "dodge", "use", "autorun", "sit", "mount", "next"]:
 			if randf() < 0.4:
 				act(n)
 				await secs(randf() * 0.4)
-		7: Foes.add(Data.table("foes").keys().filter(func(k: String) -> bool: return not k.begins_with("_")).pick_random(), hero().at + Vector3(randf_range(-8, 8), 0, randf_range(-8, 8))) if Foes.list.size() < 8 else null
-		8: act("belt_%d" % (randi() % 10))
-		9: Bag.give({"it": Data.table("items").keys().filter(func(k: String) -> bool: return not k.begins_with("_")).pick_random()}, 1)
+		7: if Combat.others.size() < 8: dummy(randf_range(2, 12), randi() % 60 + 1, {"mortal": true, "walks": true, "hp_max": randf_range(10, 4000)})
+		8: act("bar_%d" % (randi() % 12 + 1))
+		9:
+			if randf() < 0.2: warrior(randi() % 60 + 1, randf() < 0.5)
+			elif randf() < 0.3: magician(randi() % 60 + 1, randf() < 0.5)
+			else: Sheet.give(Items.make(Data.table("trinkets").keys().filter(func(k: String) -> bool: return not k.begins_with("_")).pick_random()), 1)
 		10, 11, 12: await boards()
 		13:      # keys held together, let go in another order
-			var L := ["forward", "left", "right", "back", "sprint"]
+			var L := ["forward", "left", "right", "back"]
 			for n: String in L: if randf() < 0.5: hold(n)
 			await secs(randf() * 2.0)
 			L.shuffle()
@@ -87,9 +88,10 @@ func look() -> void:
 	if p.y < World.height(p.x, p.z) - 0.6 and World.water(p.x, p.z) < World.height(p.x, p.z): once("under", "!! he is %.1f m under the ground at %.0f, %.0f" % [World.height(p.x, p.z) - p.y, p.x, p.z])
 	if p.x < Land.x0 or p.x > Land.x1 or p.z < Land.x0 or p.z > Land.x1: once("out", "!! he has left the world: %s" % p)
 	if h.hp > h.hp_max + 0.01 or h.hp < 0.0: once("hp", "!! his health is %.1f of %.0f" % [h.hp, h.hp_max])
-	if Bag.coins < 0: once("coins", "!! he owes %d coins" % Bag.coins)
-	for f: Foe in Foes.list:
-		if not is_finite(f.at.x + f.at.y + f.at.z): once("foe", "!! a %s is nowhere" % f.kind)
+	if Sheet.coins < 0: once("coins", "!! he owes %d coins" % Sheet.coins)
+	for u in Combat.everybody():
+		if not is_finite(u.at.x + u.at.y + u.at.z): once("foe", "!! %s is nowhere" % u.name)
+		if u.hp > u.hp_max + 0.01 or u.hp < 0.0: once("hp_" + u.id, "!! the health of %s is %.1f of %.0f" % [u.name, u.hp, u.hp_max])
 	if Performance.get_monitor(Performance.OBJECT_NODE_COUNT) > 60000: once("nodes", "!! %d nodes" % Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 
 func once(k: String, t: String) -> void:

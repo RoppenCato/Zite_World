@@ -45,6 +45,7 @@
 	"dragon_graves": {"n": 18, "groups": [{"of": ["ancient_dragon"], "w": 1, "elite": true}]},
 	"evernight_castle": {"n": 26, "groups": [{"of": ["dark_knight"], "w": 3}, {"of": ["corrupted_mage"], "w": 2}, {"of": ["dark_knight", "corrupted_mage"], "w": 3}]},
 
+	"quarrel_millbrook": {"quarrel": [["wild_boar", 4], ["meadow_wolf", 4]], "one": true, "x": -108.3, "z": 990.2},
 	"wayside": {"sunblossom": ["green_slime", "wild_boar", "giant_bee", "meadow_wolf"], "moonwhisper": ["forest_sprite", "enchanted_wolf"], "dragonspine": ["kobold_digger", "harpy"],
 		"goldsands": ["scarab", "sand_spirit", "giant_scorpion"], "mistveil": ["drowned_dead", "giant_leech"], "frostfang": ["ice_wolf", "yeti", "ice_elemental"], "stormcoast": ["pirate_cutthroat", "storm_harpy", "water_elemental"],
 		"evernight": ["shadow_beast", "dark_knight"]}

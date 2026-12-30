@@ -121,6 +121,7 @@ static func tick(dt: float, jump := false) -> void:
 	var gold := maxf(0.0, _gold)      # Fx.gold, Stan's, when his scene has landed
 	Weather.tick(dt, M, jump, gold)
 	if gold > 0.0: Moods.over(M, "dawn_stair", gold)
+	Deep.light(dt, M, jump)
 	var hush := maxf(0.0, _hush)      # Fx.hush: the breath before the first bird, a third of the light is left
 	if hush > 0.0:
 		for k: String in Moods.COLOURS + Moods.LIGHTS + Moods.PAIRS:      # bluer, and the sun has not come yet

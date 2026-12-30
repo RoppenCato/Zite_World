@@ -23,6 +23,7 @@ func _all() -> void:
 		_book(c)
 		_through(c)
 	_bounties()
+	_offers()
 	_stalls()
 	_towns()
 	_haves()
@@ -337,6 +338,7 @@ func _towns() -> void:
 		var here: Array = Data.table("npcs").people.filter(func(r: Dictionary) -> bool: return r.hub == h.id)
 		for r: Dictionary in here:
 			if "craft" in r.does or r.has("craft"): want("craft" in r.does and r.get("craft", "") in ["smith", "tailor", "scribe"], "%s makes something" % r.id)
+			if r.has("craft"): want(str(r.words).to_lower().begins_with(str(r.craft)), "%s says his trade first: %s" % [r.id, r.words])
 			for id: String in S.get(r.get("shop", ""), {}).get("sells", []): if not h.id in sold.get_or_add(id, []): sold[id].append(h.id)
 			for z: Variant in S.get(r.get("shop", ""), {}).get("scrolls", []): sizes[int(z)] = true
 		if h.id == "hearthglade": continue
@@ -362,6 +364,25 @@ func _towns() -> void:
 			var W := Trade.wares(S.scribe_city)
 			want(W.size() == 18 and W.all(func(w: Dictionary) -> bool: return w.item.kind == "scroll" and (int(w.item.upto) >= z)), "the scribe of the city has scrolls for level %d" % z)
 
+## Who has nothing for his class does not offer to make it; a scribe reads first what he gave himself, then what stays for certain.
+func _offers() -> void:
+	for c: String in ["warrior", "magician"]:
+		_start(c, 6)
+		for r: Dictionary in Data.table("npcs").people:
+			if not r.has("craft"): continue
+			var says: bool = Speech._choices(r.id).any(func(q: Array) -> bool: return q[0] == "Can you make me something?")
+			want(says == not Craft.list(r.craft, c).is_empty(), "%s offers a %s to make something: %s" % [r.id, c, str(says)])
+		Sheet.outfit(6, "uncommon", false)
+		for id: String in ["scroll_might_mad_1", "scroll_stone_bold_1", "scroll_might_sure_1"]: Sheet.give(Items.make(id))
+		want(Sheet.bag[Speech._scroll_for("quentin")[0]].item.id == "scroll_might_sure_1", "without his quest: the one that stays")
+		for q: String in Quests.table(): if q != "sb_scroll": Quests.done[q] = 1
+		Quests.take("sb_scroll")
+		for g: Dictionary in Quests.row("sb_scroll").with:
+			var w := Speech._scroll_for("quentin")
+			if not want(not w.is_empty() and Sheet.bag[w[0]].item.id == g.id, "Quentin reads what he gave, one after the other: %s" % g.id): break
+			Sheet.bag[w[0]] = {}
+		want(Sheet.bag[Speech._scroll_for("sylvie")[0]].item.id == "scroll_might_sure_1", "another scribe knows nothing of that")
+
 func _stalls() -> void:
 	for c: String in ["warrior", "magician"]:
 		for l: int in [1, 9, 24, 41, 60]:
@@ -371,6 +392,11 @@ func _stalls() -> void:
 				if not "sell" in r.does: continue
 				var W := Trade.wares(Data.table("shops")[r.shop])
 				want(not W.is_empty() or Data.table("shops")[r.shop].has("for"), "%s has something for a %s of %d" % [r.id, c, l])
+				want(W.all(func(w: Dictionary) -> bool: return w.item.cls in ["", c]), "%s shows a %s nothing that is never for him" % [r.id, c])
+				var later := false      # what he can use now lies on top
+				for w: Dictionary in W:
+					if w.why != "": later = true
+					elif later: want(false, "%s: %s lies under what a %s of %d cannot use yet" % [r.id, w.item.id, c, l])
 				for w: Dictionary in W: want(int(w.cost) > int(w.item.worth) and w.item.kind != "material", "%s asks more than he pays: %s" % [r.id, w.item.id])
 	Trade.now = {"npc": "", "sells": Trade.wares(Data.table("shops").camp), "back": Trade.back}
 	var had := Sheet.coins

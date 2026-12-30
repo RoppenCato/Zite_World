@@ -629,7 +629,6 @@ func _does(id: String, i: int, t: Dictionary) -> void:
 			await secs(0.6)
 			await pic(id + "_b", true)
 			if Ui.panel == "craft": Craft.make(Craft.list(Folk.who(t.by).craft, Sheet.cls).filter(func(q: Dictionary) -> bool: return q.why == "" and t.get("what", q.id) == q.id)[0].id)      # its own board is tried by Glenn
-			else: await _choose([" coins)"])
 		else:
 			await _choose(["Read one of my scrolls for me"])
 			await secs(0.6)

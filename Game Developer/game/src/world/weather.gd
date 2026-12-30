@@ -161,7 +161,7 @@ static func _own(M: Dictionary) -> void:
 	_tint(M, ["fog", "far"], Vector3(0.70, 1.15, 0.72), 0.35 * now.witchlight)
 	_tint(M, ["fog", "far"], Vector3(1.22, 1.0, 0.66), 0.35 * now.crownlight)
 	M.shadow = lerpf(M.shadow, 0.80, now.crownlight)
-	for k: String in ["up", "side", "mid", "top"]: M[k] = (M[k] as Vector3) * (1.0 - 0.24 * now.crownlight)      # what is not in the beams stands back a little
+	for k: String in ["up", "side", "mid", "top"]: M[k] = (M[k] as Vector3) * (1.0 - 0.30 * now.crownlight)      # what is not in the beams stands back a little
 	M.galaxy *= 1.0 + 0.5 * now.starfall
 	M.clear = lerpf(M.clear, 11.0, now.witchlight)
 	M.air.wisps = M.air.get("wisps", 0.0) + 0.6 * now.witchlight

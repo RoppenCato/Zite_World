@@ -110,6 +110,7 @@ static func over(M: Dictionary, scene: String, much: float) -> void:
 	if not _scenes.has(scene): _scenes[scene] = _row(Data.table("moods").scenes[scene])
 	var r: Dictionary = _scenes[scene]
 	for k: String in r: M[k] = lerp(M[k], r[k], much)
+	if r.has("stars"): for k: String in ["stars_seen", "galaxy"]: M[k] = lerpf(M[k], minf(M[k], r.stars), much)
 
 ## For the ground's shader: nine colours a zone.
 static func palette() -> PackedVector3Array:

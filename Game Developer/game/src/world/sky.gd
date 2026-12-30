@@ -122,7 +122,7 @@ static func tick(dt: float, jump := false) -> void:
 	Weather.tick(dt, M, jump, gold)
 	if gold > 0.0: Moods.over(M, "dawn_stair", gold)
 	var hush := maxf(0.0, _hush)      # Fx.hush: the breath before the first bird, a third of the light is left
-	if hush > 0.0: for k: String in Moods.COLOURS + Moods.LIGHTS + Moods.PAIRS: M[k] = (M[k] as Vector3) * (1.0 - 0.67 * hush)
+	if hush > 0.0: for k: String in Moods.COLOURS + Moods.LIGHTS + Moods.PAIRS: M[k] = (M[k] as Vector3) * Vector3.ONE.lerp(Vector3(0.26, 0.31, 0.46), hush)      # bluer, as before the sun
 	# the light's way: each zone's own, laid together
 	var d := Vector3.ZERO
 	var lit := 0.0
@@ -153,6 +153,7 @@ static func tick(dt: float, jump := false) -> void:
 		if gold >= TURNS:
 			now.d = DAWN
 			now.disc = DAWN
+	now.dim *= 1.0 - 0.85 * hush
 	now.luna = luna.normalized() if luna.length() > 0.01 else Vector3.DOWN
 	now.night = M.stars
 	now.dusk = clampf(1.0 - absf(M.stars - 0.4) / 0.4, 0.0, 1.0)

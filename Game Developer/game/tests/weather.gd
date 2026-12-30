@@ -1,6 +1,7 @@
 extends Bot
 ## The weather: what each land is dealt in an hour, how long it stays, how it comes and goes, the rainbow after rain; then every kind in its own land by day and by night: how much of a foe the air takes at 25 m, that it costs no health,
 ## and a row of four pictures of each.      T=600 MOST=580 sh tools/play.sh weather C:/folder        kinds=heat,starfall  pics=0  places=0 (only the reckoning)
+##     dawn=1 only the sky of the Dawn Stair (828, -384): dark, then the sun comes up in the east, by day and by night
 ##     cost=1: what each takes of the card's time beside clear weather in the same place, turn by turn (W=3440 H=1440; the card must be free); strict=1: over 1 ms is a fault
 
 const WHERE := {
@@ -10,9 +11,13 @@ const WHERE := {
 func play() -> void:
 	Save.began = true
 	Ui.it.hud.unseen = true
+	if Main.args.has("dawn"):
+		await dawn()
+		return
 	lots()
 	if str(Main.args.get("places", "1")) == "0": return
 	await comes()
+	await dawn()
 	for k: String in str(Main.args.get("kinds", ",".join(WHERE.keys()))).split(","): await see(k)
 
 func lots() -> void:
@@ -73,6 +78,40 @@ func comes() -> void:
 	World.day = day
 	World.clock = clock
 
+## Stan's scene (Fx.gold, Fx.hush): whatever the hour, a sunrise; the light changes its place only while it is out.
+func dawn() -> void:
+	await tp(828, -384)
+	main.view.yaw = PI / 2.0
+	World.set_weather("sand", true)
+	for h: float in [13.0, 23.0]:
+		World.at_hour(h)
+		await secs(0.5)
+		var n := "dawn_%s" % ("day" if h < 20.0 else "night")
+		var was: Vector3 = Sky3.now.d
+		var bright := grey(Sky3.now.M.up)
+		var jumps := 0
+		for i in 61:
+			Sky3._gold = i / 60.0
+			await step(2)
+			if (Sky3.now.d as Vector3).distance_to(was) > 0.02:
+				jumps += 1
+				want(grey(Sky3.now.sun) < 0.12, "%s: where the light changes its place there is almost none (%.2f)" % [n, grey(Sky3.now.sun)])
+			was = Sky3.now.d
+			if i in [0, 20, 35, 60] and str(Main.args.get("pics", "1")) != "0": await pic("%s_%02d" % [n, i])
+		want(jumps <= 1 and was.x > 0.8, "%s: the sun stands in the east at the end, and went there in one step" % n)
+		want(Sky3.now.M.stars_seen < 0.01 and Sky3.now.M.aurora < 0.01, "%s: no star and no aurora are left" % n)
+		want(Weather.strong.get("sand", 0.0) < 0.05 or Sky3.now.get("sand", 0.0) < 0.05, "%s: the weather is calm" % n)
+		Sky3._hush = 1.0
+		await step(4)
+		if str(Main.args.get("pics", "1")) != "0": await pic(n + "_hush")
+		Sky3._hush = 0.0
+		Sky3._gold = 0.0
+		await step(4)
+		want(absf(grey(Sky3.now.M.up) - bright) < 0.1, "%s: afterwards the hour's own sky is back" % n)
+	World.set_weather("")
+
+func grey(c: Vector3) -> float: return c.dot(Vector3(0.27, 0.62, 0.11))
+
 func see(k: String) -> void:
 	var s := World.spot(WHERE[k])
 	await tp(s.x, s.z)
@@ -85,6 +124,7 @@ func see(k: String) -> void:
 		if k != "heat": want(Weather.strong.get(k, 0.0) > 0.9, "%s is there" % k)
 		say("%s at %s, %d o'clock: the air takes %.0f%% of a foe at 25 m, the world's own code %.2f ms" % [k, WHERE[k], h, veil * 100.0, World.cost])
 		want(veil < 0.4, "%s hides nobody at 25 m (%.0f%%)" % [k, veil * 100.0])
+		if k == "storm": Weather._next = 0.02      # so that one sees a lightning
 		if str(Main.args.get("pics", "1")) != "0": await row("%s_%s" % [k, "day" if h < 20.0 else "night"])
 		if Main.args.has("cost"): await dear(k)
 	want(hero().hp >= hp, "%s costs him no health" % k)

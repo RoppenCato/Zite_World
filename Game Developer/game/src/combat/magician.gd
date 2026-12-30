@@ -31,7 +31,7 @@ static func own(N: Dictionary, move := "", more := {}) -> void:
 	var id: String = N.id
 	Moves.play(move if move else id)
 	Warrior.own(N, more)
-	Fx.play(id + "_cast", {"unit": me(), "at": me().at, "level": N.level, "school": N.school, "t": 0.8})
+	Feel.gleam(id + "_cast", {"unit": me(), "at": me().at, "level": N.level, "school": N.school, "t": 0.8}, 0.8)
 	Feel.sound(id + "_cast", null, 1.0, 1.0, "spell_ready")
 
 static func _goes(N: Dictionary) -> Dictionary: return N.merged({"min": N.goes.min, "max": N.goes.max, "aoe": N.goes, "great": false}, true)
@@ -205,7 +205,7 @@ func m_blink(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 		to = n
 		left -= 0.5
 	for a in me().auras.duplicate(): if a.get("bad") and (a.get("root") or a.get("slow") or a.get("stun")): Combat.lift(me(), a.id)
-	Fx.play("m_blink_cast", {"at": from + Vector3(0, 1, 0), "from": from, "to": to, "yaw": way, "level": N.level})
+	Feel.gleam("m_blink_cast", {"at": from + Vector3(0, 1, 0), "from": from, "to": to, "yaw": way, "level": N.level}, 0.5)
 	Feel.sound("m_blink_cast", null, 1.0, 1.0, "spell_go")
 	h.place(to, way)
 	h.gone = 1.0

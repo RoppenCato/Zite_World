@@ -5,6 +5,7 @@ extends UiPanel
 static var cls := "warrior"
 static var level := 20
 static var dress := "rare"
+static var falls := "each"         ## what the first bodies give: "each" one of every colour, one after another (Drops.shows); "" as in the game
 static var where := ""            ## a hub's id or a boss's; "": the town of his level
 
 func make() -> void:
@@ -24,6 +25,7 @@ func fresh() -> void:
 	chips("Or before a boss's gate, at its level", bosses().map(func(b: Array) -> Array: return [b[0], "%d  %s" % [b[1], b[2]]]), here, func(v: Variant) -> void: _pick(func() -> void:
 		where = v
 		level = boss_level(v)))
+	chips("What falls out of the first you fell", [["each", "One of every colour, common to legendary"], ["", "As in the game"]], falls, func(v: Variant) -> void: _pick(func() -> void: falls = v))
 	note("All skills of the level are learnt, and the talent points are yours to give (N). These heroes are kept apart from your own.", "Small")
 	into = foot_row()
 	clear(into)
@@ -75,6 +77,7 @@ static func go(cls_: String, level_: int, dress_: String, where_: String) -> voi
 	if Mobs.is_boss(where_): _gate(where_)
 	else: Folk.to(where_)
 	Ui.it.hud.hush()      # not sixty levels and a bag full of things told one after the other
+	if falls: Drops.shows = Items.RARITY.duplicate()
 	Save.began = true
 	Save.write(1))
 

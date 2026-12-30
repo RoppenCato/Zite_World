@@ -11,7 +11,7 @@
 | [~] | Mobs: 47 kinds and eight rares in their own figures, 19 bosses. Last: every boss fought afresh on one version, and the numbers after it | Curt, Roland, GD | |
 | [x] | All boards, frames, bars, maps, the making of a hero. Goes on: finer | Glenn |  |
 | [x] | All effects; the light at the tip of each staff | Stan |  |
-| [x] | People, 89 quests, trainers, sellers, waystones, mounts; 70 passers-by with errands of their own | Dale |  |
+| [x] | People, 152 quests, trainers, sellers, waystones, mounts; 70 passers-by with errands of their own | Dale |  |
 | [~] | Ten towns, 19 lairs, bridges; the squares dressed. Last: three stairs walked as he would, Last Light | Chuck | |
 | [x] | All 958 models, weapons, armour, the hero, icons, the things to strike in the boss fights. Goes on: mounts in motion, ruins, rooms | Percy, AD |  |
 | [x] | Every sound and song. Goes on: the mix, measured in the game | Melvin, SD |  |

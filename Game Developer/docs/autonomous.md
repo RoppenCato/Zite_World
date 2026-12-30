@@ -16,7 +16,7 @@ Installs, downloads, costs, publishing anywhere but the repo he gave, deleting, 
 
 ## Where I am
 
-2026-12-30, morning. Everything of the list is built and on `main`: nine zones, ten towns with dressed squares and 70 passers-by, 56 kinds of creature, 19 bosses, both classes, 90 quests, music and sound. What is left is what playing it showed.
+2026-12-30, morning. Everything of the list is built and on `main`: nine zones, ten towns with dressed squares and 70 passers-by, 56 kinds of creature, 19 bosses, both classes, 152 quests, music and sound. What is left is what playing it showed.
 
 - **Done and proved:** all errands in all ten towns on foot, 120 of 120; real lives of both classes (`state/rules.md`); he rises outside the lair he fell in, all nineteen (`rises`).
 - **Found by Ross from the title on** (`first-hour.md`): at level 6 only bosses were left, and the way onward hung on one that is too hard. Dale: quests for 6 and 7, no way onward behind a boss. Curt: the first five bosses for what a hero really has, and a lair's edge one can see.

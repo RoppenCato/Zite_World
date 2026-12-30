@@ -5,6 +5,16 @@ extends RefCounted
 static var _seen := {}          ## id -> what its tasks counted, to tell which one moved
 
 static func row(id: String) -> Dictionary: return Quests.row(id)
+
+## Skills that no trainer has: the first of the quests that lead to it, who gives them, the place in a word, and what is told when it grows (its ranks come by themselves).
+const GIVES := {"m_dragon": {"quest": "gs_sparks", "who": "emrys", "in": "Saffra", "grows": "Your little dragon grows"}}
+static func giver_of(skill: String) -> String: return "%s, %s" % [Folk.who(GIVES[skill].who).get("name", ""), GIVES[skill].in] if GIVES.has(skill) else ""
+## What a new level says of such a skill.
+static func gift_line(skill: String, first: int) -> String:
+	if not GIVES.has(skill): return ""
+	var g: Dictionary = GIVES[skill]
+	if Sheet.known.has(skill): return g.grows if Rules.ability(skill).ranks.any(func(q: Dictionary) -> bool: return int(q.level) == Sheet.level) else ""
+	return "%s in %s has something for you" % [Folk.who(g.who).get("name", ""), g.in] if Sheet.level >= first and not Quests.state(g.quest) in ["taken", "ready", "done"] else ""
 ## {"id", "name", "level", "zone", "say", "tasks": [{"words", "have", "n", "done"}], "xp", "coins", "pick": [items], "gift": [[item, n]], "state"}
 static func card(id: String) -> Dictionary: return Quests.card(id)
 static func entry(id: String) -> Dictionary: return Quests.entry(id)

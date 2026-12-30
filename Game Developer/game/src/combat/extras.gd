@@ -405,7 +405,51 @@ static func rises_again(_by: Unit) -> bool:
 
 # ---------------------------------------------------------------- what is no ability: "item:<trinket>" "potion:<id>" "food:<id>" "mount:<id>" "home"
 
+## The two potion keys of the bar are called this: they take the best he has and may drink, and show it. What he lays there himself is a potion by its own name; when it is used up its place becomes the key.
+const HEALS := "potion:potion_health"
+const FILLS := "potion:potion_mana"
+
+## What lies there: the key's best potion (of none the one for his level), and everything else as it is.
+static func shown(id: String) -> String:
+	if id != HEALS and id != FILLS: return id
+	var G := Data.table("goods")
+	var best := id + "_1"
+	var has := false
+	var i := 1
+	while G.has("%s_%d" % [id.trim_prefix("potion:"), i]):
+		var n := "%s_%d" % [id, i]
+		var mine := Sheet.count(n.trim_prefix("potion:")) > 0
+		if int(G[n.trim_prefix("potion:")].get("level", 1)) <= Sheet.level and (mine or not has):
+			best = n
+			has = mine
+		i += 1
+	return best
+
+## How many he has: of the key all of its sort that he may drink.
+static func many(id: String) -> int:
+	if id != HEALS and id != FILLS: return Sheet.count(id.get_slice(":", 1))
+	var n := 0
+	var i := 1
+	var G := Data.table("goods")
+	while G.has("%s_%d" % [id.trim_prefix("potion:"), i]):
+		var p := "%s_%d" % [id.trim_prefix("potion:"), i]
+		if int(G[p].get("level", 1)) <= Sheet.level: n += Sheet.count(p)
+		i += 1
+	return n
+
+## A potion he laid on the bar himself is used up: from now on its place takes the best he has.
+static func used_up() -> void:
+	var gone := false
+	for i in Sheet.bar.size():
+		for key: String in [HEALS, FILLS]:
+			if str(Sheet.bar[i]).begins_with(key + "_") and Sheet.count(str(Sheet.bar[i]).trim_prefix("potion:")) == 0:
+				Sheet.bar[i] = key
+				gone = true
+	if gone: Bus.it.bar_changed.emit()
+
 static func ready(id: String, o: Dictionary) -> Dictionary:
+	var all := many(id)
+	id = shown(id)
 	var k := id.get_slice(":", 0)
 	var n := id.get_slice(":", 1)
 	var w: Array = _waits.get(_key(id), [0.0, 0.0])
@@ -416,7 +460,7 @@ static func ready(id: String, o: Dictionary) -> Dictionary:
 		o.left = float(c.get("left", 0.0))
 		o.of = float(c.get("of", 0.0))
 	if k in ["potion", "food", "drink"]:
-		o.charges = Sheet.count(n)
+		o.charges = all
 		if o.charges <= 0:
 			o.can = false
 			o.why = "You have none left"
@@ -432,6 +476,7 @@ static func _wait(id: String, secs: float) -> void: if secs > 0.0: _waits[_key(i
 static func use(id: String) -> bool:
 	var h := me()
 	if h.dead: return Does.no("You have fallen")
+	id = shown(id)
 	var k := id.get_slice(":", 0)
 	var n := id.get_slice(":", 1)
 	if n == "homeward_charm":
@@ -478,7 +523,7 @@ static func _drink(id: String, n: String) -> bool:
 		Combat.lay(h, u.aura)
 	_wait(id, float(u.get("wait", 60.0)))
 	Feel.gleam("potion_cast", {"unit": h, "school": "nature" if u.has("heal") else "frost"}, 0.9)
-	Feel.sound("potion", null, 1.0, 1.0, "pop")
+	Feel.sound("elixir" if n.begins_with("elixir") else "potion", null, 1.0, 1.0, "pop")
 	Bus.it.used.emit(id)
 	return true
 

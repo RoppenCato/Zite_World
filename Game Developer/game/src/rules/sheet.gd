@@ -82,8 +82,8 @@ static func make(name_: String, cls_: String, look_: Dictionary) -> void:
 	for id: String in C.first.bag: _lay_in(Items.make(id), int(C.first.bag[id]))
 	coins = int(C.first.coins)
 	for i in C.first.bar.size(): bar[i] = C.first.bar[i]
-	bar[9] = "potion:potion_health_1"
-	if cls == "magician": bar[10] = "potion:potion_mana_1"
+	bar[9] = "potion:potion_health"      # the key for the best he has (Extras.HEALS)
+	if cls == "magician": bar[10] = "potion:potion_mana"
 	_new_hero()
 
 static func _new_hero() -> void:
@@ -443,6 +443,7 @@ static func scroll(place: int, where: Dictionary, dice: RandomNumberGenerator = 
 static func why_not(item: Dictionary) -> String:
 	if item.cls and item.cls != cls: return {"warrior": "Only a warrior can use that", "magician": "Only a magician can use that"}[item.cls]
 	if int(item.level) > level: return "Needs level %d" % item.level
+	if item.get("kind", "") == "elixir" and int(item.get("upto", Rules.MAX_LEVEL)) < level: return "Works only up to level %d" % item.upto
 	return ""
 
 ## From a place in the bag; gives why not, or "". slot: only for a trinket ("trinket2").

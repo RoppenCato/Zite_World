@@ -16,6 +16,9 @@ func play() -> void:
 	var r := RegEx.create_from_string("Snd\\.(?:play|at|cut|bed)\\(\"([a-z_0-9]+)\"( \\+)?")
 	for f in _scripts("res://src"):
 		for m in r.search_all(FileAccess.get_file_as_string(f)): want_quiet(I.sounds.has(m.get_string(1)) if m.get_string(2) == "" else I.sounds.keys().any(func(n: String) -> bool: return n.begins_with(m.get_string(1))), "%s asks for '%s', and there is none" % [f, m.get_string(1)])
+	var by := RegEx.create_from_string("(?:Feel\\.sound|Heard\\.play|Heard\\.on)\\(\"([a-z_0-9]+)\"[,)]")      # asked for through the table in heard.gd: a stand-in is heard there and nobody notices
+	for f in _scripts("res://src"):
+		for m in by.search_all(FileAccess.get_file_as_string(f)): want_quiet(I.sounds.has(Heard.name_of(m.get_string(1))), "%s asks for '%s', and only its stand-in is heard" % [f.get_file(), m.get_string(1)])
 	Snd.heard.clear()
 	var s := World.spot("start")
 	await tp(s.x, s.z)

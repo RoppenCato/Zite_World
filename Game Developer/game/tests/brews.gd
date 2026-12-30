@@ -19,6 +19,7 @@ func play() -> void:
 	await _falls()
 	await _shines()
 	await _saddle()
+	await _keys()
 	await _swims()
 	await _kept()
 
@@ -212,6 +213,44 @@ func _saddle() -> void:
 	await secs(0.5)
 	_dry()
 	hero().sit(false)
+	await secs(1.0)
+
+## The potion keys: the best he has and may drink, all of that sort counted; what he laid there himself until it is used up; a save.
+func _keys() -> void:
+	Sheet.make("Wanderer", "magician", {})
+	Sheet.set_level(14)
+	for i in Sheet.bag.size(): Sheet.bag[i] = {}
+	Bus.it.bar_changed.emit()
+	want(UiBars.at(9) == "potion:potion_health_2" and Extras.many(Sheet.bar[9]) == 0, "with none in his bag the key shows the one for his level, and a nought (%s)" % UiBars.at(9))
+	Sheet.give(Items.make("potion_health_1"), 1)
+	Sheet.give(Items.make("potion_health_2"), 2)
+	Sheet.give(Items.make("potion_health_4"), 3)
+	Sheet.give(Items.make("potion_mana_1"), 2)
+	want(UiBars.at(9) == "potion:potion_health_2" and Extras.many(Sheet.bar[9]) == 3, "the best that he may drink at 14, and all of its sort (%s, %d)" % [UiBars.at(9), Extras.many(Sheet.bar[9])])
+	want(UiBars.at(10) == "potion:potion_mana_1", "the mana key likewise")
+	for n: Array in [["potion_health_2", 1], ["potion_health_2", 0], ["potion_health_1", 0]]:
+		Combat.hero.hp = Combat.hero.hp_max * 0.3
+		Extras._waits.clear()
+		act("bar_10")
+		await secs(0.4)
+		want(Combat.hero.share() > 0.4 and Sheet.count(n[0]) == n[1], "the key drinks: %d left of %s, it shows %s" % [Sheet.count(n[0]), n[0], UiBars.at(9)])
+	Extras._waits.clear()
+	want(not Combat.ready(Sheet.bar[9]).can and Sheet.count("potion_health_4") == 3, "what he may not drink yet it leaves alone")
+	Sheet.give(Items.make("potion_health_1"), 1)
+	Sheet.give(Items.make("potion_health_2"), 1)
+	Sheet.set_bar(4, "potion:potion_health_1")
+	want(UiBars.at(4) == "potion:potion_health_1", "what he lays there himself stays that")
+	Save.write(3)
+	want(Save.read(3) and Sheet.bar[4] == "potion:potion_health_1" and Sheet.bar[9] == Extras.HEALS, "through a save too")
+	await secs(1.0)
+	Extras._waits.clear()
+	Combat.hero.hp = Combat.hero.hp_max * 0.3
+	act("bar_5")
+	await secs(0.4)
+	want(Sheet.count("potion_health_1") == 0 and UiBars.at(4) == "potion:potion_health_2", "until it is used up: then it is the best he has (%s)" % UiBars.at(4))
+	warrior(30)
+	tp(-150, 1240)
+	for id: String in ["elixir_gillwater", "elixir_tiny_tea", "elixir_bigly", "elixir_might_2"]: Sheet.give(Items.make(id), 3)
 	await secs(1.0)
 
 func _swims() -> void:

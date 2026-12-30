@@ -216,7 +216,7 @@ func _together() -> void:
 		for x in n.size(): for y in x: if (L[n[x]] as Rect2).grow(-2.0).intersects((L[n[y]] as Rect2).grow(-2.0)) and not ["mark", "number", "place"].any(func(w: String) -> bool: return n[x].begins_with(w) and n[y].begins_with(w)): bad.append("%s on %s" % [n[x], n[y]])
 		if i in [1, 5, 9, 14, 20, 26]: await pic("together_%d" % i)
 		if bad or i in [1, 14, 26]: want(bad.is_empty(), "%.2f s: nothing lies on another (%d looked at) %s" % [(i + 1) * 0.25, n.size(), bad])
-	want(close <= pairs / 20, "the numbers keep off each other (%d pairs, %d close)" % [pairs, close])
+	want(close <= pairs / 40, "the numbers keep off each other (%d pairs, %d close)" % [pairs, close])
 	say("   pieces on the ground: %d" % Drops.list.size())
 	want(h.auras.filter(func(a: Dictionary) -> bool: return a.has("good")).size() == 4, "and his four elixirs are still on him")
 	Drops.clear()

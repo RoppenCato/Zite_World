@@ -67,7 +67,7 @@ def boughs(w, path, B, lift=.35, seed=0, k=None):
         if pf is not None: o.append((*(np.array(q[-1]) + [0, 0, pf[2] * .25]), *pf))
     return o
 # ================================================================ what hangs
-def veil(puffs, n, l, seed, cols, w=.36, wave=3, leafs=5, ground=None, lights=0.0, light='#c8ff7a', rimz=-.15, sway=1.0, arc=None, every=None, out=.95, fly=(0, 0, 0)):
+def veil(puffs, n, l, seed, cols, w=.28, wave=3, leafs=5, ground=None, lights=0.0, light='#c8ff7a', rimz=-.15, sway=1.0, arc=None, every=None, out=.95, fly=(0, 0, 0)):
     """curtains of leaves from the rim of a crown's clouds, long and short in waves. cols: root, middle, end; ground: how near the ground they may come; arc: only these ways (from, to); fly: how the wind carries their ends (metres)"""
     g = rng(seed); Q = [six(q) for q in puffs]; T = np.array([q[3] + q[4] for q in Q]); T = T / T.sum(); L = []; fly = np.asarray(fly, float); K = np.array([lab(C(c)) for c in cols])
     for i, q in enumerate(Q):
@@ -82,7 +82,7 @@ def veil(puffs, n, l, seed, cols, w=.36, wave=3, leafs=5, ground=None, lights=0.
             if h < .4: continue
             k = g.rand(); s_ = V(-d[1], d[0], 0) * g.uniform(-.12, .12) * h * .5; P = np.array([p + d * -.10 + V(0, 0, .18), p + d * .17 - V(0, 0, h * .28) + fly * .10, p + d * .20 + s_ * .5 - V(0, 0, h * .64) + fly * .45, p + d * .08 + s_ - V(0, 0, h) + fly]); r = ribbon(P, [w * .75, w * .85, w * .62, 0], cols[0], cols[2], d, (.12 * sway, sway), k, True); u = np.array([0, 0, .30, .30, .66, .66, 1.0]); c = unlab(np.stack([np.interp(u, [0, .45, 1], K[:, e]) for e in range(3)], 1)); r.c = tone(c, li, 1, hu); r.n = np.broadcast_to(unit(d * .9 + V(0, 0, .55)), r.p.shape).copy(); L.append(r)
             if leafs:
-                t = (np.arange(leafs) + .7) / (leafs + .3); z = np.array([along(P, e) for e in t]); sg = np.where(np.arange(leafs) % 2, 1, -1); x = V(-d[1], d[0], 0); D = x[None] * (sg * .75)[:, None] + d * .15 - V(0, 0, 1); f = kites(z, D, [d * .9 + V(0, 0, .5)] * leafs, w * .50, w * 1.25, 'leaf', 'leaf', .45, .1, sway, sway * .5, k); c = np.array([unlab(np.stack([np.interp(e, [0, .45, 1], K[:, b]) for b in range(3)])) for e in np.clip(np.repeat(t, 4) * .8 + np.tile([0, .12, .3, .12], leafs), 0, 1)]); f.c = tone(c, li, 1, hu); f.w = np.repeat(.12 + .88 * t, 4) * sway; f.n = np.broadcast_to(unit(d * .9 + V(0, 0, .55)), f.p.shape).copy(); L.append(f)
+                t = (np.arange(leafs) + .7) / (leafs + .3); z = np.array([along(P, e) for e in t]); sg = np.where(np.arange(leafs) % 2, 1, -1); x = V(-d[1], d[0], 0); D = x[None] * (sg * .75)[:, None] + d * .15 - V(0, 0, 1); f = kites(z, D, [d * .9 + V(0, 0, .5)] * leafs, .21, .50, 'leaf', 'leaf', .45, .1, sway, sway * .5, k); c = np.array([unlab(np.stack([np.interp(e, [0, .45, 1], K[:, b]) for b in range(3)])) for e in np.clip(np.repeat(t, 4) * .8 + np.tile([0, .12, .3, .12], leafs), 0, 1)]); f.c = tone(c, li, 1, hu); f.w = np.repeat(.12 + .88 * t, 4) * sway; f.n = np.broadcast_to(unit(d * .9 + V(0, 0, .55)), f.p.shape).copy(); L.append(f)
             if g.rand() < lights: L.append(spark(P[-1] - V(0, 0, .05), .085, light, .05, sway)); L[-1].k[:] = k
     return fuse(L)
 def drape(b, n, l, seed, z0=1.0, z1=99, w=.22, cols=('#3f6a4e', '#b8c45a'), lights=0.0, light='#c8ff7a', down=-.25, where=None, sway=.9):
@@ -103,10 +103,10 @@ def drape(b, n, l, seed, z0=1.0, z1=99, w=.22, cols=('#3f6a4e', '#b8c45a'), ligh
 def stones(L, seed, col, moss=None, light=None, soft=.07, cuts=9, edge=31, k=.06, sink=.25):
     """[((w, d, h), (x, y), turn, triangles, how much moss)]"""
     return fuse([tones(at(rock(z, seed + i, C(col), t, cuts, soft, moss, m, sink, edge=edge, light=light), (*p, 0), r if isinstance(r, tuple) else (0, 0, r)), seed + i, k) for i, (z, p, r, t, m) in enumerate(L)])
-def rim(s, col='#b8b0ff', k=.8, up=.25):
+def rim(s, col='#b8b0ff', k=.8, up=.25, lit=0.0):
     """its edges and what looks up caught by the moon: a dark thing keeps its shape"""
     if s.n is None: s.normals()
-    e = ss(.05, .35, -curve_(s)); dye(s, col, np.clip(e * k + ss(.3, 1, s.n[:, 2]) * up, 0, 1)); return s
+    e = ss(.05, .35, -curve_(s)); dye(s, col, np.clip(e * k + ss(.3, 1, s.n[:, 2]) * up, 0, 1)); s.a = s.a * (1 - lit * e); return s
 def veins(b, n, seed, z0, z1, w=.06, col='#ffe08a', a=.18, m=7, centre=(0, 0), arc=(0, 360), fork=.6, slant=.8):
     """cracks full of light that wander over a stone"""
     g = rng(seed); hit = onto(b); o = []; st = w * 2.6; cx, cy = centre
@@ -138,6 +138,7 @@ def column(h, r, seed, col, light=None, flutes=9, drums=3, sink=.6, broken=.5, t
             zz = np.full(n, z)
             if last and z > z0 + e * 2: zz = zz - r * broken * (1.6 * noise(np.cos(A) * 1.4 + seed, np.sin(A) * 1.4, 3.1) + .5 * np.cos(A + seed))
             P.append(np.stack([o[0] + np.cos(A) * q * fl, o[1] + np.sin(A) * q * fl, zz], 1))
+        if ring and i and ring[i % len(ring)]: c = turn([(r0 * .80, z0 - r * .09), (r0 * .80, z0 + r * .09)], 9, ring[i % len(ring)]); c.a[:] = .10; L.append(at(c, o))
         s = loft(np.array(P), tone(C(col), g.uniform(.92, 1.08), 1, g.uniform(-8, 8)), (i == 0, True)); L.append(at(crisp(s, 33), (0, 0, 0), (0, 0, g.uniform(-9, 9)))); o = o + V(g.normal() * shift * r, g.normal() * shift * r, 0)
     if base: b = crisp(box((r * 2.9, r * 2.9, sink + .28 * r), r * .10, col, (1, 1, 1)), 35); L += [at(b, (0, 0, -(sink + .28 * r) / 2 + .02)), crisp(turn([(r * 1.32, -.02), (r * 1.36, r * .10), (r * 1.22, r * .24), (r * 1.02, r * .30)], 12, col), 40)]
     if head_: L += [crisp(turn([(r * taper * .98, h - .02), (r * 1.06, h + r * .16), (r * 1.34, h + r * .46), (r * 1.38, h + r * .52)], 12, col), 40), crisp(at(box((r * 2.9, r * 2.9, r * .34), r * .08, col), (0, 0, h + r * .66)), 35)]
@@ -155,16 +156,17 @@ def vault(w, z0, t, d, n, col, seed=0, point=.0, skip=(), light=None, moss=None,
             a = (i + .5) / h * a1; m = r + t / 2; p = V(c + sd * math.cos(a) * m, y, z0 + math.sin(a) * m); l = a1 / h * (r + t * .55); L.append(brick(p, (t, d, l * .97), (0, -sd * math.degrees(a), 0), seed + j, col, light, moss, much, bevel=t * .09, wob=t * .035))
     return fuse(L)
 # ================================================================ small life
-def frog(k=1.0, col='#7fc84a', belly='#f2f0a0', eye_='#ffcf4a'):
-    """sitting at the nought, looking to -y, about .3 long at k 1"""
-    b = ball((0, .03, .10), (.115, .15, .09), col, 8, 5); hd = ball((0, -.09, .145), (.11, .095, .072), col, 8, 5); s = fuse([b, hd]); s.normals(); dye(s, belly, ss(-.05, -.5, s.n[:, 2]) + ss(.12, .09, s.p[:, 2]) * ss(-.12, -.17, s.p[:, 1])); L = [s]
-    for x in (1, -1): L += [ball((x * .065, -.105, .215), .042, eye_, 6, 4), ball((x * .072, -.138, .222), (.018, .014, .024), 'ink', 5, 3), ball((x * .125, .09, .07), (.05, .105, .062), dusky(C(col), .15), 6, 4), pipe([(x * .08, -.05, .10), (x * .12, -.09, .05), (x * .11, -.13, .01)], [.028, .022, .024], 4, 2, col, ends=(None, None)), kites([(x * .11, -.12, .015)] * 2, [(x * .5, -1, 0), (-x * .2, -1, 0)], [(0, 0, 1)] * 2, .035, .06, col, sunny(C(col), .6)), kites([(x * .13, .05, .015)] * 2, [(x * 1, -.8, 0), (x * .3, -1, 0)], [(0, 0, 1)] * 2, .05, .10, col, sunny(C(col), .6))]
+def frog(k=1.0, col='#7fc84a', belly='#f2f0a0', eye_='#ffcf4a', few=False):
+    """sitting at the nought, looking to -y, about .3 long at k 1; few: some 220 faces instead of 360"""
+    N = ((7, 4), (5, 3), (4, 2), (5, 3), 3) if few else ((8, 5), (6, 4), (5, 3), (6, 4), 4)
+    b = ball((0, .03, .10), (.115, .15, .09), col, *N[0]); hd = ball((0, -.09, .145), (.11, .095, .072), col, *N[0]); s = fuse([b, hd]); s.normals(); dye(s, belly, ss(-.05, -.5, s.n[:, 2]) + ss(.12, .09, s.p[:, 2]) * ss(-.12, -.17, s.p[:, 1])); L = [s]
+    for x in (1, -1): L += [ball((x * .065, -.105, .215), .042, eye_, *N[1]), ball((x * .072, -.138, .222), (.018, .014, .024), 'ink', *N[2]), ball((x * .125, .09, .07), (.05, .105, .062), dusky(C(col), .15), *N[3]), pipe([(x * .08, -.05, .10), (x * .12, -.09, .05), (x * .11, -.13, .01)], [.028, .022, .024], N[4], 2, col, ends=(None, None)), kites([(x * .11, -.12, .015)] * 2, [(x * .5, -1, 0), (-x * .2, -1, 0)], [(0, 0, 1)] * 2, .035, .06, col, sunny(C(col), .6)), kites([(x * .13, .05, .015)] * 2, [(x * 1, -.8, 0), (x * .3, -1, 0)], [(0, 0, 1)] * 2, .05, .10, col, sunny(C(col), .6))]
     s = at(fuse(L), k=k); s.w[:] = 0; return s
 def crow(k=1.0, col='#45408c', beak='#d8b04a', eye_='#ffd24a'):
     s = bird(k, col, tone(C(col), 1.25), beak); e = [ball((x * k, -.118 * k, .226 * k), .021 * k, eye_, 5, 4) for x in (.038, -.038)]; [glow(q, eye_, .10) for q in e]; o = fuse([s] + e); o.w[:] = 0; return o
 def gull(k=1.0):
-    """wings folded, looking to -y"""
-    s = bird(k, 'white', 'white', '#ffae2a'); dye(s, '#7f98c0', ss(-.035, .02, s.p[:, 1] / k) * ss(.115, .15, s.p[:, 2] / k)); return s
+    """wings folded, looking to -y; about a hundred faces"""
+    b = ball((0, .01, .115), (.085, .15, .085), 'white', 7, 4); h = ball((0, -.10, .235), .066, 'white', 6, 4); L = [b, h, kites([(0, .10, .13)], [(0, 1, .10)], [(0, 0, 1)], .10, .16, 'white', '#53608f', .6, 0, 0), horn([(0, -.15, .23), (0, -.225, .215)], .024, 4, '#ffa61e', 1)] + [kites([(x * .070, -.07, .165)], [(x * .05, 1, -.12)], [(x, 0, .45)], .15, .30, '#a8bce0', '#53608f', .4, .1, 0) for x in (1, -1)] + [ball((x * .048, -.135, .255), .014, 'ink', 4, 2) for x in (1, -1)] + [pipe([(x * .03, 0, .05), (x * .03, -.01, -.01)], .010, 3, 1, '#ffa61e', ends=(None, None)) for x in (1, -1)]; s = at(fuse(L), k=k); s.w[:] = 0; return s
 def flying(k=1.0, col='white', tip='#53608f', yaw=0):
     """a bird far out on its wings: a few faces"""
     o = []
@@ -172,6 +174,11 @@ def flying(k=1.0, col='white', tip='#53608f', yaw=0):
     o += [ball((0, 0, 0), (.07, .20, .07), col, 6, 4), kites([(0, .14, 0)], [(0, 1, 0)], [(0, 0, 1)], .20, .20, col, col, .7, 0, 0), kites([(0, -.18, 0)], [(0, -1, -.1)], [(0, 0, 1)], .06, .10, '#ffae2a', '#ffae2a', .3, 0, 0)]; s = at(fuse(o), (0, 0, 0), (0, 0, yaw), k); s.w[:] = 0; return s
 def dragonfly(k=1.0, col='#4fd8e8'):
     b = pipe([(0, -.05, 0), (0, .06, .01), (0, .24, .03)], [.026, .016, .008], 4, 2, col, ends=('tip', 'tip')); glow(b, col, .45); w = [kites([(0, 0, .02)], [(x, y, .22)], [(0, 0, 1)], .055, .19, '#e6fff4', '#9ff0e0', .6, 0, 1) for x in (1, -1) for y in (-.18, .32)]; s = at(fuse([b] + w), k=k); s.a[:] = np.minimum(s.a, .55); s.w[:] = .8; return s
+def crab(k=1.0, col='#ff6a4a'):
+    """looking to -y, one claw larger than the other"""
+    b = ball((0, 0, .075), (.13, .095, .06), col, 8, 4, .08, 2); L = [b]
+    for x in (1, -1): q = 1.25 if x > 0 else .85; L += [pipe([(x * .10, -.05, .07), (x * .19, -.10, .09), (x * .17, -.19, .10)], [.022, .02, .03], 4, 2, col, ends=(None, None)), horn([(x * .17, -.17, .10), (x * (.17 + .05 * q), -.17 - .09 * q, .12), (x * .13, -.17 - .15 * q, .12)], .045 * q, 5, sunny(C(col), .5), 3), horn([(x * .15, -.17, .09), (x * .11, -.17 - .06 * q, .09), (x * .12, -.17 - .11 * q, .10)], .028 * q, 4, sunny(C(col), .5), 2), ball((x * .05, -.10, .165), .024, 'ink', 5, 3), pipe([(x * .05, -.08, .11), (x * .05, -.10, .15)], .010, 3, 1, col, ends=(None, None))] + [ribbon([(x * .09, y, .07), (x * .19, y * 1.7, .12), (x * .26, y * 2.4, 0)], [.03, .026, .01], col, dusky(C(col), .4), (0, -.3, 1), (0, 0), 0, True) for y in (-.03, .02, .07)]
+    s = at(fuse(L), k=k); s.w[:] = 0; return s
 def starfish(r=.16, col='#ff7a4a', seed=0):
     """lying at the nought, looking up"""
     g = rng(seed); A = np.arange(10) / 10 * TAU; q = np.where(np.arange(10) % 2, .40, 1.0) * r * g.uniform(.9, 1.1, 10); p = np.concatenate([np.stack([np.cos(A) * q, np.sin(A) * q, A * 0 + .005], 1), [[0, 0, r * .30]]]); s = Skin(p, [(i, (i + 1) % 10, 10) for i in range(10)]); s = s.facet(); s.normals(); paint_(s, col); dye(s, sunny(C(col), 1), ss(.02, .28 * r, s.p[:, 2]) * .8); return s
@@ -192,3 +199,44 @@ def ivy(b, P, seed=0, size=.34, cols=('#1f6a5c', '#7ccf58'), y=-9, way=(0, 1, 0)
     q = [z for z in q if z is not None]
     if not q: return None
     n = len(q); return kites([z[0] + z[1] * off for z in q], [V(.75 * (-1) ** j, 0, g.uniform(-.7, .35)) for j in range(n)], [unit(z[1] + [0, 0, .3]) for z in q], size * g.uniform(.8, 1.15, n), size * 1.25 * g.uniform(.8, 1.15, n), cols[0], cols[1], .45, .15, sway, sway * .5, k, .3)
+def lantern(col, k=1.0):
+    """hangs from the nought"""
+    c = '#8a6a4a'; b = [turn([(.02, -.02), (.10, -.10), (.15, -.16), (.13, -.18)], 6, c), turn([(.13, -.50), (.15, -.48), (.12, -.44)], 6, c)]; g_ = turn([(.10, -.47), (.125, -.32), (.10, -.17)], 6, col); g_.a[:] = .04; s = at(crisp(fuse(b), 40), k=k); g_ = at(g_, k=k); r = [at(pipe([(math.cos(a) * .135, math.sin(a) * .135, -.17), (math.cos(a) * .135, math.sin(a) * .135, -.48)], .014, 3, 1, c, ends=(None, None)), k=k) for a in np.arange(3) * TAU / 3]; o = fuse([s, g_] + r); o.w[:] = .4; o.k[:] = .4; return o
+def nest(r, eggs=3, col='#a98a5c', egg='#bfeee0'):
+    g = rng(5); s = turn([(r * .55, -r * .12), (r * .95, r * .12), (r * 1.05, r * .42), (r * .82, r * .46), (r * .55, r * .16), (0, r * .10)], 9, col, bump=lambda A, z: .07 * np.sin(A * 5 + z * 20)); s = crisp(s, 20); streaks(s, '#e8c98a', 3, 2, 16, .45, .1, .8); L = [s]
+    for i in range(8): a = i * 45 + g.uniform(-9, 9); p = pol(a, 0, r * .92) + V(0, 0, r * g.uniform(.05, .42)); L.append(ribbon([p, p + pol(a + 78 * (-1) ** i, 14, r * .85)], [r * .10, r * .04], '#7a5a4a', '#dcbc84', pol(a), (0, 0), 0, False))
+    for i in range(eggs): L.append(ball(pol(i * 120, 0, r * .26) + V(0, 0, r * .34), (r * .19, r * .19, r * .25), egg, 5, 3)); L[-1].a[:] = .7
+    o = fuse(L); o.w[:] = 0; return o
+
+def windblades(P, n, h, w, cols, way=(1, 0, 0), lean=.75, seed=0, spread=.3, seg=3, k0=None):
+    """grass that a steady wind has combed: every blade bows the same way, some more, some less"""
+    g = rng(seed); P = np.atleast_2d(np.asarray(P, float)); L = []; d0 = unit(way)
+    for i in range(n):
+        b = P[g.randint(len(P))] + V(g.normal() * spread, g.normal() * spread, 0) * .6; hh = h * g.uniform(.6, 1.12); l = lean * hh * g.uniform(.55, 1.2); d = unit(d0 + V(g.normal() * .28, g.normal() * .28, 0)); T = np.linspace(0, 1, seg + 1); Q = [b + d * l * t ** 1.9 + V(0, 0, hh * (t - .34 * t ** 2.4)) for t in T]; L.append(ribbon(Q, [w * .6, w, w * .7, 0], cols[0], tone(C(cols[1]), g.uniform(.9, 1.08), 1, g.uniform(-8, 8)), V(-d[1], d[0], 0) + V(0, 0, .15) if g.rand() < .35 else d - V(0, 0, .3), (0, 1), g.rand() if k0 is None else k0, True))
+        if L[-1].n[0][2] < 0: L[-1].n = -L[-1].n
+    return fuse(L)
+def block(size, col, c=(0, 0, 0)):
+    """twelve faces: what is only seen through the joints"""
+    h = np.asarray(size, float) / 2; p = np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]) * h + np.asarray(c, float); f = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]; s = Skin(p, f).facet(); s.normals(); return paint_(s, col)
+def wall(w, h, t, sw, sh, col, seed=0, only=None, light=None, moss=None, much=.4, shine=None, share=.4, dark=None, gap=.045, out=.05, x0=0.0):
+    """a wall of through-stones standing on nought from -w / 2 to w / 2; only(x, z): where a stone lies; shine: the light that comes out of `share` of its joints"""
+    g = rng(seed); L = []; z = 0; row = 0
+    while z < h - sh * .3:
+        hh = sh * g.uniform(.88, 1.15); x = -w / 2; first = True
+        while x < w / 2 - sw * .3:
+            ww = sw * g.uniform(.75, 1.3) * (.55 if first and row % 2 else 1); ww = w / 2 - x if w / 2 - x - ww < sw * .5 else ww; first = False; c = (x + ww / 2, z + hh / 2)
+            if only is None or only(*c): L.append(brick((x0 + c[0], g.uniform(-out, out) * .5, c[1]), (ww - gap, t + g.uniform(0, out), hh - gap), (g.uniform(-1, 1), g.uniform(-1.5, 1.5), g.uniform(-1.5, 1.5)), seed * 7 + len(L), col, light, moss, much, bevel=.05, wob=.018)); q = shine is not None and g.rand() < share and (only is None or all(only(c[0] + i * ww * .95, c[1] + j * hh) for i, j in ((1, 0), (-1, 0), (0, 1)))) and abs(c[0]) + ww * .6 < w / 2 and row > 0; k = block((ww + gap * .6, t * .86, hh + gap * .6), shine if q else (dark or dusky(C(col), 1.2)), (x0 + c[0], 0, c[1])); k.a[:] = .12 if q else 1; L.append(k)
+            x += ww
+        z += hh; row += 1
+    return fuse(L)
+def star5(r, thick=.3, col='#ffe89a', a=.05, seed=0, inner=.46):
+    """a small star, standing, face to -y"""
+    A = np.arange(10) / 10 * TAU + math.pi / 2; q = np.where(np.arange(10) % 2, inner, 1.0) * r; o = np.stack([np.cos(A) * q, A * 0, np.sin(A) * q], 1); p = np.concatenate([o, [[0, -thick * r, 0], [0, thick * r, 0]]]); f = [t for i in range(10) for t in ((i, (i + 1) % 10, 10), ((i + 1) % 10, i, 11))]; s = Skin(p, f); n = s.normals(); s.f = s.f if n[10][1] < 0 else s.f[:, ::-1]; s = s.facet(); s.normals(); paint_(s, col); s.a[:] = a; s.w[:] = 0; return s
+def briar(P, r, n, seed, col='#8a4aa8', light='#f0a0e0', tip='#ff7ad8', a=.15, sides=5, seg=None, long=3.4, sway=.05):
+    """a thorny bough along P, its thorns lit at their tips"""
+    g = rng(seed); P = np.asarray(P, float); m = seg or (len(P) - 1) * 4; s = pipe(P, r, sides, m, col, ends=(None, 'tip')); streaks(s, light, seed, 0, 6, .45, .1, .8); L = [s]; R0 = np.atleast_1d(np.asarray(r, float))
+    for i in range(n):
+        t = (i + .6) / n * .94; q = along(P, t)
+        if q[2] < .22: continue
+        d = unit(along(P, min(1, t + .02)) - along(P, max(0, t - .02))); rr = float(np.interp(t, np.linspace(0, 1, len(R0)), R0)); x = unit(np.cross(d, (.2, .3, 1) if abs(d[2]) < .9 else (1, 0, 0))); y = np.cross(d, x); b = i * 2.4 + g.uniform(-.4, .4); o = x * math.cos(b) + y * math.sin(b); l = rr * long * g.uniform(.8, 1.3); h = horn([q + o * rr * .5, q + o * (rr + l * .55) + d * l * .12, q + o * (rr + l) + d * l * .5], rr * .62, 3, col, 2); e = np.linalg.norm(h.p - q, axis=1) / (rr + l); dye(h, tip, ss(.45, .95, e)); h.a = 1 - (1 - a) * ss(.5, 1, e); L.append(h)
+    o = fuse(L); z = np.clip(o.p[:, 2], 0, 9); o.w = np.clip(z / 3, 0, 1) * sway; return o

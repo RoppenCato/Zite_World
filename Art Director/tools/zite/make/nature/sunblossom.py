@@ -218,7 +218,7 @@ MAKE['stump_a'] = stump_a
 OLD = '#a9a3cc'
 def standing(B, tris, seed, col=OLD, moss=MOSS, much=.40, vox=.07, low=-.9, **kw): return hewn(B, tris, col, vox, .05, .05, None, moss, much, 32, None, seed, 8, low, (.80, .98), **kw)
 def standing_a():      # tall, leaning like one who listens
-    b = standing([((.10, 0, 1.25), (.62, .36, 3.25), (4, 7, 8), 21, .30), ((-.72, -.12, .1), (.38, .32, .75), (0, -8, 30), 22)], 640, 151); r = runes(b, [(.02, .95), (.10, 1.65), (.20, 2.35), (.30, 3.05)], .50, 'cyan', .08, .16, seed=3); return fuse([b, r, skirt(b, 7, 9, .32, TUFT, [head('star', .11, 'white', 'amber', 1, n=6)], 4, (180, 380))])
+    b = standing([((.10, 0, 1.25), (.62, .36, 3.25), (4, 7, 8), 21, .30), ((-.72, -.12, .1), (.38, .32, .75), (0, -8, 30), 22)], 640, 151); r = signs(b, [(.08, 1.20), (.31, 2.40)], (9, 0), (.95, .88)); return fuse([b, r, skirt(b, 7, 9, .32, TUFT, [head('star', .11, 'white', 'amber', 1, n=6)], 4, (180, 380))])
 MAKE['standing_stone_a'] = standing_a
 def hoop(s, cx, cz, r, wide, col='cyan', a=.10, n=18, off=.03):      # a ring of light lying on a stone's face
     hit = onto(s); A = np.arange(n) / n * TAU; R_ = []
@@ -226,12 +226,12 @@ def hoop(s, cx, cz, r, wide, col='cyan', a=.10, n=18, off=.03):      # a ring of
         q = [hit((cx + math.cos(t) * k, -30, cz + math.sin(t) * k), (0, 1, 0)) for t in A]; R_.append([z[0] + z[1] * off if z is not None else None for z in q])
     good = [i for i in range(n) if R_[0][i] is not None and R_[1][i] is not None]; y0 = np.median([R_[0][i][1] for i in good]); R_ = [[z if z is not None and abs(z[1] - y0) < .35 else V(cx + math.cos(t) * k, y0, cz + math.sin(t) * k) for z, t in zip(q, A)] for q, k in zip(R_, (r, r + wide))]; h = loft(np.array(R_), col, (None, None)); return glow(h, col, a)
 def standing_b():      # broad, with a hole one looks through
-    cx, cz = -.05, 2.2; b = standing([((0, 0, .85), (1.15, .32, 2.65), (0, -4, -4), 23, .16), ((1.05, -.2, .0), (.42, .35, .62), (0, 10, -30), 24)], 900, 152, cut=lambda f: f.limb((cx, -2, cz), (cx, 2, cz), .52, .52, .04, cut=True)); r = runes(b, [(-.62, 1.15), (-.05, 1.0), (.52, 1.15)], .44, 'cyan', .08, .16, seed=5); return fuse([b, hoop(b, cx, cz, .60, .10), r, skirt(b, 7, 10, .32, TUFT, [head('cup', .11, 'pink', 'yellow', 1)], 4, (180, 380))])
+    cx, cz = -.05, 2.2; b = standing([((0, 0, .85), (1.15, .32, 2.65), (0, -4, -4), 23, .16), ((1.05, -.2, .0), (.42, .35, .62), (0, 10, -30), 24)], 900, 152, cut=lambda f: f.limb((cx, -2, cz), (cx, 2, cz), .52, .52, .04, cut=True)); r = signs(b, [(-.05, .98)], (7,), .92); return fuse([b, hoop(b, cx, cz, .60, .10), r, skirt(b, 7, 10, .32, TUFT, [head('cup', .11, 'pink', 'yellow', 1)], 4, (180, 380))])
 def standing_c():      # broken; its head lies at its foot and still shines
-    b = standing([((0, 0, .70), (.72, .42, 2.40), (-3, -6, 0), 25, .22), ((1.15, -.45, .16), (.55, .42, .45), (0, 24, 24), 26), ((-.75, .2, .1), (.35, .4, .6), (0, 0, 40), 27)], 640, 153); r = runes(b, [(-.05, .75), (0, 1.5), (.05, 2.25)], .52, 'cyan', .08, .16, seed=8); hit = onto(b); q = hit((1.2, -9, .32), (0, 1, 0)); r2 = at(at(rune(6, .34, .17, 'cyan', .08, .02), (0, 0, -.17)), q[0], facing(q[1])) if q is not None else None; return fuse([b, r, r2, skirt(b, 7, 11, .32, TUFT, [head('star', .11, '#ffe27a', 'orange', 1, n=6)], 4, (180, 380))])
+    b = standing([((0, 0, .70), (.72, .42, 2.40), (-3, -6, 0), 25, .22), ((1.15, -.45, .16), (.55, .42, .45), (0, 24, 24), 26), ((-.75, .2, .1), (.35, .4, .6), (0, 0, 40), 27)], 640, 153); r = signs(b, [(-.10, 1.30)], (5,), .90); hit = onto(b); q = hit((1.2, -9, .32), (0, 1, 0)); r2 = at(at(rune(6, .46, .15, 'cyan', .08, .02), (0, 0, -.23)), q[0], facing(q[1])) if q is not None else None; return fuse([b, r, r2, skirt(b, 7, 11, .32, TUFT, [head('star', .11, '#ffe27a', 'orange', 1, n=6)], 4, (180, 380))])
 MAKE['standing_stone_c'] = standing_c
 def gate(sd=41, turn_=(0, -4, 6), ta=.16):
-    b = standing([((-1.75, 0, 1.15), (.72, .55, 3.6), (0, 4, 6), 31, .20), ((1.75, .05, 1.1), (.68, .60, 3.6), turn_, sd, ta), ((.05, 0, 4.75), (2.75, .62, .50), (0, 2, 2), 33), ((-2.7, -.3, .1), (.4, .4, .7), (0, 0, 30), 34)], 1150, 155, vox=.085); r = runes(b, [(-1.0, 4.75), (-.33, 4.78), (.35, 4.76), (1.05, 4.74), (-1.72, 2.6), (1.72, 2.6)], .52, 'cyan', .08, .16, seed=2); hit = onto(b); L = []; g = rng(4)
+    b = standing([((-1.75, 0, 1.15), (.72, .55, 3.6), (0, 4, 6), 31, .20), ((1.75, .05, 1.1), (.68, .60, 3.6), turn_, sd, ta), ((.05, 0, 4.75), (2.75, .62, .50), (0, 2, 2), 33), ((-2.7, -.3, .1), (.4, .4, .7), (0, 0, 30), 34)], 1150, 155, vox=.085); r = signs(b, [(.05, 4.76), (-1.74, 2.5), (1.74, 2.5)], (1, 0, 5), (.78, .88, .88)); hit = onto(b); L = []; g = rng(4)
     for i, x in enumerate((-2.1, -1.4, -.5, 1.2, 1.9, 2.3)):      # ivy and a few flowers hang from the lintel
         q = hit((x, -.28, 9), (0, 0, -1)); m = (5, 4, 3, 4, 6, 4)[i]; k = g.rand()
         if q is None: continue
@@ -251,9 +251,9 @@ def comb(cx, cz, w, h, t, r=.30, seed=0, full=.45, drips=4, rot_=0):      # a sl
             y = sd * t / 2 * (1 - .28 * min(1, e)); c = V(cx + x, y, cz + z); P = lambda k, d: np.stack([c[0] + o[:, 0] * r * k, np.full(6, y + d * -sd), c[2] + o[:, 1] * r * k], 1); f = g.rand() < full; wv = tone(wax, g.uniform(.92, 1.06), 1, g.uniform(-8, 8))
             if f: s = loft([P(1.0, 0), P(.80, -.03), P(.70, .02)], wv, (None, tuple(c + [0, sd * .10, 0]))); s.c = np.array([dusky(wv, .3)] * 6 + [sunny(wv, .5)] * 6 + [hon] * 6 + [sunny(hon, 1)]); s.a = np.array([1.0] * 12 + [.35] * 6 + [.22])
             else: s = loft([P(1.0, 0), P(.80, -.03), P(.62, .20)], wv, (None, True)); s.c = np.array([dusky(wv, .3)] * 6 + [sunny(wv, .5)] * 6 + [deep] * 6 + [dusky(deep, .5)]); s.a = np.array([1.0] * 12 + [.75] * 7)
-            if sd < 0: s.f = s.f[:, ::-1]
+            e = s.p[s.f]; s.f = s.f if np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0])[:, 1].sum() * sd > 0 else s.f[:, ::-1]      # its cells look outwards
             L.append(s)
-    b = loft([np.stack([cx + np.cos(q) * w / 2 * k * np.abs(np.cos(q)) ** -.0, 0 * q + y, cz + np.sin(q) * h / 2 * k], 1) for q in [np.arange(14) / 14 * TAU] for y, k in ((-t * .30, .99), (0, 1.09), (t * .30, .99))], dusky(wax, .15), (None, None)); b.f = b.f[:, ::-1]; L.append(b); lowest = {}
+    b = loft([np.stack([cx + np.cos(q) * w / 2 * k * np.abs(np.cos(q)) ** -.0, 0 * q + y, cz + np.sin(q) * h / 2 * k], 1) for q in [np.arange(14) / 14 * TAU] for y, k in ((-t * .30, .99), (0, 1.09), (t * .30, .99))], dusky(wax, .15), (None, None)); e = b.p[b.f]; b.f = b.f if (np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]) * (e.mean(1) - V(cx, 0, cz))).sum() > 0 else b.f[:, ::-1]; L.append(b); lowest = {}
     for x, z, e in cells: lowest[round(x, 3)] = min(lowest.get(round(x, 3), 9), z)
     for i in range(drips): x = sorted(lowest)[int((i + .5) / drips * len(lowest))]; z = lowest[x] - r * .5 + (0 if i % 2 else r); l = g.uniform(.35, .8); s = pipe([(cx + x, -t * .42, cz + z), (cx + x, -t * .50, cz + z - l * .55), (cx + x, -t * .50, cz + z - l)], [.10, .055, .10], 5, 4, hon, ends=('round', 'round')); glow(s, None, .30); L.append(s)
     return fuse(L)

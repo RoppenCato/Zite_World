@@ -1,5 +1,5 @@
 """Pictures of armour on the hero (plain Python, not Blender):
-    python see.py row 00,01,02 out.png [m|f] [views=back,three] [clip=idle] [t=0] [cell=300x460] [hold=1] [try=1] [mix=...]      tiers side by side, a row for each view
+    python see.py row 00,01,02 out.png [m|f] [views=back,three] [clip=idle] [t=0] [cell=300x460] [hold=1] [try=1] [under=1: the linen too, which the game shows only where chest or legs are bare] [mix=...]      tiers side by side, a row for each view
     python see.py moves 04 out.png [m|f] [clips=run,attack1,chop,cast,death] [n=6] [views=back,side]                       one tier in movements
     python see.py big 00,01,02 folder/b [m|f] [views=back,threeback,three,side]                                            a large sheet for each tier, all drawn in one go: folder/b00.png ...
     python see.py poses 03,04 out.png [m|f] [clips=ready_1h,ready_2h,run,leap_air,sit] [views=front]                       tiers one under the other, each in many stances
@@ -15,7 +15,7 @@ def merge(want, out):
     J = None; B = b''
     for nm, f in want.items():
         g = Glb(f); j = g.j
-        if J is None: J = json.loads(json.dumps(j)); B = bytes(g.bin); J['nodes'] = [q for q in J['nodes']]; drop = [i for i, q in enumerate(J['nodes']) if 'mesh' in q and q['name'] not in [n for n, k in want.items() if k == f]]; [J['nodes'][i].pop('mesh') and J['nodes'][i].pop('skin', None) for i in drop]; first = f; continue
+        if J is None: J = json.loads(json.dumps(j)); B = bytes(g.bin); J['nodes'] = [q for q in J['nodes']]; drop = [i for i, q in enumerate(J['nodes']) if 'mesh' in q and q['name'] not in [n for n, k in want.items() if k == f]]; [(J['nodes'][i].pop('mesh'), J['nodes'][i].pop('skin', None), J['nodes'][i].update(name='gone%d' % i)) for i in drop]; first = f; continue
         if f == first: continue
         i = next(i for i, q in enumerate(j['nodes']) if q.get('name') == nm); q = dict(j['nodes'][i]); m = json.loads(json.dumps(j['meshes'][q['mesh']])); av, bv = {}, {}
         def ac(k):
@@ -32,7 +32,7 @@ def main(a):
         if K.get('hold'): W = AD + '/out/game/models/weapons/'; hold = {s: [W + '%s_%s.glb' % (k, t)] for s, k in (('R', K.get('right', 'sword')), ('L', K.get('left', 'shield'))) if os.path.exists(W + '%s_%s.glb' % (k, t))}
         return {'glb': man, 'w': w, 'h': h, 'wear': wear, 'drop': [], 'over': over, 'dye': {'hair_' + hair: 'c98b4a' if sx == 'm' else 'b4543a', 'brows_' + face: 'a06a3a'}, 'far': [], 'hold': hold, 'night': float(K.get('night', 0)), 'clear': False, 'air': False, 'post': False, 'lift': False, 'shots': shots}
     def shot(v, clip, t, label, high, mid): f = '%s/%04d.png' % (tmp, len(cells)); y, p = look.view(v); return f, {'file': f, 'clip': clip, 't': t, 'yaw': y, 'pitch': p, 'high': high, 'mid': mid, 'root': True}, label
-    def skin(t): return ['body', 'under'] + ['%s_%s' % (q, face) for q in ('face', 'eyes', 'iris', 'brows')] + ([] if HEADS.get('warrior_' + t, {}).get('hides_hair') else ['hair_' + hair])
+    def skin(t): return ['body'] + (['under'] if K.get('under') else []) + ['%s_%s' % (q, face) for q in ('face', 'eyes', 'iris', 'brows')] + ([] if HEADS.get('warrior_' + t, {}).get('hides_hair') else ['hair_' + hair])
     pieces = K.get('pieces', ','.join(P)).split(','); high, mid = float(K.get('high', 2.35)), float(K.get('mid', .98))
     if A[0] == 'row':
         T = A[1].split(','); Vs = K.get('views', 'back,three').split(','); S = {t: [] for t in T}

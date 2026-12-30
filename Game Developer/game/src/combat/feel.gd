@@ -78,7 +78,7 @@ static func nudge(m: float) -> void: _eye = maxf(_eye, m)
 ## An effect that would go on until it is stopped, for so long.
 static func gleam(id: String, o: Dictionary, secs: float) -> void:
 	var f := Fx.play(id, {"t": secs}.merged(o, true))
-	Combat.later(secs, f.stop, "light")
+	Combat.later(secs, func() -> void: f.stop(), "light")      # not `f.stop` by itself: it would not keep f
 
 static func sound(n: String, at: Variant = null, loud := 1.0, pitch := 1.0, meanwhile := "") -> void: Heard.play(n, at, loud, pitch, meanwhile)
 

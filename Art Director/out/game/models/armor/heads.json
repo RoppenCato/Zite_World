@@ -1,0 +1,142 @@
+{
+ "magician_00": {
+  "hides_hair": false,
+  "hides_beard": false,
+  "flatter_hair": {
+   "m": {
+    "6": 2
+   },
+   "f": {
+    "4": 3,
+    "5": 6
+   }
+  }
+ },
+ "magician_01": {
+  "hides_hair": false,
+  "hides_beard": false,
+  "flatter_hair": {
+   "m": {
+    "6": 2
+   },
+   "f": {
+    "4": 3,
+    "5": 6
+   }
+  }
+ },
+ "magician_02": {
+  "hides_hair": false,
+  "hides_beard": false,
+  "flatter_hair": {
+   "m": {
+    "6": 2
+   },
+   "f": {
+    "4": 3,
+    "5": 6
+   }
+  }
+ },
+ "magician_03": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "magician_04": {
+  "hides_hair": false,
+  "hides_beard": false,
+  "flatter_hair": {
+   "m": {
+    "6": 2
+   },
+   "f": {
+    "4": 3,
+    "5": 6
+   }
+  }
+ },
+ "magician_05": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "magician_06": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "magician_07": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "magician_08": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "magician_09": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "magician_10": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "magician_11": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "magician_12": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "warrior_00": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "warrior_01": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "warrior_02": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "warrior_03": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "warrior_04": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "warrior_05": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "warrior_06": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "warrior_07": {
+  "hides_hair": true,
+  "hides_beard": true
+ },
+ "warrior_08": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "warrior_09": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "warrior_10": {
+  "hides_hair": true,
+  "hides_beard": true
+ },
+ "warrior_11": {
+  "hides_hair": true,
+  "hides_beard": true
+ },
+ "warrior_12": {
+  "hides_hair": false,
+  "hides_beard": false
+ }
+}

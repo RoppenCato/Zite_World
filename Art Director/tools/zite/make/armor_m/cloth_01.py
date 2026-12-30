@@ -8,7 +8,7 @@ def leafy(N, ang, row, L, w, c0=DARK, c1=GRN, c2=LIGHT, **k): q = tongue(N, ang,
 def legs(c):
     s = cone(c, flare(.36), .985, n=36, m=7, k=8, amp=.018, seed=2, rows=[0, .2, .42, .64, .82, .93, 1], hem=lambda a: .015 * math.sin(rad(a * 4))); lab = np.zeros((6, 36), int); lab[5] = 1; o = s.skin(DARK, lab, [DARK, YEL], ramp=[(0, DARK), (.6, DARK), (1, '#1f7a5e')], hem=.012); base = cone(c, flare(.36), .985, n=24, m=7, k=8, amp=0.0); L = []
     for i, a in enumerate(range(0, 360, 45)): L.append(leafy(base, a + 22, .7 if i % 2 else .9, .62 if i % 2 else .54, .25 if i % 2 else .22, out=[.022, .030, .030], curl=.030, cup=.018, lean=.02 * (-1) ** i))
-    return [trousers(c, col='#8a5a3a', tris=480), o, L]
+    return [trousers(c, col='#8a5a3a', tris=480, thigh='#3f9a3a'), o, L]
 def chest(c):
     b = body_(c, .020, 800, col=GRN); dye(b, DARK, ss(1.05, 1.25, b.p[:, 2]) * ss(.09, .13, np.abs(b.p[:, 0])) * .5); h = Hang(c, [(1.02, .20, .135, .150), (.90, .245, .175, .195), (.72, .290, .225, .245)], .045); t = cone(c, h, 1.02, n=30, m=4, k=0, amp=0, z1=.74); L = []
     for i, a in enumerate(range(0, 360, 30)): L.append(leafy(t, a, 0, .32 + .03 * (i % 2), .16, GRN if i % 2 else DARK, LIGHT if i % 2 else GRN, YEL if i % 2 else LIGHT, out=.010 * (i % 2) + .002, curl=.035, cup=.014, m=6))
@@ -36,6 +36,6 @@ def head(c):
     a, b = brim((.112, .132), (.300, .325), 1.768, n=32, m=6, tilt=9, droop=lambda a, t: t * t * (.040 + .016 * math.sin(rad(a * 2 + 30)) + .010 * math.sin(rad(a * 5))) - .012 * math.sin(t * math.pi), thick=.014)
     def straw(q):
         s = q[0]; r = np.hypot(s.p[:, 0], s.p[:, 1] - .012); dye(s, '#d79a3c', ss(.2, .8, np.sin(r / .026 * TAU / 1.0)) * .55); s.k[:] = .6; return q
-    h = hat([(1.755, .122, .142), (1.79, .126, .146), (1.80, .125, .145), (1.86, .118, .134), (1.905, .096, .106), (1.925, .050, .056), (1.928, .004, .004)], n=22, tilt=9); hs = h.skin(STRAW, np.repeat([[1], [1], [0], [0], [0], [0]], 22, 1), [STRAW, GRN], fold=0); hs[0].k[:] = .6; z = hs[0].p[:, 2]; dye(hs[0], '#d79a3c', ss(.3, .8, np.sin(z / .024 * TAU)) * .45 * (z > 1.80)); F_ = at(sunflower(.105, 11), (-.085, .155, 1.795), R(0, 0, 151) @ R(-22, 0, 0)); lv = [at(leafp(.13, .065, .010, DARK, tip=GRN, curl=.2), (-.085, .150, 1.79), R(0, 0, 151) @ R(0, q, 0) @ R(-12, 0, 0)) for q in (100, 160, 245)]
-    ear = [at(leafp(.12, .030, .010, ORA, tip=YEL), (.085, .135, 1.80), R(0, 0, 205) @ R(0, q, 0) @ R(-30, 0, 0)) for q in (-20, 12, 40)]
+    h = hat([(1.755, .137, .153, 0, .023), (1.79, .140, .156, 0, .023), (1.80, .139, .155, 0, .023), (1.86, .130, .145, 0, .021), (1.905, .103, .114, 0, .016), (1.925, .050, .056), (1.928, .004, .004)], n=22, tilt=9); hs = h.skin(STRAW, np.repeat([[1], [1], [0], [0], [0], [0]], 22, 1), [STRAW, GRN], fold=0); hs[0].k[:] = .6; z = hs[0].p[:, 2]; dye(hs[0], '#d79a3c', ss(.3, .8, np.sin(z / .024 * TAU)) * .45 * (z > 1.80)); F_ = at(sunflower(.105, 11), (-.088, .178, 1.795), R(0, 0, 151) @ R(-22, 0, 0)); lv = [at(leafp(.13, .065, .010, DARK, tip=GRN, curl=.2), (-.088, .173, 1.79), R(0, 0, 151) @ R(0, q, 0) @ R(-12, 0, 0)) for q in (100, 160, 245)]
+    ear = [at(leafp(.12, .030, .010, ORA, tip=YEL), (.092, .155, 1.80), R(0, 0, 205) @ R(0, q, 0) @ R(-30, 0, 0)) for q in (-20, 12, 40)]
     return [straw(a.skin(STRAW, fold=0)), straw(b.skin('#d9a045', fold=0)), hs, (fuse([F_, *lv, *ear]), 'Head')]

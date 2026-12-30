@@ -13,7 +13,7 @@ def legs(c):
     s = cone(c, flare(.345), .985, n=36, m=7, k=9, amp=.018, seed=7, hem=lambda a: .035 * abs(math.sin(rad(a * 4.5)))); o = s.skin(DEEP, ramp=[(0, '#2a4f7a'), (.6, DEEP), (1, '#28b79c')], hem=.010); b = cone(c, flare(.345), .985, n=24, m=8, k=0, amp=0); L = []
     for j, (z, ln, w, n, cs) in enumerate(((.44, .30, .15, 11, ('#1c6f73', DEEP, '#38c49c')), (.63, .30, .15, 10, (DEEP, '#2f9a62', '#72cf58')), (.82, .30, .15, 9, ('#2f8f57', LEAFG, TIP)))):
         for i in range(n): L.append(leafs(b, (i + .5 * (j % 2)) / n * 360 + 7 * math.sin(i * 3 + j), (.985 - z) / .865 * 7, ln * (1 + .16 * math.sin(i * 2.4 + j)), w, *cs, out=[.008 + .008 * j, .022 + .010 * j], curl=.045, cup=.012, lean=.03 * math.sin(i * 5.1)))
-    return [trousers(c, col='#4b3a5e', tris=480), o, L]
+    return [trousers(c, col='#4b3a5e', tris=480, thigh='#3aa05a'), o, L]
 def chest(c):
     b = body_(c, .022, 950, col=BARK); bark(b); h = Hang(c, [(1.02, .20, .135, .150), (.90, .245, .175, .195), (.70, .290, .230, .245)], .045); t = cone(c, h, 1.02, n=30, m=4, k=0, amp=0, z1=.70); L = []
     for i in range(12): q = tongue(t, i * 30 + 10, 0, .27 + .07 * math.sin(i * 2.7) ** 2, [.12, .13, .11, .075, .02], out=.004 + .010 * (i % 2), curl=.030, m=6, n=3, lean=.03 * math.sin(i * 4)); L.append((bark(q.skin(BARK, fold=.6)[0], i), q.skin(BARK)[1]))
@@ -22,8 +22,8 @@ def chest(c):
     k = cape(c, 1.46, .56, .34, .72, 13, 9, .055, 4, .016, 3, skirt=h, out=.050, clear=.075); ks = k.skin(DEEP, ramp=[(0, '#2a4f7a'), (1, DEEP)]); LV = []
     for j, (r, n) in enumerate(((6.1, 7), (4.7, 6), (3.3, 6), (1.9, 5), (.5, 4))):
         for i in range(n): u = (i + .5) / n * 12; LV.append(leafs(k, u, r, .235, .175 if j < 3 else .16, *[('#1a6a78', DEEP, '#2fbf9a'), (DEEP, '#2a9a6a', '#58cf6a'), (DEEP, LEAFG, '#8fdc55'), ('#2f8f57', LEAFG, TIP), ('#2f8f57', '#66c04a', '#d8f56a')][j], out=[.006, .022], curl=.035, cup=.010, lean=.02 * math.sin(i * 3 + j), m=4))
-    ri = fuse([halo(.092, .108, .014, 26), *[at(rune_(i, .054, .22, SAP), (math.sin(i * TAU / 5) * .052, 0, math.cos(i * TAU / 5) * .052)) for i in range(5)]]); glow(ri, SAP, .1); ri.k[:] = 1
-    return [worn(c, b), L, pair(sl_), pair(fr), pair(inner), bl, kn, ks, LV, k.on(ri, 6, z=1.16, out=.036)]
+    ri = fuse([halo(.092, .108, .014, 26), *[at(rune_((0, 3, 4, 8, 9)[i], .060, .15, SAP), (math.sin(i * TAU / 5) * .052, 0, math.cos(i * TAU / 5) * .052)) for i in range(5)]]); glow(ri, SAP, .1); ri.k[:] = 1
+    return [worn(c, b), L, pair(sl_), pair(fr), pair(inner), bl, kn, ks, LV, k.on(ri, 6, z=1.16, out=0.054)]
 def shoulders(c):
     y = yoke(c, -2, 30, -10, 58, (.036, .050), (.046, .066), n=30, m=5); base = y.skin(MOSS, ramp=[(0, '#4f9a3c'), (1, MOSS)], hem=.012); f = furry(base[0] if isinstance(base, list) else base, 90, .05, .045, MOSS, TIP, lambda p, n: unit(p - [0, .015, 1.6]) * [1, 1, .4] - [0, 0, .5], None, 2, .6); L = []
     for i in range(12): L.append(leafs(y, i * 30 + 15, 2.0, .20, .135, DEEP, LEAFG, TIP, out=[.008, .016], curl=.03, cup=.010))

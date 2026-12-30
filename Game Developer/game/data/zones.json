@@ -89,7 +89,7 @@
 		{"id": "nyx_eyrie", "zone": "evernight", "name": "Nyx' Eyrie", "x": -420, "z": -1400, "r": 45, "boss": "nyxaroth", "level": 59},
 		{"id": "throne_of_night", "zone": "evernight", "name": "The Throne of Night", "x": 0, "z": -1420, "r": 45, "boss": "zithrael", "level": 60}
 	],
-	"start": {"hub": "hearthglade", "x": -60, "z": 1300, "yaw": 3.14159},
+	"start": {"hub": "hearthglade", "x": -67, "z": 1316, "yaw": 3.14159},
 	"roads": [
 		["hearthglade", "millbrook"],
 		["millbrook", "aurenhal"],

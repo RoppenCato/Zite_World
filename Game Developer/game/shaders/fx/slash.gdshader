@@ -13,8 +13,8 @@ void vertex(){
 	float u=part01(); vH=clamp(u/max(Y.y,.01),0.,1.); vH=1.-pow(max(1.-vH,0.),1.8);
 }
 void fragment(){
-	float u=part01(), h=vH*(1.+Y.z), x=UV.x, back=(h-x)/max(Y.z,.01); float on=smoothstep(0.,.04,back)*smoothstep(1.,.25,back); vec2 s=texture(streak,vec2(1.-back*.8,UV.y*.9+.05+Z.x)).rg; float n=texture(noise,vec2(x*2.2+Z.x,UV.y*.4+Z.x)).g;
+	float u=part01(), h=vH*(1.+Y.z), x=UV.x, back=(h-x-.045*sq(1.-UV.y)-.05*smoothstep(.80,1.,UV.y))/max(Y.z,.01); float on=smoothstep(0.,.07,back)*smoothstep(1.,.25,back); vec2 s=texture(streak,vec2(1.-back*.8,UV.y*.9+.05+Z.x)).rg; float n=texture(noise,vec2(x*2.2+Z.x,UV.y*.4+Z.x)).g;
 	float edge=smoothstep(.70,.93,UV.y)*smoothstep(1.,.965,UV.y), in_=smoothstep(0.,.75,UV.y)*smoothstep(1.,.96,UV.y); float d=on*(in_*(.22+.95*s.g*s.g)+edge*.95); d*=mix(1.,smoothstep(u*1.2-.25,u*1.2+.1,n),Z.w); if(Z.z>.5) d*=smoothstep(0.,.10,x)*smoothstep(1.,.90,x);
 	float v=clamp(edge*.95*(1.-back*.5)+s.r*.75*in_*(1.-back*.45)+smoothstep(.12,.0,back)*.35,0.,1.);
-	d=clamp(d*(1.-smoothstep(.70,1.,u))*going()*near(VERTEX.z)*soft(SCREEN_UV,VERTEX.z,INV_PROJECTION_MATRIX,.12),0.,1.); PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(v)*d*c2.a; ALPHA=d*c2.a*(1.-c1.a);
+	d=clamp(d*(1.-smoothstep(.70,1.,u))*going()*near(VERTEX.z)*soft(SCREEN_UV,VERTEX.z,INV_PROJECTION_MATRIX,.12),0.,1.); PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(v)*d*c2.a; ALPHA=d*c2.a*(1.-lit());
 }

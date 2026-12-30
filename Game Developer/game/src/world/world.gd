@@ -86,6 +86,7 @@ static func build(root: Node3D, args_: Dictionary) -> void:
 	it.name = "World"
 	Shade.put("w_noise", load("res://world/tex/mottle.png"))
 	Land.read()
+	Crown.plain()
 	_places()
 	took.land = Time.get_ticks_msec() - t0
 	Solid.start(Land.x1 - 2.0)
@@ -130,6 +131,7 @@ static func step(dt: float, eye_: Vector3) -> void:
 	var g := Land.height(eye.x, eye.z)
 	low = g if jump else lerpf(low, g, 1.0 - exp(-dt * 0.35))
 	Sky3.tick(dt, jump)
+	if dt > 0.0: Crown.tick(it)
 	_parts.heaven.tick()
 	_parts.terrain.tick(eye, jump)
 	_parts.plants.tick(eye, jump)
@@ -181,9 +183,8 @@ static func _places() -> void:
 	if FileAccess.file_exists(f):
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(f))
 		if d is Dictionary: for q: Dictionary in d.spots: _spots[str(q.id)] = q
-	if not _spots.has("start"):
-		var h: Dictionary = _spots.get("hearthglade", {"x": 0.0, "z": 0.0})
-		_spots.start = {"id": "start", "kind": "start", "x": float(h.x) - 7.0, "z": float(h.z) + 26.0, "yaw": PI}
+	var st: Dictionary = Zones.start()      # where he wakes: data/zones.json
+	_spots.start = {"id": "start", "kind": "start", "x": float(st.x), "z": float(st.z), "yaw": float(st.get("yaw", PI))}
 
 static func spot(name: String) -> Vector3:
 	if _seen.has(name): return _seen[name]

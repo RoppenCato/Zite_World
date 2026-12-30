@@ -50,7 +50,7 @@ def paint(L, say=print):
     vein = 1 - np.abs(noise(X + n30 * 14, Z + n * 18, 44, 331)) * 7; vein = np.maximum(vein, (1 - np.abs(noise(X + n30 * 9, Z, 21, 332)) * 6) * .8); vein = ss(.3, .95, vein) * ss(.02, .34, noise(X, Z, 110, 333))
     crystal = near_("crystal_hollow", 95, 50) * cl(.35 + n30 + vein * .8) + near_("colossus_vault", 30, 30) * .7 + vein * f["foot"] * .5
     ice = np.maximum(ss(5, -3, L.ice + n8 * 3), rock * ss(.75, 1.1, s) * ss(-.15, .2, noise(X, Z, 70, 334))); crack = ss(11, 0, L.chasm + n8 * 3) * (.45 + .55 * ss(.0, .4, n8 + n4 * .6)); veine = vein * wood * .5
-    petals = ss(.05, .35, noise(X + Z * .4, Z * 1.6, 30, 335) + f["rim"] * .22 - .1) * ss(9, 2, np.abs(n8) * 6) * .8; foam = beach * ss(9, 3, c + n8 * 2) * .6; algae = ss(4, .5, dry) * ss(.1, .4, n30)
+    petals = ss(.05, .35, noise(X + Z * .4, Z * 1.6, 30, 335) + f["rim"] * .22 - .1) * ss(9, 2, np.abs(n8) * 6) * .8; foam = beach * ss(9, 3, c + n8 * 2) * .6 * ss(1, 6, wayw); algae = ss(4, .5, dry) * ss(.1, .4, n30)
     tiles = near_("necropolis", 88, 40) * ss(-.05, .25, n30 + n8 * .5) * .7 + near_("buried_palace", 40, 24) * .5
     special = cl(qz("moonwhisper") * vein * (.4 + .6 * cl(f["bank"] + wood)) + qz("dragonspine") * crystal + qz("frostfang") * ice + qz("evernight") * np.maximum(crack, veine) + (qz("crownlands") + .35 * qz("sunblossom")) * petals * .6 + qz("stormcoast") * foam + qz("mistveil") * algae * .7 + qz("goldsands") * tiles)
     # they share the ground: what lies on top first

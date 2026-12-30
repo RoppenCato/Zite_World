@@ -16,7 +16,7 @@ JOBS = {}
 from zw import metal as _metal
 DEEPGOLD = ('#a4482a', '#f0982a', '#ffbe34', '#ffe58a')
 def metal(s, kind='steel', *a, **k): return _metal(s, DEEPGOLD if isinstance(kind, str) and kind == 'gold' else kind, *a, **k)      # gold that stays gold in full sun
-FOLDER = dict(hearthglade='town/hearthglade', props='props', millbrook='town/millbrook', lanternroot='town/lanternroot', sunblossom='ruins/sunblossom', moonwhisper='ruins/moonwhisper')
+FOLDER = dict(hearthglade='town/hearthglade', props='props', millbrook='town/millbrook', lanternroot='town/lanternroot', sunblossom='ruins/sunblossom', moonwhisper='ruins/moonwhisper', stiltmere='town/stiltmere', mistveil='ruins/mistveil', emberhall='town/emberhall', rime='town/rime')
 def make(*names):
     def d(f):
         for i, n in enumerate(names): JOBS.setdefault(f.__module__, {})[n] = (lambda f=f, i=i: f(i)) if len(names) > 1 else f
@@ -41,6 +41,8 @@ def flat(L):
 def tally(L, n=12):
     """which parts eat the triangles, and where a number went wrong"""
     q = sorted(((len(s.f), i, bool(np.isnan(s.p).any())) for i, s in enumerate(flat(L))), reverse=True); print('  tally', sum(a for a, _, _ in q), q[:n], 'NAN' if any(b for _, _, b in q) else '')
+    from collections import Counter
+    k = Counter(a for a, _, _ in q); print('  kinds', ' '.join('%dx%d=%d' % (c, a, a * c) for a, c in sorted(k.items(), key=lambda t: -t[0] * t[1])[:16]))
 def done(parts, **k):
     if 'tally' in os.environ.get('SHOW', ''): tally(list(parts.values()) if isinstance(parts, dict) else parts)
     if not isinstance(parts, dict): return finish(fuse(parts), **k)

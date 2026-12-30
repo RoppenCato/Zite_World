@@ -55,7 +55,8 @@ func start() -> void:
 		var q: Dictionary = d.models[id]
 		var k := Kind.new()
 		k.id = id
-		k.mesh = Models.mesh(id) if Models.has(id) else StandIn.mesh(id)
+		k.mesh = Models.mesh(id) if Models.has(id) else null
+		if k.mesh == null: k.mesh = StandIn.mesh(id)      # not made yet, or it will not load: one such must not take all others with it
 		var name := id.get_slice("/", 2)
 		k.mat = mats[1] if GLASS.any(func(g: String) -> bool: return name.begins_with(g)) else mats[0]
 		k.far = float(q.far)
@@ -122,7 +123,7 @@ func _stands(k: Kind) -> void:
 			var y := o[u + 7]
 			var z := o[u + 11]
 			var s := o[u + 15]
-			Solid.round_(x, z, k.solid * s, y - 0.5, y + k.tall * s * (0.8 if stone else 1.0), stone, k.solid * s > 1.2)
+			Solid.round_(x, z, k.solid * s, y - 0.5, y + k.tall * s * (0.8 if stone else 1.0), stone, k.solid >= 2.0)      # trees and boulders thin out before the eye; only cliffs, spires and mesas stop it
 			if tree: _wood[clampi(int((z - Land.x0) / 16.0), 0, W - 1) * W + clampi(int((x - Land.x0) / 16.0), 0, W - 1)] += 0.34
 
 static func thick(x: float, z: float) -> float:

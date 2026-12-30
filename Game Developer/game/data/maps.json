@@ -1,0 +1,12 @@
+{"_": "The pages of the map (src/ui/map_board.gd): which piece of the land each shows: x, z its middle in metres, w how wide; as high as w / 1.5, north up. Its picture: world/maps/<id>.webp (Ross), 1920 x 1280. in: the page one step farther off. Owner: Vera.",
+"world": {"x": 0, "z": 0, "w": 4608},
+"sunblossom": {"x": -33, "z": 1006, "w": 1740, "in": "world"},
+"moonwhisper": {"x": -978, "z": 928, "w": 1950, "in": "world"},
+"dragonspine": {"x": -979, "z": -28, "w": 1830, "in": "world"},
+"crownlands": {"x": -11, "z": 39, "w": 1920, "in": "world"},
+"goldsands": {"x": 944, "z": -28, "w": 1950, "in": "world"},
+"mistveil": {"x": 1003, "z": 982, "w": 1800, "in": "world"},
+"frostfang": {"x": -962, "z": -980, "w": 1800, "in": "world"},
+"stormcoast": {"x": 975, "z": -976, "w": 1830, "in": "world"},
+"evernight": {"x": -83, "z": -1001, "w": 1740, "in": "world"},
+"aurenhal": {"x": 0, "z": 0, "w": 720, "in": "crownlands"}}

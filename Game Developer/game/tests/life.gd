@@ -362,6 +362,8 @@ func _hunt() -> void:
 		if c == null: break
 		walked += c.far(Combat.hero) / 5.4
 		if not Mobs.take(c): break
+	await secs(2.6)      # and what sprang out of them (Drops)
+	for q: Drops.Piece in Drops.list.duplicate(): if q.lain >= 0.0: Drops.take(q)
 	_dress()
 	await step(6)
 

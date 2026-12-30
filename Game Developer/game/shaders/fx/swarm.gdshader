@@ -26,7 +26,9 @@ void vertex(){
 		vec3 p=(MODEL_MATRIX*vec4(where(q,u,L),1.)).xyz, p2=(MODEL_MATRIX*vec4(where(q,min(u+.02,1.),L),1.)).xyz; float g=A.w*.5; p.y-=g*t*t; p2.y-=g*(t+.02*L)*(t+.02*L);
 		float fl=land(p.xz)+.05; if(A.w>0.&&MODEL_MATRIX[3].y>fl-.5) p.y=max(p.y,fl);
 		vec3 v=(VIEW_MATRIX*vec4(p,1.)).xyz, w=(VIEW_MATRIX*vec4(p2,1.)).xyz; float k=length(MODEL_MATRIX[0].xyz);
-		float s=mix(C.x,C.y,u)*(.6+.8*q.z)*k; s=max(s,-v.z*.0011); vec2 c=UV*2.-1.; c.y=-c.y;
+		float s=mix(C.x,C.y,u)*(.6+.8*q.z)*k; s=max(s,-v.z*.0011);
+		if(D.x>3.5&&D.x<5.5){ float lift=fl+s*.55-p.y; if(lift>0.&&lift<s*1.6) v+=(VIEW_MATRIX*vec4(0.,lift,0.,0.)).xyz; }      // smoke lies on the ground, it is not cut off by it
+		 vec2 c=UV*2.-1.; c.y=-c.y;
 		if(C.z>0.){ vec2 d=w.xy-v.xy; float l=length(d); d=l>1e-5?d/l:vec2(0.,1.); c=vec2(c.x,c.y*(1.+C.z*min(l/(.02*L)*.12,3.))); c=vec2(d.y,-d.x)*c.x+d*c.y; }
 		else c=rot(q.x*PI2*step(.001,abs(C.w))+C.w*t*(q.y-.3))*c;
 		v.xy+=c*s; VERTEX=v; vA=smoothstep(0.,.10,u)*(1.-smoothstep(.62,1.,u)); if(when.y>0.&&D.w<.01) vA=1.-smoothstep(.55,1.,u);

@@ -4,6 +4,7 @@ extends RefCounted
 ##   Glow.shaft(colour, high, wide)            a soft standing light, open above
 ##   Glow.motes(colour, wide, high, many)      small sparks that rise and turn, always towards the eye
 ##   Glow.ring(colour, wide)                   a ring on the ground
+##   Glow.orb(colour, wide, before)            a soft round light, drawn so many metres nearer to the eye than it is: it shines through what it is in. Whoever stands beside it sees none of it, or it would lie over his whole glass
 ##   Glow.much(node, 0.4)                      how strong such a one is
 ##   Glow.lathe([[r, y, colour, shines], ...], sides)      a shape turned round y; shines 0 to 1
 
@@ -20,6 +21,11 @@ void fragment(){ float d=length(UV-.5)*2.; ALBEDO=hue.rgb*(pow(max(0.,1.-d),2.)*
 const RING := "shader_type spatial; render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 instance uniform vec4 hue : source_color = vec4(1.); instance uniform float much = 1.;
 void fragment(){ vec2 p=(UV-.5)*2.; float r=length(p), a=atan(p.y,p.x); float w=smoothstep(.10,.0,abs(r-.86))+.55*smoothstep(.05,.0,abs(r-.66))*step(.0,sin(a*8.+TIME*.7))+.28*smoothstep(.86,.2,r)*smoothstep(1.,.8,r); ALBEDO=hue.rgb*w*(.75+.25*sin(TIME*1.6))*much; }"
+const ORB := "shader_type spatial; render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+instance uniform vec4 hue : source_color = vec4(1.); instance uniform float much = 1.; uniform float high = 1.;
+varying float far;
+void vertex(){ vec3 c=MODEL_MATRIX[3].xyz; float d=distance(CAMERA_POSITION_WORLD,c); far=smoothstep(high+3.,high+9.,d); c+=normalize(CAMERA_POSITION_WORLD-c)*min(high,d*.4); POSITION=PROJECTION_MATRIX*(VIEW_MATRIX*vec4(c,1.)+vec4(VERTEX.xy,0.,0.)); }
+void fragment(){ float d=length(UV-.5)*2.; float a=max(0.,1.-d); ALBEDO=hue.rgb*(a*a*.75+pow(a,6.)*.8)*(.88+.12*sin(TIME*1.9))*much*far; }"
 
 static var _mats := {}
 static func _mat(code: String, high := 0.0) -> ShaderMaterial:
@@ -60,6 +66,16 @@ static func shaft(c: Color, high := 2.0, wide := 0.35) -> MeshInstance3D:
 		_shapes.shaft = t.commit()
 	var m := _one(_shapes.shaft, _mat(SHAFT), c)
 	m.scale = Vector3(wide, high, wide)
+	return m
+
+static func orb(c: Color, wide := 1.0, before := 1.0) -> MeshInstance3D:
+	var k := "orb%.1f" % wide
+	if not _shapes.has(k):
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE * wide * 2.0
+		_shapes[k] = q
+	var m := _one(_shapes[k], _mat(ORB, before), c)
+	m.extra_cull_margin = wide + before
 	return m
 
 static func motes(c: Color, wide := 0.4, high := 1.2, many := 10) -> MeshInstance3D:

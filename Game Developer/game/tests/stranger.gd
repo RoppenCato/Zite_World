@@ -1,5 +1,5 @@
 extends Bot
-## The town as a stranger meets it: by keys and mouse alone, a picture of each thing he sees. Nothing is judged here but by eye.    sh tools/play.sh stranger C:/folder [only=millbrook,tibby,bags,others,bookish  or  aurenhal,elixir,scroll,piece  or  checks,same,falls]    Owner: Vera.
+## The town as a stranger meets it: by keys and mouse alone, a picture of each thing he sees. Nothing is judged here but by eye.    sh tools/play.sh stranger C:/folder [only=millbrook,tibby,bags,others,bookish  or  aurenhal,elixir,scroll,piece  or  checks,same,falls  or  emrys,wyverns,stair,dawn (a magician of 30 and her dragon)  or  home,sells,makers (a warrior of 12 with full bags),falls]    Owner: Vera.
 
 func play() -> void:
 	Ui.close()
@@ -475,3 +475,291 @@ func _falls() -> void:
 	await go(q.to.x, q.to.z, 0.6, 5.0)
 	await secs(0.6)
 	await look("full")
+
+# ---------------------------------------------------------------- the little dragon
+
+func _thirty() -> void:
+	_new("magician", 30)
+	Combat.hero.hp = Combat.hero.hp_max
+	Combat.hero.power = Combat.hero.power_max
+	for q: String in Quests.table(): if not q in ["gs_sparks", "gs_made", "gs_dawn"]: Quests.done[q] = 1
+	Quests._stale = true
+	Folk.to("saffra")
+
+## What she has to go by when no board is open: the line under the small map.
+func track(n: String) -> void:
+	Ui.close()
+	await secs(0.6)
+	await see(n)
+	for q: Dictionary in Ui.it.find_children("*", "", true, false).filter(func(c: Node) -> bool: return c is UiTrack)[0]._rows: say("   follows: %s | ready %s %s | %s" % [q.name, q.ready, q.leads, q.tasks.map(UiTrack._words)])
+
+## The log and the map she opens out of it.
+func ask_map(n: String) -> void:
+	tap(KEY_L)
+	await secs(0.5)
+	await look(n + "_log")
+	await press_on("Show on the map")
+	await secs(0.8)
+	await look(n + "_map")
+	Ui.close()
+
+func felled_(mob: String, n: int) -> void:
+	for i in n:
+		var u := Unit.new()
+		u.id = mob
+		u.name = mob
+		u.level = 27
+		var a: Dictionary = Quests.homes([mob])[0]
+		u.at = Vector3(a.x, 0, a.z)
+		Bus.it.felled.emit(u, Combat.hero)
+
+func _emrys() -> void:
+	await _thirty()
+	await stand_before("emrys", 14.0)
+	await see("emrys_far")
+	await speak("emrys")
+	await look("first_word")
+	await press_on("I will do it")
+	await secs(0.6)
+	await look("after_yes")
+	await track("goes_out")
+	await ask_map("sparks")
+	var a := Zones.one("whispering_waste")
+	await tp(a.x - 30.0, a.z - 20.0, a.x, a.z)
+	await secs(3.0)
+	await see("waste")
+	tap(KEY_TAB)
+	await secs(0.3)
+	say("fight: %s" % await fight(25.0))
+	await see("one_felled")
+	say("standing: %s" % str(Quests.entry("gs_sparks")))
+	felled_("sand_spirit", 12)
+	await secs(0.5)
+	await track("all_felled")
+	await speak("emrys")
+	await look("comes_back")
+	await press_on("Thank you")
+	await secs(0.6)
+	await look("after_thanks")
+
+func _wyverns() -> void:
+	await _thirty()
+	Quests.done["gs_sparks"] = 1
+	Quests._stale = true
+	await stand_before("emrys", 5.0)
+	await speak("emrys")
+	await look("second")
+	await press_on("I will do it")
+	await secs(0.6)
+	await track("goes_out")
+	await ask_map("made")
+	Sheet.give(Items.make("junk_sand_1"), 6)
+	Sheet.give(Items.make("junk_insect_3"), 3)
+	await secs(0.5)
+	await track("only_scales")
+	await ask_map("scales")
+	tap(KEY_B)
+	await secs(0.4)
+	await over(bagged("junk_sand_1"), "sand_card")
+	words()
+	Ui.close()
+	Ui.open("beasts", {"item": "junk_dragon_1"})
+	await secs(1.0)
+	await look("who_has_scales")
+	Ui.close()
+	Sheet.give(Items.make("junk_dragon_1"), 6)
+	await secs(0.5)
+	await track("has_all")
+	await speak("emrys")
+	await look("gives")
+	await press_on("Thank you")
+	await secs(0.6)
+	await look("after_thanks")
+
+## The third step: from Emrys to the foot, up, and what she sees before each crystal.
+func _stair() -> void:
+	await _thirty()
+	Quests.done["gs_sparks"] = 1
+	Quests.done["gs_made"] = 1
+	Quests._stale = true
+	await stand_before("emrys", 5.0)
+	await speak("emrys")
+	await look("third")
+	await press_on("I will do it")
+	await secs(0.6)
+	await track("goes_out")
+	await ask_map("stair")
+	var h := hero().at
+	await tp(h.x + 14.0, h.z - 20.0, 828, -384)
+	await secs(3.0)
+	await see("from_the_town")
+	await tp(870, -200, 828, -384)
+	await secs(4.0)
+	await see("from_the_road")
+	await tp(846, -326, 843, -339)
+	await secs(4.0)
+	await see("foot")
+	for q: Array in [["rest_2", 861.1, -383.9, 866, -400], ["rest_4", 846, -384.3, 830, -384]]:
+		await tp(q[1], q[2], q[3], q[4])
+		await secs(3.0)
+		await see(q[0])
+	await tp(818.4, -381.4, 830, -384)
+	await secs(4.0)
+	await see("top")
+	await secs(6.0)
+	await track("stands_there")
+	tap(KEY_TAB)
+	await secs(0.4)
+	await see("tab")
+	say("aims at %s" % (Combat.target.name if Combat.target else "nobody"))
+	for q: Array in [["fire", "m_wand"], ["fire", "m_frostbolt"], ["frost", "m_fireball"], ["thunder", "m_chain_lightning"], ["fire", "m_fireball"], ["frost", "m_blizzard"], ["frost", "m_frostbolt"]]:
+		var u: Unit = DawnScene._hits.get(q[0])
+		if u == null:
+			say("%s cannot be struck any more" % q[0])
+			continue
+		var t: Vector3 = DawnScene._at[q[0]]
+		var way: Vector3 = ((DawnScene._at.great - t) * Vector3(1, 0, 1)).normalized() * 7.0
+		hero().place(Vector3(t.x + way.x, World.floor_at(t.x + way.x, t.z + way.z, t.y + 1.5), t.z + way.z))
+		look_at_(t.x, t.z)
+		Combat.hero.power = Combat.hero.power_max
+		Combat.aim_at(u)
+		await secs(1.0)
+		if q[1] == "m_fireball" and q[0] == "fire" or q[1] == "m_frostbolt" and q[0] == "fire": await see("before_%s" % q[0])
+		say("%s at %s: %s" % [q[1], q[0], Combat.use(q[1], u.at if q[1] == "m_blizzard" else null)])
+		if q[1] == "m_wand": Combat.attack(true)
+		await secs(2.7)
+		await see("%s_at_%s" % [q[1], q[0]])
+		await secs(1.5)
+		Combat.attack(false)
+		say("   lit: %s" % str(DawnScene.SMALL.keys().filter(DawnScene.shines)))
+	await track("lit_all")
+	say("   waits: %.1f, phase '%s'" % [DawnScene._still, DawnScene.phase])
+	await secs(2.0)
+	await see("two_seconds_later")
+	await secs(4.0)
+	await see("it_begins")
+
+## The scene, the name, and what she has then.
+func _dawn() -> void:
+	await _thirty()
+	Quests.done["gs_sparks"] = 1
+	Quests.done["gs_made"] = 1
+	Quests._stale = true
+	DawnScene.ready()
+	await tp(818.4, -381.4, 830, -384)
+	say("it opens: %s" % await until(func() -> bool: return DawnScene.phase == "opens", 25.0))
+	var n := 0
+	while Ui.panel != "pet_name" and n < 20:
+		await secs(3.0)
+		await see("scene")
+		n += 1
+	await look("name")
+	await press_on("That is its name")
+	await secs(1.0)
+	await track("has_it")
+	await secs(6.0)
+	await see("beside_her")
+	say("the spell lies on a bar: %s" % ("m_dragon" in Sheet.bar))
+	tap(KEY_P)
+	await secs(0.6)
+	await look("book")
+	Ui.close()
+	await speak("emrys")
+	await look("emrys_sees")
+	await press_on("Thank you")
+	await secs(0.6)
+	await look("after_all")
+
+# ---------------------------------------------------------------- home with full bags
+
+## A warrior of twelve after an evening in the woods: twenty materials, what fell for him and for others, a few bottles. Not a place is free.
+func _laden() -> void:
+	_new("warrior", 12)
+	for q: String in Quests.table(): Quests.done[q] = 1
+	Quests._stale = true
+	Sheet.coins = 180
+	for g: Array in [["potion_health_2", 4], ["food_2", 3], ["elixir_firefly", 1], ["scroll_might_sure_1", 1], ["junk_beast_2", 11], ["junk_beast_3", 7], ["junk_beast_4", 3], ["junk_goblin_1", 5], ["junk_goblin_2", 9], ["junk_fae_1", 6], ["junk_fae_2", 4], ["junk_spider_1", 13], ["junk_spider_2", 5], ["junk_plant_1", 4], ["junk_plant_2", 2], ["junk_insect_1", 3], ["junk_insect_2", 2], ["junk_slime_1", 8], ["junk_slime_2", 2]]: Sheet.give(Items.make(g[0]), g[1])
+	for q: Dictionary in Drops.some("uncommon", 6) + Drops.some("rare", 1): Sheet.give(q)
+	for q: Dictionary in Drops.some("common", 60): if Sheet.bag_free() > 0: Sheet.give(q)
+	var L := []      # as it fell, not in a row
+	for p: Dictionary in Sheet.bag: L.append(p)
+	L.shuffle()
+	for i in L.size(): Sheet.bag[i] = L[i]
+	Folk.to("lanternroot")
+	var w := Stones.spot("lanternroot")
+	await tp(w.x + 5.0, w.z + 5.0, Folk.people.tamsin.at.x, Folk.people.tamsin.at.z)
+	await secs(9.0)
+
+## All that lies in his bags, each with what the card says of it.
+func _says(n: String) -> void:
+	for i in Sheet.bag.size():
+		var it := UiBagTools.item(i)
+		if it.is_empty(): continue
+		say("   %s: %s x%d, %s %s, sells for %d%s%s" % [n, it.name, int(Sheet.bag[i].n), it.get("rarity", ""), it.get("kind", it.get("slot", "")), int(it.get("worth", 0)) * int(Sheet.bag[i].n), ", not for him" if UiBagTools.why_not(it) else "", ", BETTER" if UiBagTools.better(it) else ""])
+
+func _home() -> void:
+	await _laden()
+	await look("square")
+	tap(KEY_B)
+	await secs(0.5)
+	await look("bag")
+	_says("bag")
+	for id: String in ["junk_spider_1", "junk_plant_1", "junk_goblin_2", "junk_beast_2"]:
+		await over(bagged(id), "card_" + id)
+		words()
+		say("   wanted by %s for %s" % [Craft.users(id), Craft.made_of(id).slice(0, 5)])
+	for i in Sheet.bag.size():
+		if UiBagTools.better(UiBagTools.item(i)):
+			await over(i, "better")
+			words()
+			break
+	click(place_of(bagged("junk_spider_1")), MOUSE_BUTTON_RIGHT)
+	await secs(0.4)
+	await see("right_click_on_silk")
+	await press_on("Sort")
+	await secs(0.5)
+	await look("sorted")
+
+## The first stall he comes to.
+func _sells() -> void:
+	await _laden()
+	Sheet.sort_bag()
+	await speak("tamsin")
+	await look("tamsin")
+	if not "shop" in Ui.shown: await press_words("Show me what you have")
+	await secs(0.4)
+	await look("stall")
+	await over(bagged("junk_spider_1"), "silk_at_stall")
+	words()
+	var n := 0
+	for i in Sheet.bag.size():
+		var it := UiBagTools.item(i)
+		if it.is_empty() or it.get("kind", "") != "material" and not (it.get("slot", "") and not UiBagTools.better(it)): continue
+		click(place_of(i), MOUSE_BUTTON_RIGHT)
+		await secs(0.12)
+		n += 1
+		if n == 1: await see("first_sold")
+	say("%d right clicks, he has %d coins, %d places are free" % [n, Sheet.coins, Sheet.bag_free()])
+	await look("all_sold")
+	await press_on("Sold by you  (%d)" % (Ui.get_panel("shop")._sold() as Array).size())
+	await secs(0.4)
+	await look("back")
+
+## The three who make things: what could he have had of what he brought?
+func _makers() -> void:
+	await _laden()
+	Sheet.coins = 2000
+	for who: String in ["gareth", "bettany", "sylvie"]:
+		await speak(who)
+		await look(who)
+		if _said("Can you make me something?"): await press_words("Can you make me something?")      # who makes nothing for a warrior does not say it
+		await secs(0.5)
+		await look(who + "_board")
+		var P := Ui.get_panel("craft")
+		if "craft" in Ui.shown: for q: Dictionary in P._list: if int(q.item.get("tier", 0)) <= 3: say("   %s, level %d: %s | %d coins | %s" % [q.item.name, int(q.item.level), q.needs, q.coins, q.why if q.why else "CAN"])
+		Ui.close()
+	for i in Sheet.bag.size(): if UiBagTools.item(i).get("id", "") == "junk_spider_1": Sheet.bag[i] = {}
+	await speak("bettany")
+	await press_words("Can you make me something?")
+	await secs(0.4)
+	await look("without_silk")

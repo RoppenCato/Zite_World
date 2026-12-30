@@ -130,7 +130,7 @@ func _lands() -> void:
 		for t: UiBeastTile in B.tiles:
 			if t.fill > 0.0: want(false, "%s shows its colours and he never felled one" % t.id)
 			if t._tex == null: want(false, "%s has no picture on its page" % t.id)
-			if t.card().title != "???": want(false, "the card of %s gives its name away" % t.id)
+			if t.card().title != UiBeastLore.row(t.id).name: want(false, "the card of %s does not say its name" % t.id)
 		await _words(l.id)
 		await until(func() -> bool: return B.stage._came >= 1.0 and B.stage._was == l.id, 8.0)
 		await pic("night_" + l.id)
@@ -242,7 +242,7 @@ func _search() -> void:
 	await secs(0.4)
 	let("forward")
 	want(hero().at.distance_to(at) < 0.1, "a letter does not walk him off (%.2f m)" % hero().at.distance_to(at))
-	for w: String in ["gloves", "gloves 20", "20", "copper", "trinket", "slime", "sword", "zzzz"]:
+	for w: String in ["gloves", "gloves 20", "20", "copper", "trinket", "slime", "skarn", "sword", "zzzz"]:      # Skarn is not felled: his name leads to him all the same
 		B._field.text = w
 		_quick("the search for " + w, func() -> void: B._field.text_changed.emit(w))
 		await secs(0.5)

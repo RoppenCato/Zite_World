@@ -135,7 +135,7 @@ class Map_ extends Control:
 		mob = id
 		_homes = UiBeastLore.homes(id) if id else []
 	func told() -> String:
-		return "%s: %s" % [str(UiBeastLore.row(mob).get("name", "")) if UiBeastLore.known(mob) else "???", ", ".join(_homes.map(func(q: Dictionary) -> String: return "%s in %s" % [q.area, Zones.one(q.zone).get("name", "")]))]
+		return "%s: %s" % [UiBeastLore.row(mob).get("name", ""), ", ".join(_homes.map(func(q: Dictionary) -> String: return "%s in %s" % [q.area, Zones.one(q.zone).get("name", "")]))]
 	## Its picture in a golden ring; a dark shape until he has felled one.
 	func _face(p: Vector2, r: float) -> void:
 		var round_ := PackedVector2Array()

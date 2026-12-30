@@ -39,6 +39,7 @@ static var _spots := {}
 static var _seen := {}
 static var _was := Vector3.ZERO
 static var _parts := {}
+static var cost := 0.0           ## milliseconds the last step needed (tests/frames.gd)
 static var took := {}              ## milliseconds each part needed
 
 # ---------------------------------------------------------------- made
@@ -47,6 +48,22 @@ static var took := {}              ## milliseconds each part needed
 static func level() -> int:
 	var p := str(args.get("picture", Save.settings.get("picture", "")))
 	return 0 if p == "low" or args.has("low") else 1 if p == "middle" else 2
+
+## "low", "middle" or "high", from the settings: takes hold at once (the land is laid out anew, a second or two); nothing else in the world is touched.
+static func set_picture(p: String) -> void:
+	Save.settings["picture"] = p
+	args.erase("picture")
+	args.erase("low")
+	if not is_instance_valid(it): return
+	for q: Array in [["sky", Sky3], ["terrain", Terrain], ["plants", Plants], ["grass", Grass], ["sea", Water], ["motes", Motes]]:
+		_parts[q[0]].free()
+		_parts[q[0]] = q[1].new()
+		it.add_child(_parts[q[0]])
+		_parts[q[0]].start()
+	Sky3.tick(0.0, true)
+	var at := eye
+	eye = at + Vector3(0, 1000, 0)
+	step(0.0, at)
 
 static func build(root: Node3D, args_: Dictionary) -> void:
 	var t0 := Time.get_ticks_msec()
@@ -58,6 +75,7 @@ static func build(root: Node3D, args_: Dictionary) -> void:
 	Lamps.fresh()
 	Fire.fresh()
 	_parts = {}
+	Plants.stood = false
 	_seen = {}
 	took = {}
 	Sky3.hour = float(args.get("clock", 9.0))
@@ -101,6 +119,7 @@ static func _take(d: Dictionary) -> void:
 
 static func step(dt: float, eye_: Vector3) -> void:
 	if not is_instance_valid(it): return
+	var t0 := Time.get_ticks_usec()
 	var cam := it.get_viewport().get_camera_3d()
 	if cam: eye_ = cam.global_position
 	var jump := eye_.distance_to(eye) > 60.0
@@ -120,6 +139,7 @@ static func step(dt: float, eye_: Vector3) -> void:
 	_parts.marks.tick(dt)
 	_parts.lamps.tick(dt, eye)
 	if dt > 0.0: Pace.tick(dt)
+	cost = (Time.get_ticks_usec() - t0) / 1000.0
 
 # ---------------------------------------------------------------- asked
 

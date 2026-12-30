@@ -4,7 +4,7 @@ extends RefCounted
 ## What others may call is written here first, and stays. How the boards are handed what they show: docs/folk-ids.md, 3.
 ##
 ## The parts behind it, in this folder: person.gd (one of them, what he does all day), speech.gd (what is said, and what may be chosen), quests.gd, bounties.gd, trade.gd (stalls), stones.gd (waystones, the charm, falling and
-## rising), passer.gd (who has somewhere to go), streets.gd (the ways of a town, found by themselves), lent.gd (their movements), carried.gd (what they carry), mounts.gd, finds.gd (things to gather, chests, herbs), glow.gd (their light).
+## rising), passer.gd (who has somewhere to go), streets.gd (the ways of a town, found by themselves), lent.gd (their movements), carried.gd (what they carry), mounts.gd, waits.gd (the mounts that come to him), finds.gd (things to gather, chests, herbs), glow.gd (their light).
 
 const AHEAD := 200.0             ## metres: whoever lives nearer is read beside the game
 const REACH := 3.4
@@ -65,6 +65,7 @@ static func start(main: Node3D) -> void:
 	Trade.start()
 	Stones.start(_root)
 	Mounts.start(_root)
+	Waits.start(_root)
 	Finds.start(_root)
 	DawnScene.start(_root)
 
@@ -153,6 +154,7 @@ static func tick(dt: float) -> void:
 	Quests.tick(dt, h.at)
 	Stones.tick(dt)
 	Mounts.tick(dt)
+	Waits.tick(dt, h.at)
 	Finds.tick(dt, h.at)
 	DawnScene.tick(dt, h.at)
 	_places(dt, h.at)
@@ -197,9 +199,9 @@ static func _nearest(h: Hero) -> Dictionary:
 	var best := {}
 	var least := INF
 	var look := Vector2(sin(h.yaw), cos(h.yaw))
-	for q: Dictionary in list + Stones.near(h.at) + Finds.near(h.at):
+	for q: Dictionary in list + Stones.near(h.at) + Finds.near(h.at) + Waits.near(h.at):
 		var way := Vector2(q.at.x - h.at.x, q.at.z - h.at.z)
-		var reach: float = {"person": REACH, "waystone": 4.2}.get(q.kind, 2.6)
+		var reach: float = {"person": REACH, "waystone": 4.2, "mount": Waits.REACH}.get(q.kind, 2.6)
 		if way.length() > reach or absf(q.at.y - h.at.y) > (3.5 if q.kind != "person" else 0.9 if h.swim else 2.2) or q.kind == "person" and people[q.id] is Passer: continue      # with a passer-by there is nothing to talk over, and nobody talks through the boards he swims under
 		var w := way.length() - 1.2 * look.dot(way.normalized())      # what he faces goes before what is behind him
 		if q.kind == "waystone": w -= 1.8      # from its edge: it is wide
@@ -248,6 +250,7 @@ static func speak(id: String) -> void:
 		Snd.play("ui_talk", 0.7)
 		Speech.open(id)
 	elif id.begins_with("stone "): Stones.touch(id.trim_prefix("stone "))
+	elif id.begins_with("wait "): Waits.touch()
 	else: Finds.touch(id)
 
 ## The one the pointer is on: from the eye along dir. An entry of the list, or {}.

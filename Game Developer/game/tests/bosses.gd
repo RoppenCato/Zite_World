@@ -71,7 +71,7 @@ func one(id: String, at: Vector3) -> void:
 	var row := 0
 	var bad := 0.0
 	var next_pic := {}
-	var dps := Rules.curve("par_power", level) * float(Main.args.get("dps", "2.6"))
+	var dps := Rules.curve("par_power", level) * float(Main.args.get("dps", "2.6")) * float(Rules.boss_more(id, level).hp)
 	var pic_t := 0.0
 	var worst := 0.0
 	while not b.dead and t < 420.0:

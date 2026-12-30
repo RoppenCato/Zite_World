@@ -277,3 +277,13 @@ static func busy() -> int:
 
 ## Somebody says something: a boss as he comes, changes and falls.
 static func says(u: Unit, words: String) -> void: Ui.say("%s: %s" % [u.name.get_slice(",", 0), words])
+
+# ---------------------------------------------------------------- heard
+
+const BLOWS := {"physical": "brute_slam", "fire": "m_meteor_hit", "frost": "m_frost_ring", "thunder": "m_stormcaller_hit", "arcane": "m_discharge", "shadow": "shadow_hit", "nature": "nature_hit", "light": "holy_hit", "holy": "holy_hit", "water": "wave"}
+const CASTS := {"physical": "tell", "fire": "m_fireball_cast", "frost": "m_frostbolt_cast", "thunder": "m_thunderbolt_cast", "arcane": "m_chain_lightning_cast", "shadow": "shadow_cast", "nature": "nature_cast", "light": "spell_grow", "holy": "spell_grow", "water": "spell_grow"}
+## A sound of theirs by its own name (`<mob>_<special>`, `_tell _cast _land`); as long as Melvin, SD has not made it, one of its school that is there.
+static func heard(n: String, at: Vector3, loud := 1.0, pitch := 1.0, school := "physical") -> void:
+	if Snd.has(n) or not Snd.here(): return Snd.at(n, at, loud, pitch)
+	if n.ends_with("_tell") or n.ends_with("_cast"): Snd.at(CASTS.get(school, "tell"), at, loud * 0.8, pitch * 0.8)
+	else: Snd.at(BLOWS.get(school, "brute_slam"), at, loud * 0.9, pitch * 0.85)

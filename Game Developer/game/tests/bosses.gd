@@ -1,5 +1,6 @@
 extends Bot
 ## Each boss fights a man of straw with par blows for its level through all its acts: does every move come, does every act, does it fall and lie, does it go home when one flees. how=stand: he only stands and strikes; how=well (as ever): he walks out of what he is told.
+## how=real: he fights as a player does, by the keys, with his skills, three potions and his own health, and sees `hand` of ten things he is told (hand=0.7, a sensible one): does he win, in how long? n=4 times, cls=warrior|magician|both
 ## sh tools/play.sh bosses C:/folder [who=king_gloop] [how=well] [cls=near|far] [pics=1] [dps=1.0]      Owner: Curt.
 
 var taken := 0.0
@@ -24,7 +25,9 @@ func play() -> void:
 	Bus.it.boss_act.connect(func(_u: Unit, n: int) -> void: acts = n)
 	Bus.it.boss_ended.connect(func(u: Unit, won: bool) -> void: ends.append([u.id, won]))
 	var who: Array = str(Main.args.who).split(",") if Main.args.has("who") else Array(Data.table("bosses").keys()).filter(func(k: String) -> bool: return not k.begins_with("_"))
-	for id: String in who: await one(id, at)
+	for id: String in who:
+		if Main.args.get("how") == "real": await truly(id, at)
+		else: await one(id, at)
 
 func one(id: String, at: Vector3) -> void:
 	var well: bool = Main.args.get("how", "well") == "well"
@@ -121,3 +124,98 @@ func one(id: String, at: Vector3) -> void:
 	want(not ends.is_empty() and ends[0] == [id, false] and not b.began and b.act == 0, "%s lets him go (%s, act %d)" % [id, b.st, b.act]) if ends.is_empty() or b.began else null
 	await secs(9.0)
 	if b in Mobs.list and (b.share() < 0.99 or b.flat(b.home) > 3.0): say("!! %s is not whole or not at home: %.2f, %.0f m" % [id, b.share(), b.flat(b.home)])
+
+# ---------------------------------------------------------------- as a player does
+
+func truly(id: String, at: Vector3) -> void:
+	Trial.hand = float(Main.args.get("hand", "0.7"))
+	var classes: Array = ["warrior", "magician"] if Main.args.get("cls", "both") == "both" else [Main.args.cls]
+	for cls: String in classes:
+		var won := 0
+		var secs_ := 0.0
+		var lines := []
+		var sums := {}
+		var n := int(Main.args.get("n", "4"))
+		for i in n:
+			var o := await _bout(id, at, cls)
+			won += 1 if o.won else 0
+			secs_ += o.t
+			lines.append("%s %.0f s, %.0f %% left, %d potions%s" % ["won" if o.won else "LOST", o.t, o.hp * 100.0, o.drunk, "" if o.won else ", it had %.0f %%" % (o.boss * 100.0)])
+			for k: String in by: sums[k] = float(sums.get(k, 0.0)) + by[k] / Combat.hero.hp_max / n
+		var list := sums.keys()
+		list.sort_custom(func(x: String, y: String) -> bool: return sums[x] > sums[y])
+		say("%-16s %-8s won %d of %d, %.0f s: %s; hurt by %s" % [id, cls, won, n, secs_ / n, " | ".join(lines), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k.trim_prefix(id + "_"), sums[k]]))])
+
+func _keys(u: Vector2) -> void:
+	for q: Array in [["forward", u.y > 0.35], ["back", u.y < -0.35], ["right", u.x > 0.35], ["left", u.x < -0.35]]: if Input.is_action_pressed(q[0]) != q[1]: hold(q[0], q[1])
+
+func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
+	Mobs.clear()
+	Lies.clear()
+	Trial.reds.clear()
+	Combat.let_go()
+	var far := cls == "magician"
+	var level := int(Camps.lair(id).row.level)
+	if hero().down: Combat.rise(at + Vector3(0, 0, 14))
+	await tp(at.x, at.z + 16.0, at.x, at.z)
+	_be(cls, level, true, "uncommon")
+	if Main.args.has("tree"): Sheet.points = {}
+	var pot := 1
+	for i in [12, 22, 32, 42, 52]: if level >= i: pot += 1
+	Sheet.give(Items.make("potion_health_%d" % pot), 3)
+	Extras._waits.clear()
+	var h := Combat.hero
+	h.auras.clear()
+	h.dead = false
+	h.hp = h.hp_max
+	taken = 0.0
+	by = {}
+	for q in ["w_war_cry", "m_kindled_mind"]: if Sheet.known.has(q): Combat.use(q)
+	await secs(1.6)
+	h.hp = h.hp_max
+	if h.power_kind == "mana": h.power = h.power_max
+	var b := Camps.stand_boss(id, at) as Boss
+	var all: Array = Sheet.known.keys().filter(func(k: String) -> bool: return Rules.ability(k).kind != "passive" and not k in ["w_attack", "m_wand", "m_crystal_tomb", "m_blink", "m_wellspring", "w_pommel", "m_hush", "w_war_cry", "m_kindled_mind", "w_skyfall", "w_charge", "w_hamstring"])
+	all.sort_custom(func(x: String, y: String) -> bool: return float(Does.num(x).cd) > float(Does.num(y).cd))
+	var t := 0.0
+	var drunk := 0
+	var way := Vector3.ZERO
+	var tick := 0
+	while not b.dead and not h.dead and t < 600.0:
+		await step()
+		t += F
+		tick += 1
+		var u: Unit = b
+		for q in b.helpers: if is_instance_valid(q) and not q.dead and not q.out and (u == b or q.far(h) < u.far(h)): u = q
+		if u.is_("gone") or u.is_("sealed"): u = b
+		if Combat.target != u and not u.is_("gone"): Combat.aim_at(u)
+		if tick % 3 == 0:
+			var stand: Vector3 = u.at + (h.at - u.at).normalized() * (u.r + h.r + (15.0 if far else 1.3))
+			if stand.distance_to(b.middle()) > float(b.lair.r) * 0.92: stand = b.middle() + (stand - b.middle()).normalized() * float(b.lair.r) * 0.9
+			if far and u.far(h) < 26.0 or u.is_("gone"): stand = h.at      # no need to go anywhere
+			way = Trial.step(stand)
+		var hot := Trial.danger(h.at) > 0.0
+		if way != Vector3.ZERO and h.can_move():
+			main.view.yaw = lerp_angle(main.view.yaw, atan2(way.x, way.z), 0.5)
+			_keys(Vector2(0, 1))
+			if hot and hero().dash_wait <= 0.0 and Trial.reds.any(func(r: Dictionary) -> bool: return not r.misses and r.until - Mobs.clock < 0.45): act("dodge")
+		else:
+			_keys(Vector2.ZERO)
+			main.view.yaw = lerp_angle(main.view.yaw, atan2(u.at.x - h.at.x, u.at.z - h.at.z), 0.5)
+		if h.share() < 0.42 and drunk < 3 and Combat.use("potion:potion_health_%d" % pot): drunk += 1
+		if u.is_("gone"): continue
+		if way == Vector3.ZERO and not Does.attacking: Combat.attack(true)
+		if tick % 5 != 0 or not h.cast.is_empty(): continue
+		if u.cast and u.cast.get("can_break", true) and float(u.cast.get("t", 0.0)) > 0.4:
+			var k := "m_hush" if far else "w_pommel"
+			if Sheet.known.has(k) and Does.soon(k) <= 0.0 and Combat.use(k): continue
+		if h.share() < 0.5 and Sheet.known.has("w_second_wind") and Does.soon("w_second_wind") <= 0.0: Combat.use("w_second_wind")
+		for k: String in all:
+			var N := Does.num(k)
+			if N.kind in ["cast", "channel"] and (way != Vector3.ZERO or hot) or h.has(k) or N.aim == "round" and u.far(h) > 4.0: continue
+			if k == "w_second_wind" or Does.soon(k) > 0.0 or Does.why_not(N, u): continue
+			if Combat.use(k, u.at if N.aim in ["place", "line"] else null): break
+	_keys(Vector2.ZERO)
+	var o := {"won": b.dead, "t": b.fight_t, "hp": h.share(), "boss": b.share(), "drunk": drunk}
+	await secs(0.5)
+	return o

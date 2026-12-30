@@ -18,7 +18,7 @@ func do_fire_turn(v: MobMove) -> void:
 
 func do_frost_turn(v: MobMove) -> void:
 	_calls(v, "frost")
-	var secs := 2.6
+	var secs := 3.0
 	v.mark("ring", {"at": at, "r0": 5.5, "r": 30.0, "t": secs})
 	v.after(secs, func() -> void:
 		v.sound("", 1.3)

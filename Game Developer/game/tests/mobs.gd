@@ -1,6 +1,6 @@
 extends Bot
 ## One after the other every kind of mob fights a man of straw who gives plain blows (a warrior near, then a magician from afar): does it come, strike, use its special, stay on the ground, fall, melt away?
-## sh tools/play.sh mobs C:/folder [who=green_slime,wild_boar] [secs=20] [pics=1]      Owner: Curt.
+## sh tools/play.sh mobs C:/folder [who=green_slime,wild_boar] [secs=20] [pics=1] [on=old_bristleback]      Owner: Curt.
 
 var blows := 0
 var harm_ := 0.0
@@ -12,6 +12,7 @@ func play() -> void:
 	Camps.on = false
 	Mobs.lawless = true
 	var at := World.spot("start")
+	if Main.args.has("on"): at = Camps.lair(str(Main.args.on)).at      # on=old_bristleback: on the floor of a lair
 	await tp(at.x, at.z)
 	if Main.args.has("pics"): Ui.it.hud.unseen = true
 	Bus.it.hit.connect(func(s: Unit, u: Unit, n: float, how: Dictionary) -> void:

@@ -426,10 +426,10 @@ func struck(src: Unit, amount: float, how: Dictionary) -> void:
 		var u := (at - src.at) * Vector3(1, 0, 1)
 		if u.length() > 0.05: vel += Vector2(u.normalized().x, u.normalized().z) * (4.0 if how.get("crit", false) else 2.5) / maxf(0.6, K.scale)
 		held = 0.12
-		if blow.is_empty(): fig.one("hit", 0.4)
+		if blow.is_empty() and fig: fig.one("hit", 0.4)
 		_hurt = 0.9
 	elif _hurt <= 0.0 and blow.is_empty() and move == null:
-		fig.nudge()
+		if fig: fig.nudge()
 		_hurt = 0.35
 	grudge = 8.0
 	Minds.roused(self, src)
@@ -478,7 +478,7 @@ func ran_into(_p: Vector3) -> void: dazes(2.0)
 func dazes(secs: float, takes := 0.25) -> void:
 	stop_move(false)
 	blow = {}
-	var a := {"id": "dazed", "name": "Dazed", "icon": "dazed", "of": secs, "left": secs, "stacks": 1, "stun": true, "takes": takes, "bad": true, "school": "physical", "text": "It ran into something. Strike!"}
+	var a := {"id": "dazed", "name": "Dazed", "icon": "dazed", "of": secs, "left": secs, "stacks": 1, "stun": true, "takes": {"all": takes}, "bad": true, "school": "physical", "text": "It ran into something. Strike!"}
 	auras.append(a)
 	Bus.it.aura_on.emit(self, a)
 	Fx.play("mob_dazed", {"unit": self, "t": secs})

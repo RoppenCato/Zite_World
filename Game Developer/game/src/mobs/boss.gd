@@ -164,7 +164,7 @@ func lanes(v: MobMove, at_: Vector3, yaw_: float, n: int, wide: float, free: Arr
 		v.after(s + secs, func() -> void:
 			v.fx(fx_more, {"at": p, "yaw": yaw_, "long": l, "wide": wide, "from": p, "to": p + Vector3(sin(yaw_), 0, cos(yaw_)) * l})
 			v.hit_line(p, yaw_, l, wide * 0.94, much))
-	v.after(s + secs, func() -> void: Snd.at("%s_%s" % [id, v.o.id], him().at, 1.2))
+	v.after(s + secs, func() -> void: Mobs.heard("%s_%s" % [id, v.o.id], him().at, 1.2, 1.0, v.school()))
 
 func rings(v: MobMove, list: Array, secs: float, gap: float, much := -1.0, at_: Variant = null) -> float:
 	var s := v.t
@@ -177,7 +177,7 @@ func rings(v: MobMove, list: Array, secs: float, gap: float, much := -1.0, at_: 
 			else: v.mark("ring", {"at": c, "r0": r0, "r": r1, "t": secs})
 			v.after(s + i * gap + secs, func() -> void:
 				v.fx("", {"at": c, "r0": r0, "r": r1})
-				Snd.at("%s_%s" % [id, v.o.id], c, 1.2)
+				Mobs.heard("%s_%s" % [id, v.o.id], c, 1.2, 1.0, v.school())
 				v.hit_ring(c, r0, r1, much)))
 	return s + (list.size() - 1) * gap + secs
 
@@ -193,7 +193,7 @@ func rain(v: MobMove, n: int, r_: float, secs: float, gap: float, spread: float,
 			if more.get("falls", true): v.fx("_fly", {"from": spot("hand_r") if more.get("throws", false) else p + Vector3(3, 16, 2), "to": p, "t": secs, "arc": 4.0 if more.get("throws", false) else 0.0})
 			v.after(s + i * gap + secs, func() -> void:
 				v.fx("", {"at": p, "r": r_})
-				Snd.at("%s_%s_land" % [id, v.o.id], p)
+				Mobs.heard("%s_%s_land" % [id, v.o.id], p, 1.0, 1.0, v.school())
 				v.hit_circle(p, r_, much)
 				if more.has("lie"): leave(p, r_, more.lie.for, v.o.id, more.lie)))
 	return s + (n - 1) * gap + secs
@@ -209,10 +209,12 @@ func spokes(v: MobMove, n: int, secs: float, turns: float, wide := 1.6, long := 
 	var s := v.t
 	var rays: Array = []
 	var end := func(a: float) -> Vector3: return on_floor(a, l, at) + Vector3(0, 1, 0)
-	for i in n: v.mark("line", {"at": at, "yaw": a0 + TAU * i / n, "long": l, "wide": wide, "t": before})
+	for i in n:
+		v.mark("line", {"at": at, "yaw": a0 + TAU * i / n, "long": l, "wide": wide, "t": before})
+		Trial.sweep("line", {"at": at, "yaw": a0 + TAU * i / n, "long": l, "wide": wide}, turns, before, secs)
 	var bites := [0.0]
 	v.after(s + before, func() -> void:
-		Snd.at("%s_%s" % [id, v.o.id], at, 1.2)
+		Mobs.heard("%s_%s" % [id, v.o.id], at, 1.2, 1.0, v.school())
 		for i in n: rays.append(v.light("_beam", {"from": chest(), "to": end.call(a0 + TAU * i / n), "t": secs, "unit": null}))
 		v.each = func(dt: float) -> void:
 			var a := a0 + turns * (v.t - s - before)
@@ -235,10 +237,12 @@ func surge(v: MobMove, yaw_: float, gap: float, gap_wide: float, speed: float, s
 	var from := middle() - f * R
 	var s := v.t
 	var parts := [[-R, gap - gap_wide * 0.5], [gap + gap_wide * 0.5, R]].filter(func(q: Array) -> bool: return q[1] - q[0] > 0.5)
-	for q: Array in parts: v.mark("line", {"at": from + side * (q[0] + q[1]) * 0.5, "yaw": yaw_, "long": R * 2.0, "wide": q[1] - q[0], "t": secs})
+	for q: Array in parts:
+		v.mark("line", {"at": from + side * (q[0] + q[1]) * 0.5, "yaw": yaw_, "long": R * 2.0, "wide": q[1] - q[0], "t": secs})
+		Trial.sweep("line", {"at": from + side * (q[0] + q[1]) * 0.5, "yaw": yaw_, "long": R * 2.0, "wide": q[1] - q[0]}, 0.0, secs, R * 2.0 / speed)
 	v.after(s + secs, func() -> void:
 		var had := [false]
-		Snd.at("%s_%s" % [id, v.o.id], him().at, 1.3)
+		Mobs.heard("%s_%s" % [id, v.o.id], him().at, 1.3, 1.0, v.school())
 		for q: Array in parts:
 			var w: float = q[1] - q[0]
 			var p: Vector3 = from + side * (q[0] + q[1]) * 0.5
@@ -260,7 +264,7 @@ func swoops(v: MobMove, s: float, c: Vector3, yaw_: float, wide: float, before: 
 	v.after(s + before - 0.25, func() -> void:
 		var t0 := v.t
 		var did := [false]
-		Snd.at("%s_%s" % [id, v.o.id], c, 1.4)
+		Mobs.heard("%s_%s" % [id, v.o.id], c, 1.4, 1.0, v.school())
 		v.fx("", {"unit": self, "at": c, "yaw": yaw_, "long": l, "wide": wide, "from": from, "to": from + f * l, "t": secs})
 		v.each = func(_dt: float) -> void:
 			var u := (v.t - t0) / (secs + 0.35)

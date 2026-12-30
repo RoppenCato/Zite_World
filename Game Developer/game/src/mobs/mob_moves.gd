@@ -163,7 +163,7 @@ class Leap extends MobMove:
 			m.air = m.hover
 			hit_circle(m.at, r())
 			fx("", {"at": m.at, "r": r()})
-			Snd.at("%s_%s_land" % [m.id, o.id], m.at)
+			Mobs.heard(tag() + "_land", m.at, 1.0, 1.0, school())
 			done()
 
 class Line extends MobMove:
@@ -349,7 +349,7 @@ class Bomb extends MobMove:
 		if not o.get("rains", false): Fx.play(fx_name("_fly"), {"from": m.spot("hand_r"), "to": p, "t": secs, "arc": 3.0, "school": school()})
 		Mobs.later(secs, func() -> void:
 			fx("", {"at": p, "r": r})
-			Snd.at("%s_%s_land" % [m.id, o.id], p)
+			Mobs.heard(tag() + "_land", p, 1.0, 1.0, school())
 			hit_circle(p, r)
 			if o.has("lie"): Lies.put({"at": p, "r": r, "src": m, "id": o.id, "school": school(), "stays": true}.merged(o.lie, true)))
 
@@ -423,7 +423,7 @@ class Follow extends MobMove:
 				h.stop()
 				return
 			fx("", {"at": p[0], "r": r})
-			Snd.at("%s_%s" % [m.id, o.id], p[0])
+			Mobs.heard(tag(), p[0], 1.0, 1.0, school())
 			hit_circle(p[0], r)
 		after(0.9, done)
 
@@ -516,6 +516,7 @@ class Beam extends MobMove:
 		way = 1.0 if m.rng.randf() < 0.5 else -1.0
 		a0 = m.yaw_to(him().at) - way * arc() * 0.45
 		line = mark("line", {"at": m.at, "yaw": a0, "long": long(), "wide": o.get("wide", 1.6), "t": told()})
+		Trial.sweep("line", {"at": m.at, "yaw": a0, "long": long(), "wide": o.get("wide", 1.6)}, way * arc() / secs(), told(), secs())
 		light("_cast", {"t": told()})
 		m.fig.tell(str(o.get("anim", "cast")), told(), 0.7)
 		sound("tell")

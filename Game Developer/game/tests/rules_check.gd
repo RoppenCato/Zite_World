@@ -635,5 +635,19 @@ func _dragon() -> void:
 	Sheet.set_level(60)
 	want(Sheet.known.m_dragon == 4 and Rules.dragon("fire").max > a.max, "and grows with her")
 	want(Sheet.gain_skill("m_dragon") != "", "once only")
+	# a tenth of her harm at 30, an eighth at 60; her own, out of the balance bot: so many seconds of her power each second against one foe
+	for q: Array in [[30, 0.10, 3.2], [40, 0.108, 3.9], [50, 0.117, 4.5], [60, 0.125, 4.8]]:
+		Sheet.make("Test", "magician", {})
+		Sheet.set_level(q[0])
+		Sheet.outfit(q[0], "uncommon")
+		Sheet.gain_skill("m_dragon")
+		var sum := 0.0
+		for school: String in ["fire", "frost", "thunder"]:
+			var d := Rules.dragon(school)
+			var x: float = (d.min + d.max) * 0.5 * (1.0 + float(d.crit) / 100.0 * (float(d.crit_mult) - 1.0))
+			for y: Dictionary in d.lays: if y.has("dot"): x += y.dot * float(y.of) / float(y.tick) * 0.5      # the next breath lights it anew
+			sum += x / float(d.every) / 3.0
+		var part: float = sum / (Sheet.stats().power * float(q[2]))
+		want(absf(part - float(q[1])) < 0.015, "the dragon does %.1f %% of her harm at %d, wanted %.1f" % [part * 100.0, q[0], q[1] * 100.0])
 	Sheet.make("Test", "warrior", {})
 	want(Sheet.gain_skill("m_dragon") == "Not a skill of your class", "no dragon for a warrior")

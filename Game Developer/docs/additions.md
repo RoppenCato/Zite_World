@@ -56,6 +56,8 @@ As in his survival game (Robin): **one main bag, large (48 places), and four peg
 
 `Sheet.bags: Array` of four: `{}` or the bag's item. `Sheet.bag` stays one row of places: the main 48 first, then each peg's in order; nobody may count on 48 any more, only on `Sheet.bag.size()`. `Sheet.hang(place, peg := -1) -> String`, `Sheet.unhang(peg) -> String`, `Sheet.windows() -> [{"peg": -1, "from": 0, "n": 48}, ...]` (Norm). Old saves open as they were.
 
+A bag is kind "bag", slot "", "places": 8. `hang` with peg -1 takes the first free peg, else changes the smallest bag if the new one is larger; what cannot be done is said and nothing changes. After it `Bus.got.emit({}, 0)` and `Bus.bags_changed`; `Sheet.move` works over all windows (Glenn).
+
 ## 4. Scrolls
 
 - **Every weapon and every piece of armour has five places for scrolls** (Robin); shield, wand and orb too, trinkets none. A scroll is laid on a piece (drag, or right click and then the piece): a moment of light, and it takes or it does not.
@@ -67,6 +69,8 @@ As in his survival game (Robin): **one main bag, large (48 places), and four peg
 
 Ids `scroll_<might|fortune|heart|vigour|stone|wind>_<sure|bold|mad>_<size 1..6>` made by rule, sizes as the potions'; `scroll_clean`. `item.scrolls = {"left": 5, "took": ["heart_bold_3", ...], "lost": 1}`, kept by `Items.thin`. `Sheet.scroll(place_of_scroll, where: {"bag": i} or {"gear": slot}) -> {"why": "", "took": bool}`; `Bus.scrolled(item, took)` (Norm). Effects `scroll_took`, `scroll_lost` (Stan); sounds `scroll_read scroll_took scroll_lost` (Melvin, SD).
 
+A scroll is kind "scroll". `Sheet.scroll_fits(scroll, piece) -> String` (why not, or ""), `Items.scroll_said(scroll_id, piece) -> "+3 Strength"`; no `item.scrolls` means five free. `item.name` stays plain, `Items.title(item)` says "Runesplitter +4" (Glenn).
+
 ## 5. Elixirs, and under the water
 
 - **One strong elixir at a time**, half an hour, stays through a save: Strength or Intellect, Stamina, Critical, Haste (`elixir_might elixir_vigour elixir_fortune elixir_wind`, three sizes each: 10, 30, 50), about a twentieth stronger.
@@ -74,7 +78,7 @@ Ids `scroll_<might|fortune|heart|vigour|stone|wind>_<sure|bold|mad>_<size 1..6>`
 - **He can dive.** In deep water he goes under with Ctrl and up with Space, looks where he swims, and has 20 seconds of breath (a ring of bubbles; no number). Out of breath he rises by himself; nobody drowns. With Gillwater he stays as long as it lasts.
 - **Sixteen sunken chests** in lakes and the sea, most too deep for one breath, with materials, coins and a chance of a rare piece.
 
-`Rules.use_of(id)` as for potions, with `aura` and `lasts` (Norm); swimming under water `src/hero.gd` (Neil); how it looks down there: teal light, rays, bubbles, fish (Keith); where the chests lie (Ross finds the places, Dale's `finds.gd` opens them).
+`Rules.use_of(id)` as for potions, with `aura` and `lasts` (Norm); the aura has `icon`, `of` and `left` in seconds; swimming under water `src/hero.gd` (Neil); how it looks down there: teal light, rays, bubbles, fish (Keith); where the chests lie (Ross finds the places, Dale's `finds.gd` opens them).
 
 ## 6. The little dragon
 

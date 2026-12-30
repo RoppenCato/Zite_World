@@ -263,14 +263,14 @@ static func score(item: Dictionary) -> float:
 
 # ---------------------------------------------------------------- made by hands
 
-## As strong as an uncommon one of its tier, the same each time. Its look is its own as soon as there is a model of it; until then it wears that of the found one.
+## As strong as an uncommon one of its tier, the same each time. Its look and its picture are its own as soon as they are there; until then those of the found one.
 static func _made(id: String) -> Dictionary:
 	var of := id.trim_prefix("made_")
 	var o := _build(of, "uncommon", 0, "")
 	if not o.has("cls") or o.slot == "" or int(o.tier) < 1: return _unknown(id)
 	var names: Dictionary = _g().made[o.cls]
 	o.id = id
-	o.icon = id
+	if ResourceLoader.exists("res://ui/icons/%s.png" % id): o.icon = id
 	o.made = true
 	o.name = "%s of the %s" % [names[o.slot if o.kind == "armour" else o.kind], names.of[int(o.tier) - 1]]
 	var own := ("made_%s_%02d" % [o.cls, o.tier]) if o.kind == "armour" else id
@@ -313,7 +313,7 @@ static func _scroll(id: String) -> Dictionary:
 	o.upto = int(S.sizes[n]) - 1 if n < 6 else Rules.MAX_LEVEL
 	o.tier = tier_of(l)
 	o.rarity = H.rarity
-	o.icon = "scroll_%s_%s" % [part[1], part[2]]
+	o.icon = "scroll_" + part[1]
 	o.name = "%s Scroll of %s %s" % [H.name, K.name, ROMAN[n - 1]]
 	o.worth = maxi(1, roundi(Rules.coins(int((l + int(o.upto)) / 2.0)) * float(H.price) * 0.25))
 	o.text = str(H.text).format({"what": K.what, "on": {"weapon": "a weapon", "armour": "a piece of armour"}[K.on]})

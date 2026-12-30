@@ -194,6 +194,60 @@ func _mage60(s: float) -> void:
 	say("cast: %s" % " ".join(used))
 	say("not cast: %s" % ", ".join(missed))
 
+## Robin's additions, before the game calls them: a fight in a storm with things that fall (news, 40 s); the Dawn Stair from its first note to its last, then under the water (dawn, 95 s). Both want mine=1.
+func _news(s: float) -> void:
+	World.at_hour(12.0)
+	World.set_weather("clear", true)
+	warrior(5, true, "common")
+	keep = true
+	Trial.area("windmill_fields")
+	await secs(1.5)
+	roll()
+	var plan := [[4, "drop_common"], [7, "thunder_far"], [10, "drop_uncommon"], [15, "drop_rare"], [19, "thunder_near"], [24, "drop_epic"], [32, "drop_legendary"]]
+	_drops(plan)
+	Snd.bed("weather_storm", 1.0)
+	await battle(s, ["meadow_wolf", "wild_boar", "goblin_scavenger"], 2, 5)
+	Snd.bed("weather_storm", 0.0)
+
+func _dawn(s: float) -> void:
+	World.at_hour(17.0)
+	World.set_weather("clear", true)
+	warrior(35)
+	var V: GDScript = load(ProjectSettings.globalize_path("res://").path_join("../../Sound Director/out/drop-11-dawnling/voices.gd").simplify_path())
+	await goes("saffra")
+	roll()
+	Score.boss = "none"
+	V.begin(["dawn_stair", "dawn_fire", "dawn_frost", "dawn_thunder"])
+	for q: String in ["fire", "frost", "thunder"]:
+		await secs(6.0)
+		Snd.at("dawn_lit_" + q, hero().at + Vector3(5, 1, 0))
+		V.more("dawn_" + q)
+	await secs(6.0)
+	V.once("dawn_opens")
+	await secs(27.0)
+	Snd.at("dawnling_hatch", hero().at + Vector3(0, 3, 4))
+	await secs(9.0)
+	Snd.at("dawnling_happy", hero().at + Vector3(0, 2, 2))
+	await secs(12.0)
+	V.end()
+	Snd.play("water_dive")
+	Snd.bed("water_under", 1.0)
+	await secs(4.0)
+	Snd.at("chest_sunken", hero().at + Vector3(2, 0, 0))
+	await secs(5.0)
+	Snd.bed("water_under", 0.0)
+	Snd.play("water_rise")
+	Snd.play("water_breath")
+	await secs(3.0)
+	Snd.play("elixir_drink")
+	await secs(maxf(4.0, s - t))
+	Score.boss = ""
+
+func _drops(plan: Array) -> void:
+	for q: Array in plan:
+		while t < float(q[0]): await get_tree().process_frame      # not step: the clock is battle's
+		Snd.at(q[1], hero().at + (Vector3(150, 60, 0) if str(q[1]).begins_with("thunder") else Vector3(2, 1, 1)))
+
 ## Any boss by scene=boss_<id>. One of more acts than two is brought to each of them in the time there is: his health is set down, the change is his own.
 func _boss(s: float, who := "") -> void:
 	if who == "": who = str(Main.args.get("who", "skarn"))

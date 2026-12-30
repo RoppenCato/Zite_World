@@ -69,8 +69,10 @@ var dash_wait := 0.0             ## seconds until he may dodge again
 var rush := {}                   ## he runs at somebody by himself: {to, speed, t, on, r}
 var flight := {}                 ## he is carried through the air or over the ground: {t, of, v, y0, y1, high, on, his}
 var whirls := 0.0                ## seconds he still spins
-var grown := 1.0                 ## how large he is
-var grows := 1.0                 ## and will be
+var grown := 1.0                 ## how large he is, all together
+var grows := 1.0                 ## so large a skill makes him (grow)
+var build := 1.0                 ## and so large an elixir (Unit.times("size")); the eye goes with this one only
+var _swells := 1.0
 var mount: Node3D                ## what he rides
 var gone := 0.0                  ## 0 to 1: he is not to be seen (between the two places of a blink)
 var aloud := true                ## his feet are heard
@@ -163,6 +165,8 @@ func _figure(file: String) -> void:
 	hang.weight = 0.35
 	_stowed = false
 	fig.position = at
+	fig.size = grown
+	fig.scale = Vector3.ONE * grown
 	_out_of_the_movements()
 
 func _out_of_the_movements() -> void:
@@ -515,8 +519,11 @@ func tick(dt: float) -> void:
 	real = dt / 0.03 if dt < 0.0016 else dt    # a blow that lands holds his time an instant (Feel.flow)
 	dash_wait = maxf(0.0, dash_wait - dt)
 	alert = U.in_fight
-	if absf(grown - grows) > 0.001:
-		grown = toward(grown, grows, 7.0, dt)
+	var size := U.times("size")
+	if _swells != grows or build != size:
+		_swells = toward(_swells, grows, 7.0, dt) if absf(_swells - grows) > 0.002 else grows
+		build = toward(build, size, 3.5, dt) if absf(build - size) > 0.002 else size
+		grown = _swells * build
 		fig.size = grown
 		fig.scale = Vector3.ONE * grown
 	if _sits and (I.run.length() > 0.05 or I.jump or alert or not one.is_empty()): sit(false)
@@ -539,14 +546,14 @@ func tick(dt: float) -> void:
 	var lv := World.water(at.x, at.z)
 	var dry := deck > g0 + 0.05 and deck > lv - 0.05
 	wet = 0.0 if dry else maxf(0.0, lv - g0)
-	var sea := wet > (0.90 if swim else 1.22) and at.y < lv - 0.6
+	var sea := wet > (0.90 if swim else 1.22) * grown and at.y < lv - 0.6 * grown
 	if sea and mount: ride(null)
 	var back := fwd < -0.01 and face
 	var base: float = MOVE.swim if sea else MOVE.back if back else MOVE.run
 	if push < 0.92 and base > MOVE.walk and not fear: base = lerpf(MOVE.walk, base, clampf((push - 0.35) / 0.57, 0.0, 1.0))      # a stick pushed half way
 	base *= U.pace() * float(Combat.stats().get("run", 1.0)) * (_pace if mount else 1.0) * (0.36 if frog else 1.0)
 	var sp := base * float(one.get("slow", 1.0)) if moves else 0.0
-	if not sea and wet > 0.35: sp *= 1.0 - 0.45 * minf(1.0, (wet - 0.35) / 0.8)
+	if not sea and wet > 0.35 * grown: sp *= 1.0 - 0.45 * minf(1.0, (wet / grown - 0.35) / 0.8)
 	var w := Vector3.ZERO
 	if sp > 0.0: w = _afraid(U) if fear else (Vector3(sin(eye), 0, cos(eye)) * fwd + Vector3(-cos(eye), 0, sin(eye)) * side).normalized()
 	if frog and sp > 0.0 and ground: v.y = 0.0
@@ -587,6 +594,9 @@ func tick(dt: float) -> void:
 	elif still:      # a jump keeps the way it began; a jump on the spot may be nudged
 		v.x = w.x * 0.45
 		v.z = w.z * 0.45
+	elif sp > 0.0 and U.times("falls") < 1.0:      # as slowly as a feather he may well choose where
+		v.x = toward(v.x, w.x, 2.5, dt)
+		v.z = toward(v.z, w.z, 2.5, dt)
 	if I.jump and (ground or swim) and not flies and rush.is_empty() and (slid <= 0.0 or _hops > 0):
 		v.y = 4.2 if swim else float(MOVE.jump) if slid <= 0.0 else 2.4
 		if slid > 0.0: _hops -= 1
@@ -757,8 +767,8 @@ func _stand(dt: float, far: float) -> void:
 	var fl := maxf(g, World.floor_at(at.x, at.z, at.y))
 	deck = fl if fl > g + 0.02 else -INF
 	var lv := World.water(at.x, at.z)
-	var rest := lv - 1.18
-	var deep := lv - g > (0.90 if swim else 1.22) and not deck > lv - 1.1
+	var rest := lv - 1.18 * grown
+	var deep := lv - g > (0.90 if swim else 1.22) * grown and not deck > lv - 1.1 * grown
 	var was := swim
 	if deep and (was and ground or at.y <= rest + 0.06 and (v.y <= 0.0 or ground)):   # the water carries him: he goes under by the speed he came with, and rides the swell
 		if not was:
@@ -784,7 +794,9 @@ func _stand(dt: float, far: float) -> void:
 			at.y = fl
 			return
 	ground = false
-	v.y -= MOVE.g * dt
+	var falls_ := Combat.hero.times("falls") if v.y < 0.0 else 1.0
+	v.y -= MOVE.g * falls_ * dt
+	if falls_ < 1.0: v.y = maxf(v.y, -14.0 * falls_)
 	at.y += v.y * dt
 	air += dt
 	if at.y > fl or v.y > 0.0: return
@@ -816,11 +828,12 @@ func _steps(dt: float, sp: float) -> void:
 		return
 	if not ground or not dash.is_empty() or mount: return
 	var q := Vector2(v.x, v.z).length()
-	_paces += q * dt
+	_paces += q * dt / grown
 	if _paces < (1.75 if q > 7.0 else 1.5 if q > 5.0 else 1.15 if q > 2.6 else 0.72): return
 	_paces = 0.0
 	_side = -_side
-	if aloud: Snd.foot("wood" if deck > World.height(at.x, at.z) + 0.05 else World.ground(at.x, at.z), 0.9)
+	if aloud: Snd.foot("wood" if deck > World.height(at.x, at.z) + 0.05 else World.ground(at.x, at.z), clampf(0.9 * grown, 0.5, 1.15), null, clampf(pow(grown, -0.7), 0.78, 1.4))
+	if build > 1.1 and speed > 2.0: Bits.burst("dust", at + Vector3(0, 0.04, 0), 2, 0.4)
 
 # ---------------------------------------------------------------- how it looks
 
@@ -846,7 +859,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	lean = toward(lean, clampf(turned * -0.035, -0.20, 0.20) if sp > RUNS and ground and not face else 0.0, 7.0, dt)
 	var hopping: bool = not dash.is_empty() and dash.hop
 	var a := yaw + off + (0.0 if fig.has_clip("spin_loop") else _spun)
-	var y := drawn - land * 0.05 + tilt * 0.77 - sink
+	var y := drawn + (tilt * 0.77 - land * 0.05 - sink) * grown
 	if hopping: y += sin(PI * minf(1.0, dash.t / DASH_T)) * 0.15
 	var turn := Vector3(tilt, a, lean)
 	if down:           # fallen: he comes to lie along the ground, whichever way it slopes
@@ -854,13 +867,13 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 		var sz := cos(a)
 		var u := minf(1.0, one.get("t", 9.0))
 		var e := u * u * (3.0 - 2.0 * u)
-		var hd := _under(at.x - sx * 1.35, at.z - sz * 1.35)
-		var ft := _under(at.x + sx * 0.35, at.z + sz * 0.35)
+		var hd := _under(at.x - sx * 1.35 * grown, at.z - sz * 1.35 * grown)
+		var ft := _under(at.x + sx * 0.35 * grown, at.z + sz * 0.35 * grown)
 		var lf := _under(at.x - sx * 0.5 + sz * 0.3, at.z - sz * 0.5 - sx * 0.3)
 		var rt := _under(at.x - sx * 0.5 - sz * 0.3, at.z - sz * 0.5 + sx * 0.3)
-		turn = Vector3(clampf(atan2(hd - ft, 1.7), -0.5, 0.5) * e, a, clampf(atan2(lf - rt, 0.6), -0.5, 0.5) * e)
+		turn = Vector3(clampf(atan2(hd - ft, 1.7 * grown), -0.5, 0.5) * e, a, clampf(atan2(lf - rt, 0.6), -0.5, 0.5) * e)
 		y += clampf(ft + (hd - ft) * 0.35 / 1.7 - at.y - 0.05, -0.5, 0.5) * e
-	fig.position = Vector3(at.x - sin(a) * tilt * 0.7, y, at.z - cos(a) * tilt * 0.7)
+	fig.position = Vector3(at.x - sin(a) * tilt * 0.7 * grown, y, at.z - cos(a) * tilt * 0.7 * grown)
 	fig.rotation = turn
 	position = at
 	if mount: _rides()
@@ -889,6 +902,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 		else:
 			clip = "run"
 			r = 22.0 / 30.0 * minf(speed, 9.0) / 3.77 * way
+	if speed > 0.2 and ground and not swim: r /= lerpf(1.0, grown, 0.75)      # short legs go faster over the same ground, long ones slower
 	stands = speed <= 0.2 and not swim and ground
 	fast = speed > SPRINTS and not face
 	backing = rev and clip == "walk"
@@ -1206,6 +1220,7 @@ func _rides() -> void:
 		return
 	mount.global_position = Vector3(at.x, drawn, at.z)
 	mount.rotation.y = yaw + off
+	mount.scale = Vector3.ONE * build      # what he rides has had of it too
 	var s := mount.find_child("seat", true, false) as Node3D
 	var p := s.global_position if s else at + Vector3(0, 1.1, 0)
 	fig.position = p - Vector3(0, fig.at.y * fig.size, 0)

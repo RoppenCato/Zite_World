@@ -63,10 +63,10 @@ static func at(n: String, where: Vector3, loud := 1.0, pitch := 1.0) -> void:
 	_hear(n)
 	if here() and not muted: it._play(n, loud, pitch, where)
 
-static func foot(ground: String, loud := 1.0, where: Variant = null) -> void:
+static func foot(ground: String, loud := 1.0, where: Variant = null, pitch := 1.0) -> void:
 	var n := "step_" + ground
-	if where == null: play(n, loud)
-	else: at(n, where, loud)
+	if where == null: play(n, loud, pitch)
+	else: at(n, where, loud, pitch)
 
 static func bed(n: String, loud: float, where: Variant = null) -> void:
 	if here() and not muted: it._bed(n, loud, where)

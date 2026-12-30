@@ -43,7 +43,7 @@ A board is a script that extends `UiPanel` (its head says how) and a line in `Ui
 - **Small words on cards** (`UiCard.item`): beside "Scroll" how often it takes, beside "For crafting" who can use it. **One price** (`UiCard.price`): in the bags what the whole heap brings; at a stall none, its own stands beside it, and the foot says "Click: buy one   Shift: five".
 - **The small map** (`mini`): in a town it goes nearer by itself (78 m to its edge, out in the land 130; the wheel changes either). Stalls have their own signs (hammer smith, needle tailor, quill scribe, bottle potions, food, coin the rest: `UiMap.serves`), and signs that would lie on each other are pushed apart (`UiMap.apart`), reckoned on the ground so that they stand still while he walks.
 - **Esc** goes back where a board came from (`UiPanel.back`: out of the Book of Beasts to the craft board), else it shuts all.
-- **Numbers of harm** never rise into what is told or into a boss's bar (`UiNumbers._top`), and the lanes at the sides keep off the one in the middle by how wide they are.
+- **Numbers of harm** never rise into what is told or into a boss's bar (`UiNumbers._top`), and the lanes at the sides keep off the one in the middle by how wide the widest there still is; a great one keeps its lane 0.4 s longer.
 - **A quest's page** shows the picture of a thing he is to bring, with a small crystal once he has it.
 - **A line that wraps** (`UiPanel.note`) starts at a sensible width: measured with none it broke at every letter, and the board jumped for a frame.
 - **Talents** (`talent_board`): an arrow from each one to the one that needs it, gold once it is met. The card of a shut one says all that is missing, in red.

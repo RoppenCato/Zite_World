@@ -16,6 +16,14 @@ func play() -> void:
 	_v = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(_v, true)
 	World.set_weather("clear", true)
+	if Main.args.has("eggs"):
+		var f := FileAccess.open(Plants.EGGS, FileAccess.WRITE)
+		f.store_string(JSON.stringify(Plants._eggs(true), "", true).replace("],", "],\n") + "\n")
+		f.close()
+		return
+	if Main.args.has("walls"):
+		await _tour(int(Main.args.walls))
+		return
 	if Main.args.has("cross"):
 		await _cross()
 		return
@@ -93,6 +101,7 @@ func _what() -> Dictionary:
 		"shadows": func() -> Callable: s.shadow_enabled = false; return func() -> void: s.shadow_enabled = true,
 		"soft": func() -> Callable: s.light_angular_distance = 0.0; return func() -> void: s.light_angular_distance = 0.9,
 		"old": func() -> Callable: _thrift(false); return func() -> void: _thrift(true),
+		"aside": func() -> Callable: _walls(false); return func() -> void: _walls(true),
 		"lod2": func() -> Callable: get_viewport().mesh_lod_threshold = 2.0; return func() -> void: get_viewport().mesh_lod_threshold = 1.0,
 		"lod4": func() -> Callable: get_viewport().mesh_lod_threshold = 4.0; return func() -> void: get_viewport().mesh_lod_threshold = 1.0,
 		"casters_lod": func() -> Callable:
@@ -128,6 +137,66 @@ func _what() -> Dictionary:
 func _thrift(on: bool) -> void:
 	Sky3.thrifty = on
 	Sky3.tick(0.0, false)
+
+## Whole plants that stand as a wall before the eye: gone, or as before 2026-12-30 thinned point by point only.
+func _walls(on: bool) -> void:
+	Plants.Aside.on = on
+	Plants.it.aside.tick(World.eye, 0.0, true)
+
+## The eye close beside so many trees, chosen by dice near each of the places: how much of the picture stands nearer than 0.6 of the way to him, before and after; a picture of each.
+func _tour(many: int) -> void:
+	World.at_hour(12.0)
+	var A: Plants.Aside = Plants.it.aside
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7
+	for n: String in str(Main.args.get("spots", "millbrook,lanternroot,marsh,jungle")).split(","):
+		var p := place(n)
+		await tp(p.x, p.z)
+		await secs(1.0)
+		var trees := []
+		for i in 9:
+			A._gather(p + Vector3((i % 3 - 1) * 22.0, 5.0, (i / 3 - 1) * 22.0))
+			for q: Array in A._near: if not trees.has(q) and q[3] > 0.8: trees.append(q)
+		say("%s: %d plants large enough about it" % [n, trees.size()])
+		if trees.is_empty(): continue
+		var worst := 0.0
+		for i in 9:
+			var t := Time.get_ticks_usec()
+			A._gather(p + Vector3((i % 3 - 1) * 22.0, 5.0, (i / 3 - 1) * 22.0))
+			worst = maxf(worst, Time.get_ticks_usec() - t)
+		A._gather(World.eye)
+		var t0 := Time.get_ticks_usec()
+		for i in 200: A.tick(World.eye, 0.0, false)
+		say("  our own code: %.3f ms a frame with %d plants near; %.2f ms at the most when the eye has gone a metre and a half" % [(Time.get_ticks_usec() - t0) / 200000.0, A._near.size(), worst / 1000.0])
+		for i in many:
+			var q: Array = trees[dice.randi() % trees.size()]
+			var yaw := dice.randf() * TAU
+			var on := Vector2(sin(yaw), cos(yaw))
+			var far := dice.randf_range(6.0, 13.0)
+			var side := (1.0 if dice.randf() < 0.5 else -1.0) * (float(q[2]) + dice.randf_range(-0.6, 1.6))
+			var eye := Vector2(q[1].x, q[1].z) - on * 1.5 + Vector2(on.y, -on.x) * side
+			await tp(eye.x + on.x * far, eye.y + on.y * far)
+			main.view.yaw = yaw
+			hero().yaw = yaw
+			main.view.want = far
+			main.view.far = far
+			_walls(false)
+			await secs(1.0)
+			_walls(false)
+			await get_tree().process_frame
+			var was := _walled(A)
+			await pic("%s_%d_before" % [n, i])
+			_walls(true)
+			await get_tree().process_frame
+			say("  %s %d: %d of 45 rays before, %d after; %d plants gone" % [n, i, was, _walled(A), A.gone.size()])
+			await pic("%s_%d" % [n, i])
+
+func _walled(A: Plants.Aside) -> int:
+	var most := 0
+	for q: Array in A._near:
+		if A.gone.get(Vector2(q[0].x, q[0].z), [0.0])[0] > 0.9: continue
+		most += A._covers(q, World.eye, A._rays(View.cam), 0.6 * World.eye.distance_to(World.walkers[0] + Vector3(0, 1.2, 0)))
+	return most
 
 ## Round after round: as it is, then with each thing left out. Of every state the quietest round counts: the others on the card only ever add to it.
 func _pieces(n: String) -> void:

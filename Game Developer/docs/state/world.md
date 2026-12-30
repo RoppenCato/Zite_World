@@ -13,7 +13,7 @@ Owner: Keith. Code `game/src/world/` (not `zones.gd`, `places.gd`), shaders `gam
 | sky | `heaven.gd`, `heaven cloud aurora` | painted clouds on cards, stars, galaxy, a great moon over Evernight, aurora |
 | ground | `terrain.gd`, `ground` | squares of 32 x 32 cells, 2 m near the eye, larger far off; eight kinds of ground under the painted colour of the map; walls of rock in beds and blocks |
 | grass | `grass.gd`, `grass clover flower pebble` | rings round the eye: fine turf, clover and small flowers to 17-24 m, blades to 34 m, tufts to 96, broad tufts to 240. Bends for wind and feet; none stands right before the eye |
-| plants | `plants.gd`, `plant_many crystal_many far` | 104,000, in blocks of 64 m; far off a picture on a card, taken at the start from eight sides. What stands between the eye and the hero thins out |
+| plants | `plants.gd`, `plant_many crystal_many far` | 104,000, in blocks of 64 m; far off a picture on a card, taken at the start from eight sides. What stands between the eye and the hero thins out; what stands as a wall before the eye goes as a whole (`aside.gd`) |
 | shade | `crown.gd` | a map from above, 1 m a point: less sky under crowns and along walls; past the real shadows it stands for them; where blossom hangs, petals fall and lie |
 | water | `water.gd`, `water` | lakes, rivers, sea, the marsh as a dark mirror (sky, clouds and a dark line of wood lie in it; the wood is painted, not what really stands there), ice, glowing pools; surf only on flat shores |
 | air | `motes.gd`, `motes shaft` | pollen, petals, fireflies, wisps, snow, sand, rain; shafts of light where a wood is thick |
@@ -32,6 +32,8 @@ Owner: Keith. Code `game/src/world/` (not `zones.gd`, `places.gd`), shaders `gam
 - **A shader's own number (`uniform`) may not have the name of a number inside a shared sum** (`low` in `air_from`): the engine takes the one for the other, says nothing, and every daisy stood white in thick fog.
 - **What stands before the eye thins out in dots** (`dither`, for leaves, walls and lamps alike): a thing nearly gone is gone and one nearly whole is whole, so no lone dots hang in the air. Really see-through costs a sorting of all of it and light reckoned twice.
 - A corner's colour is bounded where it is read (`clamp(COLOR, 0., 1.)`): with smoothed edges (MSAA) a tiny triangle hands on colours far under 0, and one pixel of it is black. There were 5 to 10 such dots in every picture.
+- **A plant that stands as a wall before the eye goes as a whole** (Roland, GD: "whatever is nearer to the eye than about half the way to him, anywhere in the picture"; `aside.gd`). Point by point alone, the far side of a crown was left as a dark mass over a third of a wide picture. Each plant has a rough shape, an egg about its leaves (`world/eggs.json`; after new trees `woods eggs=1` writes it anew). 45 rays through the picture: if two or more meet the egg nearer than 0.6 of the way to him, it goes in half a second, leaves before wood; it comes back past 0.72. Its shadow stays. Eight at once. Crystals keep Stan's own rule, houses Neil's; cliffs, spires and mesas stop the eye.
+- **The land keeps up with the fastest mount** (17.5 m a second): plants are asked for 13 m ahead of him and each ring of grass is laid for where he will be when its turn comes again. `towns pace=17.5` tells what came late: nothing at a hundred frames a second, at thirty grass in 2 frames of 723, by 0.2 m (before: in 332, by 2.3 m).
 - `LEANS` in `plants.gd`: the coast's wind pines and sea grass turn only 25 degrees either way. `world/places/cut.json`: plants left out because a house stands there.
 - `clear` in `moods.json`: so many metres from the eye the low mist leaves alone, at the least (thick mist: more, see "Weather"); 5, in Mistveil 25, so that Mawgrim keeps his colours (asked by Percy, AD). `volume` there is 0.0045: the air that takes the light has no such start, so it must be thin.
 - `DUST` in `weather.gd`: a sandstorm is apricot low down, coral away from the sun, and leaves the blue overhead (Percy, AD). It takes colour and distance, never the way ahead: 40 m stay plain.
@@ -90,7 +92,7 @@ Lanternroot took 11 to 12 ms on the card, half of it for the sun's shadows. Not 
 - Tried and left out: far pictures on cards from 0.6 of the distance on in the thick of a wood. 0.2 to 0.7 ms, but the crowns at 80 to 130 m were blurred.
 - What did not help: a smaller shadow map, coarser shapes, small plants or the ground throwing none, no shadows of the lamps. Each 0.0 to 0.3 ms.
 
-In ms on the card, 3440x1440, high, noon, four ways round, both in one run five times over (`woods`, `what=old`):
+At dusk and by night the same: Lanternroot 9.8 to 7.9 and 9.7 to 7.6, the elder grove 9.0 to 7.1 and 8.6 to 6.9. In ms on the card, 3440x1440, high, noon, four ways round, both in one run five times over (`woods`, `what=old`):
 
 | | before | after |
 | --- | --- | --- |

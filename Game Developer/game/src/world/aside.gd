@@ -1,0 +1,98 @@
+extends RefCounted
+## What grows so near before the eye that it stands as a wall in the picture goes as a whole, over half a second, its leaves first; its shadow stays. (Point by point alone, the far side of the crown was left as a dark mass.)
+## Each plant about the eye has a rough shape, an egg about its leaves. A few rays through the picture say how much of it that egg covers nearer than about half the way to the hero. Used by Plants; the shaders read `aside` (many.gdshaderinc).      Owner: Keith
+
+const MOST := 8             ## as many can be gone at once; many.gdshaderinc has the same number
+const SOFT := 0.5           ## seconds
+const REACH := 13.0         ## metres from the eye to the edge of a crown: half of the eye's furthest place, and a little
+const WIDE := 9             ## rays across the picture
+const HIGH := 5
+const WALL := 2             ## so many of the 45 have to meet it
+
+static var on := true       ## off for a comparison (tests/woods.gd)
+var gone := {}              ## foot (x, z) -> [how far, wanted]
+var _blocks := {}           ## block -> [[foot, middle, half its width, half its height]]
+var _near := []
+var _from := Vector3.INF
+var _turn := 0
+var _none := true
+
+func tick(eye: Vector3, dt: float, jump: bool) -> void:
+	var cam := View.cam
+	if not is_instance_valid(cam) or World.walkers.is_empty(): return
+	if jump or eye.distance_squared_to(_from) > 2.0: _gather(eye)
+	var way := eye.distance_to(World.walkers[0] + Vector3(0, 1.2, 0))
+	var rays := _rays(cam) if on and way < 24.5 and _near.size() else PackedVector3Array()
+	var n := _near.size() if jump else mini(3, _near.size())      # three a frame
+	if rays.is_empty(): for k: Vector2 in gone: gone[k][1] = 0.0
+	else:
+		for i in n:
+			_turn = (_turn + 1) % _near.size()
+			var q: Array = _near[_turn]
+			var k := Vector2(q[0].x, q[0].z)
+			var is_ := gone.has(k)
+			var wall := _covers(q, eye, rays, maxf(way * (0.72 if is_ else 0.6), 2.0)) >= (1 if is_ else WALL)
+			if is_: gone[k][1] = 1.0 if wall else 0.0
+			elif wall and gone.size() < MOST: gone[k] = [0.0, 1.0]
+	if gone.is_empty() and _none: return
+	var l := PackedVector4Array()
+	for k: Vector2 in gone.keys():
+		var q: Array = gone[k]
+		q[0] = q[1] if jump else move_toward(q[0], q[1], dt / SOFT)
+		if q[0] <= 0.0 and q[1] <= 0.0: gone.erase(k)
+		else: l.append(Vector4(k.x, k.y, maxf(q[0], 0.001), 0.0))
+	_none = l.is_empty()
+	l.resize(MOST)
+	Plants.it.mats[0].set_shader_parameter("aside", l)
+
+func _rays(cam: Camera3D) -> PackedVector3Array:
+	var s := cam.get_viewport().get_visible_rect().size
+	var up := tan(deg_to_rad(cam.fov) * 0.5)
+	var b := cam.global_basis
+	var l := PackedVector3Array()
+	for j in HIGH:
+		for i in WIDE: l.append((b * Vector3((i / (WIDE - 1.0) * 2.0 - 1.0) * 0.92 * up * s.x / s.y, (j / (HIGH - 1.0) * 2.0 - 1.0) * 0.84 * up, -1.0)).normalized())
+	return l
+
+## How many of the rays meet the egg nearer than `most`.
+func _covers(q: Array, eye: Vector3, rays: PackedVector3Array, most: float) -> int:
+	var half := Vector3(q[2], q[3], q[2])
+	var o: Vector3 = (eye - (q[1] as Vector3)) / half
+	var c := o.length_squared() - 1.0
+	if c > 0.0 and (o.length() - 1.0) * minf(q[2], q[3]) > most: return 0
+	var n := 0
+	for r in rays:
+		var d := r / half
+		var a := d.length_squared()
+		var b := o.dot(d)
+		if c > 0.0:
+			var e := b * b - a * c
+			if b >= 0.0 or e < 0.0 or (-b - sqrt(e)) / a > most: continue
+		n += 1
+	return n
+
+func _gather(eye: Vector3) -> void:
+	_from = eye
+	_near.clear()
+	const B := Plants.B
+	for j in range(floori((eye.z - REACH - Land.x0) / B), floori((eye.z + REACH - Land.x0) / B) + 1):
+		for i in range(floori((eye.x - REACH - Land.x0) / B), floori((eye.x + REACH - Land.x0) / B) + 1):
+			var key := Vector2i(i, j)
+			if not _blocks.has(key): _blocks[key] = _read(key)
+			for q: Array in _blocks[key]:
+				var m: Vector3 = q[1]
+				var w: float = q[2] + REACH
+				if absf(m.x - eye.x) < w and absf(m.z - eye.z) < w and absf(m.y - eye.y) < q[3] + REACH: _near.append(q)
+
+func _read(key: Vector2i) -> Array:
+	var l := []
+	for q: Array in Plants.it._by.get(key, []):
+		var k := Plants.kinds[q[0]]
+		if k.egg == Vector3.ZERO: continue
+		var o: PackedFloat32Array = k.first[q[1]]
+		for u in range(0, o.size(), 16):
+			var s := o[u + 15]
+			if s * k.egg.z < 0.6 or s * (k.egg.x + k.egg.y) < 1.1: continue      # too low and small to hide anything
+			var foot := Vector3(o[u + 3], o[u + 7], o[u + 11])
+			l.append([foot, foot + Vector3(0, k.egg.x * s, 0), k.egg.z * s, k.egg.y * s])
+	return l

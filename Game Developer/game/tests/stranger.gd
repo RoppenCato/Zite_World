@@ -786,3 +786,268 @@ func _makers() -> void:
 	await press_words("Can you make me something?")
 	await secs(0.4)
 	await look("without_silk")
+
+# ---------------------------------------------------------------- a magician of twelve in Millbrook, of twenty-two in Aurenhal
+
+func _fill(L: Array, green: int, white: int) -> void:
+	for g: Array in L: Sheet.give(Items.make(g[0]), g[1])
+	for q: Dictionary in Drops.some("uncommon", green) + Drops.some("rare", 1): Sheet.give(q)
+	for q: Dictionary in Drops.some("common", 60): if white > 0 and Sheet.bag_free() > 0:
+		Sheet.give(q)
+		white -= 1
+	var o := []      # as it fell, not in a row
+	for p: Dictionary in Sheet.bag: o.append(p)
+	o.shuffle()
+	for i in o.size(): Sheet.bag[i] = o[i]
+
+## Home to the valley with full bags, the walking hill felled and nobody told yet.
+func _twelve() -> void:
+	_new("magician", 12)
+	for q: String in Quests.table(): if int(Quests.table()[q].level) < 12 and q != "sb_bristle": Quests.done[q] = 1
+	Quests._stale = true
+	Quests.take("sb_bristle")
+	felled_("old_bristleback", 1)
+	Sheet.coins = 190
+	_fill([["potion_health_2", 3], ["potion_mana_2", 5], ["food_2", 3], ["junk_beast_2", 6], ["junk_beast_3", 4], ["junk_beast_1", 3], ["junk_goblin_1", 5], ["junk_goblin_2", 4], ["junk_fae_1", 2], ["junk_fae_2", 3], ["junk_spider_1", 7], ["junk_spider_2", 2], ["junk_insect_1", 3], ["junk_insect_2", 4], ["junk_slime_1", 8]], 5, 12)
+	var w := Stones.spot("millbrook")
+	Folk.to("millbrook")
+	await tp(w.x + 6.0, w.z + 6.0, Folk.people.hettie.at.x, Folk.people.hettie.at.z)
+	await secs(9.0)
+
+## What Hettie gives: three things or two to pick from, and which of them is better is to be seen.
+func _reward() -> void:
+	await _twelve()
+	await track("comes_home")
+	await stand_before("hettie", 9.0)
+	await see("hettie_far")
+	await speak("hettie")
+	await look("hettie")
+	var L := Ui.get_panel("quest").find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.has_meta("pick"))
+	for b: Button in L:
+		mouse(b.get_global_rect().get_center())
+		await secs(0.4)
+		await look("one_of_them")
+	mouse(Vector2(40, 400))
+	if L: click((L[0] as Button).get_global_rect().get_center())
+	await secs(0.4)
+	await look("picked")
+	await press_on("Thank you")
+	await secs(1.0)
+	await look("thanked")
+	await secs(2.0)
+	Ui.close()
+	await see("after")
+	tap(KEY_B)
+	await secs(0.5)
+	await see("bag")
+	for i in Sheet.bag.size(): if UiBagTools.better(UiBagTools.item(i)):
+		await over(i, "better_%s" % UiBagTools.item(i).slot)
+		words()
+
+## One stall: what the signs say of what she has, one press, and what she keeps.
+func _stall_of(who: String) -> void:
+	Sheet.sort_bag()
+	await speak(who)
+	await look(who)
+	if not "shop" in Ui.shown: await press_words("Show me what you have")
+	await secs(0.4)
+	await look(who + "_stall")
+	var seen := {}
+	for i in Sheet.bag.size():
+		var it := UiBagTools.item(i)
+		if it.is_empty(): continue
+		var k := "%s%s%s" % [UiBagTools.cell(i).get("sign", ""), "_arrow" if UiBagTools.better(it) else "", "_" + str(it.kind) if it.get("slot", "") == "" else "_gear"]
+		if seen.has(k): continue
+		seen[k] = true
+		await over(i, "sign_" + k)
+		words()
+	var had := Sheet.coins
+	await press_on("Sell ")
+	await secs(0.4)
+	await look("one_press")
+	say("one press: %d coins" % (Sheet.coins - had))
+	_says("kept")
+	Ui.close()
+	await secs(0.3)
+
+## A robe made: from the menu to wearing it, and the Book out of what is lacking.
+func _robe_by(who: String, slot: String) -> void:
+	await speak(who)
+	if _said("Can you make me something?"): await press_words("Can you make me something?")
+	await secs(0.5)
+	await look(who + "_board")
+	var P := Ui.get_panel("craft")
+	for q: Dictionary in P._list: if absi(int(q.item.level) - Sheet.level) <= 6: say("   %s, level %d: %s | %d coins | %s" % [q.item.name, int(q.item.level), q.needs, q.coins, q.why if q.why else "CAN"])
+	var robe := {}
+	for q: Dictionary in P._list: if q.item.slot == slot and int(q.item.level) <= Sheet.level: robe = q
+	for n in 12: if _said(robe.item.name) == null: await press_on("<" if int(robe.item.tier) < P._tier else ">")
+	await press_words(robe.item.name)
+	mouse(Vector2(40, 400))
+	await secs(0.3)
+	await look("robe_lacking")
+	var needs: Array = P._right.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.has_meta("words"))
+	mouse((needs[-1] as Button).get_global_rect().get_center())
+	await secs(0.3)
+	await look("what_is_lacking")
+	click((needs[-1] as Button).get_global_rect().get_center())
+	await secs(1.2)
+	await look("book")
+	tap(KEY_ESCAPE)
+	await secs(0.5)
+	await look("back_from_the_book")
+	for n: Dictionary in robe.needs: Sheet.give(Items.make(n.id), int(n.n))
+	Ui.fresh("craft")
+	await secs(0.4)
+	await look("robe_can")
+	await press_on("Make")
+	await secs(1.0)
+	await see("needle_goes")
+	await secs(2.5)
+	await look("robe_made")
+	if find_words(get_tree().root, "Wear it"): await press_on("Wear it")
+	await secs(0.6)
+	await see("worn")
+	Ui.close()
+	await secs(0.4)
+	tap(KEY_C)
+	await secs(0.6)
+	await look("character")
+	Ui.close()
+
+func _hems() -> void:
+	await _twelve()
+	Quests.finish("sb_bristle", 0)
+	Ui.close()
+	await _stall_of("tibby")
+	await _robe_by("tibby", "chest")
+
+func _twenty_two() -> void:
+	_new("magician", 22)
+	Sheet.outfit(20, "common", false)
+	for q: String in Quests.table(): if int(Quests.table()[q].level) < 21: Quests.done[q] = 1
+	Quests._stale = true
+	Sheet.coins = 1500
+	_fill([["potion_health_3", 4], ["potion_mana_3", 6], ["food_3", 4], ["junk_harpy_1", 5], ["junk_kobold_1", 3], ["junk_kobold_2", 4], ["junk_troll_1", 2], ["junk_troll_2", 5], ["junk_dragon_1", 3], ["junk_beast_3", 6], ["junk_plant_2", 4], ["junk_stone_1", 3]], 6, 10)
+	var w := Stones.spot("aurenhal")
+	Folk.to("aurenhal")
+	await tp(w.x + 6.0, w.z + 6.0, w.x - 20.0, w.z - 20.0)
+	await secs(9.0)
+
+## The scribe: she buys one, lays it on her staff.
+func _inked() -> void:
+	await _twenty_two()
+	await look("arrives")
+	await speak("thaddeus")
+	await look("thaddeus")
+	await press_words("Show me what you have")
+	await look("stall")
+	var S := Ui.get_panel("shop")
+	var id := str(S.what.sells[0].id if S.what.sells[0] is Dictionary else S.what.sells[0])
+	var b := _said(Items.make(id).name)
+	say("she takes the first that lies there: %s" % Items.make(id).name)
+	mouse(b.get_global_rect().get_center())
+	await secs(0.3)
+	await look("scroll_card")
+	for n in 2:
+		click(_said(Items.make(id).name).get_global_rect().get_center())
+		await secs(0.4)
+	await look("bought")
+	Ui.close()
+	await secs(0.3)
+	tap(KEY_B)
+	await secs(0.4)
+	await over(bagged(id), "in_her_bag")
+	words()
+	click(place_of(bagged(id)), MOUSE_BUTTON_RIGHT)
+	await secs(0.4)
+	await look("in_hand")
+	tap(KEY_C)
+	await secs(0.5)
+	var at: Vector2 = Ui.get_panel("character")._cells[1].glass_rect(0).get_center()
+	mouse(at)
+	await secs(0.3)
+	await look("over_the_staff")
+	click(at)
+	await secs(1.0)
+	await look("told")
+	await secs(2.0)
+	mouse(at + Vector2(1, 0))
+	await secs(0.3)
+	await look("staff_after")
+
+## The apothecary: which bottle is hers, bought, drunk, and what tells her that it works.
+func _bottle() -> void:
+	await _twenty_two()
+	await speak("mirabel")
+	if not "shop" in Ui.shown: await press_words("Show me what you have")
+	await look("mirabel_stall")
+	var S := Ui.get_panel("shop")
+	for t: String in ["Lesser Elixir of Might", "Lesser Elixir of Fortune", "Elixir of Might"]:
+		var b := _said(t)
+		if b == null:
+			say("(no %s)" % t)
+			continue
+		S._scroll.ensure_control_visible(b)
+		await secs(0.2)
+		mouse(b.get_global_rect().get_center())
+		await secs(0.3)
+		await look("card_" + t.replace(" ", "_"))
+	S._scroll.ensure_control_visible(_said("Lesser Elixir of Might"))
+	await secs(0.2)
+	await press_words("Lesser Elixir of Might")
+	await look("bottle_bought")
+	Ui.close()
+	await secs(0.3)
+	say_worn()
+	tap(KEY_B)
+	await secs(0.4)
+	click(place_of(bagged("elixir_might_1")), MOUSE_BUTTON_RIGHT)
+	await secs(0.8)
+	await look("drunk")
+	say_worn()
+	Ui.close()
+	await secs(0.5)
+	await see("drunk_no_board")
+
+func _threadgold() -> void:
+	await _twenty_two()
+	await _stall_of("cosmo")
+	await _robe_by("cosmo", "chest")
+
+## What tells her at twenty-two that there is an Emrys, where he is, and how far.
+func _way() -> void:
+	await _twenty_two()
+	await speak("cassimir")
+	await look("cassimir")
+	if _said("Teach me something"): await press_words("Teach me something")
+	await secs(0.4)
+	await look("cassimir_more")
+	Ui.close()
+	tap(KEY_P)
+	await secs(0.6)
+	await look("spells")
+	var P := Ui.get_panel("book")
+	for t: String in ["Fire", "Frost", "Thunder", "Arcane"]:
+		for b: Button in P.find_children("*", "Button", true, false): if b.text.strip_edges() == t: click(b.get_global_rect().get_center())
+		await secs(0.4)
+		await see("spells_" + t)
+		for c: Control in P.find_children("*", "Control", true, false): if "id" in c and str(c.get("id")) == "m_dragon":
+			P._scroll.ensure_control_visible(c)
+			await secs(0.3)
+			mouse(c.get_global_rect().get_center())
+			await secs(0.4)
+			await look("the_dragon")
+			break
+	Ui.close()
+	tap(KEY_M)
+	await secs(0.8)
+	await look("map")
+	var L := Quests.marks().filter(func(m: Dictionary) -> bool: return m.kind == "!")
+	for m: Dictionary in L: say("   mark: %s" % m)
+	Ui.close()
+	Folk.to("saffra")
+	await stand_before("emrys", 12.0)
+	await secs(3.0)
+	await see("emrys_at_22")
+	await speak("emrys")
+	await look("emrys_says")

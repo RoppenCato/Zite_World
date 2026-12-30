@@ -17,7 +17,17 @@ func play() -> void:
 		return
 	var sum := 0
 	var few := []
-	var ids: Array = Camps.all.keys()
+	var ways: Array = Camps.all.keys().filter(func(k: String) -> bool: return Camps.all[k].has("line"))
+	var beside := {}
+	var by := 0
+	for id: String in ways:
+		for p: Dictionary in Camps.places(id):
+			by += 1
+			beside["%s %d" % [p.id, p.level]] = int(beside.get("%s %d" % [p.id, p.level], 0)) + 1
+			if Camps.road(p.x, p.z) < 10.0: say("!! %s stands %.0f m from the road at %.0f,%.0f" % [p.id, Camps.road(p.x, p.z), p.x, p.z])
+	say("beside the roads: %d in %d pieces, %s" % [by, ways.size(), beside])
+	if by < ways.size(): say("!! few beside the roads")
+	var ids: Array = Camps.all.keys().filter(func(k: String) -> bool: return not k in ways)
 	for id: String in ids:
 		if Main.args.has("area") and id != Main.args.area: continue
 		var A: Dictionary = Camps.all[id]

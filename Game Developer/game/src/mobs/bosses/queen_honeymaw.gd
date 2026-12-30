@@ -9,7 +9,7 @@ func do_drones(v: MobMove) -> void:
 		var n := mini((3 if act == 0 else 4), 7 - alive(helpers).size())
 		for i in n:
 			var p := on_floor(yaw + PI + (i - n * 0.5) * 0.7, 3.5, at)
-			helper("giant_bee", p, level - 1, {"name": "Royal Drone", "hp": 0.022, "dmg": 0.25, "scale": 0.85, "specials": []})
+			helper("giant_bee", p, level - 1, {"name": "Royal Drone", "hp": 0.022, "dmg": 0.16, "scale": 0.85, "specials": []})
 		v.after(1.4, v.done))
 
 func do_honey_pool(v: MobMove) -> void:

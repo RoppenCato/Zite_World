@@ -215,7 +215,7 @@ func _play(n: String, loud: float, pitch: float, where: Variant, bus := "") -> v
 	if e.is_empty():
 		if OS.is_debug_build(): _missing(n)
 		return
-	if loud <= 0.0 or clock - float(said.get(n, -9.0)) < GAP.get(n, 0.018): return
+	if loud <= 0.0 or clock - float(said.get(n, -9.0)) < float(e.get("gap", GAP.get(n, 0.018))): return
 	var far := float(e.get("far", 7.0))
 	if where != null and ear.position.distance_to(where) > far * 14.0: return
 	var of: Array = pool if where == null else pool3
@@ -384,7 +384,9 @@ func _ambience(dt: float) -> void:
 # ---- music: a piece comes, plays once and lets itself out; then there is only the wind and the birds for a good while ----
 
 var wish := ""            ## what the game asks for; "" the hour's own
+const LONG := 25.0        ## so many seconds a piece whose turn it is waits for a fight to end
 var rest := 6.0           ## until then no piece begins
+var due := 6.0            ## when its turn came
 var now := {}             ## the one that sounds: {a, of, v, g}
 var _leaving: Array = []
 var _of := ""
@@ -393,11 +395,12 @@ func _music(dt: float) -> void:
 	var p := wish if wish else "night" if env.night > 0.6 else "village" if _town else "day"
 	if index.music.has("music_" + p): p = "music_" + p
 	var great := p.contains("boss") or p.ends_with("title")      # these begin at once and go round
-	if fighting and not great: rest = maxf(rest, clock + randf_range(6.0, 14.0))      # what plays goes on, nothing new begins in a fight or soon after
+	if fighting and not great and clock < due + LONG: rest = maxf(rest, clock + randf_range(6.0, 14.0))      # what plays goes on; a new one waits for the end of the fight, but not for ever: he who goes from fight to fight has music too
 	if p != "" and not index.music.has(p): p = "day" if wish != "none" else ""
 	if p != _of:       # he has come to another place: soon there may be a piece, and at the start screen at once
 		_of = p
 		rest = minf(rest, clock + (0.2 if great else randf_range(1.5, 5.0)))
+		due = rest
 		if now and (great or now.great or p == "" or wish): _let_go()
 	if now:
 		if not now.a.playing:
@@ -405,6 +408,7 @@ func _music(dt: float) -> void:
 			now = {}
 			var r: Array = index.music.get(p, {}).get("rest", [25, 70])
 			rest = clock + (0.0 if great else randf_range(r[0], r[1]))
+			due = rest
 		else:
 			now.v = move_toward(now.v, 1.0, dt / 0.6)
 			now.a.volume_db = _db(now.v * now.g)

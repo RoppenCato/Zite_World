@@ -16,7 +16,7 @@ JOBS = {}
 from zw import metal as _metal
 DEEPGOLD = ('#a4482a', '#f0982a', '#ffbe34', '#ffe58a')
 def metal(s, kind='steel', *a, **k): return _metal(s, DEEPGOLD if isinstance(kind, str) and kind == 'gold' else kind, *a, **k)      # gold that stays gold in full sun
-FOLDER = dict(hearthglade='town/hearthglade', props='props', millbrook='town/millbrook', lanternroot='town/lanternroot', sunblossom='ruins/sunblossom', moonwhisper='ruins/moonwhisper', stiltmere='town/stiltmere', mistveil='ruins/mistveil', emberhall='town/emberhall', rime='town/rime')
+FOLDER = dict(hearthglade='town/hearthglade', props='props', millbrook='town/millbrook', lanternroot='town/lanternroot', sunblossom='ruins/sunblossom', moonwhisper='ruins/moonwhisper', stiltmere='town/stiltmere', mistveil='ruins/mistveil', emberhall='town/emberhall', rime='town/rime', evernight='ruins/evernight')
 def make(*names):
     def d(f):
         for i, n in enumerate(names): JOBS.setdefault(f.__module__, {})[n] = (lambda f=f, i=i: f(i)) if len(names) > 1 else f

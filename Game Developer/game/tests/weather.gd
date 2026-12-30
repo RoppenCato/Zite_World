@@ -5,7 +5,7 @@ extends Bot
 ##     cost=1: what each takes of the card's time beside clear weather in the same place, turn by turn (W=3440 H=1440; the card must be free); strict=1: over 1 ms is a fault
 
 const WHERE := {
-	"clouds": "millbrook", "rain": "millbrook", "storm": "gullsrest", "snow": "emberhall", "sand": "scarab_dunes", "mist": "stiltmere", "rainbow": "windmill_fields", "petalwind": "humming_meadow", "sporelight": "elder_grove",
+	"clouds": "millbrook", "rain": "millbrook", "storm": "gullsrest", "snow": "emberhall", "sand": "scarab_dunes", "mist": "witchlight_fen", "rainbow": "windmill_fields", "petalwind": "humming_meadow", "sporelight": "elder_grove",
 	"cloudsea": "wyvern_roost", "crownlight": "crownlands_view_2", "heat": "whispering_waste", "witchlight": "witchlight_fen", "diamonds": "yeti_terraces", "starfall": "knights_field"}
 
 func play() -> void:
@@ -61,6 +61,7 @@ func comes() -> void:
 		t += 1.0
 	say("rain is there after %.0f s" % t)
 	want(t > 15.0 and t < 40.0, "it comes over half a minute")
+	if Snd.here() and not Snd.muted: want(float(Snd.it.beds.get("weather_rain", {}).get("want", 0.0)) > 0.9, "and is heard")
 	World.set_weather("")
 	var clock := World.clock
 	var day := World.day
@@ -115,16 +116,23 @@ func grey(c: Vector3) -> float: return c.dot(Vector3(0.27, 0.62, 0.11))
 func see(k: String) -> void:
 	var s := World.spot(WHERE[k])
 	await tp(s.x, s.z)
+	Mobs.clear()
 	var hp: float = hero().hp
 	for h: float in [13.0, 23.0]:
 		World.set_weather(k, true)
 		World.at_hour(h)
 		await secs(1.0)
+		Mobs.clear()      # what costs him health is to be the weather, not a wolf
 		var veil := air(25.0)
 		if k != "heat": want(Weather.strong.get(k, 0.0) > 0.9, "%s is there" % k)
 		say("%s at %s, %d o'clock: the air takes %.0f%% of a foe at 25 m, the world's own code %.2f ms" % [k, WHERE[k], h, veil * 100.0, World.cost])
 		want(veil < 0.4, "%s hides nobody at 25 m (%.0f%%)" % [k, veil * 100.0])
-		if k == "storm": Weather._next = 0.02      # so that one sees a lightning
+		if k == "storm":      # so that one sees a lightning, and looks at it
+			Weather._next = 0.0
+			await step(1)
+			main.view.yaw = atan2(Weather.flash_at.x - hero().at.x, Weather.flash_at.z - hero().at.z)
+			main.view.pitch = -0.12
+			await step(5)
 		if str(Main.args.get("pics", "1")) != "0": await row("%s_%s" % [k, "day" if h < 20.0 else "night"])
 		if Main.args.has("cost"): await dear(k)
 	want(hero().hp >= hp, "%s costs him no health" % k)

@@ -2,7 +2,7 @@ class_name Weather
 ## The weather: each zone has its own (data/moods.json, "weather": of twelve pieces of time, about an hour, how many each kind has), for 200 to 400 seconds at a time, coming and going over half a minute. It lays its hand on the hour's
 ## light before that goes out (tick, from Sky3). Every land has one kind that is only its own; where it has rained there stands a rainbow for a while.
 ## set_kind("rain") holds one; "" lets them come by themselves. Kinds: KINDS. What falls and floats is motes.gd, what stands in the sky heaven.gd, what it does to ground, water, grass and figures lies in their shaders (w_wet, w_own).
-## Each kind has its sound, `weather_<kind>` (Snd.bed), as loud as it is strong; a kind that has none yet is silent.
+## Each kind has its sound (Snd.bed, BEDS), as loud as it is strong; the rainbow, the beams and the heat have none, for they are light.
 ## light: how much of the sun is left; grey: how far the sky goes over to grey; fog: times the air's; wind: times; clouds: so many more; then what falls, what it leaves (wet, lie: snow lying), and the kind's own name for what is its own.
 
 const KINDS := {
@@ -19,10 +19,13 @@ const KINDS := {
 	"cloudsea":   {"light": 1.05, "fog": 1.0, "wind": 0.8, "clouds": -0.1, "cloudsea": 1.0},      # Dragonspine: clouds hang on the mountains' sides and lie in the valleys
 	"crownlight": {"light": 0.92, "fog": 1.4, "wind": 0.8, "clouds": 0.3, "crownlight": 1.0},     # the Crownlands: beams of the sun go over the land
 	"heat":       {"light": 1.08, "fog": 1.2, "wind": 0.4, "clouds": -0.4, "heat": 1.0},          # Golden Sands
-	"witchlight": {"light": 0.8, "fog": 1.2, "wind": 0.3, "mist": 0.8, "witchlight": 1.0},       # Mistveil: the mist glows from within
+	"witchlight": {"light": 0.8, "fog": 1.2, "wind": 0.3, "mist": 0.6, "witchlight": 1.0},       # Mistveil: the mist glows from within
 	"diamonds":   {"light": 1.08, "fog": 1.0, "wind": 0.4, "clouds": -0.4, "diamonds": 1.0},      # Frostfang: ice dust in the sun, and a ring round him
 	"starfall":   {"light": 1.0, "fog": 0.9, "wind": 0.5, "clouds": -0.3, "starfall": 1.0}}       # Evernight
 const PLAIN := ["light", "grey", "fog", "wind", "clouds", "rain", "snow", "sand", "mist", "wet", "lie", "storm"]
+## Its sound and how much of it (Melvin, SD).
+const BEDS := {"rain": ["weather_rain", 1.0], "storm": ["weather_storm", 1.0], "snow": ["weather_snow", 1.0], "sand": ["weather_sand", 1.0], "mist": ["weather_mist", 1.0], "rainbow": ["weather_rain", 0.35], "petalwind": ["weather_petals", 1.0],
+	"sporelight": ["weather_spores", 1.0], "starfall": ["weather_stars", 1.0], "diamonds": ["weather_diamond", 1.0], "witchlight": ["weather_mist", 0.8], "cloudsea": ["weather_mist", 0.5]}
 const OWN := ["rainbow", "petalwind", "sporelight", "cloudsea", "crownlight", "heat", "witchlight", "diamonds", "starfall"]
 ## how slowly each comes, and goes, in seconds (after three times so many it is there); whoever is not named: 9
 const SLOW := {"wet": [12.0, 45.0], "lie": [40.0, 60.0], "rainbow": [14.0, 14.0]}
@@ -113,7 +116,10 @@ static func tick(dt: float, M: Dictionary, jump: bool, calm := 0.0) -> void:
 	if calm > 0.0:
 		now = now.duplicate()
 		for q: String in now: now[q] = lerpf(now[q], float(KINDS.clear.get(q, 0.0)), calm)
-	if dt > 0.0: for k: String in strong: if k != "clear": Snd.bed("weather_" + k, strong[k] * (1.0 - calm) if strong[k] > 0.004 else 0.0)
+	if dt > 0.0:
+		var loud := {}
+		for k: String in BEDS: loud[BEDS[k][0]] = maxf(loud.get(BEDS[k][0], 0.0), strong.get(k, 0.0) * float(BEDS[k][1]) * (1.0 - calm))
+		for n: String in loud: Snd.bed(n, loud[n] if loud[n] > 0.004 else 0.0)
 	for q: String in to: if not q in ["light", "grey", "fog", "wind", "clouds"]: Sky3.now[q] = now[q]
 	M.sun *= now.light
 	var g: float = now.grey
@@ -163,7 +169,8 @@ static func _own(M: Dictionary) -> void:
 	M.shadow = lerpf(M.shadow, 0.80, now.crownlight)
 	for k: String in ["up", "side", "mid", "top"]: M[k] = (M[k] as Vector3) * (1.0 - 0.30 * now.crownlight)      # what is not in the beams stands back a little
 	M.galaxy *= 1.0 + 0.5 * now.starfall
-	M.clear = lerpf(M.clear, 11.0, now.witchlight)
+	M.clear = lerpf(M.clear, 15.0, now.witchlight)
+	M.clear = lerpf(M.clear, 9.0, now.sporelight)
 	M.air.wisps = M.air.get("wisps", 0.0) + 0.6 * now.witchlight
 	M.air.pollen = M.air.get("pollen", 0.0) + 0.6 * now.crownlight * (1.0 - M.stars)
 	if now.cloudsea > 0.004:      # the valleys fill: its face lies some way under the land he stands on, however high that is, and never comes near him
@@ -183,11 +190,12 @@ static func _lightning(dt: float, M: Dictionary) -> void:
 	if _next <= 0.0:
 		_next = randf_range(7.0, 20.0)
 		var a := randf() * TAU
-		var far := randf_range(500.0, 1400.0)
+		var near := randf() < 0.2
+		var far := randf_range(260.0, 400.0) if near else randf_range(500.0, 1400.0)
 		flash_at = World.eye + Vector3(sin(a) * far, 160.0, cos(a) * far)
 		_beats = [[0.0, randf_range(0.45, 0.7)], [randf_range(0.10, 0.18), 1.0]]
 		if randf() < 0.6: _beats.append([randf_range(0.32, 0.55), randf_range(0.4, 0.8)])
-		_clap.append([far / 340.0, clampf(1.3 - far / 1400.0, 0.25, 1.0)])
+		_clap.append([far / 340.0, 1.0 if near else clampf(1.05 - far / 1800.0, 0.35, 0.74)])      # over 0.75 it is the near one (snd.gd)
 	for q: Array in _beats.duplicate():
 		q[0] -= dt
 		if q[0] <= 0.0:

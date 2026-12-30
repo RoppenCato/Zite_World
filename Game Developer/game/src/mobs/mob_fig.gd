@@ -293,8 +293,16 @@ class Glb extends MobFig:
 					if i >= 0:
 						spots[what] = i
 						break
+			var by := (spots[what] as Node3D).get_parent() if spots[what] is Node3D else null
+			var rel := Transform3D.IDENTITY
+			if by: rel = (spots[what] as Node3D).transform
+			while by is Node3D and by != self and not by is BoneAttachment3D:
+				rel = (by as Node3D).transform * rel
+				by = by.get_parent()
+			if by is BoneAttachment3D and sk: spots[what] = [sk.find_bone((by as BoneAttachment3D).bone_name), rel]      # a mark on a bone: asked of the bone itself, for what hangs on it follows only when the picture is drawn
 		var s: Variant = spots[what]
 		if s is Node3D: return (s as Node3D).global_position
+		if s is Array: return (sk.global_transform * sk.get_bone_global_pose(s[0]) * (s[1] as Transform3D)).origin
 		if s is int: return sk.global_transform * sk.get_bone_global_pose(s).origin
 		return null
 

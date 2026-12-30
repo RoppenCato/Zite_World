@@ -56,6 +56,7 @@ static var places := {}               ## id -> {"id", "x", "z", "r", "spots"}
 static var lots: Array[Lot] = []
 static var movers: Array[Mover] = []
 static var words_: Array[Words] = []
+static var _ticks := 0
 static var awake := {}                ## what wake has set there: model -> the whole of it
 static var _woken := {}               ## and its lamps
 static var made := {}                 ## how much there is: things, lots, solids, ms
@@ -341,7 +342,8 @@ static func tick(dt: float, eye: Vector3) -> void:
 			_k = (_k + 1) % lots.size()
 			_see(lots[_k], eye, false)
 		var t0 := Time.get_ticks_usec()
-		if Engine.get_process_frames() % 20 == 0: _reads(eye)
+		_ticks += 1
+		if _ticks % 20 == 0: _reads(eye)      # his own steps, not the drawn frames: a bot goes thirty steps a frame and rode past bare posts (Ross)
 		if tells: _told("the words on signs", t0)
 	_was = eye
 	for v in movers:

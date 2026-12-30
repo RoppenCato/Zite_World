@@ -854,7 +854,7 @@ def pole_deck(m, w, L, y, posts_, rail=True):
 
 
 @K("town/stiltmere/walkway", 400)
-def _(m, i): m.on(0, 0, 0, 90); pole_deck(m, 2.2, 6.0, 1.2, (-2.6, 0, 2.6)); m.on(); m.solids = [["b", 0, 0, 0, 3.0, 1.1, .8, 1.2]]
+def _(m, i): m.on(0, 0, 0, 90); pole_deck(m, 2.2, 6.0, 1.2, (-2.6, 0, 2.6)); m.on(); m.solids = [["b", 0, 0, 0, 3.02, 1.1, .8, 1.2]]      # a little over the next one, as the decks: who stood still on the seam fell through
 
 
 @K("town/stiltmere/walkway_corner", 400)
@@ -864,7 +864,7 @@ def _(m, i): pole_deck(m, 2.6, 2.6, 1.2, (-1.1, 1.1), False)
 @K(["town/stiltmere/jetty", "town/gullsrest/jetty"], 400)
 def _(m, i):
     if "stilt" in i: pole_deck(m, 2.4, 6.0, .6, (-2.6, 0, 2.6), False)
-    else: m.on(0, 0, 0, 90); deck(m, 8, 2.4, 0, "a89a90", "none") ; m.on(); m.solids = [["b", 0, 0, 0, 4, 1.2, -.4, 0]]; [m.lathe(x, -7, z, [(.18, 0, "3a3f4c"), (.16, 7.4 if x in (-3.6, 3.6) else 6.9, "5a5560")], 7) for x in (-3.6, 0, 3.6) for z in (-1.05, 1.05)]
+    else: m.on(0, 0, 0, 90); deck(m, 8, 2.4, 0, "a89a90", "none") ; m.on(); m.solids = [["b", 0, 0, 0, 4.02, 1.2, -.4, 0]]; [m.lathe(x, -7, z, [(.18, 0, "3a3f4c"), (.16, 7.4 if x in (-3.6, 3.6) else 6.9, "5a5560")], 7) for x in (-3.6, 0, 3.6) for z in (-1.05, 1.05)]
 
 
 @K(["town/stiltmere/lizard_hut_a", "town/stiltmere/lizard_hut_b"], 900)

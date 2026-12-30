@@ -50,7 +50,7 @@ Four-legged ones have no hands; their `mouth` is found.
 
 ## 5. Townspeople
 
-Mesh `dye` is the cloth to tint; untinted it is near white. The tints we suggest are in the notes of each drop of people. Children: scale .62 to .66. The regent must not play `work` (her train lifts off the ground).
+Mesh `dye` is the cloth to tint; untinted it is near white. The tints we suggest are in the notes of each drop of people. Children: scale .62 to .66. The regent must not play `work` (her train lifts off the ground). Dwarves, the two old women, north_chief and marsh_m have their size in the file and must not get `tall`. The ghost is never tinted.
 
 ## 6. Placing
 

@@ -397,7 +397,11 @@ static func left_with(hp: float, power: float) -> void: _left = [hp, power]
 static var _left := []
 
 static func _stats() -> void: (hero as Self).refresh(false)
-static func _level(_l: int) -> void: (hero as Self).refresh(true)
+static func _level(_l: int) -> void:
+	(hero as Self).refresh(true)
+	later(0.45, func() -> void:      # he cheers, if nobody is at him and he stands
+		var h := Hero.it
+		if h.one.is_empty() and h.speed < 0.2 and h.ground and not h.swim and h.mount == null and h.fixed == null and not h.down and hero.cast.is_empty() and not Mobs.list.any(func(u: Unit) -> bool: return not u.dead and u.in_fight and u.target == hero): h.act("cheer", {"dur": h.fig.span("cheer"), "k": 14.0}))
 static func _made() -> void:
 	(hero as Self).refresh(true)
 	hero.power = hero.power_max if hero.power_kind == "mana" else 0.0

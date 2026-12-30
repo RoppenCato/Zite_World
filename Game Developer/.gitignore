@@ -5,3 +5,6 @@ reports/
 *.tmp
 __pycache__/
 tools/worldgen/out/
+
+# the packed program (Baldr publish.mjs)
+build/

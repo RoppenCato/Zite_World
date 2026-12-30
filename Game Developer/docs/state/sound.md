@@ -8,6 +8,8 @@ Owner of the code: Roland, GD (`game/src/snd.gd`, `game/src/score.gd`). Owner of
 - **What is heard because of where he is or what happens:** `score.gd`, with its numbers in `game/data/airs.json`: one row for each zone, one for hubs, one for Aurenhal and Hearthglade laid over the zone's.
   - `round`: birds, wind, water and so on, 0 to 1. `beds`: the zone's own long air, by day and by night. `now`: single sounds from somewhere round him, each with its pause.
 - **Music, in this order:** the title; a boss; the hub; the zone. A piece plays once, then a long quiet. A boss has its own song, or its zone's, or one of three; with a new act the song may change (`boss_<id>_<act>`).
+- **In a fight** what plays goes on. A new piece waits for the end of the fight, 25 seconds at the most (`LONG`, mine): he who goes from fight to fight has music too.
+- **A sound's own pause:** `gap` in its row of `index.json`, so many seconds before the same name sounds again (Skarn's cries of pain, a pack that wakes together).
 - **The ending's song** plays once when King Zithrael falls, 150 seconds.
 - **Small joys:** level, learning, coins, a find by its rarity, quests, waystones, rising again.
 - **His loudness:** four bars in the settings: all, effects, world, music (0.8, 0.8, 0.7, 0.35 to begin with; mine).

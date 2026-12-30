@@ -52,7 +52,7 @@ Beside it `Pace` (`Save.settings.fine`) draws coarser by itself when the card is
 
 ## Looked at
 
-All nine zones at dawn, noon, evening and night on high; six places on low and middle; every weather in the zone it belongs to; at 1600x900, and some at 3440x1440.
+All nine zones at dawn (6.3), late afternoon (16.5) and night (23) on high; noon in Aurenhal, Hearthglade, Millbrook and Lastlight; six places on low and middle; storm at the coast, snow in Frostfang, sand in the Goldsands, mist in Sunblossom. At 1280x720 and 1600x900, eleven places at 3440x1440.
 
 ## Nobody has tried
 
@@ -60,6 +60,8 @@ All nine zones at dawn, noon, evening and night on high; six places on low and m
 - The card alone: every number was taken while other games ran beside it.
 - A whole day of 40 minutes watched through, weather changing while one plays, riding from zone to zone by hand.
 - An exported game.
+- Plain rain and a cloudy sky as pictures; the eye 20 m off in a wood (in my pictures the trees behind pushed it nearer).
+- `world/places/cut.json` for good: a trial list of 315 plants was read without a fault, but none lies in the game yet.
 
 ## Known weak
 

@@ -144,6 +144,7 @@ static func finish(id: String, pick := -1) -> void:
 	for s: Dictionary in r.get("gift", []): _hand(s, id)
 	if coins(id): Sheet.gain_coins(coins(id))
 	Bus.it.quest.emit(id, "done")
+	if Folk.people.has(ender(id)): Folk.people[ender(id)].glad()
 	Sheet.gain_xp(xp(id), "quest")
 	if id.begins_with("b."): did("bounty", id)
 
@@ -200,8 +201,8 @@ static func card(id: String) -> Dictionary:
 	for i: int in r.tasks.size():
 		var t: Dictionary = r.tasks[i]
 		var have: int = int(q.counts[i]) if q else int(t.n) if s == "done" else 0
-		tasks.append({"words": t.words, "have": have, "n": int(t.n), "done": have >= int(t.n), "kind": t.kind})
-	return {"id": id, "name": r.name, "level": int(r.level), "zone": r.zone, "say": r.done if s in ["ready", "done"] else r.wait if s == "taken" else r.say, "tasks": tasks, "xp": xp(id), "coins": coins(id), "pick": picks(id),
+		tasks.append({"words": keyed(t.words), "have": have, "n": int(t.n), "done": have >= int(t.n), "kind": t.kind})
+	return {"id": id, "name": r.name, "level": int(r.level), "zone": r.zone, "say": keyed(r.done if s in ["ready", "done"] else r.wait if s == "taken" else r.say), "tasks": tasks, "xp": xp(id), "coins": coins(id), "pick": picks(id),
 		"gift": (r.get("gift", []) as Array).map(func(g: Dictionary) -> Array: return [make(g, id), int(g.get("n", 1))]), "with": (r.get("with", []) as Array).map(func(g: Dictionary) -> Dictionary: return make(g, id)),
 		"giver": giver(id), "ender": ender(id), "state": s, "bounty": id.begins_with("b.")}
 
@@ -359,13 +360,23 @@ static func _where(id: String, t: Dictionary) -> Array:
 	var o := []
 	if t.kind == "talk":
 		var at: Variant = Folk.place(mine(t.of))
-		if at != null: o.append({"at": at, "r": 0.0, "kind": "?", "id": id, "dim": true, "words": t.words})
+		if at != null: o.append({"at": at, "r": 0.0, "kind": "?", "id": id, "dim": true, "words": keyed(t.words)})
 		return o
 	if t.kind == "do": return o
-	var l: Array = [place(str(t.at))] if t.has("at") else [place(str(t.of))] if t.kind == "reach" else homes(t.get("from", _list(t.of)))
-	for p: Dictionary in l: if p: o.append({"at": Vector3(p.x, 0, p.z), "r": float(p.r), "kind": "area", "id": id, "dim": false, "words": t.words})
+	var l: Array = [place(str(t.at))] if t.has("at") else [place(str(t.of))] if t.kind == "reach" else homes(t.get("from", _list(t.of)), int(row(id).get("level", 99)))
+	for p: Dictionary in l: if p: o.append({"at": Vector3(p.x, 0, p.z), "r": float(p.r), "kind": "area", "id": id, "dim": false, "words": keyed(t.words)})
 	return o
 
-## The areas where these live.
-static func homes(mobs: Array) -> Array:
-	return Zones.areas().filter(func(a: Dictionary) -> bool: return a.get("boss", "") in mobs or (a.get("mobs", []) as Array).any(func(m: Dictionary) -> bool: return m.id in mobs))
+## The areas where these live: those where they are no stronger than the quest, if there are any.
+static func homes(mobs: Array, level := 99) -> Array:
+	var all := Zones.areas().filter(func(a: Dictionary) -> bool: return a.get("boss", "") in mobs or (a.get("mobs", []) as Array).any(func(m: Dictionary) -> bool: return m.id in mobs))
+	var fit := all.filter(func(a: Dictionary) -> bool: return a.get("boss", "") in mobs or (a.get("mobs", []) as Array).any(func(m: Dictionary) -> bool: return m.id in mobs and int(m.get("levels", [1])[0]) <= level))
+	return fit if fit else all
+
+## "Open your bag (<bag>)" with the key it lies on: "Open your bag (B)". Which acts there are: Ui.KEYS and Hands.KEYS.
+static func keyed(t: String) -> String:
+	while "(<" in t:
+		var n := t.get_slice("(<", 1).get_slice(">)", 0)
+		var k := Ui.key_of(n)
+		t = t.replace(" (<%s>)" % n, " (%s)" % k if k else "")
+	return t

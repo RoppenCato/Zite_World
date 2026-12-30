@@ -3,9 +3,33 @@ extends Bot
 ## sh tools/play.sh people C:/folder [cls=magician]      or: see=aurenhal (a picture of a hub, of each of its people, and what a frame of them costs)
 ## Where the land does not reach Hearthglade yet, all places are moved so that the hub lies on it (_bring_here). Mobs that are not there are felled by word (_fell).
 
+## The houses, as long as main.gd does not start them itself (Chuck: docs/state/places.md); the people are set down anew on their floors.
+func _houses() -> void:
+	if is_instance_valid(Places.it): return
+	say("(main.gd does not start the places: the test does)")
+	Places.start(main)
+	Folk._root.queue_free()
+	Folk.start(main)
+	_built = true
+var _built := false
+func _process(dt: float) -> void: if _built: Places.tick(dt, View.cam.global_position)
+
 func play() -> void:
 	Save.began = true
+	_houses()
 	Sheet.make("Testling", str(Main.args.get("cls", "warrior")), {})
+	if Main.args.get("only", "") == "mounts":
+		await _mounts_heard()
+		return
+	if Main.args.has("looks_of"):
+		await _line_up(str(Main.args.looks_of).split(","))
+		return
+	if Main.args.has("rises"):
+		await _risings()
+		return
+	if Main.args.has("comes"):
+		await _comes(str(Main.args.comes))
+		return
 	if Main.args.has("see"):
 		await _see(str(Main.args.see))
 		return
@@ -19,6 +43,71 @@ func play() -> void:
 	want(Folk.people["maela"].mark == "!", "Maela has something to say")
 	await pic("hub")
 	await _first_quests()
+
+## He comes to every stone, falls beside it and rises: what he sees then. And the wayside: the sailor, the chest, the herbs.
+func _risings() -> void:
+	var all: Array[Image] = []
+	Mobs.peace = true
+	for h: Dictionary in Zones.hubs():
+		if Main.args.rises != "all" and Main.args.rises != h.id: continue
+		await tp(h.x, h.z + 12.0, h.x, h.z)
+		await secs(1.0)
+		want(Stones.been.has(h.id) and Stones.nearest(hero().at) == h.id, "he has been in %s and would rise there" % h.id)
+		Combat.fell(Combat.hero, null)
+		await secs(0.6)
+		if want(not Stones.rises().is_empty(), "he lies"): Stones.rise()
+		main.view.want = 9.0
+		main.view.pitch = 0.30
+		await secs(3.0)
+		var s := Stones.spot(h.id)
+		say("%s: %.1f m from the stone, eye %.1f m off" % [h.id, Vector2(hero().at.x - s.x, hero().at.z - s.z).length(), main.view.far])
+		want(not hero().down, "he is up again")
+		want(main.view.far > 6.0, "nothing stands behind him but his eye")
+		await RenderingServer.frame_post_draw
+		var im := get_viewport().get_texture().get_image()
+		im.resize(600, 338, Image.INTERPOLATE_LANCZOS)
+		all.append(im)
+	for id: String in ["nils", "chest_wayside", "herb_wayside_1", "herb_wayside_2"]:
+		var p := Vector3.ZERO
+		if id == "nils": p = Folk.people[id].at
+		else:
+			for q: Dictionary in Finds.spots(): if q.id == id: p = Vector3(Finds._aside(q).x, 0, Finds._aside(q).y)
+		if not want(p.x < 1.0e6, "%s has a place" % id): continue
+		say("%s at %.0f %.0f, on %s, zone %s" % [id, p.x, p.z, World.ground(p.x, p.z), Zones.at(p.x, p.z)])
+		await tp(p.x + 1.5, p.z + 7.0, p.x, p.z)
+		main.view.pitch = 0.2
+		await secs(2.0)
+		await RenderingServer.frame_post_draw
+		var im := get_viewport().get_texture().get_image()
+		im.resize(600, 338, Image.INTERPOLATE_LANCZOS)
+		all.append(im)
+	Mobs.peace = false
+	var sheet := Image.create_empty(1800, 338 * ceili(all.size() / 3.0), false, all[0].get_format())
+	for i in all.size(): sheet.blit_rect(all[i], Rect2i(0, 0, 600, 338), Vector2i(i % 3 * 600, i / 3 * 338))
+	sheet.save_png(out.path_join("risings.png"))
+
+## He rides in from 240 m, a drawn frame a step, and every frame's Folk is timed: what a town costs as it comes near.
+func _comes(hub: String) -> void:
+	var h := Zones.one(hub)
+	var ids := {}
+	for p: Person in Folk.people.values(): if p.row.hub == hub: ids[p.row.model] = true
+	say("%d kinds of people in %s, read already: %d" % [ids.size(), hub, ids.keys().filter(func(m: String) -> bool: return Models._scenes.has(m)).size()])
+	await tp(h.x - 240.0, h.z, h.x, h.z)
+	var all: Array[float] = []
+	var first := 0.0
+	for k in 1400:
+		var x := float(h.x) - maxf(20.0, 240.0 - k * 10.8 * F)
+		hero().place(Vector3(x, World.height(x, h.z), h.z), PI / 2)
+		var t := Time.get_ticks_usec()
+		Folk.tick(F)
+		all.append((Time.get_ticks_usec() - t) / 1000.0)
+		if first == 0.0 and Folk.list.size() > 0: first = 240.0 - k * 10.8 * F
+		await get_tree().process_frame
+	var made := Folk.people.values().filter(func(p: Person) -> bool: return p.row.hub == hub and p.node != null).size()
+	all.sort()
+	say("the first of them seen from %.0f m, %d made; a frame of Folk: middle %.2f ms, one in a hundred %.2f, the worst %.2f" % [first, made, all[700], all[1386], all[1399]])
+	want(made > 0, "they are there when he is")
+	want(all[1399] < 25.0, "nothing hitches as he comes near")
 
 func _see(hub: String) -> void:
 	var h := Zones.one(hub)
@@ -38,6 +127,7 @@ func _see(hub: String) -> void:
 	for p: Person in who.slice(from, from + 20):
 		p.set_home(p.at, p.home_yaw)
 		await tp(p.at.x + sin(p.yaw) * 3.0, p.at.z + cos(p.yaw) * 3.0, p.at.x, p.at.z)
+		hero().place(Vector3(hero().at.x, p.at.y, hero().at.z), hero().yaw)      # on his floor, if he stands on a deck
 		main.view.want = 0.9
 		main.view.far = 0.9
 		hero().visible = false
@@ -48,6 +138,68 @@ func _see(hub: String) -> void:
 	var s := Image.create_empty(360 * 5, 400 * ceili(all.size() / 5.0), false, all[0].get_format())
 	for i in all.size(): s.blit_rect(all[i], Rect2i(0, 0, 360, 400), Vector2i(i % 5 * 360, i / 5 * 400))
 	s.save_png(out.path_join("people_%s_%d.png" % [hub, from]))
+
+## Percy's townspeople one by one beside the hero in an open field: standing, talking, working, and each movement a third of a second on. looks_of=all, or some of them.
+func _line_up(which: PackedStringArray) -> void:
+	var all: Array[String] = []
+	for f in ResourceLoader.list_directory("res://models/folk"): if f.ends_with(".glb"): all.append(f.get_basename())
+	if which[0] != "all": all.assign(Array(which))
+	var field := Zones.one("dewdrop_glade")
+	Mobs.peace = true
+	var cells: Array[Image] = []
+	for id: String in all:
+		var row := {"id": "look " + id, "name": id.capitalize(), "words": "", "hub": "none", "spot": "", "x": field.x, "z": field.z, "yaw": 0.0, "model": "folk/" + id, "does": [], "say": []}
+		var of: Array = Folk.people.values().filter(func(p: Person) -> bool: return p.row.model == "folk/" + id)
+		if of: for k: String in ["tint", "tall"]: if of[0].row.has(k): row[k] = of[0].row[k]
+		var p := Person.new(row)
+		Folk.people[row.id] = p
+		await tp(field.x - 1.25, field.z, field.x - 1.25, field.z + 5.0)
+		await until(func() -> bool: return p.node != null, 6.0)
+		if not want(p.node != null, "%s is made" % id): continue
+		var high := 0.0
+		var low := INF
+		for m: MeshInstance3D in p.node.find_children("*", "MeshInstance3D", true, false):
+			var b := m.get_aabb()
+			high = maxf(high, b.end.y)
+			low = minf(low, b.position.y)
+		var a: AnimationPlayer = p._anim
+		say("%s: %.2f m high, lowest %.2f, stands at %.2f on ground %.2f; %s" % [id, high * p.node.scale.y, low, p.node.position.y, World.floor_at(p.at.x, p.at.z, p.at.y + 0.5), str(a.get_animation_list()) if a else "by our own figure"])
+		var does := "work"
+		if of and of[0].row.has("clip"): does = of[0].row.clip
+		for how: String in ["stand", "talk", "work"]:
+			p.row.way = ("sit" if does.begins_with("sit") else "work") if how == "work" else "stand"
+			p.row.clip = does
+			p._busy = 9.0
+			p.line = "..." if how == "talk" else ""
+			p._line_t = 9.0 if how == "talk" else 0.0
+			for k in 2:
+				hero().place(Vector3(field.x - 1.25, hero().at.y, field.z) if how == "stand" else Vector3(field.x + 2.3, hero().at.y, field.z + 2.6), 0.0)
+				await secs(1.1 if k == 0 else 0.37)
+				if how == "stand" and k == 1: continue
+				await _front(p, how == "stand")
+				cells.append(_shot)
+		Folk.people.erase(row.id)
+		p.lose()
+	Mobs.peace = false
+	var W := 300
+	var H := 400
+	for part in ceili(cells.size() / 30.0):
+		var l := cells.slice(part * 30, part * 30 + 30)
+		var s := Image.create_empty(W * 10, H * ceili(l.size() / 10.0), false, l[0].get_format())
+		for i in l.size(): s.blit_rect(l[i], Rect2i(0, 0, W, H), Vector2i(i % 10 * W, i / 10 * H))
+		s.save_png(out.path_join("line_%d.png" % part))
+
+var _shot: Image
+## A picture from before somebody: he alone, or with the hero beside him.
+func _front(p: Person, both: bool) -> void:
+	for i in 3: await get_tree().process_frame
+	var to := p.at + Vector3(-0.6 if both else 0.0, 0.95, 0)
+	View.cam.global_transform = Transform3D(Basis.looking_at(Vector3(-0.5, -0.25, -4.2)), to + Vector3(0.5, 0.25, 4.2))
+	View.cam.fov = 40.0
+	Fig.look_from(View.cam.global_transform)
+	await RenderingServer.frame_post_draw
+	var im := get_viewport().get_texture().get_image()
+	_shot = im.get_region(Rect2i(im.get_width() / 2 - 150, im.get_height() / 2 - 200, 300, 400))
 
 func _bring_here(hub: String, to: Vector2) -> void:
 	var h := Zones.one(hub)
@@ -306,27 +458,56 @@ func _places() -> void:
 
 ## Each of the three calls as he gets on, is heard walking, says something standing, and the wyrm beats its wings in a jump.
 func _mounts_heard() -> void:
+	var field := Zones.one("dewdrop_glade")      # in the open: the camp has fences
+	await tp(field.x, field.z)
+	Mobs.peace = true
 	for id: String in Mounts.ALL:
 		Mounts.owned[id] = true
 		await secs(0.5)
 		Snd.heard.clear()
 		Folk.mount(id)
-		await secs(1.6)
+		await until(func() -> bool: return Folk.riding() == id, 2.0)
 		if not want(Folk.riding() == id, "he rides %s" % id): continue
+		var leant := 0.0      # it rears as it calls, and he with it, as the whole seat does
+		var off := 0.0
+		for i in int(1.3 / F):
+			await step()
+			var up: Vector3 = hero().fig.global_basis.y.normalized()
+			leant = maxf(leant, rad_to_deg(up.angle_to(Vector3.UP)))
+			off = maxf(off, rad_to_deg(up.angle_to(Mounts.seat_now().basis.y.normalized())))
+			if Main.args.has("course"): say("%s %d %s: he %.0f, the seat %.0f" % [id.substr(6), i, Mounts._gait, rad_to_deg(up.angle_to(Vector3.UP)), rad_to_deg(Mounts.seat_now().basis.y.normalized().angle_to(Vector3.UP))])
+			if i == int(0.45 / F):
+				side = [1.6, 0.2, 7.0]
+				await pic("rears_" + id)
+				side = []
+		want(leant > 2.0 and off < 1.0, "it rears, and he leans with its back (%.0f degrees, never more than %.0f from the seat)" % [leant, off])
 		Mounts._still = 0.2      # it would be a while
 		await secs(0.6)
+		want(hero().fig.global_basis.y.normalized().angle_to(Vector3.UP) < 0.25, "and sits upright again")
 		hold("forward")
-		await secs(0.8)
+		await secs(1.2)
+		var was: float = Mounts._anim.current_animation_position if Mounts._anim else 0.0
+		await step(3)
+		want(Mounts._anim == null or Mounts._anim.is_playing() and Mounts._anim.current_animation_position != was, "its legs go on after the first stride (%s, x%.2f)" % [Mounts._gait, Mounts._anim.speed_scale if Mounts._anim else 0.0])
+		side = [1.6, 0.2, 7.0]
+		await pic("run_" + id)
+		side = []
 		act("jump")
 		await secs(1.2)
 		let("forward")
 		await secs(0.4)
+		side = [1.6, 0.2, 7.0]
+		await pic("on_" + id)
+		side = []
 		var l: Array = ["_call", "_idle", "_step"] + (["_wing"] if id == "mount_starwyrm" else [])
 		var none := l.filter(func(q: String) -> bool: return not id + q in Snd.heard or not Snd.has(id + q))
 		want(none.is_empty(), "and it is heard: %s, %d steps%s" % [", ".join(l), Snd.heard.count(id + "_step"), "" if none.is_empty() else ", but not " + str(none)])
 		if id != "mount_starwyrm": want(not "mount_starwyrm_wing" in Snd.heard, "no wings on it")
 		Folk.mount()
 		await secs(0.3)
+	Mobs.peace = false
+	Folk.to("hearthglade")
+	await secs(0.5)
 
 # ---------------------------------------------------------------- a stall, the inn, a bounty, a chest, an herb
 

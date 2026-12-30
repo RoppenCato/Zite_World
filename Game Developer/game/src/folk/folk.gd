@@ -220,7 +220,7 @@ static func _nearest(h: Hero) -> Dictionary:
 		var w := way.length() - 1.2 * look.dot(way.normalized())      # what he faces goes before what is behind him
 		if q.kind == "waystone": w -= 1.8      # from its edge: it is wide
 		elif q.kind == "person":
-			if way.length() > 0.1 and look.dot(way.normalized()) > 0.6: w -= 1.4      # whom he looks at he means, whatever lies about ("it should be easy to ... interact with them", Robin)
+			w -= 3.0 * clampf((look.dot(way.normalized()) - 0.7) / 0.28, 0.0, 1.0)      # whom he looks at he means, whatever lies about ("it should be easy to ... interact with them", Robin)
 			if q.id == _pointed: w -= 3.0      # and whom the pointer is on above all
 			if q.mark != "" and not q.dim: w -= 0.8
 			elif people[q.id].row.does.is_empty(): w += 1.2      # who only passes by does not take the key from a stone or a chest

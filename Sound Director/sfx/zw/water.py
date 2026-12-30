@@ -3,6 +3,7 @@
 from kit import *
 from glass import run_, dust, celesta
 from airs import Bed, _drip, shine
+from weather import held
 import airs as A
 import zite as _Z
 A.SEC = 42.0; A.N = int(42 * SR)
@@ -18,7 +19,7 @@ def rising(r, sec, many, lo=260, hi=900):
 def f(i, r):
     b = Bed(r); b.go(["own:wat_under_1", "own:wat_under_4", "own:wat_under_3"], -4, 85, 1100, .9, .8, 1.5); b.go(["hullwater_1", "hullwater_3"], -5, 120, 620, .7, .8, 2, .7); b.tone(["D2", "A2"], -11, 200)
     for k in range(9): s = r.uniform(.5, 1.6); y = rising(r, s, int(3 + s * 6)); b.add(y * lin(-20 - loud50(y)), (k + r.uniform(0, .8)) * A.SEC / 9, -6 + r.uniform(-6, 0), r.uniform(-.8, .8), r.uniform(.05, .4))
-    b.some(shine(["D5", "A5", "E5", "D6"], 2.4), 7, -11, (.6, .85), 4); return b.out()
+    b.some(shine(["D5", "A5", "E5", "D6"], 2.4), 7, -11, (.6, .85), 4); return held(b.out(), 6)
 @snd("water_dive", 3, -23.5, far=22, spread=.04, what="He goes under: the plunge, and the world above is gone")
 def f(i, r):
     x = ref("own:wat_dive_%d" % (1, 3, 4)[i], a=0, b=1.5, lo=45); t = T(len(x) / SR); k = np.exp(-t / .16); return mix((x * k + dull(x, 700) * (1 - k), 0, 0), (strike(ref("splash_%d" % (i + 1), lo=250), .16), 0, -5), (rising(r, 1.0, 11), .28, -9), sec=1.7)
@@ -28,6 +29,11 @@ def f(i, r): return mix((rising(r, .16, 4, 400, 1100), 0, -10), (strike(ref("spl
 def f(i, r): return mix((env(turned(ref("breath_%d" % (1 + i), r=1.15, lo=330)), (0, -20), (.34, 0), (.5, -8)), 0, 0), (ref("breath_%d" % (2 + i), r=.95, lo=220), .62, -7), (band(noise(.42, r, .4), 1400, 5200) * np.linspace(0, 1, int(.42 * SR)) ** 2, .02, -13), sec=1.35)
 @snd("water_low", 3, -28, far=8, spread=.0, what="His breath grows short: the heart, and bubbles that get away from him")
 def f(i, r): h = lowpass(skin("bdrumsoft", 0), 160)[:int(.5 * SR)]; return mix((strike(h, .1), 0, 0), (strike(h, .09), .26, -4), (rising(r, .7, 7 + 2 * i, 330, 1000), .1, -5), sec=1.0)
+# Two for hero.gd: a stroke down there (played at .4 of its loudness), and the moment in which no breath is left
+@snd("swim_under", 8, -25, spread=.08, what="A stroke under water: a slow push, no splash")
+def f(i, r): s = r.uniform(.62, .8); return mix((lowpass(whoosh(s, r, (0, 120), (s * .4, r.uniform(420, 620)), (s, 160), wide=1.4, pink=.8, up=.4), 900), 0, 0), (env(ref("hullwater_%d" % (1, 3)[i % 2], a=.4 * i, b=.4 * i + s, lo=90, hi=750), (0, -20), (s * .4, 0), (s, -24)), 0, -5), (rising(r, .2, 2, 300, 700), s * .5, -19), sec=s)
+@snd("breath_out", 3, -25, spread=.03, what="No breath left: it all goes out of him in one burst of bubbles, and the heart once")
+def f(i, r): return mix((lowpass(rising(r, .9, 26, 190, 900), 2600), 0, 0), (dull(env(ref("breath_%d" % (2 + i), r=.7, lo=150), (0, 0), (.6, -20)), 700), 0, -6), (strike(lowpass(skin("bdrumsoft", 0), 160)[:int(.5 * SR)], .1), .05, -3), sec=1.25)
 @snd("chest_sunken", 2, -21.5, far=20, what="A sunken chest: a dull lock, the lid pushes through the water, bubbles, and its light rings as if there were no water at all")
 def f(i, r): return hall(mix((dull(ref("lock_open_01", r=.85), 1500), 0, -1), (dull(ref("creak%d" % (1 + i), r=.7, a=0, b=.9), 1100), .2, 0), (rising(r, 1.3, 22, 230, 1000), .42, -2), (dull(strike(ref("impactSoft_heavy_00%d" % i, r=.7), .2)), .4, -3), (run_(["D5", "A5", "E6", "F#6"], .11, 1.7, None, r), .62, -3), (run_(["D4", "A4"], .11, 1.8, "harp", r), .62, -4), (dust(1.1, r, 12), .8, -11)), 1.6, -11, 4500)
 

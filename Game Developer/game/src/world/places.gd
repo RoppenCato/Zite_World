@@ -99,6 +99,7 @@ static func start(main: Node) -> void:
 	for key: String in by: _close(by[key])
 	_wear()
 	made = {"things": n, "lots": lots.size(), "solids": solids, "ms": Time.get_ticks_msec() - t}
+	it.visible = World.args.get("places", "1") != "0"      # places=0: what does all that is built cost?
 	if World.args.has("quiet"): print("the places stand after %d ms: %s" % [made.ms, made])
 
 ## The two long arms of light a lighthouse sends round.
@@ -423,7 +424,7 @@ static func _mat(m: String, part: String) -> Material:
 	if not m.begins_with("nature/") or not (Models.has(m) or _grown(m)): return Look.mat("built")
 	var name := m.get_slice("/", 2)
 	for w: String in STONE: if w in name: return Look.mat("built")
-	for w: String in GLASS: if name.begins_with(w): return Look.mat("crystal")
+	for w: String in GLASS: if name.begins_with(w) and not name.begins_with("icetree"): return Look.mat("crystal")
 	return Look.mat("plant")
 
 # ---------------------------------------------------------------- words on signs

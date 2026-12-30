@@ -46,6 +46,7 @@ class Lay:
 
     def put(self, m, x, z, yaw=0., y=None, Y=None, s=1., sx=None, clear=True, **more):
         if m not in KIT: raise KeyError("no such model: " + m)
+        if m.startswith(("nature/stormcoast/windpine", "nature/stormcoast/seagrass")): yaw = ((yaw + 180) % 360 - 180) * 25 / 180      # they all lean before the same wind (Percy, AD)
         t = {"m": m, "x": round(float(x), 2), "z": round(float(z), 2)}
         if yaw % 360: t["yaw"] = round(rad((yaw + 180) % 360 - 180), 3)
         if Y is not None: t["Y"] = round(float(Y), 2)

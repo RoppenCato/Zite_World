@@ -36,7 +36,8 @@ class Wild(Lay):
     def set(L, m, dx=0, dz=0, yaw=0, s=1., off=None, reach=26, sink=None, water=False, room=.4, **more):
         """The nearest place to (dx, dz) from the middle where the piece finds level free ground; sunk by most of what the ground is off, so that no corner floats."""
         b = KIT[m]["box"]; off = off or max(.35, .16 * max(b[1][0] - b[0][0], b[1][2] - b[0][2]) * s); best = None
-        for r in [0] + list(range(2, reach + 1, 2)):
+        for r in [0] + list(range(2, max(reach, 90) + 1, 2)):      # past its reach only when nothing nearer will do
+            if r > reach and best: break
             for k in range(max(1, int(r * 2))):
                 a = k * 2.399; x, z = L.o[0] + dx + r * math.cos(a), L.o[1] + dz + r * math.sin(a); d = L.ok(m, x, z, yaw, s, off, room, water)
                 if d is not None and (best is None or d < best[0] - .05): best = (d, x, z)
@@ -165,7 +166,7 @@ def frostfang(L):
     # giants: all of it three times a man's size
     L.at((-1270, -790)); [L.set("town/emberhall/giant_tent", x, z, look(x, z, 0, 0), s=q, reach=20, off=2) for x, z, q in ((18, 14, 1.2), (-20, 16, 1.3), (-4, -26, 1.1), (30, -14, 1.0))]; L.set("town/emberhall/giant_table", 0, 6, 40, s=1.2); L.group(["town/emberhall/brazier"], 5, 26, s=(1.4, 1.8), gap=1.4); L.group(["town/emberhall/totem"], 6, 36, s=(1.3, 1.7), gap=1.4); L.group(["town/emberhall/fur_rack"], 4, 28, s=(1.8, 2.2), gap=1.2); L.set("ruins/dragonspine/skull_gate", 0, 44, 180, s=.9, off=2.5, reach=26)
     castle_rime(L)
-    L.at((-700, -1180)); L.set("town/rime/statue", 0, 0, 40, s=1.4); L.round(n_("frostfang", "iceshard_b", "iceshard_c"), 9, 7, s=1.2); L.at((-960, -620)); L.set("props/wonder_harp", 0, 0, 200, s=2); L.at((-1380, -1060)); L.set("town/blackwake/ship", 0, 0, 70, s=.9, sink=1.4, off=4.5, reach=40); L.at((-620, -700)); L.set("ruins/evernight/great_sword", 0, 0, 0, s=.6, off=1.5); L.group(n_("frostfang", "iceshard_a"), 7, 5)
+    L.at((-700, -1180)); L.set("town/rime/statue", 0, 0, 40, s=1.4); L.round(n_("frostfang", "iceshard_b", "iceshard_c"), 9, 7, s=1.2); L.at((-960, -620)); L.set("props/wonder_harp", 0, 0, 200, s=2); L.at((-1180, -1080)); L.set("town/blackwake/ship", 0, 0, 70, s=.9, sink=1.4, off=4.5, reach=60); L.at((-620, -700)); L.set("ruins/evernight/great_sword", 0, 0, 0, s=.6, off=1.5); L.group(n_("frostfang", "iceshard_a"), 7, 5)
 
 
 def walls(L, cx, cz, r, step, wall, tower, gates, gate, Y=None, n=8, s=1., ts=1.):

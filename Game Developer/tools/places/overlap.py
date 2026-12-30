@@ -12,7 +12,7 @@ G = collections.defaultdict(list)
 for i, r in enumerate(B): G[(int(r[0] // 8), int(r[2] // 8))].append(i)
 out = {}
 for f in sorted(os.listdir(os.path.join(GAME, "world", "places"))):
-    if not f.endswith(".json") or f == "kit.json": continue
+    if not f.endswith(".json") or f in ("kit.json", "cut.json"): continue
     d = json.load(open(os.path.join(GAME, "world", "places", f))); hit = set()
     for t in d["things"]:
         if t.get("y", 0) > 3 or t["m"].startswith("nature/"): continue
@@ -23,3 +23,4 @@ for f in sorted(os.listdir(os.path.join(GAME, "world", "places"))):
                     dx, dz = B[p][0] - t["x"], B[p][2] - t["z"]; x, z = dx * c - dz * n, dx * n + dz * c; g = .25 + solid[p]
                     if b[0][0] * k - g < x < b[1][0] * k + g and b[0][2] * s - g < z < b[1][2] * s + g: hit.add(p)
     out[f] = hit; print("%-26s %4d plants inside things, %3d of them trunks and rocks   %s" % (f, len(hit), sum(solid[p] > 0 for p in hit), collections.Counter(kind[p].split("/")[-1] for p in hit).most_common(4)))
+json.dump({"count": len(B), "rows": sorted(int(p) for h in out.values() for p in h)}, open(os.path.join(GAME, "world", "places", "cut.json"), "w"))      # plants.gd leaves these out (Keith)

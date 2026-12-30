@@ -177,8 +177,8 @@ def _(m, i): m.box(0, -.4, 0, .56, 1.45, .4, "bdb6c2", taper=.08, bev=.16); m.bo
 def _(m, i): m.lathe(0, 0, 0, [(.08, -.5, DARK), (.06, 1.5, WOOD), (.13, 1.6, IRON), (.16, 1.85, IRON), (.12, 1.86, ("ff9a3a", .9))], 7); sr(m, 0, 0, .12, 0, 1.9)
 
 
-def lantern(m, x, y, z, c=("ffc15a", .95), s=1., frame=DARK):
-    m.light(x, y - .4 * s, z, "lamp", c[0], 6.5 + 2.5 * s, .7 + .3 * min(s, 1.6))
+def lantern(m, x, y, z, c=("ffc15a", .95), s=1., frame=DARK, lit=1.):
+    if lit: m.light(x, y - .4 * s, z, "lamp", c[0], 6.5 + 2.5 * s, (.7 + .3 * min(s, 1.6)) * lit)
     m.lathe(x, y - .62 * s, z, [(.10 * s, 0, frame), (.15 * s, .04 * s, frame), (.17 * s, .1 * s, c), (.19 * s, .25 * s, c), (.15 * s, .4 * s, c), (.2 * s, .42 * s, frame), (.03 * s, .56 * s, frame), (.02 * s, .62 * s, frame)], 8)
 
 
@@ -446,7 +446,7 @@ def _(m, i):
     cols = [("ffb84a", .95), ("ffd98a", .95), ("ff8a5a", .95)] if "hearth" in i else [("3fe0d0", .95), ("f58ac8", .95), ("ffc05a", .95)]
     for x in (-4, 4): m.lathe(x, 0, 0, [(.13, -.5, DARK), (.09, .3, WOOD), (.07, 3.6, WOOD), (.12, 3.65, WOOD)], 7); sr(m, x, 0, .14, 0, 3.6)
     f = lambda x: 3.5 - .9 * (1 - (x / 4) ** 2); m.tube([(x, f(x), 0) for x in np.linspace(-4, 4, 15)], .02, ROPE, 4)
-    for k, x in enumerate(np.linspace(-3.2, 3.2, 7)): lantern(m, x, f(x), 0, cols[k % 3], .8)
+    for k, x in enumerate(np.linspace(-3.2, 3.2, 7)): lantern(m, x, f(x), 0, cols[k % 3], .8, lit=.62 * (k in (1, 5)))      # two real lights a string: seven burnt a patch into the ground
 
 
 @K("props/wagon", 300)

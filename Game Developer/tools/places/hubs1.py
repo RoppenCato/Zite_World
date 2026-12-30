@@ -1,5 +1,6 @@
 """Hearthglade and Millbrook. Read lay.py and bits.py first. Owner: Chuck.      python tools/places/hubs1.py [hearthglade]"""
 from bits import *
+from squares import Square, STORIES
 
 SBN = "nature/sunblossom/"
 OAKS = [SBN + "oak_a", SBN + "oak_b", SBN + "oak_c"]; BUSH = [SBN + "bush_a", SBN + "bush_b", SBN + "flowerbush_a", SBN + "flowerbush_b"]; ROCK = [SBN + "rock_a", SBN + "rock_b", SBN + "rock_c"]
@@ -13,12 +14,12 @@ def hearthglade():
     for a in (20, 62, 118, 160, 205, 335): x, z = at(4.6, a); L.put(T + "log_bench", x, z, face(x, z))
     L.put("props/cauldron_a", cx + 3.2, cz - 6.8, 30); L.put("props/woodpile_a", *at(8.6, 140), 40)
     # the two trees, their stairs and the bridge from deck to deck
-    L.put(T + "treehouse_b", -84, 1283.45, -106); L.put(T + "treehouse_b", -84, 1296.15, 74); L.put(T + "treehouse_a", -98, 1276, 70); L.put(T + "rope_bridge", -84, 1289.8, 0, y=5.0, clear=False); L.goals.append((-84, 1289.8, high(-84, 1289.8) + 4.5, "the rope bridge"))
+    L.put(T + "treehouse_b", -84, 1280.95, -106); L.put(T + "treehouse_b", -84, 1293.65, 74); L.put(T + "treehouse_a", -98, 1276, 70); L.put(T + "rope_bridge", -84, 1287.3, 0, y=5.0, clear=False); L.goals.append((-84, 1287.3, high(-84, 1287.3) + 4.5, "the rope bridge")); L.spot("nest", -84, 1287.3, 0, Y=high(-84, 1287.3) + 4.45)      # the western way goes through between them
     # tents: his own by the south path, the others about the fire
     for k, (r, a) in enumerate(((17.5, 62), (20.5, 82), (18, 212))): x, z = at(r, a); L.put(T + "tent_" + "abab"[k], x, z, face(x, z) + (-12, 8, 10)[k]); goods(L, x + 3.4 * math.cos(rad(a + 70)), z + 3.4 * math.sin(rad(a + 70)), 3, 1.0)
     # the first thing he ever sees (World's start: -67, 1316, he looks north): his own tent open at his left hand, a path of lights that leads to the great fire
     hx, hz = -67, 1316; L.free(hx, hz, 2.2); L.put(T + "tent_a", -73.4, 1317.4, 78); L.put("props/rug_a", -70.6, 1316.6, 80, clear=False); L.put("props/campfire_a", -70.4, 1312.6, 0, s=.7); L.put("props/stool_a", -72.0, 1312.4, 90); L.put("props/basket_a", -72.6, 1314.6, 30); L.put("props/sack_a", -73.4, 1313.9, 60)
-    for x, z in ((-66.2, 1309.2), (-64.6, 1302.6)): L.put(T + "lantern_string", x, z, 8, clear=False)
+    for x, z, a in ((-66.2, 1309.2, 8), (-69.1, 1305.3, 83)): L.put(T + "lantern_string", x, z, a, clear=False)      # none before the eye of him who comes to the fire
     for x, z in ((-69.4, 1307.0), (-61.8, 1307.6), (-68.2, 1300.4)): L.put(SBN + "flowerbush_a", x, z, x * 30, s=.5)
     L.put(T + "bigtent", -40.5, 1285, face(-40.5, 1285)); L.spot("inn", -45.6, 1287.2, -90); L.put("props/table_a", -46.4, 1282.2, 20); L.put("props/stool_a", -47.5, 1281.4); L.put("props/stool_a", -45.4, 1281.0); goods(L, -40, 1291.4, 5)
     # who teaches: steel in the west, wonders in the south-east
@@ -34,7 +35,7 @@ def hearthglade():
     L.spot("waystone", -66.5, 1279.4, 60); L.free(-66.5, 1279.4, 3.6)
     signpost(L, gx + 5.6, gz - 5.2, ["millbrook", "aurenhal"])
     # lanterns over the way to the fire and round it
-    for r, a in ((11.5, 300), (12.5, 340), (12, 20), (12.5, 60), (12, 150), (11.5, 190), (11.5, 235)): x, z = at(r, a); L.put(T + "lantern_string", x, z, face(x, z), clear=False)
+    for r, a in ((11.5, 300), (12.5, 340), (12, 20), (14.5, 55), (12, 150), (11.5, 190), (11.5, 235)): x, z = at(r, a); L.put(T + "lantern_string", x, z, face(x, z), clear=False)
     L.spot("lanterns", *at(9.5, 45), 200); L.spot("fire", *at(6.4, 232), 55); L.spot("stream", -89, 1312, 210); L.put("props/basket_a", -90.2, 1311); L.put("props/fish_rack_a", -92.5, 1308.5, 60)
     L.put(T + "totem", -49, 1319, 205); L.put(T + "totem", -76.5, 1323, 160); L.put("props/laundry", -50.4, 1313.4, 70); L.put("props/hay_a", -70, 1262.8, 0, s=1.1) if False else None; L.put("props/woodpile_a", -94, 1289.6, 90); L.put("props/woodpile_a", -94.2, 1292.6, 84); L.put("props/cart_a", -36, 1296, 60)
     # the wood comes in: oaks between and behind, bushes and flowers at their feet
@@ -53,8 +54,9 @@ def millbrook():
     L.put(SBN + "blossom_c", 70.4, 910.4, 0, s=1.45)
     for a in (200, 270, 340): x, z = polar(70.4, 910.4, 2.6, a); L.put("props/bench_a", x, z, look(70.4, 910.4, x, z))
     # the inn and the houses, each with its garden
+    GAPS = [(47.5, 925.6, 2.2), (125.6, 880.8, 1.4), (43, 859.8, 1.8)]      # the straight ways to Florian and to Grandpa Dunn go through two gardens (Ross's first hour, 26)
     def home(m, x, z, yaw, w_, d_, back=6.5, trees=1):
-        L.put(T + m, x, z, yaw); f = L.frame(x, z, yaw); W, D = w_ / 2 + 2.6, d_ / 2; pts = [(-W, D - .6), (-W, -D - back), (W, -D - back), (W, D - .6)]; L.run(T + "fence", [f.at(*p) for p in pts], 3)
+        L.put(T + m, x, z, yaw); f = L.frame(x, z, yaw); W, D = w_ / 2 + 2.6, d_ / 2; pts = [(-W, D - .6), (-W, -D - back), (W, -D - back), (W, D - .6)]; L.run(T + "fence", [f.at(*p) for p in pts], 3, skip=GAPS)
         for k in range(3): f.put(["nature/crownlands/flowerbed_a", "nature/crownlands/flowerbed_b"][k % 2], -W + 1.4 + k * (2 * W - 2.8) / 2, -D - back + 1.4, 0, s=.8)
         if trees: f.put(SBN + ["appletree_a", "appletree_b"][int(x) % 2], W - 2.4, -D - back + 3.2, x * 7)
         f.put("props/barrel_a", -w_ / 2 - .8, -D + 1.2); f.put(["props/woodpile_a", "props/cart_a", "props/beehive_a"][int(z) % 3], -w_ / 2 - 1.0, -D - 1.2, 90)
@@ -66,7 +68,7 @@ def millbrook():
     L.put(T + "cottage_c", 103.5, 914.2, 180); f = L.frame(97.4, 911.6, 180); f.put("props/forge", 0, -1.6, 0); f.put("props/anvil_a", .2, 1.3, 80); f.put("props/weapon_rack_a", 2.6, -1.4, 0) ; f.put("props/awning", 0, .2, 0, y=3.0, s=1.25, clear=False); f.put("props/barrel_b", -1.9, .8); f.spot("smith", -1.0, 1.7, 0); L.put("town/aurenhal/sign_a", 101.2, 911.0, 180, y=2.6, clear=False)
     # the market by the north road
     L.put(T + "stall_a", 87.8, 890.6, -30); L.put(T + "stall_b", 84.0, 887.4, -45); L.spot("seller", 87.0, 889.2, -30, behind=True); goods(L, 90.6, 888.4, 5); L.put("props/cart_a", 85.4, 881.4, 130)
-    L.put("props/quest_board", 74.6, 891.4, 40) if False else L.put("props/quest_board", 88.6, 896.0 - 1.0, -80); L.spot("square", 76.6, 905.6, 160); L.put("props/bunting", 80, 886.6, 0, y=3.4, clear=False) if False else None
+    L.put("props/quest_board", 74.6, 891.4, 40) if False else L.put("props/quest_board", 88.6, 896.0 - 1.0, -80); L.spot("square", 78.2, 905.4, -8); L.put("props/bunting", 80, 886.6, 0, y=3.4, clear=False) if False else None
     yard(L, 63.4, 872.8, 60, 2).spot("trainer_warrior", 0, 1.4, 20); 
     L.put(T + "arbor", 47.6, 898.0, 90, clear=False) if False else None; L.put("props/wagon", 28, 898.4, 70); L.put("props/orb", 31.6, 899.6); L.put("props/book_stand_a", 32.4, 897.4, 80); L.put("props/rug_a", 30.8, 898.6, 80, clear=False); L.spot("trainer_magician", 33.4, 899.2, 90)
     L.spot("waystone", 88, 909.6, 40); L.free(88, 909.6, 3.6); signpost(L, 74.6, 894.4, ["aurenhal", "lanternroot", "stiltmere", "hearthglade"])
@@ -87,6 +89,7 @@ def millbrook():
     # the old man at the water, the watermill
     L.spot("river", 137.2, 859.6, 120); L.put(T + "lamp", 93.4, 904.9, -90 + 0) if False else None
     lamps(L, RH, 17, 4.6, T + "lamp", 6); lamps(L, RL, 17, 4.6, T + "lamp", 12); lamps(L, RS[::-1], 17, 4.6, T + "lamp", 12); lamps(L, RA, 17, 4.6, T + "lamp", 14)
+    S = Square(L); S.tell("fruit", 6, -6); S.tell("chess", -7, 4); S.tell("unload", -11, -9); S.tell("crates_cat", 12, 3); S.tell("table", -6, -9); S.tell("tubs", 5, 4); S.tell("tubs", -5, 0); S.beds(T + "lamp", "props/flower_tub_a", 16); S.edges(["nature/sunblossom/daisy_a", "nature/sunblossom/buttercup_a", "nature/sunblossom/clover_a"], 60); S.wide()
     L.strew(OAKS + [SBN + "blossom_a", SBN + "blossom_b"], 26, lambda x, z: 44 < here(x, z) < 92, 4.2, s=(.9, 1.2)); L.strew(BUSH, 60, lambda x, z: 12 < here(x, z) < 80, .9, s=(.7, 1.1)); L.strew(["nature/crownlands/flowerbed_a", "nature/crownlands/flowerbed_b"], 46, lambda x, z: 8 < here(x, z) < 60, 1.0, s=(.6, 1.)); L.strew(ROCK, 12, lambda x, z: 40 < here(x, z) < 90, 1, s=(.6, 1.1))
     return L.done()
 

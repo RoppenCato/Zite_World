@@ -92,6 +92,20 @@ Size: width (x) x depth (z) x height, metres. Front and door to +z, nought in th
 | `props/wagon` | 2.3 x 5 x 3 | a covered travelling wagon with a lantern |
 | `props/orb` | 0.8 x 0.8 x 1.6 | a shining glass ball on a gold stand |
 
+## Small things for the squares
+
+My own, small and simple (`tools/places/small.py`); they serve until Percy, AD makes finer ones.
+
+| Name | About, m (w x d x h) | What |
+| --- | --- | --- |
+| `props/cat_a`, `_b`, `_c` | 0.7 x 0.6 x 0.4 | a cat asleep, curled: ginger, dark, of three colours |
+| `props/chess_table` | 0.9 x 0.9 x 0.95 | a round foot, a board, a game left standing |
+| `props/cups` | 0.75 x 0.45 x 0.15 | three mugs and a loaf on a board, for the top of a table |
+| `props/fruit_crate_a`, `_b`, `_c` | 0.9 x 0.6 x 0.4 | an open crate: apples; pumpkins and cabbages; fish on ice |
+| `props/flower_tub_a`, `_b`, `_c` | 1.1 x 1.1 x 0.95 | half a barrel full of flowers |
+| `props/snowman_a`, `_b` | 1.7 x 1.0 x 2.2; 1.1 x 0.6 x 1.4 | a snow man with a hat; a small one with a cap |
+| `props/snow_lantern` | 0.8 x 0.8 x 0.7 | a pail of ice turned over, a candle in it, shines |
+
 ## Added while laying out
 
 | Id | Size | What |

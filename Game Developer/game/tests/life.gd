@@ -208,7 +208,7 @@ func _area() -> Dictionary:
 		for m: Dictionary in a.get("mobs", []):
 			var lo := int(m.levels[0])
 			var hi := int(m.levels[1])
-			var d := absf(clampf(Sheet.level, lo, hi) - Sheet.level) * 3.0 + absf((lo + hi) * 0.5 - Sheet.level) + (0.0 if hi <= Sheet.level + 2 else 1.5) + 0.8 * float(places.get(a.id, 0))
+			var d := (4.0 if Mobs.kind(m.id).get("rank", "") == "elite" else 0.0) + absf(clampf(Sheet.level, lo, hi) - Sheet.level) * 3.0 + absf((lo + hi) * 0.5 - Sheet.level) + (0.0 if hi <= Sheet.level + 2 else 1.5) + 0.8 * float(places.get(a.id, 0))
 			if d < least_:
 				least_ = d
 				best = a
@@ -225,6 +225,9 @@ func _hunt() -> void:
 	if Vector2(hero().at.x - a.x, hero().at.z - a.z).length() > float(a.r) + 25.0:
 		var way := Vector2(hero().at.x - a.x, hero().at.z - a.z).length()
 		walked += way / 5.4
+		var hubs := Zones.hubs().duplicate()      # he has been in the next town on his way, so its stone is where he rises
+		hubs.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return Vector2(p.x - a.x, p.z - a.z).length() < Vector2(q.x - a.x, q.z - a.z).length())
+		Stones.been[hubs[0].id] = true
 		await tp(a.x, a.z)
 		await secs(0.6)
 	var to: Unit = null
@@ -243,6 +246,8 @@ func _hunt() -> void:
 		await secs(1.5)
 		return
 	if Combat.hero.share() < 0.7 or (Combat.hero.power_kind == "mana" and Combat.hero.power < Combat.hero.power_max * 0.35):
+		var meal := ("drink:drink_%d" if Combat.hero.power_kind == "mana" and Combat.hero.power < Combat.hero.power_max * 0.6 else "food:food_%d") % Loot.size(Sheet.level)
+		if not Combat.hero.in_fight and Sheet.count(meal.get_slice(":", 1)): Combat.use(meal)
 		await until(func() -> bool: return Combat.hero.share() > 0.9 and (Combat.hero.power_kind != "mana" or Combat.hero.power > Combat.hero.power_max * 0.85) or _beset() or hero().down, 40.0)
 	Combat.aim_at(to)
 	var K: Array = kinds.get_or_add("%s%s %+d" % [to.id, "" if to.rank == "" else "*", to.level - Sheet.level], [0, 0.0, 0.0, 0, 0, {}])
@@ -383,6 +388,9 @@ func _grow() -> void:
 	if not paid: say("   level %d: not enough coins for all the trainer has" % Sheet.level)
 	var p := Loot.potion(Sheet.level)      # four potions of his size, if he can pay them
 	while Sheet.level > 3 and Sheet.count(p) < 4 and Sheet.buy(Items.make(p)) == "": pass
+	for f: String in ["food", "drink"] if Sheet.cls == "magician" else ["food"]:
+		var k := "%s_%d" % [f, Loot.size(Sheet.level)]
+		while Sheet.count(k) < 15 and Sheet.buy(Items.make(k)) == "": pass
 	walked += 40.0
 	var name_ := str(Main.args.get("tree", TREES[Sheet.cls]))
 	for round_ in 60:

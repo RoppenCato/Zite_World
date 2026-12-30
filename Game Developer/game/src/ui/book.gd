@@ -1,8 +1,8 @@
 extends UiPanel
 ## The spellbook: every ability of his class by its school, with its rank; those still to come grey, with the level they come at. Drawn onto the bars, or put on the next free place by a right click. Owner: Glenn.
 
-const TABS := {"magician": [["fire", "Fire", "flame"], ["frost", "Frost", "snow"], ["thunder", "Thunder", "bolt"], ["other", "Arcane", "star"]],
-	"warrior": [["blows", "Blows", "sword"], ["round", "Sweeps", "whirl"], ["self", "Cries and guards", "horn"], ["other", "Always", "book"]]}
+const TABS := {"magician": [["fire", "Fire", "flame"], ["frost", "Frost", "snow"], ["thunder", "Thunder", "bolt"], ["other", "Arcane", "star"], ["mounts", "Mounts", "mount"]],
+	"warrior": [["blows", "Blows", "sword"], ["round", "Sweeps", "whirl"], ["self", "Cries and guards", "horn"], ["other", "Always", "book"], ["mounts", "Mounts", "mount"]]}
 
 var tab := ""
 var _seen := {}
@@ -51,12 +51,56 @@ func fresh() -> void:
 	g.add_theme_constant_override("h_separation", 10)
 	g.add_theme_constant_override("v_separation", 8)
 	put(g)
+	if tab == "mounts":      # Dale's: which he has, which comes when he calls, and what is still to come
+		g.columns = 1
+		for id: String in Mounts.ALL: g.add_child(Ride.new(id, self))
+		note("The one you click comes when you call (%s). You may draw them to your bars as well." % Ui.key_of("mount"), "Small").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		return
 	for id: String in L:
 		var s := Spell.new(id)
 		g.add_child(s)
 	if L.is_empty(): note("The pages are empty yet.")
 	note("Draw a spell to your bars, or right click it: it takes the next free place.", "Small").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_scroll.set_deferred("scroll_vertical", roll)
+
+## One mount on the page.
+class Ride extends Control:
+	const H := 76.0
+	var id := ""
+	var his := false
+	var _on := false
+	var _book: Control
+	func _init(id_: String, book: Control) -> void:
+		id = id_
+		_book = book
+		his = Mounts.owned.has(id)
+		custom_minimum_size = Vector2(230, H)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		set_meta("words", str(Mounts.row(id).name))
+		mouse_entered.connect(func() -> void:
+			_on = true
+			queue_redraw())
+		mouse_exited.connect(func() -> void:
+			_on = false
+			queue_redraw())
+	func _draw() -> void:
+		var r := Mounts.row(id)
+		var comes := his and Mounts.best() == id
+		UiLook.lay(self, "line_over" if _on and his else "line", Rect2(Vector2.ZERO, size))
+		UiCells.draw_place(self, Rect2(6, 6, H - 12, H - 12), {"icon": id, "dim": not his})
+		UiLook.write_in(self, r.name, Vector2(H + 8, 32), size.x - H - 180, 19, Items.COLOURS.get(r.rarity, Color.WHITE) if his else UiLook.hue("dim"), UiLook.strong, 0.0)
+		UiLook.write_in(self, "Runs %s" % Mounts.how_fast(id), Vector2(H + 8, 55), size.x - H - 180, 15, UiLook.hue("text" if his else "dim"), UiLook.soft, 0.0)
+		UiLook.write(self, "Comes when you call" if comes else "" if his else "Waits for you at level %d" % int(r.level) if Sheet.level < int(r.level) else "Waits for you: see your quests", Vector2(size.x - 16, 43), 15, UiLook.hue("good" if comes else "dim"), UiLook.soft, 1.0)
+	func _gui_input(e: InputEvent) -> void:
+		if not (e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]) or not his: return
+		accept_event()
+		Mounts.choose(id)
+		_book.fresh.call_deferred()
+	func _get_drag_data(_p: Vector2) -> Variant:
+		if not his: return null
+		set_drag_preview(UiCells.carried("mount:" + id, UiBars.PX))
+		Ui.sound("drag")
+		return {"from": "book", "id": "mount:" + id}
 
 ## One ability on the page.
 class Spell extends Control:

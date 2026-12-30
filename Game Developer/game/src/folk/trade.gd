@@ -1,10 +1,8 @@
 class_name Trade
 extends RefCounted
-## The stalls: what is laid out, buying, selling, buying back; and the stables. Owner: Dale. Who has what: data/shops.json. The board shows Trade.now and calls what stands here; each deed gives why not, or "".
+## The stalls: what is laid out, buying, selling, buying back; Owner: Dale. Who has what: data/shops.json. The board shows Trade.now and calls what stands here; each deed gives why not, or "".
 
-const MOUNTS := ["mount_moonstag", "mount_emberlion"]      ## what the stables sell; the price: data/goods.json
-
-static var now := {}                 ## the open stall: {"npc", "title", "words", "sells": [{"item", "cost", "why", "mount"?}], "back": [{"item", "n", "cost"}]}
+static var now := {}                 ## the open stall: {"npc", "title", "words", "sells": [{"item", "cost", "why"}], "back": [{"item", "n", "cost"}]}
 static var back: Array = []          ## all that he sold in this town, the last of it first: it can be had again until he leaves the town
 static var _hears := false
 
@@ -65,7 +63,6 @@ static func _ware(i: Dictionary) -> Dictionary:
 static func buy(i: int, n := 1) -> String:
 	if now.is_empty() or i < 0 or i >= now.sells.size(): return "It is gone"
 	var w: Dictionary = now.sells[i]
-	if w.has("mount"): return Mounts.buy(w)
 	return _so(Sheet.buy(w.item.duplicate(true), n, int(w.cost)))
 
 static func sell(bag_place: int, n := -1) -> String:
@@ -98,14 +95,6 @@ static func buy_back(i: int) -> String:
 	Sheet.gain_coins(-int(w.cost))
 	back.remove_at(i)
 	return ""
-
-static func stable(who: String) -> void:
-	var l := []
-	for id: String in MOUNTS:
-		var i := Items.make(id)
-		l.append({"item": i, "cost": Items.price(i), "why": "He is yours already" if Mounts.owned.has(id) else Sheet.why_not(i), "mount": id})
-	now = {"npc": who, "title": "The Stables of Aurenhal", "words": "They choose you as well, you know.", "sells": l, "back": back}
-	Ui.shop(now)
 
 static func _so(why: String) -> String:
 	if why: return _no(why)

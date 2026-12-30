@@ -120,7 +120,7 @@ static func stats() -> Dictionary:
 	_stats_at = stamp
 	var T := Data.table("classes")
 	var C: Dictionary = T[cls]
-	var s := {"strength": 0.0, "intellect": 0.0, "stamina": 0.0, "armour": 0.0, "crit": float(T.crit), "haste": 0.0, "crit_harm": 0.0, "leech": 0.0, "guard": 0.0, "guard_spell": 0.0, "luck": 0.0, "run": 0.0, "swing_haste": 0.0, "rage_swing": 0.0, "rage_taken": 0.0, "ebb": 0.0, "reach": 0.0, "block": 0.0, "mana_fight": 0.0,
+	var s := {"strength": 0.0, "intellect": 0.0, "stamina": 0.0, "armour": 0.0, "crit": float(T.crit), "haste": 0.0, "crit_harm": 0.0, "leech": 0.0, "guard": 0.0, "guard_spell": 0.0, "luck": 0.0, "run": 0.0, "swing_haste": 0.0, "rage_swing": 0.0, "rage_taken": 0.0, "ebb": 0.0, "reach": 0.0, "block": 0.0, "mana_fight": 0.0, "mend": 0.0,
 		"strength_pct": 0.0, "intellect_pct": 0.0, "stamina_pct": 0.0, "armour_pct": 0.0}
 	for k: String in C.base: s[k] += float(C.base[k][0]) * pow(float(C.base[k][1]), level - 1)
 	var dps := 1.0
@@ -151,6 +151,7 @@ static func stats() -> Dictionary:
 	var shield: bool = gear.get("offhand", {}).get("kind", "") == "shield"
 	o.block = {"chance": 10.0 + s.block if shield else 0.0, "share": 0.4}
 	o.regen = C.regen.duplicate()
+	o.regen.calm = float(o.regen.calm) * (1.0 + s.mend / 100.0)      # out of battle: his wounds close so much faster
 	if C.power == "mana": o.regen.mana_fight = float(o.regen.mana_fight) + s.mana_fight
 	for k: String in ["strength", "intellect", "stamina", "armour", "crit", "haste", "leech", "guard", "guard_spell", "luck", "swing_haste", "rage_swing", "rage_taken", "ebb", "reach"]: o[k] = s[k]
 	_stats = o

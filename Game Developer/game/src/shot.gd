@@ -109,6 +109,11 @@ func do(q: String) -> void:
 		"open", "board": Ui.open(x)
 		"shut": Ui.close()
 		"say": Ui.say(q.trim_prefix("say "))
+		"ride":      # ride mount_moonstag | ride off
+			if x == "off": Mounts.off()
+			else:
+				Mounts.owned[x] = true
+				Mounts.mount(x)
 		"hub":      # hub <id of a hub, or of one of the people>: he stands there (Dale)
 			Folk.to(x)
 			await secs(1.0)

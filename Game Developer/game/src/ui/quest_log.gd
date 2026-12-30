@@ -10,6 +10,7 @@ func make() -> void:
 	wide = 720.0
 	tall = 460.0
 	place = "left"
+	near = true
 	pauses = false
 	sound = "book_open"
 	shuts = "book_close"

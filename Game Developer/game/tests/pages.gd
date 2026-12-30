@@ -130,7 +130,7 @@ func _keys() -> void:
 	tap(KEY_TAB)
 	await step(3)
 	l = H._lesson()
-	want(Combat.target == m and l.size() == 2 and l[0] == "Right click", "chosen: how to strike it (%s)" % [l])
+	want(Combat.target == m and l.size() == 2 and "strike" in " ".join(l), "chosen: how to strike it (%s)" % [l])
 	await pic("lesson_2")
 	for i in 40:      # numbers beside the name
 		await fight(0.1)

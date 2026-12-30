@@ -8,6 +8,7 @@ var _all_: Array = []
 func make() -> void:
 	wide = 520.0
 	place = "left"
+	near = true
 	pauses = false
 	sound = "talk"
 

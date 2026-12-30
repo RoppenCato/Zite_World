@@ -20,6 +20,7 @@ extends CanvasLayer
 ##   Ui.open("beasts", {"mob": "green_slime"})  {"item": "warrior_hands_04"}  {"find": "gloves 20"}      the Book of Beasts at one creature, at whoever drops a thing, at what is searched (Vera)
 ##   Ui.open("map", {"mob": "green_slime"})             the map with the grounds of a creature ringed
 ##   Ui.ask("Throw it away?", "Throw away", func(): ...)
+##   Ui.toggle("bag")  the main bag alone;  Ui.bags()  all of them, as Ui.open("bag")
 ## **A board of one's own**: a script that extends UiPanel (src/ui/panel.gd says how), then  Ui.add("fishing", preload("..."), KEY_K, "Fishing")      opened and shut by its key
 
 const NAMES := {"title": "title", "try": "try_board", "make": "make", "menu": "menu", "settings": "settings", "saves": "saves", "reports": "reports", "ask": "ask", "over": "over",
@@ -79,6 +80,7 @@ func _start(main: Main) -> void:
 		_action(n, KEYS[n][0], KEYS[n][1])
 		boards[n].key = n
 		boards[n].words = KEYS[n][1]
+	_action("bags", KEY_B | KEY_MASK_SHIFT, "All bags")
 	_action("menu", KEY_ESCAPE, "")
 	_action("report", KEY_F8, "Tell of a fault")
 	_action("plates", KEY_V, "Name plates")
@@ -197,6 +199,7 @@ static func open(n: String, what: Variant = null, from := "") -> void:
 		for q: String in p.beside:
 			if q in shown: continue
 			shown.append(q)
+			get_panel(q).what = null
 			_show(q, true)
 	shown.erase(n)
 	shown.append(n)
@@ -252,7 +255,12 @@ static func close() -> void:
 
 static func toggle(n: String) -> void:
 	if n in shown: shut(n)
-	elif panel == "" or not get_panel(panel).stays: open(n)
+	elif panel == "" or not get_panel(panel).stays: open(n, "main" if n == "bag" else null)
+
+## All his bags; the same again shuts them. The main one alone is toggle("bag").
+static func bags() -> void:
+	if "bag" in shown and get_panel("bag").call("whole"): return shut("bag")
+	if panel == "" or not get_panel(panel).stays: open("bag")
 
 ## What a board shows has changed: it is laid anew at the end of the frame, once.
 static func fresh(n := "") -> void: for q: String in shown: if n == "" or q == n: it._stale[q] = true
@@ -403,7 +411,33 @@ func _now(k: String, id: String) -> void:
 				hi = maxi(hi, int(m.levels[1]))
 			hud.sub(q.name, "Level %d to %d" % [lo, hi] if hi > lo else "Level %d" % hi if hi else "Lair" if q.has("boss") else "")
 
-func _input(e: InputEvent) -> void: if e is InputEventMouse: mouse_at = e.position
+## The mouse, before any board has it. He runs and steers on while boards are open: while a button that went down in the world is held the whole mouse is the hands', for the pointer is hidden then and lies on
+## whichever board is in the middle; and the right button, pressed on a board where it does nothing (takes_right), turns the eye there too. All else goes Godot's own way through the boards.
+func _input(e: InputEvent) -> void:
+	if not e is InputEventMouse: return
+	var h: Hands = Main.it.hands if Main.it else null
+	if h == null or not h._hid: mouse_at = e.position
+	if h == null or pauses(): return
+	var b: int = e.button_index if e is InputEventMouseButton else 0
+	if b > MOUSE_BUTTON_MIDDLE: return
+	if not _held(h):
+		if b != MOUSE_BUTTON_RIGHT or not e.pressed or not over_glass(e.position) or UiScrolls.place >= 0 or get_viewport().gui_is_dragging() or _takes_right(hold, e.position): return
+		_on_board = true
+		tip.away()
+	h.event(e)
+	if _on_board and b == MOUSE_BUTTON_RIGHT and not e.pressed:
+		_on_board = false
+		h.click_right = null      # let go at once it is no click on whoever stands behind the board
+	get_viewport().set_input_as_handled()
+var _on_board := false                     ## the right button went down on a board
+
+static func _held(h: Hands) -> bool: return h.call("holds") if h.has_method("holds") else h._down[0] > 0.0 or h._down[1] > 0.0
+
+## Whether something at that point of the glass has a use for the right button: a control says so by  func takes_right(p: Vector2) -> bool  (p on the glass).
+static func _takes_right(c: Control, p: Vector2) -> bool:
+	if not c.visible or c.clip_contents and not c.get_global_rect().has_point(p): return false
+	for q in c.get_children(): if q is Control and _takes_right(q, p): return true
+	return c.has_method("takes_right") and c.get_global_rect().has_point(p) and c.call("takes_right", p)
 
 # ---------------------------------------------------------------- keys
 
@@ -459,21 +493,28 @@ static func bind(n: String, code: int) -> void:
 		for e in InputMap.action_get_events(o): if code_of(e) == code: InputMap.action_erase_event(o, e)
 	for e in InputMap.action_get_events(n): if _is_ours(e): InputMap.action_erase_event(n, e)
 	if code: InputMap.action_add_event(n, _event(code))
-	var all := {}
-	for o: String in words_for:
-		if not InputMap.has_action(o): continue
-		all[o] = 0
-		for e in InputMap.action_get_events(o): if all[o] == 0: all[o] = code_of(e)
+	var all := {}      # only what is not as it came: when the game moves a key later, that reaches him all the same
+	for o: String in words_for: if InputMap.has_action(o) and _code(InputMap.action_get_events(o)) != _code(_first_keys.get(o, [])): all[o] = _code(InputMap.action_get_events(o))
 	Save.settings.keys = all
+
+static func _code(events: Array) -> int:
+	for e: InputEvent in events: if code_of(e): return code_of(e)
+	return 0
 
 static var _first_keys := {}
 
 static func keys_from_settings() -> void:
 	if _first_keys.is_empty():
 		for n: String in words_for: if InputMap.has_action(n): _first_keys[n] = InputMap.action_get_events(n).filter(_is_ours)
-	for n: String in Save.settings.keys:
+	var his := {}      # once one changed key wrote all of them down
+	for n: String in Save.settings.keys: if int(Save.settings.keys[n]) != _code(_first_keys.get(n, [])): his[n] = int(Save.settings.keys[n])
+	Save.settings.keys = his
+	for n: String in his:      # what he chose himself goes before whatever the game lays there
+		for o: String in words_for: if InputMap.has_action(o) and not his.has(o):
+			for e in InputMap.action_get_events(o): if his[n] and code_of(e) == his[n]: InputMap.action_erase_event(o, e)
+	for n: String in his:
 		if not InputMap.has_action(n): continue
-		var c := int(Save.settings.keys[n])
+		var c := int(his[n])
 		if InputMap.action_get_events(n).any(func(e: InputEvent) -> bool: return code_of(e) == c): continue
 		for e in InputMap.action_get_events(n): if _is_ours(e): InputMap.action_erase_event(n, e)
 		if c: InputMap.action_add_event(n, _event(c))
@@ -506,6 +547,9 @@ func _key(e: InputEvent) -> bool:
 				if pauses(): return true
 				toggle(n)
 				return true
+		if e.is_action_pressed("bags", false, true):
+			if not pauses(): bags()
+			return true
 		if not pauses():
 			for i in 24:
 				if e.is_action_pressed(("bar_%d" % (i + 1)) if i < 12 else ("bar2_%d" % (i - 11)), false, true):

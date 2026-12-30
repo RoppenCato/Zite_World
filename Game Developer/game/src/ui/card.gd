@@ -191,7 +191,7 @@ static func ability(id: String, rank := 0, foot := "") -> Dictionary:
 	var ranks: Array = a.get("ranks", [])
 	var q := {"title": a.get("name", id), "colour": UiLook.legible(UiLook.hue(str(a.get("school", "physical"))), false), "right": "Rank %d" % rank if ranks.size() > 1 else "", "text": Rules.words(id, rank), "foot": foot, "sub": school(a), "lines": []}
 	if q.text == "": q.text = a.get("text", "")
-	if foot == "" and a.get("kind", "") == "swing" and Sheet.level < 6: q.foot = "%s or a click chooses a foe, a right click strikes it" % Ui.key_of("next")
+	if foot == "" and a.get("kind", "") == "swing" and Sheet.level < 6: q.foot = "Hold the left mouse button to strike; %s chooses a foe" % Ui.key_of("next")
 	var l: Array = q.lines
 	var kind := str(a.get("kind", ""))
 	if kind == "passive": l.append({"l": "Always at work", "colour": "dim"})

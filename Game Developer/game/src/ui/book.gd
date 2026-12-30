@@ -100,6 +100,7 @@ class Spell extends Control:
 		elif a.get("kind", "") == "passive": w += ", always at work"
 		UiLook.write_in(self, w, Vector2(H + 5, 46), size.x - H - 12, 14, hue, UiLook.soft, 0.0)
 		if id in Sheet.bar: UiLook.put(self, "gem", Vector2(size.x - 11, 15), 9.0)
+	func takes_right(_p: Vector2) -> bool: return true
 	func _gui_input(e: InputEvent) -> void:
 		if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT): return
 		accept_event()

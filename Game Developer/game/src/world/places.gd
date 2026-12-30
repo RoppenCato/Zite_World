@@ -559,9 +559,7 @@ static func doze(m: String) -> void:
 	veil(m, false)
 
 static func _dark(m: String) -> void:
-	for n: int in _woken.get(m, []):
-		if Lamps.all.has(n): Lamps.all[n].remove_meta("in")      # or the real lamp it has been given burns on
-		Lamps.drop(n)
+	for n: int in _woken.get(m, []): Lamps.drop(n)
 	_woken.erase(m)
 
 static func near(at: Vector3, r: float) -> Array:

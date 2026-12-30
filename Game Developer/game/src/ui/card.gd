@@ -47,7 +47,7 @@ func lay(q: Dictionary, by: Object = null, out: Control = null) -> void:
 		var st := Control.new()
 		st.custom_minimum_size = Vector2(90, 20)
 		st.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		st.draw.connect(func() -> void: UiScrolls.stars(st, Vector2(0, 9), q.scrolls))
+		st.draw.connect(func() -> void: UiScrolls.sockets(st, Vector2(0, 9), q.scrolls))
 		_box.add_child(st)
 	for l: String in q.get("gave", []): _line(l, UiLook.hue("coin"), UiLook.soft, UiLook.size - 2)
 	if q.get("text", ""):
@@ -144,12 +144,23 @@ static func item(i: Dictionary, foot := "", worth := -1) -> Dictionary:
 		q.foot = no if no else "Click: " + Items.scroll_said(UiScrolls.in_hand().id, i)
 		q.compare = []
 	var first: Dictionary = q.lines[0].duplicate() if q.get("lines") else {}      # beside what it is: how often a scroll takes, and who can use a thing
-	if i.get("kind", "") == "scroll": first.r = _chance(str(i.id))
+	if i.get("kind", "") == "scroll":
+		first.r = _chance(str(i.id))
+		for w: String in [" It takes", " It always"]: if w in str(q.text): q.text = str(q.text).get_slice(w, 0) + (" If it fails, the place is used up." if w == " It takes" else "")      # how often stands above already
 	elif i.get("kind", "") == "material": first.r = ", ".join(Craft.users(i.id)).capitalize() if Craft.users(i.id).size() < 2 else ", ".join(Craft.users(i.id).map(func(w: String) -> String: return w.capitalize()))
 	if first.get("r"):
 		q.lines = q.lines.duplicate()
 		q.lines[0] = first
 	q.worth = maxi(0, worth)      # Items.card says itself what it sells for
+	return q
+
+## One price on a card: what the whole heap brings (n), or none where the stall has its own beside it (0).
+static func price(q: Dictionary, i: Dictionary, n: int) -> Dictionary:
+	q.lines = q.get("lines", []).filter(func(l: Dictionary) -> bool: return l.l != "Sells for" or n > 0).map(func(l: Dictionary) -> Dictionary:
+		if l.l != "Sells for": return l
+		var o := l.duplicate()
+		o.r = UiLook.num(int(i.get("worth", 0)) * n)
+		return o)
 	return q
 
 static func _chance(id: String) -> String:

@@ -162,12 +162,12 @@ static func _tint(M: Dictionary, keys: Array, to: Vector3, much: float) -> void:
 static func _own(M: Dictionary) -> void:
 	_tint(M, ["fog", "far", "hor"], Vector3(1.30, 0.84, 1.02), 0.30 * now.petalwind)
 	_tint(M, ["fog", "side"], Vector3(0.62, 1.10, 1.45), 0.30 * now.sporelight)
-	_tint(M, ["fog", "far", "hor"], Vector3(1.32, 0.96, 0.62), 0.45 * now.heat)
+	_tint(M, ["fog", "far", "hor"], Vector3(1.32, 0.96, 0.62), 0.55 * now.heat)
 	_tint(M, ["mid"], Vector3(1.05, 1.02, 0.82), 0.35 * now.heat)
 	_tint(M, ["fog", "far"], Vector3(0.70, 1.15, 0.72), 0.35 * now.witchlight)
 	_tint(M, ["fog", "far"], Vector3(1.22, 1.0, 0.66), 0.35 * now.crownlight)
-	M.shadow = lerpf(M.shadow, 0.80, now.crownlight)
-	for k: String in ["up", "side", "mid", "top"]: M[k] = (M[k] as Vector3) * (1.0 - 0.30 * now.crownlight)      # what is not in the beams stands back a little
+	M.shadow = lerpf(M.shadow, 0.86, now.crownlight)
+	for k: String in ["up", "side", "mid", "top"]: M[k] = (M[k] as Vector3) * (1.0 - 0.34 * now.crownlight)      # what is not in the beams stands back a little
 	M.galaxy *= 1.0 + 0.5 * now.starfall
 	M.clear = maxf(M.clear, 24.0 + 2.7 * M.mist.z - 17.0 / maxf(M.mist.x, 0.01))      # the thicker and deeper the mist, the further from the eye it begins: a foe at 25 m is always seen
 	M.air.wisps = M.air.get("wisps", 0.0) + 0.6 * now.witchlight

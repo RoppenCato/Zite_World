@@ -9,7 +9,12 @@ BUS = {"effects": .8, "world": .7, "music": .35}; BANDS = [60, 125, 250, 500, 10
 H = .1; N = int(.2 * SR)
 
 
-def tape(d, n): return np.fromfile(os.path.join(d, n + ".f32"), dtype=np.float32).reshape(-1, 2).astype(np.float64)
+def tape(d, n):
+    """Raw numbers of one part. What sounds on the bus Water (under the water) belongs to the effects."""
+    x = _raw(d, n); w = os.path.join(d, "water.f32")
+    if n == "effects" and os.path.exists(w): y = _raw(d, "water"); k = min(len(x), len(y)); x = x[:k] + y[:k]
+    return x
+def _raw(d, n): return np.fromfile(os.path.join(d, n + ".f32"), dtype=np.float32).reshape(-1, 2).astype(np.float64)
 
 
 def bands(x):
@@ -53,7 +58,7 @@ def one(name, mp3=None):
             continue
         nme, vol, far, bus = q[1], float(q[2]), float(q[3]), q[4]; e = files.get(nme)
         if not e: continue
-        g = vol + (min(0, 20 * np.log10(float(e.get("far", 7)) / max(far, .01))) if far else 0) + db({"Effects": .8}.get(bus, .7)); own = np.mean([filed(f) for f in e["f"]], axis=0) * 10 ** (g / 10)
+        g = (min(0, vol + 20 * np.log10(float(e.get("far", 7)) / max(far, .01))) if far else vol) + db({"Effects": .8}.get("Effects" if bus == "Water" else bus, .7)); own = np.mean([filed(f) for f in e["f"]], axis=0) * 10 ** (g / 10)
         i = min(int(t / H), B["effects"].shape[1] - 1); j = slice(max(0, i - 1), i + 5); all_ = sum(b[:, j] for b in B.values()).mean(1); rest = np.maximum(all_ - own * .5, all_ * .15) + 1e-9; snr = float(pw(own / rest).max()); ev.setdefault(nme, []).append((t, float(pw(own.sum())), snr))
     out.append("what goes on: " + ", ".join("%s %.0f" % (k, np.mean(v)) for k, v in sorted(beds.items(), key=lambda q: -np.mean(q[1]))))
     mins = n / SR / 60; out.append("%-28s %5s %6s %7s %7s  %s" % ("sound", "times", "a min", "loud", "over", "takes, shortest gap"))

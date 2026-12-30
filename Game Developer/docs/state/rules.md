@@ -246,12 +246,12 @@ The other trees at 20, 40, 60 (measured with fewer bouts): warlord 1.1, 0.9, 1.3
 
 | boss | who | plain: time, health it cost | everything: the same | as quick |
 |---|---|---|---|---|
-| Gorrok, 20 | berserker | 92 s, 1.07 | 73 s, 0.71 | 1.26 |
-| Gorrok, 20 | pyromancer | 87 s, 0.77 | 65 s, 0.49 | 1.34 |
-| Hrimgar, 45 | berserker | 110 s, 1.34 | 90 s, 0.90 | 1.22 |
-| Hrimgar, 45 | pyromancer | 121 s, 0.73 | 91 s, 0.16 | 1.33 |
+| Gorrok, 20 | berserker | 92 s, 1.07 | 71 s, 0.73 | 1.30 |
+| Gorrok, 20 | pyromancer | 87 s, 0.77 | 65 s, 0.50 | 1.34 |
+| Hrimgar, 45 | berserker | 110 s, 1.34 | 91 s, 0.96 | 1.21 |
+| Hrimgar, 45 | pyromancer | 121 s, 0.73 | 96 s, 0.41 | 1.26 |
 
-1.00 is one whole bar of health. The dragon did 9 % of her harm at Hrimgar. The sums say the same to within a tenth.
+1.00 is one whole bar of health. The dragon did 9 % of her harm at Hrimgar. The sums say 1.23 and 1.37 for Gorrok, 1.17 and 1.41 for the boss at 40. Trinkets: honey with the crown, honey with the tear.
 
 ## The six trees side by side, in the real game (2026-12-30)
 

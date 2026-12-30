@@ -36,12 +36,14 @@ func _all() -> void:
 func _start(c: String, l := 1) -> void:
 	Folk._of = {}
 	for r: Dictionary in Data.table("npcs").people: Folk._of[r.id] = r
+	Mounts.owned = {}
 	Quests.start()
 	Trade.start()
 	Sheet.make("Testling", c, {})
 	if l > 1: Sheet.set_level(l)
 
 func _npc(id: String) -> bool: return Folk._of.has(id)
+func _sells(who: String, what: String) -> bool: return _npc(who) and what in Data.table("shops").get(Folk._of[who].get("shop", ""), {}).get("sells", [])
 func _each_of(v: Variant) -> Array: return v.values() if v is Dictionary else v if v is Array else [v]
 
 # ---------------------------------------------------------------- who and what there is
@@ -118,7 +120,7 @@ func _quests() -> void:
 				"talk": for who: String in _each_of(t.of): want(_npc(who), "%s: %s lives" % [where, who])
 				"reach": want(not Quests.place(t.of).is_empty(), "%s: there is a place %s" % [where, t.of])
 				"do":
-					want(t.of in ["wear", "learn", "talent", "mount", "bounty", "craft", "scroll", "light", "dawn"], "%s: a deed" % where)
+					want(t.of in ["wear", "learn", "talent", "mount", "bounty", "craft", "scroll", "light", "dawn", "meet"], "%s: a deed" % where)
 					if t.of == "light": want(t.what in DawnScene.SMALL and Rules.abilities("magician").any(func(a: String) -> bool: return Rules.ability(a).get("school", "") == t.what and Quests.first_level(a) <= int(r.level)), "%s: he has a spell of %s by then" % [where, str(t.what)])
 					if t.of in ["craft", "scroll"]: want(_npc(str(t.get("by", ""))) and Folk._of[t.by].has("craft"), "%s: somebody does it with him" % where)
 					if t.of == "craft":      # the piece has a name (Ross's find 39: a shield did for gloves), its maker makes it for this class, and out of what the quest asks for, no more and no less
@@ -128,7 +130,9 @@ func _quests() -> void:
 						var goes := {}
 						if t.has("what"): for q: Dictionary in Craft.needs(t.what): goes[q.id] = int(q.n)
 						want(asked == goes, "%s: it is made of %s, he is asked for %s" % [where, str(goes), str(asked)])
+					if t.of == "meet": want(Mounts.ALL.has(t.what) and r.get("brings", "") == t.what and r.get("waits", "") == t.at and int(r.level) == int(Mounts.row(t.what).level) and Quests.first(id) == int(r.level) and r.has("letter") and r.after.is_empty() and not Quests.hard(id), "%s: %s comes to everybody at its level, by a letter" % [where, t.what])
 				"have":
+					if t.has("by"): want(_sells(t.by, t.of), "%s: %s sells it" % [where, t.by])
 					want(Items.make(t.of).kind == "material" and Items.make(t.of).name in str(t.words) or str(t.words).contains(str(Items.make(t.of).name).left(8)), "%s: it is a %s, and is called so" % [where, Items.make(t.of).name])
 					for m: String in t.get("from", []):
 						want((Loot.of(m).get("things", []) as Array).any(func(q: Dictionary) -> bool: return q.id == t.of), "%s: a %s carries it" % [where, m])
@@ -146,6 +150,7 @@ func _quests() -> void:
 					Sheet.cls = c
 					var i := Quests.make(s, id)
 					want(i.kind != "material" and int(i.level) <= int(r.level) + 1, "%s gives a %s a true thing he can use: %s (%d)" % [id, c, i.name, i.level])
+	want(Waits.rows().map(func(id: String) -> String: return T[id].brings) == Mounts.ALL.keys(), "each mount comes to him by a quest of its own: %s" % str(Waits.rows()))
 	frag.sort()
 	want(frag == [1, 2, 3, 4, 5, 6, 7, 8], "eight pieces, each once: %s" % str(frag))
 
@@ -191,7 +196,7 @@ func _do(id: String, i: int) -> int:
 				"learn": for q: Dictionary in Sheet.can_learn(60): if q.ok and open.call() and (not t.has("what") or Quests.mine(t.what) == q.id): Sheet.learn(q.id, int(q.rank))
 				"talent": for tr: String in Talents.rows(): if open.call(): Sheet.put_talent(tr)
 				"mount": Bus.it.mounted.emit(str(t.get("what", "mount_moonstag")))
-				"light", "dawn": Quests.did(t.of, str(t.get("what", "")))
+				"light", "dawn", "meet": Quests.did(t.of, str(t.get("what", "")))
 				"craft":
 					Sheet.gain_coins(200)
 					Bus.it.crafted.emit(Items.make("made_shield_01" if Sheet.cls == "warrior" else "made_magician_feet_01"))
@@ -410,10 +415,16 @@ func _offers() -> void:
 	for c: String in ["warrior", "magician"]:
 		_start(c, 6)
 		for r: Dictionary in Data.table("npcs").people:
-			if "sell" in r.does: want(Speech._choices(r.id).any(func(q: Array) -> bool: return q[0] == "I have something to sell"), "%s buys from a %s" % [r.id, c])
+			if "sell" in r.does: want(Speech._choices(r.id).any(func(q: Array) -> bool: return q[0] in ["Show me what you have", "I have something to sell"]), "%s buys from a %s" % [r.id, c])
 			if not r.has("craft"): continue
 			var says: bool = Speech._choices(r.id).any(func(q: Array) -> bool: return q[0] == "Can you make me something?")
 			want(says == not Craft.list(r.craft, c).is_empty(), "%s offers a %s to make something: %s" % [r.id, c, str(says)])
+		for l: int in [19, 20, 29, 30]:
+			_start(c, l)
+			var hums: bool = Speech._choices("emrys").any(func(q: Array) -> bool: return q[0] == "What is it that hums?")
+			want(hums == (c == "magician" and l in [20, 29]), "Emrys, to a %s of %d, of what hums: %s" % [c, l, str(hums)])
+		want("thirty" in Speech.HUM and Quests.first("gs_sparks") == 30, "and he says the right level")
+		_start(c, 6)
 		Sheet.outfit(6, "uncommon", false)
 		for id: String in ["scroll_might_mad_1", "scroll_stone_bold_1", "scroll_might_sure_1"]: Sheet.give(Items.make(id))
 		want(Sheet.bag[Speech._scroll_for("quentin")[0]].item.id == "scroll_might_sure_1", "without his quest: the one that stays")

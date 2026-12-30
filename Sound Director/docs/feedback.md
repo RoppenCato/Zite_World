@@ -18,3 +18,5 @@ His words are quoted as he wrote them. The rules drawn from them stand under the
 - 2026-12-30 (mine): a creature's voice from a sound model: measure which of its tones are clean and what note they are, and build all it says from those few. It has one throat then, and it is in tune.
 - 2026-12-30 (mine): keep one note back. A song that lacks its third all the way up the stair has something to give at the top.
 - 2026-12-30 (mine): weather is weighed against the cries of foes, not against silence.
+- 2026-12-30 (mine): two beds that are right by themselves (a coast's wind, a storm) are too much together: when the weather comes, the land's own air steps back.
+- 2026-12-30 (mine): count how often a sound comes in real play before deciding how many takes it needs.

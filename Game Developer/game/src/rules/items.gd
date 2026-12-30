@@ -88,13 +88,13 @@ static func _gear(id: String, kind: String, tier: int, rarity: String, seed_: in
 	else: o.name = str(K.names[tier])
 	if K.has("dps"):
 		o.speed = float(K.speed)
-		o.dps = float(K.dps) * grown
+		o.dps = float(K.dps) * grown * Rules.his_harm()
 		o.dmg = [maxi(1, roundi(o.dps * o.speed * 0.8)), maxi(2, roundi(o.dps * o.speed * 1.2))]
 		o.hands = int(K.hands)
 		if element:      # "The Flaming Long Dawn": the article stays in front
 			var the := "The " if str(o.name).begins_with("The ") else ""
 			o.name = "%s%s %s" % [the, G.elements[element].name, str(o.name).trim_prefix("The ")]
-	if K.has("spell"): o.spell = float(K.spell) * grown
+	if K.has("spell"): o.spell = float(K.spell) * grown * Rules.his_harm()
 	o.worth = maxi(1, roundi(Rules.coins(o.level) * float(G.slots[slot].price) * float(R.worth) * (0.6 if K.get("hands", 0) == 1 and slot == "weapon" else 1.0)))
 	return o
 
@@ -122,7 +122,7 @@ static func _good(id: String) -> Dictionary:
 	if g.has("levels"): l = roundi((float(g.levels[0]) + float(g.levels[1])) / 2.0)
 	var junk: bool = g.kind == "material"
 	var pay := Rules.coins(l) * float(g.get("price", 0.0)) * (1.0 if junk else 0.25)
-	var o := {"id": id, "kind": g.kind, "slot": "", "tier": tier_of(l), "level": 1 if junk or g.kind == "bag" else l, "rarity": g.get("rarity", "common"), "element": "", "name": g.name, "icon": g.get("icon", id), "model": "", "cls": g.get("cls", ""), "stats": {}, "worth": maxi(1, roundi(pay)) if float(g.get("price", 0.0)) > 0.0 else 0, "seed": 0, "text": g.get("text", ""), "bound": false, "stack": int(g.get("stack", 1)), "use": g.has("use") or g.kind == "mount"}
+	var o := {"id": id, "kind": g.kind, "slot": "", "tier": tier_of(l), "level": 1 if junk or g.kind == "bag" else l, "rarity": g.get("rarity", "common"), "element": "", "name": g.name, "icon": picture(g, id), "model": "", "cls": g.get("cls", ""), "stats": {}, "worth": maxi(1, roundi(pay)) if float(g.get("price", 0.0)) > 0.0 else 0, "seed": 0, "text": g.get("text", ""), "bound": false, "stack": int(g.get("stack", 1)), "use": g.has("use") or g.kind == "mount"}
 	if g.has("places"): o.places = int(g.places)
 	if g.has("upto"): o.upto = int(g.upto)
 	return o
@@ -264,9 +264,9 @@ static func score(item: Dictionary) -> float:
 	if item.is_empty() or item.slot == "": return 0.0
 	var s := 0.0
 	var W := {"main": 0.1, "strength": 0.1, "intellect": 0.1, "stamina": 0.05, "armour": 0.02}
-	var p := Rules.curve("par_power", float(item.level))
+	var p := Rules.curve("par_power", float(item.level)) / Rules.his_harm()
 	for k: String in item.stats: s += float(item.stats[k]) * (float(W[k]) if W.has(k) else p * (0.01 if k != "crit_harm" else 0.002))
-	return s + float(item.get("dps", 0.0)) + float(item.get("spell", 0.0))
+	return s + (float(item.get("dps", 0.0)) + float(item.get("spell", 0.0))) / Rules.his_harm()
 
 # ---------------------------------------------------------------- made by hands
 
@@ -327,9 +327,11 @@ static func _scroll(id: String) -> Dictionary:
 	return o
 
 ## The picture of a kind of scroll: the one meant for it as soon as that file is there, until then the other ("or").
-static func _picture(kind: String) -> String:
-	var K: Dictionary = _sc().kinds[kind]
-	var n: String = K.icon.get(Sheet.cls, "") if K.get("icon") is Dictionary else str(K.get("icon", "scroll_" + kind))
+static func _picture(kind: String) -> String: return picture(_sc().kinds[kind], "scroll_" + kind)
+
+## The same for any row that has an "icon": one name, or one for each class.
+static func picture(K: Dictionary, id: String) -> String:
+	var n: String = K.icon.get(Sheet.cls, "") if K.get("icon") is Dictionary else str(K.get("icon", id))
 	return n if not K.has("or") or ResourceLoader.exists("res://ui/icons/%s.png" % n) else str(K["or"])
 
 ## What one scroll gives that piece: reckoned from the piece's own tier, so that a large scroll on a small piece is no trick. Whole points, never fewer than its `least`; on a weapon so many harm a blow; critical chance and haste in percent.
@@ -340,7 +342,7 @@ static func _gives(kind: String, strength: String, item: Dictionary) -> float:
 	if str(K.adds) in ["crit", "haste"]: return x
 	x *= pow(float(_g().growth), int(item.tier))
 	match str(K.adds):
-		"dps": x *= float(_g().kinds[item.kind].dps) * float(item.speed)
+		"dps": x *= float(_g().kinds[item.kind].dps) * float(item.speed) * Rules.his_harm()
 		"armour": x *= float(_g().armour[item.cls])
 	return maxf(float(H.least), roundf(x))
 

@@ -23,12 +23,15 @@ func _init(where: Vector3, level_ := 1, o := {}) -> void:
 	yaw = PI
 	for k: String in o: if k in self: set(k, o[k])
 	hp = hp_max
-	at = Vector3(where.x, World.floor_at(where.x, where.z, where.y + 1.0), where.z)
+	at = Vector3(where.x, _bears(where, 1.0), where.z)
 	node = _made()
 	Main.it.add_child(node)
 	node.position = at
 	node.rotation.y = yaw
 	Bus.it.hit.connect(_hit)
+
+## Straw and wood float: in deep water it stands in it to the chest.
+func _bears(p: Vector3, up: float) -> float: return maxf(World.floor_at(p.x, p.z, p.y + up), World.water(p.x, p.z) - tall * 0.6)
 
 ## A post in a wooden cross, sacks of straw tied round it, a painted board on the chest. In the colours and the light of the game's things (Look, "thing").
 func _made() -> Node3D:
@@ -129,7 +132,7 @@ func tick(dt: float) -> void:
 	if _vy != 0.0 or _up > 0.0:
 		_up = maxf(0.0, _up + _vy * dt)
 		_vy = _vy - Combat.G * dt if _up > 0.0 else 0.0
-	at.y = World.floor_at(at.x, at.z, at.y + 0.5)
+	at.y = _bears(at, 0.5)
 	_rock_v += (-_rock * 160.0 - _rock_v * 9.0) * dt
 	_rock += _rock_v * dt
 	node.position = at + Vector3(0, _up, 0)

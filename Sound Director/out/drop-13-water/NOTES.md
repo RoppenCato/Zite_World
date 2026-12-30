@@ -23,5 +23,5 @@ By Melvin, SD, 2026-12-30. **Nobody has heard it.** Measured; the choices are mi
 - **Everything else dulls down there.** That is half of the effect: a low-pass at 700 Hz on the buses `Effects`, `World` and `Outside`, in 0.2 s, as `walls` does in `_ambience`. The music at half. Then `water_*` and `chest_sunken` must be played on a bus of their own (`Water`, straight to the master), or they are dulled twice.
 - `elixir_drink` in the place of `potion_drink`; the glow at 1.0 s.
 
-**Tested in the running game** as sounds alone, on dry land. **Not tested:** in its water.
+**Tested in the running game** as sounds alone, on dry land; in its water in drop 14.
 **Origin and licence:** dive, bed, swallows: soundbox's, made here; splashes, breath and hull water: free recordings; lock and lid Kenney's (CC0); harp, strings Versilian's (CC0). Name by name in `CREDITS.md`.

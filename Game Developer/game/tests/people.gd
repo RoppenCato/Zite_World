@@ -14,13 +14,38 @@ func _houses() -> void:
 var _built := false
 func _process(dt: float) -> void: if _built: Places.tick(dt, View.cam.global_position)
 
+## What a quest sends him to he reaches on his feet (Ross: into the middle of the Moonpool, among wolves), and there is more of what he gathers than he needs.
+func _underfoot() -> void:
+	for id: String in Quests.table():
+		var T: Array = Quests.table()[id].tasks
+		for i in T.size():
+			var t: Dictionary = T[i]
+			if t.kind == "reach":
+				var p := Quests.place(t.of)
+				var r := float(t.get("r", p.r)) - 0.5
+				var dry := 0
+				for k in 16:
+					var at := Vector2(p.x, p.z) + Vector2.from_angle(TAU * k / 16.0) * r
+					if maxf(World.height(at.x, at.y), World.floor_at(at.x, at.y, World.water(at.x, at.y) + 1.0 if World.water(at.x, at.y) > -1e6 else 1e6)) > World.water(at.x, at.y) - 1.0: dry += 1
+				want(dry >= 4, "%s: he can stand where it counts, on %d of 16 sides of %s" % [id, dry, t.of])
+			elif t.kind == "gather" and t.has("at"):
+				var n := Finds.places(id + str(i), Quests.place(t.at), int(t.n) * 2 + 2).size()
+				want(n >= int(t.n) + 2, "%s: %d of them lie there for %d" % [id, n, int(t.n)])
+
 func play() -> void:
 	Save.began = true
 	_houses()
+	_underfoot()
 	Sheet.make("Testling", str(Main.args.get("cls", "warrior")), {})
 	Person.spares = false
 	if Main.args.get("only", "") == "mounts":
 		await _mounts_heard()
+		return
+	if Main.args.get("only", "") == "waits":
+		await _waits()
+		return
+	if Main.args.get("only", "") == "fast":
+		await _fast()
 		return
 	if Main.args.has("moves_of"):
 		await _all_moves(str(Main.args.moves_of))
@@ -900,6 +925,155 @@ func _mounts_heard() -> void:
 	Mobs.peace = false
 	Folk.to("hearthglade")
 	await secs(0.5)
+
+# ---------------------------------------------------------------- the mounts that come to him (waits.gd)
+
+## Level 20, 40 and 60: the letter, the way there, the hand held out, the first ride back to who wrote it. What the new level's board, the trainer and the spellbook say of it.
+func _waits() -> void:
+	Mobs.peace = true
+	Sheet.set_level(17)
+	Folk.to("hearthglade")
+	await secs(4.0)
+	want(Waits.sent.is_empty() and Quests.log.is_empty() and Mounts.next().get("level", 0) == 20, "no letter before its time; the next mount is spoken of at 20")
+	want(Mounts.news(18) == ["At level 20 a mount waits for you"] and Mounts.news(17).is_empty(), "a new level's board looks forward: %s" % str(Mounts.news(18)))
+	for q: Array in [[20, "cr_saddle", "winifred"], [40, "cr_lion", "torvald"], [60, "en_wyrm", "lumi"]]:
+		var id: String = q[1]
+		var r := Quests.row(id)
+		var animal: String = r.brings
+		Folk.to(["stiltmere", "aurenhal", "lastlight"][int(q[0]) / 20 - 1])
+		await secs(0.5)
+		Sheet.set_level(int(q[0]) - 1)
+		Sheet.gain_xp(Rules.xp_to(int(q[0]) - 1) + 1)      # as it happens: with the board of a new level
+		want(Sheet.level == int(q[0]), "level %d" % Sheet.level)
+		await secs(1.6)
+		await pic("level_%d" % q[0])
+		await until(func() -> bool: return Quests.state(id) == "taken", 8.0)
+		if not want(Quests.state(id) == "taken" and Waits.sent.has(id) and Quests.entry(id).tracked, "a letter comes at level %d: %s" % [q[0], r.name]): continue
+		await until(func() -> bool: return Ui.it.hud.fan._now.get("kind", "") == "event", 12.0)
+		await secs(1.0)
+		want(Ui.it.hud.fan._now.get("title", "") == "A letter for you", "and the board says so")
+		await pic("letter_%d" % q[0])
+		want(Quests.marks().any(func(m: Dictionary) -> bool: return m.id == id and m.kind == "area"), "its place is on the map")
+		await secs(5.0)
+		var p := Quests.place(r.waits)
+		await tp(p.x + 13.0 * sin(float(p.yaw)), p.z + 13.0 * cos(float(p.yaw)), p.x, p.z)
+		await until(func() -> bool: return Waits._at.has("node"), 10.0)
+		if not want(Waits._at.get("id", "") == animal, "%s stands there" % animal): continue
+		await secs(2.5)
+		await pic("waits_%d" % q[0])
+		await go(p.x, p.z, 2.8, 12.0)
+		await secs(0.5)
+		if r.has("shy"):
+			key(KEY_E)
+			await step(2)
+			key(KEY_E, false)
+			await secs(2.6)
+			want(not Mounts.owned.has(animal), "it does not come as long as it wants something: %s" % Waits._wants())
+			if q[0] == 40: Sheet.give(Items.make("food_4"), 4)
+			else:
+				for t: Dictionary in Finds._things.duplicate(): if t.quest == id and int(Quests.entry(id).counts[0]) < 5: Quests.found(Quests.entry(id), 0, t.at)
+			await secs(0.5)
+		want(Folk.near().get("kind", "") == "mount", "E holds out his hand: %s" % str(Folk.near().get("do", "")))
+		await pic("near_%d" % q[0])
+		key(KEY_E)
+		await step(2)
+		key(KEY_E, false)
+		await secs(1.0)
+		await pic("hand_%d" % q[0])
+		await until(func() -> bool: return Mounts.owned.has(animal), 4.0)
+		await secs(0.4)
+		if not want(Mounts.owned.has(animal) and Folk.riding() == animal and Quests.state(id) == "ready", "it is his, he sits on it, and the quest is ready"): continue
+		if q[0] == 40: want(Sheet.count("food_4") == 1, "it has eaten three")
+		await secs(1.2)
+		await pic("his_%d" % q[0])
+		hold("forward")
+		await secs(1.5)
+		var a := hero().at
+		await secs(1.0)
+		want(absf(Vector2(hero().at.x - a.x, hero().at.z - a.z).length() / (5.4 * Mounts.pace(animal)) - 1.0) < 0.25, "it runs %.1f m/s, %s" % [Vector2(hero().at.x - a.x, hero().at.z - a.z).length(), Mounts.how_fast(animal)])
+		await pic("rides_%d" % q[0])
+		let("forward")
+		await secs(0.5)
+		tap(KEY_Z)
+		await secs(0.6)
+		want(Folk.riding() == "", "Z lets it go")
+		tap(KEY_Z)
+		await secs(1.8)
+		want(Folk.riding() == animal, "and calls the best he has")
+		await _to(q[2])
+		Folk.speak(q[2])
+		await secs(0.4)
+		Speech.quest(q[2], id)
+		await secs(0.4)
+		await pic("told_%d" % q[0])
+		Quests.finish(id)
+		want(Quests.done.has(id), "%s hears of it" % q[2])
+		await _shut()
+	want(Mounts.next().is_empty() and Mounts.best() == "mount_starwyrm", "he has all three, and the fastest comes")
+	Mounts.choose("mount_moonstag")
+	want(Mounts.best() == "mount_moonstag", "or the one he would rather have")
+	Ui.open("book")
+	await secs(0.3)
+	Ui.get_panel("book").tab = "mounts"
+	Ui.get_panel("book").fresh()
+	await secs(0.4)
+	await pic("book_mounts")
+	Ui.shut("book")
+	var kept := Stones._give().duplicate(true)
+	Stones._take(kept)
+	want(Mounts.pick == "mount_moonstag" and Waits.sent.size() == 3, "and it is kept")
+	Mobs.peace = false
+
+## The fastest of them where it is hard: through a town and its gates, along water and into it, up and down what is steep, a door. The land must be there, his feet on it, and the eye behind him.
+func _fast() -> void:
+	Mobs.peace = true
+	Sheet.set_level(60)
+	Mounts.owned["mount_starwyrm"] = true
+	Places.tells = true
+	for leg: Array in [["the road from Hearthglade to Millbrook", -60, 1262, 80, 930], ["up to Anvilrest", -1050, 60, -880, 0], ["over the Feather Crags", -1250, -260, -1050, 40], ["Emberhall to the terraces", -840, -790, -860, -1060], ["Last Light to the castle", 0, -700, 0, -1200], ["the coast", 860, -800, 1080, -1000]]:
+		await tp(float(leg[1]), float(leg[2]), float(leg[3]), float(leg[4]))
+		await secs(3.0)
+		Mounts._get_on("mount_starwyrm")
+		await secs(0.4)
+		Places.told.clear()
+		var o := {"low": 0.0, "near": 9.0, "far": 0.0, "fast": 0.0, "off": 0, "was": hero().at, "jump": 0.0}
+		var look := func() -> bool:
+			var h := hero()
+			o.low = minf(o.low, h.at.y - World.height(h.at.x, h.at.z))
+			var e: float = View.cam.global_position.distance_to(h.at)
+			o.near = minf(o.near, e)
+			o.far = maxf(o.far, e)
+			o.fast = maxf(o.fast, h.speed)
+			o.jump = maxf(o.jump, absf(h.at.y - o.was.y))
+			o.was = h.at
+			if Folk.riding() == "":
+				o.off += 1
+				if not h.swim and h.ground: Mounts._get_on("mount_starwyrm")
+			return false
+		var there: bool = await go(float(leg[3]), float(leg[4]), 14.0, 90.0, look)
+		want(o.low > -0.5 and o.far < 14.0, "%s: %s, at most %.1f m/s, never more than %.2f m under the land, the eye %.1f to %.1f m off, the greatest step in a frame %.2f m, off it %d frames, %d things late" % [leg[0], "there" if there else "held up %.0f m before, at %.0f, %.0f (he only knows straight on)" % [dist(float(leg[3]), float(leg[4])), hero().at.x, hero().at.z], o.fast, -o.low, o.near, o.far, o.jump, o.off, Places.told.filter(func(l: String) -> bool: return l.begins_with("LATE")).size()])
+		for l: String in Places.told.filter(func(l: String) -> bool: return l.begins_with("LATE")).slice(0, 4): say("  " + l)
+	# into the city by each of its roads, over the bridges and through the gates
+	var city := Zones.one("aurenhal")
+	for q: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://world/land/roads.json")).roads:
+		if q.kind != "road": continue
+		var way: Array = (q.pts as Array).map(func(a: Array) -> Vector2: return Vector2(float(a[0]), float(a[2])))
+		if way[-1].length() < way[0].length(): way.reverse()
+		if way[0].distance_to(Vector2(float(city.x), float(city.z))) > float(city.r) + 20.0: continue
+		way = way.filter(func(a: Vector2) -> bool: return a.length() < 330.0)
+		way.reverse()
+		if way.size() < 3: continue
+		await tp(way[0].x, way[0].y, way[1].x, way[1].y)
+		await secs(3.0)
+		Mounts._get_on("mount_starwyrm")
+		var ok := true
+		var top := 0.0
+		for a: Vector2 in way.slice(1):
+			if not ok: break
+			ok = await go(a.x, a.y, 5.0, 15.0)
+			top = maxf(top, hero().speed)
+		want(ok and Folk.riding() != "", "into Aurenhal from %.0f, %.0f to %.0f, %.0f%s" % [way[0].x, way[0].y, way[-1].x, way[-1].y, "" if ok else ": stuck at %.0f, %.0f" % [hero().at.x, hero().at.z]])
+	Mobs.peace = false
 
 # ---------------------------------------------------------------- a stall, the inn, a bounty, a chest, an herb
 

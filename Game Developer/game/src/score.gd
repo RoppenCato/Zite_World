@@ -62,9 +62,10 @@ static func _wish() -> String:
 static func _air(dt: float) -> void:
 	var r := _row()
 	var night := float(World.now.get("night", 0.0))
+	var wet := clampf(float(World.now.get("rain", 0.0)), 0.0, 1.0)      # birds and bees hold their peace in the rain, and a storm does not lie on the land's own wind at its full
 	for q: Dictionary in r.get("beds", []):
 		var k := float(q.g) * (1.0 if not q.has("when") else night if q.when == "night" else 1.0 - night)
-		Snd.bed(q.n, k)
+		Snd.bed(q.n, k * (1.0 - 0.6 * wet))
 	for n: String in Snd.beds_of("air_"):      # those of the place he has left
 		if not r.get("beds", []).any(func(q: Dictionary) -> bool: return q.n == n): Snd.bed(n, 0.0)
 	for q: Dictionary in r.get("now", []):
@@ -72,16 +73,17 @@ static func _air(dt: float) -> void:
 		if _next[q.n] > 0.0: continue
 		_next[q.n] = randf_range(q.every[0], q.every[1])
 		if q.has("when") and (night > 0.5) != (q.when == "night"): continue
+		if wet > 0.4 and q.get("when", "") == "day": continue
 		var a := randf() * TAU
 		Snd.at(q.n, Main.it.hero.at + Vector3(sin(a), 0.0, cos(a)) * randf_range(14.0, 34.0) + Vector3.UP * float(q.get("high", 4.0)), randf_range(0.5, 1.0) * float(q.get("g", 1.0)))
 
 # ---- what happens ----
 
 static func _level(_l: int) -> void: Snd.play("level_up")
-static func _learned(_i: String, _r: int) -> void: Snd.play("learn")
+static func _learned(_i: String, _r: int) -> void: if DawnScene.phase == "": Snd.play("learn")      # not into the first sound the little dragon makes
 static func _got(item: Dictionary, _n: int) -> void: Snd.play("loot_" + str(item.get("rarity", "common")))
 static func _coins(n: int, _all: int) -> void: if n > 0: Snd.play("coins")
-static func _quest(_id: String, state: String) -> void: if state in ["taken", "ready", "done"]: Snd.play("quest_" + state)
+static func _quest(_id: String, state: String) -> void: if state in ["taken", "ready", "done"] and DawnScene.phase == "": Snd.play("quest_" + state)
 static func _waystone(_id: String) -> void: Snd.play("waystone")
 static func _rose() -> void: Snd.play("rise")
 static func _worn(_s: String, item: Dictionary) -> void: if item: Snd.play("ui_wear")

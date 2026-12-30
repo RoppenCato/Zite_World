@@ -161,7 +161,7 @@ def stiltmere():
         for p in pts[1:]: L.put(T + "walkway_corner", *p, look(*p, *(p[0] + u[0], p[1] + u[1])), Y=Y + .01, s=1.0, clear=False)
         while y > high(*at) + .3 and k < 14: at = at + u * (1.3 if k == 0 else 1.2); y -= .27; k += 1; L.put(T + "walkway", *at, look(0, 0, *u) + 90, Y=y - 1.2, sx=1.0, clear=False) if 0 else L.put(T + "walkway_corner", *at, look(0, 0, *u), Y=y - 1.2, clear=False)
         return at, u
-    n_, u1 = shore("saffra-stiltmere", (884, 928, 13)); w_, u2 = shore("stiltmere-millbrook", (868, 946, 15)); e_, u3 = shore("graves", (892, 936, 14))
+    n_, u1 = shore("saffra-stiltmere", (882.2, 928, 13)); w_, u2 = shore("stiltmere-millbrook", (868, 946, 15)); e_, u3 = shore("graves", (892, 936, 14))
     # houses on their own decks beside the walks, with a board across to each
     def house(m, x, z, tx, tz, name=None, words=()):
         """A house at x, z whose door looks to tx, tz, a point on a deck or walk."""
@@ -180,7 +180,7 @@ def stiltmere():
     x, z = n_ + u1 * 2.5; signpost(L, x + 2.8, z, ["saffra", "stiltmere", "millbrook"])
     for k, (x, z) in enumerate(((869, 953.4), (893.6, 929.4), (883, 925.0), (861, 941.6))): L.put(T + "net_rack" if k % 2 else "props/fish_rack_a", x, z, 40 * k, Y=TOPY) if abs(x - 880) < 11.6 and abs(z - 940) < 11.6 else None
     S = Square(L, Y=TOPY); S.floor = lambda x, z: abs(x - cx) < 11.4 and abs(z - cz) < 11.4
-    for a, b in (((884, 928), (884, 936)), ((868, 946), (876, 944)), ((892, 936), (884, 938)), ((888, 951.4), (884, 946)), ((892.6, 943), (885, 941)), ((868.4, 928.4), (875, 935)), ((897, 949), (889, 946)), ((859, 951.4), (872, 948)), ((867.4, 934.6), (873, 936)), ((877, 952.6), (878, 946))): S.low.append((*a, *b, 1.9))
+    for a, b in (((882.2, 926), (884, 936)), ((868, 946), (876, 944)), ((892, 936), (884, 938)), ((888, 951.4), (884, 946)), ((892.6, 943), (885, 941)), ((868.4, 928.4), (875, 935)), ((897, 949), (889, 946)), ((859, 951.4), (872, 948)), ((867.4, 934.6), (873, 936)), ((877, 952.6), (878, 946))): S.low.append((*a, *b, 1.9))
     S.tell("marsh_boat", 6, -7); S.tell("chess", -6.5, 1.5); S.tell("table", -8, -6); S.tell("crates_cat", .7, -3.4); S.tell("fruit", 0, -8); S.tell("tubs", -3, 8); S.tell("tubs", 10, 9, within=10); S.tell("rugs", -8, 9.5, within=9, parts=[("props/rug_a", 0, 0, 90, {}), ("props/pot_b", -1.3, -.4, 0, {}), ("props/cat_a", .2, .1, 0, dict(y=.05)), ("props/basket_a", 1.3, .3, 0, {})]); S.tell("light", 8.6, 9.0, parts=[("props/barrel_a", 0, 0, 0, {}), ("props/barrel_b", .9, .1, 0, {}), ("props/cups", 0, 0, 0, dict(y=.96))]); S.beds(T + "lamp", "props/flower_tub_b", 17, 2); S.wide()
     d = lambda x, z: math.hypot(x - cx, z - cz); depth = lambda x, z: wet(x, z) and high(x, z) > -1.2
     L.strew([M + "willow_a", M + "willow_b", M + "willow_c"], 14, lambda x, z: 26 < d(x, z) < 86 and -1.2 < high(x, z), 4.6, dry=False, s=(.8, 1.15)); L.strew([M + "cattail_a", M + "reeds_a", M + "cattail_a"], 90, lambda x, z: 16 < d(x, z) < 86 and -1.2 < high(x, z) < .5, 1.2, dry=False); L.strew(["nature/crownlands/lily_a", "nature/moonwhisper/lily_a"], 70, lambda x, z: 14 < d(x, z) < 80 and depth(x, z), .8, dry=False, solid="no") if 0 else None

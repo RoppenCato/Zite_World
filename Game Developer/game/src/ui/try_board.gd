@@ -6,7 +6,13 @@ static var cls := "warrior"
 static var level := 20
 static var dress := "rare"
 static var falls := "each"         ## what the first bodies give: "each" one of every colour, one after another (Drops.shows); "" as in the game
-static var where := ""            ## a hub's id or a boss's; "": the town of his level
+static var where := ""            ## a hub's id, a boss's or one of NEWS; "": the town of his level
+static var sky := ""              ## the weather that is held (Weather.KINDS), "own" the land's own wonder, "" as it comes
+static var hour := -1.0           ## the time of day he comes at; -1: nine in the morning, as every new game
+
+## Straight to what Robin added on 2026-12-30: [word, what stands on the button, level (0: as chosen), class ("": as chosen)]
+const NEWS := [["craft", "A tailor or smith, with what they want in your bag", 0, ""], ["dawn", "The little dragon's dawn", 30, "magician"], ["sunk", "A sunken chest, and the elixir to breathe down there", 0, ""]]
+const SKIES := [["", "As it comes"], ["clear", "Clear"], ["rain", "Rain"], ["rainbow", "Rainbow"], ["storm", "Storm"], ["snow", "Snow"], ["sand", "Sandstorm"], ["mist", "Mist"], ["own", "What only this land has"]]
 
 func make() -> void:
 	heading = "Try a hero"
@@ -25,6 +31,13 @@ func fresh() -> void:
 	chips("Or before a boss's gate, at its level", bosses().map(func(b: Array) -> Array: return [b[0], "%d  %s" % [b[1], b[2]]]), here, func(v: Variant) -> void: _pick(func() -> void:
 		where = v
 		level = boss_level(v)))
+	chips("Or straight to something new", NEWS, here, func(v: Variant) -> void: _pick(func() -> void:
+		where = v
+		for q: Array in NEWS: if q[0] == v:
+			if q[2]: level = q[2]
+			if q[3]: cls = q[3]))
+	chips("Weather", SKIES, sky, func(v: Variant) -> void: _pick(func() -> void: sky = v))
+	chips("Time of day", [[-1.0, "Morning"], [12.0, "Noon"], [19.3, "Evening"], [23.0, "Night"]], hour, func(v: Variant) -> void: _pick(func() -> void: hour = float(v)))
 	chips("What falls out of the first you fell", [["each", "One of every colour, common to legendary"], ["", "As in the game"]], falls, func(v: Variant) -> void: _pick(func() -> void: falls = v))
 	note("All skills of the level are learnt, and the talent points are yours to give (N). These heroes are kept apart from your own.", "Small")
 	into = foot_row()
@@ -74,8 +87,16 @@ static func go(cls_: String, level_: int, dress_: String, where_: String) -> voi
 	for h: Dictionary in Zones.hubs(): Stones.known[h.id] = true
 	for m: String in Mounts.ALL: if int(Data.table("goods")[m].level) <= level_: Mounts.owned[m] = true
 	Combat.left_with(1e9, 1e9 if Combat.hero.power_kind == "mana" else 0.0)
+	_knows(level_)
+	if cls_ == "magician" and level_ >= 30 and where_ != "dawn": Sheet.gain_skill("m_dragon")
 	if Mobs.is_boss(where_): _gate(where_)
-	else: Folk.to(where_)
+	else: match where_:
+		"craft": Folk.to(maker(cls_, level_))
+		"dawn": _dawn()
+		"sunk": _sunk()
+		_: Folk.to(where_)
+	World.set_weather(own() if sky == "own" else sky, true)
+	if hour >= 0.0: World.at_hour(hour)
 	Ui.it.hud.hush()      # not sixty levels and a bag full of things told one after the other
 	if falls: Drops.shows = Items.RARITY.duplicate()
 	Save.began = true
@@ -97,6 +118,42 @@ static func pack(cls_: String, l: int) -> void:
 		if not id.right(1).is_valid_int() or id.right(1) == str(clampi(1 + l / 20, 1, 3)): Sheet.give(Items.make(id), 2)
 	var made := made_for(cls_, l)
 	for id: String in made: for q: Dictionary in Craft.needs(id): Sheet.give(Items.make(q.id), int(q.n))
+
+## The one who makes what his class wears, in the town of his level.
+static func maker(cls_: String, l: int) -> String:
+	var hub := town(maxi(l, 5))
+	for p: Dictionary in Data.table("npcs").people: if p.hub == hub and p.get("craft", "") == ("smith" if cls_ == "warrior" else "tailor"): return p.id
+	return hub
+
+## Whatever lives below his level he has met: the Book of Beasts is half written, the rest of it still dark.
+static func _knows(l: int) -> void:
+	for a: Dictionary in Zones.areas():
+		for m: Dictionary in a.get("mobs", []): if int(m.levels[0]) < l - 2: Sheet.felled[m.id] = 5 + hash(m.id) % 60
+		if a.has("boss") and int(a.level) < l - 4: Sheet.felled[a.boss] = 1 + hash(a.boss) % 3
+
+## The weather that only the land he stands in has.
+static func own() -> String:
+	for k: String in Data.table("moods").zones.get(Zones.at(Hero.it.at.x, Hero.it.at.z), {}).get("weather", {}): if k in Weather.OWN and k != "rainbow": return k
+	return "storm"
+
+## On top of the Dawn Stair with the quest in his book; the three crystals are his to light.
+static func _dawn() -> void:
+	for q: String in Quests.row("gs_dawn").get("after", []) + ["gs_sparks"]: Quests.done[q] = 1      # what comes before it, without its materials
+	Quests.take("gs_dawn")
+	Hero.it.place(Places.spot("dawn_stair", "top"), Places.turn("dawn_stair", "top"))
+	Main.it.view.yaw = Hero.it.yaw
+
+## On the shore by a chest that lies deep, his face to it.
+static func _sunk() -> void:
+	var c := World.spot("sunken_crownlands_2")
+	var face := World.water(c.x, c.z)
+	for r in range(6, 160, 2): for i in 24:
+		var p := c + Vector3(sin(i * TAU / 24), 0, cos(i * TAU / 24)) * r
+		p.y = World.height(p.x, p.z)
+		if p.y < face + 0.3 or p.y > face + 3.0 or World.push(p, 0.6).distance_to(p) > 0.2: continue
+		Hero.it.place(p, atan2(c.x - p.x, c.z - p.z))
+		Main.it.view.yaw = Hero.it.yaw
+		return
 
 ## Two pieces of his level that somebody can make for him: something for the hands and a weapon.
 static func made_for(cls_: String, l: int) -> Array[String]:

@@ -4,7 +4,7 @@ Owner: Chuck. How everything built stands on the land, and how it is changed. Th
 
 ## What there is
 
-- `game/world/places/<id>.json`, 39 files: ten hubs, nineteen lairs (named as in the design), `ways` (bridges, signposts, milestones, shrines along the roads), `wild_<zone>` (camps of those who live there, two castles, the city of the dead, the abbey, small wonders).
+- `game/world/places/<id>.json`, 40 files: ten hubs, nineteen lairs (named as in the design), `dawn_stair`, `ways` (bridges, signposts, milestones, shrines along the roads), `wild_<zone>` (camps of those who live there, two castles, the city of the dead, the abbey, small wonders).
 - `game/src/world/places.gd` (`Places`): reads all of it at the start, gives `World` every solid and every floor one can step on, draws many of one thing in one go, near ones finer, lights the lamps that are near, moves what turns or floats.
 - `main.gd` starts it (`Places.start`) and tells it the time (`Places.tick`).
 - **Footpaths:** a hub's `"trod"` says where the grass is worn away and the road's own earth lies (`"earth"`: where it is taken from). `Places` changes the land's maps in the memory alone; under tents, rugs and stalls no grass grows either (`OPEN`). The map has a point every 2 m, so nothing finer shows.
@@ -19,8 +19,9 @@ Never by hand in the JSON: it is written by the scripts in `tools/places/`.
 ```
 python tools/places/hubs1.py millbrook        hearthglade, millbrook         hubs2.py: the seven others      aurenhal.py: the city (9 s)
 python tools/places/lairs.py gloop_grotto     the lairs                      wilds_lay.py sunblossom: the wild of a zone (4 s)
+python tools/places/dawn_lay.py               the Dawn Stair                 stalls.py millbrook: where in a town a stall has room
 python tools/places/ways.py                   bridges and signposts          make.py <word>: builds stand-in models again
-python tools/places/walk.py                   walks all 79 ways of the land through all that stands and says where he is stopped
+python tools/places/walk.py                   walks all 80 ways of the land through all that stands and says where he is stopped
 python tools/places/his.py [folder]           after every drop of Percy, AD: walls, floors, size and chimneys of his models, read from their shapes, into kit.json; then the layouts again
 python tools/places/fit.py C:/sheet.png stiltmere [folder]    draws where a shape (red) and its walls (blue) do not agree
 python tools/places/compare.py [folder]       how his sizes differ from the stand-ins'
@@ -49,6 +50,7 @@ The ways it walks are written by the layouts into `tools/places/ways/<hub>.json`
 - **A ruin made again** (six by Percy, AD, drop 37): copy the file, run `his.py`. Its walls are new, but the dice of the layouts go on falling by the footprint it was laid out with (`LAID` in `lay.py`), or half a coast moves for one wider rib. What hides something goes last of all (`gone` in `lairs.py`, `hide` in `overlap.py`). In the hollow tree the wall runs along the fronts of the roots (24.1 to 25.2 m from the middle, the floor ends at 24): nobody gets behind one.
 - **Straight to whom he sees**: `python tools/places/straight.py millbrook [x,z]` goes from the waystone, the square and every person straight to every other and tells where he sticks, and on what. A corner of a fence catches, a straight fence lets him slide along: so the corners of Millbrook's gardens and of the sunflower field are open (`Lay.away`, last of all, so that the dice of the others stay). The barn there is shut with a hurdle: open, it caught whoever went to the Humming Meadow.
 - **The tailor and the scribe** (Robin's additions, 2): spots `tailor` and `scribe` in the nine towns from Millbrook on, set by `tools/places/stalls.py` last of all, so that nothing else in a town moves. `python tools/places/stalls.py millbrook` seeks room for such a stall: level, off the roads and written ways, 5 m free before it, nobody's straight way through it, seen from the waystone. Lanternroot's and Aurenhal's tailor keep their houses and have a loom beside them. The roof is the town's own (`town/<hub>/booth`).
+- **The Dawn Stair** (Robin's additions, 6): place `dawn_stair`, laid by `tools/places/dawn_lay.py` along Ross's way of that name and on his heights: run it again when he has moved either. Spots: `foot`, `rest_1` to `rest_4` (the shrines), `top`, and before each crystal `great`, `fire`, `frost`, `thunder` (one stands there and looks at it). `Places.where("ruins/goldsands/dawn_great")` tells where a crystal itself stands. All four stand there dead; `Places.wake(id)` puts the whole model in its place, lit, with its lamp, marks and movements, and gives it back (`wake(id, false)`: the whole, still dead); `Places.doze(id)` undoes it. Who has lit them is the quest's to know.
 - **Out of the water**: nobody in a town swims more than 15 s to a way out (`tests/swim.gd`). At Gull's Rest three stairs in the quay and one at the end of each jetty, each with two red and white posts and lamps (`town/gullsrest/sea_stair`, `jetty_stair`, my own shapes). The foot of such a stair is a flat shelf one metre under the water, 1.4 m long: a swimmer's feet hang at -1.18 m, and without the shelf the second step stops him before he stands on the first.
 - What hangs over his head (a roof, a bell, the rock over a mine's mouth) has a solid too, or the eye goes into it: `MORE` in `his.py`. A wall thinner than 0.4 m does not stop the eye.
 - One or two real lights a thing: seven on a lantern string burnt a patch into the ground.

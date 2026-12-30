@@ -1,5 +1,7 @@
 # The first hour, played
 
+**These times are from before Robin's own first hour.** Since then his harm is halved and a kill teaches more: by the sums level 5 still takes 10 to 11 minutes of fighting; nobody has played the hour again.
+
 Ross, 2026-12-30, afternoon. The game from the title on, by the real keys and mouse, as somebody who has never seen it and knows the great online worlds, to level 8 and over the border into Moonwhisper Woods. A picture every 17 seconds from the player's own eye at 1920 x 1080. The player is a bot (`game/tests/first_hour.gd`), **one hour with each class: what stands here once may be luck.** Only what is still true stands here.
 
 | Run | The player | Trunk |

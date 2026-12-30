@@ -24,5 +24,5 @@ Pieces that never fly (a quest's reward, a chest): `drop_<rarity>` as they are s
 
 **Their rows say `g` 1.0, and that is right:** the loudness is in the files. Near by, the game lifts a sound with a place until it is at full scale (`max_db` 0 in `snd.gd`), and then rare, epic and legendary were all equally loud, louder than any blow. Take the files and the rows together.
 
-**Tested in the running game** with the sounds called by a test of mine (`tools\mix\mixbot.gd`, scene `news`): each is as loud near by as the table says. **Not tested:** with the real drops as they fly; a boss's ring of five at once.
+**Tested in the running game** with the sounds called by a test of mine (`tools\mix\mixbot.gd`, scene `news`): near by each was 3 dB under its table, for the placing left and right takes that much; the 3 dB were then given back by reckoning, without another recording. **Not tested:** with the real drops as they fly; a boss's ring of five at once.
 **Origin and licence:** Kenney (CC0), Versilian's instruments (CC0), our own reckoned voices, celesta and glass; name by name in `CREDITS.md`.

@@ -1,0 +1,91 @@
+class_name Trade
+extends RefCounted
+## The stalls: what is laid out, buying, selling, buying back; and the stables. Owner: Dale. Who has what: data/shops.json. The board shows Trade.now and calls what stands here; each deed gives why not, or "".
+
+const BACK := 8                      ## so many things he sold can be had again
+const MOUNTS := ["mount_moonstag", "mount_emberlion"]      ## what the stables sell; the price: data/goods.json
+
+static var now := {}                 ## the open stall: {"npc", "title", "words", "sells": [{"item", "cost", "why", "mount"?}], "back": [{"item", "n", "cost"}]}
+static var back: Array = []
+
+static func start() -> void:
+	now = {}
+	back = []
+
+static func open(who: String) -> void:
+	var r := Folk.who(who)
+	var s: Dictionary = Data.table("shops").get(r.get("shop", ""), {})
+	now = {"npc": who, "title": s.get("title", r.get("name", "")), "words": s.get("words", ""), "sells": wares(s), "back": back}
+	Ui.shop(now)
+
+## What is laid out for him.
+static func wares(s: Dictionary) -> Array:
+	var o := []
+	for id: String in s.get("sells", []): o.append(_ware(Items.make(id)))
+	var tier := best(s.get("tiers", []))
+	if tier >= 0:
+		var cls: String = s.get("for", Sheet.cls)
+		if s.get("arms", false):
+			for k: String in ["sword", "axe", "mace", "greatsword", "greataxe", "greatmace", "shield"] if Sheet.cls == "warrior" else ["staff", "wand", "orb"]: o.append(_ware(Items.make("%s_%02d" % [k, tier])))
+		if s.get("armour", false):
+			for k: String in ["head", "shoulders", "chest", "hands", "legs", "feet"]: o.append(_ware(Items.make("%s_%s_%02d" % [cls, k, tier])))
+	return o
+
+## The best tier of these that he can wear, else the least; -1: none.
+static func best(tiers: Array) -> int:
+	var t := -1
+	for q: Variant in tiers: if t < 0 or Items.tier_level(int(q)) <= Sheet.level: t = int(q)
+	return t
+
+static func _ware(i: Dictionary) -> Dictionary:
+	return {"item": i, "cost": Items.price(i), "why": Sheet.why_not(i)}
+
+static func buy(i: int, n := 1) -> String:
+	if now.is_empty() or i < 0 or i >= now.sells.size(): return "It is gone"
+	var w: Dictionary = now.sells[i]
+	if w.has("mount"): return Mounts.buy(w)
+	return _so(Sheet.buy(w.item.duplicate(true), n, int(w.cost)))
+
+static func sell(bag_place: int, n := -1) -> String:
+	if bag_place < 0 or bag_place >= Sheet.bag.size() or Sheet.bag[bag_place].is_empty(): return "There is nothing"
+	var p: Dictionary = Sheet.bag[bag_place]
+	var item: Dictionary = p.item
+	var m := int(p.n) if n < 1 else mini(n, int(p.n))
+	var got := Sheet.sell(bag_place, m)
+	if got <= 0: return _no("Nobody would pay for that")
+	back.push_front({"item": item, "n": m, "cost": got})
+	if back.size() > BACK: back.resize(BACK)
+	Snd.play("ui_sell")
+	return ""
+
+static func buy_back(i: int) -> String:
+	if i < 0 or i >= back.size(): return "It is gone"
+	var w: Dictionary = back[i]
+	if Sheet.coins < int(w.cost): return _no("Not enough coins")
+	var why := _so(Sheet.buy(w.item, int(w.n), 0))
+	if why: return why
+	Sheet.gain_coins(-int(w.cost))
+	back.remove_at(i)
+	return ""
+
+## All the junk at once; gives the coins.
+static func sell_junk() -> int:
+	var had := Sheet.coins
+	for i in Sheet.bag.size(): if not Sheet.bag[i].is_empty() and Sheet.bag[i].item.kind == "junk": sell(i)
+	return Sheet.coins - had
+
+static func stable(who: String) -> void:
+	var l := []
+	for id: String in MOUNTS:
+		var i := Items.make(id)
+		l.append({"item": i, "cost": Items.price(i), "why": "He is yours already" if Mounts.owned.has(id) else Sheet.why_not(i), "mount": id})
+	now = {"npc": who, "title": "The Stables of Aurenhal", "words": "They choose you as well, you know.", "sells": l, "back": []}
+	Ui.shop(now)
+
+static func _so(why: String) -> String:
+	if why: return _no(why)
+	Snd.play("ui_buy")
+	return ""
+static func _no(why: String) -> String:
+	Bus.it.refused.emit(why)
+	return why

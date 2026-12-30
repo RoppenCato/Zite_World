@@ -200,7 +200,7 @@ static func open(n: String, what: Variant = null, from := "") -> void:
 	panel = n
 	_show(n, not n in was)
 	it.hold.move_child(p, -1)
-	if not n in was and p.sound: sound(p.sound, 0.5)
+	if not n in was and p.sound: sound(p.sound)
 	if Main.it and Main.it.hands and pauses(): Main.it.hands.drop()
 
 static func _together(a: String, b: String) -> bool:
@@ -234,7 +234,7 @@ static func shut(n := "") -> void:
 	for q: String in p.beside: _hide(q)
 	panel = shown[-1] if shown else ""
 	it.tip.away()
-	sound("close", 0.4)
+	sound(p.shuts)
 	if b: open(b)
 
 ## All of them, whatever they are, without going back.
@@ -271,13 +271,8 @@ static func quest(id: String, how := "offer", who := "") -> void: open("quest", 
 static func shop(s: Dictionary) -> void: open("shop", s)
 static func train(t: Dictionary) -> void: open("trainer", t)
 static func ask(words: String, yes: String, act: Callable, no := "No") -> void: open("ask", {"words": words, "yes": yes, "act": act, "no": no, "was": shown.duplicate()}, "")
-## A sound of the boards: ui_<what> when Melvin, SD has made it, else the nearest of the starter's, else none.
-## open close page tap over take lay wear coins learn talent quest quest_done level loot loot_rare loot_epic loot_legendary refused zone
-const SOUNDS := {"over": "", "wear": "armour_on", "learn": "spell_ready", "talent": "spell_ready", "quest": "quest_new", "level": "level_up", "loot": "loot_small", "loot_rare": "loot_small", "loot_epic": "loot_heavy", "loot_legendary": "loot_heavy", "refused": "", "zone": ""}
-static func sound(n: String, loud := 0.5) -> void:
-	if n == "": return
-	if Snd.has("ui_" + n): Snd.play("ui_" + n, loud)
-	elif SOUNDS.get(n, n) != "": Snd.play(SOUNDS.get(n, n), loud)
+## A sound of the boards: ui_<name> in sounds/index.json (Melvin, SD): click hover tab open close bag_open book_open page map_open talk drag drop buy unequip error ... What Bus tells of (a level, a find, coins, quests, wearing, a talent) is Score's.
+static func sound(n: String, loud := 0.6) -> void: if n: Snd.play("ui_" + n, loud)
 static func card(q: Dictionary) -> void: it.tip.lay(q)
 
 # ---------------------------------------------------------------- what the game says
@@ -517,7 +512,7 @@ func _key(e: InputEvent) -> bool:
 func _esc() -> void:
 	if pauses(): return shut()
 	if panel:
-		sound("close", 0.4)
+		sound("close")
 		return close()
 	if Combat.target: return Combat.aim_at(null)
 	open("menu")

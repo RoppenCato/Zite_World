@@ -133,7 +133,7 @@ func _get_drag_data(p: Vector2) -> Variant:
 	_held = i
 	queue_redraw()
 	Ui.it.tip.away()
-	Ui.sound("take", 0.4)
+	Ui.sound("drag")
 	return d
 
 ## What hangs on the pointer while a thing is carried.
@@ -151,7 +151,7 @@ func _can_drop_data(p: Vector2, d: Variant) -> bool:
 
 func _drop_data(p: Vector2, d: Variant) -> void:
 	take.call(at(p), d)
-	Ui.sound("lay", 0.5)
+	Ui.sound("drop")
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_DRAG_END and _held >= 0:

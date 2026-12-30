@@ -11,7 +11,8 @@ func make() -> void:
 	tall = 460.0
 	place = "left"
 	pauses = false
-	sound = "page"
+	sound = "book_open"
+	shuts = "book_close"
 
 func fresh() -> void:
 	clear()

@@ -26,7 +26,7 @@ func _draw() -> void:
 	if Combat.target and not Combat.target.dead and not Mobs.list.has(Combat.target): L.append([Combat.target.at.distance_to(eye), Combat.target, FAR])
 	L.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])      # the nearest on top
 	for q: Array in L: _foe(q[1], q[0], q[2])
-	for f in Folk.list: _somebody(f, eye)
+	for f in Folk.list: if f.get("kind", "person") == "person" or f.get("mark", ""): _somebody(f, eye)
 	for id: String in Ui.plates:
 		var o: Dictionary = Ui.plates[id]
 		_somebody({"name": o.get("name", ""), "words": o.get("words", ""), "mark": o.get("mark", ""), "at": o.at.call() if o.at is Callable else o.at, "tall": o.get("tall", 1.9)}, eye)
@@ -85,8 +85,18 @@ func _somebody(f: Dictionary, eye: Vector3) -> void:
 	var a := clampf((PEOPLE - d) / 4.0, 0.0, 1.0)
 	if a > 0.0 and f.get("name", ""):
 		UiLook.write(self, f.name, p, 16, Color(UiLook.hue("good").lightened(0.25), a), UiLook.strong, 0.5, 2.5)
-		if f.get("words", ""): UiLook.write(self, f.words, p + Vector2(0, 16), 13, UiLook.hue("hud", a * 0.9), UiLook.soft, 0.5, 2.0)
-	if mark: draw_mark(self, mark, p - Vector2(0, (32.0 if a > 0.3 else 14.0) + sin(_t * 2.6) * 2.5), clampf(1.25 - d / 60.0, 0.5, 1.0), clampf((MARK - d) / 8.0, 0.0, 1.0))
+		if f.get("line", ""): _speech(p, str(f.line), a)
+		elif f.get("words", ""): UiLook.write(self, f.words, p + Vector2(0, 16), 13, UiLook.hue("hud", a * 0.9), UiLook.soft, 0.5, 2.0)
+	if mark: draw_mark(self, mark + ("-" if f.get("dim", false) else ""), p - Vector2(0, (32.0 if a > 0.3 else 14.0) + (0.0 if not f.get("line", "") else 24.0 + 19.0 * UiLook.broken(str(f.line), 260.0, 15, UiLook.text).size()) + sin(_t * 2.6) * 2.5), clampf(1.25 - d / 60.0, 0.5, 1.0), clampf((MARK - d) / 8.0, 0.0, 1.0))
+
+## What somebody says in passing, in a small bubble over the name.
+func _speech(p: Vector2, line: String, a: float) -> void:
+	var l := UiLook.broken(line, 260.0, 15, UiLook.text)
+	var w := 0.0
+	for q in l: w = maxf(w, UiLook.wide(q, 15, UiLook.text))
+	var r := Rect2(p.x - w * 0.5 - 12.0, p.y - 26.0 - l.size() * 19.0 - 10.0, w + 24.0, l.size() * 19.0 + 14.0)
+	UiLook.lay(self, "plate", r, a)
+	for i in l.size(): UiLook.write(self, l[i], Vector2(p.x, r.position.y + 21.0 + i * 19.0), 15, UiLook.hue("hud", a), UiLook.text, 0.5)
 
 ## The golden "!" and "?" (grey: not yet: "!-" "?-").
 static func draw_mark(c: CanvasItem, mark: String, at: Vector2, k := 1.0, a := 1.0) -> void:

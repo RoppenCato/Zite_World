@@ -10,6 +10,7 @@ func make() -> void:
 	place = "right"
 	pauses = false
 	sound = "bag_open"
+	shuts = "bag_close"
 	_cells = cells(8, Sheet.BAG, UiBagTools.cell)
 	_cells.carry = "bag"
 	_cells.gives = func(i: int) -> Dictionary: return {"item": UiBagTools.item(i), "icon": UiBagTools.icon(UiBagTools.item(i)), "n": int(UiBagTools.at(i).get("n", 1))}
@@ -25,11 +26,9 @@ func make() -> void:
 	put(UiCoins.new(-1, 0, "head")).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fill()
 	_sold = button("Sell the junk", func() -> void:
-		Ui.get_panel("shop").call("sell_junk"), "Chip", "coins")
-	button("Sort", UiBagTools.sort, "Chip", "lay")
+		Ui.get_panel("shop").call("sell_junk"), "Chip", "")
+	button("Sort", UiBagTools.sort, "Chip", "drop")
 	end()
-
-func gone() -> void: Ui.sound("bag_shut", 0.4)
 
 func fresh() -> void:
 	_cells.fresh()

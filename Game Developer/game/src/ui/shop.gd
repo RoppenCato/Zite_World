@@ -12,9 +12,9 @@ func make() -> void:
 	place = "left"
 	pauses = false
 	beside = ["bag"]
-	sound = "coins"
+	sound = "open"
 
-func _trade() -> Variant: return load("res://src/folk/trade.gd") if what is Dictionary and what.has("npc") and ResourceLoader.exists("res://src/folk/trade.gd") else null
+func _trade() -> Variant: return Trade if what is Dictionary and what.has("npc") and what.get("npc") is String else null
 func _sold() -> Array: return what.get("back", _mine) if what is Dictionary else _mine
 
 func gone() -> void: _back = false
@@ -83,7 +83,7 @@ func _buy(i: int) -> void:
 			w.n = int(w.n) - 1
 			if w.n <= 0: L.remove_at(i)
 	if no and not T: Bus.it.refused.emit(no)
-	elif no == "": Ui.sound("coins", 0.5)
+	elif no == "" and not T: Ui.sound("buy")
 	Ui.fresh("shop")
 
 ## A place of the bag goes over the counter.
@@ -101,7 +101,7 @@ func sell(i: int, n := -1) -> void:
 		if int(p.n) <= 0: Sheet.bag[i] = {}
 		Bus.it.lost.emit(_mine[0].item, m)
 		Sheet.gain_coins(each * m)
-		Ui.sound("coins", 0.5)
+		Ui.sound("sell")
 	Ui.fresh("shop")
 	Ui.fresh("bag")
 

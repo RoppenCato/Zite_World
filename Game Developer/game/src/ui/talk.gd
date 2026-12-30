@@ -9,7 +9,7 @@ func make() -> void:
 	wide = 520.0
 	place = "left"
 	pauses = false
-	sound = "page"
+	sound = "talk"
 
 func fresh() -> void:
 	clear()
@@ -27,7 +27,7 @@ func fresh() -> void:
 		var c: Array = _all_[i]
 		var kind := str(c[2]) if c.size() > 2 else ""
 		var sign_: String = SIGN.get(kind, kind)
-		var b := button("", _choose.bind(i), "Row", "tap")
+		var b := button("", _choose.bind(i), "Row")
 		b.text = ""
 		b.set_meta("words", str(c[0]))
 		b.custom_minimum_size = Vector2(0, 38)

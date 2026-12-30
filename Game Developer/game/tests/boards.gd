@@ -48,7 +48,7 @@ func _begin() -> void:
 	want(m.look.sex == "f", "and the other sex")
 	m._field.text = "Elowen"
 	m._field.text_changed.emit("Elowen")
-	await drag(m._hero.get_global_rect().get_center(), m._hero.get_global_rect().get_center() + Vector2(120, 0))
+	await carry(m._hero.get_global_rect().get_center(), m._hero.get_global_rect().get_center() + Vector2(120, 0))
 	await secs(0.5)
 	await pic("make_magician")
 	await press_on("Step into the world")
@@ -179,7 +179,7 @@ func _place(id: String) -> int:
 	return -1
 
 func _row(board: String, words: String) -> Button:
-	for b: Button in Ui.get_panel(board).find_children("*", "Button", true, false): if not b.is_queued_for_deletion() and str(b.get_meta("words", "")).begins_with(words): return b
+	for b: Button in Ui.get_panel(board).find_children("*", "Button", true, false): if b.has_meta("words") and not b.is_queued_for_deletion() and str(b.get_meta("words")).begins_with(words): return b
 	return null
 
 func _character() -> void:
@@ -204,12 +204,12 @@ func _bag(c: String) -> void:
 	var a := 0
 	var b := 47
 	var id: String = UiBagTools.item(a).id
-	await drag(_cell("bag", a), _cell("bag", b))
+	await carry(_cell("bag", a), _cell("bag", b))
 	await secs(0.2)
 	want(UiBagTools.item(b).get("id", "") == id, "a thing is drawn to another place")
 	var p := _place("food_6")
 	if p >= 0:
-		await drag(_cell("bag", p), Ui.it.hud.bars.rect(23).get_center())
+		await carry(_cell("bag", p), Ui.it.hud.bars.rect(23).get_center())
 		await secs(0.2)
 		want(Sheet.bar[23] == "potion:food_6", "food is drawn onto the bar (%s)" % Sheet.bar[23])
 	await press_on("Sort")
@@ -222,13 +222,13 @@ func _book() -> void:
 	want(s.size() > 0, "the book has pages")
 	if s.is_empty(): return
 	var q: Control = s[0]
-	await drag(q.get_global_rect().get_center(), Ui.it.hud.bars.rect(20).get_center())
+	await carry(q.get_global_rect().get_center(), Ui.it.hud.bars.rect(20).get_center())
 	await secs(0.2)
 	want(Sheet.bar[20] == q.id, "a spell is drawn onto the bar (%s)" % Sheet.bar[20])
-	await drag(Ui.it.hud.bars.rect(20).get_center(), Ui.it.hud.bars.rect(21).get_center())
+	await carry(Ui.it.hud.bars.rect(20).get_center(), Ui.it.hud.bars.rect(21).get_center())
 	await secs(0.2)
 	want(Sheet.bar[21] == q.id and Sheet.bar[20] != q.id, "and from there to the next place")
-	await drag(Ui.it.hud.bars.rect(21).get_center(), Vector2(Ui.stage().get_center().x + 120, 420))
+	await carry(Ui.it.hud.bars.rect(21).get_center(), Vector2(Ui.stage().get_center().x + 120, 420))
 	await secs(0.2)
 	want(Sheet.bar[21] == "", "and let go in the open it is off the bar")
 	var id: String = q.id
@@ -300,7 +300,7 @@ func _shop(c: String) -> void:
 	click(_cell("bag", i), MOUSE_BUTTON_RIGHT)
 	await secs(0.2)
 	want(Sheet.coins > coins and _place("%s_feet_11" % c) < 0, "a right click sells")
-	await press_on("Sold by you  (1)")
+	await press_on("Sold by you")
 	await secs(0.3)
 	await pic(c + "_shop_back")
 	click(_row("shop", "").get_global_rect().get_center())
@@ -320,8 +320,7 @@ func _map() -> void:
 	await pic("map_near")
 
 func _quests() -> void:
-	if UiQuestTools.row("q_dewdrops").is_empty() and not FileAccess.file_exists("res://data/quests.json"): return say("no quests yet")
-	var t: Dictionary = Data.table("quests").quests
+	var t := Quests.table()
 	var n := 0
 	for id: String in t:
 		if Quests.state(id) == "open" and n < 5:
@@ -414,3 +413,19 @@ func _menu() -> void:
 func _whole(n: String) -> void:
 	var r := Ui.get_panel(n).get_global_rect()
 	want(Rect2(Vector2(-1, -1), Ui.size() + Vector2(2, 2)).encloses(r), "%s stands whole on the glass (%s of %s)" % [n, r, Ui.size()])
+
+## A thing is drawn from one place to another. Godot looks for where it is let go under the real pointer, and a test's window is out of sight: so the last step, the letting go, is asked of the place by the same two functions here.
+func carry(from: Vector2, to: Vector2) -> void:
+	mouse(from)
+	button(MOUSE_BUTTON_LEFT, true, from)
+	for i in 6:
+		mouse(from.lerp(to, (i + 1) / 6.0), MOUSE_BUTTON_MASK_LEFT)
+		await get_tree().process_frame
+	var v := get_viewport()
+	var d: Variant = v.gui_get_drag_data() if v.gui_is_dragging() else null
+	var c := v.gui_get_hovered_control()
+	button(MOUSE_BUTTON_LEFT, false, to)
+	await get_tree().process_frame
+	if d == null or v.gui_is_drag_successful() or c == null or not c.has_method("_can_drop_data"): return
+	var at := c.get_global_transform().affine_inverse() * to
+	if c.call("_can_drop_data", at, d): c.call("_drop_data", at, d)

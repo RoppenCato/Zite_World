@@ -6,7 +6,8 @@ func make() -> void:
 	tall = 400.0
 	place = "left"
 	pauses = false
-	sound = "page"
+	sound = "book_open"
+	shuts = "book_close"
 
 func _can() -> Array: return Sheet.can_learn(int(what.get("level", 60)))
 

@@ -19,7 +19,7 @@ var _low: Control
 func make() -> void:
 	bare = true
 	crest = false
-	sound = "page"
+	sound = "book_open"
 	look = UiLooks.fresh()
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
@@ -62,7 +62,7 @@ func fresh() -> void:
 	_own(_low)
 	into = _low
 	button("Back", Ui.shut)
-	var b := button("Step into the world", _begin, "Go", "learn")
+	var b := button("Step into the world", _begin, "Go")
 	b.custom_minimum_size.x = 280.0
 	into = body
 	_field.grab_focus.call_deferred()
@@ -100,7 +100,7 @@ func _class_side() -> void:
 			UiBox.nine(b.get_canvas_item(), "cell_rim", Rect2(b.size.x * 0.5 - 32.0, 10.0, 64.0, 64.0), Color(str(C.colour)))
 			UiLook.write(b, C.name, Vector2(b.size.x * 0.5, 98.0), 18, UiLook.hue("head" if id == cls else "text"), UiLook.strong, 0.5, 1.5))
 		b.pressed.connect(func() -> void:
-			Ui.sound("tap")
+			Ui.sound("click")
 			cls = id
 			_hero.show_look(cls, look)
 			_class_side.call_deferred())
@@ -191,7 +191,7 @@ func _swatch(words: String, k: String, all: Array) -> void:
 		var i := int(e.position.y / (D + 4.0)) * per + int(e.position.x / (D + 4.0))
 		if i < 0 or i >= all.size() or e.position.x > per * (D + 4.0): return
 		look[k] = i
-		Ui.sound("tap", 0.4)
+		Ui.sound("click")
 		c.queue_redraw()
 		_hero.show_look(cls, look))
 	put(c)

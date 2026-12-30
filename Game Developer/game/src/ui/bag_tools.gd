@@ -61,15 +61,13 @@ static func act(i: int) -> void:
 static func wear(i: int, slot := "") -> void:
 	var no := why_not(item(i))
 	if no: return Bus.it.refused.emit(no)
-	var had := item(i)
 	var r: Variant = Sheet.wear(i, slot)
 	if r is String and r: Bus.it.refused.emit(r)
-	elif item(i) != had: Ui.sound("wear", 0.5)
 
 static func unwear(slot: String) -> void:
 	var r: Variant = Sheet.unwear(slot)
 	if r is String and r: Bus.it.refused.emit(r)
-	else: Ui.sound("wear", 0.4)
+	else: Ui.sound("unequip")
 
 static func sell(i: int, n := -1) -> void:
 	var s: UiPanel = Ui.get_panel("shop")

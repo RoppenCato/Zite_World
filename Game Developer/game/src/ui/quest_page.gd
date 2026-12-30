@@ -82,7 +82,7 @@ static func lay(p: UiPanel, c: Dictionary, how: String) -> void:
 	if pick:
 		p.note("Choose one of these" if pick.size() > 1 else "And this", "InkSoft")
 		for i in pick.size():
-			var b := p.button("", func() -> void: if p is UiQuestPage and how in ["reward", "ready"]: (p as UiQuestPage).choose(i), "RowInk", "tap")
+			var b := p.button("", func() -> void: if p is UiQuestPage and how in ["reward", "ready"]: (p as UiQuestPage).choose(i), "RowInk")
 			b.custom_minimum_size = Vector2(0, 54)
 			b.toggle_mode = false
 			b.set_meta("pick", i)

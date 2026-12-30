@@ -19,13 +19,12 @@ func fresh() -> void:
 	note(str(w.get("words", "Nothing of what you carry is lost.")) if w.get("words", "") else "Nothing of what you carry is lost.").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	gap(4)
 	_btn = button("Rise again", func() -> void:
-		if Ui.can(Folk, "rise"): Ui.maybe(Folk, "rise")
-		else: Main.it.hero.rise()
+		Folk.rise()
 		if Ui.panel == "over": Ui.close(), "Go")
 	_words()
 
 func _words() -> void:
-	var r: Dictionary = Ui.maybe(Folk, "rises", [], {})
+	var r := Folk.rises()
 	if r: _btn.text = "Rise in %s  (%d)" % [r.get("name", ""), ceili(float(r.get("in", 0)))]
 
 func tick(_dt: float) -> void: if _btn and is_instance_valid(_btn): _words()

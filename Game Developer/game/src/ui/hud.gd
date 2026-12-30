@@ -33,7 +33,7 @@ func start() -> void:
 	var B := Bus.it
 	B.refused.connect(func(why: String) -> void:
 		say(why, "bad")
-		Ui.sound("refused", 0.3))
+		Ui.sound("no_mana" if "mana" in why or "rage" in why else "not_ready" if "ready" in why else "error", 0.5))
 	B.got.connect(_item)
 	B.coins.connect(func(n: int, _all: int) -> void: if n > 0: got("coins", "coin", n, "coin"))
 	B.xp.connect(func(n: int, _why: String) -> void:
@@ -51,7 +51,6 @@ func _learnt(n: String) -> void:
 			var l: Array = q.learnt
 			q.text = "Learnt: " + (", ".join(l) if l.size() < 4 else "%s, %s and %d more" % [l[0], l[1], l.size() - 2])
 			return
-	Ui.sound("learn", 0.5)
 	say("Learnt: " + n, "good")
 	_said[-1].learnt = [n]
 
@@ -84,7 +83,6 @@ func got(name_: String, icon: String, n: int, kind: String) -> void:
 func _item(i: Dictionary, n: int) -> void:
 	var kind := str(i.get("rarity", "common"))
 	got(str(i.get("name", "")), str(i.get("icon", i.get("id", ""))), n, kind)
-	Ui.sound("loot" if kind in ["common", "uncommon"] else "loot_" + kind, 0.5)
 	if kind in ["epic", "legendary"]: fan.found(i)
 
 func head(text: String, words: String) -> void: _head = {"text": text, "words": words, "t": 0.0}
@@ -95,15 +93,9 @@ func _quest(id: String, state: String) -> void:
 	var q: Dictionary = UiQuestTools.row(id)
 	var n := str(q.get("name", id))
 	match state:
-		"taken":
-			say("Quest: %s" % n, "quest")
-			Ui.sound("quest", 0.6)
-		"ready":
-			say("%s: done" % n, "quest")
-			Ui.sound("quest_done", 0.5)
-		"done":
-			say("%s is done" % n, "quest")
-			Ui.sound("quest_done", 0.7)
+		"taken": say("Quest: %s" % n, "quest")
+		"ready": say("%s: bring word of it" % n, "quest")
+		"done": say("%s is done" % n, "quest")
 		"step":
 			var l := UiQuestTools.last_step(id)
 			if l: say(l, "quest")

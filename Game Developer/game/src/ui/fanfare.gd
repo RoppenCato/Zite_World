@@ -18,7 +18,6 @@ func _level(l: int) -> void:
 		for i in ranks.size(): if ranks[i] is Dictionary and int(ranks[i].get("level", 0)) == l and not a.has("talent"): n.append(a.name if i == 0 else "%s %d" % [a.name, i + 1])
 	if n: w.append("At the trainer: %s" % ", ".join(n.slice(0, 3)) + (" and more" if n.size() > 3 else ""))
 	_next.append({"kind": "level", "title": "Level %d" % l, "words": w, "icon": "", "colour": UiLook.hue("head"), "t": 0.0, "for": 4.6})
-	Ui.sound("level", 0.8)
 
 static func _skills() -> Array: return Data.table("abilities").keys().filter(func(id: String) -> bool:
 	var a: Variant = Data.table("abilities")[id]

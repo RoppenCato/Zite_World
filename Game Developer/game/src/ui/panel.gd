@@ -27,7 +27,8 @@ var pauses := true
 var dark := 0.0                ## how much the world goes dark behind it
 var stays := false             ## Esc does not shut it
 var beside: Array = []         ## boards that open with it
-var sound := "open"
+var sound := "open"            ## when it opens, and when it is shut: ui_<name>
+var shuts := "close"
 var bare := false              ## no glass under it
 var crest := true              ## the crystal over it
 var high := -1.0               ## a mid one: where its middle stands, as a share of the glass; under nought: a little over the middle
@@ -166,15 +167,16 @@ func drawn(min_size: Vector2, act: Callable) -> Control:
 	put(c)
 	return c
 
-func button(words: String, act: Callable, kind := "", snd := "tap") -> Button:
+func button(words: String, act: Callable, kind := "", snd := "click") -> Button:
 	var b := Button.new()
 	b.text = words
 	b.theme_type_variation = kind
 	b.focus_mode = Control.FOCUS_NONE
 	b.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 	if kind == "RowInk" or kind == "Row": b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.mouse_entered.connect(func() -> void: Ui.sound("hover", 0.3))
 	b.pressed.connect(func() -> void:
-		Ui.sound(snd, 0.5)
+		Ui.sound(snd)
 		act.call())
 	put(b)
 	return b
@@ -198,7 +200,7 @@ func chips(words: String, all: Array, chosen: Variant, act: Callable) -> HFlowCo
 		f.add_child(b)
 		L.append(b)
 		b.pressed.connect(func() -> void:
-			Ui.sound("tap", 0.4)
+			Ui.sound("tab" if words == "" else "click")
 			for o: Button in L: o.set_pressed_no_signal(o == b)
 			act.call(v))
 	return f

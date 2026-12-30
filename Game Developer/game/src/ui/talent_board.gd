@@ -27,7 +27,7 @@ func make() -> void:
 	fill()
 	button("Take all back", func() -> void:
 		if Combat.hero and Combat.hero.in_fight: return Bus.it.refused.emit("Not while you fight")
-		Sheet.reset_talents())
+		Sheet.reset_talents(), "", "talent_reset")
 	into = body
 
 func fresh() -> void:
@@ -138,5 +138,4 @@ class Tree_ extends Control:
 			accept_event()
 			var no := Sheet.put_talent(q) if e.button_index == MOUSE_BUTTON_LEFT else Sheet.take_talent(q)
 			if no: Ui.say(no, "bad")
-			else: Ui.sound("talent" if e.button_index == MOUSE_BUTTON_LEFT else "tap", 0.45)
 			Ui.fresh("talents")

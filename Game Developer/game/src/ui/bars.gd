@@ -173,7 +173,7 @@ func _small(i: int) -> void:
 		if n == "talents": UiLook.write(self, str(Sheet.points_free()), at_ + Vector2(0, 5), 14, UiLook.hue("swing"), UiLook.strong, 0.5, 3.0)
 		else: UiLook.write(self, "full", at_ + Vector2(-6, 5), 12, UiLook.hue("bad"), UiLook.strong, 0.5, 3.0)
 	if n == "charm":
-		var w: Dictionary = Ui.maybe(Folk, "charm", [], {})
+		var w: Dictionary = Folk.charm()
 		if float(w.get("left", 0)) > 0.0: UiCells.sweep(self, r.grow(-3.0), clampf(float(w.left) / maxf(1.0, float(w.of)), 0.0, 1.0))
 
 func _xp() -> void:
@@ -250,7 +250,7 @@ static func card_of(id: String, foot := "") -> Dictionary:
 	return UiCard.item(Items.make(b), foot, 0)
 
 static func charm(foot := "") -> Dictionary:
-	var c: Dictionary = Ui.maybe(Folk, "charm", [], {})
+	var c: Dictionary = Folk.charm()
 	var left := float(c.get("left", 0.0))
 	return {"title": "Homeward Charm  (%s)" % Ui.key_of("charm"), "text": "Carries you home, to %s." % c.get("name", "the inn you are bound to"), "lines": [{"l": "Ready in %s" % UiLook.time(left), "colour": "bad"}] if left > 0.0 else [], "foot": foot}
 
@@ -278,7 +278,7 @@ func _get_drag_data(p: Vector2) -> Variant:
 	_held = i
 	set_drag_preview(UiCells.carried(at(i), PX))
 	Ui.it.tip.away()
-	Ui.sound("take", 0.4)
+	Ui.sound("drag")
 	return {"from": "bar", "i": i, "id": at(i)}
 
 func _can_drop_data(p: Vector2, d: Variant) -> bool:
@@ -300,7 +300,7 @@ func _drop_data(p: Vector2, d: Variant) -> void:
 	if d.from == "bar": lay(int(d.i), had)
 	lay(i, id)
 	_held = -1
-	Ui.sound("lay", 0.5)
+	Ui.sound("drop")
 
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_DRAG_END or _held < 0: return

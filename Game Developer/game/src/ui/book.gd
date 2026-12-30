@@ -14,7 +14,8 @@ func make() -> void:
 	tall = 470.0
 	place = "left"
 	pauses = false
-	sound = "page"
+	sound = "book_open"
+	shuts = "book_close"
 
 ## In which part of the book an ability stands.
 static func part(a: Dictionary) -> String:
@@ -102,11 +103,11 @@ class Spell extends Control:
 		if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT): return
 		accept_event()
 		if rank == 0 or a.get("kind", "") == "passive": return
-		if UiBars.lay_free(id): Ui.sound("lay", 0.5)
+		if UiBars.lay_free(id): Ui.sound("drop")
 		else: Ui.say("It lies on your bars already" if id in Sheet.bar else "No place is free on your bars", "bad")
 	func _get_drag_data(_p: Vector2) -> Variant:
 		if rank == 0 or a.get("kind", "") == "passive": return null
 		set_drag_preview(UiCells.carried(id, UiBars.PX))
 		Ui.it.tip.away()
-		Ui.sound("take", 0.4)
+		Ui.sound("drag")
 		return {"from": "book", "id": id}

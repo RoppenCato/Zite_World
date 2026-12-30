@@ -10,7 +10,8 @@ func make() -> void:
 	wide = 1120.0
 	place = "mid"
 	pauses = false
-	sound = "page"
+	sound = "map_open"
+	shuts = "map_close"
 	_pic = Map_.new()
 	put(_pic)
 	_words = note("", "Small")

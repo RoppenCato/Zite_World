@@ -17,7 +17,8 @@ Owner: Keith. Code `game/src/world/` (not `zones.gd`, `places.gd`), shaders `gam
 | shade | `crown.gd` | a map from above, 1 m a point: less sky under crowns and along walls; past the real shadows it stands for them; where blossom hangs, petals fall and lie |
 | water | `water.gd`, `water` | lakes, rivers, sea, the marsh as a dark mirror (sky, clouds and a dark line of wood lie in it; the wood is painted, not what really stands there), ice, glowing pools; surf only on flat shores |
 | air | `motes.gd`, `motes shaft` | pollen, petals, fireflies, wisps, snow, sand, rain; shafts of light where a wood is thick |
-| weather | `weather.gd` | clear clouds rain storm snow sand mist, by lot for each zone, a new one every 330 s |
+| under the water | `deep.gd`, `water_below deep weed fish` | see "Under the water" below |
+| weather | `weather.gd`, `motes.gd`, `heaven.gd`, `bow shimmer` | fifteen kinds, see "Weather" below |
 | lamps | `lamps.gd fire.gd` | the nearest lamps and fires get a real light; `color`, `always` |
 | landmarks | `landmarks.gd` | the Zite over the city, the isles in the north |
 
@@ -26,10 +27,54 @@ Owner: Keith. Code `game/src/world/` (not `zones.gd`, `places.gd`), shaders `gam
 - Pale stone, snow and paving are held under white (`most` in `ground` and `thing.gdshaderinc`): at noon they burnt out and lost their drawing.
 - `him` in `sky.gd`: a faint light beside the hero where it is dark, so that he and his foe read in Moonwhisper, Evernight and at night.
 - Nothing that glows may take the power of a number under 0: it gives white squares through the glow. Always `max(0., ...)`.
+- A corner's colour is bounded where it is read (`clamp(COLOR, 0., 1.)`): with smoothed edges (MSAA) a tiny triangle hands on colours far under 0, and one pixel of it is black. There were 5 to 10 such dots in every picture.
 - `LEANS` in `plants.gd`: the coast's wind pines and sea grass turn only 25 degrees either way. `world/places/cut.json`: plants left out because a house stands there.
-- `clear` in `moods.json`: so many metres from the eye the low mist leaves alone; 5, in Mistveil 25, so that Mawgrim keeps his colours (asked by Percy, AD). `volume` there is 0.0045: the air that takes the light has no such start, so it must be thin.
+- `clear` in `moods.json`: so many metres from the eye the low mist leaves alone, at the least (thick mist: more, see "Weather"); 5, in Mistveil 25, so that Mawgrim keeps his colours (asked by Percy, AD). `volume` there is 0.0045: the air that takes the light has no such start, so it must be thin.
 - `DUST` in `weather.gd`: a sandstorm is apricot low down, coral away from the sun, and leaves the blue overhead (Percy, AD). It takes colour and distance, never the way ahead: 40 m stay plain.
 - Evernight: a cold white light from above, pale moonstone paths, grass from violet to magenta. Path, grass and rock must stay three colours; one violet over all of them made the zone flat (Percy, AD).
+
+## Weather
+
+Robin: "There should be weather effects" (2026-12-30). The kinds, the shares and the looks are mine.
+
+- **Dealt, not thrown.** An hour is twelve pieces of time of 200 to 400 s. `moods.json`, a zone's "weather", says how many of the twelve each kind has; `Weather.card` shuffles them, so that every hour has some of everything, clear is the most common and nothing else comes twice running. Which it is goes by the day and the hour: a game opened again has the weather it had. The first hour in Sunblossom is laid by hand (`FIRST`; the weather test asks for it): clear, petal wind, clear, a shower with its rainbow.
+- It comes and goes over half a minute (`SLOW`: roofs dry in two minutes, snow gathers in two).
+- `weather=<kind>` holds one; in `play=` the words `weather heat; hour 23`. Its sound (Melvin, SD's beds, `BEDS` in `weather.gd`) is as loud as it is strong here; the beams and the heat have none, for they are light. The thunder comes as late after its flash as it is far; under 400 m it is the near one.
+- It takes no foe away: at 25 m the air takes under 40 % of him, in every kind that a land is dealt, whichever way he looks, seen from the usual height of the eye. The mist sees to it itself: the thicker and deeper it is, the further from the eye it begins (`M.clear` at the end of `_own`). It costs no health (`weather` in `docs/tests.md`).
+- What it takes of the card's time beside clear weather in the same place (3440x1440, high, RTX 5070 Ti, 9 ms a picture): rain 0.4 to 0.5 ms, snow, diamonds and starfall up to 0.3, heat, rainbow, cloud sea, storm and witch light up to 0.2, the others 0.1 or less. Low, 1920x1080: 0.1 or less, each. Our own code: 0.3 to 0.4 ms a step in all, as in clear weather.
+
+| kind | where | what one sees |
+| --- | --- | --- |
+| `rain`, `storm` | Sunblossom, Moonwhisper, Mistveil, Stormbreaker Coast | lines near and in bundles further off; drops burst on stone and planks; rings on water and puddles; paths and paving stand in puddles that mirror sky and lamps; grey clouds, lit from within by lightning far out, with a thin bolt; the land takes only a breath of it |
+| `rainbow` | 150 s after any rain, by itself; the Crownlands also as a shower in the sun | an arch across from the sun, before far hills, behind near ones; by moonlight pale. It is never lower than so that the whole of it stands in the picture (a real one sinks under the ground at noon) |
+| `snow` | Frostfang, Dragonspine | flakes of three sizes; it settles on roofs, trees, shoulders and hats |
+| `sand` | Golden Sands | as before |
+| `mist`, `clouds` | several | as before |
+| `petalwind` | Sunblossom | blossom goes over the meadows with the gusts |
+| `sporelight` | Moonwhisper | balls of light rise from the ground, and a slow wave of brightness goes through the wood |
+| `cloudsea` | Dragonspine | clouds hang on the mountains' sides and fill what lies more than 15 m under him; nothing within 45 m |
+| `crownlight` | Crownlands | beams of the sun stand where the clouds let it through, and go over the land with them |
+| `heat` | Golden Sands | far things tremble (nothing within 36 m), and the sky lies on the sand as water; not on low |
+| `witchlight` | Mistveil | the low mist shines from within, in slow waves |
+| `diamonds` | Frostfang | ice dust glitters, and a ring with two dogs stands round the sun; by night a pillar of its own light stands over every lamp (`pillar.gdshader`, the 26 nearest) |
+| `starfall` | Evernight | stars come down slowly, near and far; each goes out in a ring of light on the ground |
+
+- **Gusts** are seen: silver over the grass, the pale side of the leaves, a dark breath over the water (`gust` in `light.gdshaderinc`, from a wind of about 1.3 on).
+- **What goes with the wind goes by `w_own.zw`**, how far it has blown, never by time times wind: after an hour of play a change of the wind made all that floats fly about at tens of metres a second, and the clouds' shadows race.
+- **What shines through is air**: the background is the colour of the air, not black (`background_color`, `sky.gd`), for the shimmer takes from a picture that has no sky in it yet.
+- **The Dawn Stair**: `Fx.gold` (Stan) takes the sky to `scenes.dawn_stair` in `moods.json`, whatever the hour is, and calms the weather. The sun does not walk there, or every shadow would sweep: its light goes out at 0.38 and comes up again in the east. `Fx.hush` takes that light back to a third, blue, without a sun: the breath before the first bird. `gold=0.7`, `hush=1` try them without the scene.
+
+## Under the water
+
+Robin: he dives (2026-12-30). The diving, his breath and its bubbles are Neil's; how it looks down there is `deep.gd`, all of it mine.
+
+- `Deep.under` (0 the eye is in the air, 1 it is under) and `Deep.depth` go by where the eye is, for whoever asks. The change takes 0.2 s.
+- **Light:** each land's own water colours (`moods.json`, "water") over the hour's light, darker and bluer with the depth. Black water, as in the marsh, is lifted from within, or its chests could not be found. A foe at 25 m keeps more than three fifths of himself (`SEES`).
+- **The face from below** (`water_below.gdshader` takes the place of `water.gdshader` while the eye is under; what both share is in `water_face.gdshaderinc`): overhead a round window with the sky in it, past it the water throws the deep back, with a net of light on it. The same net runs over the bed.
+- **Rays, bubbles in strings, what floats** (`deep.gdshader`): in a box that goes with the eye, as the motes.
+- **Weed** stands in beds with open sand between them, up to 34 m off, gives way to him and is the same whenever he comes back; laid two rows a frame. None in Frostfang. **Shoals** of thirty fish keep to their place and scatter before him: eight at once, four on middle, two on low. Both are seen from above too.
+- A square of water reaches as high as its water (`_top` in `water.gd`): with the ground's own box the sea was left out when one looked up.
+- The card at 3440x1440, high: 4.6 to 5.4 ms below, 5.2 to 7.0 above in the same places. Our own code 0.2 to 0.3 ms a step in all.
 
 ## Low, middle, high
 
@@ -87,7 +132,8 @@ All nine zones at dawn (6.3), late afternoon (16.5) and night (23) on high; noon
 - The card alone: every number was taken while other games ran beside it.
 - A whole day of 40 minutes watched through, weather changing while one plays, riding from zone to zone by hand.
 - An exported game.
-- Plain rain and a cloudy sky as pictures; the eye 20 m off in a wood (in my pictures the trees behind pushed it nearer).
+- The eye 20 m off in a wood (in my pictures the trees behind pushed it nearer).
+- Under the water with him in it: my pictures are from an eye of the test's own, for his diving had not landed.
 - `world/places/cut.json` for good: a trial list of 315 plants was read without a fault, but none lies in the game yet.
 
 ## Known weak

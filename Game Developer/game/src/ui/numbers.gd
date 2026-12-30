@@ -12,6 +12,9 @@ const KINDS := {"hit": [23, 0.5, 74.0], "crit": [36, 1.5, 84.0], "dot": [17, 0.2
 var _all: Array = []                ## {at: Callable or Vector3, text, n, kind, hue, t, life, lane, key, who}
 var _lanes := {}                    ## who -> when each of its lanes was last used
 var _t := 0.0
+var _dt := 0.0
+var _mid := {}                      ## who -> how wide the last one in its middle lane is: the others keep off it
+var boxes: Array[Rect2] = []        ## where they stand now, for the tests
 
 func start() -> void:
 	Bus.it.hit.connect(_hit)
@@ -65,7 +68,9 @@ func _add(q: Dictionary) -> void:
 	for i in 3: if L[i] < L[best] - 0.001: best = i
 	if q.kind in ["crit", "hurt_crit"] and _t - L[0] > 0.45: best = 0
 	q.lane = best
-	q.low = clampf(0.30 - (_t - L[best]), 0.0, 0.30) / 0.30 * 26.0      # the last one in this lane has not gone far: begin under it
+	q.wide = UiLook.wide(q.text, KINDS.get(q.kind, KINDS.hit)[0], UiLook.strong)
+	if best == 0: _mid[q.who] = q.wide
+	q.low = clampf(0.36 - (_t - L[best]), 0.0, 0.36) / 0.36 * (float(KINDS.get(q.kind, KINDS.hit)[0]) + 6.0)      # the last one in this lane has not gone far: begin under it
 	L[best] = _t
 	_lanes[q.who] = L
 	if _all.size() >= MOST: _all.pop_front()
@@ -73,12 +78,23 @@ func _add(q: Dictionary) -> void:
 
 func tick(dt: float) -> void:
 	_t += dt
+	_dt = dt
 	for q: Dictionary in _all: q.t += dt
 	_all = _all.filter(func(q: Dictionary) -> bool: return q.t < q.life)
-	if _lanes.size() > 80: _lanes.clear()
+	if _lanes.size() > 80:
+		_lanes.clear()
+		_mid.clear()
 	queue_redraw()
 
+## Under what stands high in the picture, the words that are told and a boss's bar: they begin so low that they do not rise into it. 0: nothing is there.
+func _top(from: float, to: float) -> float:
+	var H: UiHud = Ui.it.hud
+	var r := H.lines_area()
+	if r.size.y > 0.0 and to > r.position.x - 10.0 and from < r.end.x + 10.0: return r.end.y
+	return H.frames.boss_end() if H.frames.boss() else 0.0
+
 func _draw() -> void:
+	boxes.clear()
 	for pass_ in 2:      # the great ones over the small
 		for q: Dictionary in _all:
 			var great: bool = q.kind in ["crit", "hurt_crit", "heal_big"]
@@ -101,7 +117,8 @@ func _draw() -> void:
 			if q.get("mine", false):
 				x = -92.0 - absf(x) * 0.7
 				y = -float(K[2]) * up - 20.0
-			else: x *= 0.7 + 0.5 * up
+			else:
+				x = signf(x) * maxf(absf(x) * (0.7 + 0.5 * up), (float(q.wide) + float(_mid.get(q.who, 0.0))) * 0.5 + 10.0)
 			var size_ := roundi(float(K[0]) * pop)
 			var from := 0.5
 			var box: Variant = Ui.it.hud.plates.of.get(q.who)
@@ -109,4 +126,10 @@ func _draw() -> void:
 				p = Vector2(box.end.x + 12.0 if q.lane != 1 else box.position.x - 12.0, box.get_center().y + 30.0)
 				x = (54.0 if q.lane == 2 else 0.0) + 10.0 * up * (1.0 if q.lane != 1 else -1.0)
 				from = 0.0 if q.lane != 1 else 1.0
+			var left: float = p.x + x - q.wide * from
+			var top := _top(left - 6.0, left + q.wide + 6.0)
+			var low := maxf(0.0, top + 26.0 + float(K[0]) + maxf(0.0, float(K[2])) - p.y) if top > 0.0 else 0.0
+			q.down = maxf(low, move_toward(q.get("down", 0.0), low, 500.0 * _dt))      # down at once, up softly
+			y += q.down
+			boxes.append(Rect2(p.x + x - q.wide * from, p.y + y - float(K[0]) * 0.8, q.wide, float(K[0]) * 0.8))
 			UiLook.write(self, q.text, p + Vector2(x, y), size_, Color(q.hue, a), UiLook.strong, from, 3.0 if size_ < 28 else 4.0)

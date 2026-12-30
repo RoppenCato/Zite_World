@@ -509,5 +509,19 @@ static func mob(id: String, level: int, rank := "") -> Dictionary:
 		"armour": curve("armour_k", l) * held / (1.0 - held),
 		"xp": roundi(curve("mob_xp", l) * float(K.get("xp", 1.0)) * weight(id)),
 		"coins": roundi(coins(level) * float(K.get("coins", 1.0)))}, true)
+	if rank == "boss":
+		var more := boss_more(id, level)
+		o.hp = roundf(o.hp * more.hp)
+		o.dmg *= float(more.blows)
+		o.patience = float(more.patience)
 	_mobs[key] = o
+	return o
+
+## What a boss has more, since one who comes to it has his points and plays them: {"hp": times, "blows": times, "patience": seconds until it grows angry}. In curves.json, boss_more; mob() has it in already.
+static func boss_more(id: String, level: int) -> Dictionary:
+	var B: Dictionary = Data.table("curves").boss_more
+	var o := {"hp": 1.0, "blows": 1.0, "patience": 300.0}
+	if level < int(B.from): return o
+	o = {"hp": minf(float(B.most), 1.0 + float(B.level) * (level - float(B.over))), "blows": float(B.blows), "patience": float(B.patience)}
+	o.merge(B.own.get(id, {}), true)
 	return o

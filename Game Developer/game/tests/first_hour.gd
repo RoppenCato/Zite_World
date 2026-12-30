@@ -27,6 +27,8 @@ var _J: Array = []
 var _asked := {}             ## who has been spoken with at which level
 var gloop := false
 var falls := 0
+var _before := 0.0
+var _still := []             ## the stretches in which nothing happened to him: [seconds, from when, what he was about]
 var _lost := {}              ## area: how often it has felled him, and at which level
 
 func play() -> void:
@@ -67,6 +69,8 @@ func play() -> void:
 			continue
 		if not await _next(): break
 	await shot("the end")
+	_still.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	note("the longest with nothing: %s" % str(_still.slice(0, 5)))
 	note("the end: level %d, %d coins, %d falls, King Gloop %s" % [Sheet.level, Sheet.coins, falls, "felled" if gloop else "still sits there"])
 
 # ---------------------------------------------------------------- what he sees
@@ -80,6 +84,9 @@ func step(n := 1) -> void:
 		if played - _event > 60.0 and not _told.has(int(_event)):
 			_told[int(_event)] = true
 			note("QUIET: nothing has happened for a minute")
+		if _event > _before:
+			if _event - _before > 45.0: _still.append([roundi(_event - _before), roundi(_before), doing])
+			_before = _event
 		for q: Dictionary in Trial.reds.duplicate():
 			var k := "%s %s" % [q.shape, doing.get_slice("(", 0).get_slice(":", 1)]
 			if not _seen_danger.has(k):
@@ -215,6 +222,7 @@ func _next() -> bool:
 			_asked["trainer"] = Sheet.level
 			await _learns(tr[cls][h])
 			return true
+	if not Quests.log.any(func(q: Dictionary) -> bool: return q.id == "sb_teacher" and not q.ready) and await _shops(): return true
 	# his quests: one that is ready, else the one nearest by
 	var best := {}
 	var cost := INF
@@ -265,7 +273,9 @@ func _where_to(q: Dictionary) -> Dictionary:
 			"talk":
 				var at: Variant = Folk.place(Quests.mine(t.of))
 				return {} if at == null else {"kind": "give", "who": Quests.mine(t.of), "at": Vector2(at.x, at.z), "id": q.id}
-			"do": return {"kind": t.of, "at": Vector2(hero().at.x, hero().at.z), "id": q.id}
+			"do":
+				if t.of == "learn" and not Sheet.can_learn(12).any(func(s: Dictionary) -> bool: return s.get("ok", false)): return {}      # he cannot pay for it yet
+				return {"kind": t.of, "at": Vector2(hero().at.x, hero().at.z), "id": q.id}
 			"boss":
 				var a := Quests.homes([t.of])
 				return {} if a.is_empty() else {"kind": "boss", "boss": t.of, "at": Vector2(a[0].x, a[0].z), "id": q.id, "area": a[0]}
@@ -434,6 +444,104 @@ func _press(b: Button) -> void:
 	await get_tree().process_frame
 	click(b.get_global_rect().get_center())
 	await step(8)
+
+## Speaks with somebody and chooses these words one after the other (a word is enough). True if all of them were there.
+func _says(who: String, words: Array) -> bool:
+	var p: Person = Folk.people[who]
+	doing = "to %s" % p.row.name
+	if not await _travels(p.at.x, p.at.z, 2.2): return false
+	look_at_(p.at.x, p.at.z)
+	await step(3)
+	await shot("before %s" % p.row.name)
+	act("use")
+	await step(10)
+	if Ui.panel == "":
+		note("the key opens no talk with %s (near: %s)" % [p.row.name, str(Folk.near().get("name", "nobody"))])
+		Folk.speak(who)
+		await step(6)
+	for w: String in words:
+		await secs(1.2)
+		var hit := false
+		for turn_ in 4:
+			for b in _buttons(): if w in _words_of(b) and not b.disabled:
+				await _press(b)
+				hit = true
+				break
+			if hit: break
+			var past := false      # a task lies before it: not now
+			for b in _buttons(): if _words_of(b) in ["Not now", "Something else"] and not b.disabled:
+				await _press(b)
+				past = true
+				break
+			if not past: break
+			await secs(0.8)
+		if not hit:
+			note("no '%s' with %s; there is %s" % [w, p.row.name, str(_choices())])
+			return false
+	await secs(1.0)
+	return true
+
+# ---------------------------------------------------------------- the stalls
+
+const STALLS := {"hearthglade": {"arms": "pim", "potions": "pim"}, "millbrook": {"arms": "bergit", "potions": "ellery"}}
+var _bought := {}            ## stall: the level at which he was there last
+var _price := 0              ## what a healing potion costs, once he has seen it
+
+func _potions() -> int: return Sheet.bag.reduce(func(n: int, p: Dictionary) -> int: return n + (int(p.n) if not p.is_empty() and str(p.item.id).begins_with("potion_health") else 0), 0)
+
+## With coins in his pocket he looks in at the stalls of the town: once a level for something to wear, and for potions whenever he has fewer than three. True: he was at one.
+func _shops() -> bool:
+	if Main.args.get("shop", "1") == "0" or Sheet.level < 2: return false
+	var s: Dictionary = STALLS.get(str(Zones.hub_at(hero().at.x, hero().at.z).get("id", "")), {})
+	if s.is_empty(): return false
+	if Sheet.coins >= 15 and int(_bought.get(s.arms, 0)) < Sheet.level:
+		_bought[s.arms] = Sheet.level
+		await _buys(s.arms)
+		return true
+	if s.potions != s.arms and _potions() < 3 and Sheet.coins >= maxi(5, _price) and int(_bought.get("sip", -1)) != Sheet.coins:
+		await _buys(s.potions)
+		_bought["sip"] = Sheet.coins
+		return true
+	return false
+
+func _buys(who: String) -> void:
+	if not await _says(who, ["Show me what you have"]): return
+	await secs(2.0)
+	if not _met.has("stall " + who): await shot("the stall of %s" % who)
+	_met["stall " + who] = true
+	for b in _buttons(): if _words_of(b) == "Sell the junk" and not b.disabled:
+		await _press(b)
+		break
+	var got := []
+	for round_ in 9:
+		var best := ""
+		var most := 0.0
+		for w: Dictionary in Trade.now.get("sells", []):
+			if int(w.cost) > Sheet.coins or Sheet.why_not(w.item) != "": continue
+			var id := str(w.item.id)
+			var good := 0.0
+			if id.begins_with("potion_health"):
+				_price = int(w.cost)
+				if _potions() < 5: good = 0.5 if _potions() < 3 else 0.01
+			elif str(w.item.get("slot", "")) != "" and not w.item.name in got:
+				if w.item.slot == "offhand" and int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2 or int(w.item.get("hands", 1)) == 2 and not Sheet.gear.get("offhand", {}).is_empty(): continue
+				good = (_worth(w.item) - _worth(Sheet.gear.get(w.item.slot, {}))) / float(w.cost)
+			if good > most:
+				most = good
+				best = str(w.item.name)
+		if best == "": break
+		var had := Sheet.coins
+		for b in _buttons(): if str(b.get_meta("words", "")) == best:
+			await _press(b)
+			break
+		await secs(0.6)
+		if Sheet.coins == had:
+			note("%s is not to be bought with a click" % best)
+			break
+		got.append(best)
+	await secs(0.6)
+	if got: note("bought of %s: %s; %d coins left" % [who, ", ".join(got), Sheet.coins])
+	await _shut()
 
 # ---------------------------------------------------------------- what he carries
 
@@ -777,11 +885,19 @@ func _fights(first: Unit) -> void:
 	var began := played
 	var was := doing
 	var key_ := "fight %s" % (to.id if to else "")
+	var boss_: Boss = to as Boss
 	while t < 90.0 and not hero().down:
 		if to == null or to.dead or not to in Mobs.list or not to.in_fight:
 			var n := _foe_near(30.0)
 			if n: to = n
 			elif to == null or to.dead or not to in Mobs.list: break
+		# who stands about a boss and helps him comes first, the nearest of them
+		if boss_ == null or boss_.dead:
+			boss_ = null
+			for u in Mobs.list: if u is Boss and not u.dead and u.in_fight and u.far(h) < 40.0: boss_ = u as Boss
+		if boss_:
+			to = boss_
+			for q: Unit in boss_.helpers: if is_instance_valid(q) and not q.dead and not q.out and q in Mobs.list and q.far(h) < 14.0 and (to == boss_ or q.far(h) < to.far(h)): to = q
 		doing = "%s: fights %s (level %d, %.0f%%)" % [was, to.name, to.level, to.share() * 100.0]
 		if Combat.target != to:
 			if warrior and to.far(h) < 12.0: act("attack")
@@ -795,9 +911,11 @@ func _fights(first: Unit) -> void:
 			heeds = randf() < 0.85
 		else: reacts += F
 		var go_ := Vector3.ZERO
-		if danger and heeds and reacts > 0.4: go_ = Trial.step(to.at + (h.at - to.at).normalized() * (reach + to.r))
+		if danger and heeds and reacts > 0.2: go_ = Trial.step(_inside(boss_, to.at + (h.at - to.at).normalized() * (reach + to.r)))
 		elif to.far(h) > reach or not Combat.sees(h, to): go_ = (to.at - h.at).normalized()
 		_keys(go_)
+		# what lands in half a second he rolls away from, as anybody does who has found the key
+		if danger and heeds and reacts > 0.2 and go_ != Vector3.ZERO and hero().dash_wait <= 0.0 and Trial.reds.any(func(r: Dictionary) -> bool: return not r.misses and r.until - Mobs.clock < 0.5): act("dodge")
 		pressed -= F
 		if pressed <= 0.0 and h.cast.is_empty() and (go_ == Vector3.ZERO or warrior):
 			if warrior and not Does.attacking and to.far(h) < 12.0:
@@ -830,6 +948,12 @@ func _fights(first: Unit) -> void:
 	if t >= 89.0: note("a fight with %s has no end (%.0f%% left, %.0f m off)" % [to.name, to.share() * 100.0, to.far(h)])
 	elif played - began > 25.0: note("a fight of %.0f s with %s, he has %.0f%% left" % [played - began, to.name if to else "?", h.share() * 100.0])
 
+## In a lair he stays in the lair: once outside, the boss goes home and is whole again.
+func _inside(b: Boss, p: Vector3) -> Vector3:
+	if b == null: return p
+	var m := Vector3(b.lair.at.x, p.y, b.lair.at.z)
+	return m + (p - m).limit_length(float(b.lair.r) * 0.85)
+
 func _keys(way: Vector3) -> void:
 	var y := main.view.yaw
 	var f := way.x * sin(y) + way.z * cos(y)
@@ -856,7 +980,7 @@ func _boss(w: Dictionary) -> void:
 	look_at_(b.at.x, b.at.z)
 	await secs(0.5)
 	await shot("the first sight of %s" % b.name)
-	note("he goes at %s with level %d, %.0f health; it is level %d with %.0f" % [b.name, Sheet.level, Combat.hero.hp_max, b.level, b.hp_max])
+	note("he goes at %s with level %d, %.0f health, %d potions; it is level %d with %.0f; he has on: %s" % [b.name, Sheet.level, Combat.hero.hp_max, _potions(), b.level, b.hp_max, _has_on()])
 	var e := every
 	every = 6.0
 	var t := played

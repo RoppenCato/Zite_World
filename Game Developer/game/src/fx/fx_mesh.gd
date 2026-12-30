@@ -56,6 +56,10 @@ class Build:
 		var f := at(q[0], u, own, nor)
 		for i in range(1, q.size()): at(q[i], u, own, nor)
 		for i in range(1, q.size() - 1): ix.append_array([f, f + i, f + i + 1])
+	## The same, and each corner knows how far across the face it lies (-1..1) and how wide the face is there: so its edges can shine (ice.gdshaderinc).
+	func edged(q: Array[Vector3], own: Vector4, across: Array[Vector2]) -> void:
+		face(q, own)
+		for i in q.size(): uv[uv.size() - q.size() + i] = Vector2(across[i].x, across[i].y + 2.0)
 	func done() -> ArrayMesh:
 		var a := []
 		a.resize(Mesh.ARRAY_MAX)
@@ -185,6 +189,8 @@ static func _gem() -> ArrayMesh:
 				b.face([p, t, q] as Array[Vector3], Vector4.ZERO, u + Vector2(0.03, 0.02))
 	return b.done()
 
+const SQUARE: Array[Vector2] = [Vector2(-1, 1), Vector2(1, 1), Vector2(1, 1), Vector2(-1, 1)]
+const POINT: Array[Vector2] = [Vector2(-1, 1), Vector2(1, 1), Vector2(0, 0)]
 static func _crystal(b: Build, foot: Vector3, way: Vector3, long: float, thick: float, own: float) -> void:
 	var x := way.cross(Vector3(0.31, 0.2, 0.9)).normalized()
 	var y := way.cross(x)
@@ -194,8 +200,8 @@ static func _crystal(b: Build, foot: Vector3, way: Vector3, long: float, thick: 
 		var a := TAU * i / 6; var c := TAU * (i + 1) / 6
 		var p := (x * cos(a) + y * sin(a)) * thick * (1.0 if i % 2 else 0.8); var q := (x * cos(c) + y * sin(c)) * thick * (0.8 if i % 2 else 1.0)
 		var h := long * (0.70 if i % 2 else 0.60); var g := long * (0.60 if i % 2 else 0.70)
-		b.face([foot + p * 0.72, foot + q * 0.72, foot + q + way * g, foot + p + way * h] as Array[Vector3], o)
-		b.face([foot + p + way * h, foot + q + way * g, tip] as Array[Vector3], o)
+		b.edged([foot + p * 0.72, foot + q * 0.72, foot + q + way * g, foot + p + way * h] as Array[Vector3], o, SQUARE)
+		b.edged([foot + p + way * h, foot + q + way * g, tip] as Array[Vector3], o, POINT)
 
 ## A ring of crystals that lean outward, within 1 m: how many.
 static func _crystals(n: int) -> ArrayMesh:
@@ -217,8 +223,8 @@ static func _spear() -> ArrayMesh:
 		var a := TAU * i / 5; var c := TAU * (i + 1) / 5
 		var p := Vector3(cos(a), sin(a), 0) * 0.13; var q := Vector3(cos(c), sin(c), 0) * 0.13
 		b.face([Vector3(0, 0, -0.42), q * 0.75 + Vector3(0, 0, 0.0), p * 0.75 + Vector3(0, 0, 0.0)] as Array[Vector3], o)
-		b.face([p * 0.75, q * 0.75, q + Vector3(0, 0, 0.12), p + Vector3(0, 0, 0.16)] as Array[Vector3], o)
-		b.face([p + Vector3(0, 0, 0.16), q + Vector3(0, 0, 0.12), Vector3(0, 0, 0.62)] as Array[Vector3], o)
+		b.edged([p * 0.75, q * 0.75, q + Vector3(0, 0, 0.12), p + Vector3(0, 0, 0.16)] as Array[Vector3], o, SQUARE)
+		b.edged([p + Vector3(0, 0, 0.16), q + Vector3(0, 0, 0.12), Vector3(0, 0, 0.62)] as Array[Vector3], o, POINT)
 	return b.done()
 
 static func _lump(b: Build, at: Vector3, s: float, r: RandomNumberGenerator, own: Vector4, fine := false) -> void:

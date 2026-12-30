@@ -12,6 +12,15 @@ instance uniform vec4 c0 = vec4(1.,1.,1.,1.);                      // the heart,
 instance uniform vec4 c1 = vec4(1.,.5,.1,.6);                      // the body, a: light (1) or paint (0)
 instance uniform vec4 c2 = vec4(.4,.05,.0,1.);                     // the rim, a: how thick
 const float PI2 = 6.2831853;
+global uniform vec3 w_hero;                                        // where she stands (src/world/sky.gd)
+uniform vec4 foe = vec4(0.,-1e4,0.,.5);                            // whom she has chosen: his feet, and half as wide as he is (src/fx/fx.gd)
+
+/* How much of a thing, so wide on each side, stands between the eye and somebody: 0..1. Seen from above, and the nearer the eye the more it hides. */
+float before(vec3 p,vec3 who,float r,vec3 eye,float wide){ vec2 h=who.xz-eye.xz, q=p.xz-eye.xz; float l=max(dot(h,h),.01), t=dot(q,h)/l, s=abs(q.x*h.y-q.y*h.x)/sqrt(l); return smoothstep(-.10,.02,t)*(1.-smoothstep(.93,1.,t))*(1.-smoothstep(0.,.45,s-wide-r*clamp(t,0.,1.)))*step(abs(who.y-p.y),7.); }
+/* what is so large and so near that it would fill the glass is thin: s half its size, d how far off */
+float fills(float s,float d){ return smoothstep(.24,.65,s/max(d,.1)); }
+/* ... her, or him whom she fights: both must be seen through every effect */
+float way(vec3 p,float wide,vec3 eye){ return max(before(p,w_hero,.45,eye,wide),before(p,foe.xyz,foe.w,eye,wide)); }
 
 float age(){ return fxT-when.x; }
 float part01(){ return when.y>0.?age()/when.y:.30; }                                       // 0..1 of its life; what stays stands at 0.30

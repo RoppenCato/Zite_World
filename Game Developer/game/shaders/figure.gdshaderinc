@@ -15,7 +15,7 @@ void vertex(){
 #endif
   vW=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; vN=normalize(mat3(MODEL_MATRIX)*NORMAL); }
 void fragment(){
-  float near=distance(vW,CAMERA_POSITION_WORLD), gone=max(melt,1.-clamp((near-.30)/.28,0.,1.));
+  float near=distance(vW,CAMERA_POSITION_WORLD), gone=max(melt,1.-clamp((near-.35)/.35,0.,1.));
   if(!IN_SHADOW_PASS&&gone>.004&&dither(FRAGCOORD.xy)<gone) discard;
   /* he dissolves into light from the feet up, with a bright edge */
   float edge=0.; if(fade>.002){ float k=textureLod(w_noise,vW.xy*.55+vW.z*.31,0.).g*.55+textureLod(w_noise,vW.zy*1.7,0.).b*.25+.2; float f=k-fade*1.12; if(f<0.) discard; edge=1.-smoothstep(0.,.09,f); }

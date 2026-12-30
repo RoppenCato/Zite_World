@@ -165,11 +165,12 @@ func shot(what := "") -> void:
 	_busy = true
 	_last = played
 	_shot += 1
+	var blind := DisplayServer.get_name() == "headless"      # nothing is drawn then: the line alone
 	for i in 3:
 		await get_tree().process_frame
 		Ui.step(0.0)
-	await RenderingServer.frame_post_draw
-	var im := get_viewport().get_texture().get_image()
+	if not blind: await RenderingServer.frame_post_draw
+	var im: Image = null if blind else get_viewport().get_texture().get_image()
 	if im: im.save_jpg(out.path_join("%03d.jpg" % _shot), 0.88)
 	var t := Combat.target
 	_log.store_line("%03d  %5.0f s  L%d  hp %3.0f%%  %6.0f,%6.0f  board '%s'  target %s  | %s%s" % [_shot, played, Sheet.level, Combat.hero.share() * 100.0, hero().at.x, hero().at.z, Ui.panel, t.name if t else "-", doing, "  ** " + what if what else ""])
@@ -608,10 +609,12 @@ var _price := 0              ## what a healing potion costs, once he has seen it
 
 func _potions() -> int: return Sheet.bag.reduce(func(n: int, p: Dictionary) -> int: return n + (int(p.n) if not p.is_empty() and str(p.item.id).begins_with("potion_health") else 0), 0)
 
+func _stalls(hub_: String) -> Dictionary: return STALLS.get(hub_, {})
+
 ## With coins in his pocket he looks in at the stalls of the town: once a level for something to wear, and for potions whenever he has fewer than three. True: he was at one.
 func _shops() -> bool:
 	if Main.args.get("shop", "1") == "0" or Sheet.level < 2: return false
-	var s: Dictionary = STALLS.get(str(Zones.hub_at(hero().at.x, hero().at.z).get("id", "")), {})
+	var s := _stalls(str(Zones.hub_at(hero().at.x, hero().at.z).get("id", "")))
 	if s.is_empty(): return false
 	if Sheet.coins >= 15 and int(_bought.get(s.arms, 0)) < Sheet.level:
 		_bought[s.arms] = Sheet.level
@@ -1086,6 +1089,10 @@ func _fights(first: Unit) -> void:
 		var go_ := Vector3.ZERO
 		if danger and heeds and reacts > 0.2: go_ = Trial.step(_inside(boss_, to.at + (h.at - to.at).normalized() * (reach + to.r)))
 		elif to.far(h) > reach or not Combat.sees(h, to): go_ = (to.at - h.at).normalized()
+		if hero().swim:      # a swimmer neither strikes nor casts (does.gd, _swing): out of the water with him, and there he turns round
+			if not _told.has("wet %d" % int(began)): note("a fight in the water with %s at %.0f, %.0f: he swims ashore" % [to.name, h.at.x, h.at.z])
+			_told["wet %d" % int(began)] = true
+			go_ = _ashore(h.at)
 		_keys(go_)
 		# what lands in half a second he rolls away from, as anybody does who has found the key
 		if danger and heeds and reacts > 0.2 and go_ != Vector3.ZERO and hero().dash_wait <= 0.0 and Trial.reds.any(func(r: Dictionary) -> bool: return not r.misses and r.until - Mobs.clock < 0.5): act("dodge")
@@ -1120,6 +1127,13 @@ func _fights(first: Unit) -> void:
 	doing = was
 	if t >= 89.0: note("a fight with %s has no end (%.0f%% left, %.0f m off)" % [to.name, to.share() * 100.0, to.far(h)])
 	elif played - began > 25.0: note("a fight of %.0f s with %s, he has %.0f%% left" % [played - began, to.name if to else "?", h.share() * 100.0])
+
+## The way to the nearest place where he can stand.
+func _ashore(p: Vector3) -> Vector3:
+	for r in range(2, 60, 2): for i in 16:
+		var q := p + Vector3(sin(i * TAU / 16.0), 0, cos(i * TAU / 16.0)) * r
+		if World.water(q.x, q.z) < World.height(q.x, q.z) + 0.5: return (q - p).normalized()
+	return Vector3.ZERO
 
 ## In a lair he stays in the lair: once outside, the boss goes home and is whole again.
 func _inside(b: Boss, p: Vector3) -> Vector3:

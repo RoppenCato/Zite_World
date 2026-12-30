@@ -12,7 +12,7 @@ SHUT = """town/copperdig/mine_entrance town/aurenhal/house_a town/aurenhal/house
  town/millbrook/barn town/millbrook/cottage_a town/millbrook/cottage_b town/millbrook/cottage_c town/millbrook/inn town/millbrook/windmill town/millbrook/arbor town/millbrook/fence_gate town/lanternroot/mushroom_house_a town/lanternroot/mushroom_house_b town/lanternroot/roothouse_a town/lanternroot/roothouse_b
  town/lanternroot/roothouse_c town/lanternroot/gate town/hearthglade/tent_a town/hearthglade/bigtent town/hearthglade/bower town/hearthglade/gate ruins/moonwhisper/web_arch ruins/moonwhisper/heart_root ruins/sunblossom/comb_arch ruins/sunblossom/comb_throne ruins/sunblossom/gloop_throne ruins/sunblossom/grotto_mouth ruins/sunblossom/root_arch
  props/cart_a props/wagon props/forge""".split()
-FIT = {"town/hearthglade/rope_bridge": [90, 0, 0, 0, 1], "town/lanternroot/rope_bridge": [90, 0, 0, 0, 1], "town/millbrook/bridge": [90, 0, 0, 0, 1], "town/aurenhal/bridge": [90, 0, 0, 0, 1], "town/millbrook/watermill_wheel": [90, 0, 0, 0, 1], "props/cart_a": [180, 0, 0, 0, 1], "props/wagon": [180, 0, 0, 0, 1],
+FIT = {**{"ruins/goldsands/dawn_step_" + k: [90, 0, 0, 0, 1] for k in "abc"}, "town/hearthglade/rope_bridge": [90, 0, 0, 0, 1], "town/lanternroot/rope_bridge": [90, 0, 0, 0, 1], "town/millbrook/bridge": [90, 0, 0, 0, 1], "town/aurenhal/bridge": [90, 0, 0, 0, 1], "town/millbrook/watermill_wheel": [90, 0, 0, 0, 1], "props/cart_a": [180, 0, 0, 0, 1], "props/wagon": [180, 0, 0, 0, 1],
        "town/aurenhal/stairs": [0, 0, 0, 0, 1, 1.25],
        **{"town/aurenhal/sign_" + k: [-90, 2.3, -3.0, .3, 1] for k in "abcd"}}
 RINGS = {      # floors in steps: [radius, top]

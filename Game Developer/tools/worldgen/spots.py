@@ -162,6 +162,7 @@ def choose(L):
             sl = (slice(max(0, a - R), a + R + 1), slice(max(0, b - R), b + R + 1)); L.taken[sl] |= np.hypot(X[sl] - q["x"], Z[sl] - q["z"]) < r_
     row("chest_goldsands_7", "chest", *stair.CHEST, 1.5, np.arctan2(stair.AT[0] - stair.CHEST[0], stair.AT[1] - stair.CHEST[1]), zone="goldsands")      # on top of the Dawn Stair
     L.spots = out; sunken(L)
+    x, z, y = __import__("road").chest(); row("chest_sunblossom_7", "chest", x, z, 1.5, y, zone="sunblossom")      # beside the broken cart on the first road
     return out
 
 

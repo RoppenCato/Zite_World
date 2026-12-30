@@ -54,6 +54,7 @@ func one(id: String) -> void:
 	for q: float in [-1.4, 1.4]: dummy(far + 0.8, 60, {"walks": true, "hp_max": 400000.0}).at += Vector3(q, 0, 0)
 	Combat.aim_at(d)
 	if N.has("under"): d.hp = d.hp_max * 0.2
+	if id == "m_dragon": Combat.harm(h, d, 1.0, {"id": "swing", "school": "holy"})      # it strikes only whom he already fights
 	if id == "m_discharge": Does.spark(5)
 	if id == "m_wildfire": Combat.lay(d, Does.num("m_cinderbrand").lays[0].merged({"src": h}))
 	await step(2)

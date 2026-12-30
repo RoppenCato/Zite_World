@@ -308,7 +308,7 @@ class Lay:
             d = self.base(t) + (b[0][1] + .15) * s - min(high(*q) for q in self.foot(t, -.3))
             if d > .1: t["y"] = round(t.get("y", 0) - min(d, most * b[1][1] * s), 2)
 
-    JOIN = ("wall", "terrace", "stairs", "bridge", "deck", "walkway", "balustrade", "canal", "gate", "palisade", "fence", "jetty", "quay", "plaza", "zite_anchor", "waystone")
+    JOIN = ("dawn_floor", "dawn_landing", "wall", "terrace", "stairs", "bridge", "deck", "walkway", "balustrade", "canal", "gate", "palisade", "fence", "jetty", "quay", "plaza", "zite_anchor", "waystone")
     def clash(self):
         """Things that stand in one another: a point of one's solid well inside the other's. A small one goes; two great ones are told of."""
         A = []; gone = set()

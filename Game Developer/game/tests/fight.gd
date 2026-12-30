@@ -1,6 +1,6 @@
 extends Bot
 ## ALL both classes at sixty use every ability they have, one after the other, on three dummies: each is paid for, waits, strikes or lays what it should, and leaves nothing behind; then casts broken, the press kept, far and near, falling and rising
-## With out=C:/folder and look=w_cyclone,m_meteor (or look=all) a row of pictures of each, from the side.
+## With out=C:/folder and look=w_cyclone,m_meteor (or look=all) a row of pictures of each, from the side. only=ids: these alone; cls=; off=5 how far the eye stands; bare=1 no effects: his body alone.
 
 var hits := []                ## [id, n, who, how]
 var laid := []
@@ -14,6 +14,7 @@ func play() -> void:
 	Combat.dice.seed = 5
 	var s := World.spot("start")
 	await tp(s.x, s.z)
+	if Main.args.has("bare"): Fx.it = null
 	var only: PackedStringArray = str(Main.args.get("only", "")).split(",", false)
 	for cls: String in ["warrior", "magician"]:
 		if Main.args.has("cls") and Main.args.cls != cls: continue
@@ -90,16 +91,17 @@ func one(id: String) -> void:
 
 ## Twelve pictures from the side, over the time of it.
 func _row(id: String, cast: float) -> void:
-	side = [1.35, 1.4, 9.5, 3.5]
+	side = [1.35, 1.3, float(Main.args.get("off", 6.5)), 2.6]
 	Ui.it.hud.unseen = true
 	real = true
 	var all: Array[Image] = []
-	var every: int = {"w_steelstorm": 3, "w_titan": 4, "w_ancestors": 6, "m_phoenix": 5, "m_cataclysm": 9, "m_blizzard": 6, "m_stormcaller": 6, "m_ball_lightning": 6, "m_glacier_orb": 7, "w_worldbreaker": 5, "m_meteor": 5}.get(id, 2)
+	var every: int = {"w_steelstorm": 3, "w_titan": 4, "w_ancestors": 6, "m_phoenix": 5, "m_cataclysm": 9, "m_blizzard": 8, "m_stormcaller": 8, "m_crystal_tomb": 3, "m_wellspring": 5, "m_chain_lightning": 2, "m_ball_lightning": 6, "m_glacier_orb": 7, "w_worldbreaker": 5, "m_meteor": 5}.get(id, 2)
 	if cast > 0.0: await step(maxi(0, roundi(cast / F) - 6))
 	for i in 12:
 		_aside()
 		await RenderingServer.frame_post_draw
 		all.append(get_viewport().get_texture().get_image())
+		if not id in ["w_attack", "m_wand"]: Does.attacking = false
 		await step(every)
 	real = false
 	side = []

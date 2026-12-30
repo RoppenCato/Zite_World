@@ -1,6 +1,6 @@
 extends Bot
 ## The effects, each by itself on a plain stage, in the evening and by day, six moments of its life in a row: sheets of pictures to look at.
-##   sh tools/play.sh fx C:/folder only=m_fireball_hit,m_meteor_       names, or how they begin        rows=3 (effects a sheet)  shots=6  day=0 (evening alone)  far=9 (metres from the hero)  lv=60  near=0 (from where he sees it in the game; else closer)
+##   sh tools/play.sh fx C:/folder only=m_fireball_hit,m_meteor_       names, or how they begin        rows=3 (effects a sheet)  shots=6  day=0 (evening alone)  far=9 (metres from the hero)  lv=60  secs=0.5 (only so much of its life)  crit=1  near=0 (from where he sees it in the game; else closer)
 ##   sh tools/play.sh fx C:/folder cost=1                              what sixty at once cost: W=3440 H=1440 before it
 ## ARGS W=640 H=360 most=600
 const Y := 400.0
@@ -73,11 +73,9 @@ func _stage() -> void:
 		q[0].tall = 1.8
 		q[0].r = 0.45
 	cam = Camera3D.new()
-	cam.fov = 54.0 if Main.args.get("near", "1") != "1" else float(Main.args.get("lens", "40"))
 	cam.near = 0.1
 	cam.far = 3000.0
 	stage.add_child(cam)
-	_place(float(Main.args.get("far", "7")))
 
 ## A plain shape in the game's own light (its colour stands in the corners).
 func _thing(m: PrimitiveMesh, c: Color) -> MeshInstance3D:
@@ -93,17 +91,19 @@ func _thing(m: PrimitiveMesh, c: Color) -> MeshInstance3D:
 	q.material_override = Look.mat("thing")
 	return q
 
-func _place(far: float) -> void:
+func _place(far: float, near := true) -> void:
 	a.at = Vector3(0, Y, 0)
 	a.yaw = PI
 	b.at = Vector3(0.6, Y, -far)
 	b.yaw = 0.0
 	a.node.position = a.at
 	b.node.position = b.at
-	if Main.args.get("near", "1") == "1":
+	if near:
+		cam.fov = float(Main.args.get("lens", "40"))
 		cam.position = Vector3(2.4, Y + 2.9, 3.4)
 		cam.look_at(Vector3(0.3, Y + 0.7, -far * 0.5))
 	else:      # as he sees it in the game
+		cam.fov = 54.0
 		cam.position = Vector3(0.9, Y + 3.3, 7.4)
 		cam.look_at(Vector3(0.2, Y + 1.1, -far * 0.55))
 	cam.make_current()
@@ -151,12 +151,17 @@ func _begin(id: String) -> Array:
 				o.erase("at")
 			"to": o.to = b if at.to == "foe" else a
 			"from": o.from = a if at.from == "me" else b
+			"near", "far": pass
 			_: o[k] = at[k]
+	if Main.args.has("secs"): secs = float(Main.args.secs)
+	if Main.args.has("crit"): o.crit = true
 	return [o.merged(lv), secs, stops]
 
 func _strip(id: String, hour: float) -> Image:
 	World.at_hour(hour)
 	Fx.it.clear()
+	var show_: Dictionary = Data.table("fx").get("show", {}).get(id, {})
+	_place(float(Main.args.get("far", show_.get("far", 7.0))), int(float(str(Main.args.get("near", show_.get("near", 1))))) == 1)
 	var g := _begin(id)
 	var o: Dictionary = g[0]
 	var shots := int(Main.args.get("shots", "6"))

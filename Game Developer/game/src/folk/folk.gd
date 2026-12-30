@@ -4,7 +4,7 @@ extends RefCounted
 ## What others may call is written here first, and stays. How the boards are handed what they show: docs/folk-ids.md, 3.
 ##
 ## The parts behind it, in this folder: person.gd (one of them, what he does all day), speech.gd (what is said, and what may be chosen), quests.gd, bounties.gd, trade.gd (stalls), stones.gd (waystones, the charm, falling and
-## rising), mounts.gd, finds.gd (things to gather, chests, herbs), casting.gd (what takes a moment and may be broken off), glow.gd (their light).
+## rising), mounts.gd, finds.gd (things to gather, chests, herbs), glow.gd (their light).
 
 const REACH := 3.4
 
@@ -39,7 +39,6 @@ static func start(main: Node3D) -> void:
 	_spots()
 	Quests.start()
 	Trade.start()
-	Casting.start()
 	Stones.start(_root)
 	Mounts.start(_root)
 	Finds.start(_root)
@@ -89,7 +88,6 @@ static func tick(dt: float) -> void:
 		if p.tick(dt, h.at, _root, talks and with == p.id, may): may = false
 		if p.node and p.d < Person.FAR: list.append(p.told())
 	Quests.tick(dt, h.at)
-	Casting.tick(dt)
 	Stones.tick(dt)
 	Mounts.tick(dt)
 	Finds.tick(dt, h.at)
@@ -149,14 +147,10 @@ static func _nearest(h: Hero) -> Dictionary:
 	return best
 
 static func _prompt() -> void:
-	var hands: Hands = Main.it.hands
-	if Ui.panel != "" or Casting.now or Stones.under_way() or _near.is_empty():
+	if Ui.panel != "" or Combat.hero.cast or Stones.under_way() or _near.is_empty():
 		Ui.prompt("")
 		return
-	Ui.prompt(str(_near.do))
-	if hands.use:
-		hands.use = false
-		speak(_near.id)
+	Ui.prompt(str(_near.do))      # and E: Combat (Does._use_key) speaks to Folk.near()
 
 static func _plates() -> void:
 	var now := {}

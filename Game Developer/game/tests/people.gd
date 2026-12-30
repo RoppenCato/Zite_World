@@ -57,6 +57,10 @@ func _bring_here(hub: String, to: Vector2) -> void:
 		q.x = float(q.x) + by.x
 		q.z = float(q.z) + by.y
 	Folk._root.queue_free()
+	Finds._spots = []
+	for s: Dictionary in Finds.spots():
+		s.x = float(s.x) + by.x
+		s.z = float(s.z) + by.y
 	Folk.start(main)
 
 ## He goes to somebody and speaks with him by the key.
@@ -221,11 +225,11 @@ func _places() -> void:
 	say("he stands %.1f m from Millbrook's stone (the land may end before it)" % dist(to.x, to.z))
 	Folk.home()
 	await secs(1.0)
-	want(Casting.now, "the charm is being cast")
+	want(not Combat.hero.cast.is_empty(), "the charm is being cast")
 	hold("forward")
 	await secs(0.6)
 	let("forward")
-	want(not Casting.now and Folk.charm().left == 0.0, "moving breaks it off")
+	want(Combat.hero.cast.is_empty() and Folk.charm().left == 0.0, "moving breaks it off")
 	await secs(0.8)
 	Folk.home()
 	await secs(7.2)
@@ -259,11 +263,76 @@ func _places() -> void:
 	await secs(0.3)
 	want(Folk.riding() == "" and hero().fixed == null, "and gets off")
 	# falling
-	hero().down = true
+	Combat.fell(Combat.hero, null)
 	await secs(1.0)
 	want(not Folk.rises().is_empty(), "fallen: he will rise at %s in %.0f s" % [Folk.rises().get("name", "?"), Folk.rises().get("in", 0.0)])
-	await secs(8.0)
+	if Main.args.has("wait"): await secs(8.0)      # by himself; else he does not wait for it
+	else: Folk.rise()
+	await secs(0.5)
 	want(not hero().down and dist(to.x, to.z) < 6.0, "he has risen at the stone (%.1f m)" % dist(to.x, to.z))
+	await _shut()
+	await _trade()
+
+# ---------------------------------------------------------------- a stall, the inn, a bounty, a chest, an herb
+
+func _trade() -> void:
+	Sheet.set_level(20)
+	Sheet.gain_coins(5000)
+	await _to("pim")
+	await _choose(["Show me"])
+	await step(6)
+	want(Ui.panel == "shop" and not Trade.now.is_empty() and Trade.now.sells.size() > 3, "the stall is open: %s" % str(Trade.now.get("sells", []).map(func(w: Dictionary) -> String: return "%s %d %s" % [w.item.id, w.cost, w.why])))
+	await pic("stall")
+	var had := Sheet.coins
+	want(Trade.buy(0, 2) == "" and Sheet.coins < had, "he buys two potions")
+	await _shut()
+	Stones.bound = "millbrook"
+	await _to("dovey")
+	if Ui.panel == "quest" or "Not now" in str(_choices()): await _choose(["Not now"])
+	await _choose(["Let this be my home"])
+	want(Stones.bound == "hearthglade", "the inn is his home")
+	await _shut()
+	await _to("odrin")
+	for i in 4: if "Not now" in str(_choices()): await _choose(["Not now"])
+	await _choose(["What is on the board"])
+	await pic("board")
+	await _choose(["Bounty:"])
+	await _choose(TAKE)
+	await _shut()
+	var b := Quests.log.filter(func(q: Dictionary) -> bool: return q.id.begins_with("b."))
+	if want(b.size() == 1, "he has taken a bounty"):
+		Quests.test(b[0].id, "ready")
+		await _to("odrin")
+		await _choose(GIVE)
+		want(Quests.entry(b[0].id).is_empty(), "and handed it in")
+	await _shut()
+	# what lies about: made here before him, whatever the land is like
+	var h := hero()
+	var f := Vector3(sin(main.view.yaw), 0, cos(main.view.yaw))
+	var side_ := Vector3(-f.z, 0, f.x)
+	var i := 0
+	for l: String in ["flower", "mushroom", "crystal", "herb", "page", "tablet", "wisp", "lantern", "keg", "box", "chest"]:
+		Finds._make("show %s" % l, h.at + f * (4.5 if i % 2 else 3.2) + side_ * (i - 5) * 0.75, {"looks": l, "glow": "#8affb0" if l == "herb" else "#ffe08a" if l == "chest" else "#9ad8ff"}, {})
+		i += 1
+	hero().visible = false
+	await secs(0.6)
+	await pic("finds")
+	hero().visible = true
+	for l: String in Finds._nodes.keys(): if l.begins_with("show "): Finds._lose(l)
+	for k: String in ["chest", "herb"]:
+		var s: Array = Finds.spots().filter(func(q: Dictionary) -> bool: return q.kind == k and absf(float(q.x)) < 200.0 and absf(float(q.z)) < 200.0 and Finds._good(float(q.x), float(q.z)))
+		if s.is_empty():
+			say("(no %s lies on this land)" % k)
+			continue
+		await tp(float(s[0].x) + 5.0, float(s[0].z))
+		await secs(0.6)
+		await go(float(s[0].x), float(s[0].z), 1.3, 8.0)
+		await until(func() -> bool: return Folk.near().get("kind", "") == k, 1.0)
+		had = Sheet.coins
+		act("use")
+		await secs(1.0)
+		want(not Finds._nodes.has(s[0].id), "the %s is his" % k)
+		if k == "chest": want(Sheet.coins > had, "with coins in it (%d)" % (Sheet.coins - had))
 	await _shut()
 
 func _choices() -> Array:

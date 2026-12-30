@@ -1,27 +1,33 @@
 class_name UiCells
 extends Control
-## Places for things, side by side: a bag, a shop, what he wears, a row of powers. It draws them, tells what the pointer is on (the thing's card comes by itself), and things are drawn from one place to another.
+## Places for things, side by side: the bags, what he wears, a page of the spellbook, a row at a stall. It draws them, shows the card of the one under the pointer, and things are drawn from one place to another. Owner: Glenn.
 ##
-##     var c := cells(8, 40, func(i): return Sheet.bag[i])        # columns, how many, what lies in each: {} or a thing's row (card.gd), with "n" how many, "on" lit, "dim" out of reach, "left" and "of" its waiting time
-##     c.press = func(i): ...                                  # the left button, or a finger
+##     var c := cells(8, 48, func(i): return UiBagTools.cell(i))      # columns, how many, what lies in each: {} or {"icon", "n" how many, "rarity", "dim" (true: grey), "left" and "of" its wait, "on" lit, "new" a small star}
+##     c.card = func(i): return UiCard.item(...)               # its card (card.gd)
+##     c.press = func(i): ...                                  # the left button
 ##     c.use = func(i): ...                                    # the right button, a double press
-##     c.carry = "bag"                                         # its things can be drawn away; what is given with them: {"from": "bag", "i": 3, "q": row}
-##     c.take = func(i, d): move(d.i, i)                   # a thing is let go here; c.takes = func(i, d) -> bool says whether it may
-##     c.acts = func(i): return [["Wear", func(): ...]]        # on a phone: the buttons under its card
-## empty: the pictures of what goes there, drawn faintly. labels: a small word in each corner (keys).
+##     c.carry = "bag"                                         # its things can be drawn away; what goes with them: {"from": "bag", "i": 3, "id": icon's id} and what c.gives(i) adds
+##     c.take = func(i, d): move(d.i, i)                       # a thing is let go here;  c.takes = func(i, d) -> bool says whether it may
+## empty: the signs of what goes there, drawn faintly. labels: a small word in a corner. It is drawn when the pointer moves on it and when somebody says fresh().
 
 var columns := 8
 var count := 0
 var of: Callable
-var px := 54.0
-var sep := 5.0
+var px := 50.0:
+	set(v):
+		px = v
+		update_minimum_size()
+var sep := 4.0:
+	set(v):
+		sep = v
+		update_minimum_size()
+var card := Callable()
 var press := Callable()
 var use := Callable()
 var carry := ""
-var gives := Callable()            ## func(i) -> Dictionary: more that goes with what is drawn away
+var gives := Callable()
 var take := Callable()
 var takes := Callable()
-var acts := Callable()
 var empty: Array = []
 var labels: Array = []
 var chosen := -1
@@ -35,53 +41,59 @@ func _init(columns_: int, count_: int, of_: Callable) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_exited.connect(func() -> void:
 		_over = -1
-		if not Ui.touching: Ui.it.tip.away())
+		queue_redraw()
+		Ui.it.tip.away(self))
 
 func _get_minimum_size() -> Vector2: return Vector2(columns * (px + sep) - sep, ceilf(count / float(columns)) * (px + sep) - sep)
-
-func room(w: float, small := 44.0, most := 60.0) -> UiCells:      ## as large as fits in so wide a place
-	px = clampf(floorf((w + sep) / columns - sep), small, most)
-	update_minimum_size()
-	return self
-
 func rect(i: int) -> Rect2: return Rect2(Vector2(i % columns, i / columns) * (px + sep), Vector2(px, px))
 
 func at(p: Vector2) -> int:
 	for i in count: if rect(i).grow(sep * 0.5).has_point(p): return i
 	return -1
 
-func _process(_dt: float) -> void: if is_visible_in_tree(): queue_redraw()
+## What lies there has changed.
+func fresh() -> void:
+	queue_redraw()
+	if _over >= 0: _tell()
+
+func _tell() -> void:
+	var q: Dictionary = of.call(_over) if _over >= 0 and _over < count else {}
+	if q.is_empty() or not card.is_valid(): Ui.it.tip.away(self)
+	else: Ui.it.tip.lay(card.call(_over), self)
 
 func _draw() -> void:
 	for i in count:
-		var q: Dictionary = of.call(i)
-		draw_place(self, rect(i), q, i == _over or i == chosen, empty[i] if i < empty.size() else "", labels[i] if i < labels.size() else "", i == _held)
+		draw_place(self, rect(i), of.call(i), i == _over or i == chosen, empty[i] if i < empty.size() else "", labels[i] if i < labels.size() else "", i == _held)
 
-## One place with what lies in it, drawn anywhere: the belt is drawn with it too.
+## One place with what lies in it, drawn anywhere: the bars are drawn with it too.
 static func draw_place(c: CanvasItem, r: Rect2, q: Dictionary, over := false, faint := "", label := "", away := false) -> void:
-	UiLook.lay(c, "cell", r)
-	var mid := r.get_center()
-	var kind := str(q.get("hue", q.get("rare", "")))
+	var to := c.get_canvas_item()
+	UiBox.nine(to, "cell", r)
+	var k := r.size.x / 50.0
 	if q.is_empty() or away:
-		if faint: UiLook.draw_icon(c, faint, mid, r.size.x * 0.62, Color(0.75, 0.75, 0.8, 0.34))
+		if faint: Icons.draw_sign(c, faint, r.get_center(), r.size.x * 0.56, Color(0.55, 0.65, 1.0, 0.28))
 	else:
-		if kind and kind != "common":
-			var g := UiLook.hue(kind)
-			c.draw_rect(r.grow(-r.size.x * 0.1), Color(g, 0.20))
-			c.draw_rect(r.grow(-r.size.x * 0.085), Color(g, 0.85), false, 1.6)
-		UiLook.draw_icon(c, q.get("icon", ""), mid, r.size.x * 0.80, Color(0.5, 0.5, 0.55, 0.65) if q.get("dim", false) else Color.WHITE)
+		var i := r.grow(-2.6 * k)
+		var tint: Color = q.get("tint", Color.WHITE)
+		if q.get("dim", false): tint = Color(0.40, 0.42, 0.52)
+		Icons.draw(c, str(q.get("icon", "")), i, tint)
+		var rarity := str(q.get("rarity", ""))
+		if rarity and rarity != "common": UiBox.nine(to, "cell_rim", r, Items.COLOURS.get(rarity, Color.WHITE))
+		else: UiBox.nine(to, "cell_rim", r, Color(0.62, 0.70, 0.95, 0.75))
 		var left := float(q.get("left", 0.0))
 		if left > 0.0:
-			var k := clampf(left / maxf(float(q.get("of", left)), 0.01), 0.0, 1.0)
-			_sweep(c, r.grow(-r.size.x * 0.08), k)
-			UiLook.write(c, "%d" % ceili(left) if left >= 1.0 else "%.1f" % left, mid + Vector2(0, 7), 20, UiLook.hue("hud"), UiLook.strong, 0.5, 3.0)
+			sweep(c, i, clampf(left / maxf(float(q.get("of", left)), 0.01), 0.0, 1.0))
+			if float(q.get("of", left)) > 1.6: UiLook.write(c, UiLook.time(left), r.get_center() + Vector2(0, 7 * k), roundi((20.0 if left < 90.0 else 15.0) * k), UiLook.hue("swing") if left > 3.0 else UiLook.hue("bad"), UiLook.strong, 0.5, 3.0)
 		var n := int(q.get("n", 1))
-		if n > 1 or q.has("n") and n == 0: UiLook.write(c, str(n), r.end - Vector2(5, 6), 15, UiLook.hue("hud") if n else UiLook.hue("bad"), UiLook.strong, 1.0, 2.5)
-	if over or q.get("on", false): UiLook.lay(c, "cell_on", r)
-	if label: UiLook.write(c, label, r.position + Vector2(5, 14), 12, UiLook.hue("hud", 0.9), UiLook.strong, 0.0, 2.0)
+		if n > 1 or q.get("counts", false): UiLook.write(c, str(n), r.end - Vector2(5, 6) * k, roundi(14 * k), UiLook.hue("hud") if n else UiLook.hue("bad"), UiLook.strong, 1.0, 2.5)
+		if q.get("new", false): UiLook.put(c, "gem", r.position + Vector2(8, 11) * k, 9.0 * k)
+	if over or q.get("on", false): UiBox.nine(to, "cell_on", r, UiLook.hue("head"))
+	if label: UiLook.write(c, label, r.position + Vector2(5, 13) * k, roundi(12 * k), UiLook.hue("hud", 0.92), UiLook.strong, 0.0, 2.2)
 
 ## The dark that turns away from it as a clock's hand while it waits.
-static func _sweep(c: CanvasItem, r: Rect2, k: float) -> void:
+static func sweep(c: CanvasItem, r: Rect2, k: float) -> void:
+	if k <= 0.004: return
+	if k >= 0.999: return c.draw_rect(r, Color(0.01, 0.02, 0.08, 0.66))
 	var m := r.get_center()
 	var h := r.size.x * 0.5
 	var p := PackedVector2Array([m])
@@ -90,42 +102,48 @@ static func _sweep(c: CanvasItem, r: Rect2, k: float) -> void:
 		var a := -PI * 0.5 + TAU * (1.0 - k * (1.0 - i / float(n)))
 		var d := Vector2(cos(a), sin(a))
 		p.append(m + d * h / maxf(absf(d.x), absf(d.y)))
-	if k > 0.004: c.draw_colored_polygon(p, Color(0, 0, 0, 0.62))
+	c.draw_colored_polygon(p, Color(0.01, 0.02, 0.08, 0.66))
+	c.draw_line(m, p[1], Color(1, 0.95, 0.75, 0.55), 1.4, true)
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
 		var i := at(e.position)
-		if i != _over and not Ui.touching:
+		if i != _over:
 			_over = i
-			var q: Dictionary = of.call(i) if i >= 0 else {}
-			if q.is_empty(): Ui.it.tip.away()
-			else: Ui.card(q)
+			queue_redraw()
+			_tell()
 	elif e is InputEventMouseButton:
 		var i := at(e.position)
-		if i < 0: return
+		if i < 0 or e.button_index > MOUSE_BUTTON_RIGHT: return
 		accept_event()
 		var q: Dictionary = of.call(i)
-		if e.button_index == MOUSE_BUTTON_RIGHT and e.pressed or e.double_click and e.button_index == MOUSE_BUTTON_LEFT and not Ui.touching:
-			Ui.it.tip.away()
-			_over = -1
+		if e.button_index == MOUSE_BUTTON_RIGHT and e.pressed or e.double_click and e.button_index == MOUSE_BUTTON_LEFT:
 			if use.is_valid() and not q.is_empty(): use.call(i)
-		elif e.button_index == MOUSE_BUTTON_LEFT and not e.pressed and _held < 0:
-			if press.is_valid(): press.call(i)
-			if Ui.touching and not q.is_empty(): Ui.it.tip.lay(q, acts.call(i) if acts.is_valid() else [], get_global_transform() * rect(i))
+			fresh()
+		elif e.button_index == MOUSE_BUTTON_LEFT and not e.pressed and _held < 0 and press.is_valid(): press.call(i)
 
 func _get_drag_data(p: Vector2) -> Variant:
 	var i := at(p)
 	var q: Dictionary = of.call(i) if i >= 0 else {}
 	if carry == "" or q.is_empty(): return null
-	Ui.it.tip.away()
-	var pic := Control.new()
-	pic.draw.connect(func() -> void: UiLook.draw_icon(pic, q.get("icon", ""), Vector2.ZERO, px, Color(1, 1, 1, 0.92)))
-	set_drag_preview(pic)
-	_held = i
-	Snd.play("take", 0.4)
-	var d := {"from": carry, "i": i, "q": q}
+	var d := {"from": carry, "i": i, "id": str(q.get("icon", ""))}
 	if gives.is_valid(): d.merge(gives.call(i), true)
+	if d.get("id", "") == "": return null
+	set_drag_preview(carried(str(d.get("icon", d.id)), px))
+	_held = i
+	queue_redraw()
+	Ui.it.tip.away()
+	Ui.sound("drag")
 	return d
+
+## What hangs on the pointer while a thing is carried.
+static func carried(id: String, w: float) -> Control:
+	var pic := Control.new()
+	pic.draw.connect(func() -> void:
+		UiBox.nine(pic.get_canvas_item(), "shadow", Rect2(-w * 0.5 - 14, -w * 0.5 - 14, w + 28, w + 28))
+		UiLook.draw_icon(pic, id, Vector2.ZERO, w * 0.94)
+		UiBox.nine(pic.get_canvas_item(), "cell_rim", Rect2(-w * 0.5, -w * 0.5, w, w), UiLook.hue("metal")))
+	return pic
 
 func _can_drop_data(p: Vector2, d: Variant) -> bool:
 	var i := at(p)
@@ -133,6 +151,9 @@ func _can_drop_data(p: Vector2, d: Variant) -> bool:
 
 func _drop_data(p: Vector2, d: Variant) -> void:
 	take.call(at(p), d)
-	Snd.play("lay", 0.5)
+	Ui.sound("drop")
 
-func _notification(what: int) -> void: if what == NOTIFICATION_DRAG_END: _held = -1
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END and _held >= 0:
+		_held = -1
+		queue_redraw()

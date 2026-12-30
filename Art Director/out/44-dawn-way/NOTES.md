@@ -31,4 +31,4 @@ One thought for the mountain: **the sun that comes up**. Pale stone, lapis for t
 
 ## Not tested
 
-On the mesa itself, which is not on main yet: in my copy of the game I set the pieces out on the open sand. Not walked on. The two sea stairs I saw only in the studio, not in the water at Gullsrest.
+On the mesa itself, which is not on main yet: in my copy of the game I set the pieces out on the open sand. Not walked on there. The two sea stairs stood in Gullsrest in my copy, by day and by night (`gullsrest.jpg`): he walked down the stone one; swimming up out of the water I did not try, nor the wooden one on foot.

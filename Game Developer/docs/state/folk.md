@@ -15,7 +15,7 @@ Owner: Dale. Code `game/src/folk/`, tables `game/data/npcs.json passers.json que
 | `speech.gd` | what is said and what may be chosen. Until the glass has the boards "quest" and "trainer" all of it is a talk |
 | `quests.gd` | taken, counted, told, marks for the maps. Its head says every field of `quests.json` |
 | `bounties.gd` | from level 20, without end, by rule: three to fell and a boss a day in every hub that has a board; in Aurenhal of the whole land at his level. An id is all of it: `b.<hub>.<place>.<turn>.<level>` |
-| `trade.gd` | stalls, buying back the last eight, the stables. Prices are Norm's |
+| `trade.gd` | stalls, what a scribe lays out, buying back the last eight, the stables. Prices are Norm's |
 | `stones.gd` | waystones, the Homeward Charm (5 s, sleeps 10 min), rising at the nearest stone he knows (by himself after 8 s) |
 | `mounts.gd` | the animal and its sounds (`<mount>_call _step _idle`, `mount_starwyrm_wing`: Melvin, SD); how he goes on it is `Hero.ride`. Percy's paces: the feet hold still at walk 1.8, run_slow 5.4, run 8.64 (stag) or 10.8 m/s; it rears (`cast`) as it calls, and he leans with the whole `seat`. Figures brought in by Godot's own way are moved by the game's time (`advance`), and their loops are set here: the import does not know them |
 | `finds.gd` | what a quest asks him to pick up, chests, herbs |
@@ -31,6 +31,14 @@ With the 62 plain quests of 2026-12-30 the levels' experience was shared out ane
 **One trip to the Goblin Tors** (Ross's find 35): the spoons and the stones (Hettie) and the lanterns (Ellery) are all given on Millbrook's square to who comes with Odrin's word; Bergit's cutlass goes to Nils, who stands on the way there. "Lanterns Gone Dim" is not given before 7, the ducks from 6.
 A thing to pick up has its own model (`props/quest/<id>`; all 23 that lie in the land have one), or another's that will do (`model` in its row, `size` times as large: also of its own), or a turned shape (`looks`). Its icon is seen only in the line of what he got: it is counted and never lies in his bag; `Quests.card` tells it for each task (`icon`), the page does not draw it yet. Where he may look at a lair without waking who lives there is a row in `places` (`snore_spot`, `palace_view`).
 A new quest is a row in `quests.json`; a new person a row in `npcs.json`. Then `sh tools/folk.sh`.
+
+**What he is to have in his bag** is a task `have` (`of` a material): counted from the bag as it is, and no longer when he sells it. With `"take": true` he hands it over at the end; without, it goes into the deed (`do`) of the same quest: `craft` (`Bus.crafted`) or `scroll` (`Bus.scrolled`), `by` whom the map shows him.
+
+## A town is a place with things to do (Robin's additions, 2026-12-30; the people and what each sells: mine)
+
+In each of the nine towns from Millbrook on there are a **smith**, a **tailor** and a **scribe**: `"craft"` in `npcs.json` and the deed `craft`. "Can you make me something?" opens Glenn's board `craft` (`{"who", "npc"}`); until the glass has it, a talk shows what he makes of the hero's level, with what is lacking and the coins, and makes it. Smiths sell arms and armour of the town's levels as before; tailors sell a magician's robes (`for`: a warrior is not offered them, but has his bags made there); scribes sell scrolls (`scrolls`: the sizes of the town; laid out is the largest he can use, six kinds, three strengths; the Clean one is never sold) and read one over what he wears, gloves first ("Read one of my scrolls for me").
+**Elixirs** are with whoever sells potions: the strong ones of the town's size from Lanternroot on, and two or three odd ones each, not the same: Gillwater only at Stiltmere and Gull's Rest. All of it at Mirabel's in Aurenhal, but no Gillwater.
+**Learning it**, at level 5 on Millbrook's square: *Made to Measure* (Bergit, warriors) and *Hold Still* (Tibby Loom, magicians): bring what gloves are made of and have them made; then *It Sparkles or It Sulks* (Quentin Blot): two scrolls, one that always takes and one that takes three times of five.
 
 ## The passers-by
 

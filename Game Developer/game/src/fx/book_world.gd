@@ -6,6 +6,7 @@ extends RefCounted
 const STONE := Color("5ff0e0")             ## the light of waystones
 const RARITY := ["e8e6df", "5fd35f", "4aa3ff", "b45cff", "ff9a2e"]
 var rose := -9.0                           ## when he last stood up from a fall (clock)
+var fell: Array[Vector4] = []              ## where the last pieces were thrown to, and when they are there (clock)
 
 ## A ribbon that winds up about him.  a: where it begins (radians), turns, high, secs, wide: how far from him
 func _winds(e: FxOne, a: float, turns: float, high: float, secs: float, wide: float, w: float, p := {}) -> void:
@@ -62,36 +63,158 @@ func treasure(e: FxOne) -> void:
 	e.flare(1, 0.3, 1.7, 0.4, {"on": "chest", "near": 0.5, "rays": 9.0})
 	e.swarm(32, 1, 1.0, {"on": "chest", "r0": 0.3, "r1": 2.4, "s0": 0.09, "s1": 0.02, "stretch": 1.5, "fall": 2.0})
 
-## What lies there for him. The rarer, the taller the light over it; a legendary one is seen from the next hill.  {at, r, colour, scale: 1 + .2 for each step of rarity | rarity: 0 to 4}; until it is taken
-func loot_glow(e: FxOne) -> void:
-	var best := int(e.o.get("rarity", roundi((float(e.o.get("scale", 1.0)) - 1.0) / 0.2)))
-	best = clampi(best, 0, 4)
-	if not e.o.has("colour") and not e.o.has("tint"): e.dye(Color(RARITY[best]))
+## Its rank, 0 common to 4 legendary, and all of it in that colour. `add` 0.32 in what follows: half light, half paint, or a light is lost at noon on snow and on sand.
+func _rank(e: FxOne) -> int:
+	var best := clampi(int(e.o.get("rarity", roundi((float(e.o.get("scale", 1.0)) - 1.0) / 0.2))), 0, 4)
+	e.dye(Color(e.o.colour) if e.o.has("colour") else Color(RARITY[best]))
+	var q: Vector4 = e.pal[1]      # its heart is of its colour too, only lighter: white alone says nothing of its rank
+	e.pal = [Vector4(lerpf(q.x, 1.0, 0.34), lerpf(q.y, 1.0, 0.34), lerpf(q.z, 1.0, 0.34), 1.35), q, Vector4(q.x * q.x * 0.42, q.y * q.y * 0.42, q.z * q.z * 0.42, 1.0)]
 	e.k = 1.0
+	return best
+
+## A piece springs out of a body: a burst where it leaves it, and a tail behind it as it flies. The rarer, the longer the tail and the higher the sparks.  {from, to, t: seconds in the air, high: metres, rarity, colour}; whoever throws it calls move() each frame, else it flies by itself
+func drop_fly(e: FxOne) -> void:
+	var best := _rank(e)
+	var secs := e.num("t", 0.8)
+	var s := 0.55 + 0.25 * best
+	if e.o.get("to") is Vector3:
+		if fell.size() > 40: fell.pop_front()
+		fell.append(Vector4(e.o.to.x, e.o.to.y, e.o.to.z, e.fx.clock + secs))
+	e.unit = null
+	e.at = e.from
+	e.hold(0.3)
+	e.flare(1, 0.2 * s, 1.35 * s, 0.24 + 0.05 * best, {"fix": true, "near": 0.4, "rays": 7.0 + best, "turn": 0.6})
+	e.swarm([12, 20, 32, 48, 72][best], 1, 0.55 + 0.12 * best, {"fix": true, "r0": 0.1, "r1": 0.8 + 0.45 * best, "dir": Vector3.UP, "tight": 0.45, "fall": 7.0, "s0": 0.06 + 0.012 * best, "s1": 0.02, "stretch": 1.8, "add": 0.5})
+	if best >= 1: e.ground(2, 1.1 + 0.8 * best, 0.45 + 0.06 * best, {"fix": true, "at": Vector3(0, Fx.ground(e.from.x, e.from.z) - e.from.y, 0), "add": 0.32})
+	if best >= 2: e.flare(4, 0.3 * s, 1.5 * s, 0.4, {"fix": true, "near": 0.3, "a": 0.8, "add": 0.32})
+	if best >= 3: e.beam(2, e.from, e.from + Vector3(0, 3.5 * best - 5.0, 0), 0.30 * best, 0.9, {"a": 0.8, "add": 0.32})
+	if best >= 4:
+		e.flare(3, 0.5, 1.6, 0.45, {"fix": true, "near": 0.3})
+		e.swarm(20, 8, 1.1, {"fix": true, "r0": 0.2, "r1": 2.4, "dir": Vector3.UP, "tight": 0.3, "fall": 3.0, "s0": 0.34, "s1": 0.06, "spin": 1.5, "c": "gold"})
+	# what goes with it
+	e.flare(0, 0.32 + 0.13 * best, 0.32 + 0.13 * best, 0.0, {"a": 0.75, "add": 0.4})
+	e.flare(1, 0.26 + 0.12 * best, 0.26 + 0.12 * best, 0.0, {"rays": 5.0, "turn": 3.0, "a": 0.8})
+	e.trail(1, 0.09 + 0.045 * best, 0.20 + 0.09 * best, {"add": 0.4})
+	if best >= 3: e.trail(0 if best == 4 else 1, 0.05 + 0.05 * best, 0.35 + 0.08 * best, {"a": 0.6})
+	e.emit(16.0 + 14.0 * best, 8, {"life": 0.5 + 0.14 * best, "s0": 0.10 + 0.025 * best, "s1": 0.02, "wide": 0.10 + 0.03 * best, "wild": 0.5, "fall": 1.2, "add": 0.6})
+	if best >= 2: e.emit(20.0, 1, {"life": 0.7, "s0": 0.05, "s1": 0.015, "wide": 0.1, "wild": 1.2, "fall": 5.0, "stretch": 1.4, "of": 0})
+	e.lamp(3.0 + best, 0.9 + 0.6 * best, 0.0, {"at": Vector3.ZERO})
+	if not e.o.has("node") and e.o.has("to"):
+		var high := e.num("high", 1.4 + 0.7 * best)
+		e.each(func(_dt: float) -> void:
+			var u := minf(e.t / secs, 1.0)
+			e.move(e.from.lerp(e.to, u) + Vector3(0, high * 4.0 * u * (1.0 - u), 0)))
+
+## Has a piece just come down here? If not it has lain there: a save was loaded, or he comes back to it.
+func _new(e: FxOne) -> bool:
+	for q in fell: if absf(e.fx.clock - q.w) < 1.5 and Vector3(q.x, q.y, q.z).distance_to(e.at) < 1.0: return true
+	return false
+
+## What lies there for him, in the colour of its rarity, from its first touch of the ground until it is taken. Common: a glint. Uncommon: a soft light. Rare: rays that turn, sparks that rise. Epic: a pillar one sees over the hill, signs on the ground.
+## Legendary: gold and orange; for two seconds the ground is lit ten metres round and stars come down into it, then the tallest pillar of all stays.  {at, r, rarity 0 to 4 (or scale: 1 + .2 for each step), colour, old: true: it has lain there before and only stands; left out: it is new if a drop_fly has just come down there}
+func loot_glow(e: FxOne) -> void:
+	var best := _rank(e)
+	var old: bool = e.o.get("old", not _new(e))
 	e.hold(0.7)
 	var r := clampf(e.num("r", 0.5), 0.45, 1.6)
-	e.ground(0, r + 0.6 + 0.25 * best, 0.0, {"a": 0.45 + 0.1 * best})
-	e.swarm(6 if best == 0 else 12, 8, -1.7, {"at": Vector3(0, 0.15, 0), "r0": r * 0.3, "r1": r * 0.95, "ball": 0.1, "rise": 0.7 + 0.3 * best, "s0": 0.17 + 0.02 * best, "s1": 0.03, "spin": 1.0})
-	if best == 0: return
-	var high: float = [0.0, 1.6, 3.2, 6.5, 17.0][best]
-	var thick: float = [0.0, 0.16, 0.22, 0.32, 0.50][best]
-	var up := Vector3(0, high, 0)
-	e.beam(2, e.at, e.at + up, thick, 0.0, {"a": 0.85, "go": 0.5})
-	e.lamp(3.0 + best, 0.5 + 0.35 * best, 0.0, {"at": Vector3(0, 0.7, 0)})
-	if best >= 2:
-		e.swarm(12, 0, -2.0, {"r0": r * 0.7, "r1": r * 0.35, "ball": 0.0, "rise": high * 0.55, "turn": 3.0, "s0": 0.07, "s1": 0.02})
-		e.ground(1, r + 0.35 + 0.15 * best, 0.0, {"which": 6 if best < 4 else 1, "a": 0.55 + 0.1 * best, "turn": 0.35})
-	if best >= 3:
-		e.shell("tube", 1, Vector3(0.42 + 0.14 * (best - 3), high * 0.45, 0.42 + 0.14 * (best - 3)), 0.0, {"foot": 0.02, "top": 0.95, "flow": 0.9, "fine": 2.2, "a": 0.45, "go": 0.5})
-		for i in 2: e.trail(1, 0.09, 0.9, {"f": func() -> Vector3:
-			var u := fposmod(e.t * 0.42 + 0.5 * i, 1.0)
-			var a := e.t * 3.4 + PI * i
-			return e.at + Vector3(sin(a) * r * 0.75, 0.1 + 0.12 * sin(e.t * 2.0) + u * 0.0 + 0.9 + 0.7 * sin(e.t * 1.3 + PI * i), cos(a) * r * 0.75)})
-	if best >= 4:      # gold for all the world to see
-		e.beam(1, e.at, e.at + up * 1.15, 1.5, 0.0, {"a": 0.35, "go": 0.5})
-		e.ground(11, r + 1.7, 0.0, {"turn": 0.3, "a": 0.85})
-		e.swarm(20, 1, -2.6, {"r0": r * 0.8, "r1": r * 0.5, "ball": 0.0, "rise": 8.0, "turn": 1.2, "s0": 0.09, "s1": 0.02, "stretch": 1.3})
-		e.swarm(12, 9, -3.0, {"at": Vector3(0, 0.2, 0), "c": "gold", "r0": r * 0.4, "r1": r + 0.8, "ball": 0.1, "rise": 2.6, "turn": 2.0, "wob": 0.2, "s0": 0.15, "s1": 0.08, "spin": 3.0})
+	var up := Vector3.UP
+	if best == 0:
+		e.ground(0, r + 0.55, 0.0, {"a": 0.55, "paint": "6a7cae"})      # a shade under it: white on snow is nothing
+		e.ground(0, r + 0.25, 0.0, {"a": 0.35, "add": 0.32, "over": true})
+		e.swarm(6, 8, -2.6, {"at": up * 0.30, "r0": r * 0.2, "r1": r * 0.6, "s0": 0.38, "s1": 0.06, "spin": 0.8, "add": 0.45})
+		return
+	e.ground(0, r + [0.0, 1.1, 1.4, 1.9, 2.6][best], 0.0, {"a": [0.0, 0.85, 0.75, 0.65, 0.85][best], "add": 0.32})
+	e.lamp([0.0, 4.0, 5.0, 6.5, 9.0][best], [0.0, 1.1, 1.5, 2.0, 2.8][best], 0.0, {"at": up * 0.8})
+	e.swarm(12, 8, -1.9, {"at": up * 0.15, "r0": r * 0.3, "r1": r * 0.95, "ball": 0.1, "rise": 0.7 + 0.3 * best, "s0": 0.18 + 0.02 * best, "s1": 0.03, "spin": 1.0})
+	match best:
+		1:
+			e.shell("tube", 1, Vector3(0.46, 2.6, 0.46), 0.0, {"foot": 0.02, "top": 0.98, "flow": 0.5, "fine": 1.6, "a": 0.8, "add": 0.32})
+			e.flare(0, 1.25, 1.25, 0.0, {"at": up * 0.45, "a": 0.85, "add": 0.32})
+			e.swarm(12, 0, -2.4, {"r0": 0.55, "r1": 0.35, "ball": 0.0, "rise": 1.7, "turn": 1.2, "s0": 0.08, "s1": 0.03, "add": 0.5})
+		2:
+			e.flare(1, 2.0, 2.0, 0.0, {"at": up * 0.5, "turn": 0.45, "rays": 9.0, "a": 0.75, "add": 0.32, "low": true})
+			e.ground(0, r + 1.5, 0.0, {"a": 0.6, "paint": "1f52d6"})
+			e.ground(11, r + 1.7, 0.0, {"turn": 0.5, "a": 1.0, "add": 0.2, "paint": "2f7bff", "hot": 1.4})
+			e.beam(2, e.at, e.at + up * 5.2, 0.36, 0.0, {"a": 1.0, "add": 0.25, "go": 0.5})
+			e.swarm(20, 1, -1.7, {"r0": r * 0.8, "r1": r * 0.4, "ball": 0.0, "rise": 3.2, "turn": 1.0, "s0": 0.075, "s1": 0.02, "stretch": 1.5, "add": 0.5})
+			e.swarm(12, 0, -2.2, {"r0": r * 0.9, "r1": r * 0.5, "ball": 0.0, "rise": 2.0, "turn": 3.0, "s0": 0.08, "s1": 0.02})
+		3:
+			_pillar(e, 19.0, 0.46, 0.44)
+			e.ground(1, r + 1.7, 0.0, {"which": 6, "a": 1.0, "turn": 0.35, "add": 0.32, "hot": 1.6})
+			e.ground(1, r + 0.65, 0.0, {"which": 3, "a": 0.9, "turn": -0.6, "add": 0.32})
+			e.swarm(12, 13, -2.8, {"r0": 0.9, "r1": 0.7, "ball": 0.0, "rise": 4.0, "turn": 2.4, "s0": 0.22, "s1": 0.12, "add": 0.5})
+			e.swarm(20, 1, -2.0, {"r0": r * 0.9, "r1": r * 0.5, "ball": 0.0, "rise": 6.0, "turn": 1.2, "s0": 0.08, "s1": 0.02, "stretch": 1.4})
+			_circles(e, r * 0.9, 2)
+		4:
+			_pillar(e, 34.0, 0.62, 0.62)
+			e.beam(1, e.at, e.at + up * 24.0, 1.7, 0.0, {"a": 0.30, "go": 0.5, "c": "gold"})
+			e.flare(1, 1.9, 1.9, 0.0, {"at": up * 0.6, "turn": 0.35, "rays": 13.0, "a": 0.6, "add": 0.32, "low": true, "c": "gold"})
+			e.ground(1, r + 2.3, 0.0, {"which": 1, "a": 1.0, "turn": 0.35, "add": 0.32, "paint": "e25a08"})
+			e.ground(1, r + 1.0, 0.0, {"which": 6, "a": 0.9, "turn": -0.5, "add": 0.32, "paint": "c84404"})
+			e.ground(11, r + 3.2, 0.0, {"turn": 0.3, "a": 0.9, "add": 0.32})
+			e.swarm(32, 1, -2.6, {"r0": r * 0.9, "r1": r * 0.5, "ball": 0.0, "rise": 10.0, "turn": 1.2, "s0": 0.10, "s1": 0.02, "stretch": 1.3, "c": "gold"})
+			e.swarm(12, 9, -3.0, {"at": up * 0.2, "c": "gold", "r0": r * 0.4, "r1": r + 0.8, "ball": 0.1, "rise": 2.6, "turn": 2.0, "wob": 0.2, "s0": 0.15, "s1": 0.08, "spin": 3.0})
+			_circles(e, r * 1.1, 3)
+			if not old: _stars_come(e)
+	if best < 4 and not old:      # it touches the ground
+		e.ground(2, 1.0 + 0.9 * best, 0.5 + 0.08 * best, {"add": 0.32})
+		e.swarm(12 * best, 1, 0.5 + 0.1 * best, {"at": up * 0.1, "r1": 0.6 + 0.4 * best, "dir": up, "tight": 0.4, "fall": 8.0, "s0": 0.07, "s1": 0.02, "stretch": 1.6})
+		if best == 3: e.flare(4, 0.4, 2.2, 0.5, {"at": up * 0.5, "a": 0.7, "add": 0.32})
+
+## A pillar that is seen from far off: a hard heart and a body of light.
+func _pillar(e: FxOne, high: float, thick: float, wide: float) -> void:
+	e.beam(2, e.at, e.at + Vector3(0, high, 0), thick, 0.0, {"a": 1.0, "add": 0.32, "go": 0.5})
+	e.shell("tube", 1, Vector3(wide, high * 0.30, wide), 0.0, {"foot": 0.02, "top": 0.95, "flow": 0.9, "fine": 2.2, "a": 0.5, "add": 0.32, "go": 0.5})
+## Ribbons that go round it.
+func _circles(e: FxOne, r: float, n: int) -> void:
+	for i in n: e.trail(1, 0.09, 0.9, {"add": 0.4, "f": func() -> Vector3:
+		var a := e.t * 3.0 + TAU * i / n
+		return e.at + Vector3(sin(a) * r, 0.9 + 0.7 * sin(e.t * 1.3 + TAU * i / n), cos(a) * r)})
+## Two seconds that nobody forgets: rounds of light run out ten metres, the ground is gold, stars come down into it from all round. Nothing is laid over the picture, and the eye stands still.
+func _stars_come(e: FxOne) -> void:
+	var up := Vector3.UP
+	e.ground(0, 13.0, 2.5, {"a": 1.0, "add": 0.32})
+	e.ground(11, 10.0, 2.5, {"turn": 0.25, "a": 1.0, "add": 0.32, "c": "gold"})
+	e.ground(1, 6.0, 2.4, {"which": 1, "grow": 0.55, "turn": 0.5, "a": 0.95, "add": 0.32, "c": "gold"})
+	for i in 4: e.ground(2, 10.0, 1.25, {"d": 0.30 * i, "a": 1.0 - 0.12 * i, "add": 0.32, "c": "gold" if i % 2 == 0 else e.school})
+	for i in 11:      # the stars: each from a place of its own on a ring, and where it lands it bursts
+		var a := i * 2.39996
+		var d := 0.10 + 0.115 * i
+		var far := 3.4 + 2.6 * fposmod(i * 0.618, 1.0)
+		var to := e.at + Vector3(sin(a), 0, cos(a)) * (0.5 + 0.9 * fposmod(i * 0.377, 1.0))
+		var from := e.at + Vector3(sin(a) * far, 11.0 + 4.0 * fposmod(i * 0.71, 1.0), cos(a) * far)
+		var star := e.flare(1, 0.62, 0.62, 0.52, {"d": d, "free": true, "rays": 5.0, "turn": 3.0, "c": "gold"})
+		var tail := e.beam(5, from, to, 0.26, 0.52, {"d": d, "c": "gold", "add": 0.4, "w1": 0.26})
+		e.each(func(_dt: float) -> void:
+			if e.t < d - 0.1 or e.t > d + 0.6: return
+			var u := clampf((e.t - d) / 0.40, 0.0, 1.0)
+			var p := from.lerp(to, u * u)
+			RenderingServer.instance_set_transform(star.r, Transform3D(Basis.IDENTITY, p))
+			e.span(tail, from.lerp(to, maxf(0.0, u * u - 0.34)), p, 0.02, 0.26))
+		e.swarm(12, 1, 0.6, {"at": to - e.at + up * 0.1, "d": d + 0.40, "r1": 1.1, "dir": up, "tight": 0.35, "fall": 7.0, "s0": 0.09, "s1": 0.02, "stretch": 1.6, "c": "gold"})
+	e.flare(1, 0.6, 3.0, 1.7, {"at": up * 0.8, "d": 0.05, "turn": 0.4, "rays": 13.0, "a": 0.8, "low": true, "c": "gold"})
+	e.beam(2, e.at, e.at + up * 38.0, 1.5, 2.3, {"a": 0.95, "add": 0.32, "c": "gold"})
+	e.swarm(48, 8, 2.2, {"at": up * 0.3, "r0": 0.4, "r1": 4.5, "ball": 0.25, "rise": 3.0, "s0": 0.34, "s1": 0.05, "spin": 1.0, "spread": 0.5, "c": "gold"})
+	e.lamp(16.0, 6.5, 2.4, {"at": up * 2.0})
+
+## He takes it: its light goes out where it lay and is drawn together into the piece, which flies to him; half a second later it is his.  {at, rarity, colour}
+func drop_taken(e: FxOne) -> void:
+	var best := _rank(e)
+	var s := 0.7 + 0.18 * best
+	e.flare(4, 1.2 * s, 0.12, 0.30, {"a": 0.8, "add": 0.32})
+	e.swarm([12, 20, 32, 32, 48][best], 1, 0.36, {"r0": 1.3 * s, "r1": 0.05, "ease": -1.8, "turn": 2.2, "s0": 0.07, "s1": 0.02, "stretch": 1.4})
+	e.flare(1, 0.15, 1.0 * s, 0.26, {"d": 0.10, "near": 0.3, "rays": 7.0})
+	e.swarm(12, 8, 0.8, {"d": 0.08, "r0": 0.15, "r1": 0.8 * s, "rise": 0.9, "s0": 0.18 + 0.03 * best, "s1": 0.03, "spin": 1.5, "spread": 0.25})
+	if best >= 2: e.ground(2, 1.2 + 0.8 * best, 0.5, {"at": e.foot(), "add": 0.32})
+	e.lamp(3.0 + best, 1.2 + 0.5 * best, 0.45)
+	e.later(0.5, func() -> void: if Combat.hero: Fx.play("drop_his", {"unit": Combat.hero, "rarity": best, "colour": e.o.get("colour", Color(RARITY[best]))}))
+## ... and it has come to him.  {unit, rarity, colour}
+func drop_his(e: FxOne) -> void:
+	var best := _rank(e)
+	var s := 0.55 + 0.12 * best
+	e.flare(0, 0.5 * s, 1.1 * s, 0.35, {"on": "chest", "a": 0.7, "add": 0.4})
+	e.swarm(12, 8, 0.7, {"on": "chest", "r0": 0.2, "r1": 0.95 * s, "rise": 0.5, "s0": 0.16 + 0.02 * best, "s1": 0.03, "spin": 1.5})
+	if best >= 1: _winds(e, 0.0, 1.0, 1.7, 0.55, 0.75, 0.05 + 0.015 * best, {"life": 0.35})
 
 # ---------------------------------------------------------------- travelling and waking
 

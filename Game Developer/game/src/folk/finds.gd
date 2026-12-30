@@ -207,6 +207,7 @@ static func touch(id: String) -> void:
 	var q: Dictionary = _nodes[id]
 	var h := Hero.it
 	if h.fixed == null: h.act("pickup", {"dur": 0.7, "root": true})
+	if q.looks != "chest": Snd.play("gather")
 	if q.has("quest"):
 		_taken[id] = int(Save.played + AGAIN)
 		var e := Quests.entry(q.quest)
@@ -219,7 +220,6 @@ static func touch(id: String) -> void:
 		_lose(id)
 		if Combat.hero: _heal = Combat.hero.hp_max * HEAL
 		Fx.play("herb_heal", {"at": h.at, "unit": Combat.hero, "school": "nature"})
-		Snd.play("herb_pick")
 		Ui.say("The herb does you good")
 	flies(q.at, q.hue)
 
@@ -247,7 +247,6 @@ static func flies(at: Vector3, hue: Color) -> void:
 	_fly.append({"n": m, "from": m.position, "t": 0.0})
 static func shines(at: Vector3) -> void:
 	for i in 5: flies(at + Vector3(sin(i * 1.26), 0.2, cos(i * 1.26)) * 2.2, Color("8ff6ec"))
-	Snd.play("quest_shine")
 
 static func _flies(dt: float) -> void:
 	for q: Dictionary in _fly.duplicate():

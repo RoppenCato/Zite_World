@@ -1,19 +1,15 @@
 class_name View
 extends RefCounted
-## The eye behind him: free to look, close to the ground without going into it, out of walls, hills and water, near over his shoulder with the bow up, and a small step aside when something means him
-## harm. Called once a frame, after he has moved: `view.tick(dt, hero, foe)`.
+## The eye behind him: free to look, close to the ground without going into it, out of walls, hills and water. Called once a frame, after he has moved: `view.tick(dt, hero)`. Owner: Neil.
 ## **Where it looks is the player's alone: it never turns by itself, and it never shakes** ("I also dont like how the camera takes a life on its own ... Its weird and immersion breaking", Robin, 2026-12-28).
-## Numbers to turn: `want` (how far off), WIDE (the lens), EYE.
+## Numbers to turn: `want` (how far off it begins), NEAREST and FARTHEST (the wheel), WIDE (the lens), EYE.
 
 const LOOK := 0.0032        ## how far it turns for a pixel of the mouse
 const EYE := 1.62           ## what it turns round: this high over his feet
-const WIDE := 54.0          ## the angle it sees, up and down (Save.settings.lens, if the player chose another), and how much of it goes with the bow up
-const AIM := 9.0
-const WIDE_OWN := 64.0      ## and through his own eyes: 96 degrees across on a screen of 16 to 9
+const WIDE := 54.0          ## the angle it sees, up and down (Save.settings.lens, if the player chose another)
 const CLOSE := 8.0          ## and how much wider it sees with a wall at its back, so that he stays in the picture in a small room
-const BEFORE := 0.20        ## seen through his eyes: so far before the middle of his neck, so that his own chest and hair are not in the way
-const NEAREST := 1.2
-const FARTHEST := 17.0
+const NEAREST := 1.6
+const FARTHEST := 14.0
 const ROUND := 48           ## so many ways round him it is felt how far off it can be,
 const WIDTH := 9            ## and so many to either side count
 const SLOPE := 5.0          ## so many metres further off for every radian away from what stands in the way
@@ -22,23 +18,19 @@ const QUICK := 22.0         ## and it never goes in or out faster than so many m
 static var cam: Camera3D
 
 var yaw := 0.0
-var pitch := 0.16
-var want := 5.9             ## how far off the player has set it, how far it would be now, how far it can be
-var far := 5.9
-var got := 5.9
+var pitch := 0.30
+var want := 8.0             ## how far off the player has set it, how far it would be now, how far it can be
+var far := 8.0
+var got := 8.0
 var y := NAN                ## the height it turns round, a little behind his own; NAN: at once where he is
-var over := 0.0             ## 0 to 1: the bow is up
-var aside := 0.0
 var tight := 0.0            ## 0 to 1: something at its back keeps it close to him, and it stands beside him and over his shoulder
 var beside := 0.0           ## so far to his right, or left
-var eyes := false           ## the game is seen through his own eyes ("view": "eyes" in data/game.json)
 var own := 0.0              ## 0 to 1: it is at his own eyes, for he looks steeply up
 var _by := 0.0
 var _ring := PackedFloat32Array()
 var _ring_at := Vector3.INF
 var _next := 3
 var _new := true
-var _headless := false
 var _hid := 0.0             ## 0 to 1: he melts away, for the eye is in him
 
 func _init(main: Node3D) -> void:
@@ -57,17 +49,13 @@ func look(d: Vector2) -> void:
 
 func zoom(by: float) -> void: want = clampf(want * by, NEAREST, FARTHEST)
 
-## foe: the nearest that is after him, or null.
-func tick(dt: float, h: Hero, foe: Foe = null) -> void:
-	var I: Hands = Main.it.hands
-	over = Hero.toward(over, 1.0 if I.aim else 0.0, 10.0, dt)
-	far = Hero.toward(far, minf(want, 2.9) if I.aim else want, 9.0, dt)
-	cam.fov = clampf(float(Save.settings.get("lens", WIDE)) + (WIDE_OWN - WIDE if eyes else 0.0), 45.0, 90.0) + CLOSE * tight * (1.0 - smoothstep(0.6, 1.3, got)) - AIM * over
+func tick(dt: float, h: Hero) -> void:
+	far = Hero.toward(far, want, 9.0, dt)
+	cam.fov = clampf(float(Save.settings.get("lens", WIDE)), 45.0, 90.0) + CLOSE * tight * (1.0 - smoothstep(0.6, 1.3, got))
 	var eye := h.at.y + EYE
-	var follows := 5.0 if h.swim else 11.0 if h.ground else 24.0
-	y = eye if is_nan(y) or absf(y - eye) > 2.5 else Hero.toward(y, eye, follows, dt)
-	# before a foe it steps a little to the side, so that his own back is not in the way
-	var on: bool = foe != null and foe.d < (9.0 if aside > 0.3 else 7.0) and not I.aim
+	var flies: bool = not h.flight.is_empty()
+	var follows := 5.0 if h.swim or flies else 11.0 if h.ground else 24.0
+	y = eye if is_nan(y) or absf(y - eye) > (7.0 if flies else 2.5) else Hero.toward(y, eye, follows, dt)
 	var from := Vector3(h.at.x, y, h.at.z)
 	var out := Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
 	var room := _room(dt, from)
@@ -76,27 +64,21 @@ func tick(dt: float, h: Hero, foe: Foe = null) -> void:
 	if dt > 0.0 and not _new: got = clampf(got, was - QUICK * dt, was + QUICK * dt)
 	_new = false
 	var t := got
-	aside = Hero.toward(aside, 0.72 if I.aim else 1.15 if on else 0.0, 9.0 if I.aim else 1.8, dt)
 	var at := from + out * t
 	var right := Vector3(-cos(yaw), 0, sin(yaw))
 	var neck := from + out * minf(t, 0.30)
-	_squeeze(dt, neck, at, right, room, I.aim or on or h.swim)
+	_squeeze(dt, neck, at, right, room, h.swim)
 	at = at.lerp(neck, tight * (1.0 - smoothstep(0.45, 0.6, t)))   # out of the wall it leans on
-	at += right * (_beside(at, right, aside * minf(1.0, t / 2.4)) + beside)
-	at.y = maxf(at.y + aside * 0.2 + tight * lerpf(0.75, 0.30, minf(1.0, absf(beside) / 0.7)), _least(at))
+	at += right * beside
+	at.y = maxf(at.y + tight * lerpf(0.75, 0.30, minf(1.0, absf(beside) / 0.7)), _least(at))
 	# steeply up the ground stops it close behind his feet: from there it goes to his own eyes, and he is out of the way
-	own = 1.0 if eyes else Hero.toward(own, 0.0 if I.aim or h.swim else smoothstep(0.38, 0.55, -pitch) * (1.0 - smoothstep(1.15, 1.6, t * cos(pitch))), 14.0, dt)
-	if own > 0.002: at = at.lerp(from + Vector3(sin(yaw), 0, cos(yaw)) * (BEFORE if eyes else 0.12) + Vector3(0, 0.05, 0), own)
+	own = Hero.toward(own, 0.0 if h.swim else smoothstep(0.38, 0.55, -pitch) * (1.0 - smoothstep(1.15, 1.6, t * cos(pitch))), 14.0, dt)
+	if own > 0.002: at = at.lerp(from + Vector3(sin(yaw), 0, cos(yaw)) * 0.12 + Vector3(0, 0.05, 0), own)
 	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-(pitch + 0.10 * tight), yaw + PI, 0)), at)
 	Fig.look_from(cam.global_transform)
 	var within := Vector2(at.x - h.at.x, at.z - h.at.z).length() < (0.58 if tight > 0.5 else 0.55) and at.y < h.at.y + (2.5 if tight > 0.5 else 2.0)
 	_hid = move_toward(_hid, 1.0 if own > 0.35 or within else 0.0, dt / 0.16)
-	h.fig.melt(0.0 if eyes else _hid)
-	if eyes != _headless:      # his own head is out of the way, and casts its shadow still
-		_headless = eyes
-		h.fig.headless(eyes)
-		cam.near = 0.05 if eyes else 0.12
-		RenderingServer.global_shader_parameter_set("uInHim", 1.0 if eyes else 0.0)
+	h.fig.melt(maxf(_hid, h.gone))
 
 ## How far off it can be, looking that way. Not only what stands right behind him counts: what stands to either side of that draws it nearer already before it gets there, so that it goes softly in and
 ## out as he turns by a house's corner or runs past one; it leapt up to 4.5 m in one frame without this, which felt like a stutter. A thin post alone does not draw it in.

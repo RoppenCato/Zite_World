@@ -22,6 +22,7 @@ static var _plate_them := false                              ## names over heads
 
 static func start(main: Node3D) -> void:
 	list.clear()
+	Person._hush = 0.0
 	people = {}
 	_of = {}
 	_near = {}

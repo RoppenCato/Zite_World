@@ -15,7 +15,7 @@ MAIN=${MAIN:-main}
 say() { echo "TEAM: $*"; }
 stop() { say "$*"; exit 1; }
 here() { git rev-parse --abbrev-ref HEAD; }
-clean() { [ -z "$(git status --porcelain --untracked-files=no)" ] || { git status --short --untracked-files=no | head; stop "commit first"; }; }
+clean() { [ -z "$(git status --porcelain --untracked-files=no -- .)" ] || { git status --short --untracked-files=no -- . | head; stop "commit first"; }; }
 
 check() {
   if [ -n "$CHECK" ]; then sh -c "$CHECK"

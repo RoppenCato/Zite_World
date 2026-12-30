@@ -104,13 +104,14 @@ static func _get_on(id: String) -> void:
 	_gait = ""
 	_make(id)
 	Fx.play("mount_up", {"at": _p, "unit": Combat.hero, "tint": Color(ALL[id].hue)})
-	Snd.play(id)
+	Snd.play("mount_up")
 	_sit()
 	Bus.it.mounted.emit(id)
 
 static func off() -> void:
 	if on == "": return
 	on = ""
+	Snd.play("mount_down")
 	if is_instance_valid(_node): _node.queue_free()
 	_node = null
 	_fig = null

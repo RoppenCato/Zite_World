@@ -71,4 +71,4 @@ Never: the eye shaking or turning by itself, a flash over the picture (Robin).
 ## Tried by
 
 `sh tools/run.sh play="cls warrior; lvl 40; gear 40 epic; learn all; dummy 4; target near; rage 100; use w_cyclone; strip c 12,2" out=C:/folder` (words: head of `src/shot.gd`; his looks: `him f hair 2 hair_colour 4 skin 3 face 1`). `sh tools/play.sh fight C:/folder`: both classes at 60, every ability used and looked after (`look=all`, or ids: twelve pictures of each from the side); `gifts`: every talent, trinket and weapon element; `walk`: his feet; `saves`.
-`steep` (eight walls jumped at, four hills walked), `eye` (how far off it can be, zone by zone, and what stops it), `hero` (pictures: both classes at 1, 20, 40, 60, run to fall; `rows= lvl= cls= turn= sex=`).
+`steep` (eight walls jumped at, four hills walked), `eye` (how far off it can be, zone by zone, and what stops it), `hero` (pictures: both classes at 1, 20, 40, 60, run to fall; `rows= lvl= cls= turn= sex=`), `lairs` (pictures: narrow places with the eye as far off as the wheel goes, four ways round; `places= off=`).

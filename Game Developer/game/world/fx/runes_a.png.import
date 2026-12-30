@@ -2,12 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cxnti1h05w47j"
+path="res://.godot/imported/runes_a.png-1cc7752acc8c2de0eb1eb3c75433def5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
+source_file="res://world/fx/runes_a.png"
+dest_files=["res://.godot/imported/runes_a.png-1cc7752acc8c2de0eb1eb3c75433def5.ctex"]
 
 [params]
 

@@ -2,12 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bkjibe3kr3ouf"
+path="res://.godot/imported/noise.png-55a50826ddf62bdaf05148b378f49f2c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
+source_file="res://world/fx/noise.png"
+dest_files=["res://.godot/imported/noise.png-55a50826ddf62bdaf05148b378f49f2c.ctex"]
 
 [params]
 

@@ -2,12 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cetxm41c45tqj"
+path="res://.godot/imported/streak.png-3fd649ee3d44f45a22238078c6b20359.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
+source_file="res://world/fx/streak.png"
+dest_files=["res://.godot/imported/streak.png-3fd649ee3d44f45a22238078c6b20359.ctex"]
 
 [params]
 

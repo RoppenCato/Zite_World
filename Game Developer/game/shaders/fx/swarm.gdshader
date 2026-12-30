@@ -7,10 +7,10 @@ instance uniform vec4 A = vec4(0.,1.,0.,0.);        // from how far, to how far,
 instance uniform vec4 B = vec4(0.,0.,2.,0.);        // how far it turns round (radians), how high apart they begin, how it goes (2: out quickly, then slow; -2: slowly, then in), how it wavers (m)
 instance uniform vec4 C = vec4(.1,.0,0.,0.);        // size at first, at last, how drawn out along its way, how it spins
 instance uniform vec4 D = vec4(0.,1.,1.,0.);        // which shape, how many kinds from there, ball (1) or disc (0), how far apart in time they are born (0..1)
-instance uniform vec4 E = vec4(0.,1.,0.,0.);        // the way they are thrown, and how much only that way (0..1)
+instance uniform vec4 J = vec4(0.,1.,0.,0.);        // the way they are thrown, and how much only that way (0..1)
 vec3 where(vec3 r,float u,float life){
 	float z=r.x*2.-1., a=r.y*PI2; vec3 d=vec3(sqrt(max(1.-z*z,0.))*vec2(cos(a),sin(a)),z).xzy; d.y*=D.z; d=normalize(d+vec3(1e-4)); if(D.z<.01) d=vec3(cos(a),0.,sin(a));
-	if(E.w>0.) d=normalize(mix(d,normalize(E.xyz),E.w));
+	if(J.w>0.) d=normalize(mix(d,normalize(J.xyz),J.w));
 	float e=B.z>0.?1.-pow(1.-u,B.z):pow(u,-B.z), k=.45+.75*r.z; if(B.z<0.) k=.7+.5*r.z;
 	vec3 p=d*(B.z>0.?A.x+(A.y-A.x)*e*k:mix(A.x*k,A.y,e)); p.y+=A.z*u*(.6+.8*r.y)+(r.x-.5)*B.y;
 	p.xz=rot(B.x*u*(.7+.6*r.z))*p.xz;

@@ -1,0 +1,39 @@
+{
+  "_": "The effects as data. schools: three colours (heart, body, rim), hot: how bright the heart, light: how much is light (1) and how much paint (0); bit, kinds: the shape a burst throws, mote: what drifts, rune: its circle (src/fx/fx_one.gd tells the numbers). of: whose school is what, by the beginning of a name. rows: a name that is drawn as a recipe (do) or as another (like), with what differs: school, scale, and whatever the recipe reads.",
+  "schools": {
+    "fire": {"c": ["fff2bd", "ff8418", "b81404"], "hot": 1.5, "light": 0.62, "bit": 2, "kinds": 2, "mote": 1, "rune": 1},
+    "frost": {"c": ["f2fdff", "56c4ff", "1c46da"], "hot": 1.3, "light": 0.55, "bit": 6, "kinds": 1, "mote": 7, "rune": 2},
+    "thunder": {"c": ["fbf6ff", "9f7cff", "4316e0"], "hot": 1.7, "light": 0.72, "bit": 15, "kinds": 1, "mote": 1, "rune": 3},
+    "nature": {"c": ["f7ffcf", "84e048", "1b7a34"], "hot": 1.2, "light": 0.5, "bit": 10, "kinds": 1, "mote": 0, "rune": 6},
+    "shadow": {"c": ["ffd8ff", "a23cf2", "260860"], "hot": 1.2, "light": 0.35, "bit": 2, "kinds": 2, "mote": 0, "rune": 7},
+    "holy": {"c": ["fffdf0", "ffd24e", "e07e12"], "hot": 1.5, "light": 0.72, "bit": 8, "kinds": 1, "mote": 0, "rune": 5},
+    "physical": {"c": ["fffdf2", "f4dfb2", "9a703c"], "hot": 1.1, "light": 0.35, "bit": 11, "kinds": 1, "mote": 1, "rune": 4},
+    "arcane": {"c": ["f4f2ff", "6c8cff", "3a1cc8"], "hot": 1.4, "light": 0.65, "bit": 8, "kinds": 1, "mote": 0, "rune": 0},
+    "blood": {"c": ["ffd2b4", "e42a26", "5e0610"], "hot": 0.9, "light": 0.3, "bit": 1, "kinds": 1, "mote": 0, "rune": 4},
+    "poison": {"c": ["f6ffbe", "a0dc1c", "2c6410"], "hot": 0.9, "light": 0.25, "bit": 12, "kinds": 1, "mote": 12, "rune": 6},
+    "sand": {"c": ["fff4d2", "e4b45a", "80501e"], "hot": 0.6, "light": 0.12, "bit": 0, "kinds": 1, "mote": 0, "rune": 1},
+    "water": {"c": ["f4ffff", "38c6e2", "0a569c"], "hot": 0.9, "light": 0.25, "bit": 12, "kinds": 1, "mote": 0, "rune": 2},
+    "honey": {"c": ["fff8c8", "ffb41c", "9c4e04"], "hot": 0.9, "light": 0.2, "bit": 0, "kinds": 1, "mote": 0, "rune": 6},
+    "slime": {"c": ["f2ffdc", "5ada56", "0f7a48"], "hot": 0.8, "light": 0.2, "bit": 12, "kinds": 1, "mote": 12, "rune": 6},
+    "steel": {"c": ["ffffff", "c4daf0", "4c6a90"], "hot": 1.2, "light": 0.35, "bit": 1, "kinds": 1, "mote": 1, "rune": 4},
+    "wind": {"c": ["ffffff", "cdeeea", "6aa6b4"], "hot": 0.8, "light": 0.3, "bit": 10, "kinds": 1, "mote": 0, "rune": 0},
+    "earth": {"c": ["fff0ce", "c4925a", "4e3018"], "hot": 0.6, "light": 0.1, "bit": 11, "kinds": 1, "mote": 11, "rune": 4},
+    "gold": {"c": ["fffbe2", "ffc634", "c46404"], "hot": 1.5, "light": 0.65, "bit": 8, "kinds": 1, "mote": 0, "rune": 4},
+    "petal": {"c": ["fff6fb", "ff8acb", "b23696"], "hot": 0.9, "light": 0.25, "bit": 9, "kinds": 1, "mote": 9, "rune": 6},
+    "ghost": {"c": ["f0ffff", "62b4ff", "1a38c4"], "hot": 1.3, "light": 0.6, "bit": 0, "kinds": 1, "mote": 0, "rune": 4},
+    "void": {"c": ["ffd2fa", "8c2cec", "0c0220"], "hot": 1.3, "light": 0.25, "bit": 0, "kinds": 1, "mote": 0, "rune": 7},
+    "night": {"c": ["eaf6ff", "7f74ff", "22105e"], "hot": 1.5, "light": 0.45, "bit": 8, "kinds": 1, "mote": 0, "rune": 7},
+    "zite": {"c": ["f2ffff", "46e0e0", "7a28e0"], "hot": 1.5, "light": 0.6, "bit": 8, "kinds": 1, "mote": 0, "rune": 0},
+    "coral": {"c": ["fff4ee", "ff7e74", "9a1c5a"], "hot": 1.0, "light": 0.4, "bit": 12, "kinds": 1, "mote": 12, "rune": 2},
+    "danger": {"c": ["fff0c4", "ff4412", "a00a02"], "hot": 1.2, "light": 0.3, "bit": 0, "kinds": 1, "mote": 0, "rune": 0},
+    "own": {"c": ["f2ffff", "46b6ff", "1846dc"], "hot": 1.1, "light": 0.4, "bit": 0, "kinds": 1, "mote": 0, "rune": 0}
+  },
+  "of": {
+    "m_wand": "arcane", "m_fireball": "fire", "m_frostbolt": "frost", "m_thunderbolt": "thunder", "m_static": "thunder", "m_kindled_mind": "arcane", "m_frost_ring": "frost", "m_blink": "arcane", "m_chain_lightning": "thunder", "m_cinderbrand": "fire",
+    "m_discharge": "thunder", "m_frost_ward": "frost", "m_hush": "arcane", "m_blizzard": "frost", "m_wellspring": "zite", "m_wildfire": "fire", "m_meteor": "fire", "m_crystal_tomb": "frost", "m_ball_lightning": "thunder", "m_stormcaller": "thunder",
+    "m_glacier_orb": "frost", "m_phoenix": "fire", "m_time_warp": "gold", "m_cataclysm": "fire", "m_combustion": "fire", "m_ice_lance": "frost", "m_overload": "thunder", "m_": "arcane",
+    "w_attack": "physical", "w_war_cry": "gold", "w_open_wounds": "blood", "w_second_wind": "holy", "w_iron_skin": "steel", "w_titan": "gold", "w_faultline": "fire", "w_ancestors": "ghost", "w_unbroken": "holy", "w_worldbreaker": "holy", "w_mortal_wound": "blood",
+    "w_blood_frenzy": "blood", "w_shield_slam": "gold", "w_aegis": "gold", "w_headsman": "blood", "w_steelstorm": "steel", "w_cyclone": "steel", "w_earthshaker": "earth", "w_skyfall": "gold", "w_hamstring": "steel", "w_": "physical"
+  },
+  "rows": {}
+}

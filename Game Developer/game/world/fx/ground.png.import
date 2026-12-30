@@ -2,12 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://b73imce17gqea"
+path="res://.godot/imported/ground.png-dc1ba2f973570f61688f2534ad3835f1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
+source_file="res://world/fx/ground.png"
+dest_files=["res://.godot/imported/ground.png-dc1ba2f973570f61688f2534ad3835f1.ctex"]
 
 [params]
 

@@ -38,6 +38,12 @@ Owner: Stan. `game/src/fx/`, `game/data/fx.json` (368 rows), `game/shaders/`. Ev
 - Twelve at once on the ground: 0.05 to 0.1 ms of the card, 0.25 when all twelve are legendary; our own code 0.15 to 0.4 ms (1600x900, 2026-12-30).
 - A piece that has lain there before (a save is loaded, he comes back) stands without the two seconds: `loot_glow` is new only where a `drop_fly` has just come down, or with `old: false`.
 
+## The little dragon (`book_dawn.gd`)
+
+- `dawnling_breath_fire _frost _thunder {from, to, t}`: a small jet from its mouth and a ring as of a smoker who is proud of it; it lands with the hit. `dawnling_come {at}` as it is there.
+- The light behind the tips of its wings (`dawnling_wings`) nobody need call: it is begun whenever it comes or breathes, takes the colour of what she last cast, shows only by its way, and ends with it.
+- `sh tools/play.sh breath C:/folder [only=wings,breath] [clock=23]`.
+
 ## What it costs
 
 At 3440x1440 with 60 effects alive: 0.5 to 0.6 ms on the card spread before the hero, 1.8 to 2.2 ms all close to the eye; 0.6 to 1.0 ms of our own code. Measured in the gallery on 2026-12-30.

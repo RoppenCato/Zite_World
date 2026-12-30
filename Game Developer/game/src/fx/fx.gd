@@ -168,7 +168,7 @@ func _ready() -> void:
 		l.light_specular = 0.3
 		add_child(l)
 		_lamps.append(l)
-	books = [FxPlain.new(), FxMage.new(), FxWarrior.new(), FxMobs.new(), FxBosses.new(), FxWorld.new()]
+	books = [FxPlain.new(), FxMage.new(), FxWarrior.new(), FxMobs.new(), FxBosses.new(), FxWorld.new(), FxDawn.new()]
 	for b in books:
 		for m: Dictionary in (b.get_script() as Script).get_script_method_list():
 			if not str(m.name).begins_with("_"): _where[m.name] = Callable(b, m.name)

@@ -107,8 +107,8 @@ def ring(cx, cz, r, y0, y1, gaps, step=15):
 def own(m, P):
     n = m.split("/", 1)[1]
     # a floor or a rail whose lower edge is said to lie over its top carries him and holds him, but never stops the head of him who climbs under it
-    if n == "hearthglade/treehouse_a": return [["r", 0, 0, 1.0, -1, 4.7], ["r", 0, 0, 2.55, 6.95, 5.0], ["r", 0, 0, 1.45, 5, 9], *helix(258, .2, 6.2, 25, .2, 2.6, 3.6, off=0, early=9), *ring(0, 0, 2.62, 6.85, 5.95, [(42, 80)])]
-    if n == "hearthglade/treehouse_b": return [["r", 0, 0, 1.0, -1, 4.7], ["r", -.2, .25, 2.5, 6.95, 5.0], ["r", -.2, .1, 1.45, 5, 9], *helix(92, .2, -5.75, 25, .2, 2.55, 3.65, off=0, early=9), *ring(-.2, .25, 2.6, 6.85, 5.95, [(293, 338), (88, 128)])]
+    if n == "hearthglade/treehouse_a": return [["r", 0, 0, 1.0, -1, 4.7], ["r", 0, 0, 2.55, 6.95, 5.0], ["r", 0, 0, 1.45, 5, 9], *helix(258, .2, 6.2, 25, .2, 2.6, 3.6, off=0, early=13), *ring(0, 0, 2.62, 6.85, 5.95, [(42, 80)])]
+    if n == "hearthglade/treehouse_b": return [["r", 0, 0, 1.0, -1, 4.7], ["r", -.2, .25, 2.5, 6.95, 5.0], ["r", -.2, .1, 1.45, 5, 9], *helix(92, .2, -5.75, 25, .2, 2.55, 3.65, off=0, early=13), *ring(-.2, .25, 2.6, 6.85, 5.95, [(293, 338), (88, 128)])]
     if n == "lanternroot/spiral_stair":      # the landing lies low over the stair: it holds him up and never stops his head
         return [["r", 0, 0, .3, -1, 6.5], *helix(-8, .2, 14.4, 25, .2, .2, 1.72, .35, False), ["b", 0, -1.48, 0, 1.05, .9, 5.7, 5.0]]
     if n == "lanternroot/platform": return [["r", 0, 0, 3.5, -.4, 0.], *ring(0, 0, 3.34, 0, 1.2, [(-14, 14), (76, 104), (166, 194), (256, 284)], 10)]

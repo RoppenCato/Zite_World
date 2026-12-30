@@ -26,7 +26,7 @@ func errand(h: String, to: String, way: Array) -> bool:
 	if way.size() < 2: return true
 	var was: Array = way[0]
 	for p: Array in way:
-		var near := 0.35 if absf(float(p[2]) - float(was[2])) > 0.1 else 0.8      # on stairs he comes near every point, or he takes those over his head for reached
+		var near := 0.25 if absf(float(p[2]) - float(was[2])) > 0.1 else 0.8      # on stairs he comes near every point, or he takes those over his head for reached
 		was = p
 		var there := await go(p[0], p[1], near, 6.0)
 		if there and near < 0.5 and hero().at.y < float(p[2]) - 0.36: there = await go(p[0], p[1], 0.12, 4.0)      # a tread too low yet

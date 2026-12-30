@@ -60,7 +60,7 @@ static var _on := -1                  ## World.built when this was laid out
 static var _k := 0
 static var _was := Vector3.INF
 static var _cloth: ShaderMaterial
-const OPEN: Array[String] = ["/tent", "rug", "stall", "bazaar", "cushions", "campfire", "goblin_hut", "/forge", "market_hall", "wagon", "anvil"]
+const OPEN: Array[String] = ["/tent", "rug", "stall", "bazaar", "cushions", "campfire", "goblin_hut", "/forge", "market_hall", "wagon", "anvil", "/barn"]
 static var _worn: Array = []           ## [x, z, how far, whose earth or null]: where the grass is trodden
 static var _treads := {}              ## solids one walks on -> wood or cobble
 static var _time := 0.0
@@ -177,7 +177,14 @@ static func _lay(q: Dictionary, by: Dictionary) -> int:
 		for o: Array in k.get("lights", []): l.lights.append([at + b * Vector3(o[0], o[1], o[2]), str(o[3]), str(o[4]), float(o[5]), float(o[6]), float(o[7]) * s])
 		for o: Array in k.get("smokes", []):
 			if fposmod(x * 1.37 + z * 2.11, 1.0) < 0.55: l.smokes.append([at + b * Vector3(o[0], o[1], o[2]), float(o[3])])
-	if not q.has("Y") and float(q.get("y", 0.0)) < 0.3 and OPEN.any(func(w: String) -> bool: return w in m): _worn.append([x, z, maxf(1.1, minf(k.box[1][0] - k.box[0][0], k.box[1][2] - k.box[0][2]) * 0.5 * s), null])
+	if not q.has("Y") and float(q.get("y", 0.0)) < 0.3 and OPEN.any(func(w: String) -> bool: return w in m):
+		var wide := Vector2(k.box[1][0] - k.box[0][0], k.box[1][2] - k.box[0][2]) * 0.5 * s
+		var r := maxf(1.1, minf(wide.x, wide.y))
+		var more := maxi(0, ceili((maxf(wide.x, wide.y) - r) / r))      # a long floor takes more than one round
+		for c in range(-more, more + 1):
+			var off := (maxf(wide.x, wide.y) - r) * c / maxi(1, more)
+			var to := Vector3(off if wide.x > wide.y else 0.0, 0, 0.0 if wide.x > wide.y else off).rotated(Vector3.UP, yaw)
+			_worn.append([x + to.x, z + to.z, r, null])
 	return 0 if str(q.get("solid", "")) == "no" else solid(m, at, yaw, s, sx, lean).size()
 
 ## Where one treads every day no grass stands: under what is open below (OPEN), and on the footpaths a place's "trod" tells of, which have the earth of its road ("earth"). The land's maps are changed in the memory alone.
@@ -449,7 +456,7 @@ static func _reads(eye: Vector3) -> void:
 			l.modulate = Color("5a3820")
 			l.double_sided = false
 			l.shaded = false
-			l.position.z = 0.055 if side == 0 else -0.055
+			l.position.z = 0.068 if side == 0 else -0.068      # his boards are 0.058 thick to either side
 			l.rotation.y = 0.0 if side == 0 else PI
 			w.node.add_child(l)
 		it.add_child(w.node)

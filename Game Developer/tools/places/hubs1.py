@@ -53,8 +53,9 @@ def millbrook():
     L.put(SBN + "blossom_c", 70.4, 910.4, 0, s=1.45)
     for a in (200, 270, 340): x, z = polar(70.4, 910.4, 2.6, a); L.put("props/bench_a", x, z, look(70.4, 910.4, x, z))
     # the inn and the houses, each with its garden
+    GAPS = [(47.5, 925.6, 2.2), (125.6, 880.8, 1.4), (43, 859.8, 1.8)]      # the straight ways to Florian and to Grandpa Dunn go through two gardens (Ross's first hour, 26)
     def home(m, x, z, yaw, w_, d_, back=6.5, trees=1):
-        L.put(T + m, x, z, yaw); f = L.frame(x, z, yaw); W, D = w_ / 2 + 2.6, d_ / 2; pts = [(-W, D - .6), (-W, -D - back), (W, -D - back), (W, D - .6)]; L.run(T + "fence", [f.at(*p) for p in pts], 3)
+        L.put(T + m, x, z, yaw); f = L.frame(x, z, yaw); W, D = w_ / 2 + 2.6, d_ / 2; pts = [(-W, D - .6), (-W, -D - back), (W, -D - back), (W, D - .6)]; L.run(T + "fence", [f.at(*p) for p in pts], 3, skip=GAPS)
         for k in range(3): f.put(["nature/crownlands/flowerbed_a", "nature/crownlands/flowerbed_b"][k % 2], -W + 1.4 + k * (2 * W - 2.8) / 2, -D - back + 1.4, 0, s=.8)
         if trees: f.put(SBN + ["appletree_a", "appletree_b"][int(x) % 2], W - 2.4, -D - back + 3.2, x * 7)
         f.put("props/barrel_a", -w_ / 2 - .8, -D + 1.2); f.put(["props/woodpile_a", "props/cart_a", "props/beehive_a"][int(z) % 3], -w_ / 2 - 1.0, -D - 1.2, 90)
@@ -66,7 +67,7 @@ def millbrook():
     L.put(T + "cottage_c", 103.5, 914.2, 180); f = L.frame(97.4, 911.6, 180); f.put("props/forge", 0, -1.6, 0); f.put("props/anvil_a", .2, 1.3, 80); f.put("props/weapon_rack_a", 2.6, -1.4, 0) ; f.put("props/awning", 0, .2, 0, y=3.0, s=1.25, clear=False); f.put("props/barrel_b", -1.9, .8); f.spot("smith", -1.0, 1.7, 0); L.put("town/aurenhal/sign_a", 101.2, 911.0, 180, y=2.6, clear=False)
     # the market by the north road
     L.put(T + "stall_a", 87.8, 890.6, -30); L.put(T + "stall_b", 84.0, 887.4, -45); L.spot("seller", 87.0, 889.2, -30, behind=True); goods(L, 90.6, 888.4, 5); L.put("props/cart_a", 85.4, 881.4, 130)
-    L.put("props/quest_board", 74.6, 891.4, 40) if False else L.put("props/quest_board", 88.6, 896.0 - 1.0, -80); L.spot("square", 76.6, 905.6, 160); L.put("props/bunting", 80, 886.6, 0, y=3.4, clear=False) if False else None
+    L.put("props/quest_board", 74.6, 891.4, 40) if False else L.put("props/quest_board", 88.6, 896.0 - 1.0, -80); L.spot("square", 78.2, 905.4, -8); L.put("props/bunting", 80, 886.6, 0, y=3.4, clear=False) if False else None
     yard(L, 63.4, 872.8, 60, 2).spot("trainer_warrior", 0, 1.4, 20); 
     L.put(T + "arbor", 47.6, 898.0, 90, clear=False) if False else None; L.put("props/wagon", 28, 898.4, 70); L.put("props/orb", 31.6, 899.6); L.put("props/book_stand_a", 32.4, 897.4, 80); L.put("props/rug_a", 30.8, 898.6, 80, clear=False); L.spot("trainer_magician", 33.4, 899.2, 90)
     L.spot("waystone", 88, 909.6, 40); L.free(88, 909.6, 3.6); signpost(L, 74.6, 894.4, ["aurenhal", "lanternroot", "stiltmere", "hearthglade"])

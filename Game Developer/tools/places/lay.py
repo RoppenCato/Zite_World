@@ -236,7 +236,7 @@ class Lay:
         if not best: return None
         c = best[1]; P = []
         while c is not None: P.append([round(x0 + (c[0] % n) * cell, 1), round(z0 + (c[0] // n) * cell, 1), round(float(Fl[c]), 2)]); c = self.came[c]
-        P = P[::-1]; return P[::3] + ([P[-1]] if len(P) % 3 != 1 else [])
+        P = P[::-1]; stair = [abs(p[2] - q[2]) > .1 for p, q in zip(P, P[1:])] + [False]; return [p for i, p in enumerate(P) if i % 3 == 0 or i == len(P) - 1 or stair[i] or stair[i - 1]]      # on stairs every step of it
 
     def _been(self, x, z, y=None):
         """Did the walk come within a metre of it, at its height?"""

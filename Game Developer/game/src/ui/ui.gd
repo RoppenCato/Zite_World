@@ -237,7 +237,10 @@ static func shut(n := "") -> void:
 	panel = shown[-1] if shown else ""
 	it.tip.away()
 	sound(p.shuts)
-	if b: open(b)
+	if b:
+		var from: String = get_panel(b).back      # where that one goes back to is not forgotten
+		open(b)
+		get_panel(b).back = from
 
 ## All of them, whatever they are, without going back.
 static func close() -> void:
@@ -516,6 +519,7 @@ func _key(e: InputEvent) -> bool:
 ## Esc: the boards first, then the target, then the menu.
 func _esc() -> void:
 	if pauses(): return shut()
+	if panel and get_panel(panel).back: return shut()
 	if panel:
 		sound("close")
 		return close()

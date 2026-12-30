@@ -6,7 +6,7 @@ extends RefCounted
 ##       the scene, 46 s, on the times of the song "dawn_opens"; the eye is not taken from him. It calls `opens` when the crystal's movement "open" shall begin, `falls` when something small falls out of its heart, and `left` if he
 ##       goes farther off than FAR before that: then it ends by itself and may be played again. `small` may say where the small one is. The sky reads Fx.gold (0 to 1, gold whatever the hour) and Fx.hush (0 to 1, the light is taken back).
 ##   Fx.play("dawnling_breath_fire", {"from": its mouth, "to": unit or place, "t": 0.22})    also _frost, _thunder
-##   Fx.play("dawnling_come", {"at", "school"})        it is there. The light behind its wings (dawnling_wings) comes and goes by itself, with it
+##   Fx.play("dawnling_come", {"at", "school"})        it is there. Its rim of light in the scene (dawnling_first) is put on by dawn_light. The light behind its wings (dawnling_wings) comes and goes by itself, with it
 
 const SECS := 46.0
 const OPENS := 4.0                ## its leaves begin to tremble (Percy, AD: 2.7 s later the way out is free)
@@ -20,6 +20,7 @@ const FLIES := 33.3
 const HEART := 3.4                ## so high its heart is
 const FAR := 120.0                ## he has gone away
 const HORIZON := 640.0
+const PALE := Vector4(0.58, 0.68, 1.0, 0.7)      ## the light of the Zite where it falls on something: its own colour would be green on golden sand
 const STONE := 3.7                ## so wide the stone is on which the great one stands: no sign is laid over its side
 const SCHOOLS := ["fire", "frost", "thunder"]
 const TALL := {"obelisk": 9.0, "rock_gate": 13.0, "temple_gate": 11.0, "pyramid": 26.0, "colossus": 16.0, "sphinx": 9.0, "ruin_column_a": 5.0}      ## what answers the wave, and how high its top is
@@ -104,7 +105,8 @@ func dawn_light(e: FxOne) -> void:
 	e.later(FALLS, func() -> void:
 		told.falls = true
 		_tell(e, "falls")
-		_falls(e, heart))
+		_falls(e, heart)
+		if Dawnling.it: Fx.play("dawnling_first", {"unit": Dawnling.it, "school": "gold", "t": SECS - FALLS}))
 	e.later(CATCHES, func() -> void:
 		var p := _small(e, heart * 0.55)
 		e.flare(4, 0.2, 1.3, 0.5, {"at": p, "near": 0.3, "a": 0.8, "add": 0.32, "c": "gold"})
@@ -134,7 +136,7 @@ func _wakes(e: FxOne, heart: Vector3) -> void:
 ## 6.7: the leaves are apart and light goes out between them, as a morning does: slowly, and not into his eyes.
 func _opens(e: FxOne, heart: Vector3) -> void:
 	var up := Vector3.UP
-	for i in 3: e.ground(2, 14.0 + 9.0 * i, 2.4 + 0.6 * i, {"hole": STONE, "d": 0.5 * i, "a": 0.9 - 0.15 * i, "add": 0.32, "c": "gold"})
+	for i in 2: e.later(0.7 + 0.8 * i, _ring.bind(e, 26.0 + 12.0 * i, 2.8 + 0.6 * i, 1.0 - 0.3 * i))
 	e.beam(2, e.at + heart * 0.8, e.at + up * 150.0, 1.4, 13.5, {"a": 0.85, "add": 0.32, "c": "gold"})
 	e.beam(1, e.at, e.at + up * 80.0, 5.0, 13.0, {"a": 0.25, "c": "gold"})
 	e.flare(1, 2.6, 9.0, 13.0, {"at": heart, "rays": 15.0, "turn": 0.07, "a": 0.5, "add": 0.32, "low": true, "c": "gold"})
@@ -151,7 +153,7 @@ func _wave(e: FxOne, secs: float, out: bool) -> void:
 		if e.t > t0 + secs + 3.0: return
 		var u := clampf((e.t - t0) / secs, 0.0, 1.0)
 		var r := lerpf(3.0, HORIZON, pow(u, 1.8)) if out else lerpf(HORIZON, 3.0, 1.0 - pow(1.0 - u, 2.4))
-		_front_at(q, r, (6.0 + r * 0.20) * (1.0 if out else -1.0), 0.8 + r * 0.02, smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.88, 1.0, u)))
+		_front_at(q, r, (6.0 + r * 0.20) * (1.0 if out else -1.0), 0.8 + r * 0.025, (1.0 + 0.5 * smoothstep(40.0, 300.0, r)) * smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.88, 1.0, u)))
 		while high.size() and float(high[0].d) < r:
 			var g: Dictionary = high.pop_front()
 			var s := clampf(float(g.d) * 0.016, 1.6, 9.0)
@@ -161,6 +163,7 @@ func _wave(e: FxOne, secs: float, out: bool) -> void:
 ## A wave of light that lights what it goes over (front.gdshader): made once, and told where its front is.
 func _front(e: FxOne, wide: float, c: String, go: float) -> FxOne.Part:
 	var q := e.part("front", "box", Transform3D.IDENTITY, 0.0, {"c": c, "go": go})
+	if c == "zite": FxOne.put(q, "c1", PALE * 1.5)
 	RenderingServer.instance_set_custom_aabb(q.r, AABB(Vector3(-wide, -200, -wide) * 1.3, Vector3(wide, 200, wide) * 2.6))
 	_front_at(q, 0.0, 1.0, 1.0, 0.0)
 	return q
@@ -168,6 +171,16 @@ func _front_at(q: FxOne.Part, r: float, behind: float, soft: float, strong: floa
 	var b := r + absf(behind) * 5.0 + soft * 3.0
 	FxOne.put(q, "H", Vector4(b, 200.0, b, 0.0))
 	FxOne.put(q, "F", Vector4(r, behind, soft, strong))
+
+## A small one of them, from the crystal out over the stone.
+func _ring(e: FxOne, wide: float, secs: float, strong: float) -> void:
+	var q := _front(e, wide * 1.8, "gold", 0.3)
+	var t0 := e.t
+	e.each(func(_dt: float) -> void:
+		var u := (e.t - t0) / secs
+		if u > 1.2: return
+		var a := clampf(u, 0.0, 1.0)
+		_front_at(q, lerpf(1.5, wide, 1.0 - pow(1.0 - a, 2.0)), 0.6 + wide * 0.10 * a, 0.25 + wide * 0.02 * a, strong * smoothstep(0.0, 0.08, a) * (1.0 - smoothstep(0.35, 1.0, a))))
 
 ## What stands high in the desert round about, the nearest first.  [{"at", "d"}]
 func _high(e: FxOne) -> Array:
@@ -210,7 +223,7 @@ func _zite(e: FxOne, heart: Vector3) -> void:
 	Fx.play("dawn_west", {"at": Vector3(z.x, e.at.y, z.z), "to": e.at, "t": 1.7})
 	for i in 7:      # he stands with his back to it: first his back is lit, then his shoulders, then the stones before him
 		var p := h + (z - h).normalized() * (39.0 - 6.0 * i)
-		e.later(0.95 + 0.11 * i, func() -> void: e.lamp(17.0, 3.4, 0.55, {"at": p - e.at, "c": "zite"}))
+		e.later(0.95 + 0.11 * i, func() -> void: e.lamp(17.0, 3.4, 0.55, {"at": p - e.at, "rgb": PALE}))
 	e.later(1.6, func() -> void:
 		e.flare(4, 0.5, 2.6, 0.8, {"at": heart, "a": 0.7, "add": 0.32, "c": "zite"})
 		e.ground(2, 9.0, 1.2, {"hole": STONE, "add": 0.32, "c": "zite"}))
@@ -226,7 +239,7 @@ func dawn_west(e: FxOne) -> void:
 	var q := _front(e, L + 60.0, "zite", 0.4)
 	e.each(func(_dt: float) -> void:
 		var u := e.t / secs
-		_front_at(q, L - 420.0 * maxf(0.0, 1.0 - u) + 16.0 * maxf(0.0, u - 1.0), 16.0, 2.2, 0.8 * smoothstep(0.0, 0.25, u) * (1.0 - smoothstep(1.0, 1.35, u))))
+		_front_at(q, L - 420.0 * maxf(0.0, 1.0 - u) + 16.0 * maxf(0.0, u - 1.0), 18.0, 2.6, 1.25 * smoothstep(0.0, 0.25, u) * (1.0 - smoothstep(1.0, 1.4, u))))
 	e.later(secs * 1.4, e.stop)
 
 ## A place on the ground round him, wherever he goes meanwhile, so near and so far.
@@ -254,7 +267,7 @@ func _comes_back(e: FxOne, heart: Vector3) -> void:
 ## The heart beats: three times, and the third is the one.
 func _beats(e: FxOne, heart: Vector3, i: int) -> void:
 	e.flare(0, 0.8, 2.0 + 0.5 * i, 0.75, {"at": heart, "a": 0.6, "add": 0.32, "c": "gold"})
-	e.ground(2, 7.0 + 1.6 * i, 0.9, {"hole": STONE, "a": 0.55 + 0.15 * i, "add": 0.32, "c": "gold"})
+	_ring(e, 9.0 + 3.0 * i, 1.0, 1.6 + 0.5 * i)
 
 ## 26.7: and out of it falls something small, feathers of light about it. The morning comes back.
 func _falls(e: FxOne, heart: Vector3) -> void:
@@ -273,7 +286,7 @@ func _flies(e: FxOne, heart: Vector3) -> void:
 		var a := TAU * i / 3.0 + u * 15.0
 		return e.at + heart * 0.8 + Vector3(sin(a), 0, cos(a)) * (1.6 + 1.6 * u) + Vector3(0, 42.0 * pow(u, 1.5), 0)})
 	e.beam(2, e.at + heart, e.at + Vector3.UP * 110.0, 0.8, 8.5, {"a": 0.7, "add": 0.32, "c": "gold"})
-	for i in 2: e.ground(2, 18.0 + 16.0 * i, 2.6 + 0.8 * i, {"hole": STONE, "d": 0.4 * i, "a": 0.8, "add": 0.32, "c": "gold"})
+	for i in 2: e.later(0.01 + 0.6 * i, _ring.bind(e, 30.0 + 30.0 * i, 3.0 + 0.8 * i, 1.0))
 	for i in 3: e.swarm(32, 8, 5.5, {"at": heart, "d": 0.25 * i, "r0": 0.5, "r1": 7.0, "ball": 0.4, "rise": 4.0, "fall": 0.35, "s0": 0.28, "s1": 0.05, "spin": 1.0, "spread": 0.35, "c": SCHOOLS[i]})
 	e.swarm(20, 14, 8.0, {"at": heart * 1.8, "r0": 1.0, "r1": 5.0, "fall": 0.14, "wob": 0.6, "s0": 0.26, "s1": 0.18, "spin": 0.6, "spread": 0.4, "c": "gold"})
 
@@ -346,6 +359,16 @@ func dawnling_wings(e: FxOne) -> void:
 			return p if p.distance_to(u.spot("tin1x")) > 0.1 else u.chest() + Vector3(cos(u.yaw), 0.1, -sin(u.yaw)) * 0.42 * side      # no such bone in this figure: about there
 		e.trail(1, 0.045, 0.50, {"f": tip, "a": 0.7, "add": 0.35})
 		e.trail(1, 0.014, 0.75, {"f": tip, "a": 0.8, "hot": 1.6})
+
+## Its first rounds, in the scene: a warm rim of light on it, a small sun behind it and glints that it leaves in the air, so that the eye finds it before a golden sky and on the stones. It wears off with the song.
+func dawnling_first(e: FxOne) -> void:
+	e.hold(1.5)
+	Fx.coat(e.unit.node, "gold", 0.0, 0.0, 0.010)
+	e.at_end(func() -> void: if e.unit: Fx.uncoat(e.unit.node))
+	e.each(func(_dt: float) -> void: if Dawnling.it != e.unit: e.stop())
+	e.flare(0, 1.5, 1.5, 0.0, {"on": "chest", "near": -0.6, "low": true, "a": 0.55, "add": 0.35})
+	e.emit(16.0, 8, {"on": "chest", "wide": 0.25, "wild": 0.25, "fall": 0.35, "life": 1.3, "s0": 0.17, "s1": 0.03, "add": 0.35})
+	e.lamp(3.5, 0.5, 0.0, {"on": "chest", "at": Vector3.ZERO})
 
 ## It is there: a small star that opens.
 func dawnling_come(e: FxOne) -> void:

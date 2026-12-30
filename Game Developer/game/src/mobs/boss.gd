@@ -15,6 +15,7 @@ extends Mob
 const NOTICES := 0.85        ## he sees one who comes so far into his lair (a part of its radius)
 const LETS_GO := 20.0        ## so far beyond his lair one may go: there lies the line on the ground (LairEdge),
 const STAYS := 8.0           ## and so far his own feet carry him, so that nobody who steps back from his blows has him at his heels up to the line
+const UNDER := 10.0          ## seconds he waits for one who has dived; then it is as if that one had run away (Roland, GD: diving out of a told blow is allowed, Gillwater is no trick)
 const GRACE := 4.0           ## seconds beyond it; then he turns, walks home and mends on the way, and nothing reaches him until he is whole
 const MENDS := 5.0           ## seconds that takes
 const ENTERS := 2.4          ## an entrance, where the model has none of its own
@@ -29,6 +30,7 @@ var fight_t := 0.0
 var angry_t := ANGRY
 var angry := 0
 var away_t := 0.0
+var under_t := 0.0           ## so long his guest has been under water
 var turns_back := false      ## he is on his way home, mending
 var _got := 0.0              ## so near to it he has come, and when
 var _got_t := 0.0
@@ -312,7 +314,8 @@ func tick(dt: float) -> void:
 		_said_t = fight_t
 		Ui.say("%s will not leave the lair" % name.get_slice(",", 0))
 	away_t = away_t + dt if off > LETS_GO or h.dead or Mobs.in_hub() else 0.0
-	if h.dead and away_t > 1.5 or away_t > GRACE or off > 55.0: gives_up()
+	under_t = under_t + dt if he_dives() else maxf(0.0, under_t - dt)
+	if h.dead and away_t > 1.5 or away_t > GRACE or off > 55.0 or under_t > UNDER: gives_up()
 	else: while_fighting(dt)
 
 func thinks(dt: float) -> void:
@@ -349,6 +352,7 @@ func _enters() -> void:
 	set_st("warn")
 	fight_t = 0.0
 	away_t = 0.0
+	under_t = 0.0
 	angry = 0
 	fig.waits = ""
 	fig.one("enter" if fig.has("enter") else "cast", enters())
@@ -363,7 +367,7 @@ func struck(src: Unit, amount: float, how: Dictionary) -> void:
 	if not dead and not began and not turns_back and st in ["calm", "home", "fight"]: _enters()
 
 func _fight(dt: float, h: Unit) -> void:
-	if act + 1 < acts.size() and share() <= float(acts[act + 1].at) + 0.001:
+	if act + 1 < acts.size() and share() <= float(acts[act + 1].at) + 0.001 and not he_dives():
 		_next_act()
 		return
 	if fight_t > angry_t + angry * 20.0:
@@ -375,8 +379,9 @@ func _fight(dt: float, h: Unit) -> void:
 	turn = K.turns
 	face = yaw_to(h.at)
 	pause -= dt * (quick - 1.0)
-	if _next_move(h): return
-	if K.way == "caster": Minds._from_afar(self, h, dt)
+	if he_dives(): Minds.above(self, h, dt)      # he waits, and keeps what he has lost
+	elif _next_move(h): return
+	elif K.way == "caster": Minds._from_afar(self, h, dt)
 	else: Minds._close(self, h, dt)
 	lost = 0.0
 	var o := Vector2(at.x - lair.at.x, at.z - lair.at.z)

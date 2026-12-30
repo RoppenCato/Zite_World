@@ -464,9 +464,18 @@ static func ready(id: String, o: Dictionary) -> Dictionary:
 		if o.charges <= 0:
 			o.can = false
 			o.why = "You have none left"
+		else:
+			var g: Dictionary = Data.table("goods").get(n, {})      # what the bag says of it (Sheet.why_not), without making the thing in every frame
+			var why := "Needs level %d" % int(g.get("level", 1)) if int(g.get("level", 1)) > Sheet.level else "Works only up to level %d" % int(g.upto) if k == "potion" and g.get("kind", "") == "elixir" and g.has("upto") and int(g.upto) < Sheet.level else ""
+			if why:
+				o.can = false
+				o.why = why
 	elif k == "item" and Data.table("trinkets").has(n) and not Sheet.wears(n):
 		o.can = false
 		o.why = "You do not wear it"
+	elif k == "item" and Hero.it.under:
+		o.can = false
+		o.why = "Not under water"
 	return o
 
 ## Potions wait together; elixirs wait with each other, not with them ("shared" in data/goods.json).

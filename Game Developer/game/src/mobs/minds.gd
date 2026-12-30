@@ -14,6 +14,8 @@ const AIMS := ["shot", "cast", "line", "volley"]
 const KEEPS := [7.0, 15.0]   ## one who shoots: nearer than this it steps back now and then; farther it comes on
 const THROWS_AFTER := 2.2    ## it cannot get to him for so long: it throws a stone
 const HOME_AFTER := 9.0      ## and after so long without any way it goes home
+const AT_THE_EDGE := 5.0     ## he is in the deep and it can neither swim nor fly: so long it stands at the edge (half as long when he has dived), then it goes home
+const LOOKS := [4.0, 7.5, 11.0]      ## a wall between them: so far round about it looks for a place it sees him from
 
 static func think(m: Mob, dt: float) -> void:
 	if m.K.post: return      # a crystal, an egg: it only stands
@@ -90,7 +92,7 @@ static func _sees(m: Mob, dt: float) -> bool:
 	m._eyes -= dt
 	if m._eyes > 0.0 or not Mobs.fair() or m.quiet or not Mobs.may_ask(-m._eyes): return false
 	m._eyes = 0.22 + m.rng.randf() * 0.1
-	if m.d > 40.0: return false
+	if m.d > 40.0 or Mob.he_dives() or m.kept() and not m.K.way in ["ranged", "caster"]: return false      # who swims is left in peace by whoever could not come to him, and who has dived by everybody
 	var h := m.him()
 	var see: float = m.K.see * Mobs.dares(m) * float(m.K.get("shy", 1.0))      # shy: it leaves him alone until he is so much nearer
 	if absf(angle_difference(m.yaw, m.yaw_to(h.at))) > 1.7: see *= 0.6
@@ -120,6 +122,8 @@ static func begin(m: Mob) -> void:
 	m.in_fight = true
 	m.target = m.him()
 	m.lost = 0.0
+	m.nearest = m.d
+	m.no_nearer = 0.0
 	m.swing_t = minf(m.swing_t, 0.3)
 	m.pause = maxf(m.pause, 0.5)
 
@@ -146,6 +150,7 @@ static func _waits(m: Mob, dt: float) -> void:
 	m._eyes -= dt
 	if m._eyes > 0.0 or not Mobs.fair(): return
 	m._eyes = 0.12
+	if m.kept() or Mob.he_dives(): return
 	if m.d < 7.0 * Mobs.dares(m) + 1.0:
 		m.fig.hides(false)
 		m.sound("call", 1.0)
@@ -170,6 +175,11 @@ static func _fights(m: Mob, dt: float) -> void:
 		m.set_st("flee")
 		m.sound("call", 1.1, 1.2)
 		return
+	if Mob.he_dives():      # nobody begins anything against one who is under: who swims or flies keeps above him, the others lose him
+		m.spring = {}
+		if m.kept(): _at_the_edge(m, h, dt)
+		else: above(m, h, dt)
+		return
 	if m.spring: _draws_back(m, h, dt)
 	if m.spring or _special(m, h): return
 	match m.K.way:
@@ -180,7 +190,7 @@ static func _gives_up(m: Mob, h: Unit) -> bool:
 	if h.dead or Mobs.peace: return true
 	if m.owner_: return false
 	if Mobs.in_hub(): return true
-	if m.lost > HOME_AFTER: return true
+	if m.lost > (AT_THE_EDGE if m.kept() else HOME_AFTER): return true
 	return m.flat(m.home) > LEASH and m.grudge < 7.0 or m.flat(m.home) > LEASH * 1.5 or m.d > LEASH_FAR + (12.0 if m.grudge > 0.0 else 0.0)
 
 ## Its special, if one is ready and fits where he stands.
@@ -190,7 +200,7 @@ static func _special(m: Mob, h: Unit) -> bool:
 	for s: Dictionary in m.specials:
 		if m.cd[s.id] > 0.0 or not may_aim(m, s): continue
 		if start(m, s, h): return true
-		if s.kind in ["rush", "leap"] and m.d < float(s.get("from", [0.0])[0]) and not m.is_("root") and m.sees_him():
+		if s.kind in ["rush", "leap"] and not m.kept() and m.d < float(s.get("from", [0.0])[0]) and not m.is_("root") and m.sees_him():
 			m.spring = {"s": s, "t": 0.0}
 			return true
 	return false
@@ -245,9 +255,12 @@ static func _close(m: Mob, h: Unit, dt: float) -> void:
 		# it keeps with him while it draws back, but a runner gets away
 		if m.d > reach * 0.7 and not m.blow.did: m.go = _to(h.at - m.at) * minf(run * 0.55, m.d * 4.0)
 		return
+	if m.d > reach * 0.85 and m.kept():
+		_at_the_edge(m, h, dt)
+		return
 	if m.d > reach * 0.85:
 		m.goto(h.at, run if m.d > 2.5 else run * 0.7, dt, m.d > 6.0)
-		_out_of_reach(m, h, dt, m.stuck > 0.1 or m.vel.length() < 0.7 and m.t > 1.0 or not m.level_with(h))
+		_out_of_reach(m, h, dt, m.stuck > 0.1 or m.vel.length() < 0.7 and m.t > 1.0 or not m.level_with(h) or _no_nearer(m, dt))
 		return
 	if not m.level_with(h):
 		_out_of_reach(m, h, dt, true)
@@ -278,6 +291,14 @@ static func _side(m: Mob, h: Unit) -> float:
 			s = 1.0 if e >= 0.0 else -1.0
 	return s
 
+## Something stands between them, and for more than a second it has come no nearer to him: it runs to and fro behind a wall.
+static func _no_nearer(m: Mob, dt: float) -> bool:
+	if m.sees_him() or m.d < m.nearest - 1.0:
+		m.nearest = m.d
+		m.no_nearer = 0.0
+	else: m.no_nearer += dt
+	return m.no_nearer > 1.0
+
 ## It wants to him and does not come: after a while it throws a stone, and in the end it goes home.
 static func _out_of_reach(m: Mob, h: Unit, dt: float, blocked: bool) -> void:
 	if not blocked:
@@ -289,6 +310,55 @@ static func _out_of_reach(m: Mob, h: Unit, dt: float, blocked: bool) -> void:
 		m.swing_t = m.swing_time * 1.1
 		start(m, {"id": "stone", "kind": "shot", "from": [0.0, 26.0], "every": 0.0, "told": 0.0, "wind": 0.6, "hit": 0.8, "speed": 17.0, "arc": 1.4, "rest": 0.2, "fx": "mob_stone"}, h)
 
+## He is in water in which it cannot stand: it goes as far as its chest is dry, and stands there with its eyes on him. Whoever strikes it from out there gets a stone.
+static func _at_the_edge(m: Mob, h: Unit, dt: float) -> void:
+	var u := _to(h.at - m.at)
+	var free := 0.0
+	for far: float in [0.7, 1.6, 2.6 + m.r]:
+		if m.too_deep(m.at + Vector3(u.x, 0, u.y) * far, m.at): break
+		free = far
+	if free > 1.6: m.goto(h.at, m.K.run, dt)
+	elif free > 0.0: m.go = u * float(m.K.run) * 0.5
+	if m.grudge > 6.0 and free <= 0.0 and not Mob.he_dives(): _out_of_reach(m, h, dt, true)
+	else: m.lost += dt * (2.0 if Mob.he_dives() else 1.0)
+
+## He is under, and it swims or flies: it keeps above him and waits.
+static func above(m: Mob, h: Unit, dt: float) -> void:
+	m.lost += dt
+	if m.flat(h.at) > 1.0 + m.r: m.goto(h.at, m.K.run * 0.8, dt)
+
+## A wall between them: it looks round, a few places at a time and the near ones first, for one from which it sees him, and goes there; until it has found one it goes toward him. All the while it is lost to him (_gives_up).
+static func _seeks(m: Mob, h: Unit, reach: float, dt: float) -> void:
+	m.lost += dt
+	if m.looks.is_empty(): m.looks = {"i": 0, "to": Vector3.INF, "t": 0.0}
+	var q := m.looks
+	q.t += dt
+	if q.to != Vector3.INF:
+		if m.flat(q.to) > 0.7 and m.stuck < 0.6 and q.t < 4.0:
+			m.goto(q.to, m.K.run, dt)
+			return
+		m.looks = {}
+		return
+	var a0 := m.yaw_to(h.at)
+	for n in 3:
+		if q.i >= LOOKS.size() * 12:
+			if q.t > 1.2: m.looks = {}      # he may have gone on
+			break
+		if not Mobs.may_ask(0.0): break
+		var i: int = q.i
+		q.i += 1
+		var far: float = LOOKS[i / 12]
+		var a := a0 + ceilf(i % 12 * 0.5) * (1.0 if i % 2 else -1.0) * TAU / 12.0
+		var p := m.at + Vector3(sin(a), 0, cos(a)) * far
+		p.y = World.floor_at(p.x, p.z, m.at.y + 1.5)
+		if Vector2(p.x - h.at.x, p.z - h.at.z).length() > reach + h.r or m.too_deep(p, m.at): continue
+		Mobs.asks += 1
+		if World.clear(p + Vector3(0, minf(2.2, m.tall * 0.7) + minf(m.hover, 2.0), 0), h.at + Vector3(0, 1.2, 0)) <= 0.97 or not m._open(a, far): continue
+		q.to = p
+		q.t = 0.0
+		break
+	m.goto(h.at, m.K.run, dt)
+
 ## One who shoots or casts: within its range and in sight of him, it stands; too near it steps back now and then.
 static func _from_afar(m: Mob, h: Unit, dt: float) -> void:
 	var reach: float = m.K.range
@@ -296,7 +366,14 @@ static func _from_afar(m: Mob, h: Unit, dt: float) -> void:
 		_close(m, h, dt)
 		return
 	var sees := m.sees_him()
-	if m.d > reach or not sees:
+	if sees: m.looks = {}
+	if (m.d > reach or not sees) and m.kept():
+		_at_the_edge(m, h, dt)
+		return
+	if m.d <= reach and not sees:
+		_seeks(m, h, reach, dt)
+		return
+	if m.d > reach:
 		m.goto(h.at, m.K.run, dt)
 		m.lost = m.lost + dt if m.stuck > 0.1 or not sees and m.vel.length() < 0.5 else maxf(0.0, m.lost - dt)
 		return
@@ -372,6 +449,7 @@ static func go_home(m: Mob) -> void:
 	m.fled = false
 	m.held = 0.0
 	m.spring = {}
+	m.looks = {}
 
 static func _goes_home(m: Mob, dt: float) -> void:
 	m.turn = 9.0

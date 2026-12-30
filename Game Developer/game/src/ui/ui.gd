@@ -69,6 +69,7 @@ func _start(main: Main) -> void:
 	plates.clear()
 	marks.clear()
 	place = {"zone": "", "hub": "", "area": ""}
+	UiMap.start()
 	idea = _idea(main)
 	for n: String in NAMES:
 		var f := "res://src/ui/%s.gd" % NAMES[n]

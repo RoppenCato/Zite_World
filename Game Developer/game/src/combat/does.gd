@@ -46,6 +46,14 @@ static func start() -> void:
 	_go = {}
 	deeds = {"w": Warrior.new(), "m": Magician.new()}
 
+## He has dived: there he does not fight (Roland, GD). A chest is opened all the same ("free").
+static func _dived() -> void:
+	attacking = false
+	_next = {}
+	drop_aim()
+	if _go and not _go.has("free"): broken("moved")
+	for a in Combat.hero.auras.duplicate(): if a.get("spins"): Combat.lift(Combat.hero, a.id)
+
 static func let_go() -> void:
 	broken("let go")
 	drop_aim()
@@ -65,6 +73,7 @@ static func tick(dt: float) -> void:
 	if h.dead:
 		drop_aim()
 		return
+	if Hero.it.under: _dived()
 	_hands()
 	_cast(dt)
 	_swing(dt)
@@ -137,8 +146,9 @@ static func why_not(N: Dictionary, to: Unit) -> String:
 	if not h.can_act() and not Extras.breaks_out(N.id): return "You cannot do that now"
 	if N.id.begins_with("m_") and not h.can_cast(): return "You are silenced"
 	if h.is_("sealed"): return "You cannot do that now"
-	if Hero.it.swim and (N.kind == "cast" or N.kind == "channel"): return "Not while swimming"
 	if N.kind == "passive": return "It works by itself"
+	if Hero.it.under: return "Not under water"
+	if N.id in LEAPS and (Hero.it.swim or deep(h.at)): return "Not in deep water"
 	if h.power < cost(N): return "Not enough rage" if N.get("power") == "rage" else "Not enough mana"
 	if N.get("needs", "") == "shield" and not Sheet.holds("shield"): return "You need a shield"
 	if N.id == "w_headsman" and to and to.share() > float(N.under): return "Only on a badly wounded foe"
@@ -147,12 +157,29 @@ static func why_not(N: Dictionary, to: Unit) -> String:
 	if to == null: return "You have no target"
 	if to.dead: return "Your target has fallen"
 	if not to.foe: return "Not at a friend"
+	if N.id in LEAPS and deep(to.at): return "Not into deep water"
 	var d := to.far(h)
 	if d > float(N.range): return "Too far away"
 	if d < float(N.min_range): return "Too close"
 	if not faces(to): return "It is behind you"
 	if d > 3.0 and not Combat.sees(h, to): return "Something is in the way"
 	return ""
+
+## A charge and a leap want ground under them, where they begin and where they end (Roland, GD). A blink goes over the water by itself (Magician).
+const LEAPS := ["w_charge", "w_skyfall"]
+
+## Water that carries him.
+static func deep(p: Vector3) -> bool: return World.water(p.x, p.z) - World.floor_at(p.x, p.z, p.y + 0.6) > 1.22 * Hero.it.grown
+
+## Whether deep water lies between, as Hero._rushes meets it.
+static func _wet_way(from: Vector3, to: Vector3) -> bool:
+	var d := Vector3(to.x - from.x, 0, to.z - from.z)
+	var y := from.y
+	for i in range(1, int(d.length())):
+		var p := from + d.normalized() * i
+		y = maxf(World.height(p.x, p.z), World.floor_at(p.x, p.z, y + 0.7))
+		if World.water(p.x, p.z) - y > 1.1: return true
+	return false
 
 ## What lies before him; standing he turns to it by himself.
 static func faces(u: Unit) -> bool:
@@ -222,6 +249,8 @@ static func use(id: String, where: Variant = null) -> bool:
 		at = _within(at, float(N.range))
 		if float(N.min_range) > 0.0 and h.at.distance_to(at) < float(N.min_range): return no("Too close")
 	if where is Vector3: at = where
+	if N.id in LEAPS and deep(at): return no("Not into deep water")
+	if N.id == "w_charge" and _wet_way(h.at, to.at): return no("Deep water is in the way")
 	var holds: bool = N.kind == "channel" and not N.get("moves", false)
 	if (N.kind == "cast" and float(N.cast) > 0.0 or holds) and (Hero.it.moves() or not Hero.it.ground): return no("Stand still for that")
 	drop_aim()
@@ -264,7 +293,7 @@ static func _within(at: Vector3, r: float) -> Vector3:
 	if d.length() > r:
 		d = d.normalized() * r
 		at = Vector3(h.x + d.x, at.y, h.z + d.y)
-	at.y = World.floor_at(at.x, at.z, maxf(at.y, World.height(at.x, at.z)) + 0.5)
+	at.y = maxf(World.floor_at(at.x, at.z, maxf(at.y, World.height(at.x, at.z)) + 0.5), World.water(at.x, at.z))      # on the water, not at the bottom of it
 	return at
 
 # ---------------------------------------------------------------- casts
@@ -349,6 +378,9 @@ static func broken(why: String) -> void:
 # ---------------------------------------------------------------- his own swing
 
 static func attack(on := true) -> void:
+	if on and Hero.it.under:
+		no("Not under water")
+		return
 	if on and (Combat.target == null or Combat.target.dead or not Combat.target.foe):
 		var u: Unit = Combat.nearest(12.0)
 		if u == null: return
@@ -464,7 +496,7 @@ static func ground(mouse: Vector2) -> Variant:
 	var t := 1.0
 	while t < 160.0:
 		var p := o + d * t
-		if p.y < World.floor_at(p.x, p.z, p.y + 1.0): return p
+		if p.y < maxf(World.floor_at(p.x, p.z, p.y + 1.0), World.water(p.x, p.z)): return p
 		t += 0.2 + t * 0.02
 	return null
 

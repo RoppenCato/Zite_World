@@ -18,7 +18,7 @@ Effects `drop_fly {from, to, t, rarity}`, `loot_glow {at, rarity}` as it is, now
 ## 2. Materials, the smith, the tailor, the scribe
 
 - No professions (Robin). **Smith**: plate, sword, greatsword, shield. **Tailor**: robes and bags. **Scribe**: scrolls to buy; staff, wand and orb to have made. In every town from Millbrook on; the smith is the one who sells arms there.
-- What was "junk" is now a **material**: the card says "For crafting" and what it sells for. Quest things stay as they are.
+- What was "junk" is now a **material**: the card says who wants it ("For the tailor") and what it sells for. Quest things stay as they are.
 - **Made pieces are green, always, and look like nothing one finds** (Robin): work of hands. Tiers 1 to 12, all six pieces for both classes, and the six weapons above. Ids `made_<id of the found one>`: `made_warrior_hands_04`, `made_sword_04`, `made_staff_04`. Joint names below; as strong as an uncommon one of its tier, no luck in it, the same each time.
 - **A recipe** is two or three materials of those who live at its level, and coins: hands or feet about 10 fells' worth, a chest or a two-hander about 20. He sees what he has of each, who drops it (a click opens the Book there) and the finished piece on himself beside it.
 
@@ -62,10 +62,10 @@ A bag is kind "bag", slot "", "places": 8. `hang` with peg -1 takes the first fr
 
 - **Every weapon and every piece of armour has five places for scrolls** (Robin); shield, wand and orb too, trinkets none. A scroll is laid on a piece (drag, or right click and then the piece): a moment of light, and it takes or it does not.
 - **It fails? The place is used up, the piece is never hurt.** Three strengths of each: **sure** (100 %, +1), **bold** (60 %, +2), **mad** (10 %, +6).
-- For weapons: Might (harm), Fortune (critical). For armour: Heart (Strength or Intellect), Vigour (Stamina), Stone (armour), Wind (haste).
+- For weapons: Might (harm), Fortune (critical). For armour: Prowess (Strength or Intellect; its ids say `heart`), Vigour (Stamina), Stone (armour), Wind (haste).
 - What takes shows in the name, "+4", on the card as five round sockets (gold: took, grey and cracked: failed, open: free), and from +5 on the weapon a faint light of its own.
 - A **Clean Page** gives back one place that failed: only from bosses and rare ones.
-- All five on a whole suit, bold ones all through, make him about a tenth stronger; mobs are not made harder for it. The price goes with the level of the piece: the scribe sells the size for his town, a scroll serves pieces up to that level.
+- All five on a whole suit, bold ones all through, make him 7 to 14 % stronger from level 30 on, 28 % at 10 (the first one shall be felt); mobs are not made harder for it. The price goes with the level of the piece: the scribe sells the size for his town, a scroll serves pieces up to that level.
 
 Ids `scroll_<might|fortune|heart|vigour|stone|wind>_<sure|bold|mad>_<size 1..6>` made by rule, sizes as the potions'; `scroll_clean`. `item.scrolls = {"left": 5, "took": ["heart_bold_3", ...], "lost": 1}`, kept by `Items.thin`. `Sheet.scroll(place_of_scroll, where: {"bag": i} or {"gear": slot}) -> {"why": "", "took": bool}`; `Bus.scrolled(item, took)` (Norm). Effects `scroll_took`, `scroll_lost` (Stan); sounds `scroll_read scroll_took scroll_lost` (Melvin, SD).
 

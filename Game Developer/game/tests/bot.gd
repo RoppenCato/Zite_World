@@ -327,6 +327,7 @@ func fight(s: float) -> Dictionary:
 		await step()
 		t += F
 	let("forward")
+	Combat.attack(false)      # it was held; else he would strike at whatever stands before him on his way
 	Bus.it.felled.disconnect(on_fell)
 	Bus.it.used.disconnect(on_used)
 	return {"t": snappedf(t, 0.1), "hp": snappedf(Combat.hero.share(), 0.01), "fell": fell[0], "used": used}

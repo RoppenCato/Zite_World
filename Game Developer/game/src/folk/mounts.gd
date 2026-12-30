@@ -5,9 +5,9 @@ extends RefCounted
 ## Until game/models/mounts/<id>.glb is there (its node `seat` is where he sits) the starter's deer carries him.
 
 const ALL := {
-	"mount_moonstag": {"run": 8.64, "seat": 1.62, "hue": "8fa8ff", "tall": 1.55},
-	"mount_emberlion": {"run": 10.8, "seat": 1.74, "hue": "ff9a4a", "tall": 1.7},
-	"mount_starwyrm": {"run": 10.8, "seat": 1.92, "hue": "c08aff", "tall": 1.9}}
+	"mount_moonstag": {"run": 8.64, "seat": 1.62, "hue": "8fa8ff", "tall": 1.55, "half": 0.55, "motes": 14},
+	"mount_emberlion": {"run": 10.8, "seat": 1.82, "hue": "ff9a4a", "tall": 1.7, "half": 0.67, "motes": 24},
+	"mount_starwyrm": {"run": 10.8, "seat": 1.91, "hue": "c08aff", "tall": 1.9, "half": 0.7, "motes": 40}}
 const GETS := 1.2
 const BACK := 0.16               ## so far behind the middle he sits on the stand-in
 
@@ -176,7 +176,7 @@ static func _make(id: String) -> void:
 		_node.add_child(seat)
 		seat.position = Vector3(0, float(ALL[id].seat), -BACK)
 	_seat = _node.find_child("seat", true, false)
-	var motes := Glow.motes(Color(ALL[id].hue), 0.7, 1.7, 14)
+	var motes := Glow.motes(Color(ALL[id].hue), 0.7, 1.7, int(ALL[id].motes))
 	_node.add_child(motes)
 	Glow.much(motes, 0.7)
 
@@ -240,7 +240,6 @@ static func tick(dt: float) -> void:
 		_fig.write()
 
 ## The animal lies along the land: its fore and hind feet on the ground they stand over, half as much from side to side. In the air it comes level again.
-const HALF := 0.55               ## from its middle to its fore feet, and to its hind feet
 static var _lie := Vector3.ZERO     ## how far it is pitched, rolled, lifted
 static var _was := 0.0
 static var _spin := 0.0             ## how fast it turns, radians a second
@@ -263,9 +262,10 @@ static func _lies(dt: float, yaw: float, air: bool) -> void:
 			var p := World.floor_at(at.x + d.x, at.z + d.z, at.y + 0.9) - at.y
 			var q := (World.floor_at(at.x + d.x * 0.5, at.z + d.z * 0.5, at.y + 0.9) - at.y) * 2.0
 			return 0.0 if p * q <= 0.0 or absf(p) > 0.8 or absf(q) > 0.9 else p if absf(p) < absf(q) else q
-		var a: float = y.call(f * HALF)
-		var b: float = y.call(f * -HALF)
-		want = Vector2(atan2(a - b, HALF * 2.0), clampf(atan2(y.call(l * 0.3) - y.call(l * -0.3), 0.6) * 0.5, -0.2, 0.2))
+		var half := float(ALL[on].half)      # from its middle to its fore feet, and to its hind feet
+		var a: float = y.call(f * half)
+		var b: float = y.call(f * -half)
+		want = Vector2(atan2(a - b, half * 2.0), clampf(atan2(y.call(l * 0.3) - y.call(l * -0.3), 0.6) * 0.5, -0.2, 0.2))
 		if absf(went) < 1.0: _high += tan(_lie.x) * went      # it climbs as fast as the slope does, or it would lag in the ground behind it
 		_high = lerpf(_high, at.y + (a + b) * 0.5, 1.0 - exp(-14.0 * dt))
 		_high = clampf(_high, at.y - 0.4, at.y + 0.4)

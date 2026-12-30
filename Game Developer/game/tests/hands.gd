@@ -1,6 +1,6 @@
 extends Bot
 ## What a hand does with the mouse, through Godot's own drag from the press to the letting go, every event as from the computer:     FLAGS=--headless W=1600 H=900 sh tools/play.sh hands C:/folder
-## Without a display it must be: with one Godot asks the real pointer where a thing is let go, and that is Robin's. There are no pictures of it; those are in boards.
+## only=runs: he runs and steers under open boards, B and Shift+B. only=looks: Shift lays what he wears beside a thing, and the pointer says what a click does. Without a display it must be: with one Godot asks the real pointer where a thing is let go, and that is Robin's. There are no pictures of it; those are in boards.
 
 var used: Array = []
 
@@ -15,6 +15,10 @@ func play() -> void:
 	Bus.it.cast_began.connect(func(u: Unit, id: String, _s: float) -> void: if u == Combat.hero: used.append(id))
 	await secs(0.5)
 	say("the glass is %s units, the window %s, the unit %.3f" % [Ui.size(), get_window().size, Ui.unit])
+	var only: PackedStringArray = str(Main.args.get("only", "")).split(",", false)
+	if only.is_empty() or "runs" in only: await _runs()
+	if only.is_empty() or "looks" in only: await _looks()
+	if only: return
 	await _spells()
 	await _things()
 	await _pegs()
@@ -76,6 +80,219 @@ func _show(n: String) -> void:
 	Ui.open(n)
 	await secs(0.4)
 	await _frames(3)
+
+# ---------------------------------------------------------------- he runs on under open boards
+
+## The mouse is drawn so far while the pointer is hidden: it stays where it is, in the middle.
+func _turn(by: float) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = _px(Ui.size() * 0.5)
+	e.global_position = e.position
+	e.screen_relative = Vector2(by, 0)
+	e.relative = e.screen_relative
+	e.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	_send(e)
+
+## How far the eye turns and how far he comes in a third of a second, with the mouse drawn all the while.
+func _goes() -> Array:
+	var a := hero().at
+	var y: float = main.view.yaw
+	for i in 20:
+		_turn(8.0)
+		await step(1)
+	return [absf(wrapf(main.view.yaw - y, -PI, PI)), Vector2(hero().at.x - a.x, hero().at.z - a.z).length()]
+
+func _runs() -> void:
+	Sheet.make("Handy", "warrior", {})
+	Sheet.set_level(40)
+	Sheet.learn_all()
+	Camps.on = false
+	Mobs.clear()
+	Quests.take(Quests.table().keys()[0])
+	for id: String in ["bag_2", "bag_3", "warrior_chest_06"]: Sheet.give(Items.make(id))
+	for k in 2: UiBagTools.hang(range(Sheet.bag.size()).filter(func(i: int) -> bool: return UiBagTools.is_bag(UiBagTools.item(i)))[0])
+	var mid := Ui.size() * 0.5
+	for n: String in ["bag", "character", "book", "talents", "quests", "map", "beasts"]:
+		await tp(-60, 1100)
+		key(KEY_W)
+		mouse(mid)
+		button(MOUSE_BUTTON_RIGHT, true, mid)
+		await secs(0.4)
+		Ui.open(n)
+		await _frames(2)
+		var g: Array = await _goes()
+		want(g[0] > 0.2 and g[1] > 1.0, "%s opens while he runs and steers: the eye turns on (%.2f), he runs on (%.1f m)" % [n, g[0], g[1]])
+		button(MOUSE_BUTTON_RIGHT, false, mid)
+		await step(2)
+		g = await _goes()
+		want(g[0] < 0.001 and g[1] > 1.0 and not main.hands.holds(), "%s: the button is let go over it: the eye rests (%.3f), he runs on (%.1f m)" % [n, g[0], g[1]])
+		var P := Ui.get_panel(n)
+		var on := P.get_global_rect().position + Vector2(70, 22)      # on its glass, where nothing lies
+		var t := Combat.target
+		mouse(on)
+		button(MOUSE_BUTTON_RIGHT, true, on)
+		await secs(0.3)
+		g = await _goes()
+		var own: bool = Ui._takes_right(P, on)      # on the map it zooms out
+		want(own == (n == "map") and (g[0] > 0.2 or own) and g[1] > 1.0, "%s: pressed on the board itself it %s (%.2f, %.1f m)" % [n, "does the board's own" if own else "steers him", g[0], g[1]])
+		button(MOUSE_BUTTON_RIGHT, false, on)
+		await step(1)
+		button(MOUSE_BUTTON_RIGHT, true, on)
+		button(MOUSE_BUTTON_RIGHT, false, on)
+		await step(2)
+		want(n in Ui.shown and Combat.target == t and not Does.attacking, "%s: a short press there is no click on what stands behind" % n)
+		key(KEY_W, false)
+		await secs(0.4)
+		tap(KEY_R)
+		await secs(0.6)
+		g = await _goes()
+		want(g[1] > 1.0, "%s: he runs by himself under it (%.1f m)" % [n, g[1]])
+		tap(KEY_R)
+		Ui.close()
+	# the bags: B the main one, Shift+B all
+	var B := Ui.get_panel("bag")
+	tap(KEY_B)
+	await _frames(3)
+	want("bag" in Ui.shown and not B._side.is_visible_in_tree(), "B: the main bag alone")
+	key(KEY_B, true, true)
+	key(KEY_B, false, true)
+	await _frames(3)
+	want("bag" in Ui.shown and B._side.is_visible_in_tree() and B._wins.size() == 2, "Shift+B: the others come beside it")
+	want(not B.covers(mid) and not B.covers(mid + Vector2(160, 0)), "and the middle is free")
+	key(KEY_B, true, true)
+	key(KEY_B, false, true)
+	await _frames(2)
+	want(not "bag" in Ui.shown, "Shift+B again: shut")
+	key(KEY_B, true, true)
+	key(KEY_B, false, true)
+	tap(KEY_B)
+	await _frames(2)
+	want(not "bag" in Ui.shown, "B shuts them too")
+	tap(KEY_TAB)
+	await _frames(2)
+	want(Ui.shown.is_empty(), "Tab opens no board")
+	Ui.open("bag")
+	await _frames(3)
+	var i := _place("warrior_chest_06")
+	var y: float = main.view.yaw
+	await _right(_in_bag(i))
+	want(Sheet.gear.chest.id == "warrior_chest_06" and main.view.yaw == y, "a right click on a thing still wears it")
+	Ui.close()
+	# a key of his own goes before one the game lays there
+	Save.settings.keys = {"next": KEY_TAB, "mount": KEY_B | KEY_MASK_SHIFT}
+	Ui.keys_from_settings()
+	want(Ui.key_of("mount") == "Shift B" and Ui.key_of("bags") == "" and Ui.key_of("next") == "Tab" and Save.settings.keys.keys() == ["mount"], "a key he chose himself is kept (%s, %s)" % [Ui.key_of("mount"), Save.settings.keys])
+	Ui.keys_as_they_were()
+	want(Ui.key_of("bags") == "Shift B" and Ui.key_of("mount") == "Z", "and all are as they came")
+
+# ---------------------------------------------------------------- what he wears beside it, and the pointer
+
+func _whole_glass(L: Array) -> bool:
+	for a in L.size():
+		if not Rect2(Vector2.ZERO, Ui.size()).encloses(L[a]): return false
+		for b in a: if (L[a] as Rect2).grow(-1.0).intersects(L[b]): return false
+	return true
+
+## Shift on a thing: so many cards of what he wears, all whole, none over another nor over the pointer.
+func _shift(at: Vector2, n: int, words: String) -> Array:
+	var T := Ui.it.tip
+	mouse(at)
+	await _frames(3)
+	want(T.visible and T._worn.is_empty(), "%s: its card lies there alone" % words)
+	key(KEY_SHIFT)
+	await _frames(3)
+	var L: Array = [T.get_global_rect()] + T._worn.map(func(c: Control) -> Rect2: return c.get_global_rect())
+	want(T._worn.size() == n and T._worn.all(func(c: Control) -> bool: return c.is_visible_in_tree()), "%s, Shift: %d beside it (%d)" % [words, n, T._worn.size()])
+	want(_whole_glass(L) and not L.any(func(r: Rect2) -> bool: return r.has_point(at)), "%s: all whole, none over another or the pointer (%s)" % [words, L])
+	var said: Array = T._worn.map(func(c: UiCard) -> String: return " / ".join(c.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)))
+	key(KEY_SHIFT, false)
+	await _frames(3)
+	want(T.visible and T._worn.is_empty(), "%s: let go, they are gone" % words)
+	return said
+
+func _looks() -> void:
+	Sheet.make("Handy", "warrior", {})
+	Sheet.set_level(40)
+	Sheet.outfit(40, "rare", false)
+	Camps.on = false
+	Mobs.clear()
+	Drops.clear()
+	await tp(-60, 1100)
+	var A := Data.table("trinkets")
+	var T := A.keys().filter(func(k: String) -> bool: return A[k] is Dictionary and Items.make(k).get("cls", "none") in ["", "warrior"])
+	Sheet.gear.trinket1 = Items.make(T[0])
+	Sheet.gear.trinket2 = Items.make(T[1])
+	for id: String in ["warrior_chest_05", "greatsword_07", T[2], "magician_chest_05", "potion_health_3"]: Sheet.give(Items.make(id))
+	await _show("bag")
+	var said := await _shift(_in_bag(_place("warrior_chest_05")), 1, "a breastplate")
+	want(said and "You wear" in said[0] and str(Sheet.gear.chest.name) in said[0], "it is the one he wears (%s)" % [said])
+	said = await _shift(_in_bag(_place("greatsword_07")), 2, "a sword for both hands")
+	want(said.size() == 2 and str(Sheet.gear.offhand.name) in said[1], "the sword and the shield he would take off")
+	said = await _shift(_in_bag(_place(T[2])), 2, "a trinket")
+	want(said.size() == 2 and str(Sheet.gear.trinket1.name) in said[0] and str(Sheet.gear.trinket2.name) in said[1], "both trinkets")
+	await _shift(_in_bag(_place("magician_chest_05")), 0, "a robe")
+	await _shift(_in_bag(_place("potion_health_3")), 0, "a potion")
+	Sheet.gear.erase("offhand")
+	Sheet.gear.weapon = Items.make("greatsword_06")
+	Sheet.give(Items.make("shield_07"))
+	Ui.fresh("bag")
+	await _frames(3)
+	said = await _shift(_in_bag(_place("shield_07")), 1, "a shield, with a greatsword in his hands")
+	want(said and str(Sheet.gear.weapon.name) in said[0], "it is the greatsword that goes")
+	want(UiCard.item(Items.make("shield_07")).compare.any(func(l: Dictionary) -> bool: return l.stat == "Harm a second" and l.by < 0.0), "and the shield's card says what harm goes with it")
+	Ui.open("character")
+	await _frames(3)
+	var C: UiCells = _cells("character")[0]
+	await _shift(C.glass_rect(0).get_center(), 0, "what he wears himself")
+	Ui.close()
+	# the pointer
+	var far := func(m: float, side := 0.0) -> Vector3: return Vector3(hero().at.x + sin(hero().yaw) * m + cos(hero().yaw) * side, 0, hero().at.z + cos(hero().yaw) * m - sin(hero().yaw) * side)
+	var see := func(p: Vector3) -> Vector2: return View.cam.unproject_position(p)
+	mouse(Vector2(800, 200))
+	await secs(0.3)
+	want(UiPointer.now == "plain", "over the sky: the plain one (%s)" % UiPointer.now)
+	var m := Trial.mob("wild_boar", 7.0, 40)
+	await secs(0.3)
+	mouse(see.call(m.chest()))
+	await secs(0.15)
+	want(UiPointer.now == "attack", "over a foe: the sword (%s)" % UiPointer.now)
+	Ui.open("bag")
+	mouse(Ui.get_panel("bag").get_global_rect().get_center())
+	await secs(0.15)
+	want(UiPointer.now == "plain", "over a board: the plain one (%s)" % UiPointer.now)
+	Ui.close()
+	Mobs.clear()
+	Sheet.outfit(40, "rare", false)
+	Drops.lay(far.call(6.0), [Items.make("warrior_chest_06", "rare")])
+	await secs(3.0)
+	var q: Drops.Piece = Drops.list[0]
+	mouse(see.call(q.node.position))
+	await secs(0.2)
+	want(UiPointer.now == "take", "over a piece on the ground: the hand (%s)" % UiPointer.now)
+	await _shift(see.call(q.node.position), 1, "a piece on the ground")
+	mouse(Vector2(800, 200))
+	await secs(0.2)
+	want(not Ui.it.tip.visible, "the pointer goes, and its card with it")
+	Drops.clear()
+	var P: Array = Folk.list
+	await tp(World.spot("start").x, World.spot("start").z)
+	await secs(1.0)
+	P = Folk.list.filter(func(w: Dictionary) -> bool: return w.get("kind", "") == "person")
+	if want(not P.is_empty(), "somebody stands there"):
+		for d: float in [3.0, 9.0]:
+			var w: Dictionary = P[0]
+			hero().at = w.at + Vector3(0, 0.2, d)
+			main.view.yaw = PI
+			hero().yaw = PI
+			await secs(0.6)
+			for z: Dictionary in Folk.list: if z.id == w.id: w = z
+			mouse(see.call(w.at + Vector3(0, 1.0, 0)))
+			await secs(0.2)
+			var u := Does.under(Ui.mouse_at)
+			var is_ := Does._person(Ui.mouse_at)
+			if u or is_.get("id", "") != w.id or not UiPointer._free(): say("   (%s stands behind something at %.0f m: %s)" % [w.id, d, is_.get("id", "nobody")])
+			else: want(UiPointer.now == ("speak" if d < 5.0 else "no"), "%s at %.0f m: %s" % [w.id, d, UiPointer.now])
+	Mobs.clear()
 
 # ---------------------------------------------------------------- spells
 

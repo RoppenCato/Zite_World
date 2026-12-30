@@ -65,6 +65,8 @@ An effect that goes on until it is stopped (`_cast _aura _loop`) is either kept 
 
 **The shield** hangs on the forearm (`Fig._hands`, `arm`; Percy, AD); where that arm is held: `Stance.SIDE ...`, a pose of its own on a mount (`SIDERIDE`). Test `shield` measures how deep it goes into him in each deed; 4 cm, as on the run, is not seen.
 
+**Her soft bones** (Robin, 2026-12-30; Percy, AD's drop 52): `bustL bustR seatL seatR`, a small, quickly damped spring in `Hang.swing_soft`. They feel only a change of pace, never the pace itself, and are still within half a second. Bounds in cloth 8 and 5 degrees; `Hang.firm`, set in `Hero._clothe` by what she wears on her chest, makes them stiffer and shorter: 0 cloth, 0.5 the first two leather tiers, 0.8 plate (mine). Measured by the test `soft`: 6.4 degrees as she sets off in cloth, 1.6 in plate. He has none. How it looks in motion nobody has judged yet.
+
 **Where he finds no foothold**: land steeper than `SLIDES` (52 degrees over 2 m) lets him slide down; he has one low jump there and gets the next on level ground, on a stone, or where something holds him. In the air such a wall stops him. What is built (`Solid`) always holds him.
 
 **What stops the eye**: the ground, houses, and plants-table things at least 2 m wide (cliffs, spires, mesas; `plants.gd _stands`). Trees and boulders thin out before it (`plant.gdshaderinc`), roofs, beams and awnings too (`between.gdshaderinc`, used by `thing.gdshaderinc` for what is built and by `cloth.gdshader`). What is built also thins out within a metre of the eye. It goes in and out softly, never more than `LEAP` metres a second, unless he whips the mouse round.

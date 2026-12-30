@@ -44,7 +44,7 @@ func _choose(i: int) -> void:
 	var before: Variant = what
 	var next: Variant = c[1].call() if c.size() > 1 and c[1] is Callable else null
 	if next is Dictionary: Ui.talk(next)
-	elif Ui.panel == "talk" and what == before: Ui.shut("talk")
+	elif Ui.panel == "talk" and is_same(what, before): Ui.shut("talk")
 
 func key(e: InputEvent) -> bool:
 	if not (e is InputEventKey and e.pressed and not e.echo) or not e.physical_keycode in range(KEY_1, KEY_9 + 1): return false

@@ -96,7 +96,7 @@ Model `models/pets/dawnling.glb`, `hatch idle fly breath happy sit sleep somersa
 ## 7. The Book of Beasts
 
 - **Which mob drops what, and where it lives** (Robin), key **J** and a button by the bars. By zone, one spread each: its creatures, its rare one, its bosses, as pictures.
-- **A dark shape until he has felled one** (Robin): the same picture as a silhouette of night with a few stars in it, the name as "???"; the place is told all the same, so that he knows where to look.
+- **A dark shape until he has felled one** (Robin): the same picture as a silhouette of night with a few stars in it, the name told in white (gold once he has felled one; a stranger looked for "skarn" and found nothing while it said "???": Vera), and so is the place, so that he knows where to look.
 - **How many he has felled** (Robin) under each; small ribbons at 10, 50, 100 and 500 (nothing but the ribbon).
 - One opened: the creature large and turning, level, race, a line about it, **where** (its area; "Show on the map" opens the map there with its places marked), **what it drops**: its pieces for his class with the odds of each colour, its materials with who can use them, its own things. A thing's card opens on it.
 - **The other way round:** a search. Type "gloves" or "20", or open it from a recipe or a card, and it shows who drops that.

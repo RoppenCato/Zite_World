@@ -18,6 +18,7 @@ func play() -> void:
 	await _runs()
 	await _falls()
 	await _shines()
+	await _saddle()
 	await _swims()
 	await _kept()
 
@@ -134,6 +135,9 @@ func _shines() -> void:
 	want(await _drinks("elixir_firefly"), "Firefly Syrup")
 	await secs(2.0)
 	want(Brews.it.visible and Brews.it.lamp.light_energy > 1.0, "he shines (%.2f)" % Brews.it.lamp.light_energy)
+	Sheet.outfit(30, "epic", true)      # he puts on something else while he shines
+	await secs(1.0)
+	want(_on(Brews.HIS) and not _on(1), "the lamp is for the ground, not for him, nor for what he puts on")
 	if Main.args.has("pics"): await pic("firefly")
 	hold("forward")
 	await secs(1.5)
@@ -146,6 +150,14 @@ func _shines() -> void:
 	await secs(1.6)
 	want(not Brews.it.visible, "and are gone with it")
 	World.at_hour(11.0)
+	want(_on(1) and not _on(Brews.HIS), "and when it is over he is as he was")
+
+## All of him lies on this layer (or, for "not", none of him).
+func _on(layer: int) -> bool:
+	var l := hero().fig.find_children("*", "VisualInstance3D", true, false).filter(func(n: Node) -> bool: return not n is Light3D)
+	var n := l.filter(func(m: VisualInstance3D) -> bool: return m.layers & layer != 0).size()
+	if n > 0 and n < l.size(): say("    %d of %d lie on layer %d" % [n, l.size(), layer])
+	return n == l.size()
 
 ## lamp=2,3,5: only pictures of his light, so strong, by night in three lands; in pale clothes and in what he has on, and on a mount.
 func _lamps() -> void:
@@ -168,6 +180,39 @@ func _lamps() -> void:
 	Combat.use("mount:mount_moonstag")
 	await secs(4.0)
 	await pic("rides")
+
+## In the saddle: a potion and an elixir leave him there, for bread he gets down.
+func _saddle() -> void:
+	tp(-150, 1240)
+	var bread := "food_1"
+	Sheet.give(Items.make(bread), 2)
+	Mounts.owned["mount_moonstag"] = true
+	await secs(1.0)
+	Mounts.mount("mount_moonstag")
+	await secs(2.5)
+	want(Mounts.on != "", "he is in the saddle")
+	Combat.hero.hp = Combat.hero.hp_max * 0.5
+	Extras._waits.clear()
+	want(await _drinks("potion_health_3"), "he drinks a potion there")
+	if Main.args.has("pics"): for i in 4:
+		await secs(0.15)
+		await pic("saddle%d" % i)
+	await secs(0.5)
+	want(Mounts.on != "" and Combat.hero.share() > 0.55, "and stays up (%.2f)" % Combat.hero.share())
+	want(await _drinks("elixir_lightfoot") and Mounts.on != "", "an elixir too")
+	await secs(1.0)
+	want(Combat.use("food:" + bread) and Mounts.on == "", "for bread he gets down")
+	await secs(0.5)
+	want(hero().sits() and Combat.hero.has("eating"), "and sits with it")
+	var left := Sheet.count(bread)
+	hold("forward")
+	await secs(0.5)
+	want(not Combat.use("food:" + bread) and Sheet.count(bread) == left, "running he keeps his bread")
+	let("forward")
+	await secs(0.5)
+	_dry()
+	hero().sit(false)
+	await secs(1.0)
 
 func _swims() -> void:
 	var L := Vector2.INF

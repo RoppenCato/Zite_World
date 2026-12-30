@@ -119,7 +119,7 @@ func _rares() -> void:
 		await tp(L.x, L.z + 45.0)
 		var there := await until(func() -> bool: return L.mob is Mob and is_instance_valid(L.mob), 12.0)
 		want(there, "%s stands in %s" % [a.rare.id, a.id])
-		say("      the nearest of the others, twelve times: least %.0f m, half under %.0f, most %.0f; without ground of its own %d times" % [near[0], near[6], near[11], near.filter(func(n: float) -> bool: return n < Camps.OWN).size()])
+		say("      %s, the nearest of the others, twelve times: least %.0f m, half under %.0f, most %.0f; without ground of its own %d times" % [a.rare.id, near[0], near[6], near[11], near.filter(func(n: float) -> bool: return n < Camps.OWN).size()])
 
 ## How its groups stand: how many of each size, the way to the nearest beast of another group, and which of them stand at a road.
 func _lies(id: String) -> void:

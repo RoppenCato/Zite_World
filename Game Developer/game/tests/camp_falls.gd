@@ -7,6 +7,9 @@ var tally := {}          ## most at him at once -> [fights, falls]
 var two := 0             ## fights with some of two groups at him at once
 var _packs := 1
 var _awake := false
+var _st := ""
+var _why := ""
+var _since := 0.0
 var woke := {}           ## what brought the rare one on him -> how often
 
 func play() -> void:
@@ -19,10 +22,15 @@ func play() -> void:
 	await tp(row.x, row.z)
 	await until(func() -> bool: return Camps.all[id].made, 20.0)
 	_lies(id)
-	if Main.args.has("lay"): return
+	if Main.args.has("lay"):
+		await _rares()
+		return
 	Bus.it.felled.connect(_felled)
 	Bus.it.hit.connect(_hurt)
 	Bus.it.hit.connect(_counts)
+	Bus.it.hit.connect(_struck)
+	Bus.it.aura_on.connect(func(b: Unit, x: Dictionary) -> void:
+		if b is Mob and b.rank == "rare" and not _awake and _why == "": _why = "%s leapt onto it" % x.get("id", "?"))
 	Trial.watches = true
 	for t: String in str(Main.args.get("trees", "warlord,berserker,guardian")).split(","):
 		await _anew(t, level)
@@ -54,18 +62,33 @@ func step(n := 1) -> void:
 	await super(n)
 	if Main.args.has("rare") and only: _rare()
 
-## The rare one: always there; and when it turns on him: had he struck it, or did it see him, and from how far?
+## The rare one: always there, every two minutes somewhere else; and how it came to turn on him.
 func _rare() -> void:
+	var A: Dictionary = Camps.all[only.id]
 	var R: Dictionary = Camps.rare_now(only.id)
 	var m := R.get("mob") as Mob
 	if m == null or not is_instance_valid(m) or m.dead:
 		_awake = false
+		_st = ""
 		return
+	if m.st != _st:
+		if m.st == "warn": _why = "it saw him from %.1f m" % m.far(Combat.hero)
+		_st = m.st
 	if m.in_fight and not _awake:
-		var why := "he struck it" if m.hp < m.hp_max - 1.0 else "it saw him"
-		woke[why] = int(woke.get(why, 0)) + 1
-		say("   the rare one turns on him: %s, %.1f m off, %s; its health %.2f, it stands %.1f m from its place; he goes for %s, %.1f m from it" % [why, m.far(Combat.hero), str(last.slice(-1)), m.share(), Vector2(m.at.x - R.x, m.at.z - R.z).length(), Combat.target.id if Combat.target else "nobody", Combat.target.far(m) if Combat.target else 0.0])
+		var why := _why if _why else "called by another"
+		var k := why.get_slice(" from", 0)
+		woke[k] = int(woke.get(k, 0)) + 1
+		say("   the rare one turns on him: %s; it is %s, %.1f m off, %.1f m from its place; he goes for %s, %.1f m from it" % [why, m.st, m.far(Combat.hero), Vector2(m.at.x - R.x, m.at.z - R.z).length(), Combat.target.id if Combat.target else "nobody", Combat.target.far(m) if Combat.target else 0.0])
 	_awake = m.in_fight
+	if not _awake: _why = "" if m.st != "warn" else _why
+	if played - _since > 120.0 and not m.in_fight and m.far(Combat.hero) > 40.0:
+		_since = played
+		A.places.erase(R)
+		A.rare = {}
+		Mobs.remove(m)
+
+func _struck(a: Unit, b: Unit, n: float, h: Dictionary) -> void:
+	if b is Mob and b.rank == "rare" and not _awake and not _why.begins_with("struck"): _why = "struck by %s's %s" % ["him" if a == Combat.hero else a.id if a else "nobody", h.get("id", "?")]
 
 func _counts(_a: Unit, b: Unit, _n: float, _h: Dictionary) -> void:
 	if b != Combat.hero: return
@@ -75,6 +98,28 @@ func _counts(_a: Unit, b: Unit, _n: float, _h: Dictionary) -> void:
 		if m == null or m.dead or not m.in_fight or m.far(Combat.hero) > 30.0 or not m.spot_.has("pack"): continue
 		if not of.any(func(p: Array) -> bool: return is_same(p, m.spot_.pack)): of.append(m.spot_.pack)
 	_packs = maxi(_packs, of.size())
+
+## Every rare one: does it stand there, on ground of its own, and how far from the nearest of the others?
+func _rares() -> void:
+	for a: Dictionary in Zones.areas():
+		if a.get("rare", {}).is_empty(): continue
+		await tp(a.x, a.z)
+		await until(func() -> bool: return Camps.all[a.id].made, 20.0)
+		var near: Array[float] = []
+		for i in 12:
+			var R: Dictionary = Camps.rare_now(a.id)
+			var least_ := INF
+			for q: Dictionary in Camps.all[a.id].places: if q != R: least_ = minf(least_, Vector2(q.x - R.x, q.z - R.z).length())
+			near.append(least_)
+			if i == 11: break
+			Camps.all[a.id].places.erase(R)
+			Camps.all[a.id].rare = {}
+		near.sort()
+		var L: Dictionary = Camps.all[a.id].rare
+		await tp(L.x, L.z + 45.0)
+		var there := await until(func() -> bool: return L.mob is Mob and is_instance_valid(L.mob), 12.0)
+		want(there, "%s stands in %s" % [a.rare.id, a.id])
+		say("      the nearest of the others, twelve times: least %.0f m, half under %.0f, most %.0f; without ground of its own %d times" % [near[0], near[6], near[11], near.filter(func(n: float) -> bool: return n < Camps.OWN).size()])
 
 ## How its groups stand: how many of each size, the way to the nearest beast of another group, and which of them stand at a road.
 func _lies(id: String) -> void:

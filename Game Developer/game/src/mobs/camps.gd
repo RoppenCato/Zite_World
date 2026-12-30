@@ -516,7 +516,19 @@ static func fell(m: Mob) -> void:
 		all[p.area].rare = {}
 		all[p.area].rare_t = randf_range(900.0, 1800.0)
 
-## The rare one: the dice now and then while he is about; it stands in the place of nobody, in the middle of a camp.
+## Ground of its own for a rare one near such a place: OWN metres from everybody else, so that a fight with one of the others, or a fire that leaps, does not draw it in. He finds it, not it him.
+const OWN := 16.0
+static func _apart(A: Dictionary, at: Dictionary, wet: bool) -> Vector2:
+	var c := Vector2(at.x, at.z)
+	var turn := randf() * TAU
+	for far: float in [17.0, 21.0, 26.0, 32.0]:
+		for i in 12:
+			var p := c + Vector2.from_angle(turn + i * TAU / 12.0) * far
+			if p.distance_to(Vector2(A.at.x, A.at.z)) > float(A.row.r) or not good(p.x, p.y, wet): continue
+			if not A.places.any(func(q: Dictionary) -> bool: return Vector2(q.x - p.x, q.z - p.y).length() < OWN): return p
+	return c + Vector2(3.0, 3.0)
+
+## The rare one: the dice now and then while he is about; it stands in the place of nobody, among the camps of an area.
 static func _rare(A: Dictionary, d: float, h: Vector3) -> void:
 	if d > SHOWS: return
 	if not A.rare.is_empty():
@@ -542,7 +554,8 @@ static func rare_now(area: String, h := Vector3.INF) -> Dictionary:
 	var lone: Array = L.filter(func(q: Dictionary) -> bool: return q.pack.size() < 2)      # not in the midst of a pack: he would have them all
 	if not lone.is_empty(): L = lone
 	var at: Dictionary = L[randi() % L.size()]
-	A.rare = {"area": area, "id": r.id, "level": int(r.level), "rank": "rare", "x": at.x + 3.0, "z": at.z + 3.0, "roam": 16.0, "back": 0.0, "mob": null, "new": true, "pack": [], "yaw": 0.0, "name": r.name, "rare": true, "until": Mobs.clock + RARE_STAYS}
+	var p := _apart(A, at, float(Mobs.kind(r.id).hover) > 0.0 or bool(Mobs.kind(r.id).swims))
+	A.rare = {"area": area, "id": r.id, "level": int(r.level), "rank": "rare", "x": p.x, "z": p.y, "roam": 6.0, "back": 0.0, "mob": null, "new": true, "pack": [], "yaw": 0.0, "name": r.name, "rare": true, "until": Mobs.clock + RARE_STAYS}
 	A.places.append(A.rare)
 	return A.rare
 

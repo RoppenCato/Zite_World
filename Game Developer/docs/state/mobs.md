@@ -32,6 +32,9 @@ Owner: Curt. Code `game/src/mobs/`, tables `game/data/minds.json` (how each look
 - **The first boars come one at a time** (Roland, GD after Ross's find 37): `"one": true` on an area in `spawns.json` (Bramble Run only). Who lives there leaves him alone while another is at him and 8 s after (`Minds.BREATH`), none charges while another is on him, and there are no pairs. Whom he strikes himself comes all the same.
 - **Bristle Hollow** (find 34): 16 places instead of 18, 25 m from one to the next, wolves mostly single, one pair left on the far side.
 - **Measured with Ross's own player** (`first_camps`: a whole errand, in what he wears for real, three small potions at 2 to 4, two at 6; how many of 20 errands felled him, before and now): first boars (7 of them) magician of 2: 12, 0; of 3: 12, 0; of 4: 0, 0; warrior of 2: now 0. Bristle Hollow (10 beasts) magician of 6: 6, 0 (1 of 20 with blows at .60); warrior of 6: 20, 4. By `feet_swing` .64 for wild boar and meadow wolf, `feet_hp` .95 for the wolf. It is a steep edge for the warrior: .60 fells him in none, .72 in 17, for this player walks to the next beast before the fight is over and never sits down.
+- **The Scarab Dunes** (Roland, GD after Norm's hunt at 24): mostly pairs, a few alone; three together only 45 m off the road and where he sees them from nearly every side (`off`, `open` on a group in `spawns.json`; elsewhere another group of the area stands there). One beetle rolls at a time (`alone` on a special), and its second pass is told 0.85 s, it was 0.7. Measured with Norm's own player (`camp_falls`), falls in kills, before and now: pyromancer 9 in 97, 0 in 386; cryomancer 6 in 99, 0 in 140; stormweaver 4 in 97, 0 in 128; warlord 0 in 179, 0 in 162. The berserker (0 in 207) and the guardian (0 in 204) were measured one step earlier. Norm's 13 falls of the warlord in 252 were not found again: 1 in 357 in his own test, on the old company.
+- **A rare one has ground of its own** (`Camps.OWN`, 16 m from everybody else) and roams 6 m: before, it stood 3 m beside some beast, and a fight with that one drew it in. Khepri-Gold takes no notice of him until he is quite near (`shy` in `minds.json`; only she).
+- **Whoever burns wakes**: harm over time wakes a sleeping mob too. Before, one to whom Cinderbrand leapt stood there calmly and burned.
 - **Nobody stands in a trunk**: a body wider than a metre keeps 0.8 of its own width from what is solid, and one that rushes into a stone is dazed by it though he strikes it off the middle.
 - **A blow lights** a small one white; one over 3 m and every boss only round the edge, at most four times a second.
 - **Never in a hub**, nor within 26 m of one, nor within 11 m of a road.
@@ -97,6 +100,8 @@ About as hard as two and a half of their cousins (Roland, GD), by `feet_hp feet_
 | `rare_palehound` | 4 of 4, 22 s | 0.43 | 4 of 4, 18 s | 0.22 |
 
 Dewdrop was made a little gentler still after the warrior fought it.
+
+Khepri-Gold (27) lives among beetles of 24: against heroes of 24 with two potions (`under=3 n=12`) she lost to the warrior 12 of 12 and beat the magician 8 of 12. Now her first roll is told 1.3 s (it was 0.9) and each further pass 1.0 (0.6), her harm is the same (Roland, GD: the warning first): the warrior still wins 12 of 12 for 0.83 of his health, the magician 12 of 12 for 0.66 (it was 1.32). The table above is from before that.
 
 ## Common ones alone and in company
 

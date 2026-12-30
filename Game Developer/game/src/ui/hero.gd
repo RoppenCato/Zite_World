@@ -70,11 +70,14 @@ func _light(at: Vector3, c: Color, much: float) -> OmniLight3D:
 	_port.add_child(l)
 	return l
 
-func show_look(cls: String, look: Dictionary) -> void:
+## items: what he wears and holds; none: the first things of his class.
+func show_look(cls: String, look: Dictionary, items := []) -> void:
 	if _own: _own.queue_free()
-	_own = UiLooks.figure(cls, look)
+	_own = UiLooks.figure(cls, look, items)
 	_stand.add_child(_own)
 	_own.play("ready_staff" if cls == "magician" and _own.has_clip("ready_staff") else "idle", 1.0, 0.0)
+
+func shows(on: bool) -> void: if _stand: _stand.visible = on
 
 func _process(dt: float) -> void:
 	for l in _lamps: l.visible = is_visible_in_tree()

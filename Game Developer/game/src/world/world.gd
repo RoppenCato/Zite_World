@@ -1,7 +1,7 @@
 class_name World
 ## The world he walks in: one land of nine zones, its sky, water, weather and everything that grows. Owner: Keith. The land's shape and places are Ross's files (world/land/), the zones' names Roland's (data/zones.json), the light data/moods.json.
 ##
-## Made:            build(root, args)            once. args: clock=17.5, weather=rain, land=C:/folder (another bake), day_minutes=40
+## Made:            build(root, args)            once. args: clock=17.5, weather=rain, land=C:/folder (another bake), day_minutes=40, been=3600 (so many seconds it has gone on already)
 ##                  step(dt, eye)                each frame; `walkers` first: the feet of those who walk, the hero's first (grass bends for them)
 ## Asked:           height(x, z)  normal(x, z)  water(x, z) (its face, or -INF)  ground(x, z) ("grass", "sand", ...)  floor_at(x, z, y) (ground or what he can stand on, at the height y)
 ##                  push(at, r) (out of what stands there)  clear(a, b, trunks) (how much of the way is free, 0 to 1)
@@ -83,6 +83,9 @@ static func build(root: Node3D, args_: Dictionary) -> void:
 	Sky3.hour = float(args.get("clock", 9.0))
 	Sky3.day = int(args.get("day", 1))
 	Sky3.pace = 24.0 / maxf(0.2, float(args.get("day_minutes", 40.0))) / 60.0
+	Sky3.time = float(args.get("been", Sky3.time))
+	Sky3._gold = float(args.get("gold", 0.0))
+	Sky3._hush = float(args.get("hush", 0.0))
 	Weather.set_kind(str(args.get("weather", "")))
 	it = Node3D.new()
 	it.name = "World"

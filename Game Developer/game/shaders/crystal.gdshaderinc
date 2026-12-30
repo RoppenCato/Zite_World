@@ -20,7 +20,7 @@ void fragment(){
 #ifdef MANY
   if(gone_by(FRAGCOORD.xy)) discard;
 #endif
-  float own=1.-COLOR.a; vec3 c=COLOR.rgb; float d=distance(vW,CAMERA_POSITION_WORLD), edge=smoothstep(.60,.72,own)*smoothstep(.55,.85,min(c.r,min(c.g,c.b)));
+  float own=1.-clamp(COLOR.a,0.,1.); vec3 c=clamp(COLOR.rgb,0.,1.); float d=distance(vW,CAMERA_POSITION_WORLD), edge=smoothstep(.60,.72,own)*smoothstep(.55,.85,min(c.r,min(c.g,c.b)));
   if(!IN_SHADOW_PASS){ float s=stays(vW,CAMERA_POSITION_WORLD,own); if(s<1.&&dither(FRAGCOORD.xy)>=max(s,.22*edge)) discard; }
   vec3 v=normalize(vW-CAMERA_POSITION_WORLD), wn=normalize(vN); if(!FRONT_FACING) wn=-wn;
   float f=pow(1.-clamp(dot(-v,wn),0.,1.),2.5);

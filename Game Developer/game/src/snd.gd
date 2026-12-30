@@ -63,10 +63,10 @@ static func at(n: String, where: Vector3, loud := 1.0, pitch := 1.0) -> void:
 	_hear(n)
 	if here() and not muted: it._play(n, loud, pitch, where)
 
-static func foot(ground: String, loud := 1.0, where: Variant = null) -> void:
+static func foot(ground: String, loud := 1.0, where: Variant = null, pitch := 1.0) -> void:
 	var n := "step_" + ground
-	if where == null: play(n, loud)
-	else: at(n, where, loud)
+	if where == null: play(n, loud, pitch)
+	else: at(n, where, loud, pitch)
 
 static func bed(n: String, loud: float, where: Variant = null) -> void:
 	if here() and not muted: it._bed(n, loud, where)
@@ -342,7 +342,7 @@ func _missing(n: String) -> void:
 
 var beds := {}
 const OFF := 4.0          ## the player of a bed stands so many metres from his ear, always: the place only tells which side it is heard on, how near is said by its loudness
-const OPEN_AIR := ["wind", "leaves", "wash", "brook"]
+const OPEN_AIR := ["wind", "leaves", "wash", "brook", "weather_rain", "weather_storm", "weather_snow", "weather_sand", "weather_mist", "weather_petals", "weather_spores", "weather_stars", "weather_diamond"]      # the weather calls its beds itself (world/weather.gd)
 
 func _bed(n: String, loud: float, where: Variant = null, secs := 0.5) -> void:
 	if not beds.has(n):
@@ -456,10 +456,8 @@ func _ambience(dt: float) -> void:
 	_bed("crowd", 0.5 * env.crowd * day * calm * out, env.crowd_at, 1.0)
 	_bed("inn", 0.8 * env.talk, null, 1.0)
 	_bed("cave", 0.045 * env.cave, null, 0.8)
-	_bed("rain_light", clampf(env.rain * 3.0, 0.0, 1.0) * clampf(1.6 - env.rain * 2.0, 0.0, 1.0) * out)
-	_bed("rain", clampf(env.rain * 2.0 - 0.5, 0.0, 1.0) * out)
-	_bed("rain_hard", clampf(env.rain * 2.5 - 1.5, 0.0, 1.0) * out)
-	if Weather.thunder > 0.0: _play("thunder", Weather.thunder, 1.0, _round(120.0, 500.0, 60.0))      # after its flash, as the weather reckons it
+	if Weather.thunder > 0.75: _play("thunder_near", Weather.thunder, 1.0, _round(50.0, 130.0, 40.0))
+	elif Weather.thunder > 0.0: _play("thunder_far", Weather.thunder, 1.0, _round(120.0, 360.0, 60.0))      # after its flash, as the weather reckons it
 	# birds by day, an owl at night, crickets from dusk: they hold their peace in the rain
 	var many: float = out * day * (0.12 + env.trees + 0.3 * env.shore) * calm * (1.0 - 0.6 * env.snow) * (1.0 - 0.8 * env.dry) * (1.0 - env.inside)
 	if many > 0.02 and _due("bird", 1.6 + 0.5 / maxf(0.15, many), 1.6 + 3.9 / maxf(0.15, many)):

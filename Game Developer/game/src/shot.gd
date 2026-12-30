@@ -92,6 +92,8 @@ func do(q: String) -> void:
 			say("fight: %s" % str(await fight(float(x))))
 			real = false
 		"mobs": for u in Mobs.list + Combat.others: say("%s: level %d, health %.0f of %.0f, %.1f m from him%s" % [u.name if u.name else u.id, u.level, u.hp, u.hp_max, u.far(Combat.hero), ", dead" if u.dead else ""])
+		"weather": World.set_weather(x, true)
+		"hour": World.at_hour(float(x))
 		"clear":
 			Mobs.clear()
 			for u in Combat.others.duplicate(): if u.has_method("gone"): u.call("gone")

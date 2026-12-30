@@ -4,6 +4,7 @@ render_mode blend_mix, cull_back, depth_draw_opaque, shadows_disabled;
    turquoise and clear and the shore has its lace of foam. Rivers run by flow.png. The sky lies in it. */
 #include "res://shaders/light.gdshaderinc"
 #include "res://shaders/land.gdshaderinc"
+#include "res://shaders/weather.gdshaderinc"
 global uniform sampler2D w_face : filter_linear_mipmap, repeat_disable;      // the face as a net that goes on under the land (Land._face)
 global uniform sampler2D w_flow : filter_linear_mipmap, repeat_disable;
 uniform vec3 pal[27]; uniform float reach=256.;
@@ -27,7 +28,9 @@ void fragment(){
   float L=max(0.,log2(max(d,1.)*.018)); vec2 rip; float froth=0.;
   if(run>.02){ float t=w_time*.55, a=fract(t), b=fract(t+.5); vec2 w=way*2.6; vec2 s1=slope(p.xz*.13-w*a*.13+floor(t)*.37,L)+slope(p.xz*.31-w*a*.31,L+1.)*.6, s2=slope(p.xz*.13-w*b*.13+floor(t+.5)*.61,L)+slope(p.xz*.31-w*b*.31,L+1.)*.6; float k=abs(a*2.-1.); rip=mix(s1,s2,k)*(.7+run);
     float c1=textureLod(w_noise,p.xz*.09-w*a*.09+.5,L*.5).a, c2=textureLod(w_noise,p.xz*.09-w*b*.09+.2,L*.5).a; froth=smoothstep(.70,.92,mix(c1,c2,k))*smoothstep(.62,1.2,run); }
-  else { vec2 q=p.xz; float t=w_time; rip=slope(q*.041+w_wind.xy*t*.010,L-1.)*.35+slope(q*.11-w_wind.yx*t*.017,L)*.75+slope(q*.27+vec2(t*.021,-t*.016),L+1.)*.65; if(d<60.) rip+=slope(q*.71-vec2(t*.031,t*.024),L+1.)*.45*(1.-smoothstep(20.,60.,d)); }
+  else { vec2 q=p.xz; float t=w_time; rip=slope(q*.041-w_own.zw*.010,L-1.)*.35+slope(q*.11-w_wind.yx*t*.017,L)*.75+slope(q*.27+vec2(t*.021,-t*.016),L+1.)*.65; if(d<60.) rip+=slope(q*.71-vec2(t*.031,t*.024),L+1.)*.45*(1.-smoothstep(20.,60.,d)); }
+  if(w_wind.z>1.05&&d<260.) rip*=1.+1.5*(gust(p.xz)-.35)*smoothstep(1.05,1.9,w_wind.z)*(1.-smoothstep(150.,260.,d));      // a gust goes over it as a dark breath
+  vec3 drops=rings(p.xz,w_wet.z*step(ice,.5),d); rip+=drops.xy*1.5; rip*=1.+.9*w_wet.z*(1.-ice)*smoothstep(12.,60.,d);
   rip*=.42*mix(1.,.35,smoothstep(60.,700.,d))*(.55+.45*w_wind.z)*mix(1.,.16,ice)*mix(1.,.34,smoothstep(1.2,2.4,vOwn.x)); vec3 n=normalize(vec3(-rip.x,1.,-rip.y));
   vec3 calm=normalize(vec3(-rip.x*.38,1.,-rip.y*.38)); float nv=max(dot(-v,calm),0.), fr=.03+.60*pow(1.-nv,3.4); fr*=mix(1.,.82,smoothstep(300.,1500.,d));
   /* the sky in it, its clouds and the sun's or moon's road */
@@ -41,7 +44,7 @@ void fragment(){
   /* foam: lace along the shore, and on the sea lines of surf that run up it */
   float lace=textureLod(w_noise,p.xz*.115+rip*.10+w_time*vec2(.006,.004),max(0.,L-1.)).a, lace2=textureLod(w_noise,p.xz*.31-w_time*vec2(.011,.007),max(0.,L-.5)).a, big=textureLod(w_noise,p.xz*.021,0.).r; float foam=0.;
   if(ice<.6){ float lip=1.-smoothstep(0.,mix(.13,.38,vSea)+big*.12,deep); foam=max(foam,smoothstep(.98,.30,1.-lip+(1.-lace)*.55)*.95);
-    if(vSea>.3){ vec2 gr=vec2(land_at(p.xz+vec2(3.,0.))-land_at(p.xz-vec2(3.,0.)),land_at(p.xz+vec2(0.,3.))-land_at(p.xz-vec2(0.,3.)))/6.; float beach=smoothstep(.018,.06,length(gr)); float ph=deep*1.15+big*2.6+w_time*.34, w=fract(ph), wave=smoothstep(0.,.10,w)*smoothstep(.62,.10,w); float on=smoothstep(1.25+big*.9,.25,deep); foam=max(foam,wave*on*beach*smoothstep(.30,.72,lace*.7+lace2*.45)*1.1); foam=max(foam,on*beach*.30*smoothstep(.72,.92,lace)); float cap=smoothstep(.80,.95,textureLod(w_noise,p.xz*vec2(.022,.051)+w_wind.xy*w_time*.014,1.).r*.75+lace2*.3)*smoothstep(1.,1.9,w_wind.z)*smoothstep(3.,8.,deep); foam=max(foam,cap*.8); }
+    if(vSea>.3){ vec2 gr=vec2(land_at(p.xz+vec2(3.,0.))-land_at(p.xz-vec2(3.,0.)),land_at(p.xz+vec2(0.,3.))-land_at(p.xz-vec2(0.,3.)))/6.; float beach=smoothstep(.018,.06,length(gr)); float ph=deep*1.15+big*2.6+w_time*.34, w=fract(ph), wave=smoothstep(0.,.10,w)*smoothstep(.62,.10,w); float on=smoothstep(1.25+big*.9,.25,deep); foam=max(foam,wave*on*beach*smoothstep(.30,.72,lace*.7+lace2*.45)*1.1); foam=max(foam,on*beach*.30*smoothstep(.72,.92,lace)); float cap=smoothstep(.80,.95,textureLod(w_noise,p.xz*vec2(.022,.051)-w_own.zw*.014,1.).r*.75+lace2*.3)*smoothstep(1.,1.9,w_wind.z)*smoothstep(3.,8.,deep); foam=max(foam,cap*.8); }
     foam=max(foam,froth*.85); foam*=mix(1.,.05,black); }
   foam=clamp(foam*(1.-smoothstep(500.,1400.,d)*.6),0.,1.);
   /* ice: milky, with cracks that go down into it, snow blown over it */
@@ -53,6 +56,7 @@ void fragment(){
   /* sparkle: small suns on the ripples */
   vec3 h=normalize(w_sun_dir-v); float sh=max(dot(n,h),0.); vec3 sun=w_sun.rgb*(smoothstep(.9965,.9995,sh)*3.2+pow(sh,160.)*.45)*(1.-foam)*mix(1.,.5,ice); { vec2 q=p.xz*mix(5.,1.2,smoothstep(20.,160.,d)); vec2 lo=lots(floor(q)); vec2 at=abs(fract(q)-.3-.4*lo.yx); float star=max(smoothstep(.16,.0,length(at)),smoothstep(.30,.0,at.x+at.y*7.)*.8+smoothstep(.30,.0,at.y+at.x*7.)*.8); float tw=star*pow(max(sin(w_time*(1.4+lo.x*2.4)+lo.y*40.),0.),14.); sun+=w_sun.rgb*tw*smoothstep(.93,.995,sh+.012*lo.x)*2.6*step(.55,lo.x)*(1.-smoothstep(260.,500.,d)); }
   c+=glowc; A=max(A,clamp(grey(glowc),0.,1.)); A=max(A,clamp(grey(sun),0.,1.));
+  c+=(w_up*.55+w_sun.rgb*.14)*drops.z*.55; A=max(A,drops.z*.35);
   ALBEDO=vec3(0.); EMISSION=c+sun; ALPHA=A*smoothstep(0.,.05,deep+foam*.05); NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz); ROUGHNESS=1.; SPECULAR=0.; IRRADIANCE=vec4(0.,0.,0.,1.); FOG=air_from(p,e); }
 /* lamps and spells lie on it as a broken road of light */
 void light(){ if(!LIGHT_IS_DIRECTIONAL){ float h=max(dot(NORMAL,normalize(VIEW+LIGHT)),0.); SPECULAR_LIGHT+=LIGHT_COLOR*ATTENUATION*(pow(h,60.)*1.6+pow(h,9.)*.16)/PI; } }

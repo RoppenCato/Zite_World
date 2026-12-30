@@ -3,12 +3,13 @@ extends RefCounted
 ## A scroll laid on a piece: drawn there from the bag, or a right click on it and then a click on the piece (the pointer carries it). While one is in his hand the pieces it fits shine and all else goes dim. Owner: Glenn. The rules are Sheet's (Norm).
 ## It stays on the pointer as long as there is another of the same; a right click or Esc puts it away.
 
-const LONG := 0.85              ## the moment over the piece, in seconds
+const READ := 0.8               ## so long it is read before it is told whether it took: Melvin, SD's sounds go by it
+const LONG := 0.85              ## the answer over the piece, in seconds
 
 static var place := -1          ## where in the bag the scroll lies that hangs on the pointer; -1: none
 static var _id := ""
 static var _pic: Control = null
-static var _moment := {}        ## {"at": Rect2, "took": bool, "words", "t"}
+static var _moment := {}        ## {"at": Rect2, "from", "where", "id", "icon", "piece", "t", "told", "took", "words"}
 static var _over: Control = null
 
 static func is_scroll(it: Dictionary) -> bool: return it.get("kind", "") == "scroll"
@@ -38,7 +39,7 @@ static func pick(i: int) -> void:
 	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Ui.it.over_.add_child(_pic)
 	Ui.it.tip.away()
-	Snd.play("scroll_read")
+	Ui.sound("drag")
 	_boards()
 	tick(0.0)
 
@@ -51,26 +52,46 @@ static func away() -> void:
 
 static func _boards() -> void: for n: String in ["bag", "character"]: Ui.fresh(n)
 
-## where: {"bag": place} or {"gear": slot}. at: the piece on the glass, for the moment over it.
+static func _piece(where: Dictionary) -> Dictionary: return UiBagTools.item(int(where.bag)) if where.has("bag") else Sheet.gear.get(where.get("gear", ""), {})
+
+## where: {"bag": place} or {"gear": slot}. at: the piece on the glass, for the moment over it. It is read first; the dice fall when that is over (_tell), and until then nothing is used up.
 static func lay(from: int, where: Dictionary, at: Rect2) -> void:
-	if _moment and _moment.t < LONG * 0.6: return      # a hand that clicks twice does not read two
+	if _moment and _moment.t < READ + LONG * 0.6: return      # a hand that clicks twice does not read two
 	var scroll := UiBagTools.item(from)
-	var it: Dictionary = UiBagTools.item(int(where.bag)) if where.has("bag") else Sheet.gear.get(where.get("gear", ""), {})
+	var it := _piece(where)
 	if it.is_empty() or scroll.is_empty(): return
-	var said := Items.scroll_said(scroll.id, it)
-	var r := Sheet.scroll(from, where)
-	if r.why:
-		Bus.it.refused.emit(r.why)
+	var no := Sheet.scroll_fits(scroll, it)
+	if no:
+		Bus.it.refused.emit(no)
 		return
-	Snd.play("scroll_took" if r.took else "scroll_lost")
-	_moment = {"at": at, "took": r.took, "words": said if r.took else "It did not take", "t": 0.0}
+	Snd.play("scroll_read")
+	_moment = {"at": at, "from": from, "where": where, "id": scroll.id, "icon": UiBagTools.icon(scroll), "piece": it, "t": 0.0, "told": false, "took": false, "words": ""}
 	if _over == null or not is_instance_valid(_over):
 		_over = Control.new()
 		_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_over.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_over.draw.connect(_draw)
 		Ui.it.over_.add_child(_over)
-	if UiBagTools.item(place).get("id", "") != _id: away()
+	_boards()
+
+static func _tell() -> void:
+	var m := _moment
+	var it := _piece(m.where)
+	if UiBagTools.item(m.from).get("id", "") != m.id or it != m.piece or not ["bag", "character"].any(func(n: String) -> bool: return n in Ui.shown):      # he has moved one of them, or shut the board: it is broken off
+		_moment = {}
+		if is_instance_valid(_over): _over.queue_redraw()
+		return
+	var said := Items.scroll_said(m.id, it)
+	var r := Sheet.scroll(m.from, m.where)
+	if r.why:
+		_moment = {}
+		Bus.it.refused.emit(r.why)
+		return
+	m.told = true
+	m.took = r.took
+	m.words = said if r.took else "It did not take"
+	Snd.play("scroll_took" if r.took else "scroll_lost")
+	if place >= 0 and UiBagTools.item(place).get("id", "") != _id: away()
 	_boards()
 
 static func tick(dt: float) -> void:
@@ -79,7 +100,8 @@ static func tick(dt: float) -> void:
 		elif is_instance_valid(_pic): _pic.position = Ui.mouse_at + Vector2(16, 18)
 	if _moment and is_instance_valid(_over):
 		_moment.t += dt
-		if _moment.t > LONG * 1.6: _moment = {}
+		if not _moment.told and _moment.t >= READ: _tell()
+		elif _moment.t > READ + LONG * 1.6: _moment = {}
 		_over.queue_redraw()
 
 ## Light that opens over the piece and its words that rise; or a short grey breath.
@@ -87,7 +109,16 @@ static func _draw() -> void:
 	if _moment.is_empty(): return
 	var r: Rect2 = _moment.at
 	var m := r.get_center()
-	var k := clampf(_moment.t / LONG, 0.0, 1.0)
+	if not _moment.told:      # the scroll sinks into it, and small lights wind inwards
+		var q := clampf(_moment.t / READ, 0.0, 1.0)
+		UiLook.put(_over, "glow", m, r.size.x * (1.0 + 1.1 * q), Color(UiLook.hue("accent"), 0.7 * q))
+		var s := r.size.x * (0.95 - 0.55 * q)
+		UiLook.draw_icon(_over, _moment.icon, m + Vector2(0, -r.size.y * 0.75 * pow(1.0 - q, 2.0)), s, Color(1, 1, 1, minf(1.0, (1.0 - q) * 2.2)))
+		for i in 7:
+			var a := i * TAU / 7.0 + q * 5.0
+			UiLook.put(_over, "gem", m + Vector2.from_angle(a) * r.size.x * (1.15 - 0.95 * q), 9.0, Color(1, 1, 1, minf(1.0, q * 4.0)))
+		return
+	var k := clampf((_moment.t - READ) / LONG, 0.0, 1.0)
 	var out := 1.0 - k
 	var up := 1.0 - pow(1.0 - k, 3.0)
 	if _moment.took:
@@ -102,7 +133,7 @@ static func _draw() -> void:
 		for i in 6:
 			var a := i * TAU / 6.0 + 0.5
 			_over.draw_circle(m + Vector2.from_angle(a) * r.size.x * (0.15 + 0.4 * up) + Vector2(0, -10.0 * up), 5.0 * out, Color(0.55, 0.55, 0.66, 0.55 * out))
-	var fade := clampf((LONG * 1.6 - _moment.t) * 3.0, 0.0, 1.0)
+	var fade := clampf((READ + LONG * 1.6 - _moment.t) * 3.0, 0.0, 1.0)
 	UiLook.write(_over, str(_moment.words), Vector2(m.x, r.position.y - 8.0 - 20.0 * up), 18, Color(UiLook.hue("good" if _moment.took else "dim"), fade), UiLook.strong, 0.5, 3.5)
 
 ## Five small stars: gold it took, dark it failed, hollow it is free. s: Items.scrolls(item). Drawn from the left, their middle at at.y.

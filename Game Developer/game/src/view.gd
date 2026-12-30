@@ -19,6 +19,7 @@ const SLOPE := 5.0          ## so many metres further off for every radian away 
 const QUICK := 10.0         ## it never goes in faster than so many metres a second (only when he whips the mouse round),
 const GLIDE := 7.0          ## and never out again faster than so many (the wheel is quick)
 const LEAP := 10.5          ## in, up and aside together: so many metres a second at the most, unless he whips the mouse round
+const SLOWLY := 0.36        ## as he grows or shrinks by an elixir: so much of his size a second
 const LIFT := 1.9           ## so high over its place it goes at the most when there is no room behind him
 const THIN := 1.4           ## nearer to him than this he begins to thin out; at half of it he is gone
 const ELBOW := 1.25         ## so far it keeps from a wall beside it, if there is room on its other side: many a mesh reaches further than what is solid of it
@@ -48,6 +49,8 @@ var _was_yaw := 0.0
 var _was_pitch := 0.0
 var _off := Vector3.INF     ## where it stood from him, turned along with it
 var _shoulder := 0.0        ## how much of HIGH there is room for
+var tall := 1.0             ## for a hero so large (Hero.build)
+var _grows := 0.0
 var _hid := 0.0             ## 0 to 1: he melts away, for the eye is in him
 
 func _init(main: Node3D) -> void:
@@ -74,9 +77,12 @@ func zoom(by: float) -> void:
 	Combat.later(1.5, Save.save_settings, "eye")      # once the wheel has come to rest
 
 func tick(dt: float, h: Hero) -> void:
-	far = Hero.toward(far, want, 9.0, dt)
+	# large or small by an elixir: it goes with him, softly begun and never faster than a slow step, and only so much nearer or further that he still looks it
+	_grows = Hero.toward(_grows, clampf((h.build - tall) * 3.0, -SLOWLY, SLOWLY), 6.0, dt)
+	tall = h.build if dt == 0.0 or absf(h.build - tall) < 0.001 else tall + _grows * dt
+	far = Hero.toward(far, want * lerpf(1.0, tall, 0.5 if tall < 1.0 else 0.2), 9.0, dt)
 	cam.fov = clampf(float(Save.settings.get("lens", WIDE)), 45.0, 90.0) + CLOSE * tight * (1.0 - smoothstep(0.6, 1.3, got))
-	var eye := h.at.y + EYE
+	var eye := h.at.y + EYE * tall
 	var flies: bool = not h.flight.is_empty()
 	var follows := 5.0 if h.swim or flies else 11.0 if h.ground else 24.0
 	y = eye if is_nan(y) or absf(y - eye) > (7.0 if flies else 2.5) else Hero.toward(y, eye, follows, dt)
@@ -127,7 +133,7 @@ func tick(dt: float, h: Hero) -> void:
 	if own > 0.002: at = at.lerp(from + Vector3(sin(yaw), 0, cos(yaw)) * 0.12 + Vector3(0, 0.05, 0), own)
 	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-pitch, yaw + PI, 0)), at)
 	Fig.look_from(cam.global_transform)
-	var trunk := Geometry3D.get_closest_point_to_segment(at, h.at + Vector3(0, 0.7, 0), h.at + Vector3(0, 1.75, 0))
+	var trunk := Geometry3D.get_closest_point_to_segment(at, h.at + Vector3(0, 0.7 * h.build, 0), h.at + Vector3(0, 1.75 * h.build, 0))
 	_hid = move_toward(_hid, 1.0 if own > 0.35 else 1.0 - smoothstep(THIN * 0.5, THIN, at.distance_to(trunk)), dt / 0.16)
 	h.fig.visible = h.gone < 1.0
 	h.fig.melt(maxf(_hid, h.gone))

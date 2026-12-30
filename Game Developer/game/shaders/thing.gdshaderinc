@@ -6,6 +6,9 @@
 #include "res://shaders/land.gdshaderinc"
 #include "res://shaders/between.gdshaderinc"
 #endif
+#ifdef CARRIED
+instance uniform float melt = 0.;
+#endif
 uniform float glow = 1.7;
 varying vec3 vW; varying vec3 vN;
 void vertex(){ vW=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; vN=normalize(mat3(MODEL_MATRIX)*NORMAL); }
@@ -23,6 +26,9 @@ void fragment(){
   vec3 wn=normalize(vN)*(FRONT_FACING?1.:-1.), c=COLOR.rgb; float own=1.-COLOR.a; vec3 sky=vec3(1.);
   /* a breath of paint: large soft patches lighter and darker, so that no wall is one colour */
   float d=distance(vW,CAMERA_POSITION_WORLD), k=textureLod(w_noise,vW.xz*.11+vW.y*.17,0.).r-.5; c*=1.+k*.22; c=mix(c,c*vec3(1.05,.98,.92),clamp(k*1.5,0.,1.));
+#ifdef CARRIED
+  float gone=max(melt,1.-clamp((d-.35)/.45,0.,1.)); if(!IN_SHADOW_PASS&&gone>.004&&dither(FRAGCOORD.xy)<gone) discard;
+#endif
 #ifdef BUILT
   if(!IN_SHADOW_PASS&&between(vW,wn,d,CAMERA_POSITION_WORLD,FRAGCOORD.xy)) discard;
   float foot; c=built(c,vW,wn,normalize(cross(dFdx(vW),dFdy(vW))+vec3(0.,1e-7,0.)),d,foot); sky=mix(vec3(1.),under(crown_at(vW.xz).x),foot*.6);

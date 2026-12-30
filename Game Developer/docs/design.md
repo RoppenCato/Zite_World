@@ -328,7 +328,9 @@ At least half of them change how one plays (Charge twice; Fireball leaves burnin
 
 ## 6. Quests
 
-Simple: fell so many, gather so many (dropped), reach a place, fell a boss, bring word to the next hub. Six to nine a zone, all in the first three hubs' style: two or three lines of words, a clear task with a count at the side and marks on the map ("!" there is one, "?" it is done). Each gives xp, coins and often a piece to choose from two.
+Simple: fell so many, gather so many (dropped), reach a place, fell a boss, listen, look, bring word or a thing to somebody. 152 of them, fifteen to twenty a zone, all in the first three hubs' style: two or three lines of words, a clear task with a count at the side and marks on the map ("!" there is one, "?" it is done). Each gives xp, coins and often a piece to choose from two.
+**The book is never empty** (Roland, GD, 2026-12-30): at every level from 1 to 60 at least two quests stand open that are no boss's.
+**No way onward hangs on a boss.** Word to the next land comes after plain errands: `sb_dusk` at level 6 after the stones, then `mw_up`, `ds_crown`, `cr_sand`, `gs_marsh`, `cr_north`, `ff_coast`, `sc_night`. A boss is a thing beside the road: his quest opens at his own level (King Gloop 6, the Queen and Old Bristleback 7), pays more than any other near it, and its page says "A hard one. Come back stronger, or with potions."
 Every zone ends with its lair bosses. The thread: the splinter glows; each zone's great one held a fragment; in the end all of them open the Throne of Night. Aurenhal has endless daily bounties from level 20.
 
 ## 7. Falling, time, pace

@@ -158,7 +158,7 @@ func _ready() -> void:
 	for i in TRAILS:
 		var m := _mat("trail", 6)
 		var r := _instance(FxMesh.of("strip60"), m)
-		RenderingServer.instance_set_custom_aabb(r, AABB(Vector3.ONE * -500, Vector3.ONE * 1000))
+		RenderingServer.instance_set_custom_aabb(r, AABB(Vector3(-4000, -600, -4000), Vector3(8000, 2400, 8000)))      # its points are places in the world: a box smaller than the land hides it out there
 		_trails.append({"r": r, "m": m, "one": null, "till": 0.0})
 	for i in LAMPS:
 		var l := OmniLight3D.new()

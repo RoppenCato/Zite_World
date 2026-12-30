@@ -140,13 +140,16 @@ func _quests(level: int) -> void:
 func _felled(u: Unit, _by: Unit) -> void:
 	if u == Combat.hero:
 		falls += 1
-		if Main.args.has("kinds") and now: say("   he fell: %.0f s after he set out with %.2f, %d at him, %s; potions left %d (waits %.0f s); %s" % [played - set_out[0], set_out[1], many, Mobs.list.filter(func(q: Unit) -> bool: return not q.dead and q.foe and q.in_fight).map(func(q: Unit) -> String: return "%s %+d %s %.2f" % [q.id, q.level - Sheet.level, q.rank, q.share()]), Sheet.count(Loot.potion(Sheet.level)), Does.wait_left("potion"), last.slice(-6)])
+		if Main.args.has("kinds") and now: say("   he fell: %.0f s after he set out with %.2f, %d at him, %s; potions left %d (waits %.0f s); %s" % [played - set_out[0], set_out[1], many, Mobs.list.filter(func(q: Unit) -> bool: return not q.dead and q.foe and q.in_fight).map(func(q: Unit) -> String: return "%s %+d %s %.2f" % [q.id, q.level - Sheet.level, q.rank, q.share()]), Sheet.count(Loot.potion(Sheet.level)), Extras.ready("potion:" + Loot.potion(Sheet.level), {}).left, last.slice(-6)])
 		sums[3] += 1
 		if now: now[4] += 1
 	elif u.foe:
 		kills += 1
 		var q := float(Main.args.get("quests", "0.72"))
 		if q > 0.0: Sheet.gain_xp(int(q * Rules.xp_for(u.level, Sheet.level, u.rank)), "quest")
+
+## Somebody living is at him (Combat.hero.in_fight stays some seconds after the last blow).
+func _beset() -> bool: return Mobs.list.any(func(u: Unit) -> bool: return not u.dead and u.foe and u.in_fight and u.far(Combat.hero) < 40.0)
 
 func _where() -> String: return "at %.0f, %.0f in %s" % [hero().at.x, hero().at.z, str(Zones.area_at(hero().at.x, hero().at.z).get("name", Zones.at(hero().at.x, hero().at.z)))]
 
@@ -194,7 +197,7 @@ func _hunt() -> void:
 		await secs(1.5)
 		return
 	if Combat.hero.share() < 0.7 or (Combat.hero.power_kind == "mana" and Combat.hero.power < Combat.hero.power_max * 0.35):
-		await until(func() -> bool: return Combat.hero.share() > 0.9 and (Combat.hero.power_kind != "mana" or Combat.hero.power > Combat.hero.power_max * 0.85) or Combat.hero.in_fight, 40.0)
+		await until(func() -> bool: return Combat.hero.share() > 0.9 and (Combat.hero.power_kind != "mana" or Combat.hero.power > Combat.hero.power_max * 0.85) or _beset() or hero().down, 40.0)
 	Combat.aim_at(to)
 	var K: Array = kinds.get_or_add("%s %+d" % [to.id, to.level - Sheet.level], [0, 0.0, 0.0, 0, 0, {}])
 	now = K

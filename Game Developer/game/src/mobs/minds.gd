@@ -236,7 +236,7 @@ static func _out_of_reach(m: Mob, h: Unit, dt: float, blocked: bool) -> void:
 	if m.lost > THROWS_AFTER and m.swing_t <= 0.0 and m.d < 26.0 and m.sees_him():
 		m.lost = THROWS_AFTER * 0.5
 		m.swing_t = m.swing_time * 1.1
-		start(m, {"id": "stone", "kind": "shot", "every": 0.0, "told": 0.0, "wind": 0.6, "hit": 0.8, "speed": 17.0, "arc": 1.4, "rest": 0.2, "fx": "mob_stone"}, h)
+		start(m, {"id": "stone", "kind": "shot", "from": [0.0, 26.0], "every": 0.0, "told": 0.0, "wind": 0.6, "hit": 0.8, "speed": 17.0, "arc": 1.4, "rest": 0.2, "fx": "mob_stone"}, h)
 
 ## One who shoots or casts: within its range and in sight of him, it stands; too near it steps back now and then.
 static func _from_afar(m: Mob, h: Unit, dt: float) -> void:
@@ -275,6 +275,7 @@ static func _from_afar(m: Mob, h: Unit, dt: float) -> void:
 		var b: Dictionary = {"id": "bolt", "kind": "shot", "every": 0.0, "wind": 0.55, "hit": 1.0, "speed": 26.0, "told": 0.0, "rest": 0.1} if m.K.way == "ranged" else {"id": "bolt", "kind": "cast", "every": 0.0, "cast": 1.7, "hit": 1.25, "speed": 17.0, "told": 0.0, "rest": 0.15, "name": "Bolt"}
 		b = b.merged(m.K.bolt, true)
 		b["school"] = m.K.school
+		b["from"] = [0.0, reach + 2.0]      # as far as it stands off
 		start(m, b, h)
 	elif m.d > KEEPS[0]:      # it does not stand like a post
 		var u := _to(h.at - m.at)

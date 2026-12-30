@@ -1,18 +1,22 @@
 extends UiPanel
-## Esc: the world stands still.
+## Esc: the world stands still. Owner: Glenn.
 
 func make() -> void:
-	heading = "Paused"
-	wide = 360.0
+	heading = "Zite World"
+	wide = 330.0
+	dark = 0.45
 
 func fresh() -> void:
 	clear()
-	button("Go on", Ui.shut)
-	for n: String in Ui.it.boards:
-		var w: String = Ui.it.boards[n].words
-		if w: button(w, func() -> void: Ui.open(n))
-	button("Save", func() -> void: Ui.open("saves", "write", "menu"))
-	if Save.list(): button("Open a game", func() -> void: Ui.open("saves", "read", "menu"))
+	button("Go on", Ui.shut, "Go")
 	button("Settings", func() -> void: Ui.open("settings", null, "menu"))
+	button("Keys", func() -> void: Ui.open("settings", "Keys", "menu"))
+	button("My reports", func() -> void: Ui.open("reports", null, "menu"))
+	gap(4)
+	button("Save", func() -> void:
+		if Save.write(maxi(1, Save.place)): Ui.say("Saved", "good")
+		else: Ui.say("It could not be saved", "bad")
+		Ui.shut())
 	button("To the start screen", Ui.to_title)
-	if not OS.has_feature("web") and not OS.has_feature("mobile"): button("Quit", Ui.leave)
+	button("Leave the game", Ui.leave)
+	note("He is saved by himself every few minutes, and when you leave.", "Small").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

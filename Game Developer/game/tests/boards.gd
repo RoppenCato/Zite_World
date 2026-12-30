@@ -1,71 +1,433 @@
 extends Bot
-## ALL every board opened by its key or button, looked at, and shut; pictures with out=C:/folder, only=bag,shop for a few, theme=wood|stone|clean
+## ALL the glass: a hero is made on the start screen, then one of level 60 of each class with full bags opens every board, draws, wears, learns, puts talents, buys and sells. Pictures with out=C:/folder; cls=magician only one; only=bag,talents
+## a few boards. Look at the pictures at W=1600 H=900, W=1920 H=1080 and W=3440 H=1440.
+
+var only: PackedStringArray = []
+var him: Unit
 
 func play() -> void:
-	Save.began = true
-	Ui.plate("edda", {"at": hero().at + Vector3(sin(hero().yaw) * 5.0 + 1.5, 0, cos(hero().yaw) * 5.0), "name": "Edda", "words": "Smith", "mark": "!"})
-	var talk := {"who": "Edda", "words": "Smith", "text": "You there. If you go up to the old mine, take a torch and somebody you trust. The last two who went without came back as one.", "choices": [["Show me what you have", func() -> void: pass], ["What is in the mine?", func() -> Dictionary: return {"who": "Edda", "text": "Ask me when you have been.", "choices": [["Farewell"]]}], ["Farewell"]]}
-	var L := {
-		"hud": func() -> void: _much(),
-		"title": func() -> void: Ui.open("title"),
-		"menu": func() -> void: act("menu"),
-		"bag": func() -> void: act("bag"),
-		"map": func() -> void: act("map"),
-		"settings": func() -> void: Ui.open("settings"),
-		"saves": func() -> void: Ui.open("saves", "read"),
-		"talk": func() -> void: Ui.talk(talk),
-		"ask": func() -> void: Ui.ask("Sell the ring of the red stone?", "Sell", func() -> void: pass),
-		"over": func() -> void: Ui.open("over", {"fell": true}),
-		"reports": func() -> void: Ui.open("reports")}
-	await secs(1.0)
-	Save.write(1, "Level 4, the Green Meadows")
-	Save.write(2, "Level 11, Frost Hollow")
-	var only: String = Main.args.get("only", "")
-	for n: String in L:
-		if only and not n in only.split(","): continue
-		L[n].call()
-		await secs(1.6)
-		if n != "hud": want(Ui.panel == n, "%s is open (%s)" % [n, Ui.panel])
-		for p: String in Ui.shown: _whole(p)
-		if n == "bag": mouse(_cell("bag", 0, 10))
-		await secs(0.2)
-		await pic(n)
-		if n == "settings":
-			for part: String in ["Picture", "Sound", "Play", "Keys", "Reports"]:
-				await press_on(part)
-				await secs(0.3)
-				_whole("settings")
-				await pic("settings_" + part.to_lower())
-		if n == "talk":
-			tap(KEY_2)
-			await secs(0.3)
-			want(Ui.panel == "talk" and Ui.get_panel("talk").what.text.begins_with("Ask me"), "a choice goes on with the next talk")
-			tap(KEY_1)
-			await secs(0.2)
-			want(Ui.panel == "", "and the last one ends it")
-		if n in ["title", "over"]: Ui.close()
-		else:
-			while Ui.panel: act("menu")
-		await secs(0.3)
-		want(Ui.panel == "", "%s is shut" % n)
+	only = Main.args.get("only", "").split(",", false)
+	await secs(0.6)
+	if _wanted("title"): await _begin()
+	for c: String in ["warrior", "magician"] if not Main.args.has("cls") else [Main.args.cls]:
+		_great(c)
+		await secs(0.4)
+		if _wanted("hud"): await _hud(c)
+		await _open("character", c, "character", _character)
+		await _open("bag", c, "bag", _bag.bind(c))
+		await _open("book", c, "book", _book)
+		await _open("talents", c, "talents", _talents)
+		if _wanted("trainer"): await _trainer(c)
+		if _wanted("shop"): await _shop(c)
+	await _open("map", "map", "map", _map)
+	if _wanted("quests"): await _quests()
+	if _wanted("talk"): await _talk()
+	if _wanted("menu"): await _menu()
 
-func _cell(board: String, which: int, i: int) -> Vector2:
-	var c: UiCells = Ui.get_panel(board).find_children("*", "UiCells", true, false)[which]
+func _wanted(n: String) -> bool: return only.is_empty() or n in only
+
+# ---------------------------------------------------------------- the start
+
+func _begin() -> void:
+	Ui.open("title")
+	await secs(1.5)
+	_whole("title")
+	await pic("title")
+	want(Combat.hero != null, "there is somebody to play")
+	await press_on("New hero")
+	await secs(0.8)
+	want(Ui.panel == "make", "the making of a hero is open (%s)" % Ui.panel)
+	await pic("make_warrior")
+	var m: UiPanel = Ui.get_panel("make")
+	var b: Array = m._left.find_children("*", "Button", true, false).filter(func(q: Button) -> bool: return not q.is_queued_for_deletion())
+	click((b[1] as Button).get_global_rect().get_center())
+	await secs(0.3)
+	want(m.cls == "magician", "a click takes the other class")
+	await press_on("Woman")
+	await secs(0.3)
+	want(m.look.sex == "f", "and the other sex")
+	m._field.text = "Elowen"
+	m._field.text_changed.emit("Elowen")
+	await carry(m._hero.get_global_rect().get_center(), m._hero.get_global_rect().get_center() + Vector2(120, 0))
+	await secs(0.5)
+	await pic("make_magician")
+	await press_on("Step into the world")
+	await secs(3.0)
+	want(Ui.panel == "" and Sheet.name == "Elowen" and Sheet.cls == "magician" and Save.place == 1, "she stands in the world (%s, %s, place %d)" % [Sheet.name, Sheet.cls, Save.place])
+	want(Save.list().any(func(q: Dictionary) -> bool: return q.slot == 1), "and is kept")
+	await pic("first_steps")
+	Ui.open("title")
+	await secs(0.5)
+	await pic("title_again")
+	Ui.open("saves", "read", "title")
+	await secs(0.5)
+	_whole("saves")
+	await pic("saves")
+	await press_on("Play")
+	await secs(1.0)
+	want(Ui.panel == "" and Sheet.name == "Elowen", "and comes back out of the save")
+
+# ---------------------------------------------------------------- a hero of level 60 with everything
+
+func _great(c: String) -> void:
+	Ui.close()
+	Save.began = true
+	Sheet.make("Theoderic" if c == "warrior" else "Elowen", c, {"sex": "m" if c == "warrior" else "f"})
+	Sheet.set_level(60)
+	Sheet.learn_all()
+	Sheet.outfit(55, "rare")
+	Sheet.gain_coins(123456)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	var L := ["%s_head_12" % c, "%s_chest_12" % c, "%s_feet_11" % c, "%s_hands_03" % c, "greatsword_12", "shield_12", "sword_12", "staff_12", "wand_12", "orb_12", "potion_health_6", "potion_mana_6", "food_6"]
+	for i in L.size():
+		var it := Items.make(L[i], Items.RARITY[mini(4, i % 5)] if i < 10 else "common", dice, "flaming" if i == 4 else "frozen" if i == 7 else "")
+		if it: Sheet.give(it, 7 if i >= 10 else 1)
+	var T: Array = Data.table("trinkets").keys().filter(func(k: String) -> bool: return not k.begins_with("_"))
+	for i in mini(6, T.size()): Sheet.give(Items.make(T[i], Items.RARITY[1 + i % 4]))
+	for k: String in Data.table("goods"): if not k.begins_with("_") and Sheet.bag_free() > 8: Sheet.give(Items.make(k), 1)
+	for t: String in Talents.ids(c):
+		for q: Dictionary in Data.table("talents")[t].talents: for i in int(q.max): if Sheet.points_free() > 4: Sheet.put_talent(q.id)
+	Ui.it.hud._got.clear()
+	Ui.it.hud.fan._next.clear()
+	Ui.it.hud.fan._now = {}
+
+# ---------------------------------------------------------------- while he plays
+
+const HOW := {"id": "", "school": "physical", "crit": false, "miss": false, "dot": false, "blocked": 0.0, "absorbed": 0.0}      ## a blow as Combat.harm tells it
+func _hud(c: String) -> void:
+	var h := hero()
+	var f := Vector3(sin(main.view.yaw), 0, cos(main.view.yaw))
+	him = Unit.new()
+	him.id = "sample"
+	him.name = "Harvest Golem"
+	him.level = 61
+	him.rank = "elite"
+	him.hp_max = 8400.0
+	him.hp = 5230.0
+	him.tall = 2.4
+	him.at = h.at + f * 7.0 + Vector3(f.z, 0, -f.x) * 1.4
+	him.auras = [{"id": "w_open_wounds", "name": "Open Wounds", "icon": "w_open_wounds", "left": 7.2, "of": 12.0, "stacks": 1, "bad": true, "school": "physical", "text": "Bleeds for 120 every 2 seconds."}, {"id": "m_fireball", "name": "Burning", "icon": "burning", "left": 3.0, "of": 8.0, "stacks": 3, "bad": true, "school": "fire", "text": "Burns."}]
+	him.cast = {"id": "slam", "name": "Ground Slam", "icon": "burst", "t": 1.2, "of": 2.5, "channel": false, "can_break": true, "school": "nature"}
+	Mobs.list.append(him)
+	var more := Unit.new()
+	more.name = "Green Slime"
+	more.level = 57
+	more.hp = 30.0
+	more.tall = 0.8
+	more.at = h.at + f * 9.0 - Vector3(f.z, 0, -f.x) * 2.6
+	Mobs.list.append(more)
+	Combat.aim_at(him)
+	var U := Combat.hero
+	U.auras.append({"id": "w_battle_cry", "name": "Battle Cry", "icon": "w_battle_cry", "left": 1500.0, "of": 1800.0, "stacks": 1, "bad": false, "school": "holy", "text": "You do 10 % more harm."})
+	U.auras.append({"id": "dazed", "name": "Dazed", "icon": "dazed", "left": 3.2, "of": 5.0, "stacks": 1, "bad": true, "school": "physical", "text": "You run at half your pace."})
+	Ui.plate("edda", {"at": h.at + f * 6.0 - Vector3(f.z, 0, -f.x) * 4.5, "name": "Edda", "words": "Smith", "mark": "!"})
+	Ui.head("Sunblossom Valley", "Level 1 to 7")
+	Ui.prompt("Talk to Edda")
+	await secs(0.7)
+	await pic(c + "_hud_zone")
+	Ui.it.hud._head = {}
+	Ui.say("You are too far away", "bad")
+	Bus.it.got.emit(Items.make("%s_head_12" % c, "epic"), 1)
+	Bus.it.got.emit(Items.make("potion_health_6"), 3)
+	Bus.it.coins.emit(48, Sheet.coins)
+	for i in 5:
+		Bus.it.hit.emit(U, him, 180.0 + i * 13.0, HOW.merged({"id": "m_fireball", "school": ["fire", "frost", "thunder", "physical", "holy"][i], "crit": i == 2}, true))
+		Bus.it.hit.emit(U, him, 31.0, HOW.merged({"id": "burn", "school": "fire", "dot": true}, true))
+		await secs(0.13)
+	Bus.it.hit.emit(him, U, 214.0, HOW)
+	Bus.it.healed.emit(U, U, 320.0, {"id": "potion", "school": "holy", "dot": false})
+	await secs(0.22)
+	await pic(c + "_hud_fight")
+	await secs(2.6)
+	Bus.it.boss_began.emit(him)
+	Bus.it.got.emit(Items.make("greatsword_12" if c == "warrior" else "staff_12", "legendary", null, "flaming"), 1)
+	await secs(3.2)
+	Bus.it.level_up.emit(60)
+	await pic(c + "_hud_found")
+	await secs(5.0)
+	await pic(c + "_hud_level")
+	Combat.aim_at(null)
+	Mobs.list.erase(him)
+	Mobs.list.erase(more)
+	Bus.it.boss_ended.emit(him, true)
+	U.auras.clear()
+	Ui.plate("edda", {})
+	Ui.prompt("")
+
+# ---------------------------------------------------------------- the boards
+
+func _open(n: String, tag: String, act_: String, more: Callable) -> void:
+	if not _wanted(n): return
+	act(act_)
+	await secs(0.5)
+	want(n in Ui.shown, "%s is open (%s)" % [n, Ui.shown])
+	if not n in Ui.shown: return
+	_whole(n)
+	await pic(tag if tag == n else tag + "_" + n)
+	await more.call()
+	mouse(Vector2(800, 5))
+	Ui.close()
+	await secs(0.2)
+
+func _cells(board: String, which := 0) -> UiCells: return Ui.get_panel(board).find_children("*", "UiCells", true, false)[which]
+func _cell(board: String, i: int, which := 0) -> Vector2:
+	var c := _cells(board, which)
 	return c.get_global_transform() * c.rect(i).get_center()
 
-func _much() -> void:
-	Ui.head("The Green Meadows", "Beasts of level 1 to 4")
-	Ui.say("You found an old key")
-	Ui.got("Ring of the red stone", "ring", 1, "rare")
-	Ui.got("Raw meat", "meat", 3)
-	Ui.prompt("Talk to Edda")
-	Ui.goal("Fell the wolves by the mill", 3, 10)
-	var p := hero().at + Vector3(0, 1.4, 0)
-	for q: Array in [["24", "hit", -1.4], ["61", "crit", -0.4], ["12", "hurt", 0.5], ["+45", "heal", 1.2], ["+120", "xp", 2.0]]: Ui.number(p + Vector3(q[2], randf() * 0.6, 0), q[0], q[1])
-	hero().hp = 62.0
-	hero().breath = 48.0
+func _place(id: String) -> int:
+	for i in Sheet.BAG: if UiBagTools.item(i).get("id", "") == id: return i
+	return -1
+
+func _row(board: String, words: String) -> Button:
+	for b: Button in Ui.get_panel(board).find_children("*", "Button", true, false): if b.has_meta("words") and not b.is_queued_for_deletion() and str(b.get_meta("words")).begins_with(words): return b
+	return null
+
+func _character() -> void:
+	mouse(_cell("character", 0))
+	await secs(0.3)
+	want(Ui.it.tip.visible, "a card lies beside the pointer")
+	await pic(Sheet.cls + "_character_card")
+	var had := Sheet.gear.size()
+	click(_cell("character", 0), MOUSE_BUTTON_RIGHT)
+	await secs(0.2)
+	want(Sheet.gear.size() == had - 1 and not Sheet.gear.has("head"), "a right click takes the helmet off")
+
+func _bag(c: String) -> void:
+	var i := _place("%s_chest_12" % c)
+	want(i >= 0, "the new chest lies in the bag")
+	mouse(_cell("bag", i))
+	await secs(0.3)
+	await pic(c + "_bag_card")
+	click(_cell("bag", i), MOUSE_BUTTON_RIGHT)
+	await secs(0.2)
+	want(Sheet.gear.chest.id == "%s_chest_12" % c, "a right click wears it")
+	var a := 0
+	var b := 47
+	var id: String = UiBagTools.item(a).id
+	await carry(_cell("bag", a), _cell("bag", b))
+	await secs(0.2)
+	want(UiBagTools.item(b).get("id", "") == id, "a thing is drawn to another place")
+	var p := _place("food_6")
+	if p >= 0:
+		await carry(_cell("bag", p), Ui.it.hud.bars.rect(23).get_center())
+		await secs(0.2)
+		want(Sheet.bar[23] == "potion:food_6", "food is drawn onto the bar (%s)" % Sheet.bar[23])
+	await press_on("Sort")
+	await secs(0.2)
+	await pic(c + "_bag_sorted")
+
+func _book() -> void:
+	var B: UiPanel = Ui.get_panel("book")
+	var s: Array = B.find_children("*", "Control", true, false).filter(func(q: Control) -> bool: return "rank" in q and q.rank > 0 and q.a.get("kind", "") != "passive")
+	want(s.size() > 0, "the book has pages")
+	if s.is_empty(): return
+	var q: Control = s[0]
+	var id: String = q.id
+	await carry(q.get_global_rect().get_center(), Ui.it.hud.bars.rect(20).get_center())
+	await secs(0.2)
+	want(Sheet.bar[20] == id, "a spell is drawn onto the bar (%s)" % Sheet.bar[20])
+	await carry(Ui.it.hud.bars.rect(20).get_center(), Ui.it.hud.bars.rect(21).get_center())
+	await secs(0.2)
+	want(Sheet.bar[21] == id and Sheet.bar[20] != id, "and from there to the next place")
+	await carry(Ui.it.hud.bars.rect(21).get_center(), Vector2(Ui.stage().get_center().x + 120, 420))
+	await secs(0.2)
+	want(Sheet.bar[21] == "", "and let go in the open it is off the bar")
+	for i in 24: if Sheet.bar[i] == id: Sheet.set_bar(i, "")
+	await secs(0.2)
+	for k in 2: await get_tree().process_frame      # boards are laid out in a real frame, and time here is moved by hand
+	s = B.find_children("*", "Control", true, false).filter(func(z: Control) -> bool: return "rank" in z and not z.is_queued_for_deletion() and z.id == id)
+	click((s[0] as Control).get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+	await secs(0.2)
+	want(id in Sheet.bar, "a right click puts it on a free place")
+	await pic(Sheet.cls + "_book_card")
+
+func _talents() -> void:
+	var t: Array = Ui.get_panel("talents")._trees
+	want(t.size() == 3, "three trees stand there")
+	var n := Sheet.points_free()
+	var id := ""
+	for k: Control in t: for q: String in k.by: if id == "" and Talents.why_not(q) == "":
+		id = q
+		var p: Vector2 = k.get_global_transform() * k._rect(k.by[q]).get_center()
+		mouse(p)
+		await secs(0.3)
+		await pic(Sheet.cls + "_talents_card")
+		click(p)
+		await secs(0.2)
+		want(Sheet.points_free() == n - 1, "a click puts a point in")
+		click(p, MOUSE_BUTTON_RIGHT)
+		await secs(0.2)
+		want(Sheet.points_free() == n, "a right click takes it back")
+	await press_on("Take all back")
+	await secs(0.3)
+	want(Sheet.points_free() == 59, "all of them are free again (%d)" % Sheet.points_free())
+	await pic(Sheet.cls + "_talents_empty")
+
+func _trainer(c: String) -> void:
+	Sheet.make("Pupil", c, {"sex": "m"})
+	Sheet.set_level(14)
+	Sheet.gain_coins(400)
+	Ui.train({"title": "Bram Ironbark", "words": "Warrior Trainer", "level": 20})
+	await secs(0.4)
+	_whole("trainer")
+	await pic(c + "_trainer")
+	var k := Sheet.known.size()
+	var L: Array = Ui.get_panel("trainer").find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.has_meta("words") and not b.is_queued_for_deletion())
+	click((L[0] as Button).get_global_rect().get_center())
+	await secs(0.2)
+	want(Sheet.known.size() >= k, "a click learns")
+	await press_on("Learn all you can")
+	await secs(0.3)
+	want(Sheet.can_learn(20).filter(func(q: Dictionary) -> bool: return q.ok).is_empty(), "and the great button all the rest his coins allow")
+	Ui.close()
+	_great(c)
+
+func _shop(c: String) -> void:
+	var W := []
+	for id: String in ["food_6", "drink_6", "potion_health_6", "potion_mana_6", "sword_11", "shield_11", "%s_head_11" % c, "%s_legs_12" % c]: W.append({"item": Items.make(id)})
+	Ui.shop({"title": "Edda's Smithy", "words": "Iron, honestly priced", "sells": W})
+	await secs(0.5)
+	want("shop" in Ui.shown and "bag" in Ui.shown, "the stall and the bags stand side by side")
+	_whole("shop")
+	_whole("bag")
+	await pic(c + "_shop")
+	var coins := Sheet.coins
+	var n := Sheet.count("food_6")
+	click(_row("shop", W[0].item.name).get_global_rect().get_center())
+	await secs(0.2)
+	want(Sheet.count("food_6") == n + 1 and Sheet.coins < coins, "a click buys")
+	coins = Sheet.coins
+	var i := _place("%s_feet_11" % c)
+	click(_cell("bag", i), MOUSE_BUTTON_RIGHT)
+	await secs(0.2)
+	want(Sheet.coins > coins and _place("%s_feet_11" % c) < 0, "a right click sells")
+	await press_on("Sold by you")
+	await secs(0.3)
+	await pic(c + "_shop_back")
+	click(_row("shop", "").get_global_rect().get_center())
+	await secs(0.2)
+	want(Sheet.coins == coins and _place("%s_feet_11" % c) >= 0, "and it can be had back for the same")
+	Ui.close()
+
+func _map() -> void:
+	var m: Control = Ui.get_panel("map")._pic
+	mouse(m.get_global_rect().get_center())
+	button(MOUSE_BUTTON_WHEEL_UP)
+	for i in 5:
+		button(MOUSE_BUTTON_WHEEL_UP)
+		await secs(0.05)
+	await secs(0.3)
+	want(m._near > 1.5, "the wheel goes nearer")
+	await pic("map_near")
+
+func _quests() -> void:
+	var t := Quests.table()
+	var n := 0
+	for id: String in t:
+		if Quests.state(id) == "open" and n < 5:
+			if n == 0:
+				Ui.quest(id, "offer", "Maela Fern")
+				await secs(0.4)
+				_whole("quest")
+				await pic("quest_offer")
+				await press_on("I will do it")
+				await secs(0.2)
+				want(Quests.state(id) in ["taken", "ready"], "a quest is taken")
+			else: Quests.take(id)
+			n += 1
+	Ui.close()
+	await secs(0.8)
+	await pic("tracker")
+	act("quests")
+	await secs(0.4)
+	_whole("quests")
+	await pic("quests")
+	Ui.close()
+	for id: String in t:
+		if (t[id].get("pick", []) as Array).size() > 1:
+			var q := {"id": id, "counts": [], "ready": true, "tracked": true, "dry": []}
+			for k in t[id].tasks: q.counts.append(int(k.n))
+			for k in t[id].tasks: q.dry.append(0)
+			Quests.log.append(q)
+			Ui.quest(id, "reward", "Maela Fern")
+			await secs(0.4)
+			_whole("quest")
+			var b: Array = Ui.get_panel("quest").find_children("*", "Button", true, false).filter(func(z: Button) -> bool: return z.has_meta("pick") and not z.is_queued_for_deletion())
+			click((b[1] as Button).get_global_rect().get_center())
+			await secs(0.2)
+			await pic("quest_reward")
+			await press_on("Thank you")
+			await secs(0.2)
+			want(Quests.state(id) == "done", "a piece is picked and the quest is done")
+			break
+	Ui.close()
+
+func _talk() -> void:
+	Ui.talk({"who": "Edda", "words": "Smith", "text": "You there. If you go up to the old mine, take a torch and somebody you trust. The last two who went without came back as one.", "choices": [["Slimes in the Dew", func() -> void: pass, "quest_open"], ["The Lost Spoon", func() -> void: pass, "quest_ready"],
+		["Tell me of the mine", func() -> Dictionary: return {"who": "Edda", "words": "Smith", "text": "Ask me tomorrow.", "choices": [["Farewell"]]}, ""], ["Show me what you have", func() -> void: pass, "sell"], ["Farewell", Ui.shut, "bye"]]})
+	await secs(0.4)
+	_whole("talk")
+	await pic("talk")
+	tap(KEY_3)
+	await secs(0.2)
+	want(Ui.panel == "talk" and Ui.get_panel("talk").what.text.begins_with("Ask me"), "a choice goes on with the next talk")
+	tap(KEY_1)
+	await secs(0.2)
+	want(Ui.panel == "", "and the last one ends it")
+
+func _menu() -> void:
+	act("menu")
+	await secs(0.4)
+	want(Ui.panel == "menu", "Esc opens the menu")
+	_whole("menu")
+	await pic("menu")
+	Ui.open("settings", null, "menu")
+	for part: String in ["Picture", "Sound", "Play", "Keys", "Reports"]:
+		await press_on(part)
+		await secs(0.3)
+		_whole("settings")
+		await pic("settings_" + part.to_lower())
+	Ui.bind("bag", KEY_G)
+	want(Ui.key_of("bag") == "G", "a key is bound anew")
+	Ui.keys_as_they_were()
+	want(Ui.key_of("bag") == "B", "and is as it was")
+	act("menu")
+	await secs(0.2)
+	want(Ui.panel == "menu", "Esc goes back to the menu")
+	Ui.close()
+	Ui.open("reports")
+	await secs(0.3)
+	_whole("reports")
+	Ui.close()
+	Ui.ask("Throw the ring of the red stone away?", "Throw away", func() -> void: pass)
+	await secs(0.3)
+	_whole("ask")
+	await pic("ask")
+	Ui.close()
+	Ui.open("over", {"fell": true})
+	await secs(0.3)
+	_whole("over")
+	await pic("over")
+	Ui.close()
 
 ## Nothing of a board may lie beyond the glass.
 func _whole(n: String) -> void:
 	var r := Ui.get_panel(n).get_global_rect()
 	want(Rect2(Vector2(-1, -1), Ui.size() + Vector2(2, 2)).encloses(r), "%s stands whole on the glass (%s of %s)" % [n, r, Ui.size()])
+
+## A thing is drawn from one place to another. Godot looks for where it is let go under the real pointer, and a test's window is out of sight: so the last step, the letting go, is asked of the place by the same two functions here.
+func carry(from: Vector2, to: Vector2) -> void:
+	mouse(from)
+	button(MOUSE_BUTTON_LEFT, true, from)
+	for i in 6:
+		mouse(from.lerp(to, (i + 1) / 6.0), MOUSE_BUTTON_MASK_LEFT)
+		await get_tree().process_frame
+	var v := get_viewport()
+	var d: Variant = v.gui_get_drag_data() if v.gui_is_dragging() else null
+	var c := v.gui_get_hovered_control()
+	button(MOUSE_BUTTON_LEFT, false, to)
+	await get_tree().process_frame
+	if d == null or v.gui_is_drag_successful() or c == null or not c.has_method("_can_drop_data"): return
+	var at := c.get_global_transform().affine_inverse() * to
+	if c.call("_can_drop_data", at, d): c.call("_drop_data", at, d)

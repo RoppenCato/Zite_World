@@ -2,7 +2,7 @@
    Its place, turned by yaw, is the box's; +z is ahead. Nothing higher than a knee over the ground is painted, so that people stand in it and not under it. */
 #include "res://shaders/fx/fx.gdshaderinc"
 #ifndef KNEE
-#define KNEE .45      // so high over the ground it is painted
+#define KNEE .30      // so high over the ground it is painted
 #endif
 instance uniform vec4 H = vec4(1.,3.,1.,0.);        // half the box; w: how far ahead its middle lies
 instance uniform vec4 L = vec4(0.,0.,-10000.,0.);   // x: 1 a floor that is not the land, at the height y; z: the water's face; w: its own number

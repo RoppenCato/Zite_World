@@ -21,6 +21,9 @@ const DEEP := 8.0                ## and no deeper than this under it
 const QUIET := 4.5               ## seconds in which nothing happens before it begins; meanwhile the great one glows faintly, so that she sees that something has begun
 const WARMS := 3.2               ## so many seconds until that glow is whole
 const GOLD := Color("ffc56e")
+const CALLS := [1.9, 3.3]        ## so long after that it calls whoever has his back to it: a ring of light goes out from it over the floor and under his feet, and its sound comes from behind him; with the second ring the first word of somebody small
+const RING := 1.6                ## seconds that a ring goes,
+const WIDE := 15.0               ## and so far
 # the scene, in seconds: Stan's effect calls at these times itself; should it not, they come from here, a little later
 const OPENS := 4.0
 const FALLS := 26.7
@@ -46,6 +49,8 @@ static var _hears := false
 static var _glow: Node3D         ## the great one's faint glow, from the third small one until the scene has its own light
 static var _warm := 0.0
 static var _lamp := 0
+static var _called := 0
+static var _rings := []          ## [{"node", "t"}]
 
 static func start(root: Node3D) -> void:
 	_root = root
@@ -64,6 +69,8 @@ static func start(root: Node3D) -> void:
 	_glow = null
 	_warm = 0.0
 	_lamp = 0
+	_called = 0
+	_rings = []
 	if not Ui.it.boards.has("pet_name"): Ui.add("pet_name", load("res://src/folk/pet_name.gd"))
 	if _hears: return
 	_hears = true
@@ -90,6 +97,7 @@ static func up(at: Vector3) -> bool:
 static func tick(dt: float, at: Vector3) -> void:
 	if phase: _goes(dt, at)
 	_warms(dt)
+	_rounds(dt)
 	_since += dt
 	_look -= dt
 	if _look > 0.0: return
@@ -104,9 +112,12 @@ static func tick(dt: float, at: Vector3) -> void:
 	_strikes(off < 60.0 and at.y > g.y - DEEP and wanted() and phase == "")
 	if phase or off > TOP or not wanted() or not SMALL.keys().all(shines):
 		_still = 0.0
+		_called = 0
 		return
 	var h := Combat.hero
 	_still = _still + past if up(at) and not h.in_fight and not h.dead and h.cast.is_empty() and Ui.panel == "" else 0.0
+	if _still <= 0.0: _called = 0
+	while _called < CALLS.size() and _still >= CALLS[_called]: _calls()
 	if _still >= QUIET: _begins()
 
 ## Where Chuck has set them; places of my own on Ross's round as long as he has not.
@@ -162,6 +173,29 @@ static func _warms(dt: float) -> void:
 	Glow.much(_glow.get_child(0), 0.55 * k)
 	Glow.much(_glow.get_child(1), 0.8 * k * (smoothstep(4.0, 8.0, View.cam.global_position.distance_to(heart())) if View.cam else 1.0))      # not before the lens
 	if Lamps.all.has(_lamp): Lamps.all[_lamp].much = 1.1 * k
+
+static func _calls() -> void:
+	_called += 1
+	var g: Vector3 = _at.great
+	var r := Glow.ring(GOLD, 0.1)
+	_root.add_child(r)
+	r.global_position = Vector3(g.x, World.floor_at(g.x - 7.0, g.z, g.y + 1.0) + 0.07, g.z)
+	_rings.append({"node": r, "t": 0.0})
+	if Snd.has("dawn_calls"): Snd.at("dawn_calls", heart())      # asked of Melvin, SD; until then the frost's bell, deep
+	else: Snd.at("dawn_lit_frost", heart(), 0.55, 0.62)
+	if _called == CALLS.size(): Snd.at("dawnling_call", heart(), 0.7, 1.335)
+
+static func _rounds(dt: float) -> void:
+	for q: Dictionary in _rings.duplicate():
+		q.t += dt
+		var u: float = q.t / RING
+		if u >= 1.0 or not is_instance_valid(q.node):
+			if is_instance_valid(q.node): q.node.queue_free()
+			_rings.erase(q)
+			continue
+		var w := lerpf(3.0, WIDE, 1.0 - pow(1.0 - u, 1.7)) / 0.86
+		q.node.scale = Vector3(w, 1.0, w)
+		Glow.much(q.node, 0.9 * smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.5, 1.0, u)))
 
 static func _songs(off: float) -> void:
 	var may := wanted() and phase == "" and off < HEARD + (30.0 if _sings else 0.0)

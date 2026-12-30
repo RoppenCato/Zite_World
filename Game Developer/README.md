@@ -22,7 +22,7 @@ Double-click **`Play.bat`**. It needs the free Godot program (4.8, godotengine.o
 | **Esc** | lets go of the enemy, then the menu (all keys can be changed there) |
 | **F8** | tell of a fault by voice |
 
-**What there is to do:** hunt for gear in five rarities (it flies out of the fallen in the light of its rarity; every boss gives a rare piece or better), 158 quests, 19 bosses in lairs of their own. In each of nine towns a **smith**, a **tailor** and a **scribe**: green gear and bags made from what you bring, scrolls that make a piece stronger (five places on each), elixirs and potions. **The Book of Beasts (J)** shows who drops what and where they live; each is a shape of night until you have felled one. From level 30 the magician can wake **a little dragon** (begin with Emrys Glass in Saffra; `Try.bat` goes straight to the end of it: "Straight to something new"). Sixteen sunken chests lie in the waters. Each land has a weather of its own.
+**What there is to do:** hunt for gear in five rarities (it flies out of the fallen in the light of its rarity; every boss gives a rare piece or better), 160 quests, 19 bosses in lairs of their own. In each of nine towns a **smith**, a **tailor** and a **scribe**: green gear and bags made from what you bring, scrolls that make a piece stronger (five places on each), elixirs and potions. **The Book of Beasts (J)** shows who drops what and where they live; each is a shape of night until you have felled one. From level 30 the magician can wake **a little dragon** (begin with Emrys Glass in Saffra; `Try.bat` goes straight to the end of it: "Straight to something new"). Sixteen sunken chests lie in the waters. Each land has a weather of its own.
 
 ## To work on it
 

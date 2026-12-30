@@ -23,6 +23,10 @@ static func bye() -> void: Ui.shut()
 ## All he has to offer.
 static func _talk(who: String) -> void: show(_menu(who), who)
 
+## Emrys' grey "!" (Vera): from this level on a magician may ask him of it, and hears when.
+const HUMS := 20
+const HUM := "You hear it too? Nine years, and it only ever hums for magicians.\nSomething small has been asking after you. Come back when you're thirty. I'll tell it to wait. It's very bad at waiting."
+
 static func _choices(who: String) -> Array:
 	var r := Folk.who(who)
 	var c := []
@@ -40,6 +44,7 @@ static func _choices(who: String) -> Array:
 			"inn": if Stones.bound != r.hub: c.append(["Let this be my home", _bind.bind(who), "inn"])
 			"stable": c.append(["I should like to ride", Trade.stable.bind(who), "stable"])
 			"bounty": if Sheet.level >= Bounties.FROM: c.append(["What is on the board today?", _board.bind(who), "bounty"])
+	if who == "emrys" and Sheet.cls == "magician" and Sheet.level >= HUMS and Sheet.level < Quests.first("gs_sparks"): c.append(["What is it that hums?", show.bind({"text": HUM, "choices": [["I will come back", bye, "bye"]]}, who), ""])
 	if who == "emrys" and DawnScene.has_it(): c.append(["Another name for %s" % Dawnling.says_name(), Ui.open.bind("pet_name"), ""])
 	c.append(["Farewell", bye, "bye"])
 	return c

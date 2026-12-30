@@ -187,7 +187,7 @@ func m_crystal_tomb(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 	Feel.sound("m_crystal_tomb_cast", null, 1.0, 1.0, "spell_ice")
 	Heard.on("m_crystal_tomb_loop")
 
-## Further on, the way he goes; he stands before what is in the way.
+## Further on, the way he goes; he stands before what is in the way. From the water it goes along the top of it, and out on a shore; from the land not into it.
 func m_blink(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 	var h := Hero.it
 	var I: Hands = Main.it.hands
@@ -200,6 +200,7 @@ func m_blink(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 	while left > 0.0:
 		var n := to + u * 0.5
 		n.y = maxf(World.floor_at(n.x, n.z, to.y + 0.6), World.height(n.x, n.z))
+		if h.swim: n.y = maxf(n.y, World.water(n.x, n.z) - 1.18 * h.grown)
 		if World.clear(to + Vector3(0, 1.0, 0), Vector3(n.x, to.y + 1.0, n.z)) < 0.99 or n.y - to.y > 0.9 or n.y - to.y < -4.0 or World.water(n.x, n.z) - n.y > 1.2: break
 		var p := World.push(n, Hero.MOVE.r)
 		if p.distance_to(n) > 0.35: break
@@ -377,7 +378,7 @@ func m_cataclysm(N: Dictionary, _to: Unit, at: Vector3) -> void:
 		for i in 3:
 			var a := randf() * TAU
 			var p := at + Vector3(sin(a), 0, cos(a)) * r * sqrt(randf())
-			p.y = World.height(p.x, p.z)
+			p.y = maxf(World.height(p.x, p.z), World.water(p.x, p.z))
 			Fx.play("m_cataclysm_hit", {"at": p, "r": 3.0, "school": S[(n[0] + i) % S.size()], "level": N.level})
 		Feel.sound({"fire": "m_meteor_hit", "frost": "m_blizzard_hit", "thunder": "m_stormcaller_hit"}[school], at, 1.2, randf_range(0.8, 1.1))
 		Feel.hold(0.03)

@@ -19,7 +19,7 @@ void fragment(){
   if(!IN_SHADOW_PASS&&gone>.004&&dither(FRAGCOORD.xy)<gone) discard;
   /* he dissolves into light from the feet up, with a bright edge */
   float edge=0.; if(fade>.002){ float k=textureLod(w_noise,vW.xy*.55+vW.z*.31,0.).g*.55+textureLod(w_noise,vW.zy*1.7,0.).b*.25+.2; float f=k-fade*1.12; if(f<0.) discard; edge=1.-smoothstep(0.,.09,f); }
-  vec3 wn=normalize(vN)*(FRONT_FACING?1.:-1.); vec3 c=vC.rgb; float own=1.-vC.a;
+  vec3 wn=normalize(vN)*(FRONT_FACING?1.:-1.); vec3 c=clamp(vC.rgb,0.,2.); float own=1.-clamp(vC.a,0.,1.);
   if(w_wet.x+w_wet.y>.01){ c*=1.-.20*w_wet.x; /* snow stays on shoulders, hats and backs, as long as it falls */ c=mix(c,vec3(.80,.86,.95),w_wet.y*smoothstep(.62,.92,wn.y)*.72*(1.-own)); }
   float r=rim_of(NORMAL,VIEW), up=clamp(wn.y*.6+.55,0.,1.);
   ALBEDO=mix(c*(1.-own),vec3(1.,.95,.88),flash*.75);

@@ -34,8 +34,8 @@ const DUST := [["top", 0.08, 0.80, 0.90, 0.95], ["mid", 0.34, 1.30, 1.04, 0.66],
 const EACH := 300.0                 ## seconds a piece of time lasts, give or take 50 at either end
 const DECK := 12                    ## so many pieces are dealt out at once: an hour
 const BOW := 150.0                  ## seconds the rainbow stays after rain
-## the first hour of a new game is laid by hand (it begins at nine on the first day, in piece 9): a clear morning, the petal wind, a shower with its rainbow
-const FIRST := {"sunblossom": {9: "clear", 10: "petalwind", 11: "clear", 12: "rain", 13: "clear", 14: "clear", 15: "petalwind"}}
+## the first hour of a new game is laid by hand (it begins at nine on the first day, where piece 8 ends and 9 begins): a clear morning, the petal wind, a shower with its rainbow
+const FIRST := {"sunblossom": {8: "clear", 9: "clear", 10: "petalwind", 11: "clear", 12: "rain", 13: "clear", 14: "clear", 15: "petalwind"}}
 static var kind := ""
 static var thunder := 0.0           ## for one frame: how loud a clap is to be heard now
 static var flash := 0.0             ## the lightning's light, 0 to 1

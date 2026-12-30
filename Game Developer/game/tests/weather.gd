@@ -48,6 +48,17 @@ func lots() -> void:
 	say("kinds in an hour, clear among them, without the rainbow: %d to %d" % [least, most])
 	want(bad.is_empty(), "every kind is known, none but clear comes twice running, clear is the most common%s" % (": " + "; ".join(bad.slice(0, 6)) if bad.size() else ""))
 	want(least >= 3 and most <= 5, "in an hour one meets three or four kinds")
+	var clock := World.clock
+	var day := World.day
+	var first := []
+	for i in 36:      # the first hour of a new game, asked every hundred seconds
+		World.day = 1 + (3 + i) / 24
+		World.clock = 9.0 + i
+		if first.is_empty() or first[-1] != Weather.of("sunblossom"): first.append(Weather.of("sunblossom"))
+	World.day = day
+	World.clock = clock
+	say("a new game: %s" % ", ".join(first))
+	want(first.slice(0, 5) == ["clear", "petalwind", "clear", "rain", "rainbow"], "a new game begins under a clear sky, then the petal wind, a shower and its rainbow")
 
 ## It comes and goes over half a minute; where it has rained there stands a rainbow.
 func comes() -> void:

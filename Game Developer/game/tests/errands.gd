@@ -16,7 +16,7 @@ func play() -> void:
 			continue
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(f))
 		var ways: Dictionary = d.ways
-		var place: Dictionary = Places.places.get(h, {})
+		var place: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/places/%s.json" % h))
 		var things: Array = place.get("things", [])
 		var sum := 0.0
 		for t: Dictionary in things: sum += float(t.x) + float(t.z)
@@ -77,7 +77,7 @@ func errand(h: String, to: String, way: Array) -> bool:
 func climb(p: Array) -> bool:
 	var t := 0.0
 	hold("forward")
-	while t < 1.5 and (dist(p[0], p[1]) > 0.22 or t < 0.4 and hero().at.y < float(p[2]) - 0.5):
+	while t < 1.5 and (dist(p[0], p[1]) > 0.22 or t < 0.6 and hero().at.y < float(p[2]) - 0.1):
 		look_at_(p[0], p[1])
 		await step()
 		t += F

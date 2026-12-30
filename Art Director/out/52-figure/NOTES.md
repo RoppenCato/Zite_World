@@ -29,13 +29,14 @@ Their y runs along the bone, as with braids and capes. The clips do not move the
 
 ## Looked at
 
-- In my copy of the game with the patch: shirt, plate, robes, made suits, capes; standing, running, leaping, riding; from behind, the side and the front. No faults.
+- In my copy of the game with the patch: shirt, plate, robes, made suits, capes; standing, running, leaping, riding; from behind, the side and the front. No faults seen then; see drop 54.
 - Her skin in a loud colour under all fifty suits, twelve movements, four sides, against the old: nothing new comes through but a little hip in the split of `made_magician_12` when she bends.
 - Her skin is drawn in 2 cm at hips and belly and 1 cm at the thighs, where cloth always lies over it. So the bare hip that showed when she sat on the ground in a robe is nearly gone, and the thigh that came through some tights in a leap is less. Behind the knees some still shows, as before.
 
 ## Weak, and not tested
 
-- The starter's leather vest has a crease across the chest: it was made of few, large faces.
+- Trousers through skirts and coats were not looked at here, only skin: they showed on some twenty suits, mended in drop 54.
+- The starter's leather vest had a crease across the chest: mended in drop 54.
 - Her suits are 40 % heavier: about 16,000 triangles, at the most 22,400 (`made_magician_09`), against 11,500 before and 10,000 agreed. She herself is 8,400 heavier over all her parts. She is alone in wearing them, so I think it costs nothing; say so if it does, one number (`FINE`) makes them lighter.
 - Nobody here can watch the spring move: the numbers are worked out, the pictures are stills. Judge it running down a hill.
 - After my game pictures I only drew the hidden skin in and made the spring milder; that was looked at in my own viewer and worked out, not run in the game again: Robin was playing, and I kept off the graphics card.

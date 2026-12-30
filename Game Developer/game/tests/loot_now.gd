@@ -1,6 +1,6 @@
 extends Bot
 ## What lies on a body can be taken from the frame it falls (Robin: "It should be able to loot instantly"): every kind, fallen in every way, right-clicked where its body shows and taken with E beside it, in the same moment and later.
-## FLAGS=--headless LIGHT=1 sh tools/play.sh loot_now C:/folder [who=green_slime,m_x] [of=1/3] [way=blow,air] [part=bodies,living,full,rises] [all=1: say every miss]      living: a living one under the same pointer; full: his bags are; rises: the drowned dead      Owner: Curt.
+## FLAGS=--headless LIGHT=1 sh tools/play.sh loot_now C:/folder [who=green_slime,m_x] [of=1/3] [way=blow,air] [part=bodies,living,full,rises] [all=1: say every miss] [part=full pics=1]      living: a living one under the same pointer; full: his bags are; rises: the drowned dead      Owner: Curt.
 ## Ways: blow; special (in the middle of each of its specials); shoved; air (off its feet); burn; far (shot from 20 m, he runs up); water; slope.
 
 const WHEN := [1, 5, 12, 24, 50]      ## frames after it fell: at once, falling, lying
@@ -248,6 +248,23 @@ func full() -> void:
 		if m.has_gift():
 			had += 1
 			if m._glow: lit += 1
+	if Main.args.has("pics"):
+		await _fresh()
+		await secs(1.0)
+		var w := Trial.mob("goblin_scavenger", 3.0) as Mob
+		await secs(0.5)
+		Combat.fell(w, Combat.hero, {"id": "swing"})
+		Drops.clear()
+		gives(w)
+		w.glow(true)
+		main.view.yaw += 1.1      # from the side: he does not stand before it
+		main.view.pitch = 0.45
+		main.view.want = 6.0
+		real = true
+		for i: int in [1, 6, 10, 20, 30]:      # so many frames after the last one
+			await step(i)
+			await pic("falls_%02d" % i)
+		real = false
 	want(had > 5 and lit == had, "%d of 60 wolves left something, and %d were lit in the same moment" % [had, lit])
 	await _fresh()
 	var m := Trial.mob("meadow_wolf", 3.0) as Mob

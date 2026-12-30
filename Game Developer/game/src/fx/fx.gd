@@ -389,6 +389,8 @@ func _whom() -> void:
 	if w.distance_squared_to(_foe) < 1e-4: return
 	_foe = w
 	for k: String in _mats: (_mats[k] as ShaderMaterial).set_shader_parameter("foe", w)
+	(Look.mat("crystal") as ShaderMaterial).set_shader_parameter("foe", w)      # the land's crystals thin out before him too
+	if is_instance_valid(Plants.it) and Plants.it.mats.size() > 1: Plants.it.mats[1].set_shader_parameter("foe", w)
 var _foe := Vector4.ZERO
 
 ## Of all that would shine the nearest and strongest get the lamps there are. They breathe a little, no two alike.

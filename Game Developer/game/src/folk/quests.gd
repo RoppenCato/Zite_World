@@ -2,7 +2,7 @@ class_name Quests
 extends RefCounted
 ## Quests: what is asked, how far he is, what it gives. Owner: Dale. The words and numbers: data/quests.json; the endless ones: bounties.gd; what lies on the ground for them: finds.gd.
 ##
-## A row of data/quests.json, "quests": id: {"name", "zone", "level" (it can be taken from two below, or "from"), "giver", "ender" (a person's id, or one for each class: {"warrior": .., "magician": ..}), "after": [ids that must be done],
+## A row of data/quests.json, "quests": id: {"name", "zone", "level" (it can be taken from two below, a boss's from there, or "from"), "giver", "ender" (a person's id, or one for each class: {"warrior": .., "magician": ..}), "after": [ids that must be done],
 ##   "say" (the offer), "wait" (asked about it meanwhile), "done" (the thanks), "tasks": [...], "xp" (a share of the level's own), "coins" (in kills of its level), "pick": [he chooses one], "gift": [he gets all], "with": [he gets when he takes it],
 ##   "fragment": the how-manieth piece of the Zite it brings}
 ## Things given: {"slot": "chest", "tier": 2, "rarity": "rare"}, {"slot": "weapon", "hand": 1 or 2, ...}: of his class; or {"id": "trk_...", "rarity"}; {"id": "food_1", "n": 3}.
@@ -95,8 +95,12 @@ static func state(id: String) -> String:                     ## "", "open" (can 
 static func soon(id: String) -> bool:
 	return state(id) == "" and _may(id) and Sheet.level >= first(id) - SOON
 
-## The level from which it can be taken.
-static func first(id: String) -> int: return int(row(id).get("from", int(row(id).level) - EARLY))
+## The level from which it can be taken: two before its own, a boss's from its own.
+static func first(id: String) -> int: return int(row(id).get("from", int(row(id).level) - (0 if hard(id) and not id.begins_with("b.") else EARLY)))
+
+## A boss's: a thing beside the road, well paid. No way onward hangs on one, and there are always two others open (tests/folk_check.gd). Its page says so.
+const HARD := "A hard one. Come back stronger, or with potions."
+static func hard(id: String) -> bool: return (row(id).get("tasks", []) as Array).any(func(t: Dictionary) -> bool: return t.kind == "boss")
 
 static func _may(id: String) -> bool:
 	var r := row(id)
@@ -212,7 +216,7 @@ static func card(id: String) -> Dictionary:
 		var t: Dictionary = r.tasks[i]
 		var have: int = int(q.counts[i]) if q else int(t.n) if s == "done" else 0
 		tasks.append({"words": keyed(t.words), "have": have, "n": int(t.n), "done": have >= int(t.n), "kind": t.kind})
-	return {"id": id, "name": r.name, "level": int(r.level), "zone": r.zone, "say": keyed(r.done if s in ["ready", "done"] else r.wait if s == "taken" else r.say), "tasks": tasks, "xp": xp(id), "coins": coins(id), "pick": picks(id),
+	return {"id": id, "name": r.name, "level": int(r.level), "zone": r.zone, "say": keyed(r.done if s in ["ready", "done"] else r.wait if s == "taken" else r.say) + ("\n" + HARD if hard(id) and s not in ["ready", "done"] else ""), "hard": hard(id), "tasks": tasks, "xp": xp(id), "coins": coins(id), "pick": picks(id),
 		"gift": (r.get("gift", []) as Array).map(func(g: Dictionary) -> Array: return [make(g, id), int(g.get("n", 1))]), "with": (r.get("with", []) as Array).map(func(g: Dictionary) -> Dictionary: return make(g, id)),
 		"giver": giver(id), "ender": ender(id), "state": s, "bounty": id.begins_with("b.")}
 

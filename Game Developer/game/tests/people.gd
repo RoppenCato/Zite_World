@@ -1,6 +1,6 @@
 extends Bot
 ## ALL the people of Hearthglade and the first quests by the keys a player has: talk, take, gather, fell, hand in, wear, learn; then waystone, inn, charm, a mount, falling and rising, a save in the middle. Owner: Dale.
-## sh tools/play.sh people C:/folder [cls=magician]      or: see=aurenhal (a picture of a hub, of each of its people, and what a frame of them costs)
+## sh tools/play.sh people C:/folder [cls=magician]      or: quests=<a land, or ids> (each quest by itself, by the keys), or: see=aurenhal (a picture of a hub, of each of its people, and what a frame of them costs)
 ## Where the land does not reach Hearthglade yet, all places are moved so that the hub lies on it (_bring_here). Mobs that are not there are felled by word (_fell).
 
 ## The houses, as long as main.gd does not start them itself (Chuck: docs/state/places.md); the people are set down anew on their floors.
@@ -27,6 +27,9 @@ func play() -> void:
 		return
 	if Main.args.has("passers"):
 		await _passers(str(Main.args.passers))
+		return
+	if Main.args.has("quests"):
+		await _each_quest(str(Main.args.quests))
 		return
 	if Main.args.has("squares"):
 		await _squares(str(Main.args.squares))
@@ -485,16 +488,21 @@ func _bring_here(hub: String, to: Vector2) -> void:
 func _to(who: String) -> bool:
 	if not Folk.people.has(who): return want(false, "%s lives" % who)
 	var p: Person = Folk.people[who]
-	if dist(p.at.x, p.at.z) > 30.0: await tp(p.at.x + 6.0, p.at.z + 3.0)
-	await go(p.at.x, p.at.z, 2.0, 15.0)
-	look_at_(p.at.x, p.at.z)
-	hold("forward")
-	await step(2)
-	let("forward")
-	await step(4)
-	if Folk.near().get("id", "") != who: Folk.speak(who)
-	else: act("use")
-	await step(6)
+	var far := dist(p.at.x, p.at.z) > 30.0
+	for side_: Vector2 in [Vector2(6, 3), Vector2(-5, 4), Vector2(4, -6), Vector2(-6, -4)]:
+		if far: await tp(p.at.x + side_.x, p.at.z + side_.y)
+		await go(p.at.x, p.at.z, 2.0, 15.0)
+		look_at_(p.at.x, p.at.z)
+		hold("forward")
+		await step(2)
+		let("forward")
+		await step(4)
+		if Folk.near().get("id", "") != who: Folk.speak(who)
+		else: act("use")
+		await step(6)
+		if Ui.panel != "": break
+		say("(%s is %.1f m off, the key is for %s: from another side)" % [who, dist(p.at.x, p.at.z), str(Folk.near().get("do", "nobody"))])
+		far = true
 	return want(Ui.panel != "", "%s speaks (%s)" % [who, Ui.panel])
 
 func _fell(mob: String, n: int, l := 1) -> void:
@@ -567,7 +575,98 @@ func _hand_in(id: String) -> void:
 	await _to(Quests.ender(id))
 	await _choose(GIVE)
 	_is(id, "done")
-	want(Sheet.level * 100000 + Sheet.xp > xp and Sheet.coins >= had, "it was worth it: level %d, %d xp, %d coins" % [Sheet.level, Sheet.xp, Sheet.coins])
+	want((Sheet.level * 100000 + Sheet.xp > xp or Sheet.level == 60) and Sheet.coins >= had, "it was worth it: level %d, %d xp, %d coins" % [Sheet.level, Sheet.xp, Sheet.coins])
+
+## quests=sunblossom (all of a land that are no boss's) or quests=sb_ducks,sb_snore: each by itself, by the keys: asked for, the place gone to, what lies there picked up, looked at, brought and told. What must fall falls by word (_fell); whether it lives there is looked at.
+func _each_quest(which: String) -> void:
+	Mobs.peace = true
+	var l := Array(which.split(",")) if not Zones.zones().any(func(z: Dictionary) -> bool: return z.id == which) else Quests.table().keys().filter(func(id: String) -> bool: return Quests.row(id).zone == which and not Quests.hard(id))
+	for id: String in l:
+		if not want(Quests.table().has(id), "there is a quest %s" % id): continue
+		var r := Quests.row(id)
+		await _shut()
+		Quests.log.clear()
+		Quests.done = {}
+		for q: String in Quests.table(): if q != id: Quests.done[q] = 1
+		Sheet.set_level(int(r.level))
+		for b in Sheet.BAG: Sheet.bag[b] = {}
+		Quests._stale = true
+		Finds._stale = true
+		await _to(Quests.giver(id))
+		await secs(0.6)
+		await pic(id + "_a", true)
+		await _choose(TAKE)
+		await _shut()
+		if not want(Quests.state(id) in ["taken", "ready"], "%s is taken (%s)" % [id, Quests.state(id)]): continue      # a word to bring is ready at once
+		for i: int in r.tasks.size(): await _does(id, i, r.tasks[i])
+		if r.tasks[-1].kind == "talk" and Quests.entry(id).get("counts", [0]).size() == 1:
+			await _to(Quests.ender(id))
+			await secs(0.6)
+			await pic(id + "_c", true)
+			await _choose(GIVE)
+			_is(id, "done")
+		else: await _hand_in(id)
+		say("%s: done" % id)
+	await _shut()
+
+func _does(id: String, i: int, t: Dictionary) -> void:
+	var there := func() -> bool: return int(Quests.entry(id).get("counts", [99, 99, 99])[i]) >= int(t.n)
+	if t.kind == "talk" or t.kind == "do": return
+	if t.kind == "reach":
+		var p := Quests.place(t.of)
+		var r := float(t.get("r", p.r))
+		await tp(p.x + (r + 14.0) * 0.8, p.z + (r + 14.0) * 0.6, p.x, p.z)
+		await secs(1.5)
+		if there.call(): say("%s: he was there before he went" % id)
+		await go(p.x, p.z, r * 0.6, 25.0, there)
+		await secs(0.6)
+		want(there.call(), "%s: he has been there (%.0f m from it)" % [id, dist(p.x, p.z)])
+		look_at_(p.x, p.z)
+		for a: Dictionary in Zones.areas(): if a.has("boss") and dist(a.x, a.z) < 100.0: look_at_(a.x, a.z)
+		await secs(1.5)
+		want(not Mobs.list.any(func(u: Unit) -> bool: return u.rank == "boss" and u.in_fight), "%s: no boss has noticed him" % id)
+		await pic(id + "_b", true)
+		return
+	var mobs: Array = t.get("from", Quests._list(t.of))
+	if t.kind == "gather" and not t.has("from"):
+		Quests._stale = true
+		await step(2)
+		var all := Finds._things.filter(func(q: Dictionary) -> bool: return q.quest == id)
+		want(all.size() >= int(t.n), "%s: enough lies there: %d for %d" % [id, all.size(), int(t.n)])
+		var n := 0
+		for q: Dictionary in all:
+			if there.call(): break
+			await tp(q.at.x + 4.0, q.at.z + 3.0, q.at.x, q.at.z)
+			await until(func() -> bool: return Finds._nodes.has(q.id), 3.0)
+			await go(q.at.x, q.at.z, 1.2, 8.0)
+			if n == 0:
+				await step(10)
+				side = [0.5, 2.6, 5.0]
+				await pic(id + "_b", true)
+				side = []
+			await until(func() -> bool: return Folk.near().get("kind", "") == "thing", 1.0)
+			var had := int(Quests.entry(id).counts[i])
+			act("use")
+			await secs(0.9)
+			if int(Quests.entry(id).get("counts", [0])[i]) == had: say("%s: one at %.0f, %.0f is not to be had (%s)" % [id, q.at.x, q.at.z, str(Folk.near().get("do", "nothing near"))])
+			n += 1
+		want(there.call(), "%s: he has them all" % id)
+		return
+	var a: Dictionary = Quests.place(t.at) if t.has("at") else Quests.homes(mobs, int(Quests.row(id).level))[0]
+	await tp(a.x, a.z)
+	await until(func() -> bool: return Mobs.list.any(func(u: Unit) -> bool: return u.id in mobs and not u.dead), 6.0)
+	want(Mobs.list.any(func(u: Unit) -> bool: return u.id in mobs and not u.dead), "%s: some %s live in %s" % [id, str(mobs), a.name])
+	for k in 60:
+		if there.call(): break
+		var u := Unit.new()
+		u.id = mobs[k % mobs.size()]
+		u.name = u.id
+		u.foe = true
+		u.level = int(Quests.row(id).level)
+		u.at = Vector3(a.x, 0, a.z)
+		Bus.it.felled.emit(u, Combat.hero)
+	await step(2)
+	want(there.call(), "%s: enough have fallen" % id)
 
 func _first_quests() -> void:
 	# a word

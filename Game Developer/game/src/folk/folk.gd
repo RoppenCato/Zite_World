@@ -181,7 +181,7 @@ static func _nearest(h: Hero) -> Dictionary:
 	for q: Dictionary in list + Stones.near(h.at) + Finds.near(h.at):
 		var way := Vector2(q.at.x - h.at.x, q.at.z - h.at.z)
 		var reach: float = {"person": REACH, "waystone": 4.2}.get(q.kind, 2.6)
-		if way.length() > reach or absf(q.at.y - h.at.y) > 3.5 or q.kind == "person" and people[q.id] is Passer: continue      # with a passer-by there is nothing to talk over
+		if way.length() > reach or absf(q.at.y - h.at.y) > (3.5 if q.kind != "person" else 0.9 if h.swim else 2.2) or q.kind == "person" and people[q.id] is Passer: continue      # with a passer-by there is nothing to talk over, and nobody talks through the boards he swims under
 		var w := way.length() - 1.2 * look.dot(way.normalized())      # what he faces goes before what is behind him
 		if q.kind == "waystone": w -= 1.8      # from its edge: it is wide
 		elif q.kind == "person":

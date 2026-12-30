@@ -6,7 +6,7 @@ import sys, os, time, math, importlib
 os.environ.setdefault('OPENBLAS_NUM_THREADS', '1'); os.environ.setdefault('OMP_NUM_THREADS', '1')
 from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-MODS = dict(ab='abilities', tal='talents', goods='goods', auras='auras', items='items')
+MODS = dict(ab='abilities', tal='talents', goods='goods', auras='auras', items='items', bags='bags')
 def load():
     o = {}
     for m in MODS.values():

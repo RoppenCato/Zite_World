@@ -443,6 +443,7 @@ static func scroll(place: int, where: Dictionary, dice: RandomNumberGenerator = 
 static func why_not(item: Dictionary) -> String:
 	if item.cls and item.cls != cls: return {"warrior": "Only a warrior can use that", "magician": "Only a magician can use that"}[item.cls]
 	if int(item.level) > level: return "Needs level %d" % item.level
+	if item.get("kind", "") == "elixir" and int(item.get("upto", Rules.MAX_LEVEL)) < level: return "Works only up to level %d" % item.upto
 	return ""
 
 ## From a place in the bag; gives why not, or "". slot: only for a trinket ("trinket2").

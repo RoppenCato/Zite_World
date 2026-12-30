@@ -5,9 +5,9 @@ extends Node3D
 
 ## name, metres a square, seen from .. to, how many a square metre, [low, middle, high] times
 const RINGS := [
-	{"what": "blade", "side": 8.0, "from": 0.0, "to": 13.0, "many": 70.0, "ring": Vector4(-2, -1, 7, 13), "even": 6.0, "thin": 1.25, "seed": 5},
-	{"what": "blade", "side": 8.0, "from": 0.0, "to": 34.0, "many": 46.0, "ring": Vector4(-2, -1, 24, 34), "even": 9.0, "thin": 1.25},
-	{"what": "tuft", "side": 16.0, "from": 14.0, "to": 96.0, "many": 3.4, "ring": Vector4(14, 26, 78, 96), "even": 26.0, "thin": 1.25},
+	{"what": "blade", "side": 8.0, "from": 0.0, "to": 13.0, "many": 120.0, "ring": Vector4(-2, -1, 7, 13), "even": 6.0, "thin": 1.25, "seed": 5},
+	{"what": "blade", "side": 8.0, "from": 0.0, "to": 34.0, "many": 60.0, "ring": Vector4(-2, -1, 24, 34), "even": 9.0, "thin": 1.25},
+	{"what": "tuft", "side": 16.0, "from": 14.0, "to": 96.0, "many": 4.4, "ring": Vector4(14, 26, 78, 96), "even": 26.0, "thin": 1.25},
 	{"what": "broad", "side": 32.0, "from": 66.0, "to": 240.0, "many": 0.36, "ring": Vector4(66, 92, 170, 240), "even": 80.0, "thin": 1.0},
 	{"what": "flower", "side": 16.0, "from": 0.0, "to": 46.0, "many": 3.0, "ring": Vector4(-2, -1, 36, 46), "even": 16.0, "thin": 1.0},
 	{"what": "spot", "side": 32.0, "from": 34.0, "to": 190.0, "many": 0.9, "ring": Vector4(34, 46, 140, 190), "even": 50.0, "thin": 1.2},
@@ -23,6 +23,7 @@ class Ring:
 
 var _rings: Array[Ring] = []
 var _grown := {}
+var _turn := 0
 
 func start() -> void:
 	var L := World.level()
@@ -142,8 +143,11 @@ func _soil(x: float, z: float, side: float) -> Vector3:
 	return o
 
 func tick(eye: Vector3, jump := false) -> void:
-	for r in _rings:
+	_turn = (_turn + 1) % _rings.size()
+	for n in _rings.size():
+		var r := _rings[n]
 		Plants._feet(r.mat)
+		if not jump and n != _turn: continue      # one ring a frame, so that no frame has them all to lay
 		var side: float = r.o.side
 		if not jump and eye.distance_squared_to(r.at) < side * side * 0.04: continue
 		r.at = eye

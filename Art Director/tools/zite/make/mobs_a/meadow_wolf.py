@@ -3,11 +3,11 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from foe import *; from four import *
 OUT = args()[0]
 b = Four(h=.86, long=.86, wide=.165, neck=(.24, .18), head=.38, tail=(.56, 4), leg=.58, thick=1.20, ear=.13); J = b.J; H, d = J['head'], b.hd
-RU, CR, DK, PL = '#c9553a', '#ffe6c0', '#6a2f55', '#84385a'
+RU, CR, DK, PL = '#b98f60', '#ffeccb', '#4c3d63', '#73607f'
 b.pair('lid', 'head', H + V(.19, -.40, .10) * d); b.bone('tongue', 'jaw', H + V(0, -.62, -.20) * d); b.noskin |= {'lidL', 'lidR', 'tongue'}
 # ---- the body
 body = b.flesh(2300, RU, chest=1.10, belly=.90, rump=.98, neck=1.22, legs=1.15, muscle=1.1); p = body.p; n = body.normals()
-dye(body, CR, ss(.10, -.50, n[:, 2]) * ss(.22, .42, p[:, 2]) * .95); dye(body, CR, ss(-.48, -.66, p[:, 1]) * ss(.74, .60, p[:, 2]) * ss(.34, .46, p[:, 2])); dye(body, CR, ss(-.10, -.45, n[:, 1]) * ss(.45, .0, n[:, 2]) * ss(-.40, -.52, p[:, 1])); dye(body, CR, ss(.30, .08, p[:, 2]) * .80); dye(body, PL, ss(.35, .85, n[:, 2]) * ss(.60, .72, p[:, 2]) * ss(-.52, -.36, p[:, 1]) * .85); spots(body, '#e8824a', 4, 7, .38, .10, ss(.35, .5, p[:, 2]) * ss(.72, .6, p[:, 2]) * .6)
+dye(body, CR, ss(.10, -.50, n[:, 2]) * ss(.22, .42, p[:, 2]) * .95); dye(body, CR, ss(-.48, -.66, p[:, 1]) * ss(.74, .60, p[:, 2]) * ss(.34, .46, p[:, 2])); dye(body, CR, ss(-.10, -.45, n[:, 1]) * ss(.45, .0, n[:, 2]) * ss(-.40, -.52, p[:, 1])); dye(body, CR, ss(.30, .08, p[:, 2]) * .80); dye(body, PL, ss(.35, .85, n[:, 2]) * ss(.60, .72, p[:, 2]) * ss(-.52, -.36, p[:, 1]) * .85); spots(body, '#dcae68', 4, 7, .38, .10, ss(.35, .5, p[:, 2]) * ss(.72, .6, p[:, 2]) * .6)
 # ---- the head: a broad skull, a square muzzle, a heavy brow
 f = Field(H - V(.85, 1.25, .75) * d, H + V(.85, .62, .75) * d, .024 * d); f.ell(H + V(0, -.12, .04) * d, V(.45, .42, .37) * d); [f.ell(H + V(.25 * x, -.16, -.10) * d, V(.24, .28, .24) * d, .10 * d) for x in (1, -1)]
 f.chain([H + V(0, -.34, -.02) * d, H + V(0, -.66, -.075) * d, H + V(0, -.88, -.085) * d], [.27 * d, .205 * d, .185 * d], .12 * d); f.ell(H + V(0, -.90, -.05) * d, V(.185, .13, .125) * d, .05 * d); f.chain([H + V(0, -.30, -.25) * d, H + V(0, -.60, -.29) * d, H + V(0, -.82, -.285) * d], [.19 * d, .145 * d, .115 * d], .05 * d)
@@ -44,5 +44,5 @@ def idl(u, p, s): lid(p, blink(u, .18, .22, .71)); p.rot('jaw', 6 + 5 * S(u * 6)
 b.idle(also=idl); b.walk(secs=.93, stride=.50, low=.02, head=6); b.trot(secs=.60); b.run(secs=.47, stride=.72, low=.03, lift=.17, also=lambda u, p, s: lid(p, 8))
 b.bite(secs=.87, also=lambda u, p, s: lid(p, 18 * bump(u, 0, .3, .6))); b.claw('attack2', .93, also=lambda u, p, s: lid(p, 16 * bump(u, 0, .4, .8))); b.pounce('leap', .90, high=.62); b.call('cast', 1.6, also=lambda u, p, s: lid(p, 60 * key(u, (0, 0), (.25, .1), (.45, 1), (.78, 1), (1, 0)))); b.flinch(also=lambda u, p, s: lid(p, 55 * bump(u, 0, .2, .9))); 
 def dead(u, p, s): a = key(u, (0, 0), (.25, .25), (.55, 1), (1, 1)); lid(p, 70 * key(u, (0, 0), (.1, .6), (.3, .2), (.6, 1), (1, 1))); p.rot('spine', 0, -6 * a); p.rot('chest', 0, -8 * a); p.rot('neck1', 0, -16 * a); p.rot('neck2', 0, -9 * a); p.rot('head', 0, -10 * a)
-b.fall(also=dead); settle(b, 'death', 'hips', .06)
+b.fall(also=dead); lay(b, 'death', 'hips', .06); part(b, 'windup', 'leap', 0, .23); part(b, 'leap', 'leap', .27, .93, True)
 b.save(OUT)

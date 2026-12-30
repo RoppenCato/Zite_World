@@ -80,4 +80,4 @@ def death(u, p):
     up = key(u, (0, REST), (.22, HIGH + 12), (.34, HIGH), (.58, np.array([0, 2, 5, 6, 4, 0, -3, -4, -4.])), (.68, np.array([0, 5, 9, 8, 6, 4, 2, 2, 4.])), (.80, np.zeros(N)), (1, np.zeros(N))); w = key(u, (0, 0), (.12, 18), (.24, -16), (.34, 8), (.5, 0), (1, 0)); ro = key(u, (0, 0), (.36, 0), (.62, 78), (.72, 104), (.80, 97), (1, 100)); cy = key(u, (0, 0), (.45, 0), (.85, 1), (1, 1)) * np.array([-26, -14, 0, 12, 22, 28, 24, 14, 4.])
     lay(p, up, w * np.linspace(0, 1, N) + cy, ro * np.ones(N), key(u, (0, 5), (.25, 50), (.5, 24), (.7, 36), (1, 26))); eyes_(p, u * 2, .5 * (1 - u), 40 * ss(.4, .7, u)); p.rot('eyeL', 0, 0, 34 * ss(.45, .7, u)); p.rot('eyeR', 0, 0, 50 * ss(.45, .75, u))
 r.clip('death', 1.8, death, False); r.ground('death')
-r.marks['mouth'] = (B[-1], (0, -1.05, 0)); r.save(OUT)
+r.marks['mouth'] = (B[-1], (0, -1.05, 0)); whole(r); r.save(OUT)

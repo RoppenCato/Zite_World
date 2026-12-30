@@ -6,6 +6,13 @@
 from zw import *; from rig import *
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector as Vec
+import zw
+def leaf(L, W, col='leaf', bend_=.25, fold=.25, n=5, tip=None, wide=.42, sway=1.0, thick=0.0):
+    """zw.leaf, tried again when its last corner is no number (some values of `wide`)"""
+    for k in (0, .003, .007, .011):
+        with np.errstate(invalid='ignore'): s = zw.leaf(L, W, col, bend_, fold, n, tip, wide + k, sway, thick)
+        if np.isfinite(s.p).all(): return s
+    raise ValueError('leaf')
 def flat_(p, f, col, a): s = Skin(np.array(p, float), np.array(f)); s = paint_(s, col); s.a[:] = a; return s
 def stroke(P, w, col='cyan', a=.15, n=None, ends=True):
     P = np.asarray(P, float); n = n or max(4, len(P) * 3); T = np.linspace(0, 1, n + 1); Q = np.array([spline(P, t) for t in T]) if len(P) > 2 else P[0] + (P[1] - P[0]) * T[:, None]; w = np.interp(T, np.linspace(0, 1, len(np.atleast_1d(w))), np.atleast_1d(w)); D = unit(np.gradient(Q, axis=0)); N = np.stack([-D[:, 1], D[:, 0]], 1); p, f = [], []
@@ -47,3 +54,24 @@ def shine(c, r, col='cyan', a=.1, n=8, m=6): s = ball(c, r, col, n, m); s.a[:] =
 def gem_eye(c, r, d, col='cyan', rim='ink', a=.1):
     """a bead of an eye: dark rim, a bright heart, a glint"""
     c = np.asarray(c, float); d = unit(d); o = ball(c, r, rim, 9, 6); i = ball(c + d * r * .30, r * .80, col, 9, 6); i.a[:] = a; dye(i, 'white', ss(.35, .95, (i.p - c) @ d / r) * .35); u = V(0, 0, 1) - d * d[2]; g = ball(c + unit(d + unit(u) * .55 + V(.25, 0, 0)) * r * 1.02, r * .22, 'white', 5, 4); g.a[:] = .05; return fuse([o, i, g])
+# ---------------------------------------------------------------- movements of a man, laid end to end
+def chained(m, name, segs, fade=.07, loop=False, also=None, **kw):
+    """a movement for a Man out of parts of lent ones: segs [(source, from s, to s, secs it shall take), ...]; to = from: a pose held. fade: seconds the joints take. also(u, p, s) as in lend"""
+    S_ = [m._src(q[0]) for q in segs]; T = np.cumsum([0] + [q[3] for q in segs]); tot = T[-1]
+    def pose(i, t):
+        q, h = S_[i]; _, a, b, d = segs[i]; x = float(np.clip((a + (b - a) * (t - T[i]) / max(d, 1e-6)) * 30, 0, len(q) - 1)); j = int(x); w = x - j; k = min(j + 1, len(q) - 1); return q[j] * (1 - w) + q[k] * w, h[j] * (1 - w) + h[k] * w
+    def f(u, p):
+        t = min(u * tot, tot - 1e-6); i = min(int(np.searchsorted(T, t, 'right') - 1), len(segs) - 1); D, h = pose(i, t)
+        for j, w in ((i + 1, .5 * (1 - (T[i + 1] - t) / fade)) if i + 1 < len(segs) and T[i + 1] - t < fade else (i, 0), (i - 1, .5 * (1 - (t - T[i]) / fade)) if i and t - T[i] < fade else (i, 0)):
+            if w > 0: E, g = pose(j, t); D, h = D * (1 - w) + E * w, h * (1 - w) + g * w
+        U, _, Vt = np.linalg.svd(D); m.lay(p, U @ Vt, h, u=u, s=u * tot, also=also, **{**{k: v for k, v in m.nature.items() if k != 'also'}, **kw})
+    m.clip(name, tot, f, loop)
+def fastest(m, src, bone='RightHand'):
+    """when that hand is fastest and where it is lowest or foremost, to know when a lent blow lands: (seconds, seconds)"""
+    from man import PAR, SRC, _LN
+    q, h = m._src(src); P = []
+    for D, g in zip(q, h):
+        W = {'Hips': g}; G = dict(zip(_LN, D))
+        for n in _LN[1:]: W[n] = W[PAR[n]] + G[PAR[n]] @ (SRC[n] - SRC[PAR[n]])
+        P.append(W[bone])
+    P = np.array(P); v = np.linalg.norm(np.diff(P, axis=0), axis=1) * 30; return int(v.argmax()) / 30, int(P[:, 1].argmin()) / 30, round(float(v.max()), 1)

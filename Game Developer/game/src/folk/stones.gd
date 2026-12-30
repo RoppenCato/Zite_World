@@ -12,7 +12,7 @@ const MAKE := 150.0
 
 static var known := {}
 static var bound := "hearthglade"
-static var placed := {}              ## hub: {"x", "z"} from world/places
+static var placed := {}              ## hub: {"x", "z", "y" over the sea, where it stands on a deck} from world/places
 static var _wait := 0.0
 static var _root: Node3D
 static var _nodes := {}              ## hub: {"node", "core", "shaft", "motes", "t"}
@@ -57,9 +57,9 @@ static func spot(hub: String) -> Vector3:
 			var h := Zones.one(hub)
 			q = {"x": float(h.get("x", 0)) + 10.0, "z": float(h.get("z", 0)) + 14.0}
 		if not placed.has(hub): for s: Dictionary in Finds.spots(): if s.kind == "waystone" and s.id == hub: q = s
-		_at[hub] = Vector3(q.x, 0, q.z)
+		_at[hub] = Vector3(q.x, float(q.y) if placed.has(hub) and q.has("y") else World.height(q.x, q.z), q.z)
 	var p: Vector3 = _at[hub]
-	return Vector3(p.x, World.floor_at(p.x, p.z, World.height(p.x, p.z) + 0.5), p.z)
+	return Vector3(p.x, World.floor_at(p.x, p.z, p.y + 0.5), p.z)
 
 ## Before the stone, on the side of the hub's middle.
 static func before(hub: String) -> Vector3:

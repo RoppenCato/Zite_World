@@ -3,9 +3,24 @@ extends Bot
 ## sh tools/play.sh people C:/folder [cls=magician]      or: see=aurenhal (a picture of a hub, of each of its people, and what a frame of them costs)
 ## Where the land does not reach Hearthglade yet, all places are moved so that the hub lies on it (_bring_here). Mobs that are not there are felled by word (_fell).
 
+## The houses, as long as main.gd does not start them itself (Chuck: docs/state/places.md); the people are set down anew on their floors.
+func _houses() -> void:
+	if is_instance_valid(Places.it): return
+	say("(main.gd does not start the places: the test does)")
+	Places.start(main)
+	Folk._root.queue_free()
+	Folk.start(main)
+	_built = true
+var _built := false
+func _process(dt: float) -> void: if _built: Places.tick(dt, View.cam.global_position)
+
 func play() -> void:
 	Save.began = true
+	_houses()
 	Sheet.make("Testling", str(Main.args.get("cls", "warrior")), {})
+	if Main.args.get("only", "") == "mounts":
+		await _mounts_heard()
+		return
 	if Main.args.has("see"):
 		await _see(str(Main.args.see))
 		return
@@ -38,6 +53,7 @@ func _see(hub: String) -> void:
 	for p: Person in who.slice(from, from + 20):
 		p.set_home(p.at, p.home_yaw)
 		await tp(p.at.x + sin(p.yaw) * 3.0, p.at.z + cos(p.yaw) * 3.0, p.at.x, p.at.z)
+		hero().place(Vector3(hero().at.x, p.at.y, hero().at.z), hero().yaw)      # on his floor, if he stands on a deck
 		main.view.want = 0.9
 		main.view.far = 0.9
 		hero().visible = false
@@ -306,27 +322,56 @@ func _places() -> void:
 
 ## Each of the three calls as he gets on, is heard walking, says something standing, and the wyrm beats its wings in a jump.
 func _mounts_heard() -> void:
+	var field := Zones.one("dewdrop_glade")      # in the open: the camp has fences
+	await tp(field.x, field.z)
+	Mobs.peace = true
 	for id: String in Mounts.ALL:
 		Mounts.owned[id] = true
 		await secs(0.5)
 		Snd.heard.clear()
 		Folk.mount(id)
-		await secs(1.6)
+		await until(func() -> bool: return Folk.riding() == id, 2.0)
 		if not want(Folk.riding() == id, "he rides %s" % id): continue
+		var leant := 0.0      # it rears as it calls, and he with it, as the whole seat does
+		var off := 0.0
+		for i in int(1.3 / F):
+			await step()
+			var up: Vector3 = hero().fig.global_basis.y.normalized()
+			leant = maxf(leant, rad_to_deg(up.angle_to(Vector3.UP)))
+			off = maxf(off, rad_to_deg(up.angle_to(Mounts.seat_now().basis.y.normalized())))
+			if Main.args.has("course"): say("%s %d %s: he %.0f, the seat %.0f" % [id.substr(6), i, Mounts._gait, rad_to_deg(up.angle_to(Vector3.UP)), rad_to_deg(Mounts.seat_now().basis.y.normalized().angle_to(Vector3.UP))])
+			if i == int(0.45 / F):
+				side = [1.6, 0.2, 7.0]
+				await pic("rears_" + id)
+				side = []
+		want(leant > 2.0 and off < 1.0, "it rears, and he leans with its back (%.0f degrees, never more than %.0f from the seat)" % [leant, off])
 		Mounts._still = 0.2      # it would be a while
 		await secs(0.6)
+		want(hero().fig.global_basis.y.normalized().angle_to(Vector3.UP) < 0.25, "and sits upright again")
 		hold("forward")
-		await secs(0.8)
+		await secs(1.2)
+		var was: float = Mounts._anim.current_animation_position if Mounts._anim else 0.0
+		await step(3)
+		want(Mounts._anim == null or Mounts._anim.is_playing() and Mounts._anim.current_animation_position != was, "its legs go on after the first stride (%s, x%.2f)" % [Mounts._gait, Mounts._anim.speed_scale if Mounts._anim else 0.0])
+		side = [1.6, 0.2, 7.0]
+		await pic("run_" + id)
+		side = []
 		act("jump")
 		await secs(1.2)
 		let("forward")
 		await secs(0.4)
+		side = [1.6, 0.2, 7.0]
+		await pic("on_" + id)
+		side = []
 		var l: Array = ["_call", "_idle", "_step"] + (["_wing"] if id == "mount_starwyrm" else [])
 		var none := l.filter(func(q: String) -> bool: return not id + q in Snd.heard or not Snd.has(id + q))
 		want(none.is_empty(), "and it is heard: %s, %d steps%s" % [", ".join(l), Snd.heard.count(id + "_step"), "" if none.is_empty() else ", but not " + str(none)])
 		if id != "mount_starwyrm": want(not "mount_starwyrm_wing" in Snd.heard, "no wings on it")
 		Folk.mount()
 		await secs(0.3)
+	Mobs.peace = false
+	Folk.to("hearthglade")
+	await secs(0.5)
 
 # ---------------------------------------------------------------- a stall, the inn, a bounty, a chest, an herb
 

@@ -58,7 +58,8 @@ static func _spots() -> void:
 			used[p.row.spot] = n + 1
 			var yaw := float(s.get("yaw", p.home_yaw))
 			var aside := (1.3 * ceilf(n / 2.0)) * (1.0 if n % 2 else -1.0)      # two with one place stand side by side
-			p.row = p.row.merged({"x": float(s.x) + cos(yaw) * aside, "z": float(s.z) - sin(yaw) * aside, "y": float(s.get("y", 0.0))}, true)
+			p.row = p.row.merged({"x": float(s.x) + cos(yaw) * aside, "z": float(s.z) - sin(yaw) * aside}, true)
+			if s.has("y"): p.row.y = float(s.y)
 			_of[p.id] = p.row
 			p.set_home(Vector3(p.row.x, 0, p.row.z), yaw)
 		if t.spots.has("waystone"): Stones.placed[h.id] = t.spots.waystone
@@ -221,5 +222,8 @@ static func to(hub_or_person: String) -> void:
 		var h := Zones.one(hub_or_person)
 		if h.is_empty(): return
 		at = Vector3(h.x, 0, h.z + 9.0)
+		if Stones.placed.get(hub_or_person, {}).has("y"):      # a hub on decks: before its stone
+			at = Stones.before(hub_or_person)
+			yaw = atan2(float(h.x) - at.x, float(h.z) - at.z)
 	Hero.it.place(at, yaw)
 	Main.it.view.yaw = yaw

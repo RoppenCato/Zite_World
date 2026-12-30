@@ -13,7 +13,7 @@ Owner: Dale. Code `game/src/folk/`, tables `game/data/npcs.json quests.json shop
 | `bounties.gd` | from level 20, without end, by rule: three to fell and a boss a day in every hub that has a board; in Aurenhal of the whole land at his level. An id is all of it: `b.<hub>.<place>.<turn>.<level>` |
 | `trade.gd` | stalls, buying back the last eight, the stables. Prices are Norm's |
 | `stones.gd` | waystones, the Homeward Charm (5 s, sleeps 10 min), rising at the nearest stone he knows (by himself after 8 s) |
-| `mounts.gd` | the animal and its sounds (`<mount>_call _step _idle`, `mount_starwyrm_wing`: Melvin, SD); how he goes on it is `Hero.ride` |
+| `mounts.gd` | the animal and its sounds (`<mount>_call _step _idle`, `mount_starwyrm_wing`: Melvin, SD); how he goes on it is `Hero.ride`. Percy's paces: the feet hold still at walk 1.8, run_slow 5.4, run 8.64 (stag) or 10.8 m/s; it rears (`cast`) as it calls, and he leans with the whole `seat`. Figures brought in by Godot's own way are moved by the game's time (`advance`), and their loops are set here: the import does not know them |
 | `finds.gd` | what a quest asks him to pick up, chests, herbs |
 | `glow.gd` | their light, and plain turned shapes for what has no model |
 
@@ -30,8 +30,14 @@ A new quest is a row in `quests.json`; a new person a row in `npcs.json`. Then `
 | --- | --- |
 | `sh tools/folk.sh` | without the game, seconds: everybody and everything a quest names is there; a warrior and a magician do all 89 in order by events alone; bounties, stalls, saving |
 | `sh tools/play.sh people C:/folder [cls=magician]` | the first six quests by the keys, one slime fought for real (the others felled by word), a save in the middle, trainer, stall, inn, bounty, waystone, charm, the three mounts and what is heard of them, falling, the nearest chest and herb |
+| `sh tools/play.sh people C:/folder only=mounts` | half a minute: the three mounts alone, how they rear, run, leap and sound (`course=1` says each step) |
 | `sh tools/play.sh people C:/folder see=aurenhal lvl=20 from=20` | a picture of a hub and of twenty of its people, and what a frame of them costs |
 | `play="hub hearthglade; hub maela; quest sb_drops ready; snap a"` | in `tools/run.sh`: he stands in a hub, or before somebody; a quest taken (with all before it done), made ready, done, or one step on |
+
+## The people's movements
+
+`idle walk talk talk2 work tend sit stir sweep cheer`: a figure of its own (`models/folk/`) uses those it has, takes the rest from `hero/hero_m`, then from `people.glb`; what nobody has is replaced by `Person.ELSE`. One who speaks takes `talk` or `talk2`; one whose quest is done cheers once. The starter's people in other clothes speak with their hands as before.
+A person on a deck: `y` in `world/places/<hub>.json` is the height over the sea.
 
 ## What stands in for something
 

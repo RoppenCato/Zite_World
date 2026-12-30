@@ -3,10 +3,10 @@
     m.hair_3 f.head_1 m.beard_* f.* all      these are modelled anew first (head_1 is face_1, eyes_1, iris_1, brows_1 together). What was never made is always made
     clips=idle,run     only these (for a quick look);   to=work/hero   somewhere else than out/game/models/hero"""
 import sys, os, time, fnmatch; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hair import *; from under import under; from hero_parts import keep, kept, there; import man
+from hair import *; from under import under; from shirt import shirt; from hero_parts import keep, kept, there; import man
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..'));
 A = args(); K = dict(q.split('=', 1) for q in A if '=' in q); ask = ['*' if q == 'all' else q for q in A if '=' not in q]; to = os.path.join(ROOT, K.get('to', 'out/game/models/hero')); os.makedirs(to, exist_ok=True)
-PARTS = {'m': ['body', 'under'] + ['head_%d' % i for i in range(1, 5)] + ['hair_%d' % i for i in range(1, 7)] + ['beard_%d' % i for i in range(1, 5)], 'f': ['body', 'under'] + ['head_%d' % i for i in range(1, 5)] + ['hair_%d' % i for i in range(1, 7)]}
+PARTS = {'m': ['body', 'under', 'shirt'] + ['head_%d' % i for i in range(1, 5)] + ['hair_%d' % i for i in range(1, 7)] + ['beard_%d' % i for i in range(1, 5)], 'f': ['body', 'under', 'shirt'] + ['head_%d' % i for i in range(1, 5)] + ['hair_%d' % i for i in range(1, 7)]}
 def names_of(n): return [k + n[4:] for k in ('face', 'eyes', 'iris', 'brows')] if n[:4] == 'head' else [n]
 def make(m, n):
     sex = m.sex; t = time.time()
@@ -14,6 +14,7 @@ def make(m, n):
         s, W = flesh(sex); q = s.p; k = ss(1.47, 1.55, q[:, 2]) * ss(.135, .100, np.abs(q[:, 0])); q[:, :2] = V2 + (q[:, :2] - V2) * (1 - (.17 if sex == 'm' else .02) * k)[:, None]      # the throat drawn in beneath the jaw, so that the jaw has an edge (armour does not reach there)
         finish(s, brush=.3); dye(s, '#c4857c', (.60 if sex == 'm' else .40) * ss(1.500, 1.565, q[:, 2]) * ss(.05, -.01, q[:, 1]) * ss(.11, .07, np.abs(q[:, 0]))); keep(sex, n, s, W)
     elif n == 'under': keep(sex, n, *under(m))
+    elif n == 'shirt': keep(sex, n, *shirt(m))
     elif n[:4] == 'head': h = head(sex, int(n[5:])); [keep(sex, k + n[4:], h[k], m.solid(h[k], 'Head')) for k in ('face', 'eyes', 'iris', 'brows')]
     elif n[:4] == 'hair': keep(sex, n, *hair(m, int(n[5:])))
     elif n[:5] == 'beard': keep(sex, n, *beard(m, int(n[6:])))

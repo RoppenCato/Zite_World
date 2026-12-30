@@ -163,23 +163,28 @@ func tell(e: FxOne) -> void:
 	e.k = _big(e)
 	e.hold(0.2)
 	e.later(secs, e.stop)
+	var up := Vector3(0, e.num("up", 0.0), 0)      # the top of the staff over the hand that holds it, where the model has no mark for it
+	if on == "hand_r" and e.unit is Mob and e.unit.spot("weapon").distance_to(e.unit.spot("hand_r")) > 0.3 * e.k:      # a tip of its own (else "weapon" is the hand itself)
+		on = "weapon"
+		up = Vector3.ZERO
 	if of in ["rock", "air", "sand"]:
 		e.swarm(12, 1, -0.5, {"on": on, "r0": 0.9, "r1": 0.05, "ease": -1.6, "s0": 0.04, "s1": 0.015, "stretch": 1.2, "a": 0.7})
 		e.puff(6, -0.9, "c4b08c" if of != "sand" else "e2be82", {"on": "feet", "r0": 0.2, "r1": 0.8, "ball": 0.1, "rise": 0.3, "s0": 0.18, "s1": 0.45, "a": 0.35})
 	else:
-		var halo := e.flare(0, 0.5, 0.5, 0.0, {"on": on, "a": 0.6})
-		var core := e.flare(2, 0.1, 0.1, 0.0, {"on": on, "turn": 1.6})
+		# a small dense light in his hand or on his staff: he himself keeps his own colours, or one sees nobody
+		var halo := e.flare(0, 0.5, 0.5, 0.0, {"on": on, "at": up, "a": 0.38})
+		var core := e.flare(2, 0.1, 0.1, 0.0, {"on": on, "at": up, "turn": 1.6, "near": 0.15})
 		e.each(func(_dt: float) -> void:
 			var u := minf(e.t / secs, 1.0)
-			FxOne.put(core, "F", Vector4(2, 0.07 + 0.20 * u, 0.3, 1.6))
-			FxOne.put(halo, "F", Vector4(0, 0.35 + 0.55 * u, 0.3, 0.0)))
-		e.swarm(20, s.mote, -0.55, {"on": on, "r0": 1.0, "r1": 0.05, "ease": -1.7, "s0": 0.05, "s1": 0.02, "stretch": 1.0 if int(s.mote) == 1 else 0.0, "turn": 2.4})
-		e.swarm(6, s.bit, -0.7, {"on": on, "r0": 0.15, "r1": 0.4, "rise": 0.35, "s0": 0.12, "s1": 0.05, "kinds": s.kinds, "spin": 3.0})
+			FxOne.put(core, "F", Vector4(2, 0.08 + 0.15 * u, 0.3, 1.6))
+			FxOne.put(halo, "F", Vector4(0, 0.24 + 0.26 * u, 0.3, 0.0)))
+		e.swarm(20, s.mote, -0.55, {"on": on, "at": up, "r0": 1.0, "r1": 0.05, "ease": -1.7, "s0": 0.05, "s1": 0.02, "stretch": 1.0 if int(s.mote) == 1 else 0.0, "turn": 2.4})
+		e.swarm(6, s.bit, -0.7, {"on": on, "at": up, "r0": 0.15, "r1": 0.4, "rise": 0.35, "s0": 0.12, "s1": 0.05, "kinds": s.kinds, "spin": 3.0})
 		e.ground(0, 1.3, 0.0, {"on": "feet", "a": 0.4})
-		e.lamp(5.0, 1.6, 0.0, {"on": on, "at": Vector3.ZERO})
+		e.lamp(4.0, 0.5, 0.0, {"on": on, "at": up * e.k + Vector3(0, 0.35, 0)})
 	var glint := maxf(0.0, secs - 0.26)
-	e.flare(4, 0.75, 0.10, 0.24, {"on": on, "d": glint, "near": 0.3, "a": 0.7})
-	e.flare(1, 0.15, 0.62, 0.22, {"on": on, "d": glint, "near": 0.3, "rays": 5.0, "hot": 1.8})
+	e.flare(4, 0.60, 0.10, 0.24, {"on": on, "at": up, "d": glint, "near": 0.3, "a": 0.7})
+	e.flare(1, 0.15, 0.55, 0.22, {"on": on, "at": up, "d": glint, "near": 0.3, "rays": 5.0, "hot": 1.8})
 
 ## Dust under his feet and wind before him while he runs. {unit}
 func rush(e: FxOne) -> void:
@@ -350,8 +355,8 @@ func lob(e: FxOne) -> void:
 	match what:
 		"stone":
 			e.rock("rock", 0.42, 0.0, {"stone": "8a7e70", "turn": Vector2(5.0, 3.4)})
-			e.trail(4, 0.42, 0.5, {"c": "earth", "a": 0.5})
-			e.emit(24.0, 4, {"kinds": 2, "paint": "b8a48a", "add": 0.0, "life": 0.7, "s0": 0.2, "s1": 0.55, "wild": 0.3, "a": 0.4})
+			e.trail(4, 0.32, 0.3, {"c": "earth", "a": 0.35})      # thin: whoever threw it stands behind it
+			e.emit(12.0, 4, {"kinds": 2, "paint": "b8a48a", "add": 0.0, "life": 0.5, "s0": 0.14, "s1": 0.34, "wild": 0.3, "a": 0.26})
 			e.emit(10.0, 11, {"paint": "7a6a58", "add": 0.0, "life": 0.7, "s0": 0.08, "s1": 0.06, "wild": 0.9, "fall": 9.0})
 		"jar", "keg":
 			var big := 0.20 if what == "jar" else 0.34
@@ -430,13 +435,13 @@ func dart_hit(e: FxOne) -> void:
 	e.k = 1.0
 	var s := e.style()
 	e.flare(1, 0.25, 1.1, 0.18, {"near": 0.4})
-	e.flare(0, 0.7, 1.35, 0.32, {"a": 0.8})
+	e.flare(0, 0.6, 1.1, 0.28, {"a": 0.45})
 	if _of(e) in ["fire", "dark"]: e.flare(3, 0.3, 0.85, 0.42, {"near": 0.2})
 	else: e.flare(4, 0.2, 0.95, 0.32, {"near": 0.2, "a": 0.7})
 	e.swarm(20, s.bit, 0.65, {"r1": 1.2, "kinds": s.kinds, "s0": 0.15, "s1": 0.05, "spin": 4.0, "fall": 6.0 if int(s.bit) in [6, 11, 12, 10, 9] else 0.0, "add": 0.3})
 	e.swarm(12, 1, 0.42, {"r1": 1.4, "s0": 0.05, "s1": 0.012, "stretch": 1.6, "fall": 4.0})
 	e.mist(6, 0.8, {"r1": 0.7, "s0": 0.25, "s1": 0.65, "a": 0.35})
-	e.lamp(7.0, 2.6, 0.3)
+	e.lamp(6.0, 1.0, 0.3)
 
 ## Something rolls or runs along the ground, moved by whoever sent it: move(). what: snow wave blade.  {at, r: half as broad as it is}
 func roller(e: FxOne) -> void:
@@ -686,8 +691,8 @@ func song(e: FxOne) -> void:
 		if e.over < INF or randf() > dt * 22.0: return
 		var p := e.to + Vector3(randf() - 0.5, randf() - 0.3, randf() - 0.5) * 1.2
 		e.fx.mote(p, (e.from - p) / 1.3 + Vector3(randf() - 0.5, 0.9 * randf(), randf() - 0.5), Color(e.pal[0].x, e.pal[0].y, e.pal[0].z), 13 if randf() < 0.5 else 12, 1.2, 0.17, 0.08, 0.0, 0.0))
-	for i in 5: e.flare(4, 0.2, 1.5, 0.8, {"d": i * secs / 5.0, "a": 0.6})
-	e.lamp(8.0, 1.6, 0.0, {"at": Vector3.ZERO})
+	for i in 5: e.flare(4, 0.2, 1.3, 0.8, {"d": i * secs / 5.0, "a": 0.4})
+	e.lamp(6.0, 0.5, 0.0, {"at": Vector3(0, 0.4, 0)})
 
 ## He is bewitched. {at: his breast}
 func hexed(e: FxOne) -> void:

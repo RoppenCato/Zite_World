@@ -4,7 +4,7 @@ extends RefCounted
 ## What others may call is written here first, and stays. How the boards are handed what they show: docs/folk-ids.md, 3.
 ##
 ## The parts behind it, in this folder: person.gd (one of them, what he does all day), speech.gd (what is said, and what may be chosen), quests.gd, bounties.gd, trade.gd (stalls), stones.gd (waystones, the charm, falling and
-## rising), mounts.gd, finds.gd (things to gather, chests, herbs), glow.gd (their light).
+## rising), passer.gd (who has somewhere to go), streets.gd (the ways of a town, found by themselves), lent.gd (their movements), carried.gd (what they carry), mounts.gd, finds.gd (things to gather, chests, herbs), glow.gd (their light).
 
 const AHEAD := 200.0             ## metres: whoever lives nearer is read beside the game
 const REACH := 3.4
@@ -16,6 +16,8 @@ static var _of := {}                                         ## id -> row
 static var _root: Node3D
 static var _near := {}
 static var _marked := 0.0
+static var _about: Array[Person] = []                         ## those within AHEAD of him: nobody else is looked at every frame
+static var _from := Vector3.INF
 static var _where := {"zone": "", "area": "", "hub": ""}
 static var _look := 0.0
 static var _plated := {}
@@ -27,6 +29,9 @@ static func start(main: Node3D) -> void:
 	people = {}
 	_of = {}
 	_near = {}
+	_about.clear()
+	_from = Vector3.INF
+	_marked = 0.0
 	_plated = {}
 	_plate_them = not ResourceLoader.exists("res://src/ui/plates.gd")
 	with = ""
@@ -38,6 +43,11 @@ static func start(main: Node3D) -> void:
 		_of[r.id] = r
 		people[r.id] = Person.new(r)
 	_spots()
+	Streets.start()
+	for r: Dictionary in Data.table("passers").people:
+		_of[r.id] = Streets.row(r)
+		people[r.id] = Passer.new(_of[r.id])
+	Lent.start()
 	Quests.start()
 	Trade.start()
 	Stones.start(_root)
@@ -52,9 +62,19 @@ static func _spots() -> void:
 		var t: Variant = JSON.parse_string(FileAccess.get_file_as_string(f))
 		if not t is Dictionary or not t.get("spots") is Dictionary: continue
 		var used := {}
+		var stalls: Array = (t.get("things", []) as Array).filter(func(q: Dictionary) -> bool: return "/stall_" in str(q.m))
 		for p: Person in people.values():
 			if p.row.hub != h.id or not t.spots.has(p.row.spot): continue
 			var s: Dictionary = t.spots[p.row.spot]
+			if p.row.get("stall", false) and stalls:      # one of a market: behind the next stall that is free, not in a row with the others
+				var to := func(q: Dictionary) -> float: return Vector2(float(q.x) - float(s.x), float(q.z) - float(s.z)).length()
+				stalls.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return to.call(a) < to.call(b))
+				var q: Dictionary = stalls.pop_front()
+				var w := float(q.get("yaw", 0.0))
+				p.row = p.row.merged({"x": float(q.x) - sin(w) * 1.5, "z": float(q.z) - cos(w) * 1.5}, true)
+				_of[p.id] = p.row
+				p.set_home(Vector3(p.row.x, 0, p.row.z), w)
+				continue
 			var n: int = used.get(p.row.spot, 0)
 			used[p.row.spot] = n + 1
 			var yaw := float(s.get("yaw", p.home_yaw))
@@ -63,7 +83,10 @@ static func _spots() -> void:
 			if s.has("y"): p.row.y = float(s.y)
 			_of[p.id] = p.row
 			p.set_home(Vector3(p.row.x, 0, p.row.z), yaw)
-		if t.spots.has("waystone"): Stones.placed[h.id] = t.spots.waystone
+		if t.spots.has("waystone"):
+			var w: Dictionary = t.spots.waystone
+			Stones.placed[h.id] = w
+			Stones.beside[h.id] = (t.get("things", []) as Array).filter(func(q: Dictionary) -> bool: return absf(float(q.x) - float(w.x)) < 22.0 and absf(float(q.z) - float(w.z)) < 22.0 and Stones._in_the_way(str(q.m)))
 
 static func who(id: String) -> Dictionary: return _of.get(id, {})
 ## Where somebody is, or null.
@@ -79,17 +102,24 @@ static func tick(dt: float) -> void:
 	if _root == null or not is_instance_valid(_root): return
 	var h := Hero.it
 	_marked -= dt
-	if _marked <= 0.0:
+	if _marked <= 0.0 or _from.distance_squared_to(h.at) > 225.0:
 		_marked = 0.4
+		_from = h.at
+		Streets.tick(h.at)
+		_about.clear()
+		for p: Person in people.values():
+			var off := maxf(absf(p.at.x - h.at.x), absf(p.at.z - h.at.z))
+			if off > AHEAD and p.node == null: continue
+			_about.append(p)
+			if p.node == null: Models.ahead(p.row.model)      # read beside the game, long before he sees them
 		_marks(h.at)
+	Person.eye = View.cam.global_position
+	Person.ahead = -View.cam.global_basis.z
 	list.clear()
 	var may := true       # one new figure a frame at the most
 	var talks := Ui.panel != "" and with != ""
-	for p: Person in people.values():
-		if p.node == null:
-			var off := maxf(absf(p.at.x - h.at.x), absf(p.at.z - h.at.z))
-			if off < AHEAD: Models.ahead(p.row.model)      # read beside the game, long before he sees them
-			if off > Person.MAKE: continue
+	for p in _about:
+		if p.node == null and (absf(p.at.x - h.at.x) > Person.MAKE or absf(p.at.z - h.at.z) > Person.MAKE): continue
 		if p.tick(dt, h.at, _root, talks and with == p.id, may): may = false
 		if p.node and p.d < Person.FAR: list.append(p.told())
 	Quests.tick(dt, h.at)
@@ -113,8 +143,7 @@ static func _places(dt: float, at: Vector3) -> void:
 		Bus.it.emit_signal(q[0], q[1])
 
 static func _marks(at: Vector3) -> void:
-	for p: Person in people.values():
-		if absf(p.at.x - at.x) > 130.0 or absf(p.at.z - at.z) > 130.0: continue
+	for p in _about:
 		p.mark = ""
 		p.dim = false
 		var l := Quests.of(p.id) if _ends(p.id) else []
@@ -142,7 +171,7 @@ static func _nearest(h: Hero) -> Dictionary:
 	for q: Dictionary in list + Stones.near(h.at) + Finds.near(h.at):
 		var way := Vector2(q.at.x - h.at.x, q.at.z - h.at.z)
 		var reach: float = {"person": REACH, "waystone": 4.2}.get(q.kind, 2.6)
-		if way.length() > reach or absf(q.at.y - h.at.y) > 3.5: continue
+		if way.length() > reach or absf(q.at.y - h.at.y) > 3.5 or q.kind == "person" and people[q.id] is Passer: continue      # with a passer-by there is nothing to talk over
 		var w := way.length() - 1.2 * look.dot(way.normalized())      # what he faces goes before what is behind him
 		if q.kind == "waystone": w -= 1.8      # from its edge: it is wide
 		elif q.kind == "person":
@@ -182,6 +211,9 @@ static func near() -> Dictionary: return _near               ## whom E would spe
 static func speak(id: String) -> void:
 	if people.has(id):
 		if people[id].d > REACH + 2.0: return
+		if people[id] is Passer:      # he has somewhere to go: a word, and on
+			if people[id].line == "": people[id]._speak_up()
+			return
 		Mounts.off()
 		with = id
 		Snd.play("ui_talk", 0.7)
@@ -215,7 +247,9 @@ static func riding() -> String: return Mounts.on
 # ---- for tests (src/shot.gd) ----
 
 ## He will be there in a moment (a waystone, the charm): its people are read beside the game meanwhile.
-static func expect(hub: String) -> void: for p: Person in people.values(): if p.row.hub == hub: Models.ahead(p.row.model)
+static func expect(hub: String) -> void:
+	for p: Person in people.values(): if p.row.hub == hub: Models.ahead(p.row.model)
+	Streets.expect(hub)
 
 ## He stands in the middle of a hub, or before one of its people.
 static func to(hub_or_person: String) -> void:

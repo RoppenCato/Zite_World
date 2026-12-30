@@ -3,6 +3,7 @@ Angles: 0 east, 90 south, 180 west, 270 north. From the middle outwards: the Zit
 the second (53: the warriors' hall and its yard in the west, the inn and its garden in the south, library, tailor, apothecary), the outer town (45: market in the south, stables in the west, blossom gardens in the north, smiths in the east, harbour stairs south-east).
 The main way: south gate, market, up the slope in the south-west, past the warriors, up the second slope in the north, down upon the plaza from behind. The stairs from the market go straight up under the Zite."""
 from bits import *
+from squares import Square, STORIES
 import flat
 from flat import r2, r3, r4, rw, T1, T2, T3, TOP
 
@@ -151,6 +152,12 @@ L.put(A + "plaza", 0, 0, 0, Y=TOP, clear=False); L.put(A + "zite_anchor", 0, 0, 
 for f in (30, 60, 120, 150, 208, 240, 315, 335): x, z = P(29.6, f); L.put(A + ("statue_a" if f in (60, 120) else "statue_b" if f in (240, 315) else "lamp"), x, z, out(f) + 180, Y=TOP)
 for f in (45, 135, 225, 300): x, z = P(29.0, f); L.put(A + "bench", x, z, out(f) + 180, Y=TOP); [L.put(A + "flower_urn", *P(29.2, f + q), 0, Y=TOP) for q in (-4.5, 4.5)]
 L.spot("plaza", *P(15.5, 100), look(*P(15.5, 100), 0, 0)); L.spot("waystone", 14.5, 14.5, 225); L.free(14.5, 14.5, 4)
+# a ring of stalls, seats, banners and tubs of flowers about the Zite; the four ways to the stairs stay open, 6 m
+SQ = Square(L, Y=TOP); SQ.floor = lambda x, z: 8.4 < math.hypot(x, z) < 27.5
+for f in [90.0, 180.0, 285.0, 0.0]: SQ.low.append((*P(5, f), *P(33, f), 3.0))
+for name, r, f in (("city_flowers", 17.5, 318), ("city_stall", 17.5, 226), ("city_books", 18.0, 340), ("city_stall", 18.5, 156), ("city_flowers", 20.5, 118), ("city_chess", 13.6, 208), ("city_chess", 20.5, 24), ("seat", 12.4, 330), ("seat_cat", 12.4, 232), ("seat", 12.4, 258), ("seat", 12.4, 306), ("seat_cat", 12.4, 150), ("seat", 12.4, 122), ("seat", 13.4, 20), ("banners", 15.6, 298), ("banners", 15.6, 246), ("banners", 15.6, 194), ("banners", 15.6, 346), ("banners", 16.5, 134), ("banners", 22.5, 66)):
+    x, z = P(r, f); SQ.tell(name, x, z, look(x, z, 0, 0), within=3, turns=(0,))
+SQ.wide()
 
 
 def big(m, r, f, yaw=None, s=1.): x, z = P(r, f); y = out(f) + 180 if yaw is None else yaw; ok, _ = flat_there(A + m, x, z, y, s, 0); print("   %-14s at %5.0f %5.0f %s" % (m, x, z, "" if ok else "NOT LEVEL")); L.put(A + m, x, z, y, s=s); return L.frame(x, z, y)

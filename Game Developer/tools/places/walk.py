@@ -4,7 +4,7 @@ from lay import *
 
 G = collections.defaultdict(list); n = 0
 for f in sorted(os.listdir(os.path.join(GAME, "world", "places"))):
-    if not f.endswith(".json") or f == "kit.json": continue
+    if not f.endswith(".json") or f in ("kit.json", "cut.json"): continue
     d = json.load(open(os.path.join(GAME, "world", "places", f))); L = Lay("_w", d["x"], d["z"], d["r"], roads_=False); L.things = d["things"]
     for q in L.solids():
         n += 1

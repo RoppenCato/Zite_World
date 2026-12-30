@@ -33,7 +33,7 @@ void vertex(){
     else if(k==5){ size=mix(.012,.030,own); C=vec4(c*(1.4+1.4*sin(t*(3.+own*4.)+ph)),0.); a*=smoothstep(0.,.3,fract(s.y+t*.05)); }
     else if(k==6){ float br=.65+.35*sin(t*.7+ph*3.); size=.62*br; C=vec4(c*br*1.5,0.); }
     else if(k==7){ size=mix(.020,.050,own); C=vec4(c*(.5+.5*sin(t*.8+ph*4.))*1.3,0.); }
-    else if(k==8){ size=mix(5.,9.,own); Y=U*.34; C=vec4(mix(w_fog.rgb,light*.62,.35),1.); a*=.17*smoothstep(3.,14.,dist); }
+    else if(k==8){ size=mix(5.,9.,own); Y=U*.34; C=vec4(mix(w_fog.rgb,light*.62,.35),1.); a*=.17*smoothstep(w_clear*.6,w_clear+9.,dist); }
     else if(k==9){ vec3 fall=normalize(vec3(w.x*ws*2.4,-15.,w.y*ws*2.4)); Y=-fall*42.; X=normalize(cross(fall,v)); size=.0075; C=vec4(mix(w_fog.rgb,light,.5)*1.1,.55); a*=.62*smoothstep(1.6,4.5,dist); }
     else { float life=fract(t*2.4+own*9.); size=.02+.10*life; X=vec3(1.,0.,0.); Y=vec3(0.,0.,1.); C=vec4(light*.75,.4); a*=(1.-life)*.8; }
     vC=vec4(C.rgb,C.a); vA=a; if(a>.003){ at=p+(X*q.x-Y*q.y)*size; }

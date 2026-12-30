@@ -96,6 +96,12 @@ def terrace_wall():
     for x in (-2.5, 0, 2.5): L += [block((.55, .3, 3.0), (x, -.36, .6), 'trim', (.85, .8))]
     for i in range(9): L.append(block((1.06, .24, .72), (-4.44 + i * 1.11, -.56, -.1), pick(g, ST['plinth']), (.97, .75), wob=.02, seed=i))
     L += [bush([(x, -.42 + g.uniform(-.1, .1), 4.02, .55, .34, .26) for x in (-4.0, -3.3, .4, 1.1, 3.9)], 66, .30, 2), hang((-3.7, -.75, 4.0), 1.5, .4, 40, 1), hang((.8, -.78, 4.0), 1.1, .4, 32, 2), hang((4.0, -.76, 4.0), 1.8, .34, 36, 3)]; return L, None
+def wall_foot():
+    """ten metres of stone seat along a terrace wall's foot, joins along x: it hides where the ground runs up to the wall. Seat at .50; flowers in two troughs"""
+    look(**CROWN); L = [block((10.05, 1.18, 1.44), (0, -1.12, -1.0), 'stone'), block((10.05, 1.36, .10), (0, -1.14, .42), 'trim'), block((10.05, .05, .06), (0, -1.735, .16), 'gold')]
+    for x in (-3.75, -1.25, 1.25, 3.75): L += [block((.50, .16, 1.40), (x, -1.74, -1.0), 'trim'), at(slab([(0, -.13), (.11, 0), (0, .13), (-.11, 0)], .05, .015, C(TEAL)), (x, -1.83, .20))]
+    for x, w, i in ((-2.55, 1.9, 0), (2.5, 1.5, 1)): L += [block((w, .62, .32), (x, -.92, .52), 'trim', (1.06, 1.06)), block((w + .12, .74, .07), (x, -.92, .82), 'gold'), bush([(x + q * w * .5, -.92 + .06 * (-1) ** j, .98, w * .23, .30, .24) for j, q in enumerate((-.62, 0, .62))], 46, .24, 5 + i, None, .5), hang((x - w * .25, -1.26, .92), .40, .20, 9, i)]
+    return L, None
 def stairs():
     """twenty steps, four metres up and seven deep, 8 wide: one climbs from the front to the back; cheeks with a sloped banister, urns at the foot"""
     look(**CROWN); n, run = 20, .36; D = n * run; L = []; g = rng(2)
@@ -240,5 +246,5 @@ def bridge_pier():
     for i in range(12): L.append(at(block((1.7, .5, 1.1), (0, -3.42, -9.0), pick(g, ST['plinth']), (.97, .8), wob=.03, seed=i), (0, 0, 0), (0, 0, i * 30)))
     L += [at(at(zite_mark(1.5, .1, 'gold', 1), (0, -2.68, -3.9)), (0, 0, 0), (0, 0, a)) for a in (0, 180)]; return L, None
 FN = dict(banner=banner_)
-ALL = 'fountain statue_a statue_b plaza zite_anchor terrace_wall stairs balustrade arch lamp bench banner stall_a stall_b stall_c flower_urn sign_a sign_b sign_c sign_d canal_bridge pergola book_ring orrery swan_boat terrace_walk canal canal_basin bridge_pier'.split()
+ALL = 'fountain statue_a statue_b plaza zite_anchor terrace_wall wall_foot stairs balustrade arch lamp bench banner stall_a stall_b stall_c flower_urn sign_a sign_b sign_c sign_d canal_bridge pergola book_ring orrery swan_boat terrace_walk canal canal_basin bridge_pier'.split()
 def make(n): L, c = FN.get(n, globals()[n])(); done(T + n, L, c, ground=None if n in ('book_ring', 'orrery') else 0.0)

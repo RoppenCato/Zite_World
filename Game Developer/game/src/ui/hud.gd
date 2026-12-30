@@ -16,6 +16,7 @@ var fan: UiFanfare
 var _said: Array = []               ## {text, hue, t}
 var _got: Array = []                ## {name, icon, n, kind, t}
 var _head := {}
+const LOW := 0.795                 ## where a key is told: under his feet, over the bar; not across him
 var _did := {}                      ## the first steps he has taken already (see _lesson)
 var _sub := {}
 var _story := {}
@@ -243,7 +244,7 @@ func _loot(s: Rect2) -> void:
 
 ## Nobody has told him yet how to choose a foe and how to strike it: each stands there until he has done it once, up to level 2. [key, words]
 func _lesson() -> Array:
-	if Sheet.level > 2 or Ui.panel != "" or ask != "" or Combat.hero == null or Combat.hero.dead: return []
+	if Sheet.level > 2 or Ui.panel != "" or ask != "" or Combat.hero == null or Combat.hero.dead or Combat.hero.cast: return []
 	var t := Combat.target
 	if t and t.foe: _did.choose = true
 	if t and t.foe and Does.attacking: _did.strike = true
@@ -257,7 +258,7 @@ func _teach(mid: float, s: Rect2) -> void:
 	if l.is_empty() or str(l[0]) == "": return
 	var kw := UiLook.key(self, l[0], Vector2.ZERO, 1.0, true) + 10.0
 	var w := UiLook.wide(l[1], 18, UiLook.strong) + kw + 32.0
-	var r := Rect2(roundf(mid - w * 0.5), roundf(s.size.y * 0.665 - 20.0), w, 40.0)
+	var r := Rect2(roundf(mid - w * 0.5), roundf(s.size.y * LOW - 20.0), w, 40.0)
 	UiLook.lay(self, "plate", r)
 	UiLook.key(self, l[0], Vector2(r.position.x + 16.0 + (kw - 10.0) * 0.5, r.get_center().y))
 	UiLook.write(self, l[1], Vector2(r.position.x + 16.0 + kw, r.get_center().y + 6.0), 18, UiLook.hue("hud"), UiLook.strong)
@@ -268,7 +269,7 @@ func _prompt(mid: float, s: Rect2) -> void:
 	var k := Ui.key_of("use")
 	var kw := UiLook.key(self, k, Vector2.ZERO, 1.0, true) + 10.0 if k else 0.0
 	var w := UiLook.wide(_ask_was, 18, UiLook.strong) + kw + 32.0
-	var at := Vector2(mid, s.size.y * 0.665)
+	var at := Vector2(mid, s.size.y * LOW)
 	var r := Rect2(at.x - w * 0.5, at.y - 20.0, w, 40.0).abs()
 	r.position = r.position.round()
 	UiLook.lay(self, "plate", r, _ask_a)

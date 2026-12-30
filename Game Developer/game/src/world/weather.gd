@@ -9,8 +9,10 @@ const KINDS := {
 	"rain":   {"light": 0.42, "grey": 0.55, "fog": 2.0, "wind": 1.3, "clouds": 0.6, "rain": 0.7, "wet": 1.0},
 	"storm":  {"light": 0.30, "grey": 0.72, "fog": 2.2, "wind": 2.0, "clouds": 0.8, "rain": 1.0, "wet": 1.0, "storm": 1.0},
 	"snow":   {"light": 0.62, "grey": 0.40, "fog": 2.6, "wind": 1.0, "clouds": 0.4, "snow": 1.0, "lie": 0.8},
-	"sand":   {"light": 0.62, "grey": 0.25, "fog": 7.0, "wind": 2.2, "clouds": 0.0, "sand": 1.0},
+	"sand":   {"light": 0.78, "grey": 0.06, "fog": 6.0, "wind": 2.2, "clouds": 0.0, "sand": 1.0},
 	"mist":   {"light": 0.75, "grey": 0.20, "fog": 2.4, "wind": 0.5, "clouds": 0.1, "mist": 1.0}}
+## what the dust makes of the sky and the air: how far each goes over, and to what (light, not paint)
+const DUST := [["top", 0.08, 0.80, 0.90, 0.95], ["mid", 0.34, 1.30, 1.04, 0.66], ["hor", 0.92, 1.72, 0.76, 0.34], ["far", 0.92, 1.55, 0.50, 0.38], ["fog", 0.88, 1.62, 0.72, 0.36], ["glow", 0.75, 1.80, 0.92, 0.40], ["cloud", 0.70, 1.60, 0.92, 0.60], ["under", 0.70, 1.30, 0.56, 0.46]]
 const EACH := 330.0                 ## seconds one kind stays, before the next is drawn by lot
 static var kind := ""
 static var thunder := 0.0           ## for one frame: how loud a clap is to be heard now
@@ -59,8 +61,8 @@ static func tick(dt: float, M: Dictionary, jump: bool) -> void:
 		M.rays *= 1.0 - g * 0.6
 	var dust: float = now.sand      # a sandstorm takes the sky too
 	if dust > 0.004:
-		var c := (M.glow as Vector3).lerp(M.fog, 0.6) * Vector3(1.0, 0.80, 0.56) * 0.80
-		for q: Array in [["top", 0.80], ["mid", 0.88], ["hor", 0.92], ["far", 0.92], ["fog", 0.75], ["glow", 0.6], ["cloud", 0.8], ["under", 0.8]]: M[q[0]] = (M[q[0]] as Vector3).lerp(c, dust * q[1])
+		var l := maxf(0.02, (M.glow as Vector3).lerp(M.fog, 0.6).dot(Vector3(0.27, 0.62, 0.11)))      # as bright as the air was; apricot on the sun's side and low, coral across from it, and overhead the blue is left
+		for q: Array in DUST: M[q[0]] = (M[q[0]] as Vector3).lerp(Vector3(q[2], q[3], q[4]) * l, dust * q[1])
 		M.aurora *= 1.0 - 0.9 * dust
 		M.galaxy *= 1.0 - 0.9 * dust
 	M.cloud *= 1.0 - 0.52 * now.storm - 0.22 * now.rain * (1.0 - now.storm)

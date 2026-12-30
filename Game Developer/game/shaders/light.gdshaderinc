@@ -12,6 +12,7 @@ global uniform vec3 w_sun_dir; global uniform vec4 w_sun;     // to the sun or t
 global uniform vec3 w_up; global uniform vec3 w_side; global uniform vec3 w_down;      // the light of the sky from above, from all round, and what the ground throws back
 global uniform vec4 w_fog; global uniform vec4 w_fog_sun; global uniform vec3 w_fog_far;      // the air: its colour and how thick; on the sun's side (and how much); across from it
 global uniform vec4 w_mist;                                   // low mist: how much, from what height, how deep; and how strong the clouds' shadows are
+global uniform float w_clear;                                 // so many metres from the eye the low mist leaves alone (Moods, "clear")
 global uniform vec4 w_wet;                                    // wet, snow lying, rain falling, how much it is dusk
 global uniform sampler2D w_noise : repeat_enable, filter_linear_mipmap;      // r soft clouds, g finer ones, b grain, a cells
 
@@ -23,7 +24,7 @@ float grey(vec3 c){ return dot(c,vec3(.27,.62,.11)); }
 /* ---- the air: warm on the sun's side, cool and violet across from it, so that distance is beautiful; thicker low down */
 vec3 air_colour(vec3 v){ float a=dot(normalize(v.xz+vec2(1e-5)),normalize(w_sun_dir.xz+vec2(1e-5)))*.5+.5; vec3 c=mix(w_fog.rgb,w_fog_far,(1.-a)*(1.-a)*.8); return mix(c,w_fog_sun.rgb,pow(a,4.)*w_fog_sun.a); }
 vec4 air_from(vec3 p,vec3 eye){ vec3 r=p-eye; float d=length(r); vec3 v=r/max(d,.001); float f=1.-exp(-pow(d*w_fog.a,1.35)); f*=.93;
-  if(w_mist.x>.002){ float H=w_mist.z, a=max(eye.y-w_mist.y,0.), b=max(p.y-w_mist.y,0.), k=b-a, m=abs(k)<.05?exp(-a/H):(exp(-a/H)-exp(-b/H))*H/k; m*=.6+.8*smoothstep(.35,.65,textureLod(w_noise,p.xz*.0071+w_time*vec2(.0017,.0008),0.).r); f=1.-(1.-f)*(1.-.92*(1.-exp(-w_mist.x*.03*max(d-5.,0.)*m))); }
+  if(w_mist.x>.002){ float H=w_mist.z, a=max(eye.y-w_mist.y,0.), b=max(p.y-w_mist.y,0.), k=b-a, m=abs(k)<.05?exp(-a/H):(exp(-a/H)-exp(-b/H))*H/k; m*=.6+.8*smoothstep(.35,.65,textureLod(w_noise,p.xz*.0071+w_time*vec2(.0017,.0008),0.).r); f=1.-(1.-f)*(1.-.92*(1.-exp(-w_mist.x*.03*max(d-w_clear,0.)*m))); }
   return vec4(air_colour(v),f); }
 
 /* ---- the light that is not the sun's: what faces up takes the sky, what faces down the ground's bounce */

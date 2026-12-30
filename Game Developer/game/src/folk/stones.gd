@@ -66,6 +66,7 @@ static func spot(hub: String) -> Vector3:
 	var p: Vector3 = _at[hub]
 	return Vector3(p.x, World.floor_at(p.x, p.z, p.y + 0.5), p.z)
 
+static var beside := {}                                      ## a hub: what Chuck set down round its stone that would stand before the eye (Folk._spots)
 static func before(hub: String) -> Vector3: return stand(hub).at
 
 ## Where he stands when he comes to a stone, and which way he looks: a little beside it, the hub's middle before him, and behind him, where the eye is, neither the stone nor a lantern.
@@ -75,7 +76,7 @@ static func stand(hub: String) -> Dictionary:
 	var h := Zones.one(hub)
 	var way := Vector3(float(h.x) - s.x, 0, float(h.z) - s.z).normalized()
 	var right := Vector3(-way.z, 0, way.x)
-	var by: Array = Places.places.get(hub, {}).get("things", []).filter(func(t: Dictionary) -> bool: return Vector2(float(t.x) - s.x, float(t.z) - s.z).length() < 22.0 and _in_the_way(t.m))
+	var by: Array = beside.get(hub, []).filter(func(t: Dictionary) -> bool: return Vector2(float(t.x) - s.x, float(t.z) - s.z).length() < 22.0 and _in_the_way(t.m))
 	var best := {"at": s + way * 2.6, "yaw": atan2(way.x, way.z)}
 	var most := -INF
 	for aside: float in [3.2, -3.2, 2.4, -2.4]:

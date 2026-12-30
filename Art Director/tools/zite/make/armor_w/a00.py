@@ -6,8 +6,8 @@ def lea(s, k): dye(s, LE, k); streaks(s, '#d58d4c', 3, 2, 9, .4, .12, .5 * k); s
 def lin(s, seed=0): return cloth_(s, LI, seed, .35, 8)
 def set_(u):
     # legs: loose linen, a patch on one knee
-    t = trousers(u, TR, 760, 3, .008, fat=.003); cloth_(t, TR, 3, .5, 7); u.add('legs', t); p = mat(tag_(plate(path([(-.045, -.05, 1), (.05, -.045, 1), (.045, .05, 1), (-.05, .045, 1)], 2), .008, .004, .5, grid=.05), 0), PATCH); u.add('legs', u.wrap(p, 'leg', .535, 12, .020)); p = [mat(tag_(box((.022, .006, .006), .002), 0), LI) for _ in range(4)]; u.add('legs', [u.wrap(at(q, (x, 0, z), (0, a, 0)), 'leg', .535, 12, .027) for q, (x, z, a) in zip(p, ((-.046, 0, 0), (.046, .01, 0), (0, .046, 90), (.01, -.046, 90)))])
-    tw = u.tube('leg', [(.40, .010, 0), (.402, .024, 0), (.425, .026, 0), (.427, .010, 0)], 12); u.add('legs', mat(tw, LI), twin=True)
+    t = trousers(u, TR, 760, 3, .008, fat=.003); cloth_(t, TR, 3, .5, 7); u.add('legs', t); p = mat(tag_(plate(path([(-.045, -.05, 1), (.05, -.045, 1), (.045, .05, 1), (-.05, .045, 1)], 2), .008, .004, .5, grid=.05), 0), PATCH); u.add('legs', u.wrap(p, 'leg', .535, 12, .031)); p = [mat(tag_(box((.022, .006, .006), .002), 0), LI) for _ in range(4)]; u.add('legs', [u.wrap(at(q, (x, 0, z), (0, a, 0)), 'leg', .535, 12, .038) for q, (x, z, a) in zip(p, ((-.046, 0, 0), (.046, .01, 0), (0, .046, 90), (.01, -.046, 90)))])
+    tw = u.tube('leg', [(.40, .010, 0), (.402, .031, 0), (.425, .033, 0), (.427, .010, 0)], 12); u.add('legs', mat(tw, LI), twin=True)
     # boots: soft leather, linen wound round the shin
     u.add('feet', mat(boot(u, 330, 1.0, LE, .15, sole=DL), lea) if 0 else boot(u, 330, 1.0, LE, .15, sole=DL), None, True)
     s = shaft(u, .10, .385, .020, .010, 14, cuff=.055); u.add('feet', mat(s, {0: lea, 1: '#8a4d33'}), None, True)

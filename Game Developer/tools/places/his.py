@@ -7,7 +7,7 @@ import fit
 from fit import GAME, points, tris, turned, filled
 
 F = GAME + "/world/places/kit.json"
-SHUT = """town/aurenhal/house_a town/aurenhal/house_b town/aurenhal/house_c town/aurenhal/house_d town/aurenhal/house_e town/aurenhal/house_f town/aurenhal/house_narrow town/aurenhal/inn town/aurenhal/smithy town/aurenhal/stables town/aurenhal/crown_hall
+SHUT = """town/copperdig/mine_entrance town/aurenhal/house_a town/aurenhal/house_b town/aurenhal/house_c town/aurenhal/house_d town/aurenhal/house_e town/aurenhal/house_f town/aurenhal/house_narrow town/aurenhal/inn town/aurenhal/smithy town/aurenhal/stables town/aurenhal/crown_hall
  town/aurenhal/warriors_hall town/aurenhal/mages_tower town/aurenhal/bell_tower town/aurenhal/glasshouse town/aurenhal/spire town/aurenhal/wall_tower town/aurenhal/wall town/aurenhal/terrace_wall town/aurenhal/gate town/aurenhal/arch_house town/aurenhal/market_hall town/aurenhal/pergola town/aurenhal/arch
  town/millbrook/barn town/millbrook/cottage_a town/millbrook/cottage_b town/millbrook/cottage_c town/millbrook/inn town/millbrook/windmill town/millbrook/arbor town/millbrook/fence_gate town/lanternroot/mushroom_house_a town/lanternroot/mushroom_house_b town/lanternroot/roothouse_a town/lanternroot/roothouse_b
  town/lanternroot/roothouse_c town/lanternroot/gate town/hearthglade/tent_a town/hearthglade/bigtent town/hearthglade/bower town/hearthglade/gate ruins/moonwhisper/web_arch ruins/moonwhisper/heart_root ruins/sunblossom/comb_arch ruins/sunblossom/comb_throne ruins/sunblossom/gloop_throne ruins/sunblossom/grotto_mouth ruins/sunblossom/root_arch
@@ -84,10 +84,18 @@ def shell(P, step=12, y=(.5, 2.2), top=20):
     return out
 
 
-def helix(a0, y0, turn, n, rise, r0, r1, deep=.5):
+def helix(a0, y0, turn, n, rise, r0, r1, deep=.5, inner=True, off=.6, early=0.):
     """A winding stair of n treads from the angle a0, each `turn` degrees on and `rise` higher. The walls of it are lower steps (.16) than one sees: two steps ahead must never stand in his way."""
     out = []; up, round_ = rise * n, turn * n; k = math.ceil(up / .16); w = math.radians(abs(round_ / k)) * (r0 + r1 * 2) / 3 / 2 * 1.08; R = (r0 + r1) / 2
-    for i in range(k): a = a0 - turn / 2 + round_ * (i + .5) / k; y = y0 - rise + up * (i + 1) / k; out.append(["b", math.sin(math.radians(a)) * R, math.cos(math.radians(a)) * R, a, w, (r1 - r0) / 2, y - deep, y])
+    level = lambda i: y0 - rise + up * min(1., (i + 1) / k * abs(round_) / (abs(round_) - early))      # `early` degrees before the end he is at the top: room to turn in
+    for i in range(k): a = a0 - turn / 2 + round_ * (i + .5) / k; y = level(i); out.append(["b", math.sin(math.radians(a)) * R, math.cos(math.radians(a)) * R, a, w, (r1 - r0) / 2, y - deep, y])
+    # rails, so that nobody steps off: outside to the top, inside from the first tread till the floor is a step away (sooner, and he walks in under it); open where one steps on, and outside for the last `off` where a landing goes on
+    for i in range(k):
+        a = a0 - turn / 2 + round_ * (i + .5) / k; y = level(i)
+        for q, on in ((r1 + .3, y0 + .5 < y < y0 - rise + up - off + .01), (r0 - .3, inner and y0 - .1 < y < y0 - rise + up - .33)):
+            if on: out.append(["b", math.sin(math.radians(a)) * q, math.cos(math.radians(a)) * q, a, math.radians(abs(round_ / k)) * q / 2 * 1.1, .06, y - .1, y + .95 if q > R else min(y + .95, y0 - rise + up + .3)])      # the inner one never stops him who stands above
+    if early:      # the open end over the drop is closed
+        a = a0 - turn / 2 + round_ * 1.0 + math.copysign(4, round_); out.append(["b", math.sin(math.radians(a)) * (R + .35), math.cos(math.radians(a)) * (R + .35), a, .06, (r1 - r0) / 2 - .05, y0 - rise + up - .1, y0 - rise + up + .95])
     return out
 
 
@@ -98,10 +106,11 @@ def ring(cx, cz, r, y0, y1, gaps, step=15):
 
 def own(m, P):
     n = m.split("/", 1)[1]
-    if n == "hearthglade/treehouse_a": return [["r", 0, 0, 1.0, -1, 4.7], ["r", 0, 0, 2.55, 4.7, 5.0], ["r", 0, 0, 1.45, 5, 9], *helix(258, .2, 6.2, 25, .2, 2.6, 3.6), *ring(0, 0, 2.62, 5, 5.95, [(42, 80)])]
-    if n == "hearthglade/treehouse_b": return [["r", 0, 0, 1.0, -1, 4.7], ["r", -.2, .25, 2.5, 4.7, 5.0], ["r", -.2, .1, 1.45, 5, 9], *helix(92, .2, -5.75, 25, .2, 2.55, 3.65), *ring(-.2, .25, 2.6, 5, 5.95, [(293, 338), (88, 128)])]
+    # a floor or a rail whose lower edge is said to lie over its top carries him and holds him, but never stops the head of him who climbs under it
+    if n == "hearthglade/treehouse_a": return [["r", 0, 0, 1.0, -1, 4.7], ["r", 0, 0, 2.55, 6.95, 5.0], ["r", 0, 0, 1.45, 5, 9], *helix(258, .2, 6.2, 25, .2, 2.6, 3.6, off=0, early=11), *ring(0, 0, 2.62, 6.85, 5.95, [(42, 80)])]
+    if n == "hearthglade/treehouse_b": return [["r", 0, 0, 1.0, -1, 4.7], ["r", -.2, .25, 2.5, 6.95, 5.0], ["r", -.2, .1, 1.45, 5, 9], *helix(92, .2, -5.75, 25, .2, 2.55, 3.65, off=0, early=11), *ring(-.2, .25, 2.6, 6.85, 5.95, [(293, 338), (88, 128)])]
     if n == "lanternroot/spiral_stair":      # the landing lies low over the stair: it holds him up and never stops his head
-        return [["r", 0, 0, .3, -1, 6.5], *helix(-8, .2, 14.4, 25, .2, .2, 1.72, .35), ["b", 0, -1.48, 0, 1.05, .9, 5.7, 5.0]]
+        return [["r", 0, 0, .3, -1, 6.5], *helix(-8, .2, 14.4, 25, .2, .2, 1.72, .35, False), ["b", 0, -1.48, 0, 1.05, .9, 5.7, 5.0]]
     if n == "lanternroot/platform": return [["r", 0, 0, 3.5, -.4, 0.], *ring(0, 0, 3.34, 0, 1.2, [(-14, 14), (76, 104), (166, 194), (256, 284)], 10)]
     if n in ("hearthglade/rope_bridge", "lanternroot/rope_bridge"): return deck(P, .95, 1.0, .95, 10)
     if n == "millbrook/bridge": return deck(P, 1.75, 1.85, 1.0, 16)
@@ -120,6 +129,9 @@ def area(S, P, st=.15):
     f = filled(m); return (m & ~q).sum() * st * st, (q & ~f).sum() * st * st, f.sum() * st * st
 
 
+MORE = {"town/emberhall/great_hall": [["r", -4.0, 7.8, .85, -1, 4.2], ["r", 4.0, 7.8, .85, -1, 4.2]]}      # what he has added to a house of mine: the two totems before the bear's mouth
+
+
 def main():
     R = sys.argv[1] if len(sys.argv) > 1 else GAME + "/models"; kit = json.load(open(F)); k = 0; bad = []; new = []
     for m, v in kit.items():
@@ -136,8 +148,9 @@ def main():
                 else: s = w; new.append(m)
         if m in SMOKE: h["smokes"] = [SMOKE[m]] if SMOKE[m] else []
         if m in RINGS: s = (walls(P[np.hypot(P[:, 0], P[:, 2]) < 9], 24) if m != "town/aurenhal/zite_anchor" else [["r", 0, 0, 1.4, 0, 3.7], *[["r", math.sin(a) * 4.5, math.cos(a) * 4.5, .35, 0, 4] for a in np.arange(8) * math.pi / 4]]) if m != "ruins/moonwhisper/moon_well" else [["r", 0, 0, 1.95, -1, 1.25]]; s = [["r", 0, 0, a, -1.5, y] for a, y in RINGS[m]] + s
+        if m in MORE: s = [*(s if s is not None else v.get("solids", [])), *MORE[m]]
         if m in STEPS: s = [["b", (a + b) / 2, (c + d) / 2, 0, (b - a) / 2, (d - c) / 2, -1.5, y] for a, b, c, d, y in STEPS[m]] + (s or [])
-        if s is not None: h["solids"] = [r2(q) for q in s]
+        if s is not None: h["solids"] = [[v if isinstance(v, str) else round(float(v), 3) for v in q] for q in s]      # millimetres: treads of 0.17 rounded to 0.18 stop his foot
         if h: h["box"] = [r2(P.min(0)), r2(P.max(0))]; k += 1
         v.pop("his", None)
         if h: v["his"] = h

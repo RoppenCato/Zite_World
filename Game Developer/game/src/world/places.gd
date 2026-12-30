@@ -60,7 +60,7 @@ static var _on := -1                  ## World.built when this was laid out
 static var _k := 0
 static var _was := Vector3.INF
 static var _cloth: ShaderMaterial
-const OPEN: Array[String] = ["/tent", "rug", "stall", "bazaar", "cushions", "campfire", "goblin_hut", "/forge", "market_hall", "wagon", "anvil"]
+const OPEN: Array[String] = ["/tent", "rug", "stall", "bazaar", "cushions", "campfire", "goblin_hut", "/forge", "market_hall", "wagon", "anvil", "/barn"]
 static var _worn: Array = []           ## [x, z, how far, whose earth or null]: where the grass is trodden
 static var _treads := {}              ## solids one walks on -> wood or cobble
 static var _time := 0.0
@@ -99,6 +99,7 @@ static func start(main: Node) -> void:
 	for key: String in by: _close(by[key])
 	_wear()
 	made = {"things": n, "lots": lots.size(), "solids": solids, "ms": Time.get_ticks_msec() - t}
+	it.visible = World.args.get("places", "1") != "0"      # places=0: what does all that is built cost?
 	if World.args.has("quiet"): print("the places stand after %d ms: %s" % [made.ms, made])
 
 ## The two long arms of light a lighthouse sends round.
@@ -176,7 +177,14 @@ static func _lay(q: Dictionary, by: Dictionary) -> int:
 		for o: Array in k.get("lights", []): l.lights.append([at + b * Vector3(o[0], o[1], o[2]), str(o[3]), str(o[4]), float(o[5]), float(o[6]), float(o[7]) * s])
 		for o: Array in k.get("smokes", []):
 			if fposmod(x * 1.37 + z * 2.11, 1.0) < 0.55: l.smokes.append([at + b * Vector3(o[0], o[1], o[2]), float(o[3])])
-	if not q.has("Y") and float(q.get("y", 0.0)) < 0.3 and OPEN.any(func(w: String) -> bool: return w in m): _worn.append([x, z, maxf(1.1, minf(k.box[1][0] - k.box[0][0], k.box[1][2] - k.box[0][2]) * 0.5 * s), null])
+	if not q.has("Y") and float(q.get("y", 0.0)) < 0.3 and OPEN.any(func(w: String) -> bool: return w in m):
+		var wide := Vector2(k.box[1][0] - k.box[0][0], k.box[1][2] - k.box[0][2]) * 0.5 * s
+		var r := maxf(1.1, minf(wide.x, wide.y))
+		var more := maxi(0, ceili((maxf(wide.x, wide.y) - r) / r))      # a long floor takes more than one round
+		for c in range(-more, more + 1):
+			var off := (maxf(wide.x, wide.y) - r) * c / maxi(1, more)
+			var to := Vector3(off if wide.x > wide.y else 0.0, 0, 0.0 if wide.x > wide.y else off).rotated(Vector3.UP, yaw)
+			_worn.append([x + to.x, z + to.z, r, null])
 	return 0 if str(q.get("solid", "")) == "no" else solid(m, at, yaw, s, sx, lean).size()
 
 ## Where one treads every day no grass stands: under what is open below (OPEN), and on the footpaths a place's "trod" tells of, which have the earth of its road ("earth"). The land's maps are changed in the memory alone.
@@ -290,8 +298,11 @@ static func tick(dt: float, eye: Vector3) -> void:
 	if World.built != _on: start(it.get_parent())
 	_time += dt
 	if eye.distance_to(_was) > 60.0:      # he was set down somewhere: all of it at once
+		var t := Time.get_ticks_msec()
+		for l in lots: if l.node == null and eye.distance_to(l.mid) - l.r < l.far * 1.06 + 8.0: _mesh(l.m)      # asked for together, they are read side by side
 		for l in lots: _see(l, eye, true)
 		_reads(eye)
+		if World.args.has("quiet"): print("set down at %.0f, %.0f: what is built is read after %d ms" % [eye.x, eye.z, Time.get_ticks_msec() - t])
 	else:
 		var n := ceili(lots.size() / 12.0)      # the whole land is looked through in twelve frames
 		for i in n:
@@ -313,7 +324,7 @@ static func _see(l: Lot, eye: Vector3, now: bool) -> void:
 	var d := eye.distance_to(l.mid) - l.r
 	if l.node == null:
 		if d < l.far * 1.06 + 8.0:
-			var got := _mesh(l.m, now and d < 260.0)
+			var got := _mesh(l.m, now)      # now: the far ones too, or the title shows a bare hill for a second (Ross, 18)
 			if got.size(): l.node = _many(l, got)
 	elif d > l.far * 1.2 + 24.0:
 		l.node.queue_free()
@@ -423,7 +434,7 @@ static func _mat(m: String, part: String) -> Material:
 	if not m.begins_with("nature/") or not (Models.has(m) or _grown(m)): return Look.mat("built")
 	var name := m.get_slice("/", 2)
 	for w: String in STONE: if w in name: return Look.mat("built")
-	for w: String in GLASS: if name.begins_with(w): return Look.mat("crystal")
+	for w: String in GLASS: if name.begins_with(w) and not name.begins_with("icetree"): return Look.mat("crystal")
 	return Look.mat("plant")
 
 # ---------------------------------------------------------------- words on signs
@@ -445,10 +456,10 @@ static func _reads(eye: Vector3) -> void:
 			l.font_size = 64
 			l.outline_size = 0
 			l.pixel_size = minf(w.size / 64.0, w.wide / (l.font.get_string_size(w.say, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x if l.font else w.say.length() * 34.0))
-			l.modulate = Color("5a3820")
+			l.modulate = Color("1c0c06")      # a board in the shade is as brown as brown ink
 			l.double_sided = false
 			l.shaded = false
-			l.position.z = 0.055 if side == 0 else -0.055
+			l.position.z = 0.068 if side == 0 else -0.068      # his boards are 0.058 thick to either side
 			l.rotation.y = 0.0 if side == 0 else PI
 			w.node.add_child(l)
 		it.add_child(w.node)

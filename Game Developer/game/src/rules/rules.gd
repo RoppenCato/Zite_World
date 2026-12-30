@@ -102,7 +102,7 @@ static func numbers(id: String, rank := 0) -> Dictionary:
 	var mage: bool = R.cls == "magician"
 	var n := {"id": id, "name": R.name, "rank": rank, "level": int(R.level), "kind": R.kind, "aim": R.aim, "school": R.school, "great": R.great, "icon": R.icon, "power": "mana" if mage else "rage"}
 	var cost := float(R.get("cost", 0.0))
-	if mage: cost = curve("par_mana", float(R.level)) * cost / 100.0
+	if mage: cost = curve("par_mana", float(R.level)) * cost / 100.0 * float(Data.table("classes").magician.costs)
 	n.cost = roundi(maxf(0.0, _m(cost, "cost", M)))
 	n.gain = roundi(_m(float(R.get("gain", 0.0)), "gain", M))
 	n.cast = maxf(0.0, _m(float(R.get("cast", 0.0)), "cast", M)) / haste
@@ -556,7 +556,7 @@ static func mob(id: String, level: int, rank := "") -> Dictionary:
 ## What a boss has more, since one who comes to it has his points and plays them: {"hp": times, "blows": times, "patience": seconds until it grows angry}. In curves.json, boss_more; mob() has it in already.
 static func boss_more(id: String, level: int) -> Dictionary:
 	var B: Dictionary = Data.table("curves").boss_more
-	var o := {"hp": 1.0, "blows": 1.0, "patience": 300.0}
+	var o := {"hp": 1.0, "blows": 1.0, "patience": float(B.patience_below)}
 	if level < int(B.from): return o
 	o = {"hp": minf(float(B.most), 1.0 + float(B.level) * (level - float(B.over))), "blows": float(B.blows), "patience": float(B.patience)}
 	o.merge(B.own.get(id, {}), true)

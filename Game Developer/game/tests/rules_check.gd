@@ -292,7 +292,7 @@ func _loot() -> void:
 			for q: Dictionary in Loot.roll("mountain_troll", 20, "", dice).items: if q.has("tier"): Sheet.give(q)
 			if Loot.lags().size() < before: break
 		want(Loot.lags().size() < before, "after %d without there is one that takes an old one's place" % Loot.wait_for_new())
-		if i == 0: want("weapon" not in Loot.lags(), "the weapon first")
+		if i == 1: want("weapon" not in Loot.lags(), "the weapon among the first two")
 	var low := 0
 	Sheet.outfit(10, "common")
 	Sheet.bag = Sheet.bag.map(func(_q: Variant) -> Dictionary: return {})

@@ -115,6 +115,7 @@ An older save whose points no longer stand by the rules gets those points back, 
 - `sh tools/play.sh afar C:/folder`: every kind that fights from afar must harm one who stands at its full reach. A bolt without `from` in `minds.gd` flies 14 m and no farther; that was the fault.
 - Wanted: the first zone the gentlest of all, 4 to 14 % of his health a fight; 20 to 35 % from level 12 on; a fall every second or third level by a bot that heeds four of five shapes on the ground.
 - Bosses: their row in `bosses.json` is a sum; Curt's three factors in `minds.json` (health, plain blows, told blows), measured in real fights (`tests/bosses.gd`), lie over it.
+- **Who comes to a boss has his points and plays them** (Roland, GD, 2026-12-30): `boss_more` in `curves.json` gives a boss from level 20 on more health by level, harder blows and more patience; `own` in it is what one of them has instead. `Rules.mob` has it in already, `Rules.boss_more(id, level)` tells it by itself.
 - **Whoever changes a number of the classes or of `curves.json` tells Curt first**: all nineteen bosses are measured on them.
 
 A foe's `resist` counts once: `Combat.harm` takes it off for whoever lives in the world, `Rules.against` only for one that has none on itself (the sums).

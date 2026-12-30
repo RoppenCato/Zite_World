@@ -1,6 +1,6 @@
 extends Bot
 ## The Book of Beasts: opened by its key and by its small button, every land, every creature, felled and not, the first joy, the search, the map, from a thing to whoever drops it. Faults for a missing picture, words that run out of their place,
-## a creature without a home or a line. Pictures with out=C:/folder; only=lore,open,lands,joy,ones,search,map,save a few parts. Look at W=1600 H=900 and W=3440 H=1440. Long: T=300 MOST=280.      Owner: Vera.
+## a creature without a home or a line. Pictures with out=C:/folder; only=lore,open,lands,joy,ones,search,map,save a few parts. Look at W=1600 H=900 and W=3440 H=1440. Long: T=600 MOST=580.      Owner: Vera.
 
 const SLOW := 0.12                 ## seconds a page may take to be laid, on a computer where others work too
 var B: UiPanel
@@ -74,6 +74,7 @@ func _whole() -> void:
 
 ## Every word and every button lies where it belongs.
 func _words(what: String) -> void:
+	for i in 3: await get_tree().process_frame      # it is laid out between two pictures, not between two steps
 	var S: Control = B.stage
 	var room := S.get_global_rect().grow(1.5)
 	for c: Node in B.find_children("*", "Control", true, false):
@@ -103,18 +104,35 @@ var most_ := 0.0
 # ---------------------------------------------------------------- the lands
 
 func _lands() -> void:
+	UiBeastLore._pics.clear()      # as when the game has just begun
+	var t0 := Time.get_ticks_usec()
 	_quick("the first opening", func() -> void: Ui.open("beasts"))
-	await secs(0.6)
+	var long := 0.0
+	var last := t0
+	var there := -1.0
+	for i in 240:
+		await get_tree().process_frame
+		Ui.step(0.016)
+		var now := Time.get_ticks_usec()
+		long = maxf(long, (now - last) / 1000.0)
+		last = now
+		if B.stage._came >= 1.0 and B.tiles.all(func(t: UiBeastTile) -> bool: return t._here >= 1.0):
+			there = (now - t0) / 1000.0
+			break
+	say("the first opening: every picture stands after %.0f ms, the longest frame %.0f ms" % [there, long])
+	want(there >= 0.0 and there < 1500.0, "the first page is whole at once (%.0f ms)" % there)
 	for l: Dictionary in UiBeastLore.lands():
 		await press_on(l.short)
 		await secs(0.7)
 		want(B.land == l.id and B.page == "land", "%s opens by its name" % l.name)
 		want(B.tiles.size() == l.mobs.size() + l.bosses.size() + (1 if l.rare else 0), "with everyone who lives there (%d)" % B.tiles.size())
+		await until(func() -> bool: return B.tiles.all(func(t: UiBeastTile) -> bool: return t._tex != null), 8.0)      # they are read beside the game: how long that takes hangs on what else the computer does
 		for t: UiBeastTile in B.tiles:
 			if t.fill > 0.0: want(false, "%s shows its colours and he never felled one" % t.id)
 			if t._tex == null: want(false, "%s has no picture on its page" % t.id)
 			if t.card().title != "???": want(false, "the card of %s gives its name away" % t.id)
-		_words(l.id)
+		await _words(l.id)
+		await until(func() -> bool: return B.stage._came >= 1.0 and B.stage._was == l.id, 8.0)
 		await pic("night_" + l.id)
 	var i := 0
 	for id in UiBeastLore.all():
@@ -127,7 +145,7 @@ func _lands() -> void:
 			Ui.open("beasts")
 			B.to_land(id))
 		await secs(0.7)
-		_words(l.id)
+		await _words(l.id)
 		for t: UiBeastTile in B.tiles: if t.fill < 1.0: want(false, "%s stands in the night and he has felled %d" % [t.id, UiBeastLore.felled(t.id)])
 		await pic("day_" + l.id)
 	say("the slowest page took %.0f ms to be laid" % (most_ * 1000.0))
@@ -182,7 +200,7 @@ func _ones() -> void:
 			_quick(id, func() -> void: Ui.open("beasts", {"mob": id}))
 			await secs(0.15)
 			if B.page != "one" or B.one != id: want(false, "%s does not open" % id)
-			_words(id + (" felled" if on else ""))
+			await _words(id + (" felled" if on else ""))
 			if id in few:
 				want(await until(func() -> bool: return B.stage._live >= 1.0, 12.0), "%s comes alive" % id)
 				await secs(0.4)
@@ -230,7 +248,7 @@ func _search() -> void:
 		await secs(0.5)
 		var n: int = B.found.size()
 		want(B.page == "find" and (n > 0 or w == "zzzz"), "'%s' finds %d" % [w, n])
-		_words("search " + w)
+		await _words("search " + w)
 		var last := -1
 		for q: Dictionary in B.found.filter(func(q: Dictionary) -> bool: return not q.named):
 			if q.off < last: want(false, "'%s': %s stands before one that is nearer to his level" % [w, q.id])
@@ -246,7 +264,7 @@ func _search() -> void:
 		Ui.open("beasts", {"item": item})
 		await secs(0.5)
 		want(B.page == "find" and B.found.size() > 0, "%s: %d leave it" % [item, B.found.size()])
-		_words("item " + item)
+		await _words("item " + item)
 		await pic("item_" + item)
 	want("skarn" in B.found.map(func(q: Dictionary) -> String: return q.id), "Skarn's own thing leads to Skarn")
 
@@ -257,9 +275,16 @@ func _map() -> void:
 		UiBeastLore.test(q[0], q[1])
 		Ui.open("beasts", {"mob": q[0]})
 		await secs(0.4)
-		var w: Control = B.find_children("*", "Button", true, false).filter(func(b: Node) -> bool: return b is UiBeastPage.Where_ and not b.is_queued_for_deletion())[0]
-		click(w.get_global_rect().get_center())
+		for i in 3: await get_tree().process_frame      # laid out: or it is asked where it stands before it stands there
+		var W: Array = B.find_children("*", "Button", true, false).filter(func(b: Node) -> bool: return b is UiBeastPage.Where_ and not b.is_queued_for_deletion())
+		var w: Control = W[0]
+		var c: Vector2 = w.get_global_rect().get_center()
+		mouse(c)
+		await get_tree().process_frame
+		var under := get_viewport().gui_get_hovered_control()
+		click(c)
 		await secs(0.8)
+		if not "map" in Ui.shown: say("clicked at %s, %d such places, this one %s, visible %s, under the pointer %s" % [c, W.size(), w.get_global_rect(), w.is_visible_in_tree(), under])
 		want("map" in Ui.shown and not "beasts" in Ui.shown, "its place opens the map (%s)" % [Ui.shown])
 		var M: Control = Ui.get_panel("map")._pic
 		want(M.mob == q[0] and M._homes.size() == UiBeastLore.homes(q[0]).size(), "with the grounds of %s ringed (%d)" % [q[0], M._homes.size()])
@@ -268,6 +293,9 @@ func _map() -> void:
 		await secs(0.3)
 		want("beasts" in Ui.shown and B.one == q[0], "and the way back leads to its page (%s, %s)" % [Ui.shown, B.one])
 	Ui.close()
+	await secs(0.1)
+	var left := UiBeastLore._pics.values().filter(func(q: Variant) -> bool: return q is Texture2D).size()
+	want(left <= 12, "a shut book lets go of its pictures (%d are left)" % left)
 	Ui.open("map")
 	await secs(0.3)
 	want(Ui.get_panel("map")._pic.mob == "", "a map that is opened by itself shows no grounds")

@@ -60,7 +60,11 @@ func show_one(id: String) -> void:
 	_live = 0.0
 	_asked = false
 	_waits = -1.0
-	if _fig: _fig.take("")
+	_held = false
+	if id == "" and _fig:      # its small world is made anew when it is wanted: it holds a large picture
+		_fig.queue_free()
+		_fig = null
+	elif _fig: _fig.take("")
 	for c in [_still, _alive, _low]: c.visible = id != ""
 	if id == "": return
 	_place()
@@ -123,11 +127,12 @@ func _tell() -> void:
 
 ## A square as high as the page, over the left half; the still picture lies in it just where the living one stands.
 func _place() -> void:
-	var s := minf(size.y + 30.0, fold - 20.0)
-	var r := Rect2(fold * 0.5 - s * 0.5, size.y * 0.5 - s * 0.5 + 12.0, s, s)
+	var f := UiBeastFigure.frame(one)
+	var high := clampf((float(f.cut[3]) - float(f.cut[1])) * float(f.half) / float(f.r) * 1.08, 0.60, 1.0) if f else 1.0
+	var s := minf((size.y - 58.0) / high, fold - 56.0)      # room for its name above and the count below; who is long and low may be as wide as the page
+	var r := Rect2(fold * 0.5 - s * 0.5, size.y * 0.5 - s * 0.5 + 6.0, s, s)
 	_alive.position = r.position
 	_alive.size = r.size
-	var f := UiBeastFigure.frame(one)
 	if f.is_empty(): return
 	var k := float(f.half) / float(f.r) * s
 	var c: Array = f.cut
@@ -187,10 +192,12 @@ func _under_it() -> void:
 ## The name, high at the left; how many, low in the middle.
 func _draw_low(c: Control) -> void:
 	if one == "": return
-	var on := smoothstep(0.35, 0.85, fill)
+	var on := smoothstep(0.60, 0.95, fill)
+	var off := 1.0 - smoothstep(0.15, 0.50, fill)
 	var n := UiBeastLore.named(one)
 	var x := 26.0
-	if on < 1.0: UiLook.write(c, "???", Vector2(x, 48.0), 40, Color(UiLook.hue("text"), 1.0 - on), UiLook.title, 0.0, 3.5)
+	c.draw_texture_rect(UiLook.pic("glow"), Rect2(-190.0, -110.0, 760.0, 290.0), false, Color(0.02, 0.03, 0.13, 0.62))      # or a grey level would be lost on the bright land
+	if off > 0.0: UiLook.write(c, "???", Vector2(x, 48.0), 40, Color(UiLook.hue("text"), off), UiLook.title, 0.0, 3.5)
 	if on > 0.0: UiLook.write_in(c, n[0], Vector2(x, 48.0), fold - 40.0, 40, Color(UiLook.hue("head"), on), UiLook.title, 0.0, 3.5)
 	var l := UiBeastLore.level_words(one)
 	if n[1] and on > 0.5:

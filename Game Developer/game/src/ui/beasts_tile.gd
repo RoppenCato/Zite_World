@@ -100,7 +100,7 @@ func _place() -> void:
 	var r := _room()
 	var s := _tex.get_size()
 	var tall := float(UiBeastLore.row(id).get("tall", 1.5))
-	var k := minf(r.size.x / s.x, r.size.y / s.y) * (1.0 if great else clampf(0.70 + 0.16 * tall, 0.80, 1.0)) * (0.965 + 0.035 * smoothstep(0.0, 1.0, _up))
+	var k := minf(r.size.x / s.x, r.size.y / s.y) * (1.0 if great else clampf(0.62 + 0.14 * tall, 0.72, 0.90)) * (0.965 + 0.035 * smoothstep(0.0, 1.0, _up))
 	var w := (s * k).round()
 	_pic.size = w
 	_pic.position = Vector2(r.get_center().x - w.x * 0.5, r.end.y - w.y)
@@ -109,12 +109,13 @@ func _place() -> void:
 
 func _draw() -> void:
 	var r := _room()
-	var on := smoothstep(0.35, 0.85, fill)
+	var on := smoothstep(0.60, 0.95, fill)      # the old words are gone before the new ones come
+	var off := 1.0 - smoothstep(0.15, 0.50, fill)
 	var foot := Vector2(size.x * 0.5, r.end.y - 3.0)
 	var w := clampf(_pic.size.x * 1.12, 70.0, size.x)
 	draw_set_transform(foot, 0.0, Vector2(1.0, 0.26))
-	UiLook.put(self, "glow", Vector2.ZERO, w * 1.55, Color(hue.lightened(0.35), 0.38 + 0.30 * _up))
-	UiLook.put(self, "glow", Vector2.ZERO, w * 0.95, Color(0.01, 0.015, 0.07, 0.75))
+	UiLook.put(self, "glow", Vector2.ZERO, w * 1.55, Color(hue.lightened(0.55), 0.62 + 0.30 * _up))
+	UiLook.put(self, "glow", Vector2.ZERO, w * 0.90, Color(0.01, 0.015, 0.07, 0.62))
 	draw_set_transform(Vector2.ZERO)
 	if _up > 0.01 or fill > 0.0 and fill < 1.0: UiLook.put(self, "glow", r.get_center(), maxf(r.size.x, r.size.y) * 1.25, Color(hue.lightened(0.45), 0.34 * maxf(_up, sin(fill * PI) if fill < 1.0 else 0.0)))
 	if UiBeastLore.is_rare(id):      # a rare one has a few sparks about it, whoever it is
@@ -124,15 +125,17 @@ func _draw() -> void:
 	var y := size.y - WORDS + 16.0
 	var big := 22 if great else 17
 	var mid := size.x * 0.5
-	if on < 1.0: UiLook.write(self, "???", Vector2(mid, y), big, Color(UiLook.hue("text"), 0.85 * (1.0 - on)), UiLook.title, 0.5, 2.6)
+	if off > 0.0: UiLook.write(self, "???", Vector2(mid, y), big, Color(UiLook.hue("text"), 0.85 * off), UiLook.title, 0.5, 2.6)
 	if on > 0.0: UiLook.write_in(self, _name[0], Vector2(mid, y), size.x - 4.0, big, Color(UiLook.hue("head"), on), UiLook.title, 0.5, 2.6)
 	if things: return _finds(y + 19.0)
-	if on < 1.0: UiLook.write_in(self, str(UiBeastLore.homes(id)[0].area), Vector2(mid, y + 19.0), size.x - 4.0, 15, Color(UiLook.hue("hud"), 0.92 * (1.0 - on)), UiLook.strong, 0.5, 2.2)
+	if off > 0.0: UiLook.write_in(self, str(UiBeastLore.homes(id)[0].area), Vector2(mid, y + 19.0), size.x - 4.0, 15, Color(UiLook.hue("hud"), 0.92 * off), UiLook.strong, 0.5, 3.0)
 	if on > 0.0:
 		var n := UiLook.num(UiBeastLore.felled(id))
 		var many := UiBeastLore.ribbons(id)
-		var long := UiLook.wide(n, 16, UiLook.strong) + (6.0 + many * 13.0 if many else 0.0)
-		UiLook.write(self, n, Vector2(mid - long * 0.5, y + 20.0), 16, Color(UiLook.hue("hud"), on), UiLook.strong, 0.0, 2.4)
+		var w1 := UiLook.wide(n, 16, UiLook.strong) + 4.0
+		var long := w1 + UiLook.wide("felled", 13, UiLook.strong) + (7.0 + many * 13.0 if many else 0.0)
+		UiLook.write(self, n, Vector2(mid - long * 0.5, y + 20.0), 16, Color(UiLook.hue("hud"), on), UiLook.strong, 0.0, 3.0)
+		UiLook.write(self, "felled", Vector2(mid - long * 0.5 + w1, y + 20.0), 13, Color(UiLook.hue("text"), on), UiLook.strong, 0.0, 2.8)
 		for i in many: ribbon(self, Vector2(mid + long * 0.5 - (many - i) * 13.0 + 6.5, y + 6.0), 10.0, 18.0, UiLook.hue(UiBeastLore.CLOTH[i]), on)
 
 ## What it leaves of what he looks for, and how far it is from his own level.
@@ -142,7 +145,7 @@ func _finds(y: float) -> void:
 	var n := mini(3, things.size())
 	var long := UiLook.wide(words, 16, UiLook.strong) + 8.0 + n * 29.0
 	var x := size.x * 0.5 - long * 0.5
-	UiLook.write(self, words, Vector2(x, y + 2.0), 16, UiHud.danger(int(l[0])), UiLook.strong, 0.0, 2.4)
+	UiLook.write(self, words, Vector2(x, y + 2.0), 16, UiHud.danger(int(l[0])), UiLook.strong, 0.0, 3.0)
 	x += long - n * 29.0
 	for i in n:
 		var q := Rect2(x + i * 29.0, y - 16.0, 26.0, 26.0)

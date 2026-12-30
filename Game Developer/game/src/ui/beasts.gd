@@ -110,6 +110,7 @@ func gone() -> void:
 	_open = false
 	pauses = false
 	stage.show_one("")
+	UiBeastLore.let_go(land)
 	Ui.it.tip.away()
 
 # ---------------------------------------------------------------- the pages
@@ -141,6 +142,7 @@ func _search(t: String) -> void:
 	thing = ""
 	from = 0
 	words = t.strip_edges()
+	words = words.left(1).to_upper() + words.substr(1)
 	found = UiBeastLore.find(t)
 	_lay()
 
@@ -198,7 +200,7 @@ func _lay_land() -> void:
 	stage.title = str(L.name)
 	stage.words = "Level %d to %d" % L.levels
 	var s := stage.size
-	var fold := roundf(s.x * 0.60)
+	var fold := roundf(s.x * 0.56)      # the bosses have the larger half for each of them
 	stage.fold = fold
 	var mobs: Array = L.mobs + ([L.rare] if L.rare else [])
 	_rows(mobs, Rect2(14.0, HEAD, fold - 30.0, s.y - HEAD - 6.0), 3 if mobs.size() <= 6 else 4)

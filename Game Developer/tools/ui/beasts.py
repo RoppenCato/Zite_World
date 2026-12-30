@@ -53,10 +53,12 @@ def lands(raw):
         a = np.asarray(soft).astype(np.float32) / 255
         mean = a.reshape(-1, 3).mean(0)
         t = np.linspace(0, 1, h)[:, None, None]
-        mist = np.clip(.50 * mean + np.array([.20, .22, .32]), 0, 1)
-        a = a * (1 - (.18 + .50 * t ** .8)) + mist * (.18 + .50 * t ** .8)      # the lower, the deeper in the mist
+        g = a.mean(-1, keepdims=True)
+        a = np.clip(g + (a - g) * 1.30 + .03, 0, 1)
+        mist = np.clip(mean.mean() + (mean - mean.mean()) * 1.5 + np.array([.13, .14, .20]), 0, 1)
+        a = a * (1 - (.12 + .46 * t ** .8)) + mist * (.12 + .46 * t ** .8)      # the lower, the deeper in the mist
         xx = np.linspace(-1, 1, w)[None, :, None]
-        a *= 1 - .30 * np.clip(np.abs(xx) ** 3 * .8 + (t - .5) ** 2 * .9, 0, 1)
+        a *= 1 - .17 * np.clip(np.abs(xx) ** 3 * .8 + (t - .5) ** 2 * .9, 0, 1)
         print(land, "%d KB" % (keep(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), "land_" + land, quality=82) // 1024))
 
 

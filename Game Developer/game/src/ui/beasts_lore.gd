@@ -270,6 +270,7 @@ static func _read(f: String, now: bool) -> Texture2D:
 	elif ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_LOADED: _pics[f] = ResourceLoader.load_threaded_get(f)
 	return _pics[f] if _pics[f] is Texture2D else null
 
-## Only the pictures of so many pages stay in memory.
-static func let_go(but: Array) -> void:
-	for f: String in _pics.keys(): if _pics[f] is Texture2D and not f in but: _pics.erase(f)
+## The book is shut: only the pictures of the land it was open at stay in memory.
+static func let_go(but: String) -> void:
+	var L := of_land(but)
+	for f: String in _pics.keys(): if _pics[f] is Texture2D and not f.get_file().get_basename() in L: _pics.erase(f)

@@ -17,8 +17,9 @@ void fragment(){
   /* the edge: how much of what is round this point is not the creature */
   float out_=0., lit=0.; for(int k=0;k<8;k++){ float a=float(k)*.7854; vec2 d=vec2(cos(a),sin(a)); float o=1.-texture(TEXTURE,UV+d*2.6/much).a; out_+=o; lit+=o*clamp(-d.y*.7-d.x*.45+.35,0.,1.); }
   float rim=clamp(lit*.34,0.,1.);
-  vec3 night=mix(vec3(.045,.045,.150),vec3(.016,.018,.075),clamp(UV.y*1.2,0.,1.)); float cloud=soft(p*.018+vec2(0.,TIME*.03))*.65+soft(p*.047+7.)*.35; night+=vec3(.10,.06,.24)*smoothstep(.45,.95,cloud)+light.rgb*.05*smoothstep(.35,.8,1.-cloud);
-  float inside=1.-clamp(out_*.25,0.,1.); night+=(vec3(.92,.95,1.)*(stars(p,21.)+.6*stars(p+400.,12.)))*inside*.85; night+=light.rgb*rim*.62;
+  vec3 night=mix(vec3(.075,.080,.235),vec3(.026,.030,.125),clamp(UV.y*1.2,0.,1.)); float cloud=soft(p*.018+vec2(0.,TIME*.03))*.65+soft(p*.047+7.)*.35; night+=vec3(.10,.06,.24)*smoothstep(.45,.95,cloud)+light.rgb*.05*smoothstep(.35,.8,1.-cloud);
+  float grid=clamp(max(much.x,much.y)*.105,20.,52.);      /* a few stars, however large the shape is */
+  float inside=1.-clamp(out_*.25,0.,1.); night+=(vec3(.92,.95,1.)*(stars(p,grid)+.6*stars(p+400.,grid*.58)))*inside*.85; night+=light.rgb*rim*.62+mix(light.rgb,vec3(1.),.45)*pow(rim,1.6)*.55;
   /* the colours rise from the feet, with a soft bright front */
   float up=1.-UV.y+(soft(p*.030+vec2(TIME*.6,0.))-.5)*.16, front=fill*1.42-.21; float k=smoothstep(front+.045,front-.045,up); float glow=exp(-pow((up-front)/.055,2.))+.35*exp(-pow((up-front)/.17,2.));
   vec3 c=mix(night,t.rgb,k); c+=vec3(1.,.86,.52)*glow*step(.001,fill)*step(fill,.999); c=mix(c,vec3(.05,.06,.17),dim);

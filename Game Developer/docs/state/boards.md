@@ -63,3 +63,4 @@ J, or the claw among the small buttons. `Ui.open("beasts")`; with `{"mob": id}` 
 - `W= H= MOST=140 T=160 sh tools/play.sh glass C:/folder` (`only=boss,level`, `of=king_gloop,vexweave`): a boss wakes and is to be seen; a real level up in the middle of a fight.
 - `W= H= MOST=200 T=260 sh tools/play.sh pages C:/folder` (`only=title,name,words,keys,quests,fallen`): what Ross met in the first hour: words over words, the first keys, every page of a quest whole, the card beside the board, the title before its city.
 - `sh tools/play.sh faces C:/folder` (`only=still,mobs,heroes`, `clock=0.5`): every creature, every boss and the hero in every hat on two sheets; his own face does not stir while he casts.
+- `W= H= MOST=580 T=600 sh tools/play.sh beasts C:/folder` (`only=lore,open,lands,joy,ones,search,map,save`): the Book of Beasts whole.

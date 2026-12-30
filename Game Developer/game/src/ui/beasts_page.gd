@@ -10,7 +10,7 @@ static func lay(P: UiPanel, id: String) -> void:
 	var l := P.note(UiBeastLore.line(id))
 	l.add_theme_color_override("font_color", UiLook.hue("swing"))
 	l.add_theme_font_size_override("font_size", 18)
-	l.custom_minimum_size.y = 48.0
+	l.custom_minimum_size = Vector2(380.0, 48.0)      # as wide as that from the first, or it would be measured one letter wide
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var m := Where_.new(id)
 	m.pressed.connect(func() -> void: P.call("to_map", id))
@@ -59,8 +59,8 @@ static func _head(P: UiPanel, words: String, more: String) -> void:
 
 ## How often one of them leaves a piece, as one says it.
 static func _often(id: String, L: Dictionary) -> String:
-	if UiBeastLore.is_boss(id): return "Always, and never plain ones"
-	if UiBeastLore.is_rare(id): return "Always"
+	if UiBeastLore.is_boss(id): return "Two or three, rare at least"
+	if UiBeastLore.is_rare(id): return "Always one, rare at least"
 	var c := float(L.get("chance", 0.0))
 	return "A piece from one in %d" % maxi(1, roundi(1.0 / c)) if c > 0.0 else ""
 
@@ -100,7 +100,7 @@ class Where_ extends Button:
 	var homes: Array = []
 	func _init(id: String) -> void:
 		homes = UiBeastLore.homes(id)
-		custom_minimum_size = Vector2(0, 118)
+		custom_minimum_size = Vector2(0, 142)
 		theme_type_variation = "Bare"
 		clip_contents = true
 		focus_mode = Control.FOCUS_NONE

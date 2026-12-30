@@ -11,7 +11,7 @@ var land := ""
 var one := ""
 var found: Array = []
 var words := ""                     ## what he searches, or the name of the thing it was opened with
-var thing := ""
+var thing := ""                     ## the thing he asked for: it shines on the page of whoever leaves it
 var from := 0
 var tiles: Array[UiBeastTile] = []
 var stage: UiBeastStage
@@ -120,9 +120,10 @@ func to_land(id: String) -> void:
 	land = id
 	_lay()
 
-func to_one(id: String) -> void:
+func to_one(id: String, for_ := "") -> void:
 	if not id in UiBeastLore.all(): return to_land(_first())
 	page = "one"
+	thing = for_
 	one = id
 	land = UiBeastLore.land(id)
 	_lay()
@@ -134,6 +135,7 @@ func to_thing(id: String) -> void:
 	words = str(UiBeastLore.thing(id).name)
 	found = UiBeastLore.find_item(id)
 	_field.text = ""
+	if found.size() == 1: return to_one(found[0].id, id)      # nobody to choose from: where it lives is told at once
 	_lay()
 
 func _search(t: String) -> void:
@@ -184,11 +186,12 @@ func _lay() -> void:
 func _tile(id: String, r: Rect2, great := false, things := []) -> void:
 	var t := UiBeastTile.new(id, Color(str(HUES.get(UiBeastLore.land(id), "a9c4ff"))) if things else hue(), great)
 	t.things = things
+	t.place = page == "find" and thing != ""
 	t.position = r.position.round()
 	t.size = r.size.round()
 	t.pressed.connect(func(q: String) -> void:
 		Ui.sound("page")
-		to_one.call_deferred(q))
+		to_one.call_deferred(q, thing if page == "find" else ""))
 	stage.add_child(t)
 	tiles.append(t)
 
@@ -212,10 +215,10 @@ func _lay_land() -> void:
 		_tile(B[2], Rect2(r.position.x, r.position.y + h, r.size.x, r.size.y - h), true)
 	else: for i in B.size(): _tile(B[i], Rect2(r.position.x, r.position.y + i * r.size.y / B.size(), r.size.x, r.size.y / B.size()), true)
 
-func _rows(ids: Array, r: Rect2, cols: int, things := []) -> void:
+func _rows(ids: Array, r: Rect2, cols: int, things := [], least := 2) -> void:
 	var rows := ceili(ids.size() / float(cols))
 	var w := r.size.x / cols
-	var h := r.size.y / maxi(rows, 2)
+	var h := r.size.y / maxi(rows, least)
 	for i in ids.size():
 		var in_row := mini(cols, ids.size() - i / cols * cols)
 		_tile(ids[i], Rect2(r.position.x + (r.size.x - in_row * w) * 0.5 + (i % cols) * w, r.position.y + i / cols * h, w, h), false, things[i] if things else [])
@@ -224,9 +227,9 @@ func _lay_find() -> void:
 	stage.thing = thing
 	stage.title = words
 	var n := found.size()
-	stage.words = "Nobody in the book leaves that. Try gloves, 20 or copper." if n == 0 and thing == "" else "Nobody in the book leaves this." if n == 0 else "The nearest to your level first" if n > 1 else "Only this one"
+	stage.words = "Nobody leaves that" if n == 0 else ""
 	var some := found.slice(from, from + EACH)
-	_rows(some.map(func(q: Dictionary) -> String: return q.id), Rect2(26.0, HEAD, stage.size.x - 52.0, stage.size.y - HEAD - 6.0), 5, some.map(func(q: Dictionary) -> Array: return q.things if q.things else [""]))
+	_rows(some.map(func(q: Dictionary) -> String: return q.id), Rect2(26.0, HEAD, stage.size.x - 52.0, stage.size.y - HEAD - (6.0 if some.size() > 3 else 60.0)), 5 if some.size() > 3 else 3, some.map(func(q: Dictionary) -> Array: return q.things if q.things else [""]), 2 if some.size() > 3 else 1)      # two or three stand large
 	if from > 0: _arrow(-1, stage.size.y * 0.5, func() -> void:
 		from -= EACH
 		_lay.call_deferred())

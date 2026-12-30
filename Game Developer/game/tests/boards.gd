@@ -381,6 +381,12 @@ func _quests() -> void:
 				want(Quests.state(id) in ["taken", "ready"], "a quest is taken")
 			else: Quests.take(id)
 			n += 1
+	var things := t.keys().filter(func(id: String) -> bool: return Quests.card(id).get("tasks", []).any(func(k: Dictionary) -> bool: return k.get("icon", "") != ""))
+	if want(not things.is_empty(), "there are quests that want a thing brought (%d)" % things.size()):
+		Ui.quest(things[0], "offer", "Maela Fern")
+		await secs(0.4)
+		_whole("quest")
+		await pic("quest_things")
 	Ui.close()
 	await secs(0.8)
 	await pic("tracker")

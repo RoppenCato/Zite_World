@@ -1,6 +1,6 @@
 extends Bot
 ## The light of what falls, from the player's own eye: each of the five rarities as it springs out, as it lies there, as it is taken; at noon on grass, sand and snow, and at night. Owner: Stan.
-##   sh tools/play.sh loot C:/folder [at=grass,sand,snow,night] [far=1: from 15, 60 and 200 metres as well] [many=1: what twelve on the ground cost]; python tools/fx/loot.py C:/folder [sheet.jpg]        how much of it stands out against what is behind it
+##   sh tools/play.sh loot C:/folder [at=grass,sand,snow,night] [far=1: from 15, 60 and 200 metres as well] [many=1: what twelve on the ground cost] [fly=1: only the flight, of real pieces]; python tools/fx/loot.py C:/folder [sheet.jpg]        how much of it stands out against what is behind it
 ## ARGS W=1600 H=900 hud=0 most=900
 
 const AT := {"grass": [20, 1080, 180, 12.0], "sand": [700, 110, 90, 12.0], "snow": [-812, -1090, 200, 12.0], "night": [60, 1030, 180, 0.0]}
@@ -22,6 +22,7 @@ func play() -> void:
 		hero().yaw = main.view.yaw
 		await step(40)
 		if Main.args.has("many"): await _many(id)
+		elif Main.args.has("fly"): for best in 5: await _flies(id, best)
 		else: for best in 5: await _one(id, best)
 
 func _before(m: float, side := 0.0) -> Vector3:
@@ -38,13 +39,13 @@ func _one(id: String, best: int) -> void:
 	var o := {"rarity": best, "colour": Items.COLOURS[NAMES[best]]}
 	Fx.play("drop_fly", {"from": a, "to": b, "t": secs, "high": ARC[best][0]}.merged(o))
 	var t := 0.0
-	var shots := [0.10, secs * 0.35, secs * 0.75]
+	var shots := [0.10, secs * 0.35, secs * 0.53, secs * 0.62, secs * 0.85]
 	while t < secs:
 		await step()
 		t += F
 		if shots.size() and t >= shots[0]:
 			shots.pop_front()
-			await pic("%s_fly%d" % [n, 3 - shots.size()])
+			await pic("%s_fly%d" % [n, 5 - shots.size()])
 	var g := Fx.play("loot_glow", {"at": b + Vector3.UP * 0.04, "r": 0.5, "scale": 1.0 + best * 0.2}.merged(o))
 	t = 0.0
 	for s: float in LYING:
@@ -71,12 +72,33 @@ func _one(id: String, best: int) -> void:
 		if i in [3, 8, 19]: await pic("%s_taken%d" % [n, i])
 	await step(50)
 
+## A real piece out of a body that fell five metres before him: at these parts of its flight.
+func _flies(id: String, best: int) -> void:
+	seed(7)
+	Drops.lay(_before(5.0, 1.0), Drops.some(NAMES[best], 1), false)
+	var e: FxOne = null
+	for i in 240:
+		for q in Fx.it.ones: if q.id == "drop_fly": e = q
+		if e: break
+		await step()
+	want(e != null, "a piece flies")
+	if e == null: return
+	for u: float in [0.05, 0.25, 0.42, 0.54, 0.66, 0.85, 0.99, 1.15]:
+		while e.t < u * ARC[best][1] and not e.gone: await step()
+		if u > 1.0: await step(4)
+		await _still("%s_%d_fly%.2f" % [id, best, u], "drop_fly")
+	await step(75)
+	for q in Drops.list.duplicate(): Drops._gone(q)
+	await step(40)
+
 ## Twice at the same moment, with it and without it: what differs is what is seen of it.
-func _still(n: String) -> void:
+func _still(n: String, what := "loot_glow") -> void:
 	Engine.time_scale = 0.0
 	await pic(n)
 	for k in 2:
-		for e in Fx.it.ones: if e.id == "loot_glow": for q in e.parts: RenderingServer.instance_set_visible(q.r, k == 1)
+		for e in Fx.it.ones: if e.id == what:
+			for q in e.parts: RenderingServer.instance_set_visible(q.r, k == 1)
+			for q in e.trails: RenderingServer.instance_set_visible(q.slot.r, k == 1)
 		if k == 0: await pic(n + "_no", true)
 	Engine.time_scale = 1.0
 

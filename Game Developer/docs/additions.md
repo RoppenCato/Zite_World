@@ -63,7 +63,7 @@ A bag is kind "bag", slot "", "places": 8. `hang` with peg -1 takes the first fr
 - **Every weapon and every piece of armour has five places for scrolls** (Robin); shield, wand and orb too, trinkets none. A scroll is laid on a piece (drag, or right click and then the piece): a moment of light, and it takes or it does not.
 - **It fails? The place is used up, the piece is never hurt.** Three strengths of each: **sure** (100 %, +1), **bold** (60 %, +2), **mad** (10 %, +6).
 - For weapons: Might (harm), Fortune (critical). For armour: Heart (Strength or Intellect), Vigour (Stamina), Stone (armour), Wind (haste).
-- What takes shows in the name, "+4", on the card as five small stars (gold: took, dark: failed, hollow: free), and from +5 on the weapon a faint light of its own.
+- What takes shows in the name, "+4", on the card as five round sockets (gold: took, grey and cracked: failed, open: free), and from +5 on the weapon a faint light of its own.
 - A **Clean Page** gives back one place that failed: only from bosses and rare ones.
 - All five on a whole suit, bold ones all through, make him about a tenth stronger; mobs are not made harder for it. The price goes with the level of the piece: the scribe sells the size for his town, a scroll serves pieces up to that level.
 

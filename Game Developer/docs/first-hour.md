@@ -94,7 +94,7 @@ Ross, 2026-12-30, early morning. The same player, the same way: real keys, a pic
 | `c_peaks`, `d_peaks`, `e_peaks` | magician 44, Emberhall, Howling Firs, Yeti Terraces, Hrimgar | 755, 728 and 786 s. One task done each. Two falls, two, one. **Hrimgar felled** in `e_` after two and a half minutes |
 | `c_night`, `e_night` | warrior 56, Lastlight, Ashen March, Fallen Abbey, Morvane | 735 and 632 s. Two tasks and one. Morvane felled him with 53 % left; in `e_` **he fells Morvane** in 86 s with 24 % left to himself |
 
-`c_` was played before the mends of this morning, `d_` on 1a56ce5, **`e_` on 2bb8878e**, with the measured numbers of Norm, Curt's beasts, Neil's eye, Keith's light and all of mine. Where nothing else is said a find still holds in `e_`. In `c_peaks` and `c_woods` the bot did not know that the upper bar lies on Shift; what it says of her fights there is too dark. **Nobody has played** Golden Sands and the Stormbreaker Coast this way, the magician in the marsh and in Evernight, the warrior in the woods and the peaks.
+`c_` was played before the mends of this morning, `d_` on 1a56ce5, **`e_` on 2bb8878e**, with the measured numbers of Norm, Curt's beasts, Neil's eye, Keith's light and all of mine. Where nothing else is said a find still holds in `e_`. In `c_peaks` and `c_woods` the bot did not know that the upper bar lies on Shift; what it says of her fights there is too dark. The passers-by in the towns, the flags at the city's stairs (B12) and Curt's last numbers for the bosses came after these runs. **Nobody has played** Golden Sands and the Stormbreaker Coast this way, the magician in the marsh and in Evernight, the warrior in the woods and the peaks.
 
 ## The fifteen worst
 

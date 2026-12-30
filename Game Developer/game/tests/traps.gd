@@ -107,7 +107,7 @@ func _look(h: Dictionary) -> void:
 		i += 1
 	# whom he cannot get to on foot
 	for f: Person in Folk.people.values():
-		if f.row.hub != h.id: continue
+		if f.row.hub != h.id or f is Passer: continue      # who goes about has no place of his own
 		var w := f._ground(f.home)
 		var near := INF
 		for u: Vector3 in at: near = minf(near, u.distance_to(w))

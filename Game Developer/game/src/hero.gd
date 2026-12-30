@@ -915,7 +915,7 @@ func _steps(dt: float, sp: float) -> void:
 		if under:
 			if v.length() > 0.6 and _paces > 0.9:
 				_paces = 0.0
-				Feel.sound("swim", null, 0.4, randf_range(0.8, 0.95))
+				Feel.sound("swim_under", null, 0.4, 1.0, "swim")
 			return
 		if sp > 0.0 and _paces > 0.62:
 			_paces = 0.0

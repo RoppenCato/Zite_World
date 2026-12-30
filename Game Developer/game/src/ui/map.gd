@@ -157,7 +157,15 @@ static func draw_mark(c: CanvasItem, m: Dictionary, at: Vector2, s := 1.0) -> vo
 		c.draw_circle(at, 12.0 * s, Color("e8c36a"), true, -1.0, true)
 		c.draw_circle(at, 10.6 * s, Color("1c2456"), true, -1.0, true)
 		return Icons.draw_sign(c, SIGN[k], at, 18.0 * s, hue)
+	var own := flat(SIGN.get(k, "star") + ("_grey" if m.get("dim", false) else ""))
+	if own: return c.draw_texture_rect(own, Rect2(at - Vector2(13.0, 13.0) * s, Vector2(26.0, 26.0) * s), false)
 	Icons.draw_sign(c, SIGN.get(k, "star"), at, 21.0 * s, hue)
+
+## Percy, AD's ! and ? for the maps, flat and with a dark edge, in their own colours; null for the others.
+static var _flats := {}
+static func flat(n: String) -> Texture2D:
+	if not _flats.has(n): _flats[n] = UiLook.smooth("res://ui/marks/%s_small.png" % n) if ResourceLoader.exists("res://ui/marks/%s_small.png" % n) else null
+	return _flats[n]
 
 ## He himself: a small golden arrow that points where he looks.
 static func draw_him(c: CanvasItem, at: Vector2, yaw: float, s := 1.0) -> void:

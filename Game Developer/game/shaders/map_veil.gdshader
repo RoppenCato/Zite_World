@@ -35,7 +35,7 @@ void fragment() {
 	float n = far.r * 0.66 + near.r * 0.34;
 	float light = smoothstep(0.24, 0.78, far.g * 0.58 + near.g * 0.42);
 	vec2 e = min(p, 1.0 - p);
-	vec2 rim = smoothstep(vec2(0.0), vec2(0.03), e);
+	vec2 rim = smoothstep(vec2(-0.034), vec2(0.004), e + (n - 0.5) * 0.24);      // past the edge of the world it goes on a little, and is torn there: the painted peaks stand out over it
 	float h = soft(hidden, p) * rim.x * rim.y;
 	float page = smoothstep(0.34, 0.74, h + (n - 0.5) * 0.7);
 	float edge = 1.0 - smoothstep(0.03, 0.20, min(e.x, e.y));      // more of it lies round the edges of the world
@@ -43,7 +43,7 @@ void fragment() {
 	float seen = smoothstep(0.35, 0.65, h) * up;
 	float parts = smoothstep(0.0, 0.17, n - mix(0.60, 0.40, edge)) * seen;
 	float a = mix(page * much, parts * 0.90, world);
-	float still = world * seen * 0.26;      // the quieter colour under the clouds
+	float still = world * seen * smoothstep(-0.03, 0.02, min(e.x, e.y)) * 0.15;      // the quieter colour under the clouds
 	vec3 c = mix(dim, lit, light * smoothstep(0.0, 0.75, a));      // thin at its edge, and there in shade
 	float all = a + still * (1.0 - a);
 	COLOR = vec4((c * a + quiet * still * (1.0 - a)) / max(all, 0.001), all * COLOR.a);

@@ -56,7 +56,13 @@ func _far() -> void:
 	await secs(0.5)
 
 func _open() -> void:
+	UiPages.only("")
+	var t := Time.get_ticks_usec()
+	UiPages.picture("sunblossom")
+	var read := (Time.get_ticks_usec() - t) / 1000.0
+	t = Time.get_ticks_usec()
 	act("map")
+	say("a page is read in %.0f ms (ahead of time in the game), the map opens in %.1f ms" % [read, (Time.get_ticks_usec() - t) / 1000.0])
 	await _frames(1)
 	want("map" in Ui.shown, "its key opens it")
 	want(M.page == "sunblossom" and M._k >= 1.0, "on the land he is in, whole at once (%s)" % M.page)

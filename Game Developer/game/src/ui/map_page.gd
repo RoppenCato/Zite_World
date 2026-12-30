@@ -53,6 +53,7 @@ func _init() -> void:
 	(_veil.material as ShaderMaterial).set_shader_parameter("cloud", UiLook.smooth("res://ui/map/cloud.png"))
 	(_veil.material as ShaderMaterial).set_shader_parameter("wide", UiMap.wide())
 	(_veil.material as ShaderMaterial).set_shader_parameter("cells", float(UiPages.CELLS))
+	_land.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(_glass)
 	for c: Control in [_land, _veil, _sheet]: _glass.add_child(c)
 	add_child(_rim)
@@ -132,14 +133,15 @@ func nearer(p: Vector2) -> void:
 	if page == "world":
 		var l := UiPages.land_at(m)
 		if l:
-			Ui.sound("page")
+			Ui.sound("map_zone_in")
 			go(l)
 		return
 	var h := Zones.hub_at(m.x, m.y)
 	if page == "crownlands" and h.get("id", "") == "aurenhal":
-		Ui.sound("page")
+		Ui.sound("map_zone_in")
 		return go("aurenhal")
 	if near: return
+	Ui.sound("map_zone_in")
 	near = true
 	var b := UiPages.box(page)
 	var s := b.size / NEAR
@@ -147,11 +149,12 @@ func nearer(p: Vector2) -> void:
 
 func farther() -> void:
 	if near:
+		Ui.sound("map_zone_out")
 		near = false
 		_was = ""
 		return _glide(UiPages.box(page))
 	if UiPages.over(page):
-		Ui.sound("page")
+		Ui.sound("map_zone_out")
 		go(UiPages.over(page))
 
 func _inside(r: Rect2) -> Rect2:
@@ -238,7 +241,7 @@ func _world() -> void:
 		var s := Vector2(w, rows.size() * 28.0 + 22.0)
 		var best := Vector2.ZERO
 		var bad := INF
-		for t: Vector2 in [Vector2.ZERO, Vector2(0, -22), Vector2(0, 22), Vector2(-26, 0), Vector2(26, 0), Vector2(0, -46), Vector2(0, 46), Vector2(0, 70), Vector2(0, -70)]:
+		for t: Vector2 in [Vector2.ZERO, Vector2(0, -22), Vector2(0, 22), Vector2(-26, 0), Vector2(26, 0), Vector2(0, -46), Vector2(0, 46), Vector2(0, -68), Vector2(0, 68), Vector2(-56, 0), Vector2(56, 0), Vector2(0, -90), Vector2(0, 90)]:
 			var r := Rect2(_then(UiPages.sign_(z.id)) + t - s * 0.5, s)
 			var on_ := t.length() * 0.2
 			for q in taken: if q.intersects(r): on_ += q.intersection(r).get_area()
@@ -251,7 +254,7 @@ func _world() -> void:
 	for h: Dictionary in Zones.hubs(): _hub(h, 11.0)
 	for q: Dictionary in _homes: _add("home", q.at, 20.0, {"title": q.area, "text": UiPages.name_of(q.zone)})
 
-func _hub(h: Dictionary, r: float) -> void:
+func _hub(h: Dictionary, r: float) -> Dictionary:
 	var c := Vector2(h.x, h.z)
 	var stone := {}
 	for w: Dictionary in Folk.waystones(): if w.id == h.id: stone = w
@@ -259,7 +262,7 @@ func _hub(h: Dictionary, r: float) -> void:
 	var who := {}
 	for f: Person in Folk.people.values(): if UiMap.serves(f, h.id): who[SERVICE[UiMap.serves(f, h.id)]] = true
 	var words := ", ".join(who.keys())
-	_add("hub", c, r, {"id": h.id, "lit": lit, "title": h.name, "text": words + ("\n" if words else "") + ("A waystone you know" if lit else "You have not touched its waystone"),
+	var town := _add("hub", c, r, {"id": h.id, "lit": lit, "title": h.name, "text": words + ("\n" if words else "") + ("A waystone you know" if lit else "You have not touched its waystone"),
 		"foot": "" if travels and not lit else "Click to travel" if travels else ""})
 	var best := {}      # one sign for the whole town
 	var rows := []
@@ -270,6 +273,7 @@ func _hub(h: Dictionary, r: float) -> void:
 		if best.is_empty() or rank.call(m) > rank.call(best): best = m
 		if not m.get("dim", false) and rows.size() < 6: rows.append(("Done: " if m.kind == "?" else "New: ") + str(UiQuestTools.row(str(m.id)).get("name", "")))
 	if best: _add("news", c, r, {"id": best.id, "mark": best.kind, "dim": best.get("dim", false) or mob != "", "title": h.name, "text": "\n".join(rows) if rows else str(_quest_words(best).title), "off": Vector2(r * 0.95, -r * 0.85)})
+	return town
 
 func _page() -> void:
 	var town := page == "aurenhal"
@@ -278,7 +282,13 @@ func _page() -> void:
 	var taken: Array[Rect2] = []
 	var tasks := {}
 	for m: Dictionary in UiMap.marks():      # where his tasks lead
-		if m.kind != "area" or not full.has_point(_then(_flat(m.at))): continue
+		if m.kind != "area" or not full.has_point(_then(_flat(m.at))) or Zones.at(m.at.x, m.at.z) != zone: continue
+		var same := _things.filter(func(o: Dictionary) -> bool: return o.kind == "task" and o.at.distance_to(_flat(m.at)) < 5.0)
+		if same:      # two tasks in one place: one ring that says both
+			var w := _quest_words(m)
+			same[0].dim = same[0].dim and w.dim
+			if not w.title in str(same[0].title) + str(same[0].text): same[0].text += "\n\n%s\n%s" % [w.title, w.text]
+			continue
 		_add("task", _flat(m.at), float(m.r), _quest_words(m))
 		for a: Dictionary in Zones.areas(): if Vector2(a.x, a.z).distance_to(_flat(m.at)) < 5.0: tasks[a.id] = true
 	for q: Dictionary in _homes:
@@ -286,16 +296,20 @@ func _page() -> void:
 		tasks[q.id] = true
 		_add("home", q.at, float(q.r), {"title": q.area, "text": "Level %d to %d" % [q.levels[0], q.levels[1]] if q.levels[0] != q.levels[1] else "Level %d" % int(q.levels[0])})
 	var all := UiPages.places(zone)
-	var marked := func(kinds: Array) -> Array: return UiMap.marks().filter(func(m: Dictionary) -> bool: return m.kind in kinds and full.has_point(_then(_flat(m.at))))
+	var marked := func(kinds: Array) -> Array: return UiMap.marks().filter(func(m: Dictionary) -> bool: return m.kind in kinds and full.has_point(_then(_flat(m.at))) and Zones.at(m.at.x, m.at.z) == zone)      # what is in the next land stands on its page
 	for q: Dictionary in all:
 		if q.kind != "hub": continue
 		if town or near and q.found: continue
-		_hub(q.of, 24.0)
+		var o := _hub(q.of, 26.0)
 		var p := _then(q.at)
-		taken.append(Rect2(p - Vector2(40, 32), Vector2(80, 58)))
+		var half := clampf(float(q.r) * size.x / _goal.size.x * 0.6, 20.0, 40.0)      # its houses
+		taken.append(Rect2(p - Vector2(40, half), Vector2(80, half * 2.0)))
 		var him := Rect2(_then(_flat(Main.it.hero.at)) - Vector2(16, 18), Vector2(32, 36))
 		taken.append(him)
-		_name(q.name, p, 23, UiLook.title, taken, [Vector2(0, 47), Vector2(0, -32)])
+		var n := _name(q.name, p, 23, UiLook.title, taken, [Vector2(0, half + 21.0), Vector2(0, -half - 8.0)])
+		o.words = n.grow(4.0)
+		o.stone = Vector2(n.position.x - 13.0, n.get_center().y)      # its waystone stands before its name
+		taken.append(Rect2(o.stone - Vector2(11, 13), Vector2(22, 26)))
 		taken.erase(him)
 	if town or near: _town(marked, taken, all, town)
 	else:      # who has something for him out on the land
@@ -364,8 +378,8 @@ func _town(marked: Callable, taken: Array[Rect2], all: Array, town: bool) -> voi
 		if q.kind == "hub" and q.found: _name(q.name, _then(q.at), 25, UiLook.title, taken, [Vector2(0, -float(q.r) * size.x / _goal.size.x * 0.9), Vector2(0, float(q.r) * size.x / _goal.size.x * 0.95 + 14.0), Vector2(0, 6)])
 
 ## A name near its place, where it lies on nothing else; the first of `tries` that is free, else the first.
-func _name(w: String, p: Vector2, s: int, f: Font, taken: Array[Rect2], tries: Array, c := INK) -> void:
-	if not Rect2(Vector2.ZERO, size).has_point(p): return
+func _name(w: String, p: Vector2, s: int, f: Font, taken: Array[Rect2], tries: Array, c := INK) -> Rect2:
+	if not Rect2(Vector2.ZERO, size).has_point(p): return Rect2(p, Vector2.ZERO)
 	if near: s = roundi(s * 1.12)
 	var n := UiLook.wide(w, s, f)
 	var best := Rect2()
@@ -383,22 +397,23 @@ func _name(w: String, p: Vector2, s: int, f: Font, taken: Array[Rect2], tries: A
 		if bad == 0.0: break
 	taken.append(best)
 	_names.append([w, Vector2(best.get_center().x, best.position.y + s * 0.78), s, f, c])
+	return best
 
 # ---- drawing ----
 
 func _draw() -> void: UiBox.nine(get_canvas_item(), "shadow", Rect2(Vector2.ZERO, size).grow(30.0))
 
-func _painted(id: String, a: float) -> void:
+func _paint(id: String, a: float) -> void:
 	var q := UiPages.picture(id)
 	var b := UiPages.box(id)
 	_land.draw_texture_rect_region(q[0], Rect2(on(b.position), b.size * per()), q[1], Color(1, 1, 1, a))
 
 func _draw_land() -> void:
 	_land.draw_rect(Rect2(Vector2.ZERO, size), Color("cdbf98"))
-	if _was == "": return _painted(page, 1.0)
+	if _was == "": return _paint(page, 1.0)
 	var into := UiPages.over(page) == _was      # the farther one below, the nearer over it
-	_painted(_was if into else page, 1.0)
-	_painted(page if into else _was, smoothstep(0.1, 0.85, _k if into else 1.0 - _k))
+	_paint(_was if into else page, 1.0)
+	_paint(page if into else _was, smoothstep(0.1, 0.85, _k if into else 1.0 - _k))
 
 func _ink(w: String, p: Vector2, s: int, f: Font, c := INK, a := 1.0) -> void:
 	var dark: bool = page in NIGHT
@@ -462,13 +477,11 @@ func _draw_thing(o: Dictionary, p: Vector2, over_: bool) -> void:
 			var small: bool = page == "world"
 			if travels and o.lit: UiLook.put(_sheet, "glow", p, (54.0 if small else 104.0) + 8.0 * sin(_t * 4.0), Color(0.2, 1.0, 0.95, 0.85 if over_ else 0.55))
 			if small: return _stone(p, o.lit, 0.62 * k)
-			var t := piece("town_" + str(o.id))
-			var a := clampf(on(_flat(Main.it.hero.at)).distance_to(p) / 40.0, 0.35, 1.0)      # he is in it: his arrow is what is read
-			if t: _sheet.draw_texture_rect(t, Rect2(p - Vector2(32, 32) * k, Vector2(64, 64) * k), false, Color(1, 1, 1, a))
-			else:
+			if not UiPages.painted(page):      # else its houses stand in the picture
+				var a := clampf(on(_flat(Main.it.hero.at)).distance_to(p) / 40.0, 0.35, 1.0)      # he is in it: his arrow is what is read
 				UiLook.put(_sheet, "badge", p, 46.0 * k, Color(1, 1, 1, a))
 				Icons.draw_sign(_sheet, "home", p, 26.0 * k, Color(UiLook.hue("head"), a))
-			_stone(p + Vector2(-32, 8), o.lit, 0.95)
+			if o.has("stone"): _stone(o.stone, o.lit, 0.95 * k)
 		"stone":
 			if travels and o.lit: UiLook.put(_sheet, "glow", p, 70.0 + 8.0 * sin(_t * 4.0), Color(0.2, 1.0, 0.95, 0.8 if over_ else 0.5))
 			_stone(p, o.lit, 1.15 * k)
@@ -496,7 +509,7 @@ static func piece(n: String) -> Texture2D:
 func _draw_him() -> void:
 	var h := Main.it.hero
 	var me := on(_flat(h.at))
-	if not Rect2(Vector2.ZERO, size).grow(-4.0).has_point(me): return
+	if not Rect2(Vector2.ZERO, size).grow(-4.0).has_point(me) or page != "world" and Zones.at(h.at.x, h.at.z) != ("crownlands" if page == "aurenhal" else page): return
 	var u := fposmod(_t, 2.2) / 2.2
 	_sheet.draw_arc(me, 12.0 + 26.0 * u, 0.0, TAU, 48, Color(1.0, 0.93, 0.6, (1.0 - u) * 0.95), 3.0, true)
 	UiLook.put(_sheet, "glow", me, 74.0, Color(1.0, 0.92, 0.5, 0.75))
@@ -561,6 +574,7 @@ func _under(p: Vector2) -> Dictionary:
 		var wide_: bool = o.kind in ["area", "task", "home"]
 		var r: float = maxf(12.0, o.r * per()) if wide_ and page != "world" else maxf(12.0, o.r)
 		var d: float = (on(o.at) + Vector2(o.off)).distance_to(p)
+		if o.has("words") and Rect2(o.words).has_point(p): d = r * 0.5
 		if d > r: continue
 		var w: float = d / r + (3.0 if o.kind == "area" else 2.0 if wide_ and page != "world" else 0.0)      # what is small before what is large
 		if w < least:

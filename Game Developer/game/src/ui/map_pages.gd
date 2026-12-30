@@ -55,15 +55,16 @@ static func land_at(p: Vector2) -> String:
 # ---- the pictures ----
 
 static func _file(id: String) -> String: return DIR + str(_all().maps[id].file)
+static func painted(id: String) -> bool: return ResourceLoader.exists(_file(id))
 ## Read meanwhile, so that it is there when he asks for it.
 static func ahead(id: String) -> void:
-	if _tex.has(id) or _asked.has(id) or not ResourceLoader.exists(_file(id)): return
+	if _tex.has(id) or _asked.has(id) or not painted(id): return
 	_asked[id] = true
 	ResourceLoader.load_threaded_request(_file(id))
 ## [picture, which part of it in its own pixels]; until a page is painted, its piece of the great picture.
 static func picture(id: String) -> Array:
 	if not _tex.has(id):
-		if ResourceLoader.exists(_file(id)): _tex[id] = ResourceLoader.load_threaded_get(_file(id)) if _asked.has(id) else load(_file(id))
+		if painted(id): _tex[id] = ResourceLoader.load_threaded_get(_file(id)) if _asked.has(id) else load(_file(id))
 		else: _tex[id] = null
 		_asked.erase(id)
 	var t: Texture2D = _tex[id]

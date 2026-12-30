@@ -119,6 +119,7 @@ def own(m, P):
     if n == "hearthglade/tent_b": return [["b", 0, 0, 0, 1.75, 2.05, -.3, 2.9]]
     if n == "hearthglade/tent_c": return [["r", 0, -.2, 2.25, -.3, 3.0]]
     if n == "moonwhisper/hollow_tree": return shell(P)
+    if n == "millbrook/barn": return [["b", 0, .05, 0, 4.6, 3.38, -1.525, 5.9]]      # shut (a hurdle stands in its door): one box, for on the edges of twelve he stuck outside too
     # three that need few and clean ones by hand (walls() lays eight boxes round one needle)
     if n == "dragonspine/storm_spike": return [["r", 0, .1, 1.95, -1, 16]]
     if n == "stormcoast/siren_shell": return [["b", 0, .1, 0, 2.6, 1.2, -.5, .9], ["r", 0, .3, 1.1, -.5, 2.1], ["b", .35, 1.45, 0, 1.3, .3, -.5, .6], ["b", .05, -.95, 0, 2.85, .45, -.5, 4.3]]

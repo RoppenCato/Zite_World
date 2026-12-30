@@ -112,6 +112,10 @@ class Lay:
                 if skip and any(math.hypot(c[0] - q[0], c[1] - q[1]) < q[2] for q in skip): continue
                 self.put(m, c[0], c[1], deg(math.atan2(-u[1], u[0])) + turn, sx=d / n / (L * s), s=s, Y=Y(c[0], c[1]) if callable(Y) else Y, y=y, **more)
 
+    def away(self, word, *rounds):
+        """Last of all: what is called so and stands within r of (x, z, r) goes; the dice of the others stay as they fell."""
+        self.things = [t for t in self.things if word not in t["m"] or not any(math.hypot(t["x"] - x, t["z"] - z) < r for x, z, r in rounds)]
+
     def _cells(self, x0, z0, x1, z1): return [(i, j) for i in range(int(x0 // 8), int(x1 // 8) + 1) for j in range(int(z0 // 8), int(z1 // 8) + 1)]
 
     def _index(self):

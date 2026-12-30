@@ -91,6 +91,9 @@ def millbrook():
     lamps(L, RH, 17, 4.6, T + "lamp", 6); lamps(L, RL, 17, 4.6, T + "lamp", 12); lamps(L, RS[::-1], 17, 4.6, T + "lamp", 12); lamps(L, RA, 17, 4.6, T + "lamp", 14)
     S = Square(L); S.tell("fruit", 6, -6); S.tell("chess", -7, 4); S.tell("unload", -11, -9); S.tell("crates_cat", 12, 3); S.tell("table", -6, -9); S.tell("tubs", 5, 4); S.tell("tubs", -5, 0); S.beds(T + "lamp", "props/flower_tub_a", 16); S.edges(["nature/sunblossom/daisy_a", "nature/sunblossom/buttercup_a", "nature/sunblossom/clover_a"], 60); S.wide()
     L.strew(OAKS + [SBN + "blossom_a", SBN + "blossom_b"], 26, lambda x, z: 44 < here(x, z) < 92, 4.2, s=(.9, 1.2)); L.strew(BUSH, 60, lambda x, z: 12 < here(x, z) < 80, .9, s=(.7, 1.1)); L.strew(["nature/crownlands/flowerbed_a", "nature/crownlands/flowerbed_b"], 46, lambda x, z: 8 < here(x, z) < 60, 1.0, s=(.6, 1.)); L.strew(ROCK, 12, lambda x, z: 40 < here(x, z) < 90, 1, s=(.6, 1.1))
+    # who sees somebody goes straight to him (straight.py; Ross's first hour, 23 and 26): the corners of the fences are open there, for a corner catches and a straight fence lets him slide along; the cart and the hay stand no longer in the way
+    L.away("millbrook/fence", (105.85, 878.1, 2.6), (94, 875.2, 2.6), (128.6, 937.6, 2.6), (115.6, 917.4, 3.3), (126.4, 919.6, 2.6), (128.6, 919.6, 2.6), (64.6, 876, 2.6)); L.away("cart_a", (134, 915, 1)); L.away("hay_a", (133.4, 929, 1))
+    f = L.frame(141, 925, -90); f.put(T + "fence", .08, 3.3, 0, sx=1.3); f.put("props/hay_a", -.3, 1.6, 20, solid="no")      # the barn is shut with a hurdle, the hay behind it: open, it caught whoever went to the Humming Meadow
     return L.done()
 
 

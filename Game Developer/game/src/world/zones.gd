@@ -31,6 +31,20 @@ static func at(x: float, z: float) -> String:
 			best = q.id
 	return best
 
+## Where a kind lives, for the Book of Beasts: [{"area": "Dewdrop Glade", "id", "zone": "sunblossom", "at": Vector2, "r": 85.0, "levels": [1, 2]}], its own grounds only and not the roads; a boss has its lair, a rare one the ground it walks.
+static func homes(mob: String) -> Array:
+	var o := []
+	var lair := str(Data.table("bosses").get(mob, {}).get("lair", "")) if Data.table("bosses").get(mob) is Dictionary else ""
+	for q: Dictionary in areas():
+		var levels: Array = []
+		if q.id == lair or q.get("boss", "") is String and q.get("boss", "") == mob:
+			var l := int(Data.table("bosses").get(mob, {}).get("level", 1))
+			levels = [l, l]
+		elif q.get("rare") is Dictionary and q.rare.id == mob: levels = [int(q.rare.level), int(q.rare.level)]
+		else: for m: Dictionary in q.get("mobs", []): if m.id == mob: levels = m.levels
+		if levels: o.append({"area": q.name, "id": q.id, "zone": q.zone, "at": Vector2(q.x, q.z), "r": float(q.r), "levels": levels})
+	return o
+
 static func hub_at(x: float, z: float) -> Dictionary: return _in(hubs(), x, z)
 static func area_at(x: float, z: float) -> Dictionary: return _in(areas(), x, z)
 static func _in(l: Array, x: float, z: float) -> Dictionary:

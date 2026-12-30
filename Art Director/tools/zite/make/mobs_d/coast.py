@@ -24,6 +24,7 @@ def mug(m, col='#f2b48c', dark='#b8604a', k=None, skull=(.094, .106, .108, .016,
     s = blob(f, tris, col); q = (s.p - H) / k; tip = np.asarray(nose[0][-1], float); dye(s, blush, np.exp(-((q - tip) ** 2).sum(1) / .0010) * .75); dye(s, blush, np.exp(-((np.abs(q[:, 0]) - cheek[0]) ** 2 + (q[:, 1] - cheek[1] + .02) ** 2 + (q[:, 2] - cheek[2]) ** 2) / .0011) * .55); dye(s, dark, np.exp(-((np.abs(q[:, 0]) - sock[0]) ** 2 + (q[:, 2] - sock[2]) ** 2) / .0010) * ss(-.04, -.08, q[:, 1]) * .45)
     if mouth: dye(s, '#6e1c30', ((q[:, 0] - (mouth[3] if len(mouth) > 3 else 0)) ** 2 / mouth[1] ** 2 + (q[:, 2] - mouth[0]) ** 2 / mouth[2] ** 2 < 1.25) * (q[:, 1] < -.05) * 1.0 * (q[:, 1] > (-.118 if len(mouth) < 5 else mouth[4])))
     return s, Z, k
+def lit(s, k=.18): s.a = np.minimum(s.a, 1 - k); return s      # what lies in a great hat's shade keeps a little light of its own
 def grin(Z, k, z, w, y=-.098, n=6, col='#fff3d8', gold=(1,), miss=(3,), r=.009, up=True):
     """a row of teeth, some gold, some gone"""
     o = []
@@ -36,12 +37,13 @@ def tricorn(r=.13, out=.15, crown=.10, lift=.13, col=STORM, trim='gold', corner=
     for t in (0, .22, .45, .68, .86, 1.0): rad = r + out * t * (1 + corner * c) * (1 - .30 * (1 - c) * t); z = lift * (1 - c) ** .9 * t ** 1.7 + lift * .10 * c * t * t; net.append(np.stack([np.cos(A) * rad, np.sin(A) * rad * 1.08, z], 1))
     net = np.array(net); b = cloth(net[:, ::-1], col, th, under); e = net[-1][:-1]; ed = metal(pipe(np.concatenate([e, e[:1]]), rim, 5, n, trim, ends=(None, None)), trim) if trim in ('gold', 'silver', 'brass') else pipe(np.concatenate([e, e[:1]]), rim, 5, n, trim, ends=(None, None)); cr = turn([(r * 1.02, -.012), (r * 1.04, .012), (r * 1.0, crown * .55), (r * .86, crown * .88), (r * .5, crown * 1.04), (0, crown * 1.08)], 18, col, (1, 1.08)); bd = turn([(r * 1.05, .004), (r * 1.075, .010), (r * 1.06, .034), (r * 1.03, .038)], 18, trim if trim.startswith('#') else 'gold', (1, 1.08)); return fuse([b, ed, cr, hollow(bd, .6)])
 def plume(P, w, col, tip=None, n=3, seed=0, up=(0, 0, 1)):
-    """an ostrich feather: a spine with curls of vane to both sides"""
-    g = rng(seed); L = []; T = np.linspace(.08, .97, 11); Q = [spline(np.asarray(P, float), t) for t in T]
-    for i, q in enumerate(Q):
-        d = unit(Q[min(i + 1, len(Q) - 1)] - Q[max(i - 1, 0)]); s = unit(np.cross(d, up)); l = w * (.55 + .75 * math.sin(math.pi * min(1, T[i] * .85 + .12))) * g.uniform(.85, 1.15)
-        for x in (1, -1): e = q + s * x * l + d * l * .55; f = q + s * x * l * 1.05 + d * l * .95 - np.asarray(up) * l * .55; k = lock([q - d * .01, lerp(q, e, .55) + np.asarray(up) * l * .12, e, f], [w * .16, w * .30, w * .24, w * .04], [w * .06, w * .07, w * .05, .001], up, mix(col, tip or col, np.array(T[i])), None, 4, sides=4); L.append(k)
-    q = Q[-1]; d = unit(Q[-1] - Q[-2]); L.append(lock([q, q + d * w * .5, q + d * w * .9 - np.asarray(up) * w * .5], [w * .25, w * .28, w * .03], [w * .06, w * .06, .002], up, tip or col, None, 4, sides=4)); L.append(pipe(P, [w * .07, w * .03], 4, 8, tone(C(col), .85, 1, 0), ends=(None, None))); return fuse(L)
+    """an ostrich feather: broad tongues laid one over the other along a spine, each curling out at its end"""
+    P = np.asarray(P, float); up = unit(np.asarray(up, float)); L = []; tip = tip or col; T = np.linspace(0, 1, 7); Q = np.array([spline(P, t) for t in T]); D = unit(np.gradient(Q, axis=0))
+    L.append(lock([*Q], [w * k for k in (.25, .55, .80, .90, .80, .50, .06)], [w * .16, w * .18, w * .18, w * .16, w * .14, w * .10, .003], up, col, tip, 9, sides=6))
+    for i in range(1, 6):
+        for x in (1, -1):
+            s = unit(np.cross(D[i], up)) * x; l = w * (.72, .95, 1.05, .95, .70)[i - 1] * (1.0 if (i + (x > 0)) % 2 else .85); q = Q[i]; c = mix(C(col), C(tip), np.array(T[i] * .8)); L.append(lock([q - D[i] * l * .25, q + s * l * .55 + D[i] * l * .30, q + s * l * .98 + D[i] * l * .80 - up * l * .10, q + s * l * .88 + D[i] * l * 1.15 - up * l * .45], [w * .22, w * .46, w * .34, w * .04], [w * .10, w * .13, w * .09, .002], up, c, tip, 4, sides=5))
+    return fuse(L)
 # ---------------------------------------------------------------- of the sea
 def fish(L=.3, col=CORAL, belly=SUN, fin=TURQ, high=.36, stripes=None, fat=.17, a=None, n=9):
     """swims along -y, its back up"""
@@ -104,7 +106,7 @@ def parrot(k=1.0, body=CORAL, band=SUN, wing=TURQ, far=STORM, beak='#3c3550'):
     lo = horn([c + V(0, -.050, .022), c + V(0, -.088, .012), c + V(0, -.106, .004)], .024, 7, '#57496e', 4); tg = lock([c + V(0, -.05, .034), c + V(0, -.085, .030), c + V(0, -.105, .034)], [.014, .016, .008], [.006, .006, .004], (0, 0, 1), '#ff9aa8', None, 3, sides=4)
     o = {'pbird': (fuse([b] + ft), V(0, 0, 0)), 'phead': (fuse(L), c), 'pbeak': (fuse([lo, tg]), c + V(0, -.045, .028))}
     for x, n in ((1, 'pwingL'), (-1, 'pwingR')):
-        s0 = V(.070 * x, .0, .205); F = [lock([s0 + V(0, .0, .015 - .012 * i), s0 + V(x * (.016 + .004 * i), .055, -.05 - .012 * i), s0 + V(x * .010, .105 + .012 * i, -.125 - .028 * i), s0 + V(0, .135 + .02 * i, -.170 - .045 * i)], [.030, .046, .038, .006], [.012, .012, .009, .003], (x, 0, .1), (body, band, wing, far, far)[i], None, 5, sides=5) for i in range(5)]; o[n] = (fuse(F), s0)
+        s0 = V(.070 * x, .0, .205); F = [lock([s0 + V(0, .0, .015 - .012 * i), s0 + V(x * (.016 + .004 * i), .055, -.05 - .012 * i), s0 + V(x * .010, .105 + .012 * i, -.125 - .028 * i), s0 + V(0, .135 + .02 * i, -.170 - .045 * i)], [.030, .046, .038, .006], [.012, .012, .009, .003], (x, 0, .1), (body, band, wing, far, far)[i], None, 4, sides=5) for i in range(5)]; o[n] = (fuse(F), s0)
     o['ptail'] = (fuse([lock([V(x * .5, .085, .06), V(x, .150, -.04), V(x * 1.4, .195 + .01 * i, -.17 - .05 * (2 - abs(i - 2)))], [.022, .028, .006], [.008, .008, .003], (0, 1, .4), (far, wing, body, wing, far)[i], None, 4, sides=4) for i, x in enumerate((-.034, -.017, 0, .017, .034))]), V(0, .08, .07)); o['beak'] = c + V(0, -.12, .02)
     return {n: (at(s[0], (0, 0, 0), (0, 0, 0), k), s[1] * k) if isinstance(s, tuple) else s * k for n, s in o.items()}
 def perch(m, on, place, turn_, k=1.0, **kw):
@@ -123,3 +125,13 @@ def hold_at(m, p, b, at_, way, top=(0, 0, 1), space='Spine2', hands=((-1, 0.0), 
     for x, l in hands: _arm_(m, p, x, g + w * l * m.S, unit(w + t * tilt), M @ np.asarray(poles.get(x, (.75 * x, .35, -.75)), float), G, P)
     return g, w
 from night import _arm as _arm_
+# ---------------------------------------------------------------- those who are no men: whole poses as lists of numbers
+def acting(m, poise, G0):
+    """gives do(name, secs, keys, loop=False): poses [(u, {what changes})] glided through; poise(p, d, u, s, n) sets one (n rounds in the clip if it goes round, else None and s the seconds)"""
+    def do(name, secs, K, loop=False, also=None):
+        last, KK = {}, []
+        for u, d in K: last = {**last, **d}; KK.append((u, last))
+        def f(u, p):
+            d = {n: glide(u, *[(a, np.asarray(q.get(n, G0[n]), float)) for a, q in KK]) for n in G0}; poise(p, d, u, u * secs, 1 if loop else None); also and also(u, p, d)
+        m.clip(name, secs, f, loop)
+    return do

@@ -46,7 +46,10 @@ func do(q: String) -> void:
 	match w[0]:
 		"tp": await tp(float(x.get_slice(",", 0)), float(x.get_slice(",", 1)))
 		"go": want(await go(float(x.get_slice(",", 0)), float(x.get_slice(",", 1))), "he comes there")
-		"look": main.view.yaw = deg_to_rad(float(x))
+		"look":      # degrees, or `look target`: he and the eye turn to whom he has chosen, or to the nearest
+			var to := Combat.target if Combat.target else Combat.nearest(90.0)
+			main.view.yaw = atan2(to.at.x - hero().at.x, to.at.z - hero().at.z) if x == "target" and to else deg_to_rad(float(x))
+			hero().yaw = main.view.yaw
 		"hold": hold(x)
 		"let": let(x)
 		"act": act(x)

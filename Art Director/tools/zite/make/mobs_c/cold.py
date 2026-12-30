@@ -51,3 +51,11 @@ def drift(c, r, tris=160, seed=0, col=SNOW):
 def lantern(k=1.0):
     """a small lamp, its ring at the nought, .42 k high, warm"""
     q = [metal(pipe([(math.cos(a) * .040, 0, math.sin(a) * .040 - .04) for a in np.linspace(0, TAU, 9)], .010, 4, 8, 'brass'), 'brass'), metal(crisp(turn([(.115, -.16), (.120, -.145), (.05, -.095), (.018, -.08)], 6, 'iron'), 25), 'brass'), metal(crisp(turn([(.0, -.40), (.10, -.40), (.10, -.37), (.0, -.365)], 6, 'iron'), 25), 'brass')] + [metal(pipe([(math.cos(a) * .092, math.sin(a) * .092, -.38), (math.cos(a) * .100, math.sin(a) * .100, -.15)], .010, 4, 1, 'brass'), 'brass') for a in np.arange(6) / 6 * TAU + .5]; fl = flame(.19, .070, seed=2); return at(fuse(q + [at(fl, (0, 0, -.37))]), (0, 0, 0), (0, 0, 0), k)
+def settle(m, name, secs, f, mask, u0, u1, at_=0.0, times=3):
+    """a fall that ends with the BODY on the ground, whatever hangs on it: f(u, p, dz) is posed, the corners `mask` (of the whole skin) are measured, and dz (metres up) corrected; hands and feet set by hand keep their places"""
+    n = int(round(secs * 30)) + 1; D_ = np.zeros(n); g_ = lambda u: float(np.interp(u * (n - 1), np.arange(n), D_))
+    for t in range(times):
+        m.clip(name, secs, lambda u, p: f(u, p, g_(u)), False)
+        if t == times - 1: break
+        N = len(m.clips[name][0]); z = np.array([np.quantile(m.posed(name, i)[mask, 2], .012) for i in range(N)]); k = np.array([float(ss(u0, u1, i / (N - 1))) for i in range(N)]); q = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, N), k * (at_ - z)); D_ = D_ + np.convolve(np.r_[q[:1], q[:1], q, q[-1:], q[-1:]], [.1, .2, .4, .2, .1], 'valid')
+    q = m.posed(name, len(m.clips[name][0]) - 1); print('    %s: the body lies at %.2f, all from %.2f m' % (name, np.quantile(q[mask, 2], .012), q[:, 2].min()))

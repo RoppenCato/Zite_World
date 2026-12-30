@@ -127,8 +127,10 @@ def tilt(p, b, M):
     """a bone (and what hangs on it) turned by M about the WORLD's axes"""
     p.R[b] = glob(p, p.r.bones[b][0]).T @ M @ glob(p, b)
 def whole(r):
-    """before saving: a bone that is moved from its place in any clip gets a track in all of them (rig.save leaves out what stands still, and the game would keep it where the last clip left it)"""
+    """before saving: a bone that moves in any clip gets a track in all of them, a hair (.06 degrees, .2 mm) off its rest. Godot throws away tracks that lie at rest, and the bone would stay where the clip before left it: a mouth open, a hat in the air"""
+    E, h = np.eye(3), ry(.06)
     for i, b in enumerate(r.order):
-        if any(np.abs(T[:, i]).max() > 1e-6 for _, T in r.clips.values()):
-            for _, T in r.clips.values():
-                if np.abs(T[:, i]).max() <= 1e-6: T[:, i, 2] = 3e-6
+        turned = any(np.abs(Q[:, i] - E).max() > 2e-5 for Q, _ in r.clips.values()); moved = any(np.abs(T[:, i]).max() > 2e-5 for _, T in r.clips.values())
+        for Q, T in r.clips.values():
+            if turned and np.abs(Q[:, i] - E).max() <= 1e-3: Q[:, i] = h
+            if moved and np.abs(T[:, i]).max() <= 1e-4: T[:, i, 2] = 2e-4

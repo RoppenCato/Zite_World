@@ -11,7 +11,7 @@ def tris(g, name):
 def first(O, D, P, F, far):
     """how far each ray goes before it meets the shoe (inf: it does not)"""
     a, e1, e2 = P[F[:, 0]], P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]; h = np.cross(D[:, None], e2[None]); det = (h * e1).sum(-1); iv = 1 / np.where(np.abs(det) < 1e-12, 1e-12, det); s = O[:, None] - a; u = (s * h).sum(-1) * iv; q = np.cross(s, np.broadcast_to(e1, s.shape)); v = (D[:, None] * q).sum(-1) * iv; t = (q * e2).sum(-1) * iv
-    return np.where((u > -.001) & (v > -.001) & (u + v < 1.001) & (t > -.003) & (t < far), t, np.inf).min(1)
+    return np.where((u > -.001) & (v > -.001) & (u + v < 1.001) & (t > 0) & (t < far), t, np.inf).min(1)
 for x in 'mf':
     g = Glb(os.path.join(AD, 'out/game/models/hero/hero_%s.glb' % x)); sk = g.skins(['body'])[0]; F = tris(g, 'body'); R = sk[1]; F = F[(R[F][:, :, 1] < .33).all(1)]; cl = K.get('clips', 'run,sprint').split(','); n = int(K.get('n', 6)); G = {'rest': g.rest()}
     for c in cl: q = g.clip(c); G[c] = q[np.linspace(0, len(q) - 1, n).astype(int)]

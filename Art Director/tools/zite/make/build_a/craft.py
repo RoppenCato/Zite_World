@@ -278,7 +278,7 @@ def eyebrow(w, d, cols, seed=0, p=(0, 0, 0), h=.28, rows=2, per=None):
     S = lambda u, v: np.stack([(np.asarray(u) - .5) * w * (1 + .10 * np.asarray(v)), -d * np.asarray(v) + .02, h * np.maximum(1 - np.asarray(v), 0) ** 1.3 - .25 * np.maximum(np.asarray(v) - 1, 0) - .16 * (2 * np.asarray(u) - 1) ** 2 + 0 * np.asarray(u)], -1); return put([shingle(S, rows, per or max(3, int(w / .32)), cols, seed, .05), deck(S, 4, 2, .06)], p)
 def flowerbox(w, cols=('pink', 'red', 'yellow'), seed=0, col=HONEY, n=None):
     """a trough full of flowers, hung on a wall: its back near y = +.15"""
-    t = [box((w, .28, .24), .03, col, at_=(0, 0, 0), top=1.12)]; t += [bx((.06, .24, .20), (x * w * .36, .04, -.18), tone(C(col), .8)) for x in (-1, 1)]; return t + put(posy(w * .98, .34, .24, cols, n or max(4, int(w * 5.5)), seed, lv=int(w * 9), m=max(1, round(w * 1.1)), r=.10), (0, -.02, .10))
+    t = [box((w, .28, .24), .03, col, at_=(0, 0, 0), top=1.12)]; t += [bx((.06, .24, .20), (x * w * .36, .04, -.18), tone(C(col), .8)) for x in (-1, 1)]; return t + put(posy(w * .98, .34, .24, cols, n or max(4, int(w * 5.5)), seed, lv=int(w * 10), m=max(1, round(w * 1.1)), r=.115, lf=1.55), (0, -.02, .10))
 def door(w=1.3, h=2.4, col='turquoise', frame=HONEY, kind='round', seed=0, light=True, stone=None, planks=4, knob='gold', hood=None, latch=1, wreath=None):
     """facing -y, the wall at y = 0, its sill's middle at the nought. stone: colours, then the frame is of stones; light: a little round window; wreath: colours of a ring of flowers"""
     o = arch(w, h, 10, kind); L = []; g = rng(seed); top = lambda x: np.interp(x, o[2:, 0][::-1], o[2:, 1][::-1]) if kind != 'flat' else h
@@ -305,13 +305,13 @@ def blooms(P, r=.1, cols=('pink', 'yellow', 'white'), seed=0, N=(0, 0, 1), sway=
     ring = P[:, None] + (X[:, None] * np.cos(A)[:, None] + Y[:, None] * np.sin(A)[:, None]) * (rr * k[:, None])[..., None] + N[:, None] * (rr * k[:, None] * cup)[..., None]; q = np.concatenate([(P + N * (k * .12)[:, None])[:, None], ring], 1); i = np.arange(2 * n); F0 = np.stack([i * 0, 1 + i, 1 + (i + 1) % (2 * n)], 1); s = Skin(q.reshape(-1, 3), (np.arange(m)[:, None, None] * (2 * n + 1) + F0[None]).reshape(-1, 3)); base = np.array([C(c) for c in cols]); c = base[g.randint(len(base), size=m)]; c = np.stack([tone(z, g.uniform(.94, 1.06), 1, g.uniform(-6, 6)) for z in c]); s.c = np.concatenate([np.broadcast_to(C(heart), (m, 1, 3)), np.where((np.arange(2 * n) % 2 == 0)[None, :, None], sunny(c, .12)[:, None], tone(c, .84, 1.25)[:, None])], 1).reshape(-1, 3); s.n = np.repeat(unit(N + [0, 0, .3]), 2 * n + 1, 0); s.w = np.full(len(s.p), sway); s.k = np.repeat(g.rand(m), 2 * n + 1); s.leaf = True
     if a < 1: s.a[:] = a
     return s
-def posy(w, d, h, cols=('pink', 'yellow', 'white'), n=12, seed=0, green=('leafdark', 'leaf', 'leaf2'), r=.085, lv=None, sway=.3, spill=.25, m=None):
+def posy(w, d, h, cols=('pink', 'yellow', 'white'), n=12, seed=0, green=('leafdark', 'leaf', 'leaf2'), r=.085, lv=None, sway=.3, spill=.25, m=None, lf=1.0):
     """a low mound of leaves with flowers on it, w by d, h high, its foot at z 0"""
     g = rng(seed); m = m or max(1, int(round(w / max(d, .3) * .8))); L = []; H = []
     for i in range(m): x = ((i + .5) / m - .5) * w * .86; q = (x, g.uniform(-.06, .06) * d, h * .40, w / m * .62 + .02, d * .50, h * g.uniform(.50, .64)); H.append(q); b = ball(q[:3], np.array(q[3:]) * .92, green[0], 7, 5, .2, seed + i); dye(b, green[1], ss(-.2, .9, b.normals()[:, 2]) * .8); b.w[:] = sway * .4; L.append(b)
     for j, k in ((0, lv or int(n * 2.2)), (1, n)):
         i = g.randint(m, size=k); D = unit(g.normal(size=(k, 3)) * [1, 1, .8] + [0, -.25, .75]); D[:, 2] = np.abs(D[:, 2]) - spill * (j == 0); D = unit(D); q = np.array([H[z] for z in i]); p = q[:, :3] + D * q[:, 3:] * 1.0
-        if j == 0: t = g.rand(k); L.append(leaves(p - [0, 0, .02], unit(D * [1, 1, -.1] + g.normal(0, .3, D.shape)), unit(D + [0, 0, .4]), .11, .22, np.where((t < .5)[:, None], C(green[1]), C(green[2])), sway=sway, seed=seed))
+        if j == 0: t = g.rand(k); L.append(leaves(p - [0, 0, .02], unit(D * [1, 1, -.1] + g.normal(0, .3, D.shape)), unit(D + [0, 0, .4]), .11 * lf, .22 * lf, np.where((t < .5)[:, None], C(green[1]), C(green[2])), sway=sway, seed=seed))
         else: L.append(blooms(p + D * .05, r, cols, seed, D, sway))
     return L
 def climber(P, N, width=.5, n=60, seed=0, cols=('rose', 'pink'), nb=14, green=('leafdark', 'leaf', 'leaf2'), size=.26, r=.10, stem_=.05, grow=1.0, a=1.0):
@@ -474,6 +474,28 @@ def hat(r, z0, zr, cols=CORAL, eave=.6, k=.6, tip=(0, 0), c=(0, 0), tile=.42, sh
     if rim_: T = np.linspace(0, 1, 25); L.append(board(S(T, T * 0 + 1.0) - [0, 0, .07], .10, .15, rim_, (0, 0, 1), 24, seed, 0, False))
     if ball_: L.append(at(turn([(.13, -.25), (.10, .0), (.05, .10), (.11, .20), (.13, .30), (.08, .40), (0, .62)], 7, ball_), S(np.array([0.]), np.array([0.]))[0]))
     return L
+def _arc(x, z, r, a, b, n=6, k=1.0): return [(x + math.cos(math.radians(t)) * r, z + math.sin(math.radians(t)) * r * k) for t in np.linspace(a, b, n)]
+_SIGNS = [      # an alphabet of our own, a storybook's: moon, star, spiral, leaf, drop, sun, wave, eye, flame, seed. Strokes in a square of 1, x from -.5 to .5
+    [_arc(0, .5, .46, 50, 310, 8), _arc(.17, .5, .34, 62, 298, 7)],
+    [[(0, 1), (.12, .62), (.48, .5), (.12, .38), (0, 0), (-.12, .38), (-.48, .5), (-.12, .62), (0, 1)]],
+    [[(math.cos(t) * (.06 + .066 * t), .5 + math.sin(t) * (.06 + .066 * t)) for t in np.linspace(0, 6.6, 13)]],
+    [[(0, 0), (-.30, .38), (-.22, .72), (0, 1), (.22, .72), (.30, .38), (0, 0)], [(0, .1), (0, .66)]],
+    [[(0, 1), (-.20, .62), (-.32, .34), (-.20, .08), (0, 0), (.20, .08), (.32, .34), (.20, .62), (0, 1)]],
+    [_arc(0, .5, .22, 0, 360, 8)] + [[(math.cos(a) * .34, .5 + math.sin(a) * .34), (math.cos(a) * .50, .5 + math.sin(a) * .50)] for a in np.arange(6) * TAU / 6 + .5],
+    [[(x, z + .10 * math.sin(x * 9)) for x in np.linspace(-.45, .45, 8)] for z in (.25, .5, .75)],
+    [[(-.5, .5), (-.25, .72), (0, .8), (.25, .72), (.5, .5), (.25, .28), (0, .2), (-.25, .28), (-.5, .5)], _arc(0, .5, .10, 0, 360, 6)],
+    [[(0, 0), (-.30, .22), (-.24, .52), (-.06, .70), (0, 1), (.20, .66), (.30, .30), (0, 0)]],
+    [_arc(0, .32, .26, 0, 360, 8), [(0, .58), (0, .80), (.20, 1)], [(0, .80), (-.20, 1)]]]
+def rune(i, h=.2, thick=.12, col='cyan', a=.12, deep=.012):
+    """one of our signs (0 to 9), h high, standing at the nought facing -y: strokes that shine"""
+    L = []; r = h * thick * .42
+    for P in _SIGNS[i % 10]: s = pipe([(x * h * .9, 0, z * h) for x, z in P], r, 4, max(1, len(P) - 1), col); s.p[:, 1] *= max(deep, .006) / r; L.append(s)
+    return glow(fuse(L), col, a)
+def rune_ring(n, r, h, col='cyan', a=.12, seed=0, up=True):
+    """signs in a ring lying on the ground (up) or standing round a pillar"""
+    L = []
+    for i in range(n): s = at(rune(i * 3 + seed, h, .13, col, a), (0, 0, -h / 2)); L.append(at(at(s, (0, -r, 0), (-90, 0, 0) if up else (0, 0, 0)), (0, 0, 0), (0, 0, i / n * 360)))
+    return fuse(L)
 from zw import mushroom as _mushroom
 def mushroom(h, r, cap='red', col='cream', dots='white', n=12, lean=(0, 0), seed=0, a=1.0, tall=.62, under=None, droop=.25):
     """zw's mushroom; a small one (under 1 m) with fewer corners and flat dots: 200 triangles for 470"""

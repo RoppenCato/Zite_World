@@ -12,7 +12,7 @@ import zw, heads
 import hair as HA
 from zw import _lin, _srgb
 WORKF = os.path.join(AD, 'work', 'folk'); OUTF = os.path.join(AD, 'out', 'game', 'models', 'folk'); KEEP = os.path.join(WORKF, 'parts'); os.makedirs(KEEP, exist_ok=True)
-DRY = getattr(sys.modules.get('openvdb'), 'DRY', False) or not hasattr(sys.modules['openvdb'], 'FloatGrid')
+DRY = not hasattr(sys.modules['openvdb'], 'FloatGrid')
 _J = json.load(open(os.path.join(AD, 'out', 'game', 'models', 'hero', 'colours.json'))); SKINS = {q['name']: q['multiply'] for q in _J['skin']}; HAIRS = {q['name']: q['multiply'] for q in _J['hair']}; EYES = {q['name']: q['multiply'] for q in _J['eyes']}
 HAIRS.update({'white': '#ffffff', 'ginger': '#ff8a3a', 'straw': '#ffd98a', 'black': '#3a3450', 'teal': '#4fc4b4', 'rose': '#f59ab8', 'grey': '#b8b4c4', 'red': '#d8482c', 'mint': '#a8e6cc', 'blue': '#6a86e0'}); SKINS.update({'ghost': '#cfe6ff', 'ruddy': '#ffdccb', 'umber': '#6d4a3c'})
 DYE = '#f6f0e6'      # the cloth the game tints
@@ -122,9 +122,7 @@ class Bend:
             for n in ('LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'): s.S[n] = s.S[n] * [1, 1, legs]
         s.old = {n: v.copy() for n, v in m.head.items()}; new = {}
         for n in m.order: p = m.bones[n][0]; new[n] = (s.old[n] if p is None else new[p] + s.S[p] * (s.old[n] - s.old[p])) + mv[n]
-        dz = new['LeftFoot'][2] - s.old['LeftFoot'][2] if legs != 1 else 0.0; dz += (s.S['LeftFoot'][2] - 1) * s.old['LeftFoot'][2]; s.new = {n: (v - [0, 0, dz] + [0, 0, 2 * (s.S['LeftFoot'][2] - 1) * s.old['LeftFoot'][2]]) * size for n, v in new.items()} if legs != 1 else {n: v * size for n, v in new.items()}
-        if legs == 1 and s.S['LeftFoot'][2] != 1:      # larger feet still stand on the ground
-            pass
+        dz = new['LeftFoot'][2] - s.old['LeftFoot'][2] * s.S['LeftFoot'][2] if legs != 1 else 0.0; s.new = {n: (v - [0, 0, dz]) * size for n, v in new.items()}
         s.size = size
     def push(s, p, W):
         bd = s.bd; ix = s.m.ix; t = sum(W[ix(b)] for b in ('Hips', 'Spine', 'Spine1', 'Spine2')) + (W[ix('LeftUpLeg')] + W[ix('RightUpLeg')]) * ss(.45, .80, p[:, 2]); q = p.copy(); r = p - [0, .012, 0]; d = r * [1, 1, 0]; d = d / np.maximum(np.linalg.norm(d, axis=1), .03)[:, None]; f = np.clip(-d[:, 1], 0, 1); z = p[:, 2]
@@ -145,7 +143,7 @@ class Bend:
         m = s.m
         for n in m.order: tip = m.tip[n]; m.tip[n] = s.new[n] + (tip - s.old[n]) * s.S[n] * s.size; m.head[n] = s.new[n]
         for n in m.J: m.J[n] = m.head[n].copy()
-        m.S = s.size; m.k = s.size * m.J['Hips'][2] / s.size / .955 if s.size == 1 else s.size
+        m.S = s.size; m.k = m.J['Hips'][2] / .955
 _rays = zw.rays_; _last = {}
 def _raysk(s, *a, **k): o = _rays(s, *a, **k); _last['o'] = o; return o
 zw.rays_ = _raysk

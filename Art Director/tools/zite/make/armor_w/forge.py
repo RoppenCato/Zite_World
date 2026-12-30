@@ -97,32 +97,41 @@ class Suit:
     # -------------------- weights and posing
     def W(u, s, w):
         n = len(s.p)
-        if w is None: return u.own(s, B.wear(u.m, s))
+        if w is None: return u.own(s, getattr(s, 'sd', None))
         if isinstance(w, str): return u.m.solid(s, w)
         if isinstance(w, dict): o = np.zeros((len(u.m.order), n)); [o.__setitem__(u.m.ix(b), o[u.m.ix(b)] + (v(s.p) if callable(v) else v)) for b, v in w.items()]; return o / np.maximum(o.sum(0), 1e-9)
         if callable(w): return w(s.p)
         return w
-    def own(u, s, o):
-        """what sits on one leg or arm takes only the bones of its own side: a piece that belongs to one side wholly, a piece over both by its corners (above the crotch the legs may share)"""
-        n = len(s.p); _, inv = np.unique(np.round(s.p / 1e-5).astype(np.int64), axis=0, return_inverse=True); inv = inv.ravel(); g = np.arange(inv.max() + 1); F_ = inv[s.f]
-        while True:
-            h = g.copy(); m = g[F_].min(1)
-            for k in range(3): np.minimum.at(h, F_[:, k], m)
-            h = h[h]
-            if (h == g).all(): break
-            g = h
-        c = g[inv]; c = np.unique(c, return_inverse=True)[1].ravel(); x, z = s.p[:, 0], s.p[:, 2]; N = np.bincount(c); mx = (np.bincount(c, x) / N)[c]; lo = np.full(len(N), 9.0); hi = -lo; np.minimum.at(lo, c, x); np.maximum.at(hi, c, x); one = np.where((mx > .03) & (lo[c] > -.045), 1, np.where((mx < -.03) & (hi[c] < .045), -1, 0)); sd = np.where(one != 0, one, np.sign(x))
-        k = np.where(one != 0, 0, np.where(z < 1.02, ss(.835, .885, z), ss(.08, .03, np.abs(x)))); o = o.copy(); T = o.sum(0)
+    def own(u, s, sd=None):
+        """weights from the skin beneath, but only from the skin of its own side: what sits on one leg or arm takes nothing from the other. sd: +1 / -1 for each corner, else a piece on one side wholly counts as of that side, a piece over both by its corners"""
+        x, z = s.p[:, 0], s.p[:, 2]
+        if sd is None:
+            _, inv = np.unique(np.round(s.p / 1e-5).astype(np.int64), axis=0, return_inverse=True); inv = inv.ravel(); g = np.arange(inv.max() + 1); F_ = inv[s.f]
+            while True:
+                h = g.copy(); m = g[F_].min(1)
+                for k in range(3): np.minimum.at(h, F_[:, k], m)
+                h = h[h]
+                if (h == g).all(): break
+                g = h
+            c = np.unique(g[inv], return_inverse=True)[1].ravel(); N = np.bincount(c); mx = (np.bincount(c, x) / N)[c]; lo = np.full(len(N), 9.0); hi = -lo; np.minimum.at(lo, c, x); np.maximum.at(hi, c, x); sd = np.where((mx > .03) & (lo[c] > -.045), 1, np.where((mx < -.03) & (hi[c] < .045), -1, 0))
+        f, W = B.flesh(u.sex); o = np.zeros((len(u.m.order), len(x)))
+        for v in (-1, 0, 1):
+            k = np.nonzero(sd == v)[0]
+            if not len(k): continue
+            q = np.nonzero(f.p[:, 0] * v > -.002)[0] if v else np.arange(len(f.p)); P = f.p[q]
+            for a in range(0, len(k), 512): b = k[a:a + 512]; d = ((s.p[b][:, None] - P[None]) ** 2).sum(2); n = np.argpartition(d, 4, 1)[:, :4]; w = 1 / (np.take_along_axis(d, n, 1) + 1e-6); w /= w.sum(1, keepdims=True); o[:, b] = (W[:, q[n]] * w[None]).sum(2)
+        o = u.m.smooth(s, o, 2); free = np.where(z < 1.02, ss(.70, .74, z), 0); T = o.sum(0)
         for b in u.m.order:
-            if b[:4] in ('Left', 'Righ'): i = u.m.ix(b); o[i] = np.where(sd * (1 if b[0] == 'L' else -1) < 0, o[i] * k, o[i])
-        q = o.sum(0); return o * (T / np.maximum(q, 1e-9)) if (q > 1e-6).all() else np.where(q > 1e-6, o * (T / np.maximum(q, 1e-9)), B.wear(u.m, s))
+            if b[:4] in ('Left', 'Righ'): i = u.m.ix(b); o[i] = np.where(sd * (1 if b[0] == 'L' else -1) < 0, o[i] * free, o[i])
+        return o * (T / np.maximum(o.sum(0), 1e-9))
     def blend(u, W): return np.einsum('bn,bij->nij', W, u.GG), np.einsum('bn,bi->ni', W, u.OO)
     def pose(u, p, W): M, o = u.blend(W); return np.einsum('nij,nj->ni', M, p) + o
     def rest(u, p, W): M, o = u.blend(W); return np.linalg.solve(M, (p - o)[..., None])[..., 0]
     def add(u, piece, s, w=None, twin=False, st=False, k=None):
         if s is None: return
-        cv = np.concatenate([q.cv for q in (s if isinstance(s, (list, tuple)) else [s])]) if all(hasattr(q, 'cv') for q in (s if isinstance(s, (list, tuple)) else [s])) else None; s = fuse(s) if isinstance(s, (list, tuple)) else copy(s)
+        cv = np.concatenate([q.cv for q in (s if isinstance(s, (list, tuple)) else [s])]) if all(hasattr(q, 'cv') for q in (s if isinstance(s, (list, tuple)) else [s])) else None; sd = getattr(s, 'sd', None); s = fuse(s) if isinstance(s, (list, tuple)) else copy(s)
         if not len(s.f): return
+        if sd is not None: s.sd = sd
         if s.n is None: s.normals()
         s.w = np.zeros(len(s.p)); s.k = s.k if k is None else np.full(len(s.p), float(k)); W = u.W(s, w)
         if cv is not None and callable(w) and w == u.capew: G = Cape.last.g[2]; W = Cape.last.mix(w(G.reshape(-1, 3)).T.reshape(*G.shape[:2], -1), cv[:, 0], cv[:, 1]).T
@@ -181,9 +190,9 @@ class Suit:
         if ang: s = crisp(s, ang)
         elif s.n is None: s.normals()
         return s
-    def clear(u, s, c=.007, hands=True, it=6, cap=None):
+    def clear(u, s, c=.007, hands=True, it=6, cap=None, f=None):
         """pushes a second skin outward wherever the body would come through it, also in the middle of its triangles"""
-        f = B.field(u.sex, hands); m = s.p[s.f].mean(1); s = drop_(s, ~((f.at(m) < -.007) & cap(m))) if cap else s; _, i, inv = np.unique(np.round(s.p / 1e-6).astype(np.int64), axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); p = s.p[i].copy(); p0 = p.copy(); F_ = inv[s.f]; Bc = np.array([(1, 0, 0), (0, 1, 0), (0, 0, 1), (.5, .5, 0), (0, .5, .5), (.5, 0, .5), (.34, .33, .33), (.6, .2, .2), (.2, .6, .2), (.2, .2, .6)])
+        f = f or B.field(u.sex, hands); m = s.p[s.f].mean(1); s = drop_(s, ~((f.at(m) < -.007) & cap(m))) if cap else s; _, i, inv = np.unique(np.round(s.p / 1e-6).astype(np.int64), axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); p = s.p[i].copy(); p0 = p.copy(); F_ = inv[s.f]; Bc = np.array([(1, 0, 0), (0, 1, 0), (0, 0, 1), (.5, .5, 0), (0, .5, .5), (.5, 0, .5), (.34, .33, .33), (.6, .2, .2), (.2, .6, .2), (.2, .2, .6)])
         for _ in range(it):
             Q = np.einsum('kc,fcj->fkj', Bc, p[F_]); q = Q.reshape(-1, 3); df = np.maximum((c(q) if callable(c) else c) - f.at(q), 0)
             if df.max() < 5e-4: break
@@ -348,9 +357,16 @@ def trunk(u, col='linen', sleeve=.40, tris=900, low=.97, off=.020, seed=0, fold=
     off = min(off, .014); fold = min(fold, .002); g = folds(seed, fold); off = .016 if u.f else off; o = lambda X, Y, Z: lerp(off, .011, ss(.18, .30, np.abs(X))) + g(X, Y, Z) * ss(.62, .5, np.abs(X)); low = max(low, .97); s = u.cloth(int(tris * .72), (-sleeve, -.26, low), (sleeve, .26, 1.56), o, lambda X, Y, Z: np.maximum(1.470 - Z, np.hypot(X, Y - .016) - neck), col, hands=False)
     if hole: t = s.p[s.f]; z = t[..., 2]; co = np.abs(t[..., 1] - .015) / np.maximum(np.hypot(t[..., 0], t[..., 1] - .015), 1e-6); k = ~((z > hole) & (z < 1.300 + .115 * co ** .8) & (np.abs(t[..., 0]) < .19)).all(1); u_, inv = np.unique(s.f[k], return_inverse=True); m = len(s.p); s.f = inv.reshape(-1, 3); [setattr(s, q, v[u_]) for q, v in list(vars(s).items()) if isinstance(v, np.ndarray) and len(v) == m and q != 'f']
     return s
+class _leg:      # the left half of the body alone: where the thighs touch, each has its own skin
+    def __init__(o, f): o.f = f
+    def at(o, q): return np.maximum(o.f.at(q), -q[:, 0])
 def trousers(u, col='linen', tris=640, seed=0, fold=.005, low=.24, fat=0.0):
-    g = folds(seed, fold, (12, 12, 9)); sh = lambda z: ss(.69, .75, z) * ss(1.04, .98, z)      # over the linen shorts
-    return u.cloth(int(tris * .92), (-.30, -.24, low), (.30, .24, 1.06), lambda X, Y, Z: .010 + .011 * sh(Z) * (1 - .25 * ss(.88, .92, Z)) + (g(X, Y, Z) * (1 - .6 * sh(Z)) + fold * .8 + fat) * ss(.90, .82, Z) * ss(.40, .46, Z), lambda X, Y, Z: np.maximum(np.abs(X) - .0035, (Z - .838) * 1.5), col, hands=False, c=lambda q: .007 + .011 * sh(q[:, 2]))
+    """each leg is made for itself and reaches a little past the middle, so that nothing shows between them in a wide stance"""
+    g = folds(seed, fold, (12, 12, 9)); sh = lambda z: ss(.69, .75, z) * ss(1.04, .98, z); f = u.crop((-.08, -.29, low - .06), (.35, .29, 1.12), False); X, Y, Z = f.grid()[1:]      # sh: over the linen shorts
+    d = np.maximum(f.d, np.broadcast_to(-X, f.d.shape)) - (.010 + .016 * sh(Z) * (1 - .45 * ss(.86, .92, Z)) + (g(X, Y, Z) * (1 - .6 * sh(Z)) + fold * .8 + fat) * ss(.90, .82, Z) * ss(.40, .46, Z)); f.d = np.maximum(d, np.broadcast_to(np.maximum(low - Z, Z - 1.06), d.shape)).astype(np.float32)
+    s = f.mesh(int(tris * .46)); s.relax(1, .3); b = B.field(u.sex, False); m = s.p[s.f].mean(1); s = drop_(s, ~((b.at(m) < -.006) & (m[:, 2] > .885) & (m[:, 0] < .01))); s = u.clear(s, lambda q: .007 + .014 * sh(q[:, 2]) * (1 - .45 * ss(.86, .92, q[:, 2])), False, cap=lambda m: np.minimum(np.abs(m[:, 2] - low), np.abs(m[:, 2] - 1.06)) < .012, f=_leg(b)); paint_(s, col)
+    if s.n is None: s.normals()
+    t = fuse([s, mirror(s)]); t.sd = np.repeat([1, -1], len(s.p)); return t
 def cuirass(u, off=.034, top=1.452, side=1.335, low=1.055, keel=.0, n=28, rim=.018, lip=.008, back=0.0, waist=0.0, flat=1.0, tags=(0, 1), topb=None, vee=0.0, bk=.0):
     """breast and back in one shell. keel: a ridge down the front, back: down the back; vee: how far its lower edge dips in the middle, before and behind"""
     topb = topb or top; co = lambda a: abs(math.cos(math.radians(a))); fr = lambda a: math.cos(math.radians(a)) > 0; T = lambda a: side + ((top if fr(a) else topb) - side) * co(a) ** .8; L_ = lambda a: low - vee * co(a) ** 6; r = lambda a: keel * math.exp(-(((a + 180) % 360 - 180) / 13) ** 2) + back * math.exp(-((a % 360 - 180) / 13) ** 2) + bk * (0 if fr(a) else co(a)); O = lambda a, v: off - .009 * abs(math.sin(math.radians(a))) * ss(.4, 1, v) + r(a) * math.sin(math.pi * min(1, .15 + v * .8)) - waist * (1 - v) ** 2

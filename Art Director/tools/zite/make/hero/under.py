@@ -15,11 +15,11 @@ def under(m):
         lo, hi = 1.222, 1.392; keep = lambda X, Y, Z: np.minimum(np.minimum(Z - lo - .05 * ss(.0, .08, Y), hi - .030 * ss(.02, .10, Y) - .018 * np.exp(-(X / .030) ** 2) - Z), np.where(np.abs(X) > .150, .168 - np.abs(X), 1))
         b = B_shell(sex, lambda X, Y, Z: .0075 + .003 * np.sin(Z * 240 + X * 14), 480, keep); streaks(b, '#d9bf94', 5, 0, 70, .4, .1, .3); q = b.p; dye(b, '#b8607c', np.maximum(ss(lo + .016, lo + .010, q[:, 2] - .05 * ss(.0, .08, q[:, 1])), 0) * .95); P.append(b); W.append(wear(m, b))
         for x in (1, -1):
-            f = field(sex, False); g_ = lambda p: unit(np.array([f.at((p + e)[None])[0] - f.at((p - e)[None])[0] for e in np.eye(3) * .008])); K_ = [V(x * .088, -.088, 1.360), V(x * .096, -.075, 1.420), V(x * .100, -.030, 1.480), V(x * .100, .030, 1.485), V(x * .096, .066, 1.430), V(x * .088, .086, 1.350)]; a = []
-            for u in np.linspace(0, 1, 11):
+            f = field(sex, False); g_ = lambda p: unit(np.array([f.at((p + e)[None])[0] - f.at((p - e)[None])[0] for e in np.eye(3) * .008])); K_ = [V(x * .088, -.088, 1.360), V(x * .086, -.082, 1.420), V(x * .082, -.050, 1.505), V(x * .080, .000, 1.556), V(x * .080, .050, 1.556), V(x * .084, .092, 1.480), V(x * .088, .086, 1.350)]; a = []
+            for u in np.linspace(0, 1, 16):
                 p = spline(K_, u)
-                for _ in range(4): p = p + g_(p) * (.0100 - f.at(p[None])[0])
+                for _ in range(6): p = p + g_(p) * (.0100 - f.at(p[None])[0])
                 a.append(p)
-            st = lock(a, [.0140] * 5, [.0045] * 5, g_, 'linen', None, 9, .1, 5); P.append(st); W.append(wear(m, st))
+            st = lock(a, [.0140] * 5, [.0045] * 5, g_, 'linen', None, 15, .1, 4); P.append(st); W.append(wear(m, st))
     o = fuse(P); finish(o, ao=.7, reach=.06, ground=None); return o, np.concatenate(W, 1)
 B_shell = shell

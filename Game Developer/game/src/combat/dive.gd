@@ -60,7 +60,6 @@ static func tick(dt: float) -> void:
 		if _next <= 0.0:
 			_next = randf_range(0.5, 1.6) if h.breath > Hero.BREATH * 0.3 else randf_range(0.2, 0.6)
 			puff(h.spot("mouth") + Vector3(sin(h.yaw), 0, cos(h.yaw)) * 0.12, randi_range(1, 4), 0.05)
-			if randf() < 0.5: Feel.sound("bubbles", null, 0.35, randf_range(0.9, 1.2), "swim")
 	it._rise(dt)
 
 ## So many bubbles from here, up to the water's face.

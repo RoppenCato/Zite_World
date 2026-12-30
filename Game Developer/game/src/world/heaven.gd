@@ -115,7 +115,7 @@ func _strips(many: int, long: int) -> ArrayMesh:
 	return m
 
 func tick() -> void:
-	visible = Deep.under < 0.5
+	visible = not Deep.wet
 	if not visible: return
 	var M: Dictionary = Sky3.now.M
 	var glow := Vector4(M.glow.x, M.glow.y, M.glow.z, M.glow_)

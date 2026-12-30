@@ -53,13 +53,14 @@ Robin: "There should be weather effects" (2026-12-30). The kinds, the shares and
 | `petalwind` | Sunblossom | blossom goes over the meadows with the gusts |
 | `sporelight` | Moonwhisper | balls of light rise from the ground, and a slow wave of brightness goes through the wood |
 | `cloudsea` | Dragonspine | clouds hang on the mountains' sides and fill what lies more than 15 m under him; nothing within 45 m |
-| `crownlight` | Crownlands | beams of the sun stand where the clouds let it through, and go over the land with them |
-| `heat` | Golden Sands | far things tremble (nothing within 36 m), and the sky lies on the sand as water; not on low |
+| `crownlight` | Crownlands | beams of the sun stand where the clouds let it through, and go over the land with them; none within 28 m; also seen with the sun at one's back, less |
+| `heat` | Golden Sands | far things tremble (nothing within 30 m), tongues of light rise in it, so that one sees it over even sand too, and the sky lies on the sand as water; not on low |
 | `witchlight` | Mistveil | the low mist shines from within, in slow waves |
 | `diamonds` | Frostfang | ice dust glitters, and a ring with two dogs stands round the sun; by night a pillar of its own light stands over every lamp (`pillar.gdshader`, the 26 nearest) |
 | `starfall` | Evernight | stars come down slowly, near and far; each goes out in a ring of light on the ground |
 
 - **Gusts** are seen: silver over the grass, the pale side of the leaves, a dark breath over the water (`gust` in `light.gdshaderinc`, from a wind of about 1.3 on).
+- **What floats fades before the lens**: under a metre there is nothing of it, larger things go earlier (`motes.gdshaderinc`, `deep.gdshader`; weed too). A petal at half a metre was a pale sheet over the picture (found by Neil).
 - **What goes with the wind goes by `w_own.zw`**, how far it has blown, never by time times wind: after an hour of play a change of the wind made all that floats fly about at tens of metres a second, and the clouds' shadows race.
 - **What shines through is air**: the background is the colour of the air, not black (`background_color`, `sky.gd`), for the shimmer takes from a picture that has no sky in it yet.
 - **The Dawn Stair**: `Fx.gold` (Stan) takes the sky to `scenes.dawn_stair` in `moods.json`, whatever the hour is, and calms the weather. The sun does not walk there, or every shadow would sweep: its light goes out at 0.38 and comes up again in the east. `Fx.hush` takes that light back to a third, blue, without a sun: the breath before the first bird. `gold=0.7`, `hush=1` try them without the scene.

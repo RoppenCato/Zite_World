@@ -27,7 +27,7 @@ const KINDS := {
 	"starfar":   [12, 900, Vector3(560, 170, 560), "#cfe0ff", "#e4c4ff"],
 	"sporelight":[14, 1300, Vector3(70, 13, 70), "#5cf0ff", "#c88cff"],
 	"diamonds":  [15, 5000, Vector3(40, 13, 40), "#ffffff", "#ffffff"],
-	"crownlight":[16, 220, Vector3(900, 1, 900), "#ffdf9c", "#ffeec4"],
+	"crownlight":[16, 270, Vector3(900, 1, 900), "#ffdf9c", "#ffeec4"],
 	"cloudsea":  [17, 330, Vector3(760, 1, 760), "#ffffff", "#ffffff"]}
 ## a kind that goes with another's strength
 const WITH := {"snowfar": "snow", "splash": "rain", "rainfar": "rain", "petalfar": "petalwind", "starland": "starfall", "starfar": "starfall"}

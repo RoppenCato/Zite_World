@@ -27,6 +27,9 @@ void fragment(){
 	else if(K==5){ float n=texture(noise,vec2(UV.x*W.z,y*.35-T*.45*W.y)+W.w).r, m=texture(noise,vec2(UV.x*W.z*1.8,y*.6-T*.7*W.y)-W.w).b; float foam=smoothstep(.80,.98,y+.30*(n-.5))+smoothstep(.10,.0,y)*.6; d=clamp((.72+.2*n)*ends+foam*.8*ends,0.,1.); v=clamp(.14+.30*y+.45*m*n+foam*.8,0.,1.); }
 	else { float n=texture(noise,q*.6+vec2(T*.01,0.)+W.w).b, st=smoothstep(.90,.97,texture(noise,vec2(UV.x*4.,y)*W.z*1.1+W.w).g)*(.6+.4*sin(T*3.+q.x*60.)); d=(.58+V.w)*ends+.2*pow(max(f,0.),V.x); v=n*n*.28+st*.8+pow(max(f,0.),V.x)*.35; }
 	if(K<2||K==3||K==4){ /* the half between the eye and its middle is thin: whoever stands in it must be seen */ float mid=(VIEW_MATRIX*vec4(MODEL_MATRIX[3].xyz,1.)).z, wide=max(max(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[2].xyz))*S.y,.01); d*=mix(1.12,.22,smoothstep(.05,.45,(VERTEX.z-mid)/wide)); }
+	/* nor does a breath, a pillar or a wall hide her or him whom she fights. A breath gives way to her alone, for he who breathes stands behind it; it is dense at the mouth and thin where it lies over the ground */
+	if(K==1||K==4||K==5) d*=1.-.85*way((INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz,.15,CAMERA_POSITION_WORLD);
+	else if(K==2){ vec3 w=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz; d*=(1.-.9*before(w,w_hero,.45,CAMERA_POSITION_WORLD,.1,1.7))*mix(.95,.45,smoothstep(.02,.40,y))*mix(.6,1.,low(w)); }
 	d=clamp(d*fade*going()*coming(.25)*soft(SCREEN_UV,VERTEX.z,INV_PROJECTION_MATRIX,.4)*(K==6?smoothstep(2.,12.,-VERTEX.z):K==0&&when.y>0.?smoothstep(2.,8.,-VERTEX.z):near(VERTEX.z)),0.,1.);
 	PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(clamp(v,0.,1.))*d*c2.a; ALPHA=d*c2.a*(1.-lit());
 }

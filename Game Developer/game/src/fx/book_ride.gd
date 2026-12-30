@@ -99,11 +99,12 @@ func here_mount_emberlion(e: FxOne) -> void:
 func ride_mount_emberlion(e: FxOne) -> void:
 	e.k = 1.0
 	e.hold(0.8)
-	for b: String in ["maneT", "maneSL", "maneSR"]:
-		var f := func() -> Vector3: return _bone(b, Vector3(0, 0.18, 0))
-		e.emit(11.0, 1, {"f": f, "wide": 0.16, "wild": 0.7, "up": 1.1, "fall": -0.6, "air": 1.2, "life": 0.95, "s0": 0.075, "s1": 0.018, "stretch": 1.2})
-	e.emit(14.0, 2, {"f": func() -> Vector3: return _bone("maneT", Vector3(0, 0.2, 0)), "kinds": 2, "wide": 0.16, "wild": 0.3, "up": 0.8, "fall": -0.8, "air": 1.4, "life": 0.5, "s0": 0.17, "s1": 0.05, "a": 0.8})
-	var tail := func() -> Vector3: return _bone("tail5", Vector3(0, 0.12, 0))
+	var crown := {"maneT": Vector3(0.1, 0.75, -1.2), "maneSL": Vector3(0.4, 0.6, -0.95), "maneSR": Vector3(-0.58, 0.5, -0.85)}      # the tips of its long flames (Percy, AD)
+	for b: String in crown:
+		var f := func() -> Vector3: return _bone(b, crown[b])
+		e.emit(11.0, 1, {"f": f, "wide": 0.28, "wild": 0.7, "up": 1.1, "fall": -0.6, "air": 1.2, "life": 0.95, "s0": 0.075, "s1": 0.018, "stretch": 1.2})
+	e.emit(14.0, 2, {"f": func() -> Vector3: return _bone("maneT", Vector3(0.05, 0.4, -0.6)), "kinds": 2, "wide": 0.16, "wild": 0.3, "up": 0.8, "fall": -0.8, "air": 1.4, "life": 0.5, "s0": 0.17, "s1": 0.05, "a": 0.8})
+	var tail := func() -> Vector3: return _bone("tail5", Vector3(0, 0.80, -0.70))
 	e.trail(0, 0.10, 0.42, {"f": tail, "a": 0.9})
 	e.emit(12.0, 1, {"f": tail, "wide": 0.10, "wild": 0.6, "up": 0.5, "fall": 0.8, "air": 1.0, "life": 1.3, "s0": 0.07, "s1": 0.018, "stretch": 1.0})
 	e.lamp(7.0, 1.2, 0.0, {"on": "mid"})
@@ -153,15 +154,15 @@ func ride_mount_starwyrm(e: FxOne) -> void:
 	e.k = 1.0
 	e.hold(1.6)
 	for s: String in ["L", "R"]:
-		var tip := func() -> Vector3: return _bone("w1" + s, Vector3(1.39 if s == "L" else -1.39, 0.03, -0.34))
+		var tip := func() -> Vector3: return _bone("r2" + s, Vector3(0, -0.02, -1.0))      # out of the end of the ribbon at its wing (Percy, AD)
 		e.trail(6, 0.40, 1.80, {"f": tip, "gap": 0.8, "add": 0.22})
 		e.emit(12.0, 8, {"f": tip, "wide": 0.15, "wild": 0.3, "fall": 0.7, "air": 1.0, "life": 1.8, "s0": 0.20, "s1": 0.03})
-	var tail := func() -> Vector3: return _bone("tail8", Vector3(0, 0.31, -0.9))
+	var tail := func() -> Vector3: return _bone("tail8", Vector3(0, 0.45, -1.4))
 	e.emit(44.0, 8, {"f": tail, "wide": 0.55, "wild": 0.5, "flat": 0.4, "fall": 0.25, "air": 1.2, "life": 2.8, "s0": 0.34, "s1": 0.05, "add": 0.7})
 	e.emit(26.0, 0, {"f": tail, "wide": 0.65, "wild": 0.4, "flat": 0.4, "fall": 0.2, "air": 1.2, "life": 3.0, "s0": 0.11, "s1": 0.03, "c": "zite"})
 	e.trail(1, 0.07, 1.10, {"f": tail, "gap": 0.8, "c": "zite", "a": 0.6})
-	e.ground(0, 3.6, 0.0, {"on": "feet", "a": 0.55})
-	e.ground(11, 3.4, 0.0, {"on": "feet", "a": 0.45, "c": "zite"})
+	e.ground(0, 4.6, 0.0, {"on": "feet", "a": 0.55})
+	e.ground(11, 4.3, 0.0, {"on": "feet", "a": 0.45, "c": "zite"})
 	e.lamp(9.0, 1.4, 0.0, {"on": "mid"})
 func gone_mount_starwyrm(e: FxOne) -> void:
 	_leaves(e, 8)

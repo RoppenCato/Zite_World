@@ -7,6 +7,7 @@ const LIES := 9.0            ## seconds a body with nothing on it lies there,
 const LIES_FULL := 150.0     ## and one with something on it
 const MELTS := 1.3
 const PUSH_G := 18.0
+const CHEST := 0.55          ## who neither swims nor flies goes into the water up to here, a share of its height
 
 var K := {}
 var st := "calm"             ## calm, warn (it has seen him), fight, move (its special), home (gives up), flee, wait (an ambusher), down (it will rise once more), dead
@@ -36,6 +37,7 @@ var fall_v := 0.0
 var carried := {}            ## {from, to, t, of, up}: thrown or pulled
 var one := false             ## it lives where one at a time turns on him (Minds)
 var stuck := 0.0             ## it wants to go and does not get on
+var wades := INF             ## so deep it goes, metres; INF: it swims or flies
 var hop_t := 0.0
 var held := 0.0              ## a blow has stopped it for a moment
 var gait := 1.0              ## its pace now, slows reckoned in
@@ -49,6 +51,9 @@ var swing_t := 0.0
 var blow := {}               ## a plain swing under way: {t, wind, of, did}
 var spring := {}             ## it draws back to leap: {s: the special, t}
 var lost := 0.0              ## so long it cannot reach him
+var nearest := 99.0          ## so near it has come to him since it last saw him,
+var no_nearer := 0.0         ## and for so long it has not come nearer
+var looks := {}              ## a wall between them: the places it has looked at for one it sees him from {i, to}
 var grudge := 0.0
 var fled := false
 var lives := 0               ## it may rise so many times
@@ -116,6 +121,7 @@ func _init(id_: String = "", at_ := Vector3.ZERO, level_ := 1, rank_ := "") -> v
 	roam = K.roam
 	hover = K.hover * big
 	air = hover
+	if not K.swims and hover <= 0.0 and rank != "boss": wades = maxf(tall * CHEST, deep(at) + 0.1)      # where it lives it may always stand
 	lives = int(K.lives)
 	if lives > 0: auras.append({"id": "unquiet", "name": "Unquiet", "icon": "unquiet", "of": 0.0, "left": 0.0, "stacks": 1, "bad": false, "school": "shadow", "text": "It will rise once more.", "undying": true})
 	specials = K.specials
@@ -261,7 +267,27 @@ func set_st(s: String) -> void:
 	st = s
 	t = 0.0
 
+# ---------------------------------------------------------------- the water
+
+## How deep the water is there for one who stands (nought on a bridge).
+static func deep(p: Vector3) -> float:
+	var w := World.water(p.x, p.z)
+	return maxf(0.0, w - World.floor_at(p.x, p.z, p.y + 0.7)) if w > p.y - 60.0 else 0.0
+static func he_dives() -> bool: return Hero.it != null and Hero.it.under
+## Whether it may not go there: deeper than its chest. Out of the deep, into which somebody has thrown it, it always may; and home, if there is no other way.
+func too_deep(p: Vector3, from: Vector3) -> bool:
+	if wades == INF or st == "home" and t > 6.0: return false
+	var q := deep(p)
+	return q > wades and q > deep(from) - 0.001
+## Whether the water keeps him from it: he stands or swims where it cannot, or has dived. (Roland, GD: who does not live in water goes in no deeper than its chest, stands at the edge and lets him go.)
+func kept() -> bool: return wades < INF and (he_dives() or deep(him().at) > wades)
+
 # ---------------------------------------------------------------- how it goes
+
+## As _stands, on its own feet: not into the deep.
+func steps(p: Vector3, from: Vector3) -> Vector3:
+	var q := _stands(p, from)
+	return Vector3.INF if q != Vector3.INF and too_deep(q, from) else q
 
 ## Where a body may stand: out of walls and stones; the way there not too steep. Vector3.INF if not.
 func _stands(p: Vector3, from: Vector3) -> Vector3:
@@ -293,10 +319,10 @@ func _goes(dt: float) -> void:
 	vel = vel.move_toward(want, dt * (26.0 if want.length() > vel.length() else 34.0))
 	var v := vel + (apart if not is_("root") else Vector2.ZERO)
 	if v.length_squared() > 0.0004:
-		var p := _stands(at + Vector3(v.x, 0, v.y) * dt, at)
-		if p == Vector3.INF:      # too steep: along it
+		var p := steps(at + Vector3(v.x, 0, v.y) * dt, at)
+		if p == Vector3.INF:      # too steep, or too deep: along it
 			for side: float in [0.9, -0.9]:
-				p = _stands(at + Vector3(v.x, 0, v.y).rotated(Vector3.UP, side) * dt * 0.8, at)
+				p = steps(at + Vector3(v.x, 0, v.y).rotated(Vector3.UP, side) * dt * 0.8, at)
 				if p != Vector3.INF: break
 		var got := 0.0
 		if p != Vector3.INF:
@@ -407,7 +433,7 @@ func way(to: Vector3, dt: float) -> Vector2:
 	var a := _way if _way_t > 0.0 else straight
 	return Vector2(sin(a), cos(a))
 
-## Whether so many metres that way are free of walls and not too steep.
+## Whether so many metres that way are free of walls, not too steep and not too deep.
 func _open(a: float, m: float) -> bool:
 	Mobs.asks += 1
 	var from := at
@@ -420,6 +446,7 @@ func _open(a: float, m: float) -> bool:
 			if Vector2(q.x - p.x, q.z - p.z).length() > 0.25: return false
 		p.y = World.floor_at(p.x, p.z, from.y + 0.7)
 		if air < 1.6 and p.y - from.y > (m / n) * 1.3: return false
+		if too_deep(p, from): return false
 		from = p
 	return true
 

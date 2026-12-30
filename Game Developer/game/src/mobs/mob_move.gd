@@ -21,6 +21,7 @@ var lays := true                 ## does this blow lay its aura on him? "aura_la
 var _ends: Array = []            ## [handle, only when it is broken]
 var _bar := Callable()
 var _channel := false
+const FEET := ["rush", "leap", "blink", "fade", "latch"]      ## with these it goes to him
 
 func _init(who: Mob, row: Dictionary) -> void:
 	m = who
@@ -37,7 +38,8 @@ func leaves(_broken: bool) -> void: pass
 func fits(h: Unit) -> bool:
 	var from: Array = o.get("from", [0.0, 14.0])
 	if m.d < float(from[0]) or m.d > float(from[1]): return false
-	if m.is_("root") and o.get("kind") in ["rush", "leap", "blink", "fade", "latch"]: return false
+	if o.get("kind") in FEET and (m.is_("root") or m.kept()): return false
+	if Mob.he_dives(): return false
 	if o.has("under") and m.share() > float(o.under): return false
 	if (o.has("cast") or o.get("cast_like", false)) and (m.is_("silence") or not m.can_act()): return false
 	return not o.get("needs_sight", true) or m.sees_him() or m.level_with(h) and m.d < 3.0

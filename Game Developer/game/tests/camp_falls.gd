@@ -1,6 +1,6 @@
 extends "res://tests/life.gd"
 ## How often a place fells him, and why: Norm's own player (life.gd, nothing of it changed) hunts in one area, each tree by itself, at the level of the place.
-##     sh tools/run.sh bot=camp_falls area=scarab_dunes as=24 trees=warlord,berserker,guardian fights=60 kinds=1        lay=1: only how its groups stand      rare=1: the rare one is there all the time, and what woke it is told
+##     sh tools/run.sh bot=camp_falls area=scarab_dunes as=24 trees=warlord,berserker,guardian fights=60 kinds=1        lay=1: only how its groups stand (list=1: each by itself)      rare=1: the rare one is there all the time, and what woke it is told
 ## For each tree: kills, falls, how many were at him at once, and in how many fights somebody of a second group joined. Owner: Curt.
 
 var tally := {}          ## most at him at once -> [fights, falls]
@@ -22,6 +22,9 @@ func play() -> void:
 	await tp(row.x, row.z)
 	await until(func() -> bool: return Camps.all[id].made, 20.0)
 	_lies(id)
+	if Main.args.has("list"):
+		_lists(id)
+		return
 	if Main.args.has("lay"):
 		await _rares()
 		return
@@ -120,6 +123,15 @@ func _rares() -> void:
 		var there := await until(func() -> bool: return L.mob is Mob and is_instance_valid(L.mob), 12.0)
 		want(there, "%s stands in %s" % [a.rare.id, a.id])
 		say("      %s, the nearest of the others, twelve times: least %.0f m, half under %.0f, most %.0f; without ground of its own %d times" % [a.rare.id, near[0], near[6], near[11], near.filter(func(n: float) -> bool: return n < Camps.OWN).size()])
+
+## list=1: each group by itself: who, of what level, where, how far from the road, and how far the next group is.
+func _lists(id: String) -> void:
+	var L: Array = Camps.all[id].places
+	for p: Dictionary in L:
+		if not is_same(p.pack[0], p): continue
+		var least_ := INF
+		for q: Dictionary in L: if not is_same(q.pack, p.pack): least_ = minf(least_, Vector2(q.x - p.x, q.z - p.z).length())
+		say("   (%.0f, %.0f) %s; road %.0f m, next group %.0f m, water %.1f" % [p.x, p.z, ", ".join(p.pack.map(func(q: Dictionary) -> String: return "%s %d%s" % [q.id, q.level, " " + q.rank if q.rank else ""])), Camps.road(p.x, p.z), least_, maxf(0.0, World.water(p.x, p.z) - World.height(p.x, p.z))])
 
 ## How its groups stand: how many of each size, the way to the nearest beast of another group, and which of them stand at a road.
 func _lies(id: String) -> void:

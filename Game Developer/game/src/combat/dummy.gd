@@ -30,25 +30,73 @@ func _init(where: Vector3, level_ := 1, o := {}) -> void:
 	node.rotation.y = yaw
 	Bus.it.hit.connect(_hit)
 
+## A post in a wooden cross, sacks of straw tied round it, a painted board on the chest. In the colours and the light of the game's things (Look, "thing").
 func _made() -> Node3D:
 	if Models.has("props/dummy"): return Models.make("props/dummy")
+	if _mesh == null: _mesh = _build()
+	var m := MeshInstance3D.new()
+	m.mesh = _mesh
+	m.material_override = Look.mat("thing")
 	var n := Node3D.new()
-	var straw := StandardMaterial3D.new()
-	straw.albedo_color = Color("d9b56a")
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color("7a5636")
-	for q: Array in [[Vector3(0, 0.45, 0), Vector3(0.14, 0.9, 0.14), wood], [Vector3(0, 1.08, 0), Vector3(0.46, 0.62, 0.32), straw], [Vector3(0, 1.22, 0), Vector3(1.25, 0.13, 0.13), wood], [Vector3(0, 1.58, 0), Vector3(0.30, 0.32, 0.30), straw]]:
-		var m := MeshInstance3D.new()
-		var b: PrimitiveMesh = CapsuleMesh.new() if q[2] == straw else BoxMesh.new()
-		if b is CapsuleMesh:
-			(b as CapsuleMesh).radius = q[1].x * 0.5
-			(b as CapsuleMesh).height = maxf(q[1].x, q[1].y)
-		else: (b as BoxMesh).size = q[1]
-		m.mesh = b
-		m.material_override = q[2]
-		m.position = q[0]
-		n.add_child(m)
+	n.add_child(m)
 	return n
+
+static var _mesh: ArrayMesh
+static func _build() -> ArrayMesh:
+	var S := SurfaceTool.new()
+	S.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wood := Color("6f4c2e")
+	var straw := Color("d8b25c")
+	var sack := Color("b8935a")
+	var rope := Color("7d5b33")
+	_box(S, Vector3(0, 0.05, 0), Vector3(1.0, 0.10, 0.13), wood)
+	_box(S, Vector3(0, 0.05, 0), Vector3(0.13, 0.10, 1.0), wood)
+	_box(S, Vector3(0, 0.55, 0), Vector3(0.13, 1.1, 0.13), wood)
+	_box(S, Vector3(0, 1.27, 0), Vector3(1.24, 0.10, 0.10), wood)
+	_turned(S, Vector3(0, 0.66, 0), [[0.02, 0.0], [0.17, 0.02], [0.235, 0.16], [0.215, 0.33], [0.25, 0.52], [0.255, 0.64], [0.13, 0.76], [0.02, 0.78]], sack, Vector3(1.0, 1.0, 0.78))
+	for y: float in [0.80, 1.02, 1.20]: _turned(S, Vector3(0, y, 0), [[0.20, 0.0], [0.262, 0.012], [0.262, 0.045], [0.20, 0.057]], rope, Vector3(1.0, 1.0, 0.80))
+	_turned(S, Vector3(0, 0.58, 0), [[0.05, 0.12], [0.20, 0.0], [0.15, 0.10], [0.05, 0.14]], straw, Vector3(1, 1, 0.8))
+	_turned(S, Vector3(0, 1.44, 0), [[0.02, 0.0], [0.10, 0.01], [0.155, 0.10], [0.16, 0.20], [0.10, 0.30], [0.02, 0.32]], sack, Vector3.ONE)
+	_turned(S, Vector3(0, 1.41, 0), [[0.07, 0.0], [0.125, 0.02], [0.11, 0.05], [0.07, 0.06]], rope, Vector3.ONE)
+	for x: float in [-1.0, 1.0]:
+		var T := Transform3D(Basis(Vector3.FORWARD, x * PI * 0.5), Vector3(x * 0.24, 1.27, 0))
+		_turned(S, Vector3.ZERO, [[0.02, 0.0], [0.085, 0.03], [0.095, 0.18], [0.07, 0.27]], sack, Vector3.ONE, T)
+		_turned(S, Vector3.ZERO, [[0.05, 0.26], [0.085, 0.27], [0.085, 0.30], [0.05, 0.31]], rope, Vector3.ONE, T)
+		_turned(S, Vector3.ZERO, [[0.06, 0.30], [0.095, 0.40], [0.07, 0.425], [0.01, 0.43]], straw, Vector3.ONE, T)
+	for q: Array in [[0.17, Color("efe6d0"), 0.0], [0.115, Color("b8402f"), 0.006], [0.05, Color("efe6d0"), 0.012]]:
+		_turned(S, Vector3.ZERO, [[q[0], 0.0], [q[0], 0.02 + q[2]], [0.001, 0.021 + q[2]]], q[1], Vector3.ONE, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 1.10, 0.185)))
+	return S.commit()
+
+static func _tri(S: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, h: Color) -> void:
+	var n := (c - a).cross(b - a)
+	if n.length_squared() < 1e-12: return
+	S.set_color(h.srgb_to_linear())
+	S.set_normal(n.normalized())
+	for p: Vector3 in [a, b, c]: S.add_vertex(p)
+
+static func _box(S: SurfaceTool, at_: Vector3, size: Vector3, h: Color) -> void:
+	var e := size * 0.5
+	for i in 6:
+		var n := [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD][i] as Vector3
+		var u := Vector3(n.y, n.z, n.x)
+		var w := n.cross(u)
+		var P: Array[Vector3] = []
+		for k: Vector2 in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1)]: P.append(at_ + (n + u * k.x + w * k.y) * e)
+		_tri(S, P[0], P[1], P[2], h)
+		_tri(S, P[0], P[2], P[3], h)
+
+## rows: [how wide, how high]. Turned about y.
+static func _turned(S: SurfaceTool, at_: Vector3, rows: Array, h: Color, k: Vector3, T := Transform3D.IDENTITY) -> void:
+	const M := 12
+	for j in rows.size() - 1:
+		for i in M:
+			var P: Array[Vector3] = []
+			for q: Array in [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]]:
+				var a := TAU * int(q[0]) / M
+				P.append(T * (at_ + Vector3(sin(a) * float(rows[q[1]][0]), float(rows[q[1]][1]), cos(a) * float(rows[q[1]][0])) * k))
+			var c := h.darkened(0.05 * ((i + j) % 2))
+			_tri(S, P[0], P[1], P[2], c)
+			_tri(S, P[0], P[2], P[3], c)
 
 func shoved(to: Vector3, secs: float, up := 0.0) -> void:
 	if not walks: return

@@ -75,6 +75,11 @@ static func slow(secs: float, speed := 0.25) -> void: if _slow[0] < secs: _slow 
 
 static func nudge(m: float) -> void: _eye = maxf(_eye, m)
 
+## An effect that would go on until it is stopped, for so long.
+static func gleam(id: String, o: Dictionary, secs: float) -> void:
+	var f := Fx.play(id, {"t": secs}.merged(o, true))
+	Combat.later(secs, f.stop, "light")
+
 static func sound(n: String, at: Variant = null, loud := 1.0, pitch := 1.0, meanwhile := "") -> void: Heard.play(n, at, loud, pitch, meanwhile)
 
 ## Every blow that is no burn comes here from Combat.harm.

@@ -375,7 +375,7 @@ static func saved(_src: Unit, _n: float) -> bool:
 	Does.wait("w_unbroken", float(N.cd))
 	h.hp = maxf(2.0, h.hp_max * float(N.get("v", 20.0)) / 100.0)
 	_give({"id": "w_unbroken", "name": "Unbroken", "icon": "w_unbroken", "of": 1.0, "guard": 1.0})
-	Fx.play("w_unbroken_cast", {"unit": h, "at": h.at, "school": "holy"})
+	Feel.gleam("w_unbroken_cast", {"unit": h, "at": h.at, "school": "holy"}, 1.2)
 	Feel.sound("w_unbroken_cast", null, 1.2, 1.0, "shield_stop")
 	Feel.slow(0.4, 0.3)
 	return true
@@ -403,6 +403,10 @@ static func ready(id: String, o: Dictionary) -> Dictionary:
 	var w: Array = _waits.get(_key(id), [0.0, 0.0])
 	o.left = maxf(0.0, float(w[0]) - Combat.clock)
 	o.of = float(w[1])
+	if id == "home" or n == "homeward_charm":      # its wait is Folk's
+		var c := Folk.charm()
+		o.left = float(c.get("left", 0.0))
+		o.of = float(c.get("of", 0.0))
 	if k in ["potion", "food", "drink"]:
 		o.charges = Sheet.count(n)
 		if o.charges <= 0:
@@ -458,7 +462,7 @@ static func _drink(id: String, n: String) -> bool:
 	if u.has("heal"): Combat.heal(h, h, float(u.heal), {"id": n, "school": "nature"})
 	if u.has("mana") and h.power_kind == "mana": Combat.gain(float(u.mana))
 	_wait(id, float(u.get("wait", 60.0)))
-	Fx.play("potion_cast", {"unit": h, "school": "nature" if u.has("heal") else "frost"})
+	Feel.gleam("potion_cast", {"unit": h, "school": "nature" if u.has("heal") else "frost"}, 0.9)
 	Feel.sound("potion", null, 1.0, 1.0, "pop")
 	Bus.it.used.emit(id)
 	return true
@@ -488,7 +492,7 @@ static func _trinket(id: String, n: String) -> bool:
 	var to := Combat.target
 	if u.id == "volley" and (to == null or to.dead or not to.foe or to.far(h) > 30.0): return Does.no("You have no target" if to == null else "Too far away")
 	_wait(id, float(u.wait))
-	Fx.play(str(u.id) + "_cast", {"unit": h, "school": u.get("school", "holy"), "r": u.get("r", 4.0)})
+	Feel.gleam(str(u.id) + "_cast", {"unit": h, "school": u.get("school", "holy"), "r": u.get("r", 4.0)}, 0.8)
 	Feel.sound(u.id, null, 1.0, 1.0, "spell_ready")
 	if u.has("own"): _give(u.own.merged({"src": h}).merged({"fx": Fx.play(str(u.id) + "_aura", {"unit": h, "t": float(u.own.of)})}, true))
 	match u.id:

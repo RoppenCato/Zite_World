@@ -1,0 +1,29 @@
+{
+"name": "A storybook of magic",
+"_": "Colours by name, fonts, and of which pieces each box is laid (src/ui/box.gd). board* text on the glass boards, ink* on parchment. Owner: Glenn.",
+"fonts": {"text": ["nunito.ttf", 660], "strong": ["nunito.ttf", 830], "title": ["alegreya-latin.woff2", 760], "soft": ["nunito.ttf", 580]},
+"size": 17, "title_gap": 0.4,
+"colours": {
+	"board": "#16214d", "well": "#0a1030", "edge": "#04071a", "metal": "#f3cf7a", "crystal": "#4fe6d2",
+	"text": "#eef1fc", "dim": "#a7b2da", "head": "#ffe3a3", "accent": "#7df0df",
+	"ink": "#3a2817", "ink_soft": "#7c6342", "ink_head": "#8a3d17", "ink_good": "#3b7a2a", "ink_bad": "#a8321f",
+	"hud": "#f8f6ee", "health": "#3ecb6c", "foe": "#e5484a", "rage": "#f0533a", "mana": "#4a8dff", "breath": "#7fd8ff", "xp": "#a87bff", "rest": "#4f9bff", "shield": "#cfe9ff", "swing": "#fff0c0", "cast": "#ffc95a", "channel": "#7de38f", "locked": "#9aa0b8",
+	"good": "#7be87a", "bad": "#ff7a66", "news": "#ffe3a3", "quest": "#ffd84a",
+	"hit": "#ffffff", "crit": "#ffd84a", "hurt": "#ff5a4c", "heal": "#7bf08a", "coin": "#ffd25e", "miss": "#c4cade",
+	"common": "#e8e6df", "uncommon": "#5fd35f", "rare": "#4aa3ff", "epic": "#b45cff", "legendary": "#ff9a2e",
+	"map_land": "#cdbb86", "map_high": "#a98a5c", "map_water": "#6d9fb4", "map_ink": "#5b3b1c"},
+"boxes": {
+	"board": [{"shadow": 1.0}, {"nine": "board"}, {"tile": "night", "in": 12, "a": 0.8}],
+	"low": [{"shadow": 0.9}, {"nine": "board_low"}],
+	"tip": [{"shadow": 0.9}, {"nine": "board_low"}],
+	"well": [{"nine": "well"}],
+	"parch": [{"nine": "parch"}, {"tile": "grain", "in": 7}],
+	"button": [{"nine": "button"}], "button_over": [{"nine": "button_over"}], "button_down": [{"nine": "button_down"}], "button_off": [{"nine": "button_off"}],
+	"go": [{"nine": "go"}], "go_over": [{"nine": "go_over"}], "go_down": [{"nine": "go_down"}],
+	"chip": [{"nine": "chip"}], "chip_over": [{"nine": "chip_over"}], "chip_on": [{"nine": "chip_on"}],
+	"cell": [{"nine": "cell"}], "cell_on": [{"nine": "cell_on", "c": "head"}],
+	"plate": [{"nine": "plate"}], "bar": [{"nine": "bar"}],
+	"line": [{"flat": "text", "a": 0.05, "r": 8}], "line_over": [{"flat": "crystal", "a": 0.16, "r": 8, "line": "crystal", "wide": 1}], "line_on": [{"flat": "metal", "a": 0.20, "r": 8, "line": "metal", "wide": 1}],
+	"ink_over": [{"flat": "ink_head", "a": 0.12, "r": 6}], "ink_on": [{"flat": "ink_head", "a": 0.20, "r": 6, "line": "ink_head", "wide": 1}],
+	"field": [{"nine": "well"}]}
+}

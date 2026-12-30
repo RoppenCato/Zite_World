@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, depth_test_disabled, cull_front, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, depth_test_disabled, cull_front, shadows_disabled;
 /* The warning on the ground: a clear bright rim, dark just outside it so that it stands out on snow and on sand, a wash within, and a filling that reaches the rim when it lands. Drawn after every other effect.
    M: 0 circle (r), 1 ring (r, r0), 2 cone (r, half its angle), 3 line (long, half as broad). */
 #define KNEE .75

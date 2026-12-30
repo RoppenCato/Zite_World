@@ -166,8 +166,8 @@ static func home() -> void:
 		Bus.it.refused.emit("Not while you are fighting")
 		return
 	Mounts.off()
-	if Casting.begin("home", "Homeward Charm", CAST, _homeward, true):
-		Casting.shows("homeward_cast")
+	if Hero.it.moves() or not Hero.it.ground: Bus.it.refused.emit("Stand still for it")
+	else: Combat.cast_free("homeward", CAST, _homeward, {"name": "Homeward Charm", "icon": "homeward_charm"})
 
 static func _homeward() -> void:
 	_wait = CHARM
@@ -202,17 +202,11 @@ static func rise() -> void:
 	if _lies < 0.0: return
 	_lies = -1.0
 	var id := nearest(Hero.it.at)
-	var u := Combat.hero
-	if u:
-		u.dead = false
-		u.hp = u.hp_max
-		u.power = u.power_max if u.power_kind == "mana" else 0.0
-		u.auras.clear()
-		u.in_fight = false
-	Hero.it.rise(before(id))
+	Combat.rise(before(id))      # it tells Bus.rose
+	var s := spot(id)
+	Hero.it.place(Hero.it.at, atan2(Hero.it.at.x - s.x, Hero.it.at.z - s.z))
 	Main.it.view.yaw = Hero.it.yaw
-	Fx.play("waystone_come", {"at": Hero.it.at, "unit": u})
-	Bus.it.rose.emit()
+	Fx.play("waystone_come", {"at": Hero.it.at, "unit": Combat.hero})
 
 # ---- once a frame ----
 

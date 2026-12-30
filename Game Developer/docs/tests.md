@@ -11,6 +11,8 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | _the bot: chapter 1 in one go_ | _…_ | |
 | _what a save keeps_ | _…_ | |
 | _frame time, the same places each time_ | _…_ | |
+| people, quests, stalls, bounties, saving: the data and all 89 quests by events, both classes | `sh tools/folk.sh` | seconds |
+| the bot in Hearthglade: first six quests, save in the middle, stall, inn, waystone, riding, falling | `sh tools/play.sh people C:/folder [cls=magician]` | 2 minutes |
 
 ## Frame time
 

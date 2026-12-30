@@ -37,7 +37,7 @@ static func _close(to: Unit) -> void:
 static func blow(N: Dictionary, to: Unit, more := Callable(), o := {}) -> float:
 	var id: String = N.id
 	_close(to)
-	Fx.play(id + "_cast", {"unit": me(), "to": to, "level": N.level, "school": N.school})
+	Feel.gleam(id + "_cast", {"unit": me(), "to": to, "level": N.level, "school": N.school}, 0.45)
 	Heard.swing(0.9)
 	return Moves.play(id, {"to": to, "on": func() -> void:
 		if not _there(to): return
@@ -58,7 +58,7 @@ static func shout(N: Dictionary, more := {}) -> void:
 	var id: String = N.id
 	Moves.play(id, {"slow": 1.0})
 	own(N, more)
-	Fx.play(id + "_cast", {"unit": me(), "at": me().at, "level": N.level, "school": N.school, "r": N.get("aoe", {}).get("r", 5.0)})
+	Feel.gleam(id + "_cast", {"unit": me(), "at": me().at, "level": N.level, "school": N.school, "r": N.get("aoe", {}).get("r", 5.0)}, 0.8)
 	Feel.sound(id + "_cast", null, 1.0, 1.0, "shout_charge")
 
 ## Around him, all at once: a hard short hold, and they are thrown.
@@ -79,7 +79,7 @@ func w_open_wounds(N: Dictionary, to: Unit, _at: Vector3) -> void: blow(N, to, C
 func w_hamstring(N: Dictionary, to: Unit, _at: Vector3) -> void: blow(N, to, Callable(), {"heavy": false})
 func w_armorbreaker(N: Dictionary, to: Unit, _at: Vector3) -> void: blow(N, to)
 func w_mortal_wound(N: Dictionary, to: Unit, _at: Vector3) -> void: blow(N, to)
-func w_shield_slam(N: Dictionary, to: Unit, _at: Vector3) -> void: blow(N, to)
+func w_shield_slam(N: Dictionary, to: Unit, _at: Vector3) -> void: blow(N, to, func(_u: Unit, _n: float) -> void: Combat.lift(me(), "reprisal"))
 
 func w_pommel(N: Dictionary, to: Unit, _at: Vector3) -> void:
 	blow(N, to, func(u: Unit, _n: float) -> void: Combat.break_cast(u, float(N.get("silence", 4.0))), {"heavy": false})
@@ -104,7 +104,7 @@ func w_aegis(N: Dictionary, _to: Unit, _at: Vector3) -> void: shout(N, {"fx": Fx
 ## He is there: over the ground, not through it. What stops him on the way takes the blow from him, not the rage.
 func w_charge(N: Dictionary, to: Unit, _at: Vector3) -> void:
 	var fx := Fx.play("w_charge_aura", {"unit": me(), "to": to, "level": N.level})
-	Fx.play("w_charge_cast", {"at": me().at, "unit": me(), "to": to, "level": N.level})
+	Feel.gleam("w_charge_cast", {"at": me().at, "unit": me(), "to": to, "level": N.level}, 0.6)
 	Feel.sound("w_charge_cast", null, 1.0, 1.0, "shout_charge")
 	Combat.lay(me(), {"id": "charging", "name": "Charge", "icon": "w_charge", "of": 2.6, "free": true, "hidden": true})
 	Hero.it.rush_to(to, float(N.get("speed", 22.0)), 0.75, func(there: bool) -> void:
@@ -145,7 +145,7 @@ func w_earthshaker(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 func w_skyfall(N: Dictionary, _to: Unit, at: Vector3) -> void:
 	var h := Hero.it
 	var d := Vector2(at.x - h.at.x, at.z - h.at.z).length()
-	Fx.play("w_skyfall_cast", {"at": h.at, "unit": me(), "level": N.level})
+	Feel.gleam("w_skyfall_cast", {"at": h.at, "unit": me(), "level": N.level}, 0.6)
 	Feel.sound("w_skyfall_cast", null, 1.0, 1.0, "shout_charge")
 	Bits.cloud(h.at, 1.2)
 	Moves.play("w_skyfall")
@@ -234,7 +234,7 @@ func w_faultline(N: Dictionary, _to: Unit, at: Vector3) -> void:
 ## Three of old come out of the light and fight beside him.
 func w_ancestors(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 	var G: Dictionary = N.goes
-	Fx.play("w_ancestors_cast", {"unit": me(), "at": me().at, "level": N.level})
+	Feel.gleam("w_ancestors_cast", {"unit": me(), "at": me().at, "level": N.level}, 1.4)
 	Feel.sound("w_ancestors_cast", null, 1.0, 1.0, "spell_grow")
 	Combat.lay(me(), {"id": "w_ancestors", "of": float(G.of), "src": me()})
 	Moves.play("w_ancestors", {"on": func() -> void:
@@ -256,7 +256,7 @@ func w_worldbreaker(N: Dictionary, _to: Unit, at: Vector3) -> void:
 	var wait := float(N.get("delay", 1.2))
 	Hero.it.turn_to = atan2(at.x - me().at.x, at.z - me().at.z)
 	Feel.sound("w_worldbreaker_cast", null, 1.2, 1.0, "spell_grow")
-	Fx.play("w_worldbreaker_cast", {"unit": me(), "to": at, "t": wait, "level": N.level})
+	Feel.gleam("w_worldbreaker_cast", {"unit": me(), "to": at, "t": wait, "level": N.level}, 1.2)
 	Fx.play("w_worldbreaker_area", {"at": at, "r": r, "t": wait, "level": N.level})
 	Moves.play("w_worldbreaker", {"quick": 0.62, "on": func() -> void: Hero.it.turn_to = null})
 	Combat.later(wait, func() -> void:
@@ -273,7 +273,7 @@ func w_worldbreaker(N: Dictionary, _to: Unit, at: Vector3) -> void:
 func w_blood_frenzy(N: Dictionary, to: Unit, _at: Vector3) -> void:
 	var many := int(N.get("hits", 4))
 	var every := float(N.get("hit_every", 0.2))
-	Fx.play("w_blood_frenzy_cast", {"unit": me(), "to": to, "level": N.level})
+	Feel.gleam("w_blood_frenzy_cast", {"unit": me(), "to": to, "level": N.level}, 0.9)
 	for i in many:
 		Combat.later(i * every, func() -> void:
 			if to.dead or me().dead: return

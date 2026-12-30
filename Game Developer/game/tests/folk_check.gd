@@ -16,6 +16,7 @@ func _init() -> void: _all.call_deferred()
 
 func _all() -> void:
 	_people()
+	_passers()
 	_quests()
 	for c: String in ["warrior", "magician"]: _through(c)
 	_bounties()
@@ -56,6 +57,29 @@ func _people() -> void:
 			var most: int = here.reduce(func(m: int, r: Dictionary) -> int: return maxi(m, int(r.upto)) if "train" in r.does and r.cls == c else m, 0)
 			want(most >= mini(top, 60) or most >= 8 and h.id == "hearthglade", "%s teaches a %s to the zone's end (%d of %d)" % [h.id, c, most, top])
 		want(N.waystones.has(h.id), "%s has a waystone" % h.id)
+
+## Who has somewhere to go: six in a town, one round each, no two alike.
+func _passers() -> void:
+	var P := Data.table("passers")
+	var kinds := {"person": true, "stone": true}
+	for k: String in Streets.KINDS: kinds[Streets.KINDS[k][0]] = true
+	var rows := {}
+	for r: Dictionary in P.people:
+		want(not rows.has(r.id), "%s is there once" % r.id)
+		want(P.towns.has(r.town) and P.towns[r.town].get("hub", r.town) == r.hub, "%s goes about in a town: %s" % [r.id, r.town])
+		want(Models.has(r.model), "%s has a figure: %s" % [r.id, r.model])
+		want((r.say as Array).size() == 3, "%s has three lines" % r.id)
+		if r.has("mate"): want(rows.has(r.mate) and rows[r.mate].town == r.town and not rows[r.mate].has("mate"), "%s walks beside one who leads: %s" % [r.id, r.mate])
+		else:
+			want((r.goes as Array).size() in [2, 3, 4], "%s has two to four places" % r.id)
+			for g: String in r.goes: want(kinds.has(g), "%s goes to what there is: %s" % [r.id, g])
+		for o: Dictionary in rows.values() + Data.table("npcs").people: if o.hub == r.hub and o.model == r.model: want(o.get("tint", "") != r.tint, "%s is no twin of %s" % [r.id, o.id])
+		rows[r.id] = r
+	for t: String in P.towns:
+		var here: Array = rows.values().filter(func(r: Dictionary) -> bool: return r.town == t)
+		want(here.size() >= 6, "six go about in %s" % t)
+		want(here.any(func(r: Dictionary) -> bool: return r.has("mate")), "two of them together in %s" % t)
+		want(absi(here.filter(func(r: Dictionary) -> bool: return r.get("stays", false)).size() * 2 - here.size()) <= 2, "about half of %s stays by night" % t)
 
 func _quests() -> void:
 	var T := Quests.table()

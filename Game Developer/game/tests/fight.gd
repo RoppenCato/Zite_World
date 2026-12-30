@@ -1,6 +1,6 @@
 extends Bot
 ## ALL both classes at sixty use every ability they have, one after the other, on three dummies: each is paid for, waits, strikes or lays what it should, and leaves nothing behind; then casts broken, the press kept, far and near, falling and rising
-## With out=C:/folder and look=w_cyclone,m_meteor (or look=all) a row of pictures of each, from the side.
+## With out=C:/folder and look=w_cyclone,m_meteor (or look=all) a row of pictures of each, from the side. only=ids: these alone; cls=; off=5 how far the eye stands; bare=1 no effects: his body alone.
 
 var hits := []                ## [id, n, who, how]
 var laid := []
@@ -14,6 +14,7 @@ func play() -> void:
 	Combat.dice.seed = 5
 	var s := World.spot("start")
 	await tp(s.x, s.z)
+	if Main.args.has("bare"): Fx.it = null
 	var only: PackedStringArray = str(Main.args.get("only", "")).split(",", false)
 	for cls: String in ["warrior", "magician"]:
 		if Main.args.has("cls") and Main.args.cls != cls: continue
@@ -90,7 +91,7 @@ func one(id: String) -> void:
 
 ## Twelve pictures from the side, over the time of it.
 func _row(id: String, cast: float) -> void:
-	side = [1.35, 1.4, 9.5, 3.5]
+	side = [1.35, 1.3, float(Main.args.get("off", 6.5)), 2.6]
 	Ui.it.hud.unseen = true
 	real = true
 	var all: Array[Image] = []
@@ -100,6 +101,7 @@ func _row(id: String, cast: float) -> void:
 		_aside()
 		await RenderingServer.frame_post_draw
 		all.append(get_viewport().get_texture().get_image())
+		if id != "w_attack": Does.attacking = false
 		await step(every)
 	real = false
 	side = []

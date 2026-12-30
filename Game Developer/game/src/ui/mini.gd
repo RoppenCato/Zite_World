@@ -12,6 +12,7 @@ var _town := 78.0                                 ## and there
 var _over := false
 var _off := PackedVector2Array()                  ## how far each of the near marks is pushed from where it is
 var _off_of := 0
+var _land := 0.0                                  ## until it is asked again in which land he stands
 
 func start() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -19,6 +20,11 @@ func start() -> void:
 
 func tick(dt: float) -> void:
 	_t += dt
+	_land -= dt
+	if _land <= 0.0:
+		_land = 1.0
+		var z := Zones.at(Main.it.hero.at.x, Main.it.hero.at.z)
+		if z: UiMap.lands[z] = true
 	_seen = lerpf(_seen, _town if Ui.place.hub else _wide, 1.0 - exp(-6.0 * dt))
 	if absf(_seen - (_town if Ui.place.hub else _wide)) < 0.5: _seen = _town if Ui.place.hub else _wide
 	queue_redraw()
@@ -54,7 +60,7 @@ func _draw() -> void:
 	for f in Folk.list: if not UiMap.serves(Folk.people[f.id]): _dot(m, h, f.at, px, Color("8fe07a"), 2.6)
 	for f in Mobs.list:
 		if not f.dead and f.at.distance_to(h.at) < 60.0: _dot(m, h, f.at, px, UiLook.hue("foe") if f != Combat.target else UiLook.hue("crit"), 2.6 if f != Combat.target else 3.6)
-	var L := UiMap.marks()
+	var L := UiMap.marks(true)
 	var near := L.filter(func(q: Dictionary) -> bool: return q.kind != "area" and Vector2(q.at.x - h.at.x, q.at.z - h.at.z).length() * px < R + 30.0)
 	_spread(near, px)
 	for q: Dictionary in L:
@@ -67,7 +73,7 @@ func _draw() -> void:
 		var i := near.find(q)
 		if i >= 0: d += _off[i]
 		if d.length() > R - 9.0:
-			if q.get("dim", false) or not (q.kind == "?" or q.kind == "waystone" and d.length() < R * 3.0): continue      # its rim shows the way to what can be handed in, not every quest of the land
+			if q.get("dim", false) or q.get("unlit", false) and q.id != Ui.place.hub or not (q.kind == "?" or q.kind == "waystone" and d.length() < R * 3.0): continue      # its rim shows the way to what can be handed in, not every quest of the land; to a stone he has not touched only in its own town
 			d = d.normalized() * (R - 9.0)
 		UiMap.draw_mark(self, q, m + d, 0.74 if q.kind in UiMap.SERVES else 0.82)
 	UiMap.draw_him(self, m, h.yaw, 0.9)

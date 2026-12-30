@@ -58,11 +58,24 @@ static func _paint() -> Texture2D:
 			im.set_pixel(i, j, c.lightened(grain.get_noise_2d(i, j) * 0.09))
 	return ImageTexture.create_from_image(im)
 
+static var lands := {}                ## the lands he has set foot in
+static func start() -> void:
+	lands = {}
+	Save.keep("lands", func() -> Dictionary: return {"in": lands.keys()}, func(d: Dictionary) -> void:
+		lands = {}
+		for id: String in d.get("in", []): lands[id] = true)
+
+## A game from before this was kept: he has been where he knows a hub.
+static func been(land: String) -> bool: return lands.has(land) or Zones.hubs().any(func(h: Dictionary) -> bool: return h.zone == land and (Stones.known.has(h.id) or Stones.been.has(h.id)))
+
 ## Everything that stands on the maps: [{"at": Vector3, "kind", "words", "r" (an area), "dim", "id"}]. Kinds: "!" "?" area waystone home, and those of Ui.mark.
-static func marks() -> Array:
+## A waystone he has not touched is there too, "unlit": in the lands he has been in; with all, wherever it is (the small map, which shows only what is near).
+static func marks(all := false) -> Array:
 	var o := []
 	for m: Dictionary in Quests.marks(): o.append(m)
-	for w: Dictionary in Folk.waystones(): if w.get("known", false): o.append({"at": w.at, "kind": "waystone", "words": w.name, "r": 0.0, "id": w.id})
+	for w: Dictionary in Folk.waystones():
+		var lit: bool = w.get("known", false)
+		if lit or all or been(str(Zones.one(w.id).get("zone", ""))): o.append({"at": w.at, "kind": "waystone", "words": w.name, "r": 0.0, "id": w.id, "unlit": not lit})
 	for id: String in Ui.marks:
 		var m: Dictionary = Ui.marks[id]
 		var at: Variant = m.at.call() if m.at is Callable else m.at
@@ -119,8 +132,20 @@ static func apart(P: PackedVector2Array, hard: Array, gap: float) -> PackedVecto
 const SIGN := {"quest": "mark", "done": "ask", "!": "mark", "?": "ask", "waystone": "crystal", "shop": "coin", "smith": "hammer", "tailor": "needle", "scribe": "quill", "potions": "potion", "bread": "food", "train": "book", "inn": "drink", "stable": "horseshoe", "bounty": "scroll", "way": "compass", "home": "home", "boss": "skull", "star": "star"}
 
 const SERVES := ["stable", "train", "bounty", "inn", "shop", "smith", "tailor", "scribe", "potions", "bread"]
+## A waystone he has not touched: the crystal's edge, and nothing in it.
+static func hollow(c: CanvasItem, at: Vector2, s := 1.0) -> void:
+	var p := PackedVector2Array()
+	for q: Vector2 in [Vector2(0, -11), Vector2(6.5, -4), Vector2(6.5, 4), Vector2(0, 11), Vector2(-6.5, 4), Vector2(-6.5, -4)]: p.append(at + q * s)
+	c.draw_colored_polygon(p, Color(0.07, 0.09, 0.22, 0.6))
+	p.append(p[0])
+	p.append(p[1])      # the corner closes
+	c.draw_polyline(p, Color(0.05, 0.05, 0.14, 0.95), 5.0 * s, true)
+	c.draw_polyline(p, Color("d5def2"), 2.2 * s, true)
+
 static func draw_mark(c: CanvasItem, m: Dictionary, at: Vector2, s := 1.0) -> void:
 	var k := str(m.get("kind", "star"))
+	if m.get("unlit", false): return hollow(c, at, s)
+	if k == "waystone": UiLook.put(c, "glow", at, 40.0 * s, Color(0.3, 1.0, 0.95, 0.6))
 	var hue := Color("ffd23c")
 	if k == "waystone": hue = UiLook.hue("crystal")
 	elif k == "boss": hue = UiLook.hue("bad")

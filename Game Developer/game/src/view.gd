@@ -2,14 +2,14 @@ class_name View
 extends RefCounted
 ## The eye behind him: free to look, close to the ground without going into it, out of walls, cliffs, hills and water. Trees, bushes and boulders never push it: they thin out between it and him (shaders/plant.gdshaderinc). Called once a frame, after he has moved: `view.tick(dt, hero)`. Owner: Neil.
 ## **Where it looks is the player's alone: it never turns by itself, and it never shakes** ("I also dont like how the camera takes a life on its own ... Its weird and immersion breaking", Robin, 2026-12-28).
-## Numbers to turn: `want` (how far off it begins), NEAREST and FARTHEST (the wheel), WIDE (the lens), EYE.
+## Numbers to turn: Save.settings.eye (how far off it stands; the wheel turns it, and it is kept), NEAREST and FARTHEST (the wheel), WIDE (the lens), EYE.
 
 const LOOK := 0.0032        ## how far it turns for a pixel of the mouse
 const EYE := 1.62           ## what it turns round: this high over his feet
 const WIDE := 54.0          ## the angle it sees, up and down (Save.settings.lens, if the player chose another)
 const CLOSE := 8.0          ## and how much wider it sees with a wall at its back, so that he stays in the picture in a small room
 const NEAREST := 1.6
-const FARTHEST := 14.0
+const FARTHEST := 20.0        ## the tallest bosses are eleven metres
 const ROUND := 48           ## so many ways round him it is felt how far off it can be,
 const WIDTH := 9            ## and so many to either side count
 const SLOPE := 5.0          ## so many metres further off for every radian away from what stands in the way
@@ -19,7 +19,7 @@ static var cam: Camera3D
 
 var yaw := 0.0
 var pitch := 0.30
-var want := 8.0             ## how far off the player has set it, how far it would be now, how far it can be
+var want := 9.0             ## how far off the player has set it, how far it would be now, how far it can be
 var far := 8.0
 var got := 8.0
 var y := NAN                ## the height it turns round, a little behind his own; NAN: at once where he is
@@ -41,6 +41,9 @@ func _init(main: Node3D) -> void:
 	cam.current = true
 	main.add_child(cam)
 	yaw = main.hero.yaw
+	want = clampf(float(Save.settings.get("eye", want)), NEAREST, FARTHEST)
+	far = want
+	got = want
 	tick(0.0, main.hero)
 
 ## d: radians to the right and down.
@@ -48,7 +51,11 @@ func look(d: Vector2) -> void:
 	yaw = wrapf(yaw - d.x, -PI, PI)
 	pitch = clampf(pitch + d.y, -1.05, 1.45)
 
-func zoom(by: float) -> void: want = clampf(want * by, NEAREST, FARTHEST)
+func zoom(by: float) -> void:
+	want = clampf(want * by, NEAREST, FARTHEST)
+	Save.settings.eye = snappedf(want, 0.01)
+	Combat.never("eye")
+	Combat.later(1.5, Save.save_settings, "eye")      # once the wheel has come to rest
 
 func tick(dt: float, h: Hero) -> void:
 	far = Hero.toward(far, want, 9.0, dt)

@@ -4,3 +4,4 @@ export/
 reports/
 *.tmp
 __pycache__/
+tools/worldgen/out/

@@ -238,7 +238,7 @@ static func _spread() -> void:
 			if l < need: p += (u / l if l > 0.02 else Vector2.from_angle(a._n * 2.4)) * (need - l) * 3.2 * clampf(b.r / a.r, 0.3, 1.5)
 		var u2 := Vector2(a.at.x - h.at.x, a.at.z - h.at.z)      # and not in him either
 		var need2 := a.r + h.r + 0.15
-		if u2.length() < need2 and not a.rank == "boss" and a.move == null: p += (u2.normalized() if u2.length() > 0.02 else Vector2.RIGHT) * (need2 - u2.length()) * 4.0
+		if u2.length() < need2 and not a.rank == "boss" and a.move == null and not a.has_meta("tomb"): p += (u2.normalized() if u2.length() > 0.02 else Vector2.RIGHT) * (need2 - u2.length()) * 4.0
 		a.apart = p.limit_length(3.0)
 
 # ---------------------------------------------------------------- what is told

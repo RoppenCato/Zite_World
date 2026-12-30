@@ -37,31 +37,31 @@ Owner: Curt. Code `game/src/mobs/`, tables `game/data/minds.json` (how each look
 
 ## Who wins, at seven of ten warnings
 
-Real fights by the keys (`bosses how=real n=3 hand=0.7`): of the boss's level, all his things uncommon and of his tier, all skills, three potions. Tries won, the mean time, and in brackets the commit it was measured on. The aim (Roland, GD): about two of three; 60 to 150 s for the first five, 2 to 4 minutes for the later ones; what is told fells him, not the plain blows.
+Real fights by the keys (`bosses how=real n=5 hand=0.7`): of the boss's level, all his things uncommon and of his tier, all skills, three potions. Tries won, the mean time, and in brackets the commit. The aim (Roland, GD): three of five or better for each class; 80 to 150 s for the first ones, 2 to 4 minutes for the last; what is told fells him, not the plain blows.
 
-These are the tries by which the bosses were turned; Roland, GD fights a fresh round when the numbers stand. Too kind to the magician are the rows of aaf5b32 and 106013c (she had an eighth more health before 29c7cdd). None of the rows knows that resistance is taken off once and no longer twice (d97e91c0). King Gloop, Vexweave and Vyrathax were turned after the warrior fought them.
+Fought afresh by Roland, GD on one version (2026-12-30, 190 fights, 8cfce2b9); seven were too hard then (Ankhamet: the warrior won none) and were eased at the one blow that did it, in `hit` of their rows, and fought again. Five tries are few: a row of 3 of 5 may be 2 or 4 the next time.
 
 | Boss | Level | Warrior | what hurts him most | Magician | what hurts her most |
 | --- | --- | --- | --- | --- | --- |
-| `king_gloop` | 6 | 3 of 3, 83 s (aaf5b32) | plain blows, jump, spit | 5 of 5, 86 s (85ac38a) | jump, plain blows, spit |
-| `old_bristleback` | 7 | 3 of 3, 100 s (106013c) | long_rush, plain blows, root_up | 2 of 3, 85 s (8c91ea6) | long_rush, plain blows, root_up |
-| `queen_honeymaw` | 7 | 3 of 3, 74 s (aaf5b32) | great_sting, queen_poison, honey_pool | 3 of 3, 82 s (8c91ea6) | great_sting, queen_poison, plain blows |
-| `vexweave` | 13 | 3 of 3, 104 s (106013c) | web_lines, plain blows, venom | 3 of 5, 90 s (d9dfb7f) | web_lines, plain blows, venom |
-| `elderbark` | 15 | 2 of 3, 160 s (aaf5b32) | blue_fire, root_rings, plain blows | 3 of 3, 88 s (8c91ea6) | root_rings, plain blows, blue_fire |
-| `gorrok` | 20 | 2 of 3, 99 s (aaf5b32) | king_slam, throw_rock, plain blows | 3 of 3, 96 s (8c91ea6) | throw_rock, king_slam, plain blows |
-| `skarn` | 22 | 3 of 3, 159 s (aaf5b32) | beams, plain blows, colossal_stomp | 3 of 3, 125 s (8c91ea6) | beams, colossal_stomp, plain blows |
-| `vyrathax` | 23 | 3 of 3, 117 s (aaf5b32) | plain blows, lightning_rings, dive | 5 of 5, 127 s (d9dfb7f) | dive, plain blows, storm_breath |
-| `sekhar` | 28 | 2 of 3, 124 s (8c91ea6) | poison_pool, plain blows, burrow | 3 of 3, 117 s (8c91ea6) | burrow, poison, plain blows |
-| `ankhamet` | 31 | 3 of 3, 189 s (106013c) | sun_beams, plain blows, royal_curse | 3 of 3, 154 s (8c91ea6) | sun_beams, royal_curse, bolts |
-| `mother_murkroot` | 37 | 2 of 3, 206 s (8c91ea6) | bog_pools, bolts, image_bolts | 3 of 3, 96 s (8c91ea6) | bog_pools, bolts, image_bolts |
-| `mawgrim` | 39 | 3 of 3, 157 s (aaf5b32) | head_slam, frost_breath, plain blows | 2 of 3, 133 s (8c91ea6) | head_slam, frost_breath, plain blows |
-| `hrimgar` | 45 | 3 of 3, 149 s (106013c) | axe_throw, plain blows, avalanche | 2 of 3, 133 s (106013c) | ring_slam, axe_throw, plain blows |
-| `isolde` | 47 | 3 of 3, 205 s (aaf5b32) | frost_lances, bolts, ice_floor | 3 of 3, 107 s (aaf5b32) | frost_lances, ice_floor, bolts |
-| `dreadmoor` | 52 | 3 of 3, 163 s (8c91ea6) | plain blows, cannon_rows, pistol | 2 of 3, 128 s (8c91ea6) | cannon_rows, plain blows, pistol |
-| `thalassor` | 54 | 3 of 3, 176 s (106013c) | sea_breath, bolts, tidal_wave | 3 of 3, 135 s (106013c) | sea_breath, tidal_wave, bolts |
-| `morvane` | 57 | 3 of 3, 194 s (aaf5b32) | fire_turn, bolts, thunder_turn | 3 of 3, 144 s (aaf5b32) | fire_turn, bolts, thunder_turn |
-| `nyxaroth` | 59 | 3 of 3, 202 s (aaf5b32) | breath_lanes, plain blows, tail_sweep | 3 of 3, 127 s (aaf5b32) | breath_lanes, plain blows, darkness |
-| `zithrael` | 60 | 3 of 3, 247 s (106013c) | great_cleave, plain blows, falling_sky | 2 of 3, 238 s (106013c) | falling_sky, plain blows, great_cleave |
+| `king_gloop` | 6 | 5 of 5, 79 s (8cfce2b9) | spit, jump, plain blows | 3 of 5, 94 s (8cfce2b9) | jump, spit, plain blows |
+| `old_bristleback` | 7 | 5 of 5, 101 s (8cfce2b9) | long_rush, plain blows, root_up | 3 of 5, 82 s (8cfce2b9) | long_rush, plain blows, root_up |
+| `queen_honeymaw` | 7 | 3 of 3, 68 s (a5de65a4) | honey_pool, great_sting, plain blows | 6 of 8, 74 s (a5de65a4) | plain blows, great_sting, queen_poison |
+| `vexweave` | 13 | 5 of 5, 100 s (8cfce2b9) | plain blows, venom, web_lines | 4 of 5, 91 s (8cfce2b9) | web_lines, plain blows, venom |
+| `elderbark` | 15 | 5 of 5, 126 s (a5de65a4) | blue_fire, plain blows, root_rings | 5 of 5, 82 s (a5de65a4) | plain blows, blue_fire, root_rings |
+| `gorrok` | 20 | 4 of 5, 102 s (8cfce2b9) | king_slam, plain blows, throw_rock | 5 of 5, 108 s (8cfce2b9) | king_slam, plain blows, throw_rock |
+| `skarn` | 22 | 5 of 5, 153 s (8cfce2b9) | beams, plain blows, colossal_stomp | 5 of 5, 134 s (8cfce2b9) | beams, plain blows, colossal_stomp |
+| `vyrathax` | 23 | 5 of 5, 111 s (8cfce2b9) | plain blows, dive, lightning_rings | 5 of 5, 120 s (8cfce2b9) | dive, plain blows, lightning_rings |
+| `sekhar` | 28 | 3 of 5, 123 s (8cfce2b9) | poison_pool, plain blows, burrow | 5 of 5, 112 s (8cfce2b9) | burrow, poison_pool, plain blows |
+| `ankhamet` | 31 | 5 of 5, 152 s (a5de65a4) | sun_beams, plain blows, bolt | 5 of 5, 100 s (a5de65a4) | sun_beams, royal_curse, bolt |
+| `mother_murkroot` | 37 | 4 of 5, 233 s (8cfce2b9) | bolt, bog_pools, image_bolt | 5 of 5, 96 s (8cfce2b9) | bog_pools, bolt, image_bolt |
+| `mawgrim` | 39 | 3 of 5, 133 s (a5de65a4) | head_slam, plain blows, frost_breath | 5 of 5, 119 s (a5de65a4) | plain blows, frost_breath, head_slam |
+| `hrimgar` | 45 | 4 of 5, 150 s (a5de65a4) | axe_throw, avalanche, plain blows | 3 of 5, 132 s (a5de65a4) | ring_slam, plain blows, avalanche |
+| `isolde` | 47 | 3 of 5, 203 s (8cfce2b9) | frost_lances, bolt, ice_floor | 5 of 5, 114 s (8cfce2b9) | frost_lances, bolt, ice_floor |
+| `dreadmoor` | 52 | 5 of 5, 158 s (a5de65a4) | cannon_rows, plain blows, pistol | 3 of 5, 132 s (a5de65a4) | plain blows, pistol, cannon_rows |
+| `thalassor` | 54 | 5 of 5, 171 s (8cfce2b9) | sea_breath, bolt, tidal_wave | 5 of 5, 137 s (8cfce2b9) | sea_breath, tidal_wave, bolt |
+| `morvane` | 57 | 5 of 5, 190 s (8cfce2b9) | fire_turn, thunder_turn, bolt | 4 of 5, 132 s (8cfce2b9) | fire_turn, bolt, thunder_turn |
+| `nyxaroth` | 59 | 4 of 5, 180 s (a5de65a4) | breath_lanes, tail_sweep, plain blows | 4 of 5, 128 s (a5de65a4) | breath_lanes, plain blows, tail_sweep |
+| `zithrael` | 60 | 5 of 5, 247 s (8cfce2b9) | plain blows, great_cleave, falling_sky | 3 of 5, 243 s (8cfce2b9) | falling_sky, plain blows, great_cleave |
 
 **Nine of ten warnings** (65ca839, two tries each, both classes): 76 of 76 won. **None heeded**, striking and drinking all the same (two tries each): Gorrok, Ankhamet, Hrimgar and Zithrael always fell him; Thalassor lost once in four. King Gloop as he is now (85ac38a): the heedless warrior wins 1 of 5; the heedless magician was not tried again on these numbers.
 

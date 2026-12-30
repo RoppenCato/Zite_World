@@ -24,7 +24,8 @@ class Kind:
 	var tall := 1.0
 	var wide := 1.0
 	var mid := 0.0
-	var egg := Vector3.ZERO     ## the rough shape of its leaves (of all of it, if it has none): how high its middle, half its height, half its width; none for what the eye stops at and for crystals, which thin out by a rule of their own (Aside)
+	var egg := Vector3.ZERO     ## the rough shape of its leaves (of all of it, if it has none): how high its middle, half its height, half its width; none for cliffs, spires and mesas, and for crystals, which thin out by a rule of their own (Aside)
+	var stem := Vector2.ZERO    ## and of its trunk below them: half its height, half its width
 	var first := {}
 	var buf := PackedFloat32Array()
 
@@ -144,37 +145,44 @@ static func _eggs(anew := false) -> Dictionary:
 	var out := {}
 	var asked := 0
 	for k in kinds:
-		if k.solid >= 2.0 or k.mat == it.mats[1] or maxf(k.wide, k.tall) <= 0.7: continue
+		if k.mat == it.mats[1] or maxf(k.wide, k.tall) <= 0.7: continue
 		var q: Variant = d.get(k.id) if d is Dictionary else null
-		if q is Array and q.size() == 5 and absf(float(q[3]) - k.tall) < 0.02 and absf(float(q[4]) - k.wide) < 0.02: k.egg = Vector3(float(q[0]), float(q[1]), float(q[2]))
+		if q is Array and q.size() == 7 and absf(float(q[5]) - k.tall) < 0.02 and absf(float(q[6]) - k.wide) < 0.02:
+			k.egg = Vector3(float(q[0]), float(q[1]), float(q[2]))
+			k.stem = Vector2(float(q[3]), float(q[4]))
 		else:
-			k.egg = _egg(k)
+			_egg(k)
 			asked += 1
-		out[k.id] = [snappedf(k.egg.x, 0.01), snappedf(k.egg.y, 0.01), snappedf(k.egg.z, 0.01), snappedf(k.tall, 0.001), snappedf(k.wide, 0.001)]
+		out[k.id] = [snappedf(k.egg.x, 0.01), snappedf(k.egg.y, 0.01), snappedf(k.egg.z, 0.01), snappedf(k.stem.x, 0.01), snappedf(k.stem.y, 0.01), snappedf(k.tall, 0.001), snappedf(k.wide, 0.001)]
 	if asked and World.args.has("quiet"): print("Plants: %d kinds are not in %s, or have changed: woods eggs=1 writes them" % [asked, EGGS])
 	return out
 
-static func _egg(k: Kind) -> Vector3:
+static func _egg(k: Kind) -> void:
 	var leaf := PackedVector3Array()
+	var foot := []
 	var all := 0
 	for s in k.mesh.get_surface_count():
 		var A := k.mesh.surface_get_arrays(s)
 		var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]
 		var U: Variant = A[Mesh.ARRAY_TEX_UV]
 		if not U is PackedVector2Array or U.size() != V.size(): continue
-		for i in range(0, V.size(), maxi(1, V.size() / 500)):
+		for i in range(0, V.size(), maxi(1, V.size() / 900)):
 			all += 1
 			if U[i].x > 0.02: leaf.append(V[i])
-	var box := Vector3(k.tall * 0.48, maxf(0.2, k.tall * 0.5), maxf(0.2, k.wide * 0.8))
-	if leaf.size() < 40 or leaf.size() < all * 0.3: return box
+			elif V[i].y > k.tall * 0.04 and V[i].y < k.tall * 0.35: foot.append(Vector2(V[i].x, V[i].z).length())
 	var y: Array = Array(leaf).map(func(v: Vector3) -> float: return v.y)
 	var r: Array = Array(leaf).map(func(v: Vector3) -> float: return Vector2(v.x, v.z).length())
 	y.sort()
 	r.sort()
+	foot.sort()
+	k.stem = Vector2.ZERO
+	var hi: float = y[int(y.size() * 0.96)] if y.size() else 0.0
+	if leaf.size() < 40 or leaf.size() < all * 0.2 or hi < k.tall * 0.6:      # a stone, with moss at its foot at the most: its box
+		k.egg = Vector3(k.tall * 0.48, maxf(0.2, k.tall * 0.5), maxf(0.2, k.wide * 0.8)) if k.solid < 2.0 else Vector3.ZERO
+		return
 	var lo: float = y[int(y.size() * 0.04)]
-	var hi: float = y[int(y.size() * 0.96)]
-	if hi < k.tall * 0.6: return box      # a stone with moss at its foot
-	return Vector3((lo + hi) * 0.5, maxf(0.2, (hi - lo) * 0.56), maxf(0.2, r[int(r.size() * 0.88)]))
+	k.egg = Vector3((lo + hi) * 0.5, maxf(0.2, (hi - lo) * 0.56), maxf(0.2, r[int(r.size() * 0.88)]))
+	if k.tall > 3.0 and foot.size() > 8: k.stem = Vector2(maxf(lo, k.tall * 0.3) * 0.6, maxf(0.1, foot[int(foot.size() * 0.6)]))
 
 ## What is solid of a kind, and how it makes a wood.
 func _stands(k: Kind) -> void:

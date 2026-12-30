@@ -24,6 +24,12 @@ func play() -> void:
 	if Main.args.has("walls"):
 		await _tour(int(Main.args.walls))
 		return
+	if Main.args.has("walk"):
+		await _walk(float(Main.args.walk))
+		return
+	if Main.args.has("worst"):
+		await _worst(str(Main.args.worst))
+		return
 	if Main.args.has("cross"):
 		await _cross()
 		return
@@ -143,7 +149,7 @@ func _walls(on: bool) -> void:
 	Plants.Aside.on = on
 	Plants.it.aside.tick(World.eye, 0.0, true)
 
-## The eye close beside so many trees, chosen by dice near each of the places: how much of the picture stands nearer than 0.6 of the way to him, before and after; a picture of each.
+## The eye close beside so many trees, chosen by dice near each of the places: how much of the picture stands nearer than half the way to him, before and after; a picture of each.
 func _tour(many: int) -> void:
 	World.at_hour(12.0)
 	var A: Plants.Aside = Plants.it.aside
@@ -186,6 +192,12 @@ func _tour(many: int) -> void:
 			await get_tree().process_frame
 			var was := _walled(A)
 			await pic("%s_%d_before" % [n, i])
+			if Main.args.has("cost"):
+				var ms := [INF, INF, INF, INF]      # twice over: the quietest of eight rounds each way
+				for j in 32:
+					_walls(j % 2 == 1)
+					ms[j / 16 * 2 + j % 2] = minf(ms[j / 16 * 2 + j % 2], await card(6))
+				say("  %s %d: the card %.2f before, %.2f after; once more %.2f, %.2f" % ([n, i] + ms))
 			_walls(true)
 			await get_tree().process_frame
 			say("  %s %d: %d of 55 rays before, %d after; %d plants gone" % [n, i, was, _walled(A), A.gone.size()])
@@ -193,17 +205,107 @@ func _tour(many: int) -> void:
 			main.view.yaw += PI * 0.5
 			await secs(1.0)
 			var worst_ := 0
-			for w: Array in A._near: if A.gone.get(Vector2(w[0].x, w[0].z), [0.0])[0] < 0.9: worst_ = maxi(worst_, A._covers(w, World.eye, A._rays(View.cam), 0.6 * World.eye.distance_to(World.walkers[0] + Vector3(0, 1.2, 0))))
-			want(worst_ <= A.WALL or A.gone.size() == A.MOST, "a second after a turn of the eye no plant stands before it (%d rays, %d gone)" % [worst_, A.gone.size()])
+			for w: Array in A._near: if A.gone.get(Vector2(w[0].x, w[0].z), [0.0])[0] < 0.9: worst_ = maxi(worst_, A._covers(w, World.eye, A._rays(View.cam), A.near * World.eye.distance_to(World.walkers[0] + Vector3(0, 1.2, 0))))
+			want(worst_ <= A.wall or A.gone.size() == A.MOST, "a second after a turn of the eye no plant stands before it (%d rays, %d gone)" % [worst_, A.gone.size()])
 		await tp(-60.0, 1160.0)
 		await secs(1.5)
 		want(A.gone.size() <= 3, "what he has left stands again (%d gone)" % A.gone.size())
+
+## walk=60: he runs so many seconds through each of the places, straight on; how many plants go in a minute, and how much of the picture each covers as it begins to go, for several limits.
+func _walk(long: float) -> void:
+	var A: Plants.Aside = Plants.it.aside
+	for lim: Array in [[0.6, 2], [0.5, 3], [0.5, 5], [0.4, 3]]:
+		A.near = lim[0]
+		A.wall = lim[1]
+		for n: String in str(Main.args.get("spots", "sunwood,lanternroot,marsh,jungle")).split(","):
+			var p := place(n)
+			var goes := []
+			for way in 2:
+				var on := Vector2.from_angle(way * 2.1 + 0.7)
+				await tp(p.x, p.z)
+				await secs(0.5)
+				var had := A.gone.duplicate()
+				for i in int(long / 2.0 / F):
+					var at := Vector2(p.x, p.z) + on * i * F * 7.0
+					hero().place(Vector3(at.x, World.height(at.x, at.y), at.y), atan2(on.x, on.y))
+					main.view.yaw = hero().yaw
+					await step()
+					for k: Vector2 in A.gone: if not had.has(k):
+						had[k] = true
+						var rays := A._rays(View.cam)
+						for q: Array in A._near: if q[0].x == k.x and q[0].z == k.y:
+							var c := 0
+							for j in rays.size(): if j % A.WIDE != 0 and j % A.WIDE != A.WIDE - 1: c += mini(1, A._covers(q, World.eye, PackedVector3Array([rays[j]]), 200.0))
+							goes.append(c / 45.0 * 100.0)
+			var sum: float = goes.reduce(func(x: float, y: float) -> float: return x + y, 0.0)
+			say("limit %.1f of the way, %d rays; %s: %.1f plants a minute go; each covers %.0f %% of the picture as it begins, the largest %.0f %%" % [A.near, A.wall, n, goes.size() / long * 60.0, sum / maxi(1, goes.size()), goes.max() if goes.size() else 0.0])
+
+## worst=-60:1160:180: near that place and looking about that way, where a crown darkens most of one side of the picture and leaves him free; that view before, a quarter, half and three quarters through the fading, and after; then ten pictures
+## of a run past it, a tenth of a second apart.
+func _worst(w: String) -> void:
+	var A: Plants.Aside = Plants.it.aside
+	var c := Vector2(float(w.get_slice(":", 0)), float(w.get_slice(":", 1)))
+	World.at_hour(float(Main.args.get("hour", 9.1)))
+	await tp(c.x, c.y)
+	await secs(1.0)
+	_walls(false)
+	var best := []
+	var most := -1.0
+	for far: float in [9.0, 11.0]:
+		for turn: float in [-15.0, 0.0, 15.0]:
+			var yaw := deg_to_rad(float(w.get_slice(":", 2)) + turn)
+			for j in range(-9, 10):
+				for i in range(-9, 10):
+					var at := c + Vector2(i, j) * 1.6
+					var on := Vector2(sin(yaw), cos(yaw))
+					var eye := Vector3(at.x - on.x * far * 0.95, World.height(at.x, at.y) + 1.4 + far * 0.30, at.y - on.y * far * 0.95)
+					if eye.y < World.height(eye.x, eye.z) + 1.0: continue
+					A._gather(eye)
+					var b := Basis(Vector3.UP, yaw + PI) * Basis(Vector3.RIGHT, -0.3)
+					var up := tan(deg_to_rad(View.cam.fov) * 0.5)
+					var got := 0.0
+					var one := 0.0      # a single plant has to be the wall
+					for q: Array in A._near:
+						if q[3] < 1.5: continue
+						var side := 0.0
+						for x: float in [-0.95, -0.8, -0.65, -0.5, -0.12, 0.0, 0.12]:
+							for y: float in [-0.6, 0.0, 0.6]:
+								var hit := A._covers(q, eye, PackedVector3Array([(b * Vector3(x * 2.39 * up, y * up, -1.0)).normalized()]), far * A.near)
+								if x < -0.3: side += hit
+								else: got -= hit
+						one = maxf(one, side)
+					got += one
+					if got > most:
+						most = got
+						best = [at, yaw, far]
+	say("the worst view near %s: he at %.1f, %.1f, looking %.0f degrees, the eye %.0f m off; the left covered by %.0f of 12" % [w, best[0].x, best[0].y, rad_to_deg(best[1]), best[2], most])
+	await tp(best[0].x, best[0].y)
+	main.view.yaw = best[1]
+	hero().yaw = best[1]
+	main.view.pitch = 0.3
+	main.view.want = best[2]
+	main.view.far = best[2]
+	await secs(1.5)
+	await pic("a_before")
+	Plants.Aside.on = true
+	var n := 0
+	for q: float in [0.25, 0.5, 0.75, 1.0]:
+		while n < 90 and (A.gone.is_empty() or A.gone.values().map(func(g: Array) -> float: return g[0]).min() < q - 0.02):
+			await step()
+			n += 1
+		await pic("b_%d" % roundi(q * 100.0))
+	say("gone %s after %d steps" % [A.gone, n])
+	hold("forward")
+	for i in 10:
+		await step(6)
+		await pic("c_run_%d" % i)
+	let("forward")
 
 func _walled(A: Plants.Aside) -> int:
 	var most := 0
 	for q: Array in A._near:
 		if A.gone.get(Vector2(q[0].x, q[0].z), [0.0])[0] > 0.9: continue
-		most += A._covers(q, World.eye, A._rays(View.cam), 0.6 * World.eye.distance_to(World.walkers[0] + Vector3(0, 1.2, 0)))
+		most += A._covers(q, World.eye, A._rays(View.cam), A.near * World.eye.distance_to(World.walkers[0] + Vector3(0, 1.2, 0)))
 	return most
 
 ## Round after round: as it is, then with each thing left out. Of every state the quietest round counts: the others on the card only ever add to it.
@@ -256,6 +358,7 @@ func _cross() -> void:
 	var way := Vector2(b.x - a.x, b.z - a.z)
 	await tp(a.x, a.z)
 	await secs(3.0)
+	real = true
 	for trip in 2:
 		var all: Array = []      # [ms, coarse, ways of drawing made so far]
 		var gone := 0.0
@@ -264,12 +367,12 @@ func _cross() -> void:
 			var at := Vector2(a.x, a.z) + way.normalized() * (gone if trip == 0 else way.length() - gone)
 			hero().place(Vector3(at.x, World.height(at.x, at.y), at.y), atan2(way.x, way.y) + trip * PI)
 			main.view.yaw = hero().yaw
-			await get_tree().process_frame
-			var ms := (Time.get_ticks_usec() - t) / 1000.0
+			await step()
+			var ms := (Time.get_ticks_usec() - t) / 1000.0      # with the game's own step in it
 			var made := 0
 			for k: int in PIPES: made += int(Performance.get_monitor(k))
 			all.append([ms, Sky3.it._coarse, made])
-			gone += 17.5 * minf(ms / 1000.0, 0.1)
+			gone += 17.5 * F
 		var l: Array = all.map(func(q: Array) -> float: return q[0])
 		l.sort()
 		say("trip %d: %d frames over %.0f m, the middle one %.1f ms, one in a hundred over %.1f, the longest %.1f" % [trip, all.size(), way.length(), l[l.size() / 2], l[int(l.size() * 0.99)], l[-1]])

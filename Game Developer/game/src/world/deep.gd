@@ -118,13 +118,15 @@ static func light(dt: float, M: Dictionary, jump: bool) -> void:
 	var sky: float = (M.up as Vector3).dot(L)
 	var sun: float = (M.sun as Vector3).dot(L)
 	var lit := (sky + 0.40 * sun) * (0.26 + 0.74 * fall)
-	a = a.lerp(a * (M.up as Vector3) / maxf(sky, 0.001), 0.40)      # and a little of the hour's own colour comes down with it: by night it is bluer
+	var bright := a.dot(L)
+	a = a.lerp(a * (M.up as Vector3) / maxf(sky, 0.001), 0.40)
+	a *= bright / maxf(a.dot(L), 0.001)      # and a little of the hour's own colour comes down with it: by night it is bluer
 	var to := {"up": a * lit * 1.5, "side": a.lerp(b, 0.45) * lit * 1.35, "down": b.lerp(a, 0.25) * lit * 1.1, "fog": a.lerp(b, 0.60 + 0.32 * (1.0 - fall)) * lit * 1.05, "far": b * lit * 0.9, "glow": a * lit * 1.5}
 	var sunk: Vector3 = M.sun * Vector3(0.50, 0.92, 0.95) * (0.30 + 0.70 * fall)
 	var thick := SEES * (1.0 + 0.13 * clampf(murk - 0.4, 0.0, 1.4))
 	if edge:
 		var was: Vector3 = M.up + M.sun * 0.4 + Vector3.ONE * 0.001
-		_over = {"tint": ((to.up + sunk * 0.4) / was).clamp(Vector3.ZERO, Vector3.ONE * 1.3), "murk": Sky3._full(to.fog, 1.35) * 0.92, "thick": thick, "under": under, "face": w + up_}
+		_over = {"tint": ((to.up + sunk * 0.4) / was).clamp(Vector3.ZERO, Vector3.ONE * 1.3), "murk": Sky3._full(to.fog, 1.35) * 0.92, "thick": thick, "under": under, "face": w + up_ + 0.012}      # a finger over it: the net of the sea is coarser than this sum
 	if under < 0.004: return
 	for k: String in to: M[k] = (M[k] as Vector3).lerp(to[k], under)
 	M.sun = (M.sun as Vector3).lerp(sunk, under)

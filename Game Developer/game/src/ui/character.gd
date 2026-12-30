@@ -9,7 +9,6 @@ const FAINT := {"head": "head", "shoulders": "shoulders", "chest": "chest", "han
 var _hero: UiHero
 var _cells: Array[UiCells] = []
 var _nums: VBoxContainer
-var _name: Label
 var _sub: Label
 
 func make() -> void:
@@ -17,14 +16,13 @@ func make() -> void:
 	wide = 560.0
 	place = "left"
 	pauses = false
-	_name = note("", "Head")
 	_sub = note("", "Small")
-	for l: Label in [_name, _sub]: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	begin_row(10)
 	_row(LEFT, 1)
 	var c := begin_column(1.0, 6)
 	_hero = UiHero.new()
-	_hero.custom_minimum_size = Vector2(300, 262)
+	_hero.custom_minimum_size = Vector2(300, 250)
 	_hero.draw.connect(func() -> void: UiLook.put(_hero, "glow", _hero.size * Vector2(0.5, 0.55), 330.0, Color(0.35, 0.55, 1.0, 0.35)))
 	c.add_child(_hero)
 	var r := begin_row(0)
@@ -55,7 +53,7 @@ func _row(slots: Array, columns: int) -> void:
 static func _fits(it: Dictionary, slot: String) -> bool: return it.get("slot", "") != "" and slot.begins_with(str(it.slot))
 
 func fresh() -> void:
-	_name.text = Sheet.name
+	heading = Sheet.name if Sheet.name else "Character"
 	_sub.text = "Level %d %s" % [Sheet.level, UiSaveTools.class_of(Sheet.cls).get("name", "")]
 	for c in _cells: c.fresh()
 	clear(_nums)

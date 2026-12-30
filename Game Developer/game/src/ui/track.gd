@@ -32,7 +32,7 @@ func tick(dt: float) -> void:
 	for q in Quests.log:
 		if not q.get("tracked", true): continue
 		var c := UiQuestTools.card(q.id)
-		if c: L.append({"id": q.id, "name": c.name, "ready": q.get("ready", false), "level": int(c.level), "tasks": c.tasks})
+		if c: L.append({"id": q.id, "name": c.name, "ready": q.get("ready", false), "leads": UiQuestTools.leads(q.id) if q.get("ready", false) else "", "level": int(c.level), "tasks": c.tasks})
 	L.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ready and not b.ready)
 	if str(L) != str(_rows):
 		_rows = L
@@ -56,8 +56,9 @@ func _draw() -> void:
 		UiLook.put(self, "gem", Vector2(x + 6.0, y + 9.0), 9.0, Color.WHITE if q.ready else Color(0.75, 0.8, 1.0, 0.85))
 		y += 20.0
 		if q.ready:
-			UiLook.write(self, "Done: bring word of it", Vector2(x + 18.0, y + 13.0), 15, UiLook.hue("crit"), UiLook.soft, 0.0, 2.5)
-			y += 19.0
+			for l in UiLook.broken(q.leads, W - 24.0, 15, UiLook.soft):
+				UiLook.write(self, l, Vector2(x + 18.0, y + 13.0), 15, UiLook.hue("crit"), UiLook.soft, 0.0, 2.5)
+				y += 18.0
 		else:
 			for t: Dictionary in q.tasks:
 				var c := UiLook.hue("good", 0.85) if t.done else UiLook.hue("hud").lerp(UiLook.hue("crit"), f)

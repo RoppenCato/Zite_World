@@ -55,7 +55,7 @@ static func act(i: int) -> void:
 		return
 	var b := bar_id(it)
 	if b.begins_with("mount:"): Folk.mount(b.trim_prefix("mount:"))
-	elif b == "home": Folk.home()
+	elif b == "home": Combat.use("home")
 	elif b: Combat.use(b)
 
 static func wear(i: int, slot := "") -> void:

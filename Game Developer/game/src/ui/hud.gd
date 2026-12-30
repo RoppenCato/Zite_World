@@ -81,6 +81,7 @@ func got(name_: String, icon: String, n: int, kind: String) -> void:
 	if _got.size() > 7: _got.pop_front()
 
 func _item(i: Dictionary, n: int) -> void:
+	if i.is_empty() or n <= 0: return      # only moved about in the bags
 	var kind := str(i.get("rarity", "common"))
 	got(str(i.get("name", "")), str(i.get("icon", i.get("id", ""))), n, kind)
 	if kind in ["epic", "legendary"]: fan.found(i)
@@ -94,7 +95,7 @@ func _quest(id: String, state: String) -> void:
 	var n := str(q.get("name", id))
 	match state:
 		"taken": say("Quest: %s" % n, "quest")
-		"ready": say("%s: bring word of it" % n, "quest")
+		"ready": if UiQuestTools.leads(id).begins_with("Done"): say("%s: %s" % [n, UiQuestTools.leads(id).to_lower().left(4) + UiQuestTools.leads(id).substr(4)], "quest")
 		"done": say("%s is done" % n, "quest")
 		"step":
 			var l := UiQuestTools.last_step(id)

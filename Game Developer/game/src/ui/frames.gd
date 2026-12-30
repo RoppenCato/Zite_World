@@ -105,7 +105,7 @@ func _frame(at: Vector2, u: Unit, face: UiPortrait, turned: bool) -> void:
 	else: Icons.draw_sign(self, "man" if not turned else "skull", f, FACE * 0.5, Color(0.8, 0.85, 1.0, 0.8))
 	if u.in_fight: UiLook.put(self, "glow", f, FACE * 1.9, Color(1.0, 0.25, 0.15, 0.20 + 0.08 * sin(_t * 5.0)))
 	UiLook.put(self, "portrait", f, FACE * 1.10, Color.WHITE if u.rank != "rare" else Color(0.85, 0.95, 1.25))
-	if u.rank in ["boss", "elite", "rare"]: Icons.draw_sign(self, "crown" if u.rank != "rare" else "star", f - Vector2(0, FACE * 0.53), 30.0 if u.rank == "boss" else 24.0, UiLook.hue("metal") if u.rank != "rare" else Color("cfe4ff"))
+	if u.rank in ["boss", "elite", "rare"]: Icons.draw_sign(self, "crown" if u.rank != "rare" else "star", f - Vector2(0, FACE * 0.44), 30.0 if u.rank == "boss" else 25.0, UiLook.hue("metal") if u.rank != "rare" else Color("cfe4ff"))
 	var b := f + Vector2(FACE * 0.34 * (1.0 if turned else -1.0), FACE * 0.34)
 	UiLook.put(self, "badge", b, 34.0)
 	UiLook.write(self, str(u.level if turned else Sheet.level), b + Vector2(0, 5.5), 15, UiHud.danger(u.level) if turned and u.foe else UiLook.hue("head"), UiLook.strong, 0.5, 2.0)
@@ -141,7 +141,7 @@ func _frame(at: Vector2, u: Unit, face: UiPortrait, turned: bool) -> void:
 
 func _bar(key: String, r: Rect2, v: float, most: float, c: Color, s: int) -> void:
 	var k := clampf(v / maxf(most, 0.001), 0.0, 1.0)
-	var was: float = maxf(k, float(_was.get(key, k)))
+	var was: float = maxf(k, float(_was.get(key, k))) if not key.ends_with("p") else k      # what was lost is shown of health only
 	was = maxf(k, was - _dt * maxf(0.16, (was - k) * 1.8))
 	_was[key] = was
 	if key == "me" and k < 0.28: c = Color("f0503c").lerp(Color("ff9a80"), 0.5 + 0.5 * sin(_t * 7.0))

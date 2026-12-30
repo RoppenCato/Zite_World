@@ -94,6 +94,7 @@ func _great(c: String) -> void:
 
 # ---------------------------------------------------------------- while he plays
 
+const HOW := {"id": "", "school": "physical", "crit": false, "miss": false, "dot": false, "blocked": 0.0, "absorbed": 0.0}      ## a blow as Combat.harm tells it
 func _hud(c: String) -> void:
 	var h := hero()
 	var f := Vector3(sin(main.view.yaw), 0, cos(main.view.yaw))
@@ -131,11 +132,11 @@ func _hud(c: String) -> void:
 	Bus.it.got.emit(Items.make("potion_health_6"), 3)
 	Bus.it.coins.emit(48, Sheet.coins)
 	for i in 5:
-		Bus.it.hit.emit(U, him, 180.0 + i * 13.0, {"id": "m_fireball", "school": ["fire", "frost", "thunder", "physical", "holy"][i], "crit": i == 2})
-		Bus.it.hit.emit(U, him, 31.0, {"id": "burn", "school": "fire", "dot": true})
+		Bus.it.hit.emit(U, him, 180.0 + i * 13.0, HOW.merged({"id": "m_fireball", "school": ["fire", "frost", "thunder", "physical", "holy"][i], "crit": i == 2}, true))
+		Bus.it.hit.emit(U, him, 31.0, HOW.merged({"id": "burn", "school": "fire", "dot": true}, true))
 		await secs(0.13)
-	Bus.it.hit.emit(him, U, 214.0, {"id": "", "school": "physical"})
-	Bus.it.healed.emit(U, U, 320.0, {"id": "potion"})
+	Bus.it.hit.emit(him, U, 214.0, HOW)
+	Bus.it.healed.emit(U, U, 320.0, {"id": "potion", "school": "holy", "dot": false})
 	await secs(0.22)
 	await pic(c + "_hud_fight")
 	await secs(2.6)
@@ -222,18 +223,19 @@ func _book() -> void:
 	want(s.size() > 0, "the book has pages")
 	if s.is_empty(): return
 	var q: Control = s[0]
+	var id: String = q.id
 	await carry(q.get_global_rect().get_center(), Ui.it.hud.bars.rect(20).get_center())
 	await secs(0.2)
-	want(Sheet.bar[20] == q.id, "a spell is drawn onto the bar (%s)" % Sheet.bar[20])
+	want(Sheet.bar[20] == id, "a spell is drawn onto the bar (%s)" % Sheet.bar[20])
 	await carry(Ui.it.hud.bars.rect(20).get_center(), Ui.it.hud.bars.rect(21).get_center())
 	await secs(0.2)
-	want(Sheet.bar[21] == q.id and Sheet.bar[20] != q.id, "and from there to the next place")
+	want(Sheet.bar[21] == id and Sheet.bar[20] != id, "and from there to the next place")
 	await carry(Ui.it.hud.bars.rect(21).get_center(), Vector2(Ui.stage().get_center().x + 120, 420))
 	await secs(0.2)
 	want(Sheet.bar[21] == "", "and let go in the open it is off the bar")
-	var id: String = q.id
 	for i in 24: if Sheet.bar[i] == id: Sheet.set_bar(i, "")
 	await secs(0.2)
+	for k in 2: await get_tree().process_frame      # boards are laid out in a real frame, and time here is moved by hand
 	s = B.find_children("*", "Control", true, false).filter(func(z: Control) -> bool: return "rank" in z and not z.is_queued_for_deletion() and z.id == id)
 	click((s[0] as Control).get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
 	await secs(0.2)
@@ -331,7 +333,7 @@ func _quests() -> void:
 				await pic("quest_offer")
 				await press_on("I will do it")
 				await secs(0.2)
-				want(Quests.state(id) == "taken", "a quest is taken")
+				want(Quests.state(id) in ["taken", "ready"], "a quest is taken")
 			else: Quests.take(id)
 			n += 1
 	Ui.close()

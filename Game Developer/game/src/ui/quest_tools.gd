@@ -10,6 +10,13 @@ static func card(id: String) -> Dictionary: return Quests.card(id)
 static func entry(id: String) -> Dictionary: return Quests.entry(id)
 static func track(id: String, on: bool) -> void: Quests.track(id, on)
 
+## Where one that is ready leads: what is still to do when it is only a talk, else to whom.
+static func leads(id: String) -> String:
+	var c := card(id)
+	for t: Dictionary in c.get("tasks", []): if not t.done: return t.words
+	var who: Dictionary = Data.table("npcs").get(str(c.get("ender", "")), {})
+	return "Done: go back to %s" % who.name if who.get("name", "") else "Done: go back"
+
 ## "Green Slimes felled 4/8" of the task that has just moved.
 static func last_step(id: String) -> String:
 	var o := ""

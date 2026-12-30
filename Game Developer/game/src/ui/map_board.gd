@@ -44,13 +44,15 @@ class Map_ extends Control:
 			Ui.it.tip.away(self))
 	func begin() -> void:
 		_near = 1.0
-		_mid = Vector2(0.5, 0.5)
+		var h := Main.it.hero.at
+		_mid = UiMap.uv(h.x, h.z)
 		if quest:
 			for m: Dictionary in UiMap.marks(): if m.get("id", "") == quest:
 				_near = 2.6
 				_mid = UiMap.uv(m.at.x, m.at.z)
 				break
 		_keep()
+	func _least() -> float: return size.y / maxf(size.x * 0.80, size.y)      ## so far off that all of the land is seen
 	func _side() -> float: return maxf(size.x * 0.80, size.y) * _near
 	func _on(at: Vector2) -> Vector2: return size * 0.5 + (at - _mid) * _side()
 	func _keep() -> void:
@@ -63,7 +65,7 @@ class Map_ extends Control:
 		draw_rect(r, Color("5a93a8"))
 		var s := _side()
 		draw_texture_rect(UiMap.picture(), Rect2(_on(Vector2.ZERO), Vector2(s, s)), false)
-		var k := clampf(0.62 + 0.38 * _near, 1.0, 1.7)
+		var k := clampf(0.62 + 0.38 * _near, 0.8, 1.7)
 		for m: Dictionary in UiMap.marks():
 			if m.kind != "area": continue
 			var p := _on(UiMap.uv(m.at.x, m.at.z))
@@ -74,6 +76,9 @@ class Map_ extends Control:
 		if _near < 2.3:
 			for z: Dictionary in Zones.zones():
 				var p := _on(UiMap.uv(z.x, z.z)) - Vector2(0, 24)
+				for q: Dictionary in Zones.hubs():      # over its hub's mark, never across it
+					var hp := _on(UiMap.uv(q.x, q.z))
+					if absf(hp.x - p.x) < 130.0 and hp.y - p.y > -30.0 and hp.y - p.y < 64.0: p.y = hp.y - 46.0
 				_ink(z.name, p, roundi(23 * minf(k, 1.25)), UiLook.title)
 				var lv := "%d - %d" % [z.levels[0], z.levels[1]] if int(z.levels[0]) != int(z.levels[1]) else "%d" % int(z.levels[0])
 				var here := Sheet.level >= int(z.levels[0]) - 1 and Sheet.level <= int(z.levels[1]) + 1
@@ -85,8 +90,7 @@ class Map_ extends Control:
 			draw_circle(p, 5.0 * minf(k, 1.3), Color("3a2a30"), true, -1.0, true)
 			draw_circle(p, 3.2 * minf(k, 1.3), Color("f6e3ae"), true, -1.0, true)
 			_ink(h.name, p + Vector2(0, 20), 14, UiLook.strong, Color("51343a"))
-		for m: Dictionary in UiMap.marks():
-			if m.kind == "area": continue
+		for m: Dictionary in _few():
 			var p := _on(UiMap.uv(m.at.x, m.at.z))
 			if m.kind == "waystone":
 				var on: bool = not _over.is_empty() and _over.get("id", "") == m.get("id", "") and _over.kind == "waystone"
@@ -99,6 +103,18 @@ class Map_ extends Control:
 		UiLook.put(self, "glow", me, 60.0 + 6.0 * sin(_t * 3.0), Color(1.0, 0.9, 0.5, 0.65))
 		UiMap.draw_him(self, me, h.yaw, 1.25)
 		UiBox.nine(get_canvas_item(), "bar_rim", r)
+	## Marks that would lie upon each other are one: what can be handed in before what is new.
+	func _few() -> Array:
+		var o := []
+		var rank := func(m: Dictionary) -> int: return 0 if m.kind == "waystone" else (3 if m.kind == "?" else 2 if m.kind == "!" else 1) - (2 if m.get("dim", false) else 0)
+		for m: Dictionary in UiMap.marks():
+			if m.kind == "area": continue
+			var p := _on(UiMap.uv(m.at.x, m.at.z))
+			var with := -1
+			for i in o.size(): if (o[i].kind == "waystone") == (m.kind == "waystone") and _on(UiMap.uv(o[i].at.x, o[i].at.z)).distance_to(p) < 17.0: with = i
+			if with < 0: o.append(m)
+			elif rank.call(m) > rank.call(o[with]): o[with] = m
+		return o
 	func _ink(w: String, p: Vector2, s: int, f: Font, c := Color("3a2c44")) -> void:
 		var n := UiLook.wide(w, s, f)
 		draw_string_outline(f, p - Vector2(n * 0.5, 0), w, HORIZONTAL_ALIGNMENT_LEFT, -1, s, 5, Color(0.98, 0.93, 0.78, 0.82))
@@ -136,7 +152,7 @@ class Map_ extends Control:
 				MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
 					if not e.pressed: return
 					var at: Vector2 = _mid + (e.position - size * 0.5) / _side()
-					_near = clampf(_near * (1.22 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.22), 1.0, 6.0)
+					_near = clampf(_near * (1.22 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.22), _least(), 6.0)
 					_mid = at - (e.position - size * 0.5) / _side()
 					_keep()
 				MOUSE_BUTTON_LEFT:

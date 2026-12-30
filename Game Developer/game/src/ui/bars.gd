@@ -6,7 +6,7 @@ extends Control
 const PX := 46.0
 const SEP := 4.0
 const W := 12 * (PX + SEP) - SEP
-const BOARDS := [["character", "man"], ["book", "book"], ["talents", "tree"], ["quests", "scroll"], ["map", "map"], ["bag", "bag"], ["charm", "home"], ["menu", "menu"]]
+const BOARDS := [["character", "man"], ["book", "book"], ["talents", "tree"], ["quests", "scroll"], ["map", "map"], ["bag", "bag"], ["home", "home"], ["menu", "menu"]]
 const BB := 38.0
 
 var _over := -1                     ## place under the pointer; 100 + n: a board's button; 200: the line of experience
@@ -52,7 +52,6 @@ func use(i: int) -> void:
 	var id := at(i)
 	if id == "": return
 	if id.begins_with("mount:"): Folk.mount(id.trim_prefix("mount:"))
-	elif id == "home": Folk.home()
 	else: Combat.use(id)
 
 func _open() -> bool: return Save.settings.get("bar_free", false) or Input.is_key_pressed(KEY_SHIFT) or ["book", "bag", "character"].any(func(n: String) -> bool: return n in Ui.shown)
@@ -172,7 +171,7 @@ func _small(i: int) -> void:
 		UiLook.put(self, "glow", at_, 34.0, Color(0.3, 1.0, 0.9, 0.5 + 0.3 * sin(_t * 4.0)))
 		if n == "talents": UiLook.write(self, str(Sheet.points_free()), at_ + Vector2(0, 5), 14, UiLook.hue("swing"), UiLook.strong, 0.5, 3.0)
 		else: UiLook.write(self, "full", at_ + Vector2(-6, 5), 12, UiLook.hue("bad"), UiLook.strong, 0.5, 3.0)
-	if n == "charm":
+	if n == "home":
 		var w: Dictionary = Folk.charm()
 		if float(w.get("left", 0)) > 0.0: UiCells.sweep(self, r.grow(-3.0), clampf(float(w.left) / maxf(1.0, float(w.of)), 0.0, 1.0))
 
@@ -235,7 +234,7 @@ func _card(i: int) -> Dictionary:
 		return UiCard.words("Level %d" % Sheet.level, "%s of %s experience to level %d." % [UiLook.num(Sheet.xp), UiLook.num(Rules.xp_to(Sheet.level)), Sheet.level + 1] + ("\nRested: twice as much from the next kills." if _rest() > 0.0 else ""))
 	if i >= 100:
 		var n: String = BOARDS[i - 100][0]
-		if n == "charm": return charm()
+		if n == "home": return charm()
 		return UiCard.words(str(Ui.words_for.get(n, "Menu")) + "  (%s)" % Ui.key_of(n))
 	var id := at(i)
 	if id == "": return {}
@@ -252,7 +251,7 @@ static func card_of(id: String, foot := "") -> Dictionary:
 static func charm(foot := "") -> Dictionary:
 	var c: Dictionary = Folk.charm()
 	var left := float(c.get("left", 0.0))
-	return {"title": "Homeward Charm  (%s)" % Ui.key_of("charm"), "text": "Carries you home, to %s." % c.get("name", "the inn you are bound to"), "lines": [{"l": "Ready in %s" % UiLook.time(left), "colour": "bad"}] if left > 0.0 else [], "foot": foot}
+	return {"title": "Homeward Charm  (%s)" % Ui.key_of("home"), "text": "Carries you home, to %s." % c.get("name", "the inn you are bound to"), "lines": [{"l": "Ready in %s" % UiLook.time(left), "colour": "bad"}] if left > 0.0 else [], "foot": foot}
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
@@ -268,7 +267,7 @@ func _gui_input(e: InputEvent) -> void:
 		if e.pressed or i < 0 or i >= 200: return
 		if i >= 100:
 			var n: String = BOARDS[i - 100][0]
-			if n == "charm": Folk.home()
+			if n == "home": Folk.home()
 			else: Ui.toggle(n)
 		elif i < 24 and _held < 0: use(i)
 

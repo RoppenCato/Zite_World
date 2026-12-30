@@ -49,7 +49,7 @@ func _draw() -> void:
 			if d.length() < R + r: _area(m, d, r)
 			continue
 		if d.length() > R - 9.0:
-			if q.kind == "waystone" and d.length() > R * 3.0: continue
+			if q.get("dim", false) or not (q.kind == "?" or q.kind == "waystone" and d.length() < R * 3.0): continue      # its rim shows the way to what can be handed in, not every quest of the land
 			d = d.normalized() * (R - 9.0)
 		UiMap.draw_mark(self, q, m + d, 0.82)
 	for f in Folk.list: _dot(m, h, f.at, px, Color("8fe07a"), 2.6)

@@ -79,7 +79,6 @@ func _start(main: Main) -> void:
 	_action("menu", KEY_ESCAPE, "")
 	_action("report", KEY_F8, "Tell of a fault")
 	_action("plates", KEY_V, "Name plates")
-	_action("charm", KEY_H, "Homeward Charm")
 	for i in 12: _action("bar_%d" % (i + 1), BAR[i], "Bar %d" % (i + 1))
 	for i in 12: _action("bar2_%d" % (i + 1), BAR[i] | KEY_MASK_SHIFT, "Upper bar %d" % (i + 1))
 	fit()
@@ -398,7 +397,7 @@ func _input(e: InputEvent) -> void: if e is InputEventMouse: mouse_at = e.positi
 
 # ---------------------------------------------------------------- keys
 
-static var words_for := {"forward": "Forward", "back": "Back", "left": "To the left", "right": "To the right", "jump": "Jump", "dodge": "Dodge", "use": "Use, talk", "next": "Next enemy", "attack": "Nearest enemy, attack", "autorun": "Run by itself", "mount": "Mount", "sit": "Sit"}
+static var words_for := {"forward": "Forward", "back": "Back", "left": "To the left", "right": "To the right", "jump": "Jump", "dodge": "Dodge", "use": "Use, talk", "next": "Next enemy", "attack": "Nearest enemy, attack", "autorun": "Run by itself", "mount": "Mount", "sit": "Sit", "home": "Homeward Charm"}
 
 ## A key with Shift is its code with KEY_MASK_SHIFT.
 static func _action(n: String, key: int, words: String) -> void:
@@ -501,9 +500,6 @@ func _key(e: InputEvent) -> bool:
 					return true
 			if e.is_action_pressed("plates", false, true):
 				Save.settings.plates = not Save.settings.plates
-				return true
-			if e.is_action_pressed("charm", false, true):
-				Folk.home()
 				return true
 	if pauses(): return true
 	return e is InputEventMouseButton and over_glass(e.position)

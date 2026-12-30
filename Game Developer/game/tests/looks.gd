@@ -1,6 +1,7 @@
 extends Bot
 ## Each creature beside the hero: as it stands, as it comes, in the very moment its plain blow lands, in the moment each of its specials strikes, and as it lies. For the eye: is it the right size, are its feet on the ground, do blow and harm fall together?
 ## sh tools/play.sh looks C:/folder who=green_slime,wild_boar [on=old_bristleback] (a boss: in his own lair)      Owner: Curt.
+## beside=1: only one picture of each, in its own land, he and it side by side with their faces to the eye: to be shown, not to be judged by (clock=10 weather=clear).
 
 var struck := ""
 var one_ := ""
@@ -14,6 +15,9 @@ func play() -> void:
 	if Main.args.has("on"): at = Camps.lair(str(Main.args.on)).at
 	Bus.it.hit.connect(func(s: Unit, u: Unit, _n: float, how: Dictionary) -> void: if u == Combat.hero and s is Mob: struck = str(how.get("id", "?")))
 	for id: String in str(Main.args.get("who", "green_slime")).split(","):
+		if Main.args.has("beside"):
+			await _beside(id)
+			continue
 		await _one(id, Camps.lair(id).at if Mobs.is_boss(id) and not Main.args.has("on") and not Camps.lair(id).is_empty() else at)
 
 func _snap(m: Mob, what: String) -> void:
@@ -24,7 +28,13 @@ func _snap(m: Mob, what: String) -> void:
 
 ## The whole of the creature and him in one picture, however large it is: the eye stands to one side of both and looks at the middle of them.
 var of_: Mob
+var eye_: Array = []
 func _aside() -> void:
+	if not eye_.is_empty():
+		View.cam.global_transform = Transform3D(Basis.looking_at(eye_[1] - eye_[0]), eye_[0])
+		View.cam.fov = 40.0
+		Fig.look_from(View.cam.global_transform)
+		return
 	if of_ == null or not is_instance_valid(of_): return
 	var h: Vector3 = hero().at
 	var high := maxf(2.0, of_.air + of_.tall)
@@ -38,6 +48,56 @@ func _aside() -> void:
 	View.cam.global_transform = Transform3D(Basis.looking_at(at - from), from)
 	View.cam.fov = 40.0
 	Fig.look_from(View.cam.global_transform)
+
+func _beside(id: String) -> void:
+	var home := Vector3.INF
+	for a: Dictionary in Zones.areas():
+		if a.get("boss", "") == id or a.get("rare", {}).get("id", "") == id or a.get("mobs", []).any(func(q: Dictionary) -> bool: return q.id == id): home = Vector3(a.x, 0, a.z)
+	if home == Vector3.INF: return say("!! %s lives nowhere" % id)
+	Mobs.clear()
+	await tp(home.x, home.z)
+	warrior(Trial.level_of(id))
+	await secs(2.0)
+	var K := Mobs.kind(id)
+	var rare := 1.25 if id.begins_with("rare_") else 1.0
+	var tall: float = K.tall * K.scale * rare
+	var wide: float = maxf(float(K.r) * 2.0, float(K.get("broad", 1.0))) * K.scale * rare
+	var off := wide * 0.5 + 1.3
+	var far := maxf(tall * 1.9, (off + wide) * 1.25) + 2.5
+	# the freest place of the land, and the freest side to look at it from
+	var best := -1.0
+	var at := home
+	var way := 0.0
+	for i in 60:
+		var a := i * 2.399963
+		var p := home + Vector3(sin(a), 0, cos(a)) * sqrt(i / 60.0) * 45.0
+		if not Camps.good(p.x, p.z, K.swims): continue
+		p.y = World.height(p.x, p.z)
+		for k in 12:
+			var f := Vector3(sin(k * TAU / 12.0), 0, cos(k * TAU / 12.0))
+			var e := p + f * far
+			var s := Vector3(f.z, 0, -f.x)
+			var n := 1.0 - absf(World.height(e.x, e.z) - p.y) * 0.25
+			for c: float in [-off - wide * 0.4, -off * 0.5, 0.0, off * 0.5, off + wide * 0.4]: n += World.clear(e + Vector3(0, 1.5, 0), p + s * c + Vector3(0, 1.0, 0), true)
+			if n > best:
+				best = n
+				at = p
+				way = k * TAU / 12.0
+	var f := Vector3(sin(way), 0, cos(way))
+	var s := Vector3(f.z, 0, -f.x)
+	await tp(at.x + s.x * off, at.z + s.z * off)
+	hero().place(hero().at, way - 0.35)
+	var m := Mobs.spawn(id, at - s * off * 0.6, Trial.level_of(id)) as Mob
+	m.quiet = true
+	m.yaw = way + 0.45
+	m.home_yaw = m.yaw
+	m.face = m.yaw
+	await secs(3.2)
+	if Trial.wears(id) != "": say("!! %s %s" % [id, Trial.wears(id)])
+	eye_ = [at + f * far + Vector3(0, tall * 0.55 + 0.4, 0), at + Vector3(0, maxf(1.0, tall * 0.48), 0)]
+	await pic(id)
+	eye_ = []
+	say("%-18s in its land, %.2f m" % [id, m.tall])
 
 func _straw() -> void:
 	var h := Combat.hero
@@ -69,6 +129,7 @@ func _one(id: String, at: Vector3) -> void:
 	var big: float = Mobs.kind(id).r
 	var m := Mobs.spawn(id, Trial.before(2.0 + big), Trial.level_of(id)) as Mob
 	if m == null: return say("!! %s: nobody comes" % id)
+	if Trial.wears(id) != "" or Models.has("mobs/" + id) and not m.fig is MobFig.Glb: say("!! %s %s" % [id, Trial.wears(id) if Trial.wears(id) != "" else "is a stand-in, and there is a figure"])
 	m.quiet = true
 	m.yaw = m.yaw_to(h.at)
 	m.face = m.yaw

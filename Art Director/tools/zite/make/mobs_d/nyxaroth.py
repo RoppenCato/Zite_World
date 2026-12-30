@@ -4,7 +4,8 @@ from dragon import *
 OUT = args()[0]; g = rng(21)
 b = Dragon(h=7.0, long=6.1, wide=1.02, neck=(4.3, 3.7), head=2.45, tail=(10.6, 8), leg=.60, thick=.96, rump=.95, knee=1.08, ear=.5, span=1.12, nf=5, bend_=.8); J, H, d, h = b.J, b.J['head'], b.hd, b.h; Hv = lambda x, y, z: H + V(x, y, z) * d
 b.bone('moon', 'head', Hv(0, .16, .98), None)
-SK, TOP, LOW, BEL, CY, VI, SIL = '#4a3cc0', '#2f2796', '#3a2a94', '#b9a8ff', '#5fe6ff', '#c07bff', '#e6ecff'; NEB = ('#241d84', '#4c38c4', '#d052dc', '#36a8f0')
+# moon silver with a warm belly and the night only in her wings: violet on the violet of the Evernight could not be seen (looked at in the game)
+SK, TOP, LOW, BEL, CY, VI, SIL = '#c6d2ff', '#8a98ff', '#9a86f4', '#ffc4e4', '#5fe6ff', '#c07bff', '#fff6d8'; NEB = ('#a9b8ff', '#e4eaff', '#ff9ae2', '#7fe6ff')
 body = b.trunk(6600, SK, vox=.0165, chest=1.08, belly=.94, rump=.98, legs=1.18, muscle=1.2, tail=.105, neck=(.158, .118, .092, .078, .072)); low = b.plates(body, BEL, n=30); p, n = body.p, body.normals()
 dye(body, TOP, ss(.2, .95, n[:, 2]) * .8); nebula(body, 5, .42, NEB, (1 - low) * .85, .62, .60); dye(body, LOW, ss(2.2, .6, p[:, 2]) * .6 * (1 - low)); W = b.weights(body); L = [(body, W)]; add = lambda s, w: L.append((s, w))
 st = stars_on(body, 80, .15, '#fff8e0', .06, lambda P_, N_: (1 - low) * ss(-.2, .3, N_[:, 2] + .3) * ss(1.5, 2.6, P_[:, 2]), 4, vary=.6); add(st, W[:, st.root])

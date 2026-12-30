@@ -16,6 +16,7 @@ var fan: UiFanfare
 var _said: Array = []               ## {text, hue, t}
 var _got: Array = []                ## {name, icon, n, kind, t}
 var _head := {}
+var _did := {}                      ## the first steps he has taken already (see _lesson)
 var _sub := {}
 var _story := {}
 var _told := {}                     ## what a boss says: {name, text, t, for}
@@ -76,7 +77,17 @@ func say(text: String, hue: String) -> void:
 			q.t = 0.15
 			return
 	_said.append({"text": text, "hue": hue, "t": 0.0})
-	if _said.size() > 4: _said.pop_front()
+	if _said.size() > 5: _said.pop_front()
+
+## Nothing of what was said before hangs in the world he steps into.
+func hush() -> void:
+	_said.clear()
+	_got.clear()
+	_head = {}
+	_sub = {}
+	_story = {}
+	_did = {}
+	fan.hush()
 
 ## Whose words these are, when a boss says them (Mobs.says: "King Gloop: Bloop."); "": nobody's.
 func _boss_who(text: String) -> String:
@@ -120,9 +131,10 @@ func tick(dt: float) -> void:
 	var on: bool = not unseen and not "title" in Ui.shown and not "make" in Ui.shown and (Save.began or Main.args.has("quiet")) and Main.it.hero != null
 	visible = on or _said.size() > 0
 	for c: Control in [plates, numbers, track, mini, frames, bars, fan]: c.visible = on
-	for l: Array in [[_said, 3.2], [_got, 5.0]]:
-		for q: Dictionary in l[0]: q.t += dt
-		while l[0] and l[0][0].t > l[1]: l[0].pop_front()
+	for q: Dictionary in _said: if not _holds(q): q.t += dt
+	_said = _said.filter(func(q: Dictionary) -> bool: return q.t < 3.2)
+	for q: Dictionary in _got: q.t += dt
+	while _got and _got[0].t > 5.0: _got.pop_front()
 	_quiet = move_toward(_quiet, 1.0 if frames.boss() else 0.0, dt / 0.3)
 	if frames.boss(): _boss_name = frames._boss.name.get_slice(",", 0)
 	if _quiet >= 1.0:      # he alone is to be seen
@@ -172,6 +184,7 @@ func _draw() -> void:
 		_places(mid, s)
 		_loot(s)
 		_prompt(mid, s)
+		_teach(mid, s)
 	_lines(mid, s)
 	if bars.visible: _boss_words(mid, s)
 	Report.draw(self, Ui.size().x)
@@ -228,6 +241,27 @@ func _loot(s: Rect2) -> void:
 		UiLook.write(self, words, Vector2(r.position.x + 48.0, y + 26.0), 17, Color(c, a), UiLook.strong, 0.0, 1.5)
 		y -= 45.0
 
+## Nobody has told him yet how to choose a foe and how to strike it: each stands there until he has done it once, up to level 2. [key, words]
+func _lesson() -> Array:
+	if Sheet.level > 2 or Ui.panel != "" or ask != "" or Combat.hero == null or Combat.hero.dead: return []
+	var t := Combat.target
+	if t and t.foe: _did.choose = true
+	if t and t.foe and Does.attacking: _did.strike = true
+	if not _did.has("choose"): return [Ui.key_of("next"), "or a click: choose a foe"] if Combat.nearest(14.0) else []
+	if not _did.has("strike") and t and t.foe and not t.dead: return ["Right click", "or %s: strike it" % Ui.key_of("bar_1")]
+	return []
+
+func _teach(mid: float, s: Rect2) -> void:
+	if _ask_a > 0.01: return
+	var l := _lesson()
+	if l.is_empty() or str(l[0]) == "": return
+	var kw := UiLook.key(self, l[0], Vector2.ZERO, 1.0, true) + 10.0
+	var w := UiLook.wide(l[1], 18, UiLook.strong) + kw + 32.0
+	var r := Rect2(roundf(mid - w * 0.5), roundf(s.size.y * 0.665 - 20.0), w, 40.0)
+	UiLook.lay(self, "plate", r)
+	UiLook.key(self, l[0], Vector2(r.position.x + 16.0 + (kw - 10.0) * 0.5, r.get_center().y))
+	UiLook.write(self, l[1], Vector2(r.position.x + 16.0 + kw, r.get_center().y + 6.0), 18, UiLook.hue("hud"), UiLook.strong)
+
 ## What E does, over the thing itself when somebody says where it is, else low over the middle.
 func _prompt(mid: float, s: Rect2) -> void:
 	if _ask_a <= 0.01: return
@@ -241,9 +275,30 @@ func _prompt(mid: float, s: Rect2) -> void:
 	if k: UiLook.key(self, k, Vector2(r.position.x + 16.0 + (kw - 10.0) * 0.5, r.get_center().y), _ask_a)
 	UiLook.write(self, _ask_was, Vector2(r.position.x + 16.0 + kw, r.get_center().y + 6.0), 18, UiLook.hue("hud", _ask_a), UiLook.strong)
 
-func _lines(mid: float, s: Rect2) -> void:
-	var y := s.size.y * 0.345 if not frames.boss() else frames.boss_end() + 42.0      # never over a boss
+## Where what is told begins: high in the picture, under whatever great thing stands there; never in the middle, where he looks at whom he talks to or fights.
+func _lines_top() -> float:
+	if frames.boss(): return frames.boss_end() + 42.0
+	var A := fan.area() if fan.busy() else place_area()
+	return A.end.y + 24.0 if A.size.x > 0.0 else 128.0
+
+## What a quest or a level brings can wait until the great words over it are gone; what went wrong cannot.
+func _holds(q: Dictionary) -> bool: return q.hue in ["quest", "good"] and q.t < 0.2 and (fan.busy() or place_area().size.x > 0.0) and not Combat.hero.in_fight
+
+## The room these lines take now: no name over a head lies there.
+func lines_area() -> Rect2:
+	var w := 0.0
+	var n := 0
 	for q: Dictionary in _said:
+		if _holds(q): continue
+		for l in UiLook.broken(q.text, 640.0, 20, UiLook.strong):
+			w = maxf(w, UiLook.wide(l, 20, UiLook.strong))
+			n += 1
+	return Rect2(Ui.stage().get_center().x - w * 0.5 - 8.0, _lines_top() - 22.0, w + 16.0, n * 27.0 + 4.0) if n else Rect2()
+
+func _lines(mid: float, s: Rect2) -> void:
+	var y := _lines_top()
+	for q: Dictionary in _said:
+		if _holds(q): continue
 		var a := clampf(q.t * 9.0, 0.0, 1.0) * clampf((3.2 - q.t) * 1.8, 0.0, 1.0)
 		for l in UiLook.broken(q.text, 640.0, 20, UiLook.strong):
 			UiLook.write(self, l, Vector2(mid, y), 20, UiLook.on_glass(q.hue, a), UiLook.strong, 0.5, 3.0)

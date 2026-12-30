@@ -1,5 +1,0 @@
---- a/game/src/snd.gd
-+++ b/game/src/snd.gd
-@@ func _music(dt: float) -> void:
--	if fighting and not great and clock < due + LONG: rest = maxf(rest, clock + randf_range(6.0, 14.0))
-+	if fighting and not great and clock < due + LONG: rest = minf(maxf(rest, clock + randf_range(6.0, 14.0)), due + LONG)

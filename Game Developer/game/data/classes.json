@@ -17,7 +17,7 @@
 		"regen": {"fight": 0.0, "calm": 0.05, "calm_after": 4},
 		"kinds": ["sword", "axe", "mace", "greatsword", "greataxe", "greatmace", "shield"],
 		"trees": ["warlord", "berserker", "guardian"],
-		"first": {"wear": ["sword_00", "shield_00", "warrior_chest_00", "warrior_legs_00", "warrior_feet_00"], "bag": {"potion_health_1": 3, "food_1": 5}, "coins": 10, "bar": ["w_attack", "w_crushing_blow"]}
+		"first": {"wear": ["sword_00", "shield_00", "warrior_chest_00", "warrior_legs_00"], "bag": {"potion_health_1": 3, "food_1": 5}, "coins": 10, "bar": ["w_attack", "w_crushing_blow"]}
 	},
 	"magician": {
 		"name": "Magician", "icon": "cls_magician", "power": "mana", "main": "intellect", "colour": "6aa8ff",
@@ -29,6 +29,6 @@
 		"_regen": "shares of the whole, a second; mana_fight while the fight goes on",
 		"kinds": ["staff", "wand", "orb"],
 		"trees": ["pyromancer", "cryomancer", "stormweaver"],
-		"first": {"wear": ["staff_00", "magician_chest_00", "magician_legs_00", "magician_feet_00"], "bag": {"potion_health_1": 2, "potion_mana_1": 2, "food_1": 3, "drink_1": 5}, "coins": 10, "bar": ["m_wand", "m_fireball"]}
+		"first": {"wear": ["staff_00", "magician_chest_00", "magician_legs_00"], "bag": {"potion_health_1": 2, "potion_mana_1": 2, "food_1": 3, "drink_1": 5}, "coins": 10, "bar": ["m_wand", "m_fireball"]}
 	}
 }

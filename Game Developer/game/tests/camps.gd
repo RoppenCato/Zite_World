@@ -174,13 +174,15 @@ func ride() -> void:
 			Input.flush_buffered_events()
 			main.hands.read(dt)
 			var t0 := Time.get_ticks_usec()
+			Mobs.weighs = true
+			Mobs.parts = {}
 			main.step(dt)
 			var ours := (Time.get_ticks_usec() - t0) / 1000.0
 			var new_: Array = Mobs.list.filter(func(u: Unit) -> bool: return not known.has(u.get_instance_id())).map(func(u: Unit) -> String: return str(u.id))
 			for u in Mobs.list: known[u.get_instance_id()] = true
 			made += new_.size()
 			await get_tree().process_frame
-			all.append([(Time.get_ticks_usec() - now) / 1000.0, ours, Mobs.took, new_, gone])
+			all.append([(Time.get_ticks_usec() - now) / 1000.0, ours, Mobs.took, new_, gone, Mobs.parts])
 		var t: Array = all.map(func(q: Array) -> float: return q[0])
 		t.sort()
 		say("%-26s %d frames, %d made; the middle one %.1f ms, one in a hundred over %.1f, the longest %.1f" % [w, all.size(), made, t[t.size() / 2], t[int(t.size() * 0.99)], t[-1]])
@@ -189,3 +191,9 @@ func ride() -> void:
 		if not with_.is_empty(): say("   the %d frames in which somebody was made: the middle one %.1f ms, the longest %.1f" % [with_.size(), with_[with_.size() / 2], with_[-1]])
 		all.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
 		for q: Array in all.slice(0, 5): say("   %.0f ms (our code %.1f, the mobs %.1f) after %.0f m, made %s" % [q[0], q[1], q[2], q[4], q[3]])
+		all.sort_custom(func(x: Array, y: Array) -> bool: return x[2] > y[2])
+		for q: Array in all.slice(0, 4):
+			var P: Dictionary = q[5]
+			var k := P.keys()
+			k.sort_custom(func(x: String, y: String) -> bool: return P[x] > P[y])
+			say("   the mobs %.1f ms after %.0f m: %s" % [q[2], q[4], ", ".join(k.slice(0, 5).map(func(x: String) -> String: return "%s %.1f" % [x, P[x] / 1000.0]))])

@@ -14,6 +14,14 @@ static func mob(id: String, metres := 8.0, level := 0, rank := "") -> Unit:
 	m.face = m.yaw
 	return m
 
+## Whoever has a figure of his own must wear it, in his own colours (the eight rare ones went about in their cousins' skins): "" or what is wrong.
+static func wears(id: String) -> String:
+	var own := "%s/%s" % ["bosses" if Mobs.is_boss(id) else "mobs", id]
+	var m := Mobs.kind(id)
+	if not Models.has(own): return ""
+	if m.model != id: return "wears the figure of %s, and there is %s.glb" % [m.model, own]
+	return "is dyed over its own colours" if m.tint != "" else ""
+
 static func level_of(id: String) -> int:
 	for a: Dictionary in Zones.areas():
 		if a.has("boss"):

@@ -151,12 +151,21 @@ func _place(i: int) -> void:
 	else: _ready.erase(i)
 	if glow: UiBox.nine(get_canvas_item(), "cell_glow", r.grow(16.0 * PX / 56.0), Color(1.0, 0.82, 0.30, 0.75 + 0.25 * sin(_t * 6.0)))
 	UiCells.draw_place(self, r, q, i == _over)
-	var label := UiBars.short(Ui.key_of(("bar_%d" % (i + 1)) if i < 12 else ("bar2_%d" % (i - 11))))
+	var k := Ui.key_of(("bar_%d" % (i + 1)) if i < 12 else ("bar2_%d" % (i - 11)))
+	var label := UiBars.short(k)
+	if k.begins_with("Shift "): _shift(Vector2(r.end.x - 9.0 - UiLook.wide(label, 12, UiLook.strong), r.position.y + 8.5), 0.95 if q else 0.45)
 	UiLook.write(self, label, Vector2(r.end.x - 4.0, r.position.y + 13.0), 12, UiLook.hue("hud", 0.95 if q else 0.45), UiLook.strong, 1.0, 2.2)
 	if _flash.has(i): UiBox.nine(get_canvas_item(), "cell_on", r.grow(4.0 * (1.0 - _flash[i])), Color(1, 1, 1, _flash[i]))
 
-## "Shift 1" -> "s1": there is little room on a place.
-static func short(k: String) -> String: return k.replace("Shift ", "s").replace("Ctrl ", "c").replace("Alt ", "a")
+## The arrow that stands on the key itself.
+func _shift(at_: Vector2, a: float) -> void:
+	var l := PackedVector2Array([Vector2(0, -5), Vector2(5, 0), Vector2(2.2, 0), Vector2(2.2, 4.5), Vector2(-2.2, 4.5), Vector2(-2.2, 0), Vector2(-5, 0)])
+	for i in l.size(): l[i] += at_
+	draw_polyline(l + PackedVector2Array([l[0], l[1]]), Color(0.03, 0.04, 0.12, 0.85 * a), 3.4, true)
+	draw_colored_polygon(l, UiLook.hue("hud", a))
+
+## "Shift 1" -> "1", with the arrow before it: there is little room on a place.
+static func short(k: String) -> String: return k.replace("Shift ", "").replace("Ctrl ", "c").replace("Alt ", "a")
 
 func _small(i: int) -> void:
 	var r := _button(i)

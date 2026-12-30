@@ -28,7 +28,6 @@ Every window is out of sight and silent, and a player's saves are never touched.
 | `boards` | every board opened, whole on the glass, shut; a picture of each (`theme=wood`, `only=bag,shop`) |
 | `saves` | save and load, a broken save, a save of a newer game, settings, a new game knows nothing of the old |
 | `sounds` | every file opens, every name asked for in `src/` exists, rain, night and fire are heard |
-| `fingers` | the phone: stick, turning, round buttons, belt, boards |
 | `worlds` | every kind of land made, left and made again |
 | `monkey` | presses everything at random: `minutes=10 seed=3`. An hour: `MOST=300 T=320 sh tools/play.sh monkey C:/folder minutes=60` |
 | `frames` | frames a second, the slowest hundredth, the card, our own code; real time. The card must be free |

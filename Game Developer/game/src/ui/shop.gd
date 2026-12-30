@@ -63,7 +63,7 @@ func _row(i: int, w: Dictionary) -> void:
 		UiCoins.coin(b, Vector2(71, 41), 17.0)
 		UiLook.write(b, UiLook.num(int(w.cost)), Vector2(83, 46), 15, UiLook.hue("bad" if poor else "coin"), UiLook.strong)
 		if why: UiLook.write_in(b, why, Vector2(b.size.x - 10, 46), b.size.x - 160, 13, UiLook.hue("bad"), UiLook.soft, 1.0))
-	b.mouse_entered.connect(func() -> void: Ui.it.tip.lay(UiCard.item(w.item, "", 0), b))
+	b.mouse_entered.connect(func() -> void: Ui.it.tip.lay(UiCard.item(w.item, "", 0), b, self))
 	b.mouse_exited.connect(func() -> void: Ui.it.tip.away(b))
 
 func _buy(i: int) -> void:

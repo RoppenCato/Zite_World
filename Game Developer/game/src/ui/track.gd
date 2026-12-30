@@ -40,6 +40,15 @@ func tick(dt: float) -> void:
 
 func _has_point(p: Vector2) -> bool: return _at.any(func(q: Array) -> bool: return q[0].has_point(p))
 
+static func _words(t: Dictionary) -> String: return "%s%s" % [t.words, "" if int(t.n) < 2 else "  %d/%d" % [t.have, t.n]]
+
+## How high one of them stands, with the gap under it.
+static func _tall(q: Dictionary) -> float:
+	var n := 0
+	if q.ready: n = UiLook.broken(q.leads, W - 24.0, 15, UiLook.strong).size()
+	else: for t: Dictionary in q.tasks: n += UiLook.broken(_words(t), W - 24.0, 15, UiLook.text).size()
+	return 29.0 + 18.0 * n
+
 func _draw() -> void:
 	_at.clear()
 	if _rows.is_empty() or Ui.shown.any(func(n: String) -> bool: return Ui.get_panel(n).place != "left"): return      # a board stands there
@@ -47,6 +56,12 @@ func _draw() -> void:
 	var x := s.end.x - W - 12.0
 	var y := UiMini.LOW + 16.0
 	var low := s.end.y - 210.0
+	var high := 0.0      # a dark soft ground under all of it, or it is lost in bright grass
+	for q: Dictionary in _rows.slice(0, MOST):
+		var h := _tall(q)
+		if y + high + 44.0 > low: break
+		high += h
+	UiLook.lay(self, "plate", Rect2(x - 12.0, y - 9.0, W + 16.0, high + 10.0), 0.80 - 0.30 * World.now.night)
 	for i in mini(_rows.size(), MOST):
 		var q: Dictionary = _rows[i]
 		var top := y
@@ -56,14 +71,14 @@ func _draw() -> void:
 		UiLook.put(self, "gem", Vector2(x + 6.0, y + 9.0), 9.0, Color.WHITE if q.ready else Color(0.75, 0.8, 1.0, 0.85))
 		y += 20.0
 		if q.ready:
-			for l in UiLook.broken(q.leads, W - 24.0, 15, UiLook.soft):
-				UiLook.write(self, l, Vector2(x + 18.0, y + 13.0), 15, UiLook.hue("crit"), UiLook.soft, 0.0, 2.5)
+			for l in UiLook.broken(q.leads, W - 24.0, 15, UiLook.strong):      # the one he needs most
+				UiLook.write(self, l, Vector2(x + 18.0, y + 13.0), 15, UiLook.hue("crit").lightened(0.25), UiLook.strong, 0.0, 2.5)
 				y += 18.0
 		else:
 			for t: Dictionary in q.tasks:
 				var c := UiLook.hue("good", 0.85) if t.done else UiLook.hue("hud").lerp(UiLook.hue("crit"), f)
-				for l in UiLook.broken("%s%s" % [t.words, "" if int(t.n) < 2 else "  %d/%d" % [t.have, t.n]], W - 24.0, 15, UiLook.soft):
-					UiLook.write(self, l, Vector2(x + 18.0, y + 13.0), 15, c, UiLook.soft, 0.0, 2.5)
+				for l in UiLook.broken(_words(t), W - 24.0, 15, UiLook.text):
+					UiLook.write(self, l, Vector2(x + 18.0, y + 13.0), 15, c, UiLook.text, 0.0, 2.5)
 					y += 18.0
 		_at.append([Rect2(x, top, W, y - top), q.id])
 		y += 9.0

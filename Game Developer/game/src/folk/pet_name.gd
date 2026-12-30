@@ -1,6 +1,6 @@
 extends UiPanel
 ## The little dragon's name: asked once it has come to him, and at Emrys' whenever he wants another. What stands in the field stays if he only shuts it. Owner: Dale.
-const NAMES := ["Pip", "Saffron", "Ember", "Crumb", "Dapple", "Tinder", "Sunny", "Thistle", "Biscuit", "Comet"]
+const NAMES := ["Pip", "Saffron", "Ember", "Crumb", "Dapple", "Marigold", "Sunny", "Thistle", "Biscuit", "Comet"]
 
 var _field: LineEdit
 var _i := 0

@@ -5,8 +5,8 @@ cd "$(dirname "$0")/.." || exit 1
 . tools/godot.sh; . tools/gate.sh; LIGHT=1; gate 4; renice -n 15 $$ >/dev/null 2>&1
 W=$(mktemp -d) || exit 1
 look() {
-  timeout ${T:-300} "$G" --path game --headless --import > "$W/o" 2>&1; oc=$?
-  timeout ${T2:-150} "$G" --path game --headless --script res://src/parse.gd > "$W/p" 2>&1
+  timeout ${T:-300} "$G" --log-file "$LOG" --path game --headless --import > "$W/o" 2>&1; oc=$?
+  timeout ${T2:-150} "$G" --log-file "$LOG" --path game --headless --script res://src/parse.gd > "$W/p" 2>&1
   O=$(grep -A3 -E 'SCRIPT ERROR|Parse Error|SHADER ERROR|Failed to load script|Could not (find|resolve)|hides a global' "$W/o" | awk '!s[$0]++' | head -${N:-60})
   P=$(grep -A3 -E 'SCRIPT ERROR|SHADER ERROR|Parse Error|Compile Error|does not parse' "$W/p" | awk '!s[$0]++' | head -${N:-60})
   [ $oc = 124 ] && O="$O

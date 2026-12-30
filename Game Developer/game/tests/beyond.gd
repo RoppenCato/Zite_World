@@ -12,7 +12,6 @@ const TRIPS := {
 	"coast": {"cls": "warrior", "lvl": 50, "hub": "gullsrest", "from": "lastlight", "look": "dreadmoor", "undone": []},
 	"night": {"cls": "warrior", "lvl": 56, "hub": "lastlight", "from": "aurenhal", "look": "morvane", "undone": []},
 	"dragon": {"cls": "magician", "lvl": 30, "hub": "saffra", "from": "aurenhal", "look": "", "undone": [], "only": ["gs_sparks", "gs_made", "gs_dawn"]}}
-const LATE := {"w_second_wind": 0.5, "w_iron_skin": 0.5, "w_aegis": 0.45, "m_crystal_tomb": 0.25, "m_wellspring": 0.0, "m_blink": 0.0}      ## what he keeps until he has no more health than that
 const CELL := 1.5
 
 var trip := {}
@@ -210,12 +209,13 @@ func _next() -> bool:
 	if home and (await _has_made(home.id) or await _shops()): return true
 	var best := {}
 	var cost := INF
-	for q: Dictionary in Quests.log:
+	for most: float in [900.0, 4000.0]: for q: Dictionary in Quests.log:      # what is far off only when nothing is near: then by the stones
+		if best and most > 900.0: break
 		var w := _where_to(q)
-		if w.is_empty() or w.kind == "boss" or _shuns(str(w.get("area", {}).get("id", ""))): continue
+		if w.is_empty() or w.kind == "boss" or not trip.has("only") and _shuns(str(w.get("area", {}).get("id", ""))): continue
 		if _told.has("cannot " + q.id): continue
 		var far: float = H.distance_to(w.at)
-		if far > (4000.0 if trip.has("only") else 900.0): continue
+		if far > most: continue
 		var c := far + (float(Quests.row(q.id).level) - Sheet.level) * 60.0 + (400.0 if _spent.get(q.id, 0.0) > 200.0 else 0.0)
 		if c < cost:
 			cost = c
@@ -387,20 +387,23 @@ var _counted := true
 ## Is there now enough in his bags for something better than what he wears?
 func _counts_up() -> void:
 	_counted = true
-	for who: String in ["smith", "tailor"]: for m: Dictionary in _made(who):
+	for who: String in ["smith", "tailor"]: for m: Dictionary in _made(who, false):
 		if _could.has(m.id): continue
 		_could[m.id] = {"name": m.item.name, "who": who, "level": Craft.at_level(m.id), "t": int(played), "where": str(Zones.area_at(hero().at.x, hero().at.z).get("name", Zones.at(hero().at.x, hero().at.z))), "end": ""}
 		note("he now has what %s wants (%s)" % [m.item.name, who])
 
-func _made(who: String) -> Array:
+## What his bags are enough for at this maker's, of his own level: only what is better than he wears, or everything.
+func _made(who: String, better := true) -> Array:
 	return Craft.list(who, cls).filter(func(m: Dictionary) -> bool:
 		var slot := str(m.item.get("slot", ""))
+		if not better: return Craft.at_level(m.id) <= Sheet.level and Craft.at_level(m.id) > Sheet.level - 10 and m.needs.all(func(n: Dictionary) -> bool: return n.have >= n.n)
 		return Craft.at_level(m.id) <= Sheet.level and m.needs.all(func(n: Dictionary) -> bool: return n.have >= n.n) and (slot == "" and Sheet.bags.any(func(b: Dictionary) -> bool: return b.is_empty()) or slot != "" and _worth(m.item) > _worth(Sheet.gear.get("trinket1" if slot == "trinket" else slot, {})) * 1.02))
 
 func _has_made(hub_: String) -> bool:
 	for q: String in Folk.people:
 		var r := Folk.who(q)
 		if r.hub != hub_ or not str(r.get("craft", "")) in ["smith", "tailor"]: continue
+		for id: String in _could: if _could[id].who == r.craft and _could[id].end == "": _could[id].end = "in the town of %s after %d s" % [r.name, played]
 		var l := _made(r.craft).filter(func(m: Dictionary) -> bool: return not _told.has("made " + m.id))
 		if l.is_empty(): continue
 		var m: Dictionary = l[-1]
@@ -574,10 +577,14 @@ func _way(a: Vector2, b: Vector2) -> PackedVector2Array:
 	else: o.append_array(W.slice(i))
 	return o
 
-func _close(p: Vector2) -> float: return 1.3 if _town(p) else 3.5
+func _close(p: Vector2) -> float: return 3.5 if _town(p).is_empty() else 0.7 if _boards(p) else 1.3
+
+## Boards over water: narrow, and beside them one falls in. (Not a terrace in the city: there he goes as wide as anywhere.)
+func _boards(p: Vector2) -> bool: return World.water(p.x, p.y) > World.height(p.x, p.y) and World.floor_at(p.x, p.y, World.height(p.x, p.y) + 3.6) > World.height(p.x, p.y) + 1.0
 
 func _town(p: Vector2) -> Dictionary:
 	for h: Dictionary in Zones.hubs(): if p.distance_to(Vector2(h.x, h.z)) < float(h.r) + 12.0: return h
+	for a: Dictionary in Zones.areas(): if a.id in ["castle_rime", "evernight_castle"] and p.distance_to(Vector2(a.x, a.z)) < float(a.r): return a      # built like a town
 	return {}
 
 func _through(h: Dictionary, a: Vector2, b: Vector2) -> PackedVector2Array:
@@ -585,27 +592,38 @@ func _through(h: Dictionary, a: Vector2, b: Vector2) -> PackedVector2Array:
 	var reach := float(h.r) + 26.0
 	var N := int(reach * 2.0 / CELL)
 	var cell := func(p: Vector2) -> Vector2i: return Vector2i(((p - mid + Vector2(reach, reach)) / CELL).round())
-	var spot := func(c: Vector2i) -> Vector2: return mid - Vector2(reach, reach) + Vector2(c) * CELL
-	var s: Vector2i = cell.call(a)
+	var spot := func(c: Vector3i) -> Vector2: return mid - Vector2(reach, reach) + Vector2(c.x, c.y) * CELL
+	# a town may have two floors, boards over the water: each cell once for every storey, and he must come out on the one where they stand to whom he goes
+	var storey := func(c: Vector2i, y: float) -> Vector3i: return Vector3i(c.x, c.y, roundi(y / 1.6))
+	var up := INF
+	for q: String in Folk.people:
+		var at: Vector3 = Folk.people[q].at
+		if Vector2(at.x, at.z).distance_to(b) < 1.5: up = at.y
+	if up == INF and _boards(b): up = World.floor_at(b.x, b.y, World.height(b.x, b.y) + 3.6)
+	var y0: float = hero().at.y if a.distance_to(Vector2(hero().at.x, hero().at.z)) < 4.0 else World.height(a.x, a.y)
+	var s: Vector3i = storey.call(cell.call(a), y0)
 	var e: Vector2i = cell.call(b)
-	var Y := {s: hero().at.y if a.distance_to(Vector2(hero().at.x, hero().at.z)) < 4.0 else World.height(a.x, a.y)}
+	var Y := {s: y0}
 	var D := {s: 0.0}
 	var from := {}
 	var shut := {}
 	var heap := [[0.0, s]]
 	var near := s
+	var off := func(u: Vector3i) -> float: return Vector2(Vector2i(u.x, u.y) - e).length() + (0.0 if up == INF or absf(Y[u] - up) < 1.4 else 30.0)
 	while heap.size():
-		var u: Vector2i = _pop(heap)
+		var u: Vector3i = _pop(heap)
 		if shut.has(u): continue
 		shut[u] = true
-		if Vector2(u - e).length() < Vector2(near - e).length(): near = u
-		if Vector2(u - e).length() < 1.5: break
-		if shut.size() > 60000: break
+		if off.call(u) < off.call(near): near = u
+		if off.call(u) < 1.5: break
+		if shut.size() > 90000: break
 		for q: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
-			var v := u + q
-			if shut.has(v) or v.x < 0 or v.y < 0 or v.x > N or v.y > N: continue
-			var p: Vector2 = spot.call(v)
+			var c := Vector2i(u.x, u.y) + q
+			if c.x < 0 or c.y < 0 or c.x > N or c.y > N: continue
+			var p: Vector2 = spot.call(Vector3i(c.x, c.y, 0))
 			var y := World.floor_at(p.x, p.y, Y[u] + 0.7)
+			var v: Vector3i = storey.call(c, y)
+			if shut.has(v): continue
 			if absf(y - Y[u]) > 0.8 * Vector2(q).length() or World.water(p.x, p.y) > y + 0.9: continue
 			var at := Vector3(p.x, y, p.y)
 			if World.push(at, 0.7).distance_to(at) > 0.2: continue
@@ -621,13 +639,13 @@ func _through(h: Dictionary, a: Vector2, b: Vector2) -> PackedVector2Array:
 				D[v] = d
 				Y[v] = y
 				from[v] = u
-				_push(heap, [d + Vector2(v - e).length() * CELL, v])
-	if Vector2(near - e).length() * CELL > 6.0: return PackedVector2Array()
+				_push(heap, [d + Vector2(c - e).length() * CELL, v])
+	if float(off.call(near)) * CELL > 6.0: return PackedVector2Array()
 	var o := PackedVector2Array([b])
 	var k := near
 	var n := 0
 	while from.has(k):
-		if n % 2 == 1: o.append(spot.call(k))
+		if n % 2 == 1 or _boards(spot.call(k)): o.append(spot.call(k))
 		n += 1
 		k = from[k]
 	o.reverse()
@@ -642,7 +660,7 @@ static func _push(h: Array, q: Array) -> void:
 		h[(i - 1) / 2] = t
 		i = (i - 1) / 2
 
-static func _pop(h: Array) -> Vector2i:
+static func _pop(h: Array) -> Vector3i:
 	var top: Array = h[0]
 	var last: Array = h.pop_back()
 	if h:
@@ -661,12 +679,12 @@ static func _pop(h: Array) -> Vector2i:
 
 # ---------------------------------------------------------------- fighting with all he has
 
+## What Norm's player would press now, wherever on the two bars it lies. (Before: the longest pause first.)
+const Plays := preload("res://tests/plays.gd")
 func _order() -> Array:
-	var l := range(0, Sheet.bar.size()).filter(func(i: int) -> bool:
-		var id := str(Sheet.bar[i])
-		return id != "" and not ":" in id and not id in ["w_attack", "m_wand"] and Combat.hero.share() <= float(LATE.get(id, 1.0)))
-	l.sort_custom(func(a: int, b: int) -> bool: return float(Does.num(str(Sheet.bar[a])).get("cd", 0.0)) > float(Does.num(str(Sheet.bar[b])).get("cd", 0.0)))
-	return l
+	if Combat.target == null: return []
+	var l: Array = Plays.turn(str(Main.args.get("tree", TREES[cls])), Plays.skills(), Combat.target).map(func(id: String) -> int: return Sheet.bar.find(id)).filter(func(i: int) -> bool: return i >= 0)
+	return l + ([] if cls == "warrior" else [Sheet.bar.find("m_wand")])
 
 ## A boss that is above him: from the edge of his lair, then a few steps in, as anybody does who only wants to see.
 func _looks_at(id: String) -> void:

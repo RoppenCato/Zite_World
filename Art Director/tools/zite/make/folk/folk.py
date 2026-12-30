@@ -279,15 +279,35 @@ def on_waist(p, s, ang, z, out=.03, hang=None, bone='Hips', turn=0.0, up=(0, 0, 
     """a stiff thing made with its face to -y, its nought where it is fastened, set round his waist at an angle (0 before, 90 his left, 180 behind)"""
     r = float(p.c.torso(ang, z)) + out; r = max(r, float(hang.r(ang, z)) + .008) if hang else r; return (at(s, (r * math.sin(rad(ang)), .012 - r * math.cos(rad(ang)), z), R(0, 0, ang) @ R(0, turn, 0)), bone)
 def waist_pt(p, ang, z, out=.03): r = float(p.c.torso(ang, z)) + out; return V(r * math.sin(rad(ang)), .012 - r * math.cos(rad(ang)), z)
-def apron(p, N, col='cream', w=(.30, .42), z0=1.02, z1=.40, ang=0, out=.030, bib=None, rimcol=None, m=6, n=7, tip=0.0, tie='', pocket=None, bibw=(.20, .24), bibtop=1.36, straps=True, end=0):
-    """an apron over a skirt or over trousers (N: the skirt's net, or None); bib: with its breast piece and straps"""
-    H = N.h if N is not None else Hang(p.c, [(1.02, .20, .135, .150), (.90, .220, .150, .185), (.60, .235, .165, .20), (.30, .25, .18, .21)], .036); f = flap(H, ang, z0, z1, list(w), out, m, n, tip=tip, end=end); o = []; lab = rimmed_(f) if rimcol else None; q = f.skin(col, lab, [col, rimcol] if rimcol else None, hem=.010, fold=.35); o += q if isinstance(q, list) else [q]
+def apron(p, N, col='cream', w=(.30, .42), z0=1.02, z1=.40, ang=0, out=.030, bib=None, rimcol=None, m=6, n=7, tip=0.0, tie='', pocket=None, bibw=(.20, .24), bibtop=1.36, straps=True, end=0, rimw=None):
+    """an apron over a skirt or over trousers (N: the skirt's net, or None); bib: with its breast piece and straps; rimw: the border's width in metres (without it a whole row and column)"""
+    H = N.h if N is not None else Hang(p.c, [(1.02, .20, .135, .150), (.90, .220, .150, .185), (.60, .235, .165, .20), (.30, .25, .18, .21)], .036); f = flap(H, ang, z0, z1, list(w), out, m, n, tip=tip, end=end); o = []; lab = rimmed_(f) if rimcol else None
+    if rimcol and rimw: f, lab = edged(f, rimw)
+    q = f.skin(col, lab, [col, rimcol] if rimcol else None, hem=.010, fold=.35); o += q if isinstance(q, list) else [q]
     if bib:
-        b = breast(p, bibw, z0 - .03, bibtop, out + .018, n=5, m=5); q = b.skin(col, rimmed_(b, top=True) if rimcol else None, [col, rimcol] if rimcol else None, hem=None, fold=.0); o.append(q)
+        b = breast(p, bibw, z0 - .03, bibtop, out + .018, n=5, m=5); lb = rimmed_(b, top=True) if rimcol else None
+        if rimcol and rimw: b, lb = edged(b, rimw, top=True)
+        q = b.skin(col, lb, [col, rimcol] if rimcol else None, hem=None, fold=.0); o.append(q)
         if straps:
             for x in (1, -1): o.append(strip(p.over, [(x * bibw[1] * .42, -.10, bibtop - .02), (x * .092, -.055, 1.475), (x * .082, .04, 1.505), (x * .030, .115, 1.30), (-x * .06, .11, 1.10)], .026, out + .018, .006, rimcol or col, m=8))
     if tie: o.append(on_waist(p, bowknot(.070, tie), 180 + ang, z0, out + .030, N.h if N is not None else None))
     f.H = H; f.out = out; return o, f
+def edged(N, w=.024, top=False, sides=True, foot=True):
+    """the net with narrow rows and columns set in along its edges, and the labels (1: the border): a border w wide instead of a whole row"""
+    P, W, F_ = N.P, N.W, N.fold; st = isinstance(W, str); A = None if N.ang is None else np.asarray(N.ang, float)
+    def put_(ax, i, j, k):      # a new line between i and j, w from i
+        nonlocal P, W, F_, A
+        a, b = P.take(i, ax), P.take(j, ax); t = np.minimum(.6, w / np.maximum(np.linalg.norm(b - a, axis=1), 1e-6))[:, None]; P = np.insert(P, k, lerp(a, b, t), ax); F_ = np.insert(F_, k, lerp(F_.take(i, ax), F_.take(j, ax), t[:, 0]), ax)
+        if not st: W = np.insert(W, k, lerp(W.take(i, ax + 1), W.take(j, ax + 1), t[None, :, 0]), ax + 1)
+        if ax == 1 and A is not None and A.ndim == 1: A = np.insert(A, k, lerp(A[i], A[j], float(t.mean())))
+    if sides: put_(1, 0, 1, 1); n = P.shape[1]; put_(1, n - 1, n - 2, n - 1)
+    if top: put_(0, 0, 1, 1)
+    if foot: m = P.shape[0]; put_(0, m - 1, m - 2, m - 1)
+    M = Net(P, W, N.closed, N.up, A); M.fold = F_; M.__dict__.update({k: v for k, v in N.__dict__.items() if k not in M.__dict__ and k not in ('U', 'Z')}); l = np.zeros((M.m - 1, M.nc), int)
+    if sides: l[:, 0] = l[:, -1] = 1
+    if top: l[0] = 1
+    if foot: l[-1] = 1
+    return M, l
 def rimmed_(N, top=False): l = np.zeros((N.m - 1, N.nc), int); l[:, 0] = l[:, -1] = 1; l[-1] = 1; return l
 def breast(p, w, z0, z1, out=.030, n=5, m=5, back=False):
     """a net on his breast (or back), w wide below and above"""

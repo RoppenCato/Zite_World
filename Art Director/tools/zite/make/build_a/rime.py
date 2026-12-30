@@ -6,10 +6,10 @@ from stiltmere import hoop, lock, twice
 from mistveil import spandrel
 from emberhall import shut_eye, turn_to
 from zw import spline
-PEARL, PINK, LILAC, ICE, DEEP, VIO, GL_, SIL = '#f6efff', '#ffd6ee', '#cdb8ff', '#a8e4ff', '#4a8af0', '#a05cf6', '#d8a8ff', '#c8d4f0'
+PEARL, PINK, LILAC, ICE, DEEP, VIO, GL_, SIL = '#eaf3ff', '#ffcbe6', '#b4c0ff', '#a0e2ff', '#4a8af0', '#a05cf6', '#d8a8ff', '#c8d4f0'
 def pearl(s, seed=0, k=1.0):
-    """mother of pearl: white that turns to rose and to blue, violet in what looks down"""
-    p = s.p; n = s.normals(); q = noise(p[:, 0] * .35 + seed, p[:, 1] * .35, p[:, 2] * .28); paint_(s, PEARL); dye(s, PINK, ss(.50, .72, q) * .85 * k); dye(s, ICE, ss(.48, .28, q) * .75 * k); dye(s, LILAC, ss(.1, -.8, n[:, 2]) * .9); s.n = None; return s
+    """frosted glass: pale blue, a breath of rose here and there, deeper blue in what looks down"""
+    p = s.p; n = s.normals(); q = noise(p[:, 0] * .35 + seed, p[:, 1] * .35, p[:, 2] * .28); paint_(s, PEARL); dye(s, PINK, ss(.56, .74, q) * .85 * k); dye(s, ICE, ss(.56, .32, q) * .85 * k); dye(s, LILAC, ss(.1, -.8, n[:, 2]) * .9); s.n = None; return s
 def icy(s, a=.62, lo=DEEP, hi='#eafaff', z0=None, z1=None):
     """ice: deep below, bright above, some light of its own"""
     z = s.p[:, 2]; z0, z1 = z.min() if z0 is None else z0, z.max() if z1 is None else z1; t = ss(z0, z1, z); paint_(s, ICE); dye(s, lo, (1 - t) * .75); dye(s, hi, ss(.55, 1, t) * .9); s.a[:] = a; return s
@@ -19,7 +19,7 @@ def drops(c, r, z, l, n, seed=0, a=.66, sy=1.0, arc=(0, TAU), side=None, r2=None
 def jet(p, h, r, n=7, seed=0, th=.16, a=.55, core=True, spin=0.0, sy=1.0, kw=2):
     """water that leapt and stopped: arcs that rise, open and hang; one straight in the middle"""
     g = rng(seed); p = np.asarray(p, float); L = []
-    for i in range(n): b = i / n * TAU + spin + g.uniform(-.12, .12); c, d = math.cos(b), math.sin(b) * sy; k, e = r * g.uniform(.82, 1.12), h * g.uniform(.72, .95); s = pipe([p, p + [c * k * .22, d * k * .22, e * .62], p + [c * k * .62, d * k * .62, e], p + [c * k * .95, d * k * .95, e * .80], p + [c * k * 1.05, d * k * 1.05, e * .48]], [th, th * .85, th * .62, th * .42, th * .10], 5, 9, ICE, ends=(None, 'tip')); z = (s.p[:, 2] - p[2]) / h; q = np.minimum(np.arange(len(s.p)) // 5, 9) / 9.; paint_(s, ICE); dye(s, GL_, ss(.35, 0, q) * .8); dye(s, '#f2fcff', ss(.5, 1, z)); s.a[:] = a; L.append(s)
+    for i in range(n): b = i / n * TAU + spin + g.uniform(-.12, .12); c, d = math.cos(b), math.sin(b) * sy; k, e = r * g.uniform(.82, 1.12), h * g.uniform(.72, .95); s = pipe([p, p + [c * k * .22, d * k * .22, e * .62], p + [c * k * .62, d * k * .62, e], p + [c * k * .95, d * k * .95, e * .80], p + [c * k * 1.05, d * k * 1.05, e * .48]], [th * 1.05, th * .9, th * .66, th * .45, th * .10], 4, 6, ICE, ends=(None, 'tip')); z = (s.p[:, 2] - p[2]) / h; q = np.minimum(np.arange(len(s.p)) // 4, 6) / 6.; paint_(s, ICE); dye(s, GL_, ss(.35, 0, q) * .8); dye(s, '#f2fcff', ss(.5, 1, z)); s.a[:] = a; L.append(s)
     if core: s = horn([p - [0, 0, .2], p + [0, 0, h * .5], p + [0, 0, h * 1.12]], th * 1.7, 6, ICE, 4); icy(s, a, VIO); L.append(crisp(s, 30))
     return L
 def basin(c, r, z, seed=0, n=16, lobes=8, col=None, deep=.42, sy=1.0): s = turn([(r * .22, -r * deep), (r * .55, -r * deep * .72), (r * .90, -r * deep * .22), (r, 0), (r * .97, r * .07), (r * .80, -.02 * r), (0, -.04 * r)], n, PEARL, bump=lambda A, q: .06 * np.cos(A * lobes) * ss(-r * deep, 0, q)); s = pearl(s, seed); i = np.arange(len(s.p)) // n; dye(s, ICE, (i >= 5) * .9); s.a[:] = np.where(i >= 5, .55, 1.0); return at(crisp(s, 50), (c[0], c[1], z), (0, 0, 0), (1, sy, 1))
@@ -37,17 +37,22 @@ def flake(r, a=.3, col='#d8a8ff', y=-.06, th=.10):
     return L
 def ftower(c, r, h, seed=0, tiers=((.45, 1.9), (.74, 1.55), (1.0, 1.3)), jh=6.0, wins=(), foot=1.7, n=14, jets=7, detail=1):
     """a tower that is a frozen fountain: r at its waist, h to its last basin, then its jet"""
-    L = [at(shaft([(-1.5, r * foot * 1.15), (.4, r * foot), (h * .10, r * 1.18), (h * .45, r * .92), (h * .9, r * .60), (h, r * .72)], n // 2 + 2, 6, 2.6 / h, seed, 9), (c[0], c[1], 0))]
-    for i, (t, k) in enumerate(tiers): q = r * k; L += [basin(c, q, h * t, seed + i, 14 if detail else 10, 7), drops(c, q * 1.0, h * t + .02 * q, q * (1.05 + .25 * ((i + seed) % 2)), 9 if detail else 7, seed + i)]
+    L = [at(shaft([(-1.5, r * foot * 1.15), (.4, r * foot), (h * .10, r * 1.18), (h * .45, r * .92), (h * .9, r * .60), (h, r * .72)], n // 2 + 2, 6, 2.6 / h, seed, 9 if detail else 6), (c[0], c[1], 0))]
+    for i, (t, k) in enumerate(tiers): q = r * k; L += [basin(c, q, h * t, seed + i, 14 if detail else 8, 7), drops(c, q * 1.0, h * t + .02 * q, q * (1.05 + .25 * ((i + seed) % 2)), 9 if detail else 7, seed + i)]
     L += jet((c[0], c[1], h - .1), jh, r * 1.55, jets, seed, .16 * r ** .6, .55)
     for a, z, w, l in wins: L += round_(slit(w, l, seed), a, np.interp(z, [0, h * .10, h * .45, h * .9], [r * foot, r * 1.18, r * .92, r * .60]) + .12, z, c)
     return L
 def frostfoot(c, r, seed=0, n=18, h=.8): s = turn([(r * 1.35, -.3), (r * 1.2, h * .28), (r * 1.02, h * .8), (r * .9, h)], n, PEARL, bump=lambda A, z: .10 * np.cos(A * 7 + seed) * ss(h, 0, z)); return at(pearl(s, seed), (c[0], c[1], 0))
 # ----------------------------------------------------------------
+def spire(p, r, h, seed=0, n=6):
+    """a sharp point of cut glass, a light deep inside it, small points about its foot"""
+    L = []
+    for i in range(4): a = i / 3 * TAU + seed; k = 1 if i == 0 else .46; o = V(0, 0, 0) if i == 0 else V(math.cos(a), math.sin(a), 0) * r * .85; t = V(0, 0, h * k) + o * (1.0 if i == 0 else 1.5); q = np.arange(n) / n * TAU + seed * .7 + i; R_ = lambda c, f: np.stack([c[0] + np.cos(q) * f, c[1] + np.sin(q) * f, 0 * q + c[2]], 1); s = loft(np.array([R_(o, r * k * .72), R_(lerp(o, t, .30), r * k), R_(t, .02)]), ICE, (False, True)); z = s.p[:, 2] / (h * k); paint_(s, ICE); dye(s, '#ffc4e6', ss(.35, 0, z) * .9); dye(s, '#f2fcff', ss(.4, 1, z)); s.a[:] = lerp(.34, .72, np.clip(z, 0, 1)); L.append(crisp(s, 15))
+    return [at(q, p) for q in L]
 @make('tower')
 def _():
     c = (0, 0); L = ftower(c, 2.75, 19.5, 3, ((.34, 1.72), (.68, 1.32), (1.0, 1.02)), 8.6, [(a, z, .85, 3.0) for a, z in ((-90, 2.2), (-20, 3.6), (60, 2.4), (150, 3.8), (-125, 9.2), (-50, 10.0), (30, 9.0), (110, 10.2), (-90, 15.2), (0, 15.6), (90, 15.2), (180, 15.6))], 1.55, 18, 10); L += jet((0, 0, 6.6), 3.0, 4.9, 10, 5, .15, .55, False) + jet((0, 0, 13.2), 2.6, 3.9, 9, 8, .13, .55, False, .3)
-    g = turn([(1.5, 19.4), (1.15, 20.8), (.5, 22.6), (0, 23.6)], 9, VIO); g.a[:] = .42; dye(g, '#f0c8ff', ss(19.5, 22, g.p[:, 2])); L += [crisp(g, 30)] + [frostfoot(c, 4.3, 2, 22, 1.1)] + [q for i, a in enumerate((20, 75, 140, 205, 260, 320)) for q in shard((math.cos(math.radians(a)) * 4.7, math.sin(math.radians(a)) * 4.7), 1.5 + .7 * (i % 3), i, a)]; return done(L, reach=1.6)
+    L += spire((0, 0, 19.3), 1.25, 8.4, 2) + [frostfoot(c, 4.3, 2, 22, 1.1)] + [q for i, a in enumerate((20, 75, 140, 205, 260, 320)) for q in shard((math.cos(math.radians(a)) * 4.7, math.sin(math.radians(a)) * 4.7), 1.5 + .7 * (i % 3), i, a)]; return done(L, reach=1.6)
 def shard(p, h, seed=0, a=0, col=ICE, w=None):
     """a few points of ice out of the ground, leaning outward"""
     g = rng(seed); o = V(math.cos(math.radians(a)), math.sin(math.radians(a)), 0); L = []
@@ -83,9 +88,9 @@ def _():
     n = 54; A = np.arange(n) / n * TAU
     def ring(w, d, z, f, p=3.6): q = (np.abs(np.cos(A)) ** p + np.abs(np.sin(A)) ** p) ** (-1 / p); k = 1 + f * np.cos(A * 18); return np.stack([np.cos(A) * q * w * k, np.sin(A) * q * d * k, 0 * A + z], 1)
     b = loft(np.array([ring(11.3, 7.9, .8, .012), ring(10.6, 7.3, 7, .016), ring(10.2, 6.9, 12.6, .018), ring(10.9, 7.6, 13.6, .02), ring(10.9, 7.6, 14.1, .02), ring(9.8, 6.6, 14.5, .01)]), PEARL, (False, True)); b = pearl(b, 1); dye(b, '#8a6af0', ss(.2, -1, np.cos(np.arctan2(b.p[:, 1] / 7.6, b.p[:, 0] / 11.0) * 18)) * .30); L.append(crisp(b, 50)); q_ = lambda a: (abs(math.cos(a)) ** 3.6 + abs(math.sin(a)) ** 3.6) ** (-1 / 3.6)
-    g = rng(6); m = 80; B = np.arange(m) / m * TAU; k = np.where(np.arange(m) % 2 == 0, g.uniform(1.0, 3.2, m), .5); e = np.array([q_(a) for a in B]); P = np.stack([np.stack([np.cos(B) * e * 11.0 * f, np.sin(B) * e * 7.7 * f, 13.95 - k * t], 1) for f, t in ((.97, 0), (1.01, .06), (1.0, .5), (.985, 1.0))]); d = loft(P, ICE, (False, False)); d = turn_to(d, np.tile(np.stack([np.cos(B), np.sin(B), 0 * B], 1), (4, 1))); L.append(crisp(icy(d, .64), 60))
+    g = rng(6); m = 64; B = np.arange(m) / m * TAU; k = np.where(np.arange(m) % 2 == 0, g.uniform(1.0, 3.2, m), .5); e = np.array([q_(a) for a in B]); P = np.stack([np.stack([np.cos(B) * e * 11.0 * f, np.sin(B) * e * 7.7 * f, 13.95 - k * t], 1) for f, t in ((.97, 0), (1.01, .06), (1.0, .5), (.985, 1.0))]); d = loft(P, ICE, (False, False)); d = turn_to(d, np.tile(np.stack([np.cos(B), np.sin(B), 0 * B], 1), (4, 1))); L.append(crisp(icy(d, .64), 60))
     c2 = loft(np.array([ring(6.6, 5.0, 14.2, .02, 2.6), ring(5.9, 4.5, 17, .025, 2.6), ring(5.4, 4.1, 20.4, .03, 2.6), ring(6.4, 4.9, 21.6, .03, 2.6), ring(6.4, 4.9, 22.0, .03, 2.6), ring(4.6, 3.5, 22.3, .01, 2.6)])[:, ::2], PEARL, (False, True)); L += [at(crisp(pearl(c2, 7), 50), (0, 1, 0)), at(drops((0, 0), 6.4, 21.9, 2.6, 16, 9, .64, .76), (0, 1, 0))]
-    L += ftower((0, 1.0), 2.1, 28.0 - 0, 5, ((.90, 1.75), (1.0, 1.25)), 6.6, [(-90, 23.0, .8, 1.7)], 1.2, 16, 9)[1:] + [at(shaft([(21.8, 2.9), (24, 2.1), (27, 1.75), (28, 1.9)], 8, 6, .3, 4, 5), (0, 1, 0))]; L += jet((0, 1, 22.1), 3.6, 5.6, 10, 4, .17, .55, False, .2)
+    L += ftower((0, 1.0), 2.1, 28.0 - 0, 5, ((.90, 1.75), (1.0, 1.25)), 6.6, [(-90, 23.0, .8, 1.7)], 1.2, 16, 9)[1:] + [at(shaft([(21.8, 2.9), (24, 2.1), (27, 1.75), (28, 1.9)], 8, 6, .3, 4, 5), (0, 1, 0))]; L += jet((0, 1, 22.1), 3.6, 5.6, 10, 4, .17, .55, False, .2) + spire((0, 1, 27.9), .95, 6.2, 1)
     for i, (x, y, h, r) in enumerate(((-11, -7, 14.6, 1.75), (11, -7, 14.6, 1.75), (-11, 7, 17.2, 1.75), (11, 7, 17.2, 1.75), (-5.4, -4.9, 19.4, 1.15), (5.4, -4.9, 19.4, 1.15))): L += ftower((x, y), r, h, i + 1, ((.60, 1.45), (1.0, 1.35)) if i < 4 else ((.86, 1.4), (1.0, 1.25)), 4.6, [(-90, h * .30, .7, 2.6), (-90, h * .72, .6, 1.8)] if i < 2 else [(90 if i < 4 else -90, h * .80, .55, 1.6)], 1.45 if i < 4 else 1.0, 8, 6, 0)
     # the door, the rose, the tall windows
     y = -7.72; o = arch(4.0, 7.2, 12, 'point', 2.8); L += put([pane(o, -.05, '#f8dcff', '#6a2ae0', .30, (0, 2.6)), crisp(pearl(rim(o, .75, .75, PEARL, 0), 3), 40)] + [pipe([(s * x, -.14, 0), (s * x, -.14, z)], .08, 4, 1, LILAC) for s in (-1, 1) for x, z in ((.0, 7.0), (.95, 5.9))][1:] + [glow(ball((s * .28, -.25, 2.6), .16, '#ffb0e0', 7, 5), None, .4) for s in (-1, 1)], (0, y, 1.0)) + put(flake(1.75, .26, '#e4b8ff', -.10) + [crisp(pearl(hoop_f(2.0, .32), 5), 40)], (0, y + .28, 11.0)) + [q for x in (-8.0, -5.2, 5.2, 8.0) for q in put(slit(1.3, 6.4, 3), (x, y + .04, 2.6))]

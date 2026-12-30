@@ -73,7 +73,7 @@ def galleon():
     for i in range(24): sg = (-1) ** i; s = g.uniform(-.9, .5); z = g.uniform(-.4, 3.2); t = 1 - (z + 2.4) / 8.3; x = b(s) * (1 - max(0, t) ** 2.6) ** .5 + .05; r = g.uniform(.12, .34); S.append(shape(at(turn([(r, 0), (r * .5, r * .9), (r * .36, r * .8)], 6, C(('#d8e4d0', '#a8c8b8', '#f0d8e0')[i % 3])), (sg * x, -s * hl, z), (0, sg * 90, 0))))
     for i in range(10): sg = (-1) ** i; s = g.uniform(-.85, .5); gu = 5.85 + 2.4 * max(0, -s - .35); S.append(weed((sg * (b(s) + .16), -s * hl, gu), g.uniform(1.4, 3.6), i, sg))
     S += [at(anchor(3.4, 'iron', '#5f7a80'), (-6.95, -6.8, 1.0), (0, 0, 90)), at(patch(1.8, 1.4, '#8fa098', 5), (6.45, 4.0, 3.2), (0, 0, 90))]
-    for i, (x, y, z) in enumerate(((-3.4, 2.0, 9.0), (3.0, -5.0, 11.5), (0.6, 6.0, 14.0), (-5.0, -9.0, 7.4))): o_ = ball((x, y, z), .22, '#c8ffe0', 8, 6); o_.a[:] = .03; S.append(o_)
+    for i, (x, y, z) in enumerate(((-3.4, 2.0, 9.0), (3.0, -5.0, 11.5), (0.6, 6.0, 14.0), (-5.0, -9.0, 7.4))): o_ = shape(pipe([(0, 0, -.22), (0, 0, -.12), (0, 0, .10), (.07, 0, .42), (-.03, .03, .78), (.07, 0, 1.05)], [.05, .25, .30, .20, .10, .01], 7, 7, G)); o_.c = mix(np.broadcast_to(C('#d8ffc8'), o_.p.shape), np.broadcast_to(C('#1fc88a'), o_.p.shape), ss(-.1, .7, o_.p[:, 2])); o_.a[:] = .12; S.append(at(o_, (x, y, z), (0, 0, 70 * i), 1.15))
     return S, K
 def flat_dark(o): from_ = pane(o, 'dark', 0, 1.0); from_.c[:] = C('#26323e'); return from_
 def hole(r, seed=0):

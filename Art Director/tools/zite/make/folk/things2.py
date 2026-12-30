@@ -4,7 +4,7 @@ import folk as _K
 from folk import _in
 import hair as HA
 S0 = (.185, .006, .006)
-SLV.update(great=[S0, (.245, .020, .024), (.36, .028, .050), (.50, .044, .115), (.66, .066, .235)], trumpet=[S0, (.245, .015, .017), (.42, .016, .022), (.55, .034, .080), (.655, .060, .180)], ham=[S0, (.215, .040, .040), (.27, .072, .080), (.36, .066, .080), (.47, .026, .032), (.50, .012, .014)], elbow=[S0, (.245, .015, .017), (.38, .016, .020), (.47, .018, .022)])
+SLV.update(great=[S0, (.245, .020, .024), (.36, .028, .050), (.50, .044, .115), (.66, .066, .235)], trumpet=[S0, (.245, .015, .017), (.42, .016, .022), (.55, .034, .080), (.655, .060, .180)], ham=[S0, (.215, .030, .032), (.27, .056, .070), (.36, .062, .080), (.47, .026, .032), (.50, .012, .014)], elbow=[S0, (.245, .015, .017), (.38, .016, .020), (.47, .018, .022)])
 def sgn(i, h, col='gold', kind='gold', a=1.0, thick=.17): s = rune(i, h, thick, col, a); return metal(s, kind) if kind else s
 def quiet(s, k=.6): s.k[:] = k; return s
 def two(f, a, b): return lambda s: dye(s, b, ss(-.001, .001, f(s.p)))
@@ -14,15 +14,15 @@ def fan(p, col, rim='gold', inner='white', h=.27, out=(.250, .150), a0=72, n=21,
     a = np.linspace(a0, 360 - a0, n); co = np.cos(rad(a)); up_ = h * (.50 + .50 * ss(.35, -.85, co)); T = [0, .35, .70, .93, 1.0]; P = []
     for t in T: e = t ** 1.25; w = .012 * t * np.cos(rad((a - 180) * lobes * 180 / (180 - a0) / 1.0)); P.append(np.stack([np.sin(rad(a)) * (r[0] + (out[0] - r[0]) * e), .020 - co * (r[1] + (out[1] - r[1]) * e), z + up_ * t + w * (t > .5)], 1))
     N = Net(np.array(P), 'Spine2', False, False, None); N.up = _in(N); N._n = None; l = np.zeros((4, n - 1), int); l[-1] = 1; o = lst(N.skin(col, l, [col, rim], fold=0, hem=.006)); M = Net(np.array(P) + 0, 'Spine2', False, not N.up, None); M._n = None; q, W = lst(M.skin(inner, l, [inner, rim], fold=0))[0]; dye(q, dusky(C(inner), .5), ss(.2, .9, np.cos(np.arctan2(q.p[:, 0], .02 - q.p[:, 1]) * 9)) * .45 * (q.lab == 0)); o.append((q, W)); return o
-def train(p, N, col, hemcol='gold', lining=None, z1=.10, w=(.40, .86), long_=.46, n=13, seed=3, out=.060):
+def train(p, N, col, hemcol='gold', lining=None, z1=.10, w=(.40, .86), long_=.46, n=13, seed=3, out=.060, clear=.10):
     """a cloak that goes on behind her on the ground"""
-    c = cape(p.c, 1.45, z1, w[0], w[1], n, 8, .05, 5, .020, seed, None, None, out, N.hang if N is not None else None); U = np.linspace(-1, 1, n); last = c.P[-1]; P, W, F_ = list(c.P), [c.W[:, i] for i in range(c.m)], list(c.fold)
+    c = cape(p.c, 1.45, z1, w[0], w[1], n, 8, .05, 5, .020, seed, None, None, out, N.hang if N is not None else None, 0, clear); U = np.linspace(-1, 1, n); last = c.P[-1]; P, W, F_ = list(c.P), [c.W[:, i] for i in range(c.m)], list(c.fold)
     for t, z in ((.22, .050), (.55, .030), (.90, .026), (1.0, .026)): q = last.copy(); q[:, 0] *= 1 + .22 * t; q[:, 1] += long_ * t * (1 - .42 * U ** 2); q[:, 2] = z + .010 * np.sin(U * 11 + t * 4) * (t < 1); P.append(q); W.append(W[c.m - 1]); F_.append(c.fold[-1] * .8)
     M = Net(np.array(P), np.stack(W, 1), False, c.up, None); M.fold = np.array(F_); l = np.zeros((M.m - 1, M.nc), int); l[-1] = 1; l[-6:, 0] = l[-6:, -1] = 1; return lst(M.skin(col, l, [col, hemcol], hem=.012, lining=lining or hexc(dusky(C(col), .45)), fold=.6)), M
 def on_train(M, s, u, row, out=.0, turn=0):
     """a thing standing on the train, u -1..1 across, its face turned"""
     i = int(round((u + 1) / 2 * (M.n - 1))); q = M.P[row, i] + V(0, 0, out); return (at(s, q, R(0, 0, turn)), np.repeat(M.W[:, row, i][:, None], len(s.p), 1))
-def millstone(p, col='white', r0=.098, r1=.215, z=1.500, k=15, amp=.017, tilt=.030):
+def millstone(p, col='white', r0=.098, r1=.225, z=1.522, k=15, amp=.017, tilt=.030):
     """a great pleated ruff round the neck"""
     n = k * 4; a = np.arange(n) / n * TAU; w = np.sin(a * k); P = [np.stack([np.sin(a) * r, .016 - np.cos(a) * r * .96, z + dz + amp * w * m - tilt * np.cos(a) * (r / r1)], 1) for r, dz, m in ((r0, .024, .3), (r1 * .97, .014, 1.0), (r1, 0, 1.0), (r1 * .97, -.014, 1.0), (r0, -.022, .3))]; N = Net(np.array(P), 'Spine2', True, False, np.degrees(a)); N.up = bool(N.N[0, :, 2].mean() < 0); N._n = None; s, W = lst(N.skin(col, fold=0))[0]; dye(s, dusky(C(col), .7), ss(-.2, -1, np.tile(w, 5)[:len(s.p)] if len(s.p) == 5 * n else 0 * s.p[:, 0]) * .5); return [(quiet(s, .4), W)]
 def sash(p, col, a=1, w=.075, out=.034, rim=None): return slung(p, a, 1, w, col, out, 9)
@@ -164,3 +164,10 @@ def ship(k=1.0):
     h = pipe([(-.105, 0, .055), (-.060, 0, .022), (.010, 0, .014), (.080, 0, .036)], [.010, .034, .040, .034], 8, 7, '#a8432f', ends=('round', 'flat')); h.p[:, 2] = np.minimum(h.p[:, 2], .036 + .25 * np.maximum(np.abs(h.p[:, 0]) - .05, 0)); h.n = None; h.normals(); dye(h, 'gold', ss(.024, .032, h.p[:, 2])); o = [h] + [wood1(pipe([(x, 0, .02), (x, 0, z)], .004, 4, 1), 'wood') for x, z in ((-.035, .19), (.040, .165))]
     for x, z, w, l in ((-.035, .115, .040, .085), (.040, .100, .034, .070)): o.append(quiet(at(slab([(-w, -l / 2), (w, -l / 2), (w * .75, l / 2), (-w * .75, l / 2)], .006, .001, '#fff6e6', bulge=.018), (x, 0, z), (0, 0, 90)), .2))
     o += [quiet(slab([(-.035, .190), (.005, .200), (-.035, .212)], .004, .001, 'red'), .2), pipe([(-.10, 0, .056), (-.150, 0, .080)], .004, 4, 1, 'wood')]; return at(fuse(o), k=k)
+def plate_(p, w, z0, z1, out=.040, col='#eef2ff', rim='gold', rw=.022, n=7, m=6):
+    """a breastplate with a narrow border"""
+    N, l = edged(breast(p, w, z0, z1, out, n, m), rw, top=True); k, W = lst(N.skin(col, l, [col, rim], hem=.012, fold=0))[0]; metal(k, 'steel', k.lab == 0); metal(k, 'gold', k.lab == 1); return (k, W)
+def pocket(H, ang, z0, z1, w, col, rim, out=.036, bag=.030, rw=.022):
+    """an open pocket on an apron"""
+    N = flap(H, ang, z0, z1, w, out, 3, 6); N.P[0] += [bag * math.sin(rad(ang)), -bag * math.cos(rad(ang)), 0]; N._n = None; N, l = edged(N, rw, top=True, sides=False, foot=False); return N.skin(col, l, [col, rim], hem=.008, fold=.2)
+def on_net(N, s, ang, z, out=.006, turn=0): return N.on(s, float(ang), z=z, out=out, turn=turn)

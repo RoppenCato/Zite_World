@@ -151,4 +151,19 @@ def death(u, p):
     """she rears against the sky once more; the wings give; she comes down along her whole length, and the storm goes out"""
     r = key(u, (0, 0), (.14, 1), (.24, .9), (.40, 0), (1, 0)); a = key(u, (0, 0), (.22, 0), (.42, 1.0), (.47, .93), (.53, 1), (1, 1)); n_ = key(u, (0, 0), (.26, 0), (.54, 1.04), (.59, .97), (.65, 1), (1, 1)); sp = max(r * .95, a); dr = 1.34; p.move('hips', .10 * a, .25 * r - .10 * a, .36 * r - dr * a); p.rot('hips', -26 * r + 3 * a, 5 * a, 6 * a); p.rot('spine', -7 * r + 2 * a); p.rot('chest', -8 * r + 6 * a, 6 * a, -3 * a); neck(p, 4 * r + 36 * n_, 12 * r + 24 * n_, 6 * r + 2 * n_, -20 * r - 58 * n_, 34 * n_, 10 * n_); p.rot('jaw', 34 * bump(u, .02, .15, .42) + 7 * n_); b.tails(p, u, 7 * (1 - a), -10 * r + 3 * a, side=46 * a)
     w = float(np.clip(sp, 0, 1)); arms(p, None, {'mantle': max(0, 1 - a) + 1e-3, 'down': .55 * a, 'spread': .45 * a}, w, flap=16 * r + 6 * a); b.feet(p, {'L': (.35 * a, -.30 * a, 0, 0), 'R': (-.35 * a, .15 * a, 0, 30 * a)}); lids(p, max(.3 * r, n_)); f = float(ss(.45, .85, u)); storm(p, u, 1, 1.6 * (1 - f), .8 * r, .78 * f, (.08, .13, .20, .43), 500 * (1 - math.exp(-u * 3.0)))
-b.clip('death', 3.4, death, False); b.ground('death', 'hips', .0, only=lambda u: u > .30, both=False); print('   wrists out of reach by', round(b.reach_w, 2)); b.save(OUT)
+def lie_down():
+    """her belly on the ground, not her wingtips; and each wing turned at the shoulder until it lies there too"""
+    Q, T = b.clips['death']; n = len(Q); top = np.concatenate([W_ for _, _k, W_ in b.parts], 1).argmax(0); own = {s: np.isin(top, [b.ix(q + s) for q, *_ in b.w.B]) for s in 'LR'}; rest = ~(own['L'] | own['R']); hi = b.ix('hips')
+    for f in range(n):
+        k = float(ss(.26, .46, f / (n - 1)))
+        if k <= 0: continue
+        z = np.partition(b.posed('death', f)[rest, 2], 8)[8]; T[f, hi, 2] += -z if k > .6 else max(0, -z)
+        G, P_ = world_of(b, 'death', f); W_ = b.posed('death', f)
+        for s, x in (('L', 1), ('R', -1)):
+            H = P_['wing' + s]; D = W_[own[s]] - H; lo, hi_ = -50., 50.      # + lifts the wing
+            for _ in range(18):
+                a = (lo + hi_) / 2; q = R(0, -a * x, 0); m_ = np.partition((D @ q.T)[:, 2], 6)[6] + H[2]
+                if m_ > .02: hi_ = a
+                else: lo = a
+            i_ = b.ix('wing' + s); g = G['chest']; Q[f, i_] = g.T @ R(0, -a * x * k, 0) @ g @ Q[f, i_]
+b.clip('death', 3.4, death, False); lie_down(); print('   wrists out of reach by', round(b.reach_w, 2)); b.save(OUT)

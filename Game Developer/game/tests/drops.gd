@@ -18,6 +18,7 @@ func play() -> void:
 	Bus.it.got.connect(func(_i: Dictionary, _n: int) -> void: took += 1)
 	await _bodies(int(Main.args.get("n", "200")))
 	if Main.args.get("bosses", "1") == "1": await _bosses()
+	await _names()
 	await _bag()
 	await _kept()
 	await _away()
@@ -134,6 +135,19 @@ func _near(q: Drops.Piece, d := 2.0) -> void:
 	hero().place(q.to + Vector3(d, 0, 0), -PI * 0.5)
 	main.view.yaw = -PI * 0.5
 	await step(20)
+
+## Many names: from every side they stand clear of each other.
+func _names() -> void:
+	await _one("epic", 9)
+	var on := 0
+	var most := 0
+	for i in 24:
+		main.view.yaw = TAU * i / 24.0
+		await step(12)
+		var R: Array = Drops._tag_at.values()
+		most = maxi(most, R.size())
+		for a in R.size(): for b in a: if (R[a] as Rect2).intersects(R[b]): on += 1
+	want(on == 0 and most > 5, "nine names from all sides: none lies on another (%d do; %d at once)" % [on, most])
 
 ## The bag full: it stays and says so, once; with room it is taken by E, by F, by a click.
 func _bag() -> void:

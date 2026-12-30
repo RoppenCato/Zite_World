@@ -2,15 +2,40 @@ extends Bot
 ## What the glass shows in a fight, with real foes: a boss that wakes is to be seen (no name of a place, no plate over him, his words low), and a new level in the middle of a fight stands high, is soon gone and lies on no name. Pictures with out=C:/folder; only=boss,level; of=king_gloop one boss
 
 func play() -> void:
-	var only: PackedStringArray = Main.args.get("only", "boss,level").split(",", false)
+	var only: PackedStringArray = Main.args.get("only", "crowd,boss,level").split(",", false)
 	Ui.close()
 	Save.began = true
 	Camps.on = false         # nobody but whom the test sets out
 	Mobs.lawless = true      # they fight in the camp too, where the boars are set out
+	if "crowd" in only: await _crowd()
 	if "boss" in only:
 		for id: String in Main.args.get("of", "king_gloop,vexweave,nyxaroth").split(",", false):
 			for cls: String in Main.args.get("cls", "warrior,magician").split(",", false): await _boss(id, cls)
 	if "level" in only: await _level()
+
+## In the middle of a town full of people no name lies over another, and whoever has something for him keeps his.
+func _crowd() -> void:
+	var P: UiPlates = Ui.it.hud.plates
+	for hub: String in ["aurenhal", "saffra"]:
+		Folk.to(hub)
+		await secs(8.0)
+		var looked := 0
+		var over := 0
+		var most := 0
+		for i in 48:
+			main.view.yaw += TAU / 48.0
+			await secs(0.5)      # who gives way fades over a fifth of a second
+			P.queue_redraw()
+			await RenderingServer.frame_post_draw
+			var L := P.boxes.duplicate()
+			most = maxi(most, L.size())
+			for a in L.size():
+				for b in a:
+					looked += 1
+					if (L[a] as Rect2).grow(-3.0).intersects((L[b] as Rect2).grow(-3.0)):
+						over += 1
+						if over == 1: await pic("crowd_%s" % hub)
+		want(looked > 40 and over <= looked / 100, "%s: names keep off each other (%d pairs looked at, %d over each other, %d names at the most)" % [hub, looked, over, most])
 
 func _turn(u: Unit) -> void: main.view.yaw = atan2(u.at.x - hero().at.x, u.at.z - hero().at.z)
 

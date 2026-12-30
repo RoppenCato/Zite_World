@@ -387,7 +387,8 @@ func _does_quest(w: Dictionary) -> void:
 			doing = "'%s': has it made" % n
 			if await _says(w.who, ["Can you make me something?"]):
 				await shot("has it made")
-				if Ui.panel == "craft": for m: Dictionary in Craft.list(Folk.who(w.who).craft, cls): if m.why == "" and Craft.make(m.id) == "": break
+				if Ui.panel == "craft":
+					for m: Dictionary in Craft.list(Folk.who(w.who).craft, cls): if m.why == "" and Craft.make(m.id) == "": break
 				else:
 					for b in _buttons(): if " coins)" in _words_of(b):
 						await _press(b)
@@ -912,7 +913,7 @@ func _rests() -> void:
 
 func _loots() -> void:
 	for i in 4:
-		if Combat.hero.in_fight or hero().down: return
+		if hero().down or _foe_near(14.0): return
 		await secs(1.0)
 		var c := Mobs.corpse(hero().at, 30.0)
 		if c == null: return

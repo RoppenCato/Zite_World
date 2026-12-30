@@ -214,6 +214,7 @@ static func _step(q: Dictionary, i: int, n := 1) -> void:
 	_stale = true
 	Bus.it.quest.emit(q.id, "step")
 	_ready(q)
+	if not q.ready: Snd.play("quest_step", 0.7)
 
 ## Ready: all is done but the word with him who waits for it.
 static func _ready(q: Dictionary) -> void:
@@ -251,7 +252,6 @@ static func found(q: Dictionary, i: int, at: Vector3) -> void:
 	var t: Dictionary = row(q.id).tasks[i]
 	var th := thing(t.of)
 	if Ui.it: Ui.got(th.get("name", t.of), th.get("icon", ""), 1, "quest")
-	Snd.play("quest_find", 0.8)
 	Finds.flies(at, Color(str(th.get("glow", "#ffe9a0"))))
 	_step(q, i)
 

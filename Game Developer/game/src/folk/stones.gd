@@ -119,7 +119,7 @@ static func travel(id: String) -> void:
 	light.add_child(Glow.ring(HUE, 1.7))
 	light.get_child(2).position.y = 0.06
 	Fx.play("waystone_go", {"at": h.at, "unit": Combat.hero})
-	Snd.play("waystone_travel")
+	Snd.play("waystone_go")
 	h.fixed = {"x": h.at.x, "y": h.at.y, "z": h.at.z, "yaw": h.yaw, "clip": "idle"}
 	_go = {"to": id, "t": 0.0, "light": light, "set": false}
 
@@ -166,7 +166,8 @@ static func home() -> void:
 		Bus.it.refused.emit("Not while you are fighting")
 		return
 	Mounts.off()
-	if Casting.begin("home", "Homeward Charm", CAST, func() -> void: _homeward(), true): Fx.play("home_cast", {"unit": Combat.hero, "t": CAST})
+	if Casting.begin("home", "Homeward Charm", CAST, _homeward, true):
+		Casting.shows("homeward_cast")
 
 static func _homeward() -> void:
 	_wait = CHARM
@@ -227,6 +228,8 @@ static func tick(dt: float) -> void:
 			if _lies == 0.0: rise()
 	_was_down = Hero.it.down
 	var e := Hero.it.at
+	var least := INF
+	var hums := ""
 	for h: Dictionary in Zones.hubs():
 		var d := Vector2(float(h.x) - e.x, float(h.z) - e.z).length()
 		if _nodes.has(h.id):
@@ -234,8 +237,14 @@ static func tick(dt: float) -> void:
 				World.gone(_nodes[h.id].wall)
 				_nodes[h.id].node.queue_free()
 				_nodes.erase(h.id)
-			else: _shine(_nodes[h.id], h.id, dt, e)
+			else:
+				_shine(_nodes[h.id], h.id, dt, e)
+				if d < least:
+					least = d
+					hums = h.id
 		elif d < MAKE + 210.0: _make(h.id)
+	var far := e.distance_to(_nodes[hums].node.position) if hums else INF
+	Snd.bed("waystone_loop", (1.0 - smoothstep(3.0, 26.0, far)) * (0.7 if known.has(hums) else 0.35), _nodes[hums].node.position if hums else null)
 
 static func _make(hub: String) -> void:
 	var n := Node3D.new()

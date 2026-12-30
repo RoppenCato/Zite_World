@@ -11,6 +11,7 @@ var ends := []
 var one_blow := 0.0
 var gave_up := 0
 var _since := 0.0
+var _came := {}
 
 func play() -> void:
 	Save.began = true
@@ -147,6 +148,7 @@ func truly(id: String, at: Vector3) -> void:
 		var lines := []
 		var sums := {}
 		var n := int(Main.args.get("n", "4"))
+		_came = {}
 		for i in n:
 			var o := await _bout(id, at, cls)
 			won += 1 if o.won else 0
@@ -157,7 +159,7 @@ func truly(id: String, at: Vector3) -> void:
 		list.sort_custom(func(x: String, y: String) -> bool: return sums[x] > sums[y])
 		say("%-16s %-8s won %d of %d, %.0f s, cost him %.2f of his health (one plain blow is %.3f of him): %s; hurt by %s" % [id, cls, won, n, secs_ / n, sums.values().reduce(func(x: float, y: float) -> float: return x + y, 0.0), one_blow, " | ".join(lines), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k.trim_prefix(id + "_"), sums[k]]))])
 
-		say("   %s %s, hurt by: %s" % [id, cls, ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k, sums[k]]))])
+		say("   %s %s, came: %s; hurt by: %s" % [id, cls, ", ".join(_came.keys().map(func(k: String) -> String: return "%s %d" % [k, _came[k]])), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k, sums[k]]))])
 
 func _keys(u: Vector2) -> void:
 	for q: Array in [["forward", u.y > 0.35], ["back", u.y < -0.35], ["right", u.x > 0.35], ["left", u.x < -0.35]]: if Input.is_action_pressed(q[0]) != q[1]: hold(q[0], q[1])
@@ -208,11 +210,15 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	var way := Vector3.ZERO
 	var tick := 0
 	gave_up = 0
+	var was_: MobMove = null
 	while not b.dead and not h.dead and t < 300.0 and gave_up == 0:
 		await step()
 		t += F
 		tick += 1
 		_since = t
+		if b.move != was_:      # which of its moves came, and how often, in all the tries together
+			was_ = b.move
+			if was_: _came[was_.o.id] = int(_came.get(was_.o.id, 0)) + 1
 		var u: Unit = b
 		if boss: for q in (b as Boss).helpers: if is_instance_valid(q) and not q.dead and not q.out and (u == b or q.far(h) < u.far(h)): u = q
 		if u.is_("gone") or u.is_("sealed"): u = b

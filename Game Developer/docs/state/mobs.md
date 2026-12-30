@@ -37,22 +37,24 @@ Owner: Curt. Code `game/src/mobs/`, tables `game/data/minds.json` (how each look
 
 ## Who wins, at seven of ten warnings
 
-Real fights by the keys (`bosses how=real n=3 hand=0.7`): of the boss's level, all his things uncommon and of his tier, all skills, three potions. Tries won, the mean time, and in brackets the commit it was measured on. The aim (Roland, GD): about two of three; 60 to 150 s for the first five, 2 to 4 minutes for the later ones; what is told fells him, not the plain blows. The magician's numbers from before 29c7cdd are too kind to her: she had an eighth more health then.
+Real fights by the keys (`bosses how=real n=3 hand=0.7`): of the boss's level, all his things uncommon and of his tier, all skills, three potions. Tries won, the mean time, and in brackets the commit it was measured on. The aim (Roland, GD): about two of three; 60 to 150 s for the first five, 2 to 4 minutes for the later ones; what is told fells him, not the plain blows.
+
+These are the tries by which the bosses were turned; Roland, GD fights a fresh round when the numbers stand. Too kind to the magician are the rows of aaf5b32 and 106013c (she had an eighth more health before 29c7cdd). None of the rows knows that resistance is taken off once and no longer twice (d97e91c0). King Gloop, Vexweave and Vyrathax were turned after the warrior fought them.
 
 | Boss | Level | Warrior | what hurts him most | Magician | what hurts her most |
 | --- | --- | --- | --- | --- | --- |
-| `king_gloop` | 6 | 3 of 3, 83 s (aaf5b32) | plain blows, jump, spit | 1 of 3, 89 s (aaf5b32) | plain blows, jump, spit |
-| `old_bristleback` | 7 | 3 of 3, 100 s (106013c) | long_rush, plain blows, root_up | 2 of 3, 85 s (106013c) | long_rush, plain blows, root_up |
-| `queen_honeymaw` | 7 | 3 of 3, 74 s (aaf5b32) | great_sting, queen_poison, honey_pool | 2 of 3, 83 s (aaf5b32) | plain blows, great_sting, honey_pool |
-| `vexweave` | 13 | 3 of 3, 104 s (106013c) | web_lines, plain blows, venom | 2 of 3, 77 s (106013c) | web_lines, venom, plain blows |
-| `elderbark` | 15 | 2 of 3, 160 s (aaf5b32) | blue_fire, root_rings, plain blows | 2 of 3, 76 s (aaf5b32) | blue_fire, root_rings, plain blows |
-| `gorrok` | 20 | 2 of 3, 99 s (aaf5b32) | king_slam, throw_rock, plain blows | 3 of 3, 104 s (aaf5b32) | king_slam, plain blows, throw_rock |
-| `skarn` | 22 | 3 of 3, 159 s (aaf5b32) | beams, plain blows, colossal_stomp | 3 of 3, 148 s (aaf5b32) | beams, plain blows, colossal_stomp |
-| `vyrathax` | 23 | 3 of 3, 117 s (aaf5b32) | plain blows, lightning_rings, dive | 3 of 3, 132 s (aaf5b32) | dive, plain blows, lightning_rings |
+| `king_gloop` | 6 | 3 of 3, 83 s (aaf5b32) | plain blows, jump, spit | 5 of 5, 86 s (85ac38a) | jump, plain blows, spit |
+| `old_bristleback` | 7 | 3 of 3, 100 s (106013c) | long_rush, plain blows, root_up | 2 of 3, 85 s (8c91ea6) | long_rush, plain blows, root_up |
+| `queen_honeymaw` | 7 | 3 of 3, 74 s (aaf5b32) | great_sting, queen_poison, honey_pool | 3 of 3, 82 s (8c91ea6) | great_sting, queen_poison, plain blows |
+| `vexweave` | 13 | 3 of 3, 104 s (106013c) | web_lines, plain blows, venom | 3 of 5, 90 s (d9dfb7f) | web_lines, plain blows, venom |
+| `elderbark` | 15 | 2 of 3, 160 s (aaf5b32) | blue_fire, root_rings, plain blows | 3 of 3, 88 s (8c91ea6) | root_rings, plain blows, blue_fire |
+| `gorrok` | 20 | 2 of 3, 99 s (aaf5b32) | king_slam, throw_rock, plain blows | 3 of 3, 96 s (8c91ea6) | throw_rock, king_slam, plain blows |
+| `skarn` | 22 | 3 of 3, 159 s (aaf5b32) | beams, plain blows, colossal_stomp | 3 of 3, 125 s (8c91ea6) | beams, colossal_stomp, plain blows |
+| `vyrathax` | 23 | 3 of 3, 117 s (aaf5b32) | plain blows, lightning_rings, dive | 5 of 5, 127 s (d9dfb7f) | dive, plain blows, storm_breath |
 | `sekhar` | 28 | 2 of 3, 124 s (8c91ea6) | poison_pool, plain blows, burrow | 3 of 3, 117 s (8c91ea6) | burrow, poison, plain blows |
-| `ankhamet` | 31 | 3 of 3, 189 s (106013c) | sun_beams, plain blows, royal_curse | 2 of 3, 151 s (106013c) | sun_beams, bolts, plain blows |
+| `ankhamet` | 31 | 3 of 3, 189 s (106013c) | sun_beams, plain blows, royal_curse | 3 of 3, 154 s (8c91ea6) | sun_beams, royal_curse, bolts |
 | `mother_murkroot` | 37 | 2 of 3, 206 s (8c91ea6) | bog_pools, bolts, image_bolts | 3 of 3, 96 s (8c91ea6) | bog_pools, bolts, image_bolts |
-| `mawgrim` | 39 | 3 of 3, 157 s (aaf5b32) | head_slam, frost_breath, plain blows | 3 of 3, 136 s (aaf5b32) | frost_breath, plain blows, venom_breath |
+| `mawgrim` | 39 | 3 of 3, 157 s (aaf5b32) | head_slam, frost_breath, plain blows | 2 of 3, 133 s (8c91ea6) | head_slam, frost_breath, plain blows |
 | `hrimgar` | 45 | 3 of 3, 149 s (106013c) | axe_throw, plain blows, avalanche | 2 of 3, 133 s (106013c) | ring_slam, axe_throw, plain blows |
 | `isolde` | 47 | 3 of 3, 205 s (aaf5b32) | frost_lances, bolts, ice_floor | 3 of 3, 107 s (aaf5b32) | frost_lances, ice_floor, bolts |
 | `dreadmoor` | 52 | 3 of 3, 163 s (8c91ea6) | plain blows, cannon_rows, pistol | 2 of 3, 128 s (8c91ea6) | cannon_rows, plain blows, pistol |
@@ -60,6 +62,25 @@ Real fights by the keys (`bosses how=real n=3 hand=0.7`): of the boss's level, a
 | `morvane` | 57 | 3 of 3, 194 s (aaf5b32) | fire_turn, bolts, thunder_turn | 3 of 3, 144 s (aaf5b32) | fire_turn, bolts, thunder_turn |
 | `nyxaroth` | 59 | 3 of 3, 202 s (aaf5b32) | breath_lanes, plain blows, tail_sweep | 3 of 3, 127 s (aaf5b32) | breath_lanes, plain blows, darkness |
 | `zithrael` | 60 | 3 of 3, 247 s (106013c) | great_cleave, plain blows, falling_sky | 2 of 3, 238 s (106013c) | falling_sky, plain blows, great_cleave |
+
+**Nine of ten warnings** (65ca839, two tries each, both classes): 76 of 76 won. **None heeded**, striking and drinking all the same (two tries each): Gorrok, Ankhamet, Hrimgar and Zithrael always fell him; Thalassor lost once in four. King Gloop as he is now (85ac38a): the heedless warrior wins 1 of 5; the heedless magician was not tried again on these numbers.
+
+## The rare ones
+
+About as hard as two and a half of their cousins (Roland, GD), by `feet_hp feet_swing feet_told` in `minds.json`; Norm's rows are untouched. Real fights without a potion at seven of ten warnings, of its level, uncommon things (`bosses how=real potions=0 who=rare_khepri,scarab`). Before that Khepri, Snowmane and Auntie Bog won every fight.
+
+| Rare | Warrior | cost of his health | Magician | cost of hers |
+| --- | --- | --- | --- | --- |
+| `rare_dewdrop` | 4 of 4, 13 s | 0.50 | 5 of 5, 14 s | 0.46 |
+| `rare_moonfang` | 4 of 4, 26 s | 0.43 | 4 of 4, 26 s | 0.61 |
+| `rare_lodestone` | 3 of 4, 48 s | 0.71 | 4 of 4, 35 s | 0.24 |
+| `rare_khepri` | 4 of 4, 25 s | 0.50 | 4 of 4, 26 s | 0.66 |
+| `rare_auntie` | 5 of 5, 45 s | 0.70 | 5 of 5, 21 s | 0.14 |
+| `rare_snowmane` | 4 of 4, 27 s | 0.35 | 4 of 4, 23 s | 0.67 |
+| `rare_nell` | 4 of 4, 25 s | 0.47 | 4 of 4, 16 s | 0.22 |
+| `rare_palehound` | 4 of 4, 22 s | 0.43 | 4 of 4, 18 s | 0.22 |
+
+Dewdrop was made a little gentler still after the warrior fought it.
 
 ## A new kind, a new special
 

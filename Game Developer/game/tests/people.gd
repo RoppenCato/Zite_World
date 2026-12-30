@@ -118,6 +118,11 @@ func _comes(hub: String) -> void:
 	var ids := {}
 	for p: Person in Folk.people.values(): if p.row.hub == hub: ids[p.row.model] = true
 	say("%d kinds of people in %s, read already: %d" % [ids.size(), hub, ids.keys().filter(func(m: String) -> bool: return Models._scenes.has(m)).size()])
+	var t0 := Time.get_ticks_usec()
+	Lent._all = {}
+	Lent._for = {}
+	Lent.start()
+	say("the movements lent to everybody cost %.0f ms as the game is loaded" % ((Time.get_ticks_usec() - t0) / 1000.0))
 	await tp(h.x - 240.0, h.z, h.x, h.z)
 	var all: Array[float] = []
 	var first := 0.0

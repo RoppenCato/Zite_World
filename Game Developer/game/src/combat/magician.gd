@@ -59,6 +59,7 @@ func m_thunderbolt(N: Dictionary, to: Unit, _at: Vector3) -> void:
 			if q == null: return
 			done.append(q)
 			Called.arc("m_thunderbolt", u, q)
+			Heard.play("m_thunderbolt_jump", q.at)
 			Does.hit(N, q, float(J.share), {"from": u.at, "among": 1}))
 
 ## The nearest within r that has not been struck yet.
@@ -92,7 +93,6 @@ func _leaps(N: Dictionary, to: Unit, done: Array, k: float) -> void:
 	Combat.later(0.11, func() -> void:
 		if q.dead: return
 		Called.arc("m_chain_lightning", to, q)
-		Feel.sound("m_chain_lightning_leap", q.at, 0.7, 1.0 + 0.06 * done.size(), "spell_bolt")
 		_leaps(N, q, done, k * float(A.get("fall", 0.85))))
 
 # ---------------------------------------------------------------- at once, on one
@@ -181,8 +181,10 @@ func m_crystal_tomb(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 	Warrior.own(N, {"sealed": true, "still": true, "fx": Fx.play("m_crystal_tomb_aura", {"unit": me(), "t": float(N.own[0].of), "level": N.level}),
 		"on_end": func(_u: Unit, _how: String) -> void:
 			Fx.play("m_crystal_tomb_hit", {"at": me().at, "unit": me()})
+			Heard.off("m_crystal_tomb_loop")
 			Feel.sound("m_crystal_tomb_hit", me().at, 1.0, 1.0, "gbreak")})
 	Feel.sound("m_crystal_tomb_cast", null, 1.0, 1.0, "spell_ice")
+	Heard.on("m_crystal_tomb_loop")
 
 ## Further on, the way he goes; he stands before what is in the way.
 func m_blink(N: Dictionary, _to: Unit, _at: Vector3) -> void:
@@ -216,7 +218,7 @@ func m_blink(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 
 func m_blizzard(N: Dictionary, _to: Unit, at: Vector3) -> void:
 	_storm = Fx.play("m_blizzard_area", {"at": at, "r": float(N.goes.r), "t": float(N.goes.of), "level": N.level, "school": "frost"})
-	Feel.sound("m_blizzard_cast", at, 1.2, 1.0, "spell_ice")
+	Heard.on("m_blizzard_loop", 1.0, at)
 var _storm: Fx.Handle
 func m_blizzard_beat(N: Dictionary, _to: Unit, at: Vector3) -> void:
 	Feel.sound("m_blizzard_hit", at, 0.9, 1.0, "spell_ice")
@@ -225,13 +227,17 @@ func m_blizzard_beat(N: Dictionary, _to: Unit, at: Vector3) -> void:
 		Extras.chills(u)
 func m_blizzard_end(N: Dictionary, _to: Unit, at: Vector3) -> void:
 	if _storm: _storm.stop()
+	Heard.off("m_blizzard_loop")
 	Extras.zero(Combat.near(at, float(N.goes.r)))
 
 func m_wellspring(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 	_storm = Fx.play("m_wellspring_aura", {"unit": me(), "t": float(N.goes.of), "level": N.level})
-	Feel.sound("m_wellspring_cast", null, 1.0, 1.0, "spell_grow")
+	Heard.on("m_wellspring_loop")
 func m_wellspring_beat(N: Dictionary, _to: Unit, _at: Vector3) -> void: Combat.gain(me().power_max * float(N.goes.get("mana_pct", 12.0)) / 100.0)
-func m_wellspring_end(_N: Dictionary, _to: Unit, _at: Vector3) -> void: if _storm: _storm.stop()
+func m_wellspring_end(_N: Dictionary, _to: Unit, _at: Vector3) -> void:
+	if _storm: _storm.stop()
+	Heard.off("m_wellspring_loop")
+	if me().power > me().power_max * 0.95: Heard.play("m_wellspring_end")
 
 # ---------------------------------------------------------------- the great ones
 
@@ -293,6 +299,7 @@ func m_glacier_orb(N: Dictionary, _to: Unit, at: Vector3) -> void:
 				i += 1
 				if i > int(G.most): break
 				var w := q
+				if i == 1: Heard.play("m_glacier_orb_shard", me_.at)
 				Called.bolt("m_glacier_orb", me_.chest(), q, 26.0, func() -> void:
 					Does.hit(M, w, 1.0, {"from": w.at - u, "still": true, "among": 1})
 					Warrior.lays(N, w), {"school": "frost"})
@@ -334,6 +341,7 @@ func m_phoenix(N: Dictionary, _to: Unit, at: Vector3) -> void:
 		var M := _goes(N)
 		b.on = func(q: Unit) -> void:
 			Fx.play("m_phoenix_hit", {"at": q.chest(), "unit": q, "r": float(G.r), "level": N.level})
+			Heard.play("m_phoenix_attack", q.at)
 			Does.burst(M, q.at, float(G.r), 1.0, {"still": true})
 		Called.add(b))
 
@@ -369,6 +377,6 @@ func m_cataclysm(N: Dictionary, _to: Unit, at: Vector3) -> void:
 			var p := at + Vector3(sin(a), 0, cos(a)) * r * sqrt(randf())
 			p.y = World.height(p.x, p.z)
 			Fx.play("m_cataclysm_hit", {"at": p, "r": 3.0, "school": S[(n[0] + i) % S.size()], "level": N.level})
-		Feel.sound("m_cataclysm_hit", at, 1.2, randf_range(0.8, 1.1), {"fire": "leap_slam", "frost": "gbreak", "thunder": "thunder"}[school])
+		Feel.sound("m_cataclysm_hit", at, 1.2, randf_range(0.8, 1.1), {"fire": "m_meteor_hit", "frost": "m_blizzard_hit", "thunder": "m_stormcaller_hit"}[school])
 		Feel.hold(0.03)
 		for u in Does.burst(_goes(N).merged({"school": school}, true), at, r, 1.0, {"still": true, "quiet": true}): if randf() < 0.35: Combat.throw(u, at, 0.4, 3.6), {"first": 0.35})

@@ -272,7 +272,7 @@ static func _begin(id: String, N: Dictionary, to: Unit, at: Vector3, secs: float
 	h.cast = {"id": id, "name": R.get("name", id.trim_prefix("m_").capitalize()), "icon": R.get("icon", id), "t": 0.0, "of": secs, "channel": channel, "can_break": not Extras.sure_cast(), "school": N.school}
 	_go = {"id": id, "N": N, "to": to, "at": at, "beat": 0.0, "pushed": 0}
 	_go.fx = Fx.play(id + "_cast", {"unit": h, "to": to if to else at, "t": secs, "level": N.level, "school": N.school})
-	Snd.play(id + "_cast")
+	if not channel or Snd.has(id + "_cast"): Snd.play(id + "_cast")      # what is held on hums by itself
 	Moves.gather(id, N, secs, channel)
 	Bus.it.cast_began.emit(h, id, secs)
 
@@ -395,6 +395,7 @@ static func spark(n: int) -> void:
 	if n > 0: n = Extras.more_sparks(n)
 	charges = 0 if n < 0 else mini(most, charges + n)
 	_charge_t = 0.0
+	if n > 0: Heard.play("static_full" if charges == most else "static_charge", null, 0.8, 1.0 + 0.05 * charges)
 	if Sheet.talent("surge") > 0:
 		Sheet.stale()
 		Bus.it.stats_changed.emit()

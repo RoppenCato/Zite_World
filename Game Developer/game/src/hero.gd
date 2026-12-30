@@ -193,7 +193,7 @@ func falls() -> void:
 	_sits = false
 	fixed = null
 	act("death", {"dur": 1.3, "hit": 0.5, "root": true, "stay": true, "k": 16.0, "on": func() -> void: Snd.play("fall", 1.0)})
-	Snd.play("shout_die", 1.0)
+	Heard.play("hero_%s_death" % Heard.sex(), null, 1.0, 1.0, "shout_die")
 	died.emit()
 
 ## A blow has met him: his body gives, and when it was a hard one he reels. He keeps his keys: nothing of it holds him.
@@ -492,7 +492,7 @@ func tick(dt: float) -> void:
 			finish()
 			Does.broken("moved")
 			Extras.dodged()
-			Snd.play("dash", 0.9, randf_range(0.96, 1.05))
+			Heard.play("dodge", null, 1.0, 1.0, "dash")
 			Bits.cloud(at, 0.7)
 	I.dodge = false
 	if not dash.is_empty():
@@ -524,6 +524,7 @@ func tick(dt: float) -> void:
 		lead = -1.0 if gait > 0.25 and gait < 0.75 else 1.0
 		Does.broken("moved")
 		Snd.play("jump", 0.8)
+		if randf() < 0.4: Heard.play("hero_%s_jump" % Heard.sex(), null, 0.5)
 	I.jump = false
 	var was := at
 	_go(dt, dry)

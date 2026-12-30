@@ -13,7 +13,8 @@ const OWN := 22
 ## The movements that go round: the last pose passes into the first.
 const LOOPS := ["idle", "idle_look", "walk", "jog", "run", "gallop", "trot", "sneak", "sneak_walk", "swim", "tread", "carry", "row", "lie", "block", "graze", "alert", "peck", "rest", "sit", "sit_ground", "hammer", "talk", "howl",
 	"idle_arms", "idle_hip", "idle_clasp", "listen", "eat", "drink", "sit_eat", "sit_drink", "tend", "sleep", "pat", "bless", "pickup", "interact",
-	"kneel", "creep", "fly", "shy", "still", "hang", "hill", "sit_talk", "peek", "hide", "hold"]
+	"kneel", "creep", "fly", "shy", "still", "hang", "hill", "sit_talk", "peek", "hide", "hold",
+	"ready_1h", "ready_2h", "ready_staff", "ready_wand", "charge_run", "spin_loop", "leap_air", "cast_loop_1h", "cast_loop_staff", "channel_loop", "ride_idle", "ride_run", "work", "float_idle", "float_go"]
 const FPS := 30.0
 
 var j: Dictionary
@@ -142,7 +143,7 @@ func _mesh(d: Dictionary) -> ArrayMesh:
 			var wide: int = {"VEC3": 3, "VEC4": 4}[j.accessors[int(a.COLOR_0)].type]
 			for i in n * wide:
 				if i % wide < 3: col[i / wide * 4 + i % wide] = _srgb(c.decode_u16(i * 2) / 65535.0)
-				elif stuff: col[i / wide * 4 + 3] = roundi(c.decode_u16(i * 2) / 257.0)
+				else: col[i / wide * 4 + 3] = roundi(c.decode_u16(i * 2) / 257.0)      # how much it does not shine by itself: 1 lit, towards 0 its own light (Percy, AD)
 		var ib := _bytes(int(p.indices))
 		var ix := PackedInt32Array()
 		if int(j.accessors[int(p.indices)].componentType) == 5125: ix = ib.to_int32_array()

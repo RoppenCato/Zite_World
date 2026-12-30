@@ -43,7 +43,7 @@ static func has(id: String) -> bool: return list.any(func(t: Thing) -> bool: ret
 static func bolt(id: String, from: Vector3, to: Unit, speed: float, on: Callable, o := {}) -> float:
 	var t := maxf(0.05, from.distance_to(to.chest()) / maxf(1.0, speed))
 	Fx.play(id + "_fly", {"from": from, "to": to, "t": t, "level": o.get("level", Sheet.level), "school": o.get("school", "holy")}.merged(o, true))
-	Snd.at(id + "_fly", from, 0.8)
+	Heard.flies(id + "_fly", from, t)
 	Combat.later(t, func() -> void: if not to.dead: on.call())
 	return t
 
@@ -58,6 +58,7 @@ static func ground(id: String, at: Vector3, r: float, of: float, every: float, o
 	g.every = every
 	g.t = float(o.get("first", every))
 	g.on = on
+	if Snd.has(id + "_loop"): g.hums(id + "_loop", at)
 	g.fx = Fx.play(id + str(o.get("part", "_area")), {"at": at, "r": r, "t": of, "level": Sheet.level, "school": o.get("school", "fire")})
 	return add(g)
 
@@ -71,7 +72,13 @@ class Thing extends Unit:
 		hp = 1.0
 		hp_max = 1.0
 	func tick(_dt: float) -> void: pass
-	func done() -> void: if fx: fx.stop()
+	var hum := ""
+	func hums(n: String, where: Variant = null) -> void:
+		hum = n
+		Heard.on(n, 1.0, where)
+	func done() -> void:
+		if fx: fx.stop()
+		if hum: Heard.off(hum)
 
 class Ground extends Thing:
 	var every := 1.0
@@ -104,6 +111,7 @@ class Drift extends Thing:
 		Called.it.add_child(node)
 		node.position = at + Vector3(0, high, 0)
 		fx = Fx.play(id + "_aura", {"unit": self, "t": of, "level": Sheet.level})
+		if Snd.has(id + "_loop"): hums(id + "_loop", at)
 	func chest() -> Vector3: return at + Vector3(0, high, 0)
 	func head() -> Vector3: return chest()
 	func spot(_what: String) -> Vector3: return chest()
@@ -112,6 +120,7 @@ class Drift extends Thing:
 		if World.clear(chest(), Vector3(n.x, at.y + high, n.z) + v.normalized() * 0.4) > 0.98: at = n      # before a wall it stays
 		at.y = lerpf(at.y, maxf(World.floor_at(at.x, at.z, at.y + 1.0), World.water(at.x, at.z)), 1.0 - exp(-8.0 * dt))
 		node.position = chest()
+		if hum: Snd.bed(hum, 1.0, chest())
 		t -= dt
 		while t <= 0.0001:
 			t += every

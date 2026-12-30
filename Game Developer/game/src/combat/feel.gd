@@ -75,10 +75,7 @@ static func slow(secs: float, speed := 0.25) -> void: if _slow[0] < secs: _slow 
 
 static func nudge(m: float) -> void: _eye = maxf(_eye, m)
 
-static func sound(n: String, at: Variant = null, loud := 1.0, pitch := 1.0, meanwhile := "") -> void:
-	if meanwhile and not Snd.has(n): n = meanwhile
-	if at == null: Snd.play(n, loud, pitch * randf_range(0.96, 1.05))
-	else: Snd.at(n, at, loud, pitch * randf_range(0.96, 1.05))
+static func sound(n: String, at: Variant = null, loud := 1.0, pitch := 1.0, meanwhile := "") -> void: Heard.play(n, at, loud, pitch, meanwhile)
 
 ## Every blow that is no burn comes here from Combat.harm.
 static func hit(src: Unit, dst: Unit, n: float, how: Dictionary, died: bool) -> void:
@@ -93,9 +90,7 @@ static func hit(src: Unit, dst: Unit, n: float, how: Dictionary, died: bool) -> 
 	var plain: bool = how.school == "physical"
 	if not how.get("quiet"):
 		Fx.play(("swing" if id == "w_attack" else id) + "_hit", {"at": at, "unit": dst, "from": from, "crit": how.crit, "school": how.school, "level": src.level if src else 1, "yaw": atan2(u.x, u.z)})
-		if int(how.get("among", 0)) < 3:
-			sound(id + "_hit", at, 1.0 if mine else 0.7, 1.0, "hit_great" if plain and (how.crit or how.get("great")) else "hit" if plain else {"fire": "spell_fire", "frost": "spell_ice", "thunder": "spell_bolt"}.get(how.school, "spark"))
-			if plain and mine and (how.crit or how.get("great")): Snd.at("thud", at, 0.6, 0.8)
+		Heard.blow(dst, how, at, mine)
 	if not mine: return
 	var s: float = STOP.many if int(how.get("among", 0)) > 0 else how.feel if how.has("feel") else STOP.great if how.get("great") else (STOP.crit if how.crit else STOP.swing if id in ["swing", "w_attack"] else STOP.blow) if plain else STOP.spark if id == "m_wand" else STOP.boltcrit if how.crit else STOP.bolt
 	if died: s = maxf(s, STOP.kill)

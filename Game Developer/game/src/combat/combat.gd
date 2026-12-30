@@ -31,6 +31,7 @@ static func start(_main: Node3D) -> void:
 	_later = []
 	_left = []
 	Feel.start(_main)
+	Heard.start()
 	Does.start()
 	Called.start(_main)
 	Extras.start()
@@ -61,6 +62,7 @@ static func let_go() -> void:
 	Called.clear()
 	aim_at(null)
 	Does.let_go()
+	Heard.quiet()
 	for a in hero.auras.duplicate(): lift(hero, a.id)
 	for u in others.duplicate(): if u.has_method("gone"): u.call("gone")
 	others = []
@@ -258,7 +260,7 @@ static func never(key: String) -> void: _later = _later.filter(func(q: Dictionar
 
 ## A practice dummy, for the warriors' yard and for tests. mortal: it can fall.
 static func dummy(at: Vector3, level := 1, o := {}) -> Unit:
-	var d := Dummy.new(at, level, o)
+	var d := PracticeDummy.new(at, level, o)
 	others.append(d)
 	return d
 
@@ -340,7 +342,9 @@ static func _wear_shield(u: Unit, n: float) -> void:
 		var k := minf(n, float(a.shield))
 		a.shield -= k
 		n -= k
-		if a.shield <= 0.01: _off(u, a, "broken")
+		if a.shield <= 0.01:
+			Heard.play("ward_break", u.chest())
+			_off(u, a, "broken")
 
 ## Rage or mana for him. Gives how much it was.
 static func gain(n: float) -> float:

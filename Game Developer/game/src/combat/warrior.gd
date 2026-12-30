@@ -13,7 +13,7 @@ static func him() -> Hero: return Hero.it
 static func swing(W: Dictionary, to: Unit) -> void:
 	var quick := clampf(2.4 / maxf(0.6, Does.swing_of), 0.85, 1.7) if Hero.it.grip != "2h" else clampf(3.2 / maxf(0.8, Does.swing_of), 0.85, 1.6)
 	Moves.play("swing", {"to": to, "quick": quick, "on": func() -> void: _swung(W, to)})
-	Feel.sound("w_attack_cast", null, 0.55, 1.0 if Hero.it.grip != "2h" else 0.86, "swish")
+	Heard.swing(0.7)
 	_close(to)
 
 static func _swung(W: Dictionary, to: Unit) -> void:
@@ -38,7 +38,7 @@ static func blow(N: Dictionary, to: Unit, more := Callable(), o := {}) -> float:
 	var id: String = N.id
 	_close(to)
 	Fx.play(id + "_cast", {"unit": me(), "to": to, "level": N.level, "school": N.school})
-	Feel.sound(id + "_cast", null, 0.9, 1.0, "heavy" if o.get("heavy", true) else "swish")
+	Heard.swing(0.9)
 	return Moves.play(id, {"to": to, "on": func() -> void:
 		if not _there(to): return
 		var n := Does.hit(N, to, float(o.get("k", 1.0)), {"heavy": true, "from": me().at})
@@ -94,7 +94,9 @@ func w_headsman(N: Dictionary, to: Unit, _at: Vector3) -> void:
 	Extras._took += used
 	blow(N.merged({"min": N.min + add, "max": N.max + add, "great": N.get("great", false) or used >= 40.0}, true), to)
 
-func w_war_cry(N: Dictionary, _to: Unit, _at: Vector3) -> void: shout(N)
+func w_war_cry(N: Dictionary, _to: Unit, _at: Vector3) -> void:
+	Heard.play("hero_%s_cry" % Heard.sex(), null, 0.8)
+	shout(N)
 func w_iron_skin(N: Dictionary, _to: Unit, _at: Vector3) -> void: shout(N, {"fx": Fx.play("w_iron_skin_aura", {"unit": me()})})
 func w_second_wind(N: Dictionary, _to: Unit, _at: Vector3) -> void: shout(N, {"fx": Fx.play("w_second_wind_aura", {"unit": me()})})
 func w_aegis(N: Dictionary, _to: Unit, _at: Vector3) -> void: shout(N, {"fx": Fx.play("w_aegis_aura", {"unit": me(), "r": 1.9})})
@@ -166,15 +168,19 @@ func w_steelstorm(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 	Hero.it.whirl(float(G.of))
 	var fx := Fx.play("w_steelstorm_aura", {"unit": me(), "r": float(G.r) * _reach(), "t": float(G.of), "level": N.level})
 	Feel.sound("w_steelstorm_cast", null, 1.0, 1.0, "shout_charge")
+	Heard.on("w_steelstorm_loop")
 	own(N, {"tick": float(G.every), "free": true, "spins": true, "fx": fx,
 		"on_tick": func(_u: Unit, _a: Dictionary) -> void:
-			Feel.sound("w_steelstorm_beat", null, 0.7, 1.0, "swish_great")
 			for q in round_(N.merged(M, true), 1.0, 0.0, 0.0, {"feel": 0.022}): Combat.throw(q, me().at, 0.35),
-		"on_end": func(_u: Unit, _how: String) -> void: Hero.it.whirls = minf(Hero.it.whirls, 0.05)})
+		"on_end": func(_u: Unit, _how: String) -> void:
+			Heard.off("w_steelstorm_loop")
+			Hero.it.whirls = minf(Hero.it.whirls, 0.05)})
 
 func w_titan(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 	var G: Dictionary = N.goes
-	shout(N, {"wave": G, "fx": Fx.play("w_titan_aura", {"unit": me(), "t": float(G.of), "level": N.level}), "on_end": func(_u: Unit, _how: String) -> void: Hero.it.grow(1.0)})
+	shout(N, {"wave": G, "fx": Fx.play("w_titan_aura", {"unit": me(), "t": float(G.of), "level": N.level}), "on_end": func(_u: Unit, _how: String) -> void:
+		Heard.play("w_titan_end")
+		Hero.it.grow(1.0)})
 	Hero.it.grow(1.45)
 	Feel.nudge(0.4)
 	for u in Combat.near(me().at, 6.0): Combat.throw(u, me().at, 1.5)
@@ -185,6 +191,7 @@ static func titan_wave(T: Dictionary) -> void:
 	if G.is_empty(): return
 	var h := me()
 	var r := float(G.get("r", 6.0))
+	Heard.play("w_titan_wave", null, 0.9)
 	Fx.play("w_titan_area", {"at": h.at, "yaw": h.yaw, "r": r, "wide": deg_to_rad(float(G.get("arc", 140.0))), "t": 0.4, "level": h.level})
 	var N := Does.num("w_titan")
 	var i := 0

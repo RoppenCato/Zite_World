@@ -1,4 +1,4 @@
-class_name Dummy
+class_name PracticeDummy
 extends Unit
 ## A practice dummy: a post with straw arms that takes every blow and mends itself. For the warriors' yard and for every test of the fight. Combat.dummy(at, level, {"mortal": true, "hp": 500, "rank": "boss", "name": ..}).
 

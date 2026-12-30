@@ -9,6 +9,7 @@ Owner: Neil. Code `game/src/combat/`, `hero.gd hands.gd view.gd`, `src/body/`; t
 | `warrior.gd magician.gd` | one function for each ability, by its own name; `<name>_beat` and `<name>_end` for a channel |
 | `called.gd` | bolts, ground that burns, ancestors, phoenix, ball lightning, orb, the ring |
 | `extras.gd` | talents, trinkets, weapon elements that change behaviour; potions, food, trinkets used |
+| `heard.gd` | which sound goes with what: his blade by what it meets, loops, wards, ticks, his voice |
 | `feel.gd` | the held breath, the sweep of the blade, the eye a little nearer |
 | `unit.gd dummy.gd` | the Unit; the practice dummy |
 | `body/moves.gd deeds.gd stance.gd` | how it looks on him |

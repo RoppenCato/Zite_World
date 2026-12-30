@@ -57,6 +57,7 @@
 		{"id": "necropolis", "zone": "goldsands", "name": "The Necropolis", "x": 1180, "z": -210, "r": 140, "mobs": [{"id": "mummy", "levels": [28, 31]}, {"id": "mummy_priest", "levels": [28, 31]}]},
 		{"id": "deathstalker_pit", "zone": "goldsands", "name": "Deathstalker Pit", "x": 1440, "z": 190, "r": 40, "boss": "sekhar", "level": 28},
 		{"id": "buried_palace", "zone": "goldsands", "name": "The Buried Palace", "x": 1370, "z": -290, "r": 45, "boss": "ankhamet", "level": 31},
+		{"id": "dawn_stair", "zone": "goldsands", "name": "The Dawn Stair", "x": 828, "z": -384, "r": 60, "mobs": []},
 		{"id": "leech_shallows", "zone": "mistveil", "name": "Leech Shallows", "x": 650, "z": 870, "r": 120, "mobs": [{"id": "giant_leech", "levels": [32, 33]}]},
 		{"id": "scaleback_huts", "zone": "mistveil", "name": "Scaleback Huts", "x": 820, "z": 1140, "r": 120, "mobs": [{"id": "lizardman_warrior", "levels": [33, 35]}, {"id": "lizardman_shaman", "levels": [33, 35]}]},
 		{"id": "sunken_graves", "zone": "mistveil", "name": "Sunken Graves", "x": 1110, "z": 890, "r": 130, "mobs": [{"id": "drowned_dead", "levels": [34, 36]}, {"id": "bone_archer", "levels": [34, 36]}]},

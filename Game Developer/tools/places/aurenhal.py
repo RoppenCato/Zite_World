@@ -70,13 +70,14 @@ for f in STAIRS4: flight(f, r4, T3, False)
 
 def slope(q):
     """The outer side of a slope: wall under wall, a rail that climbs with it, and the wall at its upper end."""
-    lo = q["y0"]; f1 = land_end[q["id"]]; R = lambda f: q["r"](f) + q["half"] + .3; y = lambda f: lo + (q["y1"] - lo) * min(1, max(0, (f - q["f0"]) / (q["f1"] - q["f0"]))); n = int(math.radians(f1 - q["f0"]) * R(q["f0"]) / 5)
+    lo = q["y0"]; f1 = land_end[q["id"]]; R = lambda f: q["r"](f) + q["half"] + 2.0; y = lambda f: lo + (q["y1"] - lo) * min(1, max(0, (f - q["f0"]) / (q["f1"] - q["f0"]))); n = int(math.radians(f1 - q["f0"]) * R(q["f0"]) / 5)
     for k in range(n):
         a, b = q["f0"] + (f1 - q["f0"]) * k / n, q["f0"] + (f1 - q["f0"]) * (k + 1) / n; c = (a + b) / 2; Y = y(b) - 3.98; p, s = np.array(P(R(a), a)), np.array(P(R(b), b)); m = (p + s) / 2; w = float(np.hypot(*(s - p))); yaw = deg(math.atan2(-(s - p)[1], (s - p)[0])) + 180
         if y(b) - lo < .5: continue
         L.put(A + "terrace_wall", m[0], m[1], yaw, Y=Y, sx=w / 10)
         if Y > lo + .1: L.put(A + "terrace_wall", m[0], m[1], yaw, Y=Y - 4, sx=w / 10)
         L.put(A + "balustrade", m[0], m[1], yaw, Y=y(b) + .02, sx=w / 5)
+        L.put(A + "terrace_walk", m[0], m[1], yaw, Y=y(c) - 4.05, sx=w / 10, clear=False)      # between the rail and where the ground ends one fell in, and never got out (Ross)
         o = P(R(c) + 1.7, c); wd = w * (R(c) + 1.7) / R(c)
         L.put(A + "wall_foot", o[0], o[1], yaw, Y=lo, sx=wd / 10)
         if y(b) - lo > 1.6: L.put(A + "terrace_wall", o[0], o[1], yaw, Y=lo - 3.0, sx=wd / 10); L.put(CL + ["flowerbed_a", "rosebush_a", "flowerbed_b", "rosebush_b"][k % 4], o[0], o[1], k * 50, Y=lo + .95, s=.7, clear=False)

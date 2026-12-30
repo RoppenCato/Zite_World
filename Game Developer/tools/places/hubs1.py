@@ -13,7 +13,7 @@ def hearthglade():
     for a in (20, 62, 118, 160, 205, 335): x, z = at(4.6, a); L.put(T + "log_bench", x, z, face(x, z))
     L.put("props/cauldron_a", cx + 3.2, cz - 6.8, 30); L.put("props/woodpile_a", *at(8.6, 140), 40)
     # the two trees, their stairs and the bridge from deck to deck
-    L.put(T + "treehouse_b", -84, 1283.45, -106); L.put(T + "treehouse_b", -84, 1296.15, 74); L.put(T + "treehouse_a", -98, 1276, 70); L.put(T + "rope_bridge", -84, 1289.8, 0, y=5.0, clear=False); L.goals.append((-84, 1289.8, high(-84, 1289.8) + 4.5, "the rope bridge"))
+    L.put(T + "treehouse_b", -84, 1283.45, -106); L.put(T + "treehouse_b", -84, 1296.15, 74); L.put(T + "treehouse_a", -98, 1276, 70); L.put(T + "rope_bridge", -84, 1289.8, 0, y=5.0, clear=False); L.goals.append((-84, 1289.8, high(-84, 1289.8) + 4.5, "the rope bridge")); L.spot("nest", -84, 1289.8, 0, Y=high(-84, 1289.8) + 4.45)
     # tents: his own by the south path, the others about the fire
     for k, (r, a) in enumerate(((17.5, 62), (20.5, 82), (18, 212))): x, z = at(r, a); L.put(T + "tent_" + "abab"[k], x, z, face(x, z) + (-12, 8, 10)[k]); goods(L, x + 3.4 * math.cos(rad(a + 70)), z + 3.4 * math.sin(rad(a + 70)), 3, 1.0)
     # the first thing he ever sees (World's start: -67, 1316, he looks north): his own tent open at his left hand, a path of lights that leads to the great fire

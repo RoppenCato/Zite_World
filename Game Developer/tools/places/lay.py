@@ -9,7 +9,7 @@
     L.done()                                          checks it on foot, draws it from above into tools/places/out/<id>.png, writes game/world/places/<id>.json
 In the file: x, z, yaw in radians (as spots.json), y over the ground or Y; "spin": [axis, how fast], "bob": metres, "say": words on it, "lean": how much it rises for each metre towards its front (upright things stay upright).
 Heights: Ross's bake in game/world/land/, or where LAND= says."""
-import collections, json, math, os, sys
+import collections, heapq, json, math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -184,10 +184,20 @@ class Lay:
             with np.errstate(invalid="ignore"): ok[id_] &= ~((y > q[6] - TALL) & (y < top - STEP - .02))
         self.grid = (x0, z0, n, cell, Fl, ok); seen = np.zeros_like(ok); sx, sz = start or self.home or (self.cx, self.cz); st = self._cell(sx, sz)
         if st is None: self.notes.append("!! the start %d, %d is blocked" % (sx, sz)); return False
-        todo = collections.deque([st]); seen[st] = True; self.came = {st: None}
-        FL = Fl.tolist(); OK = ok.tolist(); SE = seen.tolist()
+        # what lies near a wall, an edge or a rail costs more: the ways keep to the middle, as people do
+        near = np.zeros(Fl.shape, np.float32); far = max(1, round(.5 / cell)); A2 = np.where(ok, Fl, np.nan).reshape(n, n, K)
+        for w, m in ((far, 1.6), (2 * far, .7)):
+            for da, db in ((0, w), (0, -w), (w, 0), (-w, 0)):
+                B2 = np.full_like(A2, np.nan); B2[max(0, -da):n - max(0, da), max(0, -db):n - max(0, db)] = A2[max(0, da):n - max(0, -da), max(0, db):n - max(0, -db)]
+                level = np.zeros((n, n, K), bool)
+                with np.errstate(invalid="ignore"):
+                    for h in range(K): level |= np.abs(A2 - B2[:, :, h:h + 1]) < .45 * w / far
+                near += (~level).reshape(n * n, K) * m
+        NE = near.tolist(); FL = Fl.tolist(); OK = ok.tolist(); SE = seen.tolist(); todo = [(0., *st)]; self.came = {st: None}; cost = {st: 0.}
         while todo:
-            i, k = todo.popleft(); y = FL[i][k]; a, b = divmod(i, n); ground = k == 0
+            c0, i, k = heapq.heappop(todo)
+            if SE[i][k]: continue
+            SE[i][k] = True; y = FL[i][k]; a, b = divmod(i, n); ground = k == 0
             for da, db in ((0, 1), (0, -1), (1, 0), (-1, 0)):
                 p, q = a + da, b + db
                 if not (0 <= p < n and 0 <= q < n): continue
@@ -195,8 +205,10 @@ class Lay:
                 for h in range(K):
                     e = FL[j][h]
                     if e != e: break
-                    if e <= y + (.62 if ground and h == 0 else .37) and (best is None or e > FL[j][best]): best = h
-                if best is not None and OK[j][best] and not SE[j][best] and FL[j][best] > y - 3: SE[j][best] = True; self.came[(j, best)] = (i, k); todo.append((j, best))
+                    if e <= y + (cell * 1.1 if ground and h == 0 else .37) and (best is None or e > FL[j][best]): best = h
+                if best is not None and OK[j][best] and not SE[j][best] and FL[j][best] > y - 3:
+                    c1 = c0 + 1 + NE[j][best] + (4 if FL[j][best] < y - .5 else 0)
+                    if c1 < cost.get((j, best), 1e9): cost[(j, best)] = c1; self.came[(j, best)] = (i, k); heapq.heappush(todo, (c1, j, best))
         self.seen = np.array(SE); good = True
         for name, s in self.spots.items():
             c = self._cell(s["x"], s["z"], s.get("y"))

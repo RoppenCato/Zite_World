@@ -121,7 +121,7 @@ def saffra():
 
 def stiltmere():
     """Houses that wade: decks and walks over still water, a sunken shrine in their midst, lanterns whose light stands twice."""
-    T = "town/stiltmere/"; M = "nature/mistveil/"; cx, cz = 880, 940; UP = 1.0; Y = UP; TOPY = UP + 1.2; L = Lay("stiltmere", cx, cz, 88, seed=24, home=(880, 936), roads_=False)
+    T = "town/stiltmere/"; M = "nature/mistveil/"; cx, cz = 880, 940; UP = 1.0; Y = UP; TOPY = UP + 1.2; L = Lay("stiltmere", cx, cz, 88, seed=24, home=(886.3, 870.6), roads_=False)
     def walk(a, b, lamp=0, hold=True, ends=(0, 0)):
         """Boards from a to b, a lamp on every so manyeth piece."""
         L.run(T + "walkway", [a, b], 6, Y=Y, clear=hold)

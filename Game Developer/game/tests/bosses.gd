@@ -129,6 +129,7 @@ func one(id: String, at: Vector3) -> void:
 	if not missing.is_empty(): say("!! %s never did %s" % [id, missing])
 	if acts < b.acts.size(): say("!! %s came to act %d only" % [id, acts])
 	if worst > 0.6: say("!! %s was %.1f m under the ground" % [id, worst])
+	_was_heard(id)
 	if not b.dead: return say("!! %s does not fall" % id)
 	await secs(1.0)
 	if b.st != "dead": say("!! %s does not lie" % id)
@@ -136,7 +137,6 @@ func one(id: String, at: Vector3) -> void:
 	if Lies.list.any(func(q: Lies.One) -> bool: return q.src == b): say("!! something of %s's still lies there" % id)
 	await secs(5.0)
 	for q in Mobs.list: if q is Mob and q.owner_ == b and not q.dead: say("!! %s's helper %s still stands" % [id, q.id])
-	_was_heard(id)
 	# and once more: one flees, and it goes home whole
 	if Main.args.has("quick"): return
 	Mobs.clear()

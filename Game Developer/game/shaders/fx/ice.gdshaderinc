@@ -6,7 +6,7 @@ varying vec3 vP; varying flat float vN; varying float vT; varying flat float vB;
 void vertex(){
 	vB=0.; if(dead()) VERTEX=vec3(0.);
 	else { vec3 f=CUSTOM0.xyz; float t=(age()-CUSTOM0.w*S.y)/S.x, g=clamp(t,0.,1.); g=S.z>.5?1.:1.-pow(max(1.-g,0.),3.)+.14*sin(g*PI)*(1.-g); vT=length(VERTEX-f); vP=VERTEX; vN=CUSTOM0.w;
-		vec3 p=(MODEL_MATRIX*vec4(f,1.)).xyz; float w=.10*length(MODEL_MATRIX[0].xyz); vB=way(p,w,CAMERA_POSITION_WORLD); if(S.z>.1&&S.z<.5) vB=max(vB,before(p,MODEL_MATRIX[3].xyz,.4*length(MODEL_MATRIX[0].xyz),CAMERA_POSITION_WORLD,w));
+		vec3 p=(MODEL_MATRIX*vec4(f,1.)).xyz; float w=.10*length(MODEL_MATRIX[0].xyz); vB=way(p,w,CAMERA_POSITION_WORLD); if(S.z>.1&&S.z<.5) vB=max(vB,before(p,MODEL_MATRIX[3].xyz,.4*length(MODEL_MATRIX[0].xyz),CAMERA_POSITION_WORLD,w,.45));
 		if(S.z<.5) g*=mix(1.,.36,vB); VERTEX=f+(VERTEX-f)*g; }
 }
 void fragment(){

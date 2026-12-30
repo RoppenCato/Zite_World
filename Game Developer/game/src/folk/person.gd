@@ -3,7 +3,7 @@ extends RefCounted
 ## One of the people: where he stands, what he does all day, his figure while somebody is near enough to see it. Owner: Dale. Who they are: data/npcs.json; whoever asks for them goes through Folk.
 ## He is a line in a table until the hero comes within MAKE metres; then he gets a figure (game/models/folk/<id>.glb, or the starter's people dressed as npcs.json says under "stand_ins"), and loses it again beyond LOSE.
 ## Near the eye he moves as the hero does (Man.folk); from FULL on by his movements alone; from HALF on only every third frame, from FAR on he is not seen.
-## `way`: stand; work (his `clip`, with pauses); sit; walk (about his place, `roam` metres); child (the same, running); guard (stands, now and then walks his beat).
+## `way`: errand (a passer-by: passer.gd); stand; work (his `clip`, with pauses); sit; walk (about his place, `roam` metres); child (the same, running); guard (stands, now and then walks his beat).
 
 const MAKE := 85.0
 const LOSE := 120.0
@@ -42,6 +42,11 @@ var _next_line := 0.0
 var _said := 0
 var _frame := 0
 var _due := 0.0
+static var eye := Vector3.ZERO                ## where the game's eye is and where it looks, told by Folk once a frame:
+static var ahead := Vector3.FORWARD
+static var spares := true                     ## whoever is far beside the picture or behind it is moved seldom, and his limbs not at all. (Tests that look with an eye of their own put it off.)
+var _blind := false
+var _told := {}
 var _speaks := false
 var _his := false                ## his figure is Percy's own, not the starter's in other clothes
 var _talks := false
@@ -49,6 +54,9 @@ var _word := "talk"              ## which of the two ways he talks this time
 var _cheers := 0.0
 var _glad := "cheer"
 var _pace := 1.0
+var _heard := 0.0
+var _hears := "listen"
+var _legs := 1.0                 ## how long they are, against the hero's
 
 func _init(r: Dictionary) -> void:
 	row = r
@@ -91,8 +99,7 @@ func _make(into: Node3D) -> void:
 			node = s
 			_anim = node.find_child("AnimationPlayer", true, false)
 			if _anim: _anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-			_borrow()
-			for n: String in ROUND: if _anim and _anim.has_animation(n): _anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+			if _anim: _legs = Lent.lend(_anim, node.find_child("Skeleton3D", true, false)) * float(row.get("tall", 1.0))
 			_pace = 0.93 + (absi(hash(id)) % 15) / 100.0      # no two breathe in step
 			node.scale = Vector3.ONE * float(row.get("tall", 1.0))
 			var cloth := node.find_child("dye", true, false) as MeshInstance3D      # his own colour: two of one model are no twins
@@ -113,20 +120,6 @@ func _make(into: Node3D) -> void:
 	if _fig: node = _fig
 	into.add_child(node)
 	if row.model == "folk/ghost" and _fig: for p: String in _fig.parts: (_fig.parts[p] as MeshInstance3D).transparency = 0.45
-
-## Percy's first sixteen have five movements, the later ones fifteen on the same bones: whoever lacks one takes it from them.
-const LENDER := "folk/desert_f"
-static var _lent := {}
-func _borrow() -> void:
-	if _anim == null or not Models.has(LENDER): return
-	if _lent.is_empty():
-		var from := Models.make(LENDER, "figure")
-		var a := from.find_child("AnimationPlayer", true, false) as AnimationPlayer
-		if a: for n in a.get_animation_list(): _lent[n] = a.get_animation(n)
-		from.free()
-	var mine := _anim.get_animation_library("")
-	for n: String in _lent:
-		if not mine.has_animation(n): mine.add_animation(n, _lent[n])
 
 ## A weapon of the starter's in his hand, those whose shape there is.
 func _arms(a: Dictionary) -> Dictionary:
@@ -182,7 +175,9 @@ func tick(dt: float, h: Vector3, into: Node3D, speaks: bool, may_make: bool) -> 
 	if d >= FAR: return made
 	_due += dt
 	_frame += 1
-	if d > HALF and _frame % 3: return made
+	var off := at - eye
+	_blind = spares and off.dot(ahead) < off.length() * 0.45 and d > 3.0
+	if _frame % (4 if _blind else 3 if d > HALF else 2 if d > 28.0 else 1): return made
 	var t := _due
 	_due = 0.0
 	_live(t, h)
@@ -216,8 +211,10 @@ func _live(dt: float, h: Vector3) -> void:
 	if (_speaks or line != "") and not _talks: _word = "talk2" if randf() < 0.5 else "talk"
 	_talks = _speaks or line != ""
 	_cheers -= dt
+	_heard -= dt
 	if go <= 0.0 and way != "sit":
 		if _cheers > 0.0: clip = _glad
+		elif _heard > 0.0 and clip == "" and not _talks and _anim: clip = _hears
 		elif _talks and clip == "" and (_his or _anim): clip = _word      # the starter's people speak with their hands by themselves
 	_v = lerpf(_v, go, 1.0 - exp(-6.0 * dt))
 	yaw = wrapf(yaw + angle_difference(yaw, want) * (1.0 - exp(-(4.5 if go > 0.0 or _speaks else 3.0) * dt)), -PI, PI)
@@ -231,6 +228,11 @@ func _speak_up() -> void:
 	_line_t = 2.2 + line.length() * 0.05
 	_hush = Main.it.clock + _line_t + 2.5
 	_next_line = 45.0 + randf() * 60.0
+
+## Somebody stands before him for so long: he listens to him, or tells him something.
+func hears(t: float, tells: bool) -> void:
+	_heard = t
+	_hears = "talk" if tells else "listen"
 
 ## A quest is done: he is glad of it, where his figure can be.
 func glad() -> void:
@@ -286,16 +288,25 @@ func _show(dt: float, o: Dictionary, clip: String, sits: bool) -> void:
 		elif row.has("calling"): o.calling = row.calling
 		Man.folk(_fig, at, yaw, dt, o)
 		return
-	node.position = at
-	node.rotation.y = yaw
-	if _anim == null: return
-	var n := _nearest_clip("walk" if _v > 0.1 else clip if clip else "idle")
+	var k := node.scale.x
+	node.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(k, k, k)), at)
+	if _anim == null or _blind and _now: return
+	var n := _nearest_clip("walk" if _v > 0.1 and not clip.begins_with("walk") else clip if clip else "idle")
 	if _now != n and _anim.has_animation(n):
 		_anim.play(n, 0.25)
 		if _now == "": _anim.seek(randf() * _anim.get_animation(n).length)
 		_now = n
-	_anim.advance(dt * _pace)
+	_anim.advance(dt * (clampf(_v / (Lent.pace * _legs), 0.5, 2.2) if n.begins_with("walk") or n == "carry" else _pace))      # the feet hold still on the ground
 
-## What the others are told of him (Folk.list).
+## What the others are told of him (Folk.list). One and the same table from frame to frame: whoever wants to keep it, copies it.
 func told() -> Dictionary:
-	return {"id": id, "name": row.name, "words": row.words, "at": at, "yaw": yaw, "tall": tall, "node": node, "mark": mark, "dim": dim, "line": line, "kind": "person", "d": d, "hub": row.hub}
+	if _told.is_empty(): _told = {"id": id, "name": row.name, "words": row.words, "at": at, "yaw": yaw, "tall": tall, "node": node, "mark": mark, "dim": dim, "line": line, "kind": "person", "d": d, "hub": row.hub}
+	_told.at = at
+	_told.yaw = yaw
+	_told.tall = tall
+	_told.node = node
+	_told.mark = mark
+	_told.dim = dim
+	_told.line = line
+	_told.d = d
+	return _told

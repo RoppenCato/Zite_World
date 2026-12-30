@@ -60,7 +60,6 @@ static var _on := -1                  ## World.built when this was laid out
 static var _k := 0
 static var _was := Vector3.INF
 static var _cloth: ShaderMaterial
-static var _both: ShaderMaterial
 const OPEN: Array[String] = ["/tent", "rug", "stall", "bazaar", "cushions", "campfire", "goblin_hut", "/forge", "market_hall", "wagon", "anvil"]
 static var _worn: Array = []           ## [x, z, how far, whose earth or null]: where the grass is trodden
 static var _treads := {}              ## solids one walks on -> wood or cobble
@@ -415,24 +414,15 @@ static func _mesh(m: String, now := false) -> Array:
 	_meshes[m] = L
 	return L
 
-## Percy, AD's houses have leaves, petals and panes with one side only: the shader of things, both sides drawn and lit alike.
-static func _leafy() -> ShaderMaterial:
-	if _both == null:
-		var f := Shader.new()
-		f.code = (load("res://shaders/thing.gdshader") as Shader).code.replace("cull_back", "cull_disabled").replace("(FRONT_FACING?1.:-1.)", "1.").replace("void fragment(){", "void fragment(){ if(!FRONT_FACING) NORMAL=-NORMAL;")
-		_both = ShaderMaterial.new()
-		_both.shader = f
-	return _both
-
 static func _mat(m: String, part: String) -> Material:
 	if part.begins_with("cloth"):
 		if _cloth == null:
 			_cloth = ShaderMaterial.new()
 			_cloth.shader = load("res://world/places/cloth.gdshader")
 		return _cloth
-	if not m.begins_with("nature/") or not (Models.has(m) or _grown(m)): return _leafy() if Models.has(m) else Look.mat("thing")
+	if not m.begins_with("nature/") or not (Models.has(m) or _grown(m)): return Look.mat("built")
 	var name := m.get_slice("/", 2)
-	for w: String in STONE: if w in name: return Look.mat("thing")
+	for w: String in STONE: if w in name: return Look.mat("built")
 	for w: String in GLASS: if name.begins_with(w): return Look.mat("crystal")
 	return Look.mat("plant")
 

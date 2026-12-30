@@ -414,6 +414,12 @@ func _offers() -> void:
 			if not r.has("craft"): continue
 			var says: bool = Speech._choices(r.id).any(func(q: Array) -> bool: return q[0] == "Can you make me something?")
 			want(says == not Craft.list(r.craft, c).is_empty(), "%s offers a %s to make something: %s" % [r.id, c, str(says)])
+		for l: int in [19, 20, 29, 30]:
+			_start(c, l)
+			var hums: bool = Speech._choices("emrys").any(func(q: Array) -> bool: return q[0] == "What is it that hums?")
+			want(hums == (c == "magician" and l in [20, 29]), "Emrys, to a %s of %d, of what hums: %s" % [c, l, str(hums)])
+		want("thirty" in Speech.HUM and Quests.first("gs_sparks") == 30, "and he says the right level")
+		_start(c, 6)
 		Sheet.outfit(6, "uncommon", false)
 		for id: String in ["scroll_might_mad_1", "scroll_stone_bold_1", "scroll_might_sure_1"]: Sheet.give(Items.make(id))
 		want(Sheet.bag[Speech._scroll_for("quentin")[0]].item.id == "scroll_might_sure_1", "without his quest: the one that stays")

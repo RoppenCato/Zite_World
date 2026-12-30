@@ -110,14 +110,17 @@ func play() -> void:
 	await _light_all()
 	want(DawnScene._hits.is_empty(), "nothing is left to strike")
 	want(DawnScene._warm > 0.2, "the great one glows at once (%.2f)" % DawnScene._warm)
+	var called := 0
 	for i in 4:      # as she stands, the great one at her back; then she turns round to it
 		if i == 2: look_at_(DawnScene._at.great.x, DawnScene._at.great.z)
 		if Main.args.has("pics") and DawnScene.phase == "": await pic("waits_%d" % i, true)
 		var h := Combat.hero
 		say("%.1f s after the third: quiet for %.1f, fight %s, casts %s, board '%s', glow %.2f" % [Combat.clock - _third, DawnScene._still, h.in_fight, not h.cast.is_empty(), Ui.panel, DawnScene._warm])
 		await secs(0.8)
+		called = maxi(called, DawnScene._called)
 	# ---- what can go wrong
 	want(await until(func() -> bool: return DawnScene.phase == "opens", 25.0), "it begins by itself when all is quiet")
+	want(called == DawnScene.CALLS.size(), "it has called him from behind (%d times)" % called)
 	want(_third > 0.0 and Combat.clock - _third < 7.0, "and soon: %.1f s after the third" % (Combat.clock - _third))
 	want(Mobs.peace, "nobody minds him now")
 	await secs(9.0)

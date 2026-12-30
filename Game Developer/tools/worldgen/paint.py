@@ -10,10 +10,10 @@ PAL = {
     "dragonspine": dict(a=(98, 148, 82), b=(142, 166, 92), sun=(206, 192, 120), deep=(84, 92, 148), lush=(86, 160, 104), rock=(132, 108, 156), rock2=(204, 164, 182), path=(184, 160, 142), sand=(204, 188, 178), snow=(240, 242, 253), glow=(255, 150, 226), drift=(186, 132, 206), drift2=(130, 196, 250), wood=(70, 112, 84)),
     "crownlands": dict(a=(118, 184, 78), b=(168, 206, 92), sun=(236, 218, 122), deep=(78, 156, 112), lush=(92, 188, 104), rock=(202, 190, 178), rock2=(232, 218, 196), path=(224, 200, 156), sand=(242, 226, 184), snow=(244, 246, 252), glow=(150, 244, 236), drift=(255, 164, 202), drift2=(255, 238, 196), wood=(92, 152, 78)),
     "goldsands": dict(a=(238, 184, 102), b=(246, 208, 134), sun=(255, 226, 154), deep=(212, 126, 106), lush=(118, 176, 88), rock=(212, 128, 84), rock2=(240, 178, 116), path=(250, 220, 164), sand=(242, 194, 114), snow=(246, 240, 236), glow=(70, 214, 220), drift=(232, 150, 116), drift2=(250, 214, 160), wood=(196, 168, 88)),
-    "mistveil": dict(a=(88, 118, 58), b=(134, 142, 62), sun=(188, 176, 84), deep=(52, 72, 70), lush=(70, 134, 72), rock=(104, 106, 96), rock2=(142, 140, 112), path=(140, 120, 84), sand=(166, 152, 108), snow=(226, 232, 226), glow=(176, 255, 128), drift=(150, 112, 170), drift2=(196, 196, 96), wood=(66, 88, 56)),
+    "mistveil": dict(a=(70, 106, 60), b=(106, 126, 62), sun=(160, 158, 80), deep=(44, 66, 66), lush=(58, 128, 78), rock=(104, 106, 96), rock2=(142, 140, 112), path=(118, 98, 74), sand=(112, 106, 80), snow=(226, 232, 226), glow=(176, 255, 128), drift=(150, 112, 170), drift2=(196, 196, 96), wood=(66, 88, 56)),
     "frostfang": dict(a=(226, 235, 251), b=(210, 225, 249), sun=(255, 226, 224), deep=(150, 174, 236), lush=(180, 226, 246), rock=(98, 104, 156), rock2=(150, 156, 204), path=(206, 200, 216), sand=(210, 218, 238), snow=(234, 240, 253), glow=(130, 226, 255), drift=(244, 198, 224), drift2=(176, 222, 250), wood=(196, 212, 234)),
     "stormcoast": dict(a=(78, 142, 96), b=(118, 164, 98), sun=(184, 190, 112), deep=(56, 102, 116), lush=(66, 158, 118), rock=(96, 106, 128), rock2=(148, 152, 160), path=(186, 170, 140), sand=(230, 214, 176), snow=(232, 238, 246), glow=(120, 236, 230), drift=(232, 150, 186), drift2=(206, 200, 120), wood=(64, 114, 84)),
-    "evernight": dict(a=(84, 60, 138), b=(116, 76, 164), sun=(164, 108, 196), deep=(40, 36, 98), lush=(66, 92, 170), rock=(68, 58, 102), rock2=(112, 92, 146), path=(132, 118, 158), sand=(120, 112, 150), snow=(196, 194, 236), glow=(196, 112, 255), drift=(98, 196, 255), drift2=(214, 120, 206), wood=(52, 44, 104)),
+    "evernight": dict(a=(84, 60, 138), b=(116, 76, 164), sun=(164, 108, 196), deep=(40, 36, 98), lush=(66, 92, 170), rock=(68, 58, 102), rock2=(112, 92, 146), path=(206, 186, 200), sand=(120, 112, 150), snow=(196, 194, 236), glow=(196, 112, 255), drift=(98, 196, 255), drift2=(214, 120, 206), wood=(52, 44, 104)),
 }
 GRASS = ["none", "meadow", "tall", "fern", "alpine", "dune", "reed", "frost", "sea", "violet", "glow"]                      # ground.png's grass kinds: R of grass.png = 24 * number
 FLOWER = ["none", "daisy", "poppy", "bluebell", "buttercup", "tulip", "clover", "moonflower", "gleamcap", "heather", "alpine", "rose", "desertrose", "marshlight", "frostflower", "thrift", "nightrose", "starflower"]   # B = 14 * number
@@ -94,10 +94,11 @@ def paint(L, say=print):
     say("  colours")
 
     # ---- grass and flowers
-    thick = {"sunblossom": 1.0, "moonwhisper": .62, "dragonspine": .62, "crownlands": .85, "goldsands": .10, "mistveil": .85, "frostfang": .16, "stormcoast": .85, "evernight": .80}
-    tk = sum(q[ZI[z]] * v for z, v in thick.items()); gr = cl(G["grass"] * 1.15 + G["moss"] * .55 + G["sand"] * .16 * ss(.1, .4, n30) + G["snow"] * .22 * ss(.12, .4, n30)) * tk * cl(.62 + n30 * 1.1 + n8 * .3) * (1 - under) * ss(-.3, .8, dry); gr = gr * (1 - trod * .55) * (1 - camp * .4)
+    thick = {"sunblossom": 1.0, "moonwhisper": .62, "dragonspine": .62, "crownlands": .85, "goldsands": .10, "mistveil": .62, "frostfang": .16, "stormcoast": .85, "evernight": .80}
+    tk = sum(q[ZI[z]] * v for z, v in thick.items()); gr = cl(G["grass"] * 1.15 + G["moss"] * .55 + G["sand"] * .16 * ss(.1, .4, n30) + G["snow"] * .22 * ss(.12, .4, n30)) * tk * cl(.62 + n30 * 1.1 + n8 * .3) * (1 - under) * ss(-.3, .8, dry); gr = gr * (1 - trod * .55) * (1 - camp * .4) * (1 - .9 * qz("mistveil") * ss(.0, .14, L.face - h) * ss(-.25, .1, n8 + n4 * .5 + .12))      # the marsh's pools are open water with tufts in it
+    gr = gr * (1 - qz("mistveil") * .85 * ss(.05, -.22, n30 + n8 * .35))      # and bare wet ground between its tussocks
     L.thick = cl(gr)
-    tall = cl(.42 + n30 * .9 + wide * .5 + ss(16, 3, dry) * .5 - trod * .35 - camp * .3 + wood * .1); num = np.argmax(np.stack(q), 0); kind = np.array([KIND[z] for z in ZONES], np.uint8)[num]
+    tall = cl(.42 + n30 * .9 + wide * .5 + ss(16, 3, dry) * .5 - trod * .35 - camp * .3 + wood * .1); tall = cl(tall - .30 * qz("mistveil")); num = np.argmax(np.stack(q), 0); kind = np.array([KIND[z] for z in ZONES], np.uint8)[num]
     kind = np.where((kind == 1) & (tall > .62) & (n30 > .12), 2, kind); kind = np.where((num <= 3) & (num != 1) & (wood > .6), 3, kind); kind = np.where((num == 1) & (vein > .35), 10, kind); kind = np.where((dry < 4) & (dry > 0) & np.isin(num, [0, 1, 3, 4]) & (n8 > 0), 6, kind); kind = np.where(gr < .02, 0, kind)
     bloom = np.zeros((N, N), np.uint8); best = np.full((N, N), f32(-9), f32)
     for z in ZONES:

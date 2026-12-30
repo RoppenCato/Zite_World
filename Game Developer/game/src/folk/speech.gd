@@ -7,7 +7,7 @@ static var _put_off := {}            ## quests he has said "not now" to this eve
 
 static func open(who: String) -> void:
 	var said := Quests.spoken(who)
-	if said: return show({"text": said, "choices": [["Farewell", bye, "bye"]]}, who)
+	if said: return show({"text": said, "choices": ([["Something else", _talk.bind(who), ""]] if _menu(who).choices.size() > 1 else []) + [["Farewell", bye, "bye"]]}, who)
 	for q: Array in _quests(who): if q[1] == "ready" or q[1] == "open" and not _put_off.has(q[0]): return quest(who, q[0])
 	_talk(who)
 
@@ -85,7 +85,7 @@ static func _not_now(who: String, id: String) -> void: after(who, id)
 static func after(who: String, id := "") -> void:
 	if id and Quests.state(id) == "open": _put_off[id] = true
 	for q: Array in _quests(who):
-		if q[0] != id and (q[1] == "ready" or q[1] == "open" and not _put_off.has(q[0])): return quest(who, q[0])
+		if q[1] == "ready" or q[0] != id and q[1] == "open" and not _put_off.has(q[0]): return quest(who, q[0])      # also the one just taken, if he had done it already
 	if Quests.state(id) == "open" and _menu(who).choices.size() > 2: _talk(who)
 	else: bye()
 

@@ -173,14 +173,16 @@ def grow(L, f):
     return R
 
 
-def sow(L, say=print):
-    f = fields(L); L.f = f; rng = np.random.default_rng(404); M = 1.0; n1 = int(SIZE / M) + 1; full = np.zeros((n1, n1), bool)
+def sow(L, say=print, more=None):
+    """more: rows as grow() gives them, sown between what stands already (marsh.py); then nothing else is sown."""
+    f = fields(L); L.f = f; rng = np.random.default_rng(404 if more is None else 405); M = 1.0; n1 = int(SIZE / M) + 1; full = np.zeros((n1, n1), bool)
     # what is kept free from the start: ways, what Chuck builds, camps, lairs
     big = lambda m: np.kron(m[:-1, :-1], np.ones((2, 2), bool))
     keep = (L.dr < 5.5) | (L.dt < 3.8) | (L.bare > .4) | L.taken | (L.den < 37) | (np.hypot(X, Z) < 215); full[:-1, :-1] = big(keep)
-    rows_ = grow(L, f); out = {}; total = 0; order = sorted(range(len(rows_)), key=lambda i: -rows_[i][4]["free"] - (.2 if rows_[i][4].get("solid", 0) else 0)); s = f["slope"]
+    rows_ = grow(L, f) if more is None else more; out = {} if more is None else dict(L.plants); total = 0; order = sorted(range(len(rows_)), key=lambda i: -rows_[i][4]["free"] - (.2 if rows_[i][4].get("solid", 0) else 0)); s = f["slope"]
     gx, gz, gs = (np.array(q, f32) for q in zip(*L.greats))                         # the great trees first, where their roots lie
-    for q in range(3):
+    for p, k in out.values(): i_, j = ((p[:, 0] + HALF).astype(int), (p[:, 2] + HALF).astype(int)); R_ = int(np.ceil(k["solid"] * 1.6)); [full.__setitem__((np.clip(j + a, 0, n1 - 1), np.clip(i_ + b, 0, n1 - 1)), True) for a in range(-R_, R_ + 1) for b in range(-R_, R_ + 1)]
+    for q in range(3 if more is None else 0):
         m = np.arange(len(gx)) % 3 == q; k = dict(far=BIG, solid=1.7); a = np.column_stack([gx[m], look(L.h, gx[m], gz[m]) - .5, gz[m], rng.random(m.sum()) * 6.283, .85 + gs[m] * .38, np.clip(rng.normal(.5, .2, m.sum()), 0, 1)]).astype(f32); out["nature/moonwhisper/elder_%s" % "abc"[q]] = (a, k); total += len(a)
     for x, z in zip(gx, gz): j, i_ = int(z + HALF), int(x + HALF); full[max(0, j - 5):j + 6, max(0, i_ - 5):i_ + 6] = True
     for i in order:
@@ -216,7 +218,7 @@ def sow(L, say=print):
             if m.any():
                 id_ = nm if nm.count("/") > 1 else "nature/%s" % nm if "/" in nm else "nature/%s/%s" % (zone, nm); a = np.column_stack([x, y, z, yaw, size, shade])[m].astype(f32); total += len(a)
                 out[id_] = (np.vstack([out[id_][0], a]), out[id_][1]) if id_ in out else (a, k)
-    L.plants = out; say("  %d plants of %d kinds" % (total, len(out)))
+    L.plants = out; say("  %d plants%s of %d kinds" % (total, "" if more is None else " more", len(out)))
     return out
 
 

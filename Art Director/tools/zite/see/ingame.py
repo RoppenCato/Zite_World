@@ -8,8 +8,8 @@ More: W=640 H=400 COLS=3 T=280 before it; what stands last and has a '=' goes to
 Pictures in work/game/<name>/, the sheet in work/game/<name>.png"""
 import os, subprocess, sys, glob
 from PIL import Image, ImageDraw, ImageFont
-HERE = os.path.dirname(os.path.abspath(__file__)); AD = os.path.abspath(os.path.join(HERE, '..', '..', '..')); GD = os.path.join(os.path.dirname(AD), 'Game Developer')
-PLAY = os.path.join(AD, 'work', 'play'); sh = r'C:\Program Files\Git\bin\sh.exe'; sh = sh if os.path.exists(sh) else 'sh'
+HERE = os.path.dirname(os.path.abspath(__file__)); AD = os.path.abspath(os.path.join(HERE, '..', '..', '..')); GD = os.environ.get('FROM') or os.path.join(os.path.dirname(AD), 'Game Developer')      # FROM: another checkout's Game Developer folder, COPY: the name of its copy in work/
+PLAY = os.path.join(AD, 'work', os.environ.get('COPY', 'play')); sh = r'C:\Program Files\Git\bin\sh.exe'; sh = sh if os.path.exists(sh) else 'sh'
 if sys.argv[1] == 'sync':
     import shutil
     for d in ('game', 'tools'): r = subprocess.run(['robocopy', os.path.join(GD, d), os.path.join(PLAY, d), '/MIR', '/NFL', '/NDL', '/NJH', '/NP', '/R:1', '/W:1'], capture_output=True, text=True, errors='replace'); print(d, 'copied' if r.returncode < 8 else r.stdout[-600:])

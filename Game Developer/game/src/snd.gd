@@ -395,7 +395,7 @@ func _music(dt: float) -> void:
 	var p := wish if wish else "night" if env.night > 0.6 else "village" if _town else "day"
 	if index.music.has("music_" + p): p = "music_" + p
 	var great := p.contains("boss") or p.ends_with("title")      # these begin at once and go round
-	if fighting and not great and clock < due + LONG: rest = maxf(rest, clock + randf_range(6.0, 14.0))      # what plays goes on; a new one waits for the end of the fight, but not for ever: he who goes from fight to fight has music too
+	if fighting and not great and clock < due + LONG: rest = minf(maxf(rest, clock + randf_range(6.0, 14.0)), due + LONG)      # what plays goes on; a new one waits for the end of the fight, but not for ever: he who goes from fight to fight has music too
 	if p != "" and not index.music.has(p): p = "day" if wish != "none" else ""
 	if p != _of:       # he has come to another place: soon there may be a piece, and at the start screen at once
 		_of = p

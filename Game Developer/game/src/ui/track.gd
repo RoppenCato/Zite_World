@@ -13,6 +13,7 @@ var _hidden := false                ## a board stands where it stands
 var _over := ""
 var _wait := 0.0
 var _flash := {}                    ## id, or "id number of the task" -> how fresh its last step is
+var _calm := 0.0                     ## so long nothing has moved: then hardly any ground is left behind the words
 var _have := {}                     ## the same -> how many he had
 
 func start() -> void:
@@ -25,6 +26,8 @@ func start() -> void:
 		if state != "taken": _flash[id] = 1.0)
 
 func tick(dt: float) -> void:
+	_calm = 0.0 if _flash or _over else _calm + dt
+	if _calm > 5.0 and _calm < 8.0: queue_redraw()
 	for id: String in _flash.keys():
 		_flash[id] -= dt * 0.55
 		if _flash[id] <= 0.0: _flash.erase(id)
@@ -75,20 +78,23 @@ func _draw() -> void:
 	var x := s.get_center().x + ASIDE
 	var y := roundf(s.size.y * 0.61)
 	var low := s.end.y - 142.0
-	var high := 0.0      # a dark soft ground under all of it, or it is lost in bright grass
+	var high := 0.0
+	var wide := 0.0
 	var many := 0
 	for q: Dictionary in _rows.slice(0, MOST):
 		var h := _tall(q)
 		if many and y + high + h > low: break
 		high += h
 		many += 1
-	_all = Rect2(x - 12.0, y - 9.0, W + 16.0, high + 8.0 + (16.0 if _rows.size() > many else 0.0))
-	UiLook.lay(self, "plate", _all, 0.62 - 0.22 * World.now.night)
+		wide = maxf(wide, minf(W, 18.0 + UiLook.wide(q.name, 17, UiLook.strong)))
+		for l in ([q.leads] if q.ready else _open(q).map(_words)): for z in UiLook.broken(l, W - 24.0, 15, UiLook.strong): wide = maxf(wide, 18.0 + UiLook.wide(z, 15, UiLook.strong))
+	_all = Rect2(x - 12.0, y - 9.0, wide + 22.0, high + 8.0 + (16.0 if _rows.size() > many else 0.0))
+	UiBox.nine(get_canvas_item(), "shadow", _all.grow_individual(22, 20, 26, 20), Color(1, 1, 1, lerpf(0.68, 0.38, clampf((_calm - 5.0) / 3.0, 0.0, 1.0)) * (1.0 - 0.4 * World.now.night)))      # soft, with no edge: or the words are lost in bright grass
 	for i in many:
 		var q: Dictionary = _rows[i]
 		var top := y
 		var f: float = _flash.get(q.id, 0.0)
-		UiLook.write_in(self, q.name, Vector2(x + 18.0, y + 14.0), W - 20.0, 17, UiHud.danger(q.level).lightened(0.15) if q.id != _over else UiLook.hue("hud"), UiLook.strong, 0.0, 2.8)
+		UiLook.write_in(self, q.name, Vector2(x + 18.0, y + 14.0), W - 20.0, 17, UiHud.danger(q.level).lightened(0.3) if q.id != _over else UiLook.hue("hud"), UiLook.strong, 0.0, 2.8)
 		UiLook.put(self, "gem", Vector2(x + 6.0, y + 9.0), 9.0, Color.WHITE if q.ready else Color(0.75, 0.8, 1.0, 0.85))
 		y += 20.0
 		if q.ready:

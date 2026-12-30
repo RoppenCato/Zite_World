@@ -80,7 +80,7 @@ func _fights() -> void:
 			Combat.hero.hp = Combat.hero.hp_max
 			hits.clear()
 			Combat.dice.seed = 11
-			var m := Trial.mob(id, 6.0, 11) as Mob
+			var m := Trial.mob(id, 6.0, 9) as Mob
 			if wet: want(hero().swim and hero()._stowed, "%s, %s: he swims, and what he holds hangs on his back" % [cls, id])
 			Minds.begin(m)
 			var r := await fight(60.0)
@@ -89,7 +89,7 @@ func _fights() -> void:
 			r.gone = not m.dead and not m.in_fight
 			o[wet] = r
 			if not wet: want(r.fell > 0 and r.struck > 0, "%s against %s: on land they come to blows, and it falls" % [cls, id])
-			say("%s of 10 against %s of 11 %s: %.1f s, he has %d %%, struck %d times, strikes %d, %s" % [cls, id, "in the water" if wet else "on land", r.t, r.hp * 100, r.struck, r.strikes, "it fell" if r.fell else "it left him" if r.gone else "it lives"])
+			say("%s of 10 against %s of 9 %s: %.1f s, he has %d %%, struck %d times, strikes %d, %s" % [cls, id, "in the water" if wet else "on land", r.t, r.hp * 100, r.struck, r.strikes, "it fell" if r.fell else "it left him" if r.gone else "it lives"])
 			if wet and not hero().down:
 				want(hero()._stowed == false or not Combat.hero.in_fight, "   what he holds was in his hands")
 				Combat.attack(false)

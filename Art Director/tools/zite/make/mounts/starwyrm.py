@@ -17,6 +17,8 @@ bone_('neck3', 'neck2', (0, -.84, 1.70), (0, -.98, 1.94), .105); bone_('neck4', 
 S_, E_, K_ = V(.155, .40, 1.25), V(.56, .60, 1.42), V(1.12, .28, 1.60); TIP = [V(2.50, .62, 1.62), V(2.30, 1.30, 1.48), V(1.72, 1.74, 1.36), V(1.02, 1.80, 1.28)]; FN = ['w1', 'w2', 'w3', 'w4']
 for x, s in ((1, 'L'), (-1, 'R')):
     m = V(x, 1, 1); bone_('wA' + s, 'spine', S_ * m, E_ * m, .05); bone_('wB' + s, 'wA' + s, E_ * m, K_ * m, .04); [bone_(n + s, 'wB' + s, K_ * m, t * m, .03) for n, t in zip(FN, TIP)]
+RB = [n + s for s in 'LR' for n in ('r1', 'r2')]
+for x, s in ((1, 'L'), (-1, 'R')): m = V(x, 1, 1); bone_('r1' + s, 'w1' + s, TIP[0] * m, (TIP[0] + V(.05, .95, 0)) * m, .03); bone_('r2' + s, 'r1' + s, (TIP[0] + V(.05, .95, 0)) * m, (TIP[0] + V(.05, 2.1, 0)) * m, .03)      # ribbons of light behind the tips of his wings
 b.pair('fin', 'head', V(.12, -1.10, 2.02) + Y, V(.26, -.90, 1.98) + Y, .03)
 o_ = {}
 def _put(n):
@@ -39,7 +41,7 @@ def night(s, p, n):
     """night blue above, violet dust in it, the legs running out into violet and rose"""
     q = fbm(p[:, 0] * 2.6 + 7, p[:, 1] * 1.8, p[:, 2] * 2.2, 3); dye(s, NI, ss(.1, .9, n[:, 2]) * .75); dye(s, VI, ss(.50, .68, q) * .75); dye(s, '#b558e0', ss(.64, .78, q) * .6); dye(s, '#5f86ff', ss(.1, -.5, n[:, 2]) * .35); return s
 night(body, p, n); dye(body, VI, ss(.72, .34, p[:, 2]) * .8); dye(body, NI, ss(.36, .08, p[:, 2]) * .85); dye(body, NI, ss(1.7, 1.95, p[:, 2]) * .4)
-SK = tuple(WB + TN[2:] + ['earL', 'earR', 'finL', 'finR', 'jaw', 'head']); W = b.smooth(body, b.weigh(body, but=SK), 4); parts = [(body, W)]; tr = tree(body)
+SK = tuple(WB + RB + TN[2:] + ['earL', 'earR', 'finL', 'finR', 'jaw', 'head']); W = b.smooth(body, b.weigh(body, but=SK), 4); parts = [(body, W)]; tr = tree(body)
 # ---------------------------------------------------------------- the belly plates of white gold, from the throat to the hips
 AX = [V(0, -1.17, 2.03), V(0, -1.00, 1.93), V(0, -.86, 1.72), V(0, -.72, 1.45), V(0, -.52, 1.20), V(0, -.24, 1.12), V(0, .16, 1.14), V(0, .56, 1.13), V(0, .92, 1.10)]; NP = 22
 for i in range(NP):
@@ -83,7 +85,7 @@ T = [J[t] for t in TN] + [b.tip[TN[-1]]]; core = pipe([T[0] + V(0, -.10, .02)] +
 def sail(P, cols, a=.5): s = paint_(Skin(np.array(P), [(0, i, i + 1) for i in range(1, len(P) - 1)]), cols[0]); t = np.linalg.norm(s.p - s.p[0], axis=1); dye(s, cols[1], ss(.3, 1, t / t.max())); s.a[:] = a; return s
 e0 = b.tip[TN[-1]]; Dt = unit(T[-1] - T[-2]); Ut = np.cross(V(1, 0, 0), Dt); Ut = Ut if Ut[2] > 0 else -Ut
 for k in (1, -1):
-    pts = [T[-2] + Dt * .02]; ray_ = [(.62, .10), (.44, .34), (.20, .40)]
+    pts = [T[-2] + Dt * .02]; ray_ = [(.98, .16), (.72, .54), (.34, .64)]
     out_ = [T[-2] + Dt * (.30 + l) + Ut * h * k * .9 for l, h in ray_]; w_ = [out_[0], lerp(out_[0], out_[1], .5) - Dt * .10, out_[1], lerp(out_[1], out_[2], .5) - Dt * .08, out_[2]]; s = sail(pts + w_, (VI, '#8fd8ff'), .45); parts.append((s, TN[-1]))
     for q in out_: parts.append((crystal([pts[0], lerp(pts[0], q, .5) + Ut * k * .02, q + (q - pts[0]) * .06], .016, seg=4, n=4), TN[-1]))
 def shard(h, w, lean): p_ = [(0, -w / 2, -.03), (w * .17, 0, -.03), (0, w / 2, -.03), (-w * .17, 0, -.03), (0, -w * .30 + lean * .35, h * .45), (w * .13, lean * .4, h * .42), (0, w * .28 + lean * .5, h * .40), (-w * .13, lean * .4, h * .42), (0, lean, h)]; f_ = [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)] + [(4 + i, 4 + (i + 1) % 4, 8) for i in range(4)]; s = Skin.of(np.array(p_, float), f_); paint_(s, '#6f7cf5'); dye(s, '#a8ecff', ss(.15, .8, s.p[:, 2] / h)); dye(s, '#ffffff', ss(.8, 1, s.p[:, 2] / h) * .7); s.a = .62 - .45 * ss(.1, .9, s.p[:, 2] / h); return crisp(s, 12)
@@ -91,7 +93,7 @@ SP = [V(0, -1.12, 2.05), V(0, -.98, 1.94), V(0, -.84, 1.70), V(0, -.72, 1.45), V
 for i in range(9): t = .04 + i * .108; c = spline(SP, t) + Y; D = unit(spline(SP, t + .02) - spline(SP, t - .02)); U = np.cross(D, V(1, 0, 0)); U = U if U[1] > 0 else -U; h = tr.ray_cast(Vec(c), Vec(U)); q = np.array(h[0]); sz = .125 + .045 * math.sin(i / 8 * math.pi); s = at(shard(sz, .085, .07), q, np.stack([V(1, 0, 0), D, np.cross(V(1, 0, 0), D)], 1) if np.cross(V(1, 0, 0), D) @ U > 0 else np.stack([V(-1, 0, 0), D, np.cross(V(-1, 0, 0), D)], 1)); parts.append((s, np.repeat(W[:, near(body, q[None])], len(s.p), 1)))
 TA = [V(0, .70, 1.13) + Y] + T
 for i in range(17):
-    t = i / 16 * .94; c = spline(TA, t); D = unit(spline(TA, min(1, t + .02)) - spline(TA, max(0, t - .02))); U = np.cross(V(1, 0, 0), D); h = tr.ray_cast(Vec(c), Vec(U)); r_ = np.interp(t * 9, range(10), [.2, .142, .112, .092, .076, .062, .050, .038, .028, .014]); q = np.array(h[0]) if h[0] is not None and t < .16 else c + U * r_ * .92; sz = (.15 * (1 - .55 * t) + .02) * (.82 if i % 2 else 1.05); s = at(shard(sz, .10 * (1 - .4 * t), .09), q, np.stack([V(1, 0, 0), D, U], 1)); parts.append((s, np.repeat(W[:, near(body, q[None])], len(s.p), 1) if t < .16 else np.repeat(b.weigh(q[None], ['hips'] + TN, .03), len(s.p), 1)))
+    t = i / 16 * .94; c = spline(TA, t); D = unit(spline(TA, min(1, t + .02)) - spline(TA, max(0, t - .02))); U = np.cross(V(1, 0, 0), D); h = tr.ray_cast(Vec(c), Vec(U)); r_ = np.interp(t * 9, range(10), [.2, .142, .112, .092, .076, .062, .050, .038, .028, .014]); q = np.array(h[0]) if h[0] is not None and t < .16 else c + U * r_ * .92; sz = (.22 * (1 - .50 * t) + .03) * (.82 if i % 2 else 1.05); s = at(shard(sz, .10 * (1 - .4 * t), .09), q, np.stack([V(1, 0, 0), D, U], 1)); parts.append((s, np.repeat(W[:, near(body, q[None])], len(s.p), 1) if t < .16 else np.repeat(b.weigh(q[None], ['hips'] + TN, .03), len(s.p), 1)))
 # ---------------------------------------------------------------- the wings: long fingers of white gold, between them the sky
 bow = [V(.02, -.13, .05), V(.02, -.05, .06), V(.02, .04, .06), V(-.05, .06, .05)]
 fing = lambda i, t: spline([K_, lerp(K_, TIP[i], .5) + bow[i], TIP[i]], t)
@@ -120,8 +122,8 @@ def wing():
     out.append((crystal([K_ + Y, K_ + Y + V(.02, -.10, .05), K_ + Y + V(.0, -.20, .03)], .034, seg=5), 'wBL'))
     kt = KDTree(len(s.p)); [kt.insert(Vec(q), i) for i, q in enumerate(s.p)]; kt.balance(); done = []; gg = rng(31); ft = s.p[s.f]; ar = np.linalg.norm(np.cross(ft[:, 1] - ft[:, 0], ft[:, 2] - ft[:, 0]), axis=1); fn = unit(np.cross(ft[:, 1] - ft[:, 0], ft[:, 2] - ft[:, 0]))
     for j in gg.choice(len(ft), 400, True, ar / ar.sum()):
-        c = ft[j].mean(0); r = gg.choice([.020, .028, .040, .062], p=[.36, .34, .20, .10])
-        if len(done) >= 17 or any(np.linalg.norm(c - q) < .11 + r + e_ for q, e_ in done) or min(np.linalg.norm(c - Y - fing(i, t)) for i in range(4) for t in (.2, .4, .6, .8, 1)) < r + .05: continue
+        c = ft[j].mean(0); r = gg.choice([.020, .028, .040, .062], p=[.20, .30, .28, .22])
+        if len(done) >= 22 or any(np.linalg.norm(c - q) < .11 + r + e_ for q, e_ in done) or min(np.linalg.norm(c - Y - fing(i, t)) for i in range(4) for t in (.2, .4, .6, .8, 1)) < r + .05: continue
         done.append((c, r)); m = aim_face(fn[j], (0, 1, 0)); w = W0[:, kt.find(Vec(c))[1]][:, None]
         for sg in (1, -1): z = at(star(r, 4, .30, '#fffbe6' if gg.rand() < .6 else '#bff4ff', .02, gg.uniform(-20, 20)), c + fn[j] * .010 * sg, m); z.n = np.repeat(fn[j][None], len(z.p), 0); out.append((z, np.repeat(w, len(z.p), 1)))
     return out
@@ -136,15 +138,22 @@ for x in (1, -1):
         if -.44 < y < .44 or any(math.hypot(y - a, z - c) < .085 for a, c in seen) or m > 11: continue
         o = lay(body, star(r, 4, .30, '#fffbe6' if m % 3 else CY, .03, g.uniform(-15, 15)), (.16 * x, y + b.sh, z), (x, .3 * ss(.6, .95, y) - .4 * ss(-.4, -.6, y), .15), lift=.007, quiet=True)
         if o is not None: m += 1; seen.append((y, z)); parts.append((o, W[:, o.root]))
+# ribbons of light behind the tips of his wings (Robin, 2026-12-30: "fastest and coolest at 60")
+def ribbon(dx, L, w, cols, ph):
+    P = [TIP[0] + V(dx * min(1, t * 4) + .07 * math.sin(t * 7 + ph) * t, L * t, .06 * math.sin(t * 6 + ph) * t) + Y for t in np.linspace(0, 1, 9)]; q = pipe(P, w * np.array([.4, .9, 1, .95, .85, .7, .5, .3, .05]), 4, 14, cols[0], .16, (0, 0, 1), ends=('tip', 'tip')); t = np.clip((q.p[:, 1] - P[0][1]) / L, 0, 1); dye(q, cols[1], ss(.10, .55, t)); dye(q, cols[2], ss(.50, .95, t)); q.a[:] = .14 + .25 * t
+    k = ss(.30, .62, t * L / 2.1); W_ = np.zeros((len(b.order), len(q.p))); W_[b.ix('r1L')] = 1 - k; W_[b.ix('r2L')] = k; return q, W_
+for a_ in ((.0, 2.1, .075, ('#d8fbff', '#58d8ff', '#a06bff'), 0), (.10, 1.75, .055, ('#fff3c4', '#ff9ae8', '#a06bff'), 2.0)): q, w = ribbon(*a_); parts += [(q, w), (mirror(q), w[SW])]
+# he grows here: the saddle and all after it are made at the rider's own size
+Y0 = Y; M = b.grow(parts, 1.28); Y = V(0, b.sh, 0)
 def ruby_(r=.045): s = crisp(ball((0, 0, 0), (r, r * .6, r * 1.3), '#7ff0ff', 6, 4), 12); s.normals(); dye(s, '#ffffff', ss(.4, .9, s.n[:, 2]) * .9); dye(s, VI, ss(-.2, -.9, s.n[:, 2]) * .7); s.a[:] = .15; return s
 def sign(): return [(star(.080, 8, .36, '#fff3c4', .08), (.10, -.35)), (dot(.022, CY, .05), (.10, -.35))]
 look = dict(seat='#7a5be0', dark='#3a2f96', trim='whitegold', blanket='#fff1d6', inner='#5140b8', edge='#ffe2a0', line='#fff6dc', under='#4a3a9c', sign=sign, jewel=lambda: [at(ruby_(), (0, -.01, .05))])
-sd, blanket = saddle(b, body, W, .14, look, kw=.95, hem=lambda y: .44 + .03 * ss(.4, .2, y), cloth_=(.30, .20, .5), flap=.38, ny=7); parts += sd
-Bp = lambda P_: [V(*q) + Y for q in P_]; br = strap(tr, Bp([(.22, -.16, 1.10), (.215, -.38, 1.05), (.15, -.60, 1.06), (0, -.72, 1.06), (-.15, -.60, 1.06), (-.215, -.38, 1.05), (-.22, -.16, 1.10)]), [.05, .05, .065, .05, .05], .020, .036, look['dark'], 24); parts.append((br, b.smooth(br, W[:, near(body, br.p)], 4)))
+sd, blanket = saddle(b, body, W, .14, look, kw=.95, hem=lambda y: .50 + .03 * ss(.4, .2, y), cloth_=(.33, .24, .5), flap=.38, ny=7); parts += sd
+Bp = lambda P_: [M(V(*q) + Y0) for q in P_]; br = strap(tr, Bp([(.22, -.16, 1.10), (.215, -.38, 1.05), (.15, -.60, 1.06), (0, -.72, 1.06), (-.15, -.60, 1.06), (-.215, -.38, 1.05), (-.22, -.16, 1.10)]), [.05, .05, .065, .05, .05], .020, .036, look['dark'], 24); parts.append((br, b.smooth(br, W[:, near(body, br.p)], 4)))
 k = br.path[12] + br.nor[12] * .026; o = at(ruby_(.05), k); parts.append((o, np.repeat(W[:, near(body, k[None])], len(o.p), 1)))
 for x, s_ in ((1, 'L'), (-1, 'R')):
     for n_, dy, sz in (('fLo', .055, .13), ('hFt', .035, .12)):
-        o = at(shard(sz, .075, .05), J[n_ + s_] + V(0, dy, .02), R(-118, 0, 0)); parts.append((o, np.repeat(W[:, near(body, (J[n_ + s_] + V(0, .06, 0))[None])], len(o.p), 1)))
+        o = at(shard(sz * 1.5, .10, .07), J[n_ + s_] + V(0, dy, .02) * b.big, R(-118, 0, 0)); parts.append((o, np.repeat(W[:, near(body, (J[n_ + s_] + V(0, .06, 0) * b.big)[None])], len(o.p), 1)))
 tally(parts); b.one(parts, reach=.17, rays=14, low=.30, sun=.30)
 # ---------------------------------------------------------------- movements
 AW = {'wA': (E_ - S_, V(.17, .40, .02), V(-.35, 0, 1), V(1, -.2, .5)), 'wB': (K_ - E_, V(.05, -.60, -.10), V(-.3, .1, 1), V(1, 0, .35))}
@@ -163,26 +172,32 @@ def wings(p, k, up=0.0, sweep=0.0, tip=0.0, one=None):
         for i, n in enumerate(FN):
             if tip: p.lift(n + s, tip * .8)
             p._put(n + s, _part(FM[n + s], q))
+def trail(p, u, turns=1, a=8, down=0.0):
+    """the ribbons lie straight behind him whatever the wings do, and run in waves"""
+    for s, x in (('L', 1), ('R', -1)):
+        G = np.eye(3)
+        for n in ('hips', 'spine', 'wA' + s, 'wB' + s, 'w1' + s): G = G @ p.R.get(n, np.eye(3))
+        p._put('r1' + s, G.T @ ypr(a * S(u * turns, .1 * x) - down, x * (4 + a * .8 * S(u * turns, .30)), 0)); p._put('r2' + s, ypr(a * 1.7 * S(u * turns, .1 * x - .28) - down * .4, x * a * 1.5 * S(u * turns, .02), 0))
 def swan(p, k=1.0): [p.rot(n, a * k) for n, a in zip(NK, (13, -13, -10, 9))]; p.rot('head', 3 * k)
 def snake(p, u, a=1.0, turns=1, up=0.0):
     p.wave(NK, u, 2.2 * a, .12, 'yaw', 1.1, turns); p.rot('head', 0, -3.5 * a * S(u * turns, -.42)); p.wave(TN, u, 6.5 * a, .09, 'yaw', 1.06, turns); [p.rot(n, up / NT + 1.6 * a * S(u * turns, -.08 * i)) for i, n in enumerate(TN)]
 def idle(u, p):
-    k = S(u * 2); lk = key(u, (0, 0), (.08, 0), (.20, 1), (.38, 1), (.50, 0), (1, 0)); ru = bump(u, .56, .68, .86); fl = S((u - .60) * 9) * bump(u, .60, .68, .80); p.move('hips', .012 * S(u), 0, -.008 - .006 * k); p.rot('hips', .3 * k, 0, .7 * S(u)); p.rot('chest', -1.2 * S(u * 2, .05) - 3 * ru); swan(p); snake(p, u, 1.0); [p.rot(n, 1.2 * S(u * 2, .10 + .05 * i) - 1.5 * lk - 2.5 * ru, 8 * lk) for i, n in enumerate(NK)]; p.rot('head', 1.5 * S(u * 2, .3) + 7 * lk + 6 * ru, 10 * lk, -8 * lk); p.rot('jaw', 2 + 2 * k + 6 * ru); wings(p, 1 - .42 * ru, 10 * ru + 1.2 * k + 3 * fl); [p.rot('fin' + e, 0, x * (-10 * ru - 5 * S(u * 3)), 0) for e, x in (('L', 1), ('R', -1))]; b.legs(p, {'fL': dict(y=-.03 * lk)})
+    k = S(u * 2); lk = key(u, (0, 0), (.08, 0), (.20, 1), (.38, 1), (.50, 0), (1, 0)); ru = bump(u, .56, .68, .86); fl = S((u - .60) * 9) * bump(u, .60, .68, .80); p.move('hips', .012 * S(u), 0, -.008 - .006 * k); p.rot('hips', .3 * k, 0, .7 * S(u)); p.rot('chest', -1.2 * S(u * 2, .05) - 3 * ru); swan(p); snake(p, u, 1.0); [p.rot(n, 1.2 * S(u * 2, .10 + .05 * i) - 1.5 * lk - 2.5 * ru, 8 * lk) for i, n in enumerate(NK)]; p.rot('head', 1.5 * S(u * 2, .3) + 7 * lk + 6 * ru, 10 * lk, -8 * lk); p.rot('jaw', 2 + 2 * k + 6 * ru); wings(p, 1 - .42 * ru, 10 * ru + 1.2 * k + 3 * fl); trail(p, u, 1, 5, 16); [p.rot('fin' + e, 0, x * (-10 * ru - 5 * S(u * 3)), 0) for e, x in (('L', 1), ('R', -1))]; b.legs(p, {'fL': dict(y=-.03 * lk)})
 b.clip('idle', 4.6, idle, True)
-b.pace('walk', 32, 1.8, .62, lift=(.16, .14), fold=(38, 26), sway=4.0, neck=(4, 0, -3), nod=2, tail=(0, 0), narrow=.05, sink=.03, over=.45, rise=.012, reach=(.0, -.04), also=lambda u, p, s: (swan(p), snake(p, u, 1.5), wings(p, .98, 1.5 * S(u * 2))))
-b.pace('step', 26, .15, .60, lift=(.14, .12), fold=(38, 28), sway=2.2, neck=(4, 0, -3), nod=2, tail=(0, 0), roll=10, narrow=.05, sink=.03, rise=.010, reach=(.0, -.04), also=lambda u, p, s: (swan(p), snake(p, u, 1.0), wings(p, .98, 1.5 * S(u * 2))))      # it turns where it stands
-b.go('run_slow', 20, 5.4, .30, lift=(.26, .20), fold=(56, 34), rise=.05, sink=.05, pitch=4, flex=8, neck=(10, 6, -8), tail=(24, 6), narrow=.05, also=lambda u, p, s: ([p.rot(n, 5) for n in ('neck3', 'neck4')], snake(p, u, .9, 1, 14), p.rot('head', -12), wings(p, .74 + .05 * S(u), 12 + 5 * S(u, .1), 0, 3 * S(u, -.1))))
+b.pace('walk', 32, 1.8, .62, lift=(.16, .14), fold=(38, 26), sway=4.0, neck=(4, 0, -3), nod=2, tail=(0, 0), narrow=.05, sink=.03, over=.45, rise=.012, reach=(.0, -.04), also=lambda u, p, s: (swan(p), snake(p, u, 1.5), wings(p, .98, 1.5 * S(u * 2)), trail(p, u, 1, 6, 14)))
+b.pace('step', 26, .15, .60, lift=(.14, .12), fold=(38, 28), sway=2.2, neck=(4, 0, -3), nod=2, tail=(0, 0), roll=10, narrow=.05, sink=.03, rise=.010, reach=(.0, -.04), also=lambda u, p, s: (swan(p), snake(p, u, 1.0), wings(p, .98, 1.5 * S(u * 2)), trail(p, u, 1, 6, 14)))      # it turns where it stands
+b.go('run_slow', 20, 5.4, .30, lift=(.26, .20), fold=(56, 34), rise=.05, sink=.05, pitch=4, flex=8, neck=(10, 6, -8), tail=(24, 6), narrow=.05, also=lambda u, p, s: ([p.rot(n, 5) for n in ('neck3', 'neck4')], snake(p, u, .9, 1, 14), p.rot('head', -12), wings(p, .74 + .05 * S(u), 12 + 5 * S(u, .1), 0, 3 * S(u, -.1)), trail(p, u, 1, 9, 4)))
 def glide(u, p):
     """low over the ground: one long beat of the wings a round, the body going after it like a wave, the claws just off the grass"""
-    B = S(u, .25); p.move('hips', 0, 0, .34 + .055 * S(u, -.12)); p.rot('hips', 1.5 * S(u, .05)); p.rot('spine', -1.5 * S(u, .0)); p.rot('chest', -3 + 1.5 * S(u, -.05)); p.rot('neck1', 26 + 2.5 * S(u, .10)); p.rot('neck2', 16 + 2.5 * S(u, .02)); p.rot('neck3', 2 + 2 * S(u, -.06)); p.rot('neck4', -14 + 2 * S(u, -.14)); p.rot('head', -18 - 4 * S(u, -.05)); snake(p, u, .8, 1, 0); p.rot('jaw', 5)
+    B = S(u, .25); p.move('hips', 0, 0, .46 + .070 * S(u, -.12)); p.rot('hips', 1.5 * S(u, .05)); p.rot('spine', -1.5 * S(u, .0)); p.rot('chest', -3 + 1.5 * S(u, -.05)); p.rot('neck1', 12 + 2.5 * S(u, .10)); p.rot('neck2', 8 + 2.5 * S(u, .02)); p.rot('neck3', 2 + 2 * S(u, -.06)); p.rot('neck4', -8 + 2 * S(u, -.14)); p.rot('head', -6 - 4 * S(u, -.05)); snake(p, u, .8, 1, 0); p.rot('jaw', 5)
     for i, n in enumerate(TN): p.rot(n, (9, 8, 5, -1, -6, -8, -5, -5)[i] + 4.0 * S(u, -.09 * i - .05), 0)
-    wings(p, 0, 4 + 19 * B, 4 - 5 * S(u, .1), 12 * S(u, .10)); [p.rot('fin' + e, 0, x * 16 + 4 * S(u * 2), 0) for e, x in (('L', -1), ('R', 1))]
+    wings(p, 0, 4 + 19 * B, 4 - 5 * S(u, .1), 12 * S(u, .10)); trail(p, u, 1, 9); [p.rot('fin' + e, 0, x * 16 + 4 * S(u * 2), 0) for e, x in (('L', -1), ('R', 1))]
     for l in LEGS: k = 3 * S(u, .1 * LEGS.index(l)); a, s = l; F = (-6, 62, 34, 30) if a == 'f' else (46, 26, 20, 28); p.rot(a + 'Up' + s, F[0] + k); p.rot(a + 'Lo' + s, F[1] + k); p.rot(a + 'Ft' + s, F[2]); p.rot(a + 'To' + s, F[3])
 b.clip('run', 1.4, glide, True)
-b.leap('jump', tuck=(.34, .30), fold=(64, 46), pitch=10, neck=(10, 6, -12), tail=0, also=lambda u, p, s: (swan(p, 1 - bump(u, .02, .4, .98)), snake(p, u, .5), [p.rot(n, -5 * bump(u, .1, .5, .95)) for n in TN[:4]], wings(p, key(u, (0, .8), (.16, .10), (.62, .0), (.86, .35), (1, .74)), key(u, (0, 10), (.14, 46), (.32, -16), (.62, 14), (.86, 34), (1, 12)), 0, key(u, (0, 0), (.20, 16), (.38, -12), (.66, 6), (1, 0)))))
+b.leap('jump', tuck=(.34, .30), fold=(64, 46), pitch=10, neck=(10, 6, -12), tail=0, also=lambda u, p, s: (swan(p, 1 - bump(u, .02, .4, .98)), snake(p, u, .5), [p.rot(n, -5 * bump(u, .1, .5, .95)) for n in TN[:4]], wings(p, key(u, (0, .8), (.16, .10), (.62, .0), (.86, .35), (1, .74)), key(u, (0, 10), (.14, 46), (.32, -16), (.62, 14), (.86, 34), (1, 12)), 0, key(u, (0, 0), (.20, 16), (.38, -12), (.66, 6), (1, 0))), trail(p, u, 1, 9, 4)))
 def greet(u, p):
     """he rises, throws his wings wide with all their stars, and bows"""
-    g_ = key(u, (0, 0), (.14, -.12), (.42, 1), (.66, .95), (.88, 0), (1, 0)); c = max(g_, 0); swan(p, 1 - .5 * c); w = key(u, (0, 0), (.12, 0), (.38, 1), (.70, 1), (.96, .0), (1, 0)); bo = bump(u, .74, .88, 1.0); A = 30 * g_; p.move('hips', 0, .06 * c, -.09 * c - .02 * bo); p.rot('hips', -A); p.rot('chest', -6 * g_ + 4 * bo); [p.rot(n, a * c + 7 * bo) for n, a in zip(NK, (4, 2, -4, 8))]; p.rot('head', 22 * c - 6 * bo); p.rot('jaw', 20 * bump(u, .30, .46, .70)); [p.rot(n, (9 if i < 4 else 2) * c, 5 * S(u * 1.5, -.1 * i)) for i, n in enumerate(TN)]; wings(p, 1 - w, 24 * w + 10 * S(u * 3) * w, 0, 8 * S(u * 3, -.12) * w); [p.rot('fin' + e, 0, x * 24 * c, 0) for e, x in (('L', -1), ('R', 1))]
-    Sh = b.where(p, 'chest') - b.J['chest']; b.legs(p, {'fL': dict(y=-.16 * c + Sh[1] * .8 * c, z=.46 * c, q=48 * c, r=46 * c, s=.3, k=.2), 'fR': dict(y=-.06 * c + Sh[1] * .8 * c, z=.40 * c, q=60 * c, r=56 * c, s=.3, k=.2), 'hL': dict(y=-.05 * c, s=0), 'hR': dict(y=.08 * c, s=0)})
+    g_ = key(u, (0, 0), (.14, -.12), (.42, 1), (.66, .95), (.88, 0), (1, 0)); c = max(g_, 0); swan(p, 1 - .5 * c); w = key(u, (0, 0), (.12, 0), (.38, 1), (.70, 1), (.96, .0), (1, 0)); bo = bump(u, .74, .88, 1.0); A = 30 * g_; p.move('hips', 0, .06 * c, -.09 * c - .02 * bo); p.rot('hips', -A); p.rot('chest', -6 * g_ + 4 * bo); [p.rot(n, a * c + 7 * bo) for n, a in zip(NK, (4, 2, -4, 8))]; p.rot('head', 22 * c - 6 * bo); p.rot('jaw', 20 * bump(u, .30, .46, .70)); [p.rot(n, (9 if i < 4 else 2) * c, 5 * S(u * 1.5, -.1 * i)) for i, n in enumerate(TN)]; wings(p, 1 - w, 24 * w + 10 * S(u * 3) * w, 0, 8 * S(u * 3, -.12) * w); trail(p, u, 2, 9, 12 * (1 - w)); [p.rot('fin' + e, 0, x * 24 * c, 0) for e, x in (('L', -1), ('R', 1))]
+    Sh = b.where(p, 'chest') - b.J['chest']; b.legs(p, {'fL': dict(y=-.16 * c + Sh[1] * .8 * c, z=.74 * c, q=48 * c, r=46 * c, s=.3, k=.2), 'fR': dict(y=-.06 * c + Sh[1] * .8 * c, z=.68 * c, q=60 * c, r=56 * c, s=.3, k=.2), 'hL': dict(y=-.05 * c, s=0), 'hR': dict(y=.08 * c, s=0)})
 b.clip('cast', 1.2, greet, False)
-deliver(b, 'mount_starwyrm')
+deliver(b, 'mount_starwyrm', 17000)

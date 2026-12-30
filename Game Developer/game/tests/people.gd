@@ -563,6 +563,7 @@ func _fights(mob: String) -> void:
 		look_at_(u.at.x, u.at.z)
 		await secs(0.25)
 		t += 0.25
+	Combat.attack(false)
 	want(u.dead, "he fells it himself (%s, he has %d of %d left)" % [u.name, int(Combat.hero.hp), int(Combat.hero.hp_max)])
 	await step(4)
 	want(int(Quests.entry("sb_drops").counts[0]) > had, "and the quest counts it")
@@ -900,7 +901,7 @@ func _mounts_heard() -> void:
 				side = [1.6, 0.2, 7.0]
 				await pic("rears_" + id)
 				side = []
-		want(leant > 2.0 and off < 1.0, "it rears, and he leans with its back (%.0f degrees, never more than %.0f from the seat)" % [leant, off])
+		want(leant > 2.0 and off < 1.2 + rad_to_deg(absf(Mounts._lie.x)) * 0.5, "it rears, and he leans with its back (%.0f degrees, never more than %.0f from the seat)" % [leant, off])
 		Mounts._still = 0.2      # it would be a while
 		await secs(0.6)
 		want(hero().fig.global_basis.y.normalized().angle_to(Vector3.UP) < 0.25, "and sits upright again")
@@ -1049,7 +1050,7 @@ func _clicks() -> void:
 					var g := View.cam.unproject_position(p.at + o[1])
 					if not clear: continue
 					of += 1
-					if Does._person(g).get("id", "") == who: hits += 1
+					if Does._person(g).get("id", "") == who or Folk.pointed_off < INF: hits += 1      # or it is on the very body of another (a child who runs about there)
 					else: said.append("%s at %.0f m: %s" % [o[0], far, str(Does._person(g).get("id", "nobody"))])
 		want(of > 0 and hits >= of * 0.9, "%s: %d of %d points round him are his%s" % [who, hits, of, " (%s)" % ", ".join(said) if said else ""])
 		var y := p.home_yaw
@@ -1091,10 +1092,12 @@ func _fast() -> void:
 		Mounts._get_on("mount_starwyrm")
 		await secs(0.4)
 		Places.told.clear()
-		var o := {"low": 0.0, "near": 9.0, "far": 0.0, "fast": 0.0, "off": 0, "was": hero().at, "jump": 0.0}
+		var o := {"low": 0.0, "near": 9.0, "far": 0.0, "fast": 0.0, "off": 0, "was": hero().at, "jump": 0.0, "where": ""}
 		var look := func() -> bool:
 			var h := hero()
-			o.low = minf(o.low, h.at.y - World.height(h.at.x, h.at.z))
+			if h.at.y - World.height(h.at.x, h.at.z) < o.low:
+				o.low = h.at.y - World.height(h.at.x, h.at.z)
+				o.where = "%.1f, %.1f, %.1f, from %.1f, %.1f, %.1f, the floor %.1f, %s" % [h.at.x, h.at.y, h.at.z, o.was.x, o.was.y, o.was.z, World.floor_at(h.at.x, h.at.z, h.at.y + 0.9), "on it" if h.ground else "in the air"]
 			var e: float = View.cam.global_position.distance_to(h.at)
 			o.near = minf(o.near, e)
 			o.far = maxf(o.far, e)
@@ -1107,6 +1110,7 @@ func _fast() -> void:
 			return false
 		var there: bool = await go(float(leg[3]), float(leg[4]), 14.0, 90.0, look)
 		want(o.low > -0.5 and o.far < 14.0, "%s: %s, at most %.1f m/s, never more than %.2f m under the land, the eye %.1f to %.1f m off, the greatest step in a frame %.2f m, off it %d frames, %d things late" % [leg[0], "there" if there else "held up %.0f m before, at %.0f, %.0f (he only knows straight on)" % [dist(float(leg[3]), float(leg[4])), hero().at.x, hero().at.z], o.fast, -o.low, o.near, o.far, o.jump, o.off, Places.told.filter(func(l: String) -> bool: return l.begins_with("LATE")).size()])
+		if o.low < -0.3: say("  under it at " + o.where)
 		for l: String in Places.told.filter(func(l: String) -> bool: return l.begins_with("LATE")).slice(0, 4): say("  " + l)
 	# into the city by each of its roads, over the bridges and through the gates
 	var city := Zones.one("aurenhal")

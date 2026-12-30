@@ -18,6 +18,19 @@ Owner: Neil. Code `game/src/combat/`, `hero.gd hands.gd view.gd`, `src/body/`; t
 
 `Feel.flow` (how much of the time goes by in the world) -> the eye turned -> `Combat.tick` (what is due, his hands, cast, swing, called things, auras of everybody, mending) -> hero -> `Mobs.tick` -> `Folk.tick` -> Fx -> the eye placed. `Combat.hero.at yaw dead r tall` are right in every frame. `Combat.clock` stands while a board pauses the game; `Combat.later(secs, func)` goes by it.
 
+## The hand (`hands.gd`, `does.gd` `_hands _click _swing _whom`)
+
+- **Mouse1 strikes, clicked or held** (Robin, 2026-12-30); nobody strikes by himself, and an ability begins no plain blows. On the press, not on the letting go. One blow a click, held as many as the weapon gives (the swing timer stays; Roland, GD); a click up to 0.5 s early is kept (`EARLY`). His target if it is in reach, and he turns to it; else who stands before him (`FRONT` 1.25 rad to each side; the wand 0.32 of the way the eye looks), who becomes his target if he has none. With one chosen farther off he strikes only who already fights him, and his choice stays. Nobody: at the air, and 0.9 s later he may again (`AIR`). F the same at the nearest, as long as it is held.
+- Pressed on somebody to speak to, or on a thing that fell, it speaks or takes and no blow goes with it (`Hands.spent`). A click on the empty ground no longer lets the target go: Esc does.
+- A chosen foe has him face it while he stands; with mouse2 held he faces where the eye looks, and the foe only while he strikes.
+- **Mouse2** hides the pointer with the press and turns the eye from the first pixel; it comes back on the same pixel. `Hands.mouse` is as the glass counts, `Input.warp_mouse` wants the window's pixels: at 3440 by 1440 one is 1.6 of the other, and that was the arrow that leapt. A short press chooses, speaks, takes, and strikes nobody. The wheel held and drawn turns the eye alone. Both buttons: he steers and strikes.
+- Mouse4 or R: he runs by himself. Under open boards he runs, steers and strikes on (`Hands.holds()`: a button that went down in the world is still held); only a board that pauses lets everything go, and a field one writes in takes the keys.
+- **The dodge is Q** (Robin): the way he runs, back if he stands, on the ground only. In its first 0.35 s a foe's blow goes by (told as a miss), and so do his curses and his shoves (`Hero.evades`, `Combat._evaded`); what burns already goes on. It breaks a cast, never a charge. Pressed up to 0.25 s early it is kept. `Hero.dodge_left()`: seconds until the next.
+- **A charge goes on through the air** (Robin): out of a jump he comes down on whom he charges; from high up he strikes when he is less than 1.5 m over him.
+- `Combat.choose(u)` is a choice by his own hand, and heard; `aim_at` is silent.
+- A mere click never has the pointer caught (`Hands._catch`): only what is held longer than `CLICK` or drawn farther than `SLACK`.
+- `Combat.attack(true)` is for tests: mouse1 held, until `attack(false)`. Test `strike` (`only=pointer,blows,whom,wand,runs,dodge,air`).
+
 ## For whoever strikes (Curt)
 
 - `Combat.harm(mob, Combat.hero, amount, {"id": "<mob>_<special>" or "swing", "school", "dot", "spell": true (no shield arm stops it), "from": place, "still": true (not felt)})`, before armour. Gives what went through. It lowers hp, sets `dead`, tells `Bus.hit` and `Bus.felled`. In `how` as Bus gives it: `crit miss blocked absorbed raw at way great`.
@@ -94,7 +107,9 @@ Dived he does not fight ("Not under water": attack, abilities, trinkets; potions
 
 | What | Where | Now |
 | --- | --- | --- |
-| run, back, dodge | `Hero.MOVE`, `DASH_WAIT` | 5.4 (Robin), 3.9, 11.5 m/s falling off over 0.33 s, 6 s wait |
+| run, back | `Hero.MOVE` | 5.4 (Robin), 3.9 |
+| the dodge | `Hero.MOVE.dash DASH_T DASH_WAIT EVADES` | 11.5 m/s falling off over 0.34 s (2.7 m); 3 s wait (Robin); harmless for 0.35 s |
+| mouse1 | `Does.EARLY AIR FRONT NARROW` | kept 0.5 s; at the air every 0.9 s; 1.25 rad before him, the wand 0.32 |
 | the eye | `Save.settings.eye`, `FARTHEST` | 9 m, 19.5 |
 | its place | `View.SIDE HIGH pitch` | 0.12 and 0.10 m for each metre it is off; begins at 0.24 rad down |
 | his back to a wall | `View.LIFT THIN ELBOW LEAP` | 1.9 m, 1.4 m, 1.25 m, 10.5 m a second |

@@ -115,22 +115,37 @@ Before the points and `boss_more`: **nine of ten warnings** (65ca839, two tries 
 
 ## The rare ones
 
-About as hard as two and a half of their cousins (Roland, GD), by `feet_hp feet_swing feet_told` in `minds.json`; Norm's rows are untouched. Real fights without a potion at seven of ten warnings, of its level, uncommon things (`bosses how=real potions=0 who=rare_khepri,scarab`). Before that Khepri, Snowmane and Auntie Bog won every fight.
+**Not to be tanked** (Robin, 2026-12-30: "maybe possible by kiting or something but not just tanking it"). Each has one great blow (`open` in `minds.json`) that comes also when he stands at its heels, is told on the ground, takes an eighth (each of Khepri's rolls) to a half of his health, and leaves it out of breath for two to three seconds (`Mob.out_of_breath`: it does nothing, stars go round its head, every blow on it does a quarter more). Its plain blows are weak. Why he could tank Dewdrop at level 1: she needed two metres for her leap, he gave her none, and she leapt once in four fights; Khepri never rolled at all.
 
-| Rare | Warrior | cost of his health | Magician | cost of hers |
+| Rare | The great blow | told | open |
+| --- | --- | --- | --- |
+| Dewdrop (3) | leaps high and comes down where he stands | 1.4 s and .5 in the air | 2.2 s |
+| Moonfang (14) | blinks behind him and bites; her ring of moonlight leaves out who is close | 1.0 | 1.8 |
+| Old Lodestone (23) | turns to stone, then stamps, 6.5 m round; its song pulls him in | 1.5 | 2.4 |
+| Khepri-Gold (27) | rolls through him three times | 1.3, then 1.0 | 3.0 |
+| Auntie Bog (39) | sweeps before her; her stew lies about in pools | 1.2 | 2.0 |
+| Snowmane (43) | leaps on him; his bite slows | 1.25 and .5 | 2.0 |
+| One-Eyed Nell (53) | five shots in a fan, then she loads; her kegs fall where he stands | 1.4 | 2.4 |
+| The Pale Hound (60) | melts away and comes up at his back | 1.3 | 2.0 |
+
+By `feet_hp feet_swing feet_told` in `minds.json` (Curt); Norm's rows and `rank.rare` stay (agreed with Norm). Measured on his halved harm, uncommon things, no potion, four fights each (the Hound six): `bosses how=real potions=0 hand=0 who=rare_...` stands and strikes with all his skills, `hand=0.7` steps out of seven of ten things he is told. Cost: of his health; over 1.0 he healed himself.
+
+| Rare | Warrior stands | Magician stands | Warrior steps aside | Magician steps aside |
 | --- | --- | --- | --- | --- |
-| `rare_dewdrop` | 4 of 4, 13 s | 0.50 | 5 of 5, 14 s | 0.46 |
-| `rare_moonfang` | 4 of 4, 26 s | 0.43 | 4 of 4, 26 s | 0.61 |
-| `rare_lodestone` | 3 of 4, 48 s | 0.71 | 4 of 4, 35 s | 0.24 |
-| `rare_khepri` | 4 of 4, 25 s | 0.50 | 4 of 4, 26 s | 0.66 |
-| `rare_auntie` | 5 of 5, 45 s | 0.70 | 5 of 5, 21 s | 0.14 |
-| `rare_snowmane` | 4 of 4, 27 s | 0.35 | 4 of 4, 23 s | 0.67 |
-| `rare_nell` | 4 of 4, 25 s | 0.47 | 4 of 4, 16 s | 0.22 |
-| `rare_palehound` | 4 of 4, 22 s | 0.43 | 4 of 4, 18 s | 0.22 |
+| Dewdrop | 0 of 4, 17 s, 1.00 | 0 of 4, 11 s, 1.00 | 4 of 4, 20 s, 0.52 | 1 of 4, 17 s, 0.79 |
+| Moonfang | 2 of 4, 32 s, 0.95 | 0 of 4, 24 s, 1.00 | 4 of 4, 39 s, 0.38 | 4 of 4, 32 s, 0.50 |
+| Old Lodestone | 0 of 4, 40 s, 1.03 | 0 of 4, 28 s, 1.01 | 4 of 4, 56 s, 0.67 | 4 of 4, 36 s, 0.31 |
+| Khepri-Gold | 4 of 4, 34 s, 1.11 | 2 of 4, 23 s, 0.98 | 4 of 4, 35 s, 0.54 | 4 of 4, 30 s, 0.30 |
+| Auntie Bog | 0 of 4, 30 s, 1.31 | 4 of 4, 19 s, 0.64 | 4 of 4, 43 s, 0.84 | 4 of 4, 20 s, 0.03 |
+| Snowmane | 2 of 4, 28 s, 1.21 | 0 of 4, 16 s, 1.01 | 4 of 4, 30 s, 0.81 | 4 of 4, 30 s, 0.46 |
+| One-Eyed Nell | 2 of 4, 27 s, 1.28 | 4 of 4, 20 s, 1.17 | 4 of 4, 32 s, 0.41 | 4 of 4, 24 s, 0.59 |
+| The Pale Hound | 4 of 6, 35 s, 1.34 | 0 of 6, 26 s, 1.01 | 6 of 6, 38 s, 0.54 | 5 of 6, 38 s, 0.38 |
 
-Dewdrop was made a little gentler still after the warrior fought it.
+**Dewdrop against one of level 1** in what he then has on (`gear=real under=2`, six fights): who stands loses every time, he in 17 s, she in 10; who steps out of 85 of 100 leaps wins 6 of 6 (he, for 0.55) and 5 of 6 (she, 0.66).
 
-Khepri-Gold (27) lives among beetles of 24: against heroes of 24 with two potions (`under=3 n=12`) she lost to the warrior 12 of 12 and beat the magician 8 of 12. Now her first roll is told 1.3 s (it was 0.9) and each further pass 1.0 (0.6), her harm is the same (Roland, GD: the warning first): the warrior still wins 12 of 12 for 0.83 of his health, the magician 12 of 12 for 0.66 (it was 1.32). The table above is from before that.
+**Not all of it is as wished.** Dewdrop is hard on a magician of her level who steps out of seven leaps in ten: 3 of 8 in two measures. A warrior with all his skills still outlasts Khepri standing (4 of 4) and now and then Moonfang, Snowmane, Nell and the Hound; it costs him more than his whole health, so he lives by what mends him. The magician stands off from Auntie and Nell and beats them so. Khepri-Gold (27) lives among beetles of 24: with two potions (`under=3`, 0.7) the warrior wins 7 of 8 and the magician 0 of 8, at 0.85 too 0 of 6; two levels under Khepri she wins 6 of 6 for 0.55. So a magician comes back for her at 25 (mine; before this she won 12 of 12 at 24).
+
+Test: `mobs heels=1`, whether each great blow comes at one who keeps at its heels, meets him who stands, and leaves it open.
 
 ## Common ones alone and in company
 

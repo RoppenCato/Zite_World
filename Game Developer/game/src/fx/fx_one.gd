@@ -75,7 +75,7 @@ func _init(fx_: Fx, id_: String, o_: Dictionary, row_: Dictionary) -> void:
 	if o.has("tint") or o.has("colour"):
 		var c: Variant = o.get("tint", o.get("colour"))
 		dye(c if c is Color else Color(str(c)))
-	unit = o.get("unit") as Unit
+	unit = Combat.hero if o.get("unit") is Hero else o.get("unit") as Unit      # his node is meant as well as he
 	crit = bool(o.get("crit", false))
 	n = int(o.get("charges", o.get("n", 0)))
 	lv = clampf(float(o.get("level", 0.0)) / 60.0, 0.0, 1.0)
@@ -433,7 +433,7 @@ func bolt(a: Vector3, b: Vector3, w: float, secs: float, p := {}) -> Part:
 	span(q, a, b, w * k, p.get("wild", 0.10))
 	return q
 
-## The band behind what moves: 0 fire 1 light 2 crackling 3 steel 4 smoke.   p: on, w, life, blade (true: from the hand to the weapon's tip), low (that far from the tip it begins, 0..1)
+## The band behind what moves: 0 fire 1 light 2 crackling 3 steel 4 smoke 5 an arc that stands 6 a strip of night sky.   p: on, w, life, blade (true: from the hand to the weapon's tip), low (that far from the tip it begins, 0..1)
 func trail(kind: int, w: float, life: float, p := {}) -> Dictionary:
 	var s := fx.take_trail(self)
 	var q := {"slot": s, "life": life, "a": [], "b": [], "on": p.get("on", ""), "at": p.get("at", Vector3.ZERO), "blade": p.get("blade", false), "low": p.get("low", 0.35), "gap": float(p.get("gap", 0.0)), "live": true, "last": Vector3.INF, "gone": 0.0, "ends": p.get("secs", INF), "f": p.get("f", Callable())}

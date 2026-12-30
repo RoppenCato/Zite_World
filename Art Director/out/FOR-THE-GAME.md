@@ -75,4 +75,8 @@ Mesh `dye` is the cloth to tint; untinted it is near white. The tints we suggest
 
 ## 8. Feet that slide (`paces`)
 
-No `paces` are set, so every creature is taken to walk 1.4 and run 4.8 metres a second in its movement. The true numbers are in the notes of each drop of creatures ("speed at which the foot stands still"). One table of all of them follows when the last creature is delivered.
+No `paces` are set in the game's data, so every creature is taken to walk 1.4 and run 4.8 metres a second in its movement. The true numbers of all creatures that walk are in **`game/models/mobs/paces.json`** ({id: [walk, run]}), delivered with the models. They hold for the file's own size: a creature drawn 1.35 times larger strides 1.35 times faster (rare_nell, rare_snowmane). Not in the table are those that float, fly or hop.
+
+## 9. Corners without a way they look
+
+Until 2026-12-30, night, 85 files had corners with a normal of no length. Such a corner is no number to the shader; with the glow it can make a whole picture black for a moment. All are mended (drop 3y) and every file is checked as it is written. If the game ever showed a black flash, this may have been it: **take those 85 files again.** They are simply all files that changed with that commit.

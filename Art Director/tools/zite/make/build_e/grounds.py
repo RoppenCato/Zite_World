@@ -69,7 +69,8 @@ def banner_():
     """a tall pole with a star on it; from its arm hangs a strip of night sky with a gold hem, our spiral on it"""
     pole = pipe([(0, 0, -.6), (0, 0, 7.0)], [.085, .055], 6, 1, '#8a7cf0', ends=(None, 'flat')); pole.a[:] = .74; L = [pole, gold(turn([(.17, -.6), (.17, .22), (.09, .34)], 6, GOLD)), gold(ball((0, 0, 7.02), .12, GOLD, 6, 4)), at(star(.34, .3, '#ffe08a', .10), (0, 0, 7.42)), gold(bar((-.22, 0, 6.55), (2.04, 0, 6.62), .07, .07)), gold(ball((2.04, 0, 6.62), .10, GOLD, 5, 3))]
     w, h = 1.72, 5.1; r, c = flagcloth(w, h, 3, 2, '#3a2cc0', '#ffc24a'); up = c.p[:, 2]; m = len(c.p); sky = ss(-h * .1, -h, up); base = np.linalg.norm(c.c - C('#3a2cc0'), axis=1) < .25; c.c = np.where(base[:, None], mix(np.broadcast_to(C('#3a34d8'), c.p.shape), np.broadcast_to(C('#d03a9c'), c.p.shape), sky), c.c); g = rng(4); P = [(g.uniform(-.62, .62), -.16, -h * g.uniform(.05, .92)) for _ in range(11)]; P = [p for p in P if not (abs(p[0]) < .55 and -h * .42 - .7 < p[2] < -h * .42 + .5)]; e = stars(P, [(0, -1, 0)] * len(P), .10, '#ffffff', .06, 2, 4, .38, .0); e.w = np.clip(-e.p[:, 2] / h, 0, 1); e.k[:] = c.k[0]
-    return T + 'banner', L, [at(fuse([c, two(e)]), (1.06, 0, 6.52))]
+    b = fuse([at(sign(2, w * .62, .13, .03, '#ffd66a', .22), (0, .09 * w + .03, -h * .42 - w * .31), (0, 0, 180)), at(copy(e), (0, 0, 0), (0, 0, 180))]); b.w = np.clip(-b.p[:, 2] / h, 0, 1); b.k[:] = c.k[0]      # the court sees its back
+    return T + 'banner', L, [at(fuse([c, e, b]), (1.06, 0, 6.52))]
 MAKE['banner'] = banner_
 # ---------------------------------------------------------------- the throne
 def dais():
@@ -90,6 +91,7 @@ def throne():
     o = [(-1.35, 0), (1.35, 0), (1.55, 1.9), (1.35, 3.6), (.75, 4.6), (0, 5.2), (-.75, 4.6), (-1.35, 3.6), (-1.55, 1.9)]; b = crisp(slab(o, .42, .08, C('#5040b8')), 35); b.a[:] = .78; L.append(at(b, (0, 1.15, 1.9), (-5, 0, 0))); L.append(at(gold(frame([(x * .97, z * .97) for x, z in o[1:] + o[:1]][::-1], .16, .14, GOLD)), (0, .90, 1.95), (-5, 0, 0)))
     b = slab([(x * .74, .35 + z * .74) for x, z in o], .16, .05, C('#d23a8c'), .10, True, 1); b = crisp(b, 50); L.append(at(shine(b, .66), (0, .92, 1.95), (-5, 0, 0)))
     for i, (x, z) in enumerate(((0, 1.2), (-.45, 1.9), (.45, 1.9), (0, 2.6), (-.4, 3.3), (.4, 3.3))): L.append(at(gold(ball((0, 0, 0), .09, GOLD, 6, 3)), (x, .72 + z * .087, 2.1 + z)))
+    L.append(at(stars([(0, .24, 3.7), (-.55, .24, 3.0), (.6, .24, 2.7), (-.2, .24, 2.1), (.5, .24, 1.5), (-.6, .24, 1.2)], [(0, 1, 0)] * 6, (.36, .22, .26, .20, .24, .18), STARS, .08, 7), (0, 1.15, 1.9), (-5, 0, 0)))      # and on its back a few stars
     # the moon, and her crown
     m = ball((0, 0, 0), (1.62, .28, 1.62), '#fff0c0', 26, 8); q = noise(m.p[:, 0] * 1.4, 3, m.p[:, 2] * 1.4); dye(m, '#ffc878', ss(.5, .75, q) * .55); L.append(at(shine(m, .16), (0, 1.40, 7.05))); L.append(at(gold(hoop(1.80, .22, .34, 30, GOLD, 1)), (0, 1.40, 7.05), (90, 0, 0)))
     for sx in (-1, 1): L += [at(strip([(sx * .60 + math.cos(t) * .27, .10 - math.sin(t) * .17) for t in np.linspace(.1, math.pi - .1, 7)], .085, -.05, '#7a3f9c', .9), (0, 1.08, 7.05)), at(strip([(sx * (.60 + dx), -.07 + abs(dx) * .22), (sx * (.60 + dx * 1.35), -.20 + abs(dx) * .20)], .055, -.05, '#7a3f9c', .9), (0, 1.08, 7.05)) ] if 0 else [at(strip([(sx * .60 + math.cos(t) * .27, .10 - math.sin(t) * .17) for t in np.linspace(.1, math.pi - .1, 7)], .085, -.05, '#7a3f9c', .9), (0, 1.08, 7.05)), at(disc(.17, '#ff9ab0', .4, 9), (sx * .92, 1.13, 6.72))]
@@ -107,7 +109,7 @@ def bridge():
     L = []; g = rng(3); n = 12; d = 24 / n
     for i in range(n):
         y = -12 + d * (i + .5); w = 6.0; hh = g.uniform(.75, 1.25); s = box((w, d - .10, hh), .10, C(pick(g, ('#7a6ee4', '#8a74e0', '#6e74ea'))), (3, 1, 1)); s.p[:, 2] -= hh / 2; low = s.p[:, 2] < -hh * .5; s.p[low, 0] *= .84; s = crisp(s, 35); dye(s, '#5a48b8', ss(-.1, -1, s.p[:, 2]) * .7); dye(s, '#a8a2ff', ss(.7, .95, s.n[:, 2]) * .55); s.a[:] = .82; s.p[:, 1] += y; L.append(s)
-    L.append(shine(block((5.5, 23.9, .30), (0, 0, -.42), SEAM), .34)); L.append(flags_([[(x0 + .02, y0), (x1, y0), (x1, y1), (x0 + .02, y1)] for i in range(n) for y0, y1 in [(-12 + d * i + .1, -12 + d * (i + 1) - .1)] for x0, x1 in ([(-2.4, -.9), (-.9, 1.1), (1.1, 2.4)] if i % 2 else [(-2.4, -1.1), (-1.1, .8), (.8, 2.4)])], .012, ('#a7a0f8', '#948cf0', '#b4a4f4', '#9a9cf8'), 5, .07))
+    L.append(shine(block((5.5, 23.5, .30), (0, 0, -.42), SEAM), .34)); L.append(flags_([[(x0 + .02, y0), (x1, y0), (x1, y1), (x0 + .02, y1)] for i in range(n) for y0, y1 in [(-12 + d * i + .1, -12 + d * (i + 1) - .1)] for x0, x1 in ([(-2.4, -.9), (-.9, 1.1), (1.1, 2.4)] if i % 2 else [(-2.4, -1.1), (-1.1, .8), (.8, 2.4)])], .012, ('#a7a0f8', '#948cf0', '#b4a4f4', '#9a9cf8'), 5, .07))
     for i in range(9): x, y = g.uniform(-1.9, 1.9), -11 + i * 2.75; h = g.uniform(1.6, 3.4) * (1 - .3 * abs(y) / 12); s = at(slabstone(g.uniform(1.8, 2.8), g.uniform(1.6, 2.4), h, i, True, '#7468dc'), (x, y, -1.05 - g.uniform(0, .5)), (g.uniform(-8, 8), g.uniform(-8, 8), g.uniform(0, 360))); L.append(s)
     for i, (x, y, k) in enumerate(((-1.6, -7.4, 1.0), (1.4, -2.0, 1.25), (-1.0, 3.6, 1.1), (1.7, 8.4, .9))): L.append(cluster((x, y, -1.6), (x * .12, .1, -1), .85 * k, 60 + i, 4, i % 3, rubble=0))
     for sx in (-1, 1):
@@ -253,7 +255,10 @@ def observatory():
     return T + 'observatory', L
 MAKE['observatory'] = observatory
 # ---------------------------------------------------------------- the ruins that float
-def drift_(B, tris, seed, vox, r, hangs, l, tufts, C_): b = EV.islet(B, tris, seed, 0.0, vox); return b, [b, EV.meadow(b, 0.0, tufts, seed, r * .8, .42, 3, 26), two(EV.hang(b, hangs, l, seed, r * .8))] + [cluster(p, d, k, seed + i, n, c, rubble=0) for i, (p, d, k, n, c) in enumerate(C_)]
+def drift_(B, tris, seed, vox, r, hangs, l, tufts, C_):
+    """a piece of ground that floats: its rock keeps some light of its own, or it is a black lump before the night sky; light runs in its cracks"""
+    b = EV.islet(B, tris, seed, 0.0, vox); z = b.p[:, 2]; lo = z.min(); nz = b.n[:, 2]; b.c = mix(b.c, mix(np.broadcast_to(C('#4c4ad0'), b.p.shape), np.broadcast_to(C('#9a86f0'), b.p.shape), ss(lo * .9, -.2, z)), .62); dye(b, '#b7b0ff', ss(-1.1, -.1, z) * ss(.6, .2, np.abs(nz)) * .55); dye(b, '#6fd0f0', ss(-.35, -.95, nz) * .30); b.a[:] = np.where(nz > .7, .84, .72)
+    return b, [b, EV.veins(b, 7, seed, lo * .62, -.5, .075 * r / 3.4, '#9ae8ff', .14, 8), EV.meadow(b, 0.0, tufts, seed, r * .8, .42, 3, 26), two(EV.hang(b, hangs, l, seed, r * .8))] + [cluster(p, d, k, seed + i, n, c, rubble=0) for i, (p, d, k, n, c) in enumerate(C_)]
 def ruin_a():
     """a doorway that leads from the sky into the sky; a star hangs in it"""
     b, L = drift_([((0, 0, -.9), (3.8, 3.6, 1.35), (0, 3, 0), 941), ((.3, .1, -2.3), (2.5, 2.3, 1.4), (0, -6, 30), 942), ((-1.6, -.8, -1.6), (1.5, 1.6, 1.3), (0, 12, 20), 944), ((.1, 0, -3.5), (1.15, 1.05, 1.2), (0, 8, 10), 943)], 760, 941, .14, 3.4, 9, 1.4, 14, [((.1, 0, -4.0), (.05, .05, -1), .75, 4, 0), ((-1.9, -.9, -2.2), (-.7, -.3, -1), .55, 3, 1), ((2.2, .6, -2.0), (.7, .1, -1), .5, 3, 2)])

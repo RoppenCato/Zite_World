@@ -23,7 +23,7 @@ func _in_three(v: MobMove) -> void:
 	hides(true, "_split")
 	parts = []
 	var each_ := hp / 3.0 / hp_max
-	for i in 3: parts.append(helper("green_slime", on_floor(yaw + TAU * i / 3.0, 4.5, at), level, {"name": "Piece of the King", "scale": 2.7, "hp": each_, "dmg": 0.33, "run": 3.4, "reach": 2.0, "swing": 2.4,
+	for i in 3: parts.append(helper("green_slime", on_floor(yaw + TAU * i / 3.0, 4.5, at), level, {"name": "Piece of the King", "scale": 2.7, "hp": each_, "dmg": 0.24, "run": 3.4, "reach": 2.0, "swing": 2.4,
 		"specials": [{"id": "hop", "kind": "leap", "every": 7.0, "first": 3.0 + i * 2.0, "told": 1.2, "from": [0, 14], "r": 2.8, "high": 3.0, "flight": 0.6, "hit": 2.0, "anim": "attack"}]}))
 	v.each = func(_dt: float) -> void:
 		var l := alive(parts)

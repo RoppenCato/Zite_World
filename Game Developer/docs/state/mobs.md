@@ -69,49 +69,39 @@ Before, the same player: King Gloop 1 of 6 and 2 of 5, Old Bristleback 0 of 10 a
 
 ## Who wins, at seven of ten warnings
 
-Real fights by the keys (`bosses how=real n=5 hand=0.7`): of the boss's level, all his things uncommon and of his tier, all skills, three potions, **the talent points of his level in the main tree of his class (berserker, pyromancer), and played in the order one plays them** (Norm, 2026-12-30). Tries won, the mean time, and in brackets the commit. The aim (Roland, GD): three to four of five for each class in 90 to 180 s; the last King two to four, in about four minutes; what is told fells him, not the plain blows.
+Measured on 2026-12-30 after his harm was halved, with the dodge every three seconds (Norm; `bosses how=real n=4 hand=0.7`): of the boss's level, three potions, the talent points of his level in the main tree (berserker, pyromancer); he walks out of seven of ten things he is told and dodges what comes too soon. Two players:
+- **knows it** (`gear=uncommon`): all things uncommon and of his tier, his skills in the order his tree is played.
+- **new to it** (`gear=real`): what he really has on who comes there by playing, a key in a third of a second, whatever is ready.
 
-From level 20 on every boss has more health by its level, strikes 1.1 times as hard and grows angry after 360 s (the King 480): `boss_more` in `curves.json`, with a number of its own for nine of them, over the row and the `feet_` numbers. A boss too hard or too easy is turned there. Five tries are few: a row of 3 of 5 may be 2 or 4 the next time. The longest fight seen took 273 s. **Where one class wins all and the other just enough** (Sekhar, Dreadmoor, Thalassor for the warrior, Ankhamet, Murkroot, Mawgrim for the magician) one number for both cannot mend it: harder blows cost the other class its three of five. Dreadmoor and Thalassor were won by the magician 4 and 3 times of five in the round before.
+Tries won, the mean time, what it cost of his health (over 1 he drank and healed). The aim (Roland, GD): two to four minutes, beaten in two or three tries, not at the first.
 
-| Boss | Level | Warrior | what hurts him most | Magician | what hurts her most |
-| --- | --- | --- | --- | --- | --- |
-| `gorrok` | 20 | 4 of 5, 89 s (eb9b0ccb) | king_slam, plain blows, throw_rock | 5 of 5, 95 s (eb9b0ccb) | king_slam, throw_rock, plain blows |
-| `skarn` | 22 | 5 of 5, 124 s (eb9b0ccb) | plain blows, beams, colossal_stomp | 4 of 5, 160 s (eb9b0ccb) | beams, plain blows, colossal_stomp |
-| `vyrathax` | 23 | 4 of 5, 98 s (eb9b0ccb) | dive, lightning_rings, plain blows | 4 of 5, 127 s (820f2514) | dive, lightning_rings, storm_breath |
-| `sekhar` | 28 | 5 of 5, 105 s (eb9b0ccb) | plain blows, burrow, poison_pool | 3 of 5, 113 s (820f2514) | burrow, poison_pool, poison |
-| `ankhamet` | 31 | 5 of 5, 127 s (eb9b0ccb) | sun_beams, plain blows, royal_curse | 5 of 5, 113 s (eb9b0ccb) | sun_beams, royal_curse, bolt |
-| `mother_murkroot` | 37 | 2 of 5, 181 s (eb9b0ccb) | bog_pools, bolt, image_bolt | 5 of 5, 96 s (eb9b0ccb) | bog_pools, bolt, great_hex |
-| `mawgrim` | 39 | 3 of 5, 117 s (eb9b0ccb) | head_slam, frost_breath, plain blows | 5 of 5, 102 s (820f2514) | plain blows, head_slam, frost_breath |
-| `hrimgar` | 45 | 5 of 5, 119 s (eb9b0ccb) | avalanche, axe_throw, plain blows | 4 of 5, 133 s (820f2514) | avalanche, ring_slam, plain blows |
-| `isolde` | 47 | 5 of 10, 168 s (eb9b0ccb) | frost_lances, bolt, ice_floor | 3 of 5, 107 s (820f2514) | frost_lances, bolt, ice_floor |
-| `dreadmoor` | 52 | 5 of 5, 118 s (eb9b0ccb) | cannon_rows, plain blows, pistol | 2 of 5, 108 s (820f2514) | cannon_rows, pistol, plain blows |
-| `thalassor` | 54 | 5 of 5, 124 s (eb9b0ccb) | sea_breath, tidal_wave, bolt | 2 of 5, 111 s (820f2514) | sea_breath, bolt, tidal_wave |
-| `morvane` | 57 | 3 of 5, 129 s (eb9b0ccb) | fire_turn, thunder_turn, bolt | 3 of 5, 158 s (820f2514) | fire_turn, bolt, frost_turn |
-| `nyxaroth` | 59 | 3 of 5, 136 s (eb9b0ccb) | breath_lanes, tail_sweep, plain blows | 4 of 5, 148 s (820f2514) | breath_lanes, darkness, plain blows |
-| `zithrael` | 60 | 6 of 10, 200 s (eb9b0ccb) | great_cleave, plain blows, falling_sky | 4 of 5, 239 s (820f2514) | plain blows, falling_sky, great_cleave |
+| Boss | Level | Warrior, knows it | Magician, knows it | Warrior, new to it | Magician, new to it | what hurts him; her |
+| --- | --- | --- | --- | --- | --- | --- |
+| `king_gloop` | 6 | 4 of 4, 108 s, 0.64 | 3 of 4, 144 s, 1.29 | 4 of 4, 148 s, 1.11 | 1 of 4, 136 s, 1.44 | plain blows, jump; jump, plain blows |
+| `old_bristleback` | 7 | 4 of 4, 120 s, 0.72 | 3 of 4, 113 s, 1.03 | 4 of 4, 173 s, 1.05 | 0 of 4, 100 s, 1.35 | long_rush, plain blows; long_rush, plain blows |
+| `queen_honeymaw` | 7 | 4 of 4, 132 s, 0.88 | 2 of 4, 130 s, 1.27 | 3 of 4, 174 s, 1.42 | 1 of 4, 142 s, 1.46 | plain blows, great_sting; plain blows, great_sting |
+| `vexweave` | 13 | 4 of 4, 128 s, 0.79 | 3 of 4, 102 s, 1.01 | 3 of 4, 188 s, 1.46 | 0 of 4, 149 s, 1.85 | plain blows, web_lines; plain blows, web_lines |
+| `elderbark` | 15 | 4 of 4, 147 s, 0.98 | 4 of 4, 78 s, 0.63 | 0 of 4, 230 s, 1.81 | 0 of 4, 103 s, 1.38 | blue_fire, root_rings; blue_fire, plain blows |
+| `gorrok` | 20 | 4 of 4, 146 s, 0.98 | 4 of 4, 146 s, 0.57 | 0 of 4, 209 s, 1.63 | 0 of 4, 191 s, 1.28 | king_slam, throw_rock; throw_rock, king_slam |
+| `skarn` | 22 | 4 of 4, 156 s, 1.45 | 3 of 4, 302 s, 1.64 | 3 of 4, 255 s, 2.16 | 2 of 4, 300 s, 2.09 | beams, plain blows; beams, colossal_stomp |
+| `vyrathax` | 23 | 4 of 4, 149 s, 1.48 | 4 of 4, 203 s, 1.30 | 3 of 4, 216 s, 2.25 | 1 of 4, 289 s, 2.02 | dive, plain blows; lightning_rings, dive |
+| `sekhar` | 28 | 4 of 4, 133 s, 1.23 | 4 of 4, 143 s, 0.76 | 2 of 4, 189 s, 1.98 | 2 of 4, 257 s, 1.73 | plain blows, burrow; burrow, poison |
+| `ankhamet` | 31 | 3 of 4, 164 s, 1.53 | 4 of 4, 130 s, 0.40 | 2 of 4, 240 s, 2.35 | 2 of 4, 221 s, 1.56 | sun_beams, plain blows; sun_beams, royal_curse |
+| `mother_murkroot` | 37 | 4 of 4, 184 s, 1.58 | 4 of 4, 102 s, 0.51 | 2 of 4, 263 s, 2.45 | 3 of 4, 315 s, 1.96 | bog_pools, bolt; bog_pools, bolt |
+| `mawgrim` | 39 | 3 of 4, 177 s, 1.87 | 4 of 4, 162 s, 0.79 | 3 of 4, 236 s, 2.46 | 4 of 4, 275 s, 1.40 | head_slam, plain blows; head_slam, plain blows |
+| `hrimgar` | 45 | 3 of 4, 178 s, 1.95 | 4 of 4, 188 s, 0.95 | 3 of 4, 277 s, 3.23 | 0 of 4, 255 s, 2.56 | avalanche, axe_throw; avalanche, ring_slam |
+| `isolde` | 47 | 4 of 4, 238 s, 2.10 | 4 of 4, 138 s, 0.69 | 0 of 4, 268 s, 2.76 | 3 of 4, 239 s, 1.68 | frost_lances, bolt; frost_lances, ice_floor |
+| `dreadmoor` | 52 | 4 of 4, 169 s, 1.61 | 4 of 4, 158 s, 0.96 | 2 of 4, 314 s, 3.66 | 0 of 4, 205 s, 2.30 | plain blows, cannon_rows; cannon_rows, pistol |
+| `thalassor` | 54 | 4 of 4, 172 s, 1.70 | 2 of 4, 156 s, 2.22 | 4 of 4, 300 s, 2.73 | 0 of 4, 275 s, 2.71 | sea_breath, tidal_wave; sea_breath, bolt |
+| `morvane` | 57 | 4 of 4, 225 s, 2.45 | 4 of 4, 189 s, 1.50 | 2 of 4, 310 s, 3.60 | 4 of 4, 253 s, 1.28 | fire_turn, bolt; fire_turn, bolt |
+| `nyxaroth` | 59 | 3 of 4, 215 s, 2.42 | 4 of 4, 234 s, 0.88 | 3 of 4, 302 s, 3.05 | 4 of 4, 291 s, 1.56 | breath_lanes, tail_sweep; breath_lanes, plain blows |
+| `zithrael` | 60 | 2 of 4, 223 s, 3.16 | 3 of 4, 283 s, 1.84 | 0 of 4, 127 s, 2.22 | 0 of 4, 233 s, 2.17 | great_cleave, plain blows; plain blows, great_cleave |
 
-**The round after gear, scrolls, elixirs and the dawnling** (6b2da842, `n=3`, headless; no boss was changed since the table above). The heroes of the first two columns are plain, as above. Those of the last two (`adds=1`) have five sure scrolls on every piece, the elixir of might of their level and, from 30 on, the dawnling. Won of three (of eleven where the first three looked odd and eight more were fought), mean time:
+Four tries are few: a row of 2 of 4 may be 1 or 3 the next time. The man who knows it and wears the whole tier wins nearly every first try, the one who is new to it about every second. **Not as wished:** a magician new to it loses the first four bosses nearly always (2 of 16), the warrior wins them (14 of 16); at Elderbark and Gorrok the tier has just opened (15, 20), so who comes with only a new weapon loses all, and wins one or two levels later. A boss too hard or too easy is turned by `dmg` and `hp` of its row in `bosses.json`.
 
-| Boss | Warrior | Magician | Warrior, `adds=1` | Magician, `adds=1` |
-| --- | --- | --- | --- | --- |
-| `gorrok` | 3, 96 s | 3, 94 s | 3, 87 s | 3, 87 s |
-| `skarn` | 3, 123 s | 3, 162 s | 9 of 11, 106 s | 3, 109 s |
-| `vyrathax` | 3, 95 s | 6 of 11, 115 s | 3, 91 s | 3, 123 s |
-| `sekhar` | 2, 110 s | 3, 118 s | 3, 103 s | 2, 111 s |
-| `ankhamet` | 2, 115 s | 3, 104 s | 3, 123 s | 3, 77 s |
-| `mother_murkroot` | 3, 157 s | 3, 84 s | 1, 139 s | 3, 71 s |
-| `mawgrim` | 2, 119 s | 3, 108 s | 3, 117 s | 3, 85 s |
-| `hrimgar` | 3, 120 s | 3, 141 s | 3, 110 s | 3, 107 s |
-| `isolde` | 2, 145 s | 2, 122 s | 3, 140 s | 3, 103 s |
-| `dreadmoor` | 2, 120 s | 8 of 11, 111 s | 3, 109 s | 3, 86 s |
-| `thalassor` | 3, 126 s | 7 of 11, 130 s | 3, 126 s | 7 of 11, 91 s |
-| `morvane` | 3, 144 s | 2, 160 s | 3, 127 s | 3, 102 s |
-| `nyxaroth` | 2, 137 s | 3, 163 s | 3, 139 s | 3, 117 s |
-| `zithrael` | 3, 189 s | 2, 245 s | 3, 172 s | 3, 183 s |
+From level 20 on every boss has more health by its level and strikes 1.1 times as hard: `boss_more` in `curves.json`, with a number of its own for nine of them, over the row and the `feet_` numbers. It grows angry after 480 s, below level 20 after 420, the King after 600.
 
-What hurts them most is what the table above says. Hardest: Thalassor for her (his sea_breath), Vyrathax for her without the additions, Mother Murkroot for him (6 of 11 over this table and the one above). The first five were won by all, 30 of 30, in 17 to 76 s: with this player they are too easy, `first_bosses` is their measure (Elderbark there: warrior 5 of 6, 79 s, magician 6 of 6, 90 s; Vexweave 6 of 6, 88 s, and 4 of 6, 82 s). The magician in uncommon things of the tier, with every skill, burns Elderbark down in 17 s. From 20 on the additions make her fights about a fifth shorter (132 to 103 s) and his a little (128 to 120 s); the dawnling is 6 to 11 % of her harm.
-
-Before the points and `boss_more`: **nine of ten warnings** (65ca839, two tries each, both classes): 76 of 76 won. **None heeded**, striking and drinking all the same (two tries each): Gorrok, Ankhamet, Hrimgar and Zithrael always fell him; Thalassor lost once in four. King Gloop as he is now (85ac38a): the heedless warrior wins 1 of 5; the heedless magician was not tried again on these numbers.
+The tables of before (his whole harm, without the dodge) are in the history of this file: 33 to 239 s.
 
 ## The rare ones
 
@@ -128,22 +118,24 @@ Before the points and `boss_more`: **nine of ten warnings** (65ca839, two tries 
 | One-Eyed Nell (53) | five shots in a fan, then she loads; her kegs fall where he stands | 1.4 | 2.4 |
 | The Pale Hound (60) | melts away and comes up at his back | 1.3 | 2.0 |
 
-By `feet_hp feet_swing feet_told` in `minds.json` (Curt); Norm's rows and `rank.rare` stay (agreed with Norm). Measured on his halved harm, uncommon things, no potion, four fights each (the Hound six): `bosses how=real potions=0 hand=0 who=rare_...` stands and strikes with all his skills, `hand=0.7` steps out of seven of ten things he is told. Cost: of his health; over 1.0 he healed himself.
+By `feet_hp feet_swing feet_told` in `minds.json` (Curt); Norm's rows and `rank.rare` stay (agreed with Norm). Measured on his halved harm, uncommon things, no potion: `bosses how=real potions=0 hand=0 who=rare_...` stands and strikes with all his skills, `hand=0.7` steps out of seven of ten things he is told. Cost: of his health; over 1.0 he healed himself.
 
 | Rare | Warrior stands | Magician stands | Warrior steps aside | Magician steps aside |
 | --- | --- | --- | --- | --- |
-| Dewdrop | 0 of 4, 17 s, 1.00 | 0 of 4, 11 s, 1.00 | 4 of 4, 20 s, 0.52 | 1 of 4, 17 s, 0.79 |
-| Moonfang | 2 of 4, 32 s, 0.95 | 0 of 4, 24 s, 1.00 | 4 of 4, 39 s, 0.38 | 4 of 4, 32 s, 0.50 |
-| Old Lodestone | 0 of 4, 40 s, 1.03 | 0 of 4, 28 s, 1.01 | 4 of 4, 56 s, 0.67 | 4 of 4, 36 s, 0.31 |
-| Khepri-Gold | 4 of 4, 34 s, 1.11 | 2 of 4, 23 s, 0.98 | 4 of 4, 35 s, 0.54 | 4 of 4, 30 s, 0.30 |
-| Auntie Bog | 0 of 4, 30 s, 1.31 | 4 of 4, 19 s, 0.64 | 4 of 4, 43 s, 0.84 | 4 of 4, 20 s, 0.03 |
-| Snowmane | 2 of 4, 28 s, 1.21 | 0 of 4, 16 s, 1.01 | 4 of 4, 30 s, 0.81 | 4 of 4, 30 s, 0.46 |
-| One-Eyed Nell | 2 of 4, 27 s, 1.28 | 4 of 4, 20 s, 1.17 | 4 of 4, 32 s, 0.41 | 4 of 4, 24 s, 0.59 |
-| The Pale Hound | 4 of 6, 35 s, 1.34 | 0 of 6, 26 s, 1.01 | 6 of 6, 38 s, 0.54 | 5 of 6, 38 s, 0.38 |
+| Dewdrop | 4 of 8, 18 s, 0.99 | 0 of 8, 13 s, 1.00 | 8 of 8, 20 s, 0.51 | 2 of 8, 21 s, 0.83 |
+| Moonfang | 1 of 6, 30 s, 1.00 | 0 of 6, 25 s, 1.00 | 5 of 6, 37 s, 0.66 | 6 of 6, 31 s, 0.39 |
+| Old Lodestone | 0 of 6, 41 s, 1.04 | 0 of 6, 26 s, 1.01 | 6 of 6, 58 s, 0.66 | 6 of 6, 36 s, 0.45 |
+| Khepri-Gold | 0 of 6, 26 s, 1.27 | 0 of 6, 17 s, 1.00 | 6 of 6, 36 s, 0.64 | 4 of 6, 29 s, 0.60 |
+| Auntie Bog | 0 of 6, 22 s, 1.30 | 0 of 6, 22 s, 1.00 | 4 of 6, 51 s, 1.20 | 5 of 6, 29 s, 0.40 |
+| Snowmane | 0 of 6, 25 s, 1.30 | 0 of 6, 16 s, 1.01 | 6 of 6, 29 s, 0.72 | 3 of 6, 33 s, 0.79 |
+| One-Eyed Nell | 1 of 6, 23 s, 1.30 | 1 of 6, 17 s, 1.39 | 6 of 6, 30 s, 0.77 | 6 of 6, 23 s, 0.68 |
+| The Pale Hound | 2 of 8, 33 s, 1.21 | 0 of 8, 24 s, 1.31 | 6 of 8, 41 s, 0.99 | 3 of 8, 38 s, 0.71 |
 
-**Dewdrop against one of level 1** in what he then has on (`gear=real under=2`, six fights): who stands loses every time, he in 17 s, she in 10; who steps out of 85 of 100 leaps wins 6 of 6 (he, for 0.55) and 5 of 6 (she, 0.66).
+These are Norm's figures of the same evening (six tries each, Dewdrop and the Hound eight, on their last numbers), after he turned their great blows up by a fifth to a half (`feet_told`), Auntie's health up, and Dewdrop's leap narrower (2.2 m instead of 2.6), so that who moves gets out of it. The aim (Roland, GD): who stands loses two of three or more, who heeds seven of ten wins two of three.
 
-**Not all of it is as wished.** Dewdrop is hard on a magician of her level who steps out of seven leaps in ten: 3 of 8 in two measures. A warrior with all his skills still outlasts Khepri standing (4 of 4) and now and then Moonfang, Snowmane, Nell and the Hound; it costs him more than his whole health, so he lives by what mends him. The magician stands off from Auntie and Nell and beats them so. Khepri-Gold (27) lives among beetles of 24: with two potions (`under=3`, 0.7) the warrior wins 7 of 8 and the magician 0 of 8, at 0.85 too 0 of 6; two levels under Khepri she wins 6 of 6 for 0.55. So a magician comes back for her at 25 (mine; before this she won 12 of 12 at 24).
+**Dewdrop against one of level 1** in what he then has on (`gear=real under=2`, ten fights, its leap then 4 % harder than now): who stands loses every time, he in 17 s, she in 10, and it has 40 to 64 % of its health left; who steps out of 85 of 100 leaps wins 9 of 10 (he, for 0.60) and 5 of 10 (she, 0.73).
+
+**Not all of it is as wished.** Dewdrop at his own level (3): a warrior who only stands still wins 4 of 8, at the last health point, and a magician who heeds seven of ten only 2 of 8; what helps her helps him who stands. The Hound is a little hard on the magician who heeds (3 of 8). Khepri-Gold (27) lives among beetles of 24: a magician comes back for her at 25 (Curt).
 
 **The dodge answers every one of them** (Neil's, every 3 s, 0.35 s in which nothing hits): pressed as the red ends, to the side, seven of the eight never hit him in 40 s; Khepri's three rolls come faster than the dodge comes back, and who only dodges and never walks takes half of them. Every great blow falls when its red ends, Khepri's 0.2 to 1 s later, for she has to roll to him. Who blinks behind him shows only the ground it will stand on; that circle used to reach under his feet, did no harm, and cost him the dodge he needed for the bite.
 

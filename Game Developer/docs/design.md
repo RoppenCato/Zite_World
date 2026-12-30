@@ -316,7 +316,7 @@ Reprisal (3: a block makes Shield Slam stronger), Living Wall (2: Iron Skin wait
 
 Each weapon kind has one set name a tier (`data/items.json`: Norm writes them, e.g. tier 4 sword "Runesplitter"). Full name: `[Flaming |Frozen |Thundering ]<name>`; armour `<piece> of the <joint name>`.
 **Rarity:** common white `#e8e6df`, uncommon green `#5fd35f`, rare blue `#4aa3ff`, epic violet `#b45cff`, legendary orange `#ff9a2e`. Weapons, epic 40 % and legendary 80 %, carry an **element**: Flaming (blows burn), Frozen (blows slow, now and then freeze), Thundering (blows jump to another). It is seen on the blade or staff.
-**Where from:** any mob about 1 piece in 9 kills with a promise after 18 without; six of ten for his class and usable; bosses 2 to 3 pieces, never common; rare ones a sure rare. Coins, junk to sell (by race), quest things.
+**Where from:** any mob about 1 piece in 7 kills with a promise after 14 without; always for his class (Robin, 2026-12-30); bosses 2 to 3 pieces, never common; rare ones a sure rare. Coins, junk to sell (by race), quest things.
 
 **Trinkets** (each boss has one, the rest from quests, rare ones and chance): `trk_gloop_crown` (king_gloop), `trk_bristle_tusk`, `trk_honey_jar`, `trk_silk_spindle`, `trk_hollow_acorn`, `trk_stonefist_knuckle`, `trk_prism_core`, `trk_stormfeather`, `trk_stinger_vial`, `trk_hourglass`, `trk_murk_lantern`, `trk_hydra_tooth`,
 `trk_jarls_horn`, `trk_rime_mirror`, `trk_dread_compass`, `trk_leviathan_pearl`, `trk_hollow_star`, `trk_night_scale`, `trk_zite_heart`; others: `trk_lucky_clover`, `trk_ember_bottle`, `trk_horseshoe`, `trk_thunder_drum`, `trk_frozen_tear`, `trk_giants_belt_buckle`, `trk_sprite_dust`, `trk_old_medal`, `trk_scarab_brooch`.
@@ -337,7 +337,7 @@ Every zone ends with its lair bosses. The thread: the splinter glows; each zone'
 
 - Falling: he rises at the nearest hub's waystone after a moment, whole, nothing lost (mine). At a boss's lair he rises just outside it, or in the town if he chooses (mine, 2026-12-30: Ross walked back for up to three minutes each time). Out of battle health comes back quickly, food quicker.
 - A day of 40 minutes, two thirds of it light; Evernight is always night, Moonwhisper always dusk under the trees.
-- About 15 hours to 60 for somebody who quests and grinds; a fight with a mob of his level 6 to 10 s, a boss 60 to 120 s, from level 20 on 90 to 180 s, Zithrael about four minutes. Packs of two or three are a real fight, five are for great skills. A mob 5 levels below falls in two or three blows.
+- About 15 hours to 60 for somebody who quests and grinds; a fight with a mob of his level 9 to 13 s for a quarter to two fifths of his health, a boss 2 to 4 minutes, Zithrael five (Robin, 2026-12-30: "way too easy"; his harm is half, `his_harm` in `curves.json`; the numbers mine). Two at once are dangerous, three a mistake. A rare one is not to be tanked (Robin): who only stands and strikes loses.
 - Something new every ten minutes: a level, a skill, a piece, a talent, a new place.
 
 ## 8. Keys

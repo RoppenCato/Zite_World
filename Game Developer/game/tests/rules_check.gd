@@ -298,7 +298,7 @@ func _loot() -> void:
 	Sheet.bag = Sheet.bag.map(func(_q: Variant) -> Dictionary: return {})
 	Sheet.promise = {}
 	for i in 60: for q: Dictionary in Loot.roll("green_slime", 5, "", dice).items: if q.slot not in ["", "trinket"]: low += 1
-	want(low < 14, "but not from those far under him (%d in 60)" % low)
+	want(low < 17, "but not from those far under him (%d in 60)" % low)
 	Sheet.outfit(20, "uncommon", false)
 	want(Loot.lags().is_empty(), "nothing lags in things of 20 (%s)" % str(Loot.lags()))
 	Sheet.promise = {}

@@ -17,3 +17,4 @@ All of it lies as the game wants it in `out\game\sounds\`. **Delivered** means m
 | The dawnling, the song of the Dawn Stair | `sfx\zw\dawn.py`, `music\hall\dawn.py` | `out\drop-11-dawnling\` | delivered 2026-12-30 |
 | Nine weathers, thunder near and far | `sfx\zw\weather.py` | `out\drop-12-weather\` | delivered 2026-12-30 |
 | Under the water, the sunken chest, the elixir | `sfx\zw\water.py` | `out\drop-13-water\` | delivered 2026-12-30 |
+| All of it together: seven moments of the landed game | `tools\mix\`, `mix.json` | `out\drop-14-together\` | delivered 2026-12-30 |

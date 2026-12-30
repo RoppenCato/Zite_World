@@ -263,7 +263,7 @@ Name by name, with the letters of what is in it (T, our own reckoning, may be in
 
 **glass.py**: `boss_act` S; `boss_enter` S; `boss_won` S; `chest_open` KRS; `coins` KR; `eat` K; `fallen` S; `gather` K; `homeward_cast` T; `learn` KS; `level_up` S; `loot_common` KS; `loot_epic` KS; `loot_legendary` KS; `loot_rare` KS; `loot_uncommon` KS; `mount_down` K; `mount_up` KMS; `potion_drink` BKS; `quest_done` S; `quest_ready` S; `quest_step` S; `quest_taken` KS; `rise` BS; `ui_bag_close` K; `ui_bag_open` K; `ui_book_close` K; `ui_book_open` K; `ui_buy` KR; `ui_click` K; `ui_close` KS; `ui_coin` KR; `ui_drag` K; `ui_drop` K; `ui_error` K; `ui_hover` K; `ui_loot_open` K; `ui_map_close` K; `ui_map_open` K; `ui_no_mana` K; `ui_not_ready` K; `ui_open` KS; `ui_page` K; `ui_ready` S; `ui_repair` K; `ui_sell` KR; `ui_tab` K; `ui_talent` KS; `ui_talent_reset` S; `ui_talk` KS; `ui_target` K; `ui_unequip` K; `ui_wear` K; `ui_whisper` T; `waystone` T; `waystone_go` T; `waystone_loop` T; `zone_new` S
 
-**water.py**: `chest_sunken` KRS; `elixir_drink` MS; `water_breath` B; `water_dive` BM; `water_low` S; `water_rise` BM; `water_under` M
+**water.py**: `breath_out` BS; `chest_sunken` KRS; `elixir_drink` MS; `swim_under` M; `water_breath` B; `water_dive` BM; `water_low` S; `water_rise` BM; `water_under` M
 
 **dawn.py**: `dawn_lit_fire` S; `dawn_lit_frost` S; `dawn_lit_thunder` S; `dawnling_breath_fire` BM; `dawnling_breath_frost` BIM; `dawnling_breath_thunder` KM; `dawnling_call` M; `dawnling_happy` M; `dawnling_hatch` BM; `dawnling_sleep` M; `dawnling_wing` KM
 

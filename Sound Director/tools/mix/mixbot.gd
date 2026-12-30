@@ -2,7 +2,7 @@ extends Bot
 ## Records what the running game sounds like, silently: each scene to its own folder (scene=mage60,boss does both in one run), the whole and its three parts (effects, world, music) as raw numbers, with a list of every sound that began. Then measure.py weighs it.
 ## Not the game's own test: it lies in the Sound Director's folder and is begun by tools/mix/record.sh. scene=camp, out= a folder, for= seconds, mine=1: with the levels of Sound Director/out/game/sounds instead of the game's.
 
-const PARTS := ["Master", "Effects", "World", "Music"]
+var PARTS := ["Master", "Effects", "World", "Music"]
 var tape := {}
 var ears := {}
 var list: FileAccess
@@ -21,6 +21,7 @@ func play() -> void:
 	Snd.play("tap")
 	Save.settings.sound = Snd.LEVELS.duplicate()
 	Snd._volumes()
+	if AudioServer.get_bus_index("Water") >= 0: PARTS.append("Water")
 	if Main.args.has("mine"): _mine()
 	for b: String in PARTS:
 		var c := AudioEffectCapture.new()
@@ -54,7 +55,7 @@ func _scene(s: String, long: float) -> void:
 
 ## The levels as they lie in the studio; a file that differs is heard as it lies there.
 func _mine() -> void:
-	var d := ProjectSettings.globalize_path("res://").path_join("../../Sound Director/out/game/sounds").simplify_path()
+	var d := str(Main.args.get("studio", ProjectSettings.globalize_path("res://").path_join("../../Sound Director").simplify_path())).path_join("out/game/sounds")
 	Snd.it.index = JSON.parse_string(FileAccess.get_file_as_string(d.path_join("index.json")))
 	var new := 0
 	for t_: String in ["sounds", "music"]: for n: String in Snd.it.index[t_]: for f: String in Snd.it.index[t_][n].f:
@@ -247,6 +248,187 @@ func _drops(plan: Array) -> void:
 	for q: Array in plan:
 		while t < float(q[0]): await get_tree().process_frame      # not step: the clock is battle's
 		Snd.at(q[1], hero().at + (Vector3(150, 60, 0) if str(q[1]).begins_with("thunder") else Vector3(2, 1, 1)))
+
+# ---- Robin's additions as they have landed (Roland, GD, 2026-12-30): everything here is called by the game itself ----
+
+## The Dawn Stair from the third crystal to its end and a little after; weather=sand: with the dunes blowing.
+func _stair(s: float) -> void:
+	World.at_hour(16.0)
+	World.set_weather(str(Main.args.get("weather", "clear")), true)
+	magician(30)
+	for q: String in Quests.table(): if q != DawnScene.QUEST: Quests.done[q] = 1
+	await tp(828, -330, 828, -384)
+	await secs(3.0)
+	Quests.take(DawnScene.QUEST)
+	await secs(1.0)
+	var t3: Vector3 = DawnScene._at.thunder
+	var way_: Vector3 = ((DawnScene._at.great - t3) * Vector3(1, 0, 1)).normalized()
+	var p := t3 + way_ * 7.0
+	hero().place(Vector3(p.x, World.floor_at(p.x, p.z, t3.y + 1.5), p.z))
+	look_at_(t3.x, t3.z)
+	await secs(2.0)
+	for q: String in ["fire", "frost"]: DawnScene.lit(q)
+	await secs(9.0)
+	roll()
+	await secs(8.0)
+	Combat.hero.power = Combat.hero.power_max
+	Combat.aim_at(DawnScene._hits.thunder)
+	Combat.use("m_thunderbolt")
+	await until(func() -> bool: return DawnScene.shines("thunder"), 8.0)
+	say("the third shines at %.1f" % t)
+	Combat.attack(false)
+	await secs(1.5)
+	look_at_(DawnScene._at.great.x, DawnScene._at.great.z)
+	await until(func() -> bool: return DawnScene.phase == "opens", 20.0)
+	say("the great one begins at %.1f" % t)
+	var named := false
+	while t < s:
+		if Ui.panel == "pet_name":
+			say("its name is asked at %.1f" % t)
+			await secs(3.0)
+			Ui.shut("pet_name")
+			named = true
+		await step()
+	if not named: say("!! its name was never asked")
+
+## The same with the dunes blowing.
+func _stairsand(s: float) -> void:
+	Main.args.weather = "sand"
+	await _stair(s)
+
+## A storm at Gull's Rest, along the water's edge.
+func _seastorm(s: float) -> void:
+	World.at_hour(15.0)
+	World.set_weather("storm", true)
+	warrior(50)
+	await goes("gullsrest")
+	var edge: Array[Vector2] = []
+	for i in 72:
+		for r_ in range(6, 90, 2):
+			var q := Vector2(860 + sin(i * TAU / 72.0) * r_, -840 + cos(i * TAU / 72.0) * r_)
+			if World.water(q.x, q.y) > World.height(q.x, q.y) + 0.3:
+				edge.append(q - Vector2(sin(i * TAU / 72.0), cos(i * TAU / 72.0)) * 5.0)
+				break
+	say("%d places at the water" % edge.size())
+	if edge.is_empty(): return
+	edge.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(edge[0]) < b.distance_to(edge[0]) if false else a.x < b.x)
+	var k := edge.size() / 2
+	await tp(edge[k].x, edge[k].y)
+	await secs(12.0)
+	roll()
+	while t < s:
+		k = (k + 1) % edge.size()
+		await go(edge[k].x, edge[k].y, 2.5, minf(6.0, s - t))
+		await secs(minf(2.0, maxf(0.0, s - t)))
+
+## Down to a sunken chest, its lock, what is in it, and so long below that he has no breath left.
+func _sunk(s: float) -> void:
+	World.at_hour(13.0)
+	World.set_weather("clear", true)
+	magician(40)
+	keep = true
+	var c: Dictionary = Finds.spots().filter(func(q: Dictionary) -> bool: return q.id == str(Main.args.get("of", "sunken_goldsands_2")))[0]
+	var face: float = World.water(float(c.x), float(c.z))
+	hero().place(Vector3(float(c.x) + 1.2, face, float(c.z) + 0.6))
+	hero().at.y = face - 1.2
+	look_at_(float(c.x), float(c.z))
+	await secs(3.0)
+	roll()
+	await secs(4.0)
+	hold("dive")
+	await until(func() -> bool: return Folk.near().get("id", "") == c.id, 14.0)
+	say("at the chest at %.1f, %.1f s of breath" % [t, hero().breath])
+	act("use")
+	await until(func() -> bool: return not Finds._nodes.has(c.id), 6.0)
+	say("it is open at %.1f" % t)
+	await secs(3.0)
+	let("dive")
+	var out_ := Vector2(c.x, c.z) + Vector2(6, 5)
+	look_at_(out_.x, out_.y)
+	hold("forward")
+	await secs(2.0)
+	let("forward")
+	hold("dive")
+	await until(func() -> bool: return hero().spent, 25.0)
+	say("no breath left at %.1f" % t)
+	let("dive")
+	await until(func() -> bool: return not hero().under, 14.0)
+	say("up at %.1f" % t)
+	await secs(maxf(4.0, s - t))
+
+## A fight with five who fall one by one, and what flies out of them: the second gives a legendary piece while the others still strike.
+func _legend(s: float) -> void:
+	World.at_hour(12.0)
+	World.set_weather("clear", true)
+	warrior(8, true, "uncommon")
+	keep = true
+	Trial.area("windmill_fields")
+	await secs(1.5)
+	Drops.shows = ["common", "legendary", "uncommon", "epic", "rare", "common", "common", "uncommon"]
+	roll()
+	while t < s - 6.0:
+		if Combat.near(Combat.hero.at, 18.0).filter(func(u: Unit) -> bool: return not u.dead).size() < 2: for k in 3: Trial.mob(["meadow_wolf", "wild_boar", "goblin_scavenger"].pick_random(), 6.0 + 2.0 * k, 8)
+		await secs(0.4)
+		await fight(minf(4.0, s - t))
+	for q: Drops.Piece in Drops.list.duplicate(): if t < s: await go(q.to.x, q.to.z, 0.6, 2.5)
+
+## Five scrolls, one after another, as fast as the board lets him.
+func _scrolls(s: float) -> void:
+	World.at_hour(11.0)
+	World.set_weather("clear", true)
+	warrior(30)
+	await goes("millbrook")
+	var lies := []
+	for slot: String in ["weapon", "chest", "legs", "head", "feet", "hands"]:
+		var piece: Dictionary = Sheet.gear.get(slot, {})
+		if piece.is_empty() or lies.size() == 5: continue
+		for id: String in Items.scroll_ids():
+			var it := Items.make(id)
+			if it.is_empty() or Sheet.scroll_fits(it, piece) != "" or id == "scroll_clean": continue
+			Sheet.give(it, 1)
+			for i in Sheet.bag.size(): if Sheet.bag[i] and Sheet.bag[i].item.id == id: lies.append([i, slot])
+			break
+	say("%d scrolls: %s" % [lies.size(), lies])
+	await secs(8.0)
+	roll()
+	Ui.open("bag")
+	Ui.open("character")
+	await secs(3.0)
+	for q: Array in lies:
+		UiScrolls.lay(q[0], {"gear": q[1]}, Rect2(500, 300, 48, 48))
+		await secs(UiScrolls.READ + UiScrolls.LONG * 0.6 + 0.25)
+	Ui.close()
+	Sheet.give(Items.make("elixir_might_2"), 1)
+	await secs(3.0)
+	if not Combat.use("potion:elixir_might_2"): say("!! he does not drink")
+	await secs(maxf(5.0, s - t))
+
+func _millrain(s: float) -> void:
+	World.at_hour(11.0)
+	World.set_weather("rain", true)
+	warrior(12)
+	await goes("millbrook")
+	await secs(10.0)
+	roll()
+	await about(s, 80, 900, 40.0)
+
+## The little dragon beside her: a fight as long as two thirds, then peace.
+func _pet(s: float) -> void:
+	World.at_hour(14.0)
+	World.set_weather("clear", true)
+	magician(35)
+	keep = true
+	say("the dragon: '%s'" % Sheet.gain_skill("m_dragon"))
+	Dawnling.out = true
+	Trial.area("whispering_waste")
+	await secs(4.0)
+	say("it is %s; breathes every %.1f s" % ["there" if Dawnling.it else "!! not there", float(Rules.dragon("fire").get("every", 0.0))])
+	roll()
+	await secs(3.0)
+	await battle(s * 0.66, ["mummy", "sand_spirit", "scarab"].filter(func(q: String) -> bool: return Data.table("minds").has(q) or Data.table("mobs").has(q)), 2, 33)
+	Mobs.peace = true
+	await about(s, hero().at.x, hero().at.z, 20.0)
+	Mobs.peace = false
 
 ## Any boss by scene=boss_<id>. One of more acts than two is brought to each of them in the time there is: his health is set down, the change is his own.
 func _boss(s: float, who := "") -> void:

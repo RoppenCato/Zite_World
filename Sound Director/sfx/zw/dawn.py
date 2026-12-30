@@ -35,12 +35,14 @@ def f(i, r): L = events("own:dawn_wing_3", -20, .06, .05); q = (lambda x: x[int(
 def small_breath(i, r, note_): return (says(r, (("a", "d", "g")[i], note_, 0, 0), halo=-20), 0, -9)      # it draws itself up, and lets go
 
 
-@snd("dawnling_breath_fire", 4, -23, far=16, spread=.05, what="It breathes fire, a small one: a tone of effort, a whoof, sparks")
-def f(i, r): return mix((says(r, ("adgb"[i], ("D6", "E6", "D6", "A5")[i], 0, 0), halo=-22), 0, -7), (whoosh(.5, r, (0, 500), (.12, 1900), (.5, 800), wide=1.5, pink=.5, up=.2), .1, 0), (env(fire(.55, i, r, 260), (0, -8), (.08, 0), (.55, -24)), .12, -3), (crackle(.4, r, 14), .14, -14))
-@snd("dawnling_breath_frost", 4, -23.5, far=16, spread=.05, what="It breathes frost: a tone of effort, cold air, small ice")
-def f(i, r): return mix((says(r, ("adgb"[i], ("E6", "D6", "A5", "D6")[i], 0, 0), halo=-22), 0, -7), (whoosh(.5, r, (0, 2200), (.1, 5200), (.5, 2600), wide=1.0, pink=.2, up=.2), .1, -1), (twinkle(.45, r, ["A6", "B6", "D7", "E7", "A7"], 16, when=lambda u: u ** 1.4, fall=.12), .1, -5), (ref("lib:magic/cold:%d" % i, lo=900), .1, -10), sec=.95)
-@snd("dawnling_breath_thunder", 4, -23, far=16, spread=.05, what="It breathes thunder: a tone of effort, a spit of sparks, a small clap")
-def f(i, r): return mix((says(r, ("adgb"[i], ("D6", "A5", "E6", "D6")[i], 0, 0), halo=-22), 0, -7), (zap(.3, r, 4200, 420, .4, .07), .1, -3), (arcs(.4, r, 26, 1500, 8000, lambda u: u ** 1.5), .1, -2), (strike(lowpass(ref("impactPunch_heavy_00%d" % i, r=1.6), 2600), .05), .1, 0), sec=.75)
+# It breathes every two seconds of every fight for thirty levels: eight takes, and only in half of them its voice is heard; the rest is breath (after the recordings of 2026-12-30)
+def effort(i, r, k): return (says(r, ("adgb"[(i + k) % 4], ("D6", "E6", "A5", "D6")[(i // 2 + k) % 4], 0, 0), halo=-22), 0, -8 if i % 2 == 0 else -60)
+@snd("dawnling_breath_fire", 8, -25.5, far=16, spread=.07, what="It breathes fire, a small one: a whoof, sparks, now and then a tone of effort")
+def f(i, r): return mix(effort(i, r, 0), (whoosh(.5, r, (0, 500), (.12, r.uniform(1500, 2300)), (.5, 800), wide=1.5, pink=.5, up=.2), .1, 0), (env(fire(.55, i, r, 260), (0, -8), (.08, 0), (.55, -24)), .12, -3), (crackle(.4, r, 14), .14, -14))
+@snd("dawnling_breath_frost", 8, -26, far=16, spread=.07, what="It breathes frost: cold air, small ice, now and then a tone of effort")
+def f(i, r): return mix(effort(i, r, 1), (whoosh(.5, r, (0, 2200), (.1, r.uniform(4400, 5800)), (.5, 2600), wide=1.0, pink=.2, up=.2), .1, -1), (twinkle(.45, r, ["A6", "B6", "D7", "E7", "A7"], 16, when=lambda u: u ** 1.4, fall=.12), .1, -5), (ref("lib:magic/cold:%d" % (i % 4), lo=900, r=1 + .12 * (i // 4)), .1, -10), sec=.95)
+@snd("dawnling_breath_thunder", 8, -25.5, far=16, spread=.07, what="It breathes thunder: a spit of sparks, a small clap, now and then a tone of effort")
+def f(i, r): return mix(effort(i, r, 2), (zap(.3, r, r.uniform(3700, 4800), 420, .4, .07), .1, -3), (arcs(.4, r, 26, 1500, 8000, lambda u: u ** 1.5), .1, -2), (strike(lowpass(ref("impactPunch_heavy_00%d" % (i % 5), r=1.6 - .1 * (i // 5)), 2600), .05), .1, 0), sec=.75)
 
 
 # ---------------------------------------------------------------- the three small crystals of the Dawn Stair: each the note its voice begins with

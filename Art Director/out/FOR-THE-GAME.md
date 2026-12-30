@@ -83,4 +83,4 @@ Until 2026-12-30, night, 85 files had corners with a normal of no length. Such a
 
 ## 10. What I saw in the running game
 
-Ten things, worst first, in `out/30-seen-in-the-game/NOTES.md`. The first one matters most: the eight rare creatures are never shown, their cousins are dyed instead.
+Ten things, worst first, and some smaller ones (the castle walls have gaps), in `out/30-seen-in-the-game/NOTES.md`. The first one matters most: the eight rare creatures are never shown, their cousins are dyed instead.

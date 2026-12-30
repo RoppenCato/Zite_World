@@ -11,6 +11,9 @@
 | `bosses/elderbark`, `mobs/treant` | mauve bark in a mauve wood: now rose and cream, and warm brown |
 | `props/armour_stand_a` | its visor was a cross; now two shut eyes that smile |
 | `nature/sunblossom/birch_a`, `birch_b` | the dark marks stood out from thin trunks like plates |
+| `mobs/rare_khepri` | the game calls him Khepri-Gold, and I had made him indigo: now gold with edges of lapis |
+| `town/saffra/dome_house_c` | a step stuck out of its foot like a plank and the door stood sunk behind a rim: now a low round foot, the whole door seen. Its foot is lower than before (0.14 m, was 0.5) |
+| `nature/mistveil/grave_b` | a crescent on a gravestone is a real faith's sign: now a worn stone ring |
 | `icons` | all 156 pieces of armour photographed again, his alone |
 
 Only colours changed on the four creatures: movements, sizes and triangles are as before.
@@ -30,6 +33,15 @@ Only colours changed on the four creatures: movements, sizes and triangles are a
 8. **The sandstorm takes all colour** from the desert: sky, sand and houses become one beige. In fair weather it is one of the finest lands. Let the storm be apricot and coral, and let the blue show above.
 9. **Mawgrim's shrine:** the yellow mist begins so near that his colours are gone at fifteen metres.
 10. **Hearthglade by night:** a light of the lantern string burns a yellow patch into the ground beside the path.
+
+## Smaller things
+
+- `anvilrest`: the spot where one arrives lies very close to the hearthstone. In Hearthglade a lantern post stands right before the eye on arrival, and a great tree stands in the western way in.
+- All ten hubs have the same grey paving. A tint for each would tell them apart: warm cream in Saffra, blue slate in Gullsrest, rose in Aurenhal.
+- **The Evernight castle's walls have gaps of 0.74 m.** Measured in `wild_evernight.json`: the pieces stand 16.0 m apart and are stretched `sx 1.09`, but the wall is 14.00 m long, not 14.68. `sx 1.145` closes them (and .613 becomes .645).
+- `abbey`, `observatory`, `keep` and `gate` have changed since their walls to bump into were read: run `tools/places/his.py` again (told me by a helper, I have not checked it).
+- A `floating_ruin_a` hangs right over the observatory's telescope (told me by the same helper).
+- The shadow beast and the pale hound are only seen when they come. That seems meant, and it is good.
 
 ## Not looked at
 How anything moves: all was judged on stills. The frame rate. Places between the areas and hubs. The insides of houses.

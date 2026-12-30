@@ -425,7 +425,8 @@ static func ready(id: String, o: Dictionary) -> Dictionary:
 		o.why = "You do not wear it"
 	return o
 
-static func _key(id: String) -> String: return "potion" if id.begins_with("potion:") else id
+## Potions wait together; elixirs wait with each other, not with them ("shared" in data/goods.json).
+static func _key(id: String) -> String: return str(Data.table("goods").get(id.get_slice(":", 1), {}).get("use", {}).get("shared", "potion")) if id.begins_with("potion:") else id
 static func _wait(id: String, secs: float) -> void: if secs > 0.0: _waits[_key(id)] = [Combat.clock + secs, secs]
 
 static func use(id: String) -> bool:
@@ -439,6 +440,9 @@ static func use(id: String) -> bool:
 	elif k == "item" and Data.table("goods").has(n):      # laid on the bar out of the bag, whatever it is
 		k = str(Data.table("goods")[n].get("kind", k))
 		id = k + ":" + n
+	if k == "elixir":
+		k = "potion"
+		id = "potion:" + n
 	var r := ready(id, {"left": 0.0, "of": 0.0, "can": true, "why": "", "near": true, "charges": 0, "glow": false})
 	if not r.can: return Does.no(r.why)
 	if r.left > 0.0: return Does.no("Not ready yet")
@@ -469,6 +473,9 @@ static func _drink(id: String, n: String) -> bool:
 	Moves.play("drink", {"slow": 1.0})
 	if u.has("heal"): Combat.heal(h, h, float(u.heal), {"id": n, "school": "nature"})
 	if u.has("mana") and h.power_kind == "mana": Combat.gain(float(u.mana))
+	if u.has("aura"):
+		if u.aura.has("size"): for a in h.auras.duplicate(): if a.has("size") and a.has("good") and a.id != u.aura.id: Combat.lift(h, a.id)      # large or small, not both
+		Combat.lay(h, u.aura)
 	_wait(id, float(u.get("wait", 60.0)))
 	Feel.gleam("potion_cast", {"unit": h, "school": "nature" if u.has("heal") else "frost"}, 0.9)
 	Feel.sound("potion", null, 1.0, 1.0, "pop")

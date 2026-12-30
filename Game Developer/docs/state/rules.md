@@ -41,12 +41,12 @@ Auras out of it are whole: hand them to `Combat.lay`. Their fields: `of`, `tick`
 | `weapon_lore` | axes (`Sheet.holds("axe")`): a critical blow bleeds for `w` % of its harm over 6 s; maces: `v` % of blows daze 1 s and strike half as hard again. Swords are reckoned already |
 | `gorestorm` | whoever Cyclone Slash strikes gets the aura of Open Wounds, `v` % of the time (if he knows it) |
 | `executioner` | a kill: `v` rage; with Headsman's Due also `w` % of the rage it took |
-| `red_harvest` | Headsman's Due kills: Cyclone Slash and Skyfall Leap ready, heal `v` % |
+| `red_harvest` | Headsman's Due kills: Cyclone Slash and Skyfall Leap ready, heal `v` %; its `w` % more harm is reckoned already |
 | `bloodthirst` | a critical blow heals `v` % of his health |
 | `battle_trance` | a critical blow: `v` % chance that the next Crushing Blow costs nothing |
 | `frenzy` | a critical blow lays `{"id": "frenzy", "of": 8, "stats": {"swing_haste": v}}` on him |
 | `rampage` | each skill that lands lays `{"id": "rampage", "of": 5, "most": 5, "mods": [{"to": "all", "what": "harm", "how": "%", "v": v}]}` |
-| `unstoppable` | `v` s after Charge nothing slows or holds him |
+| `unstoppable` | `v` s after Charge nothing slows or holds him: an aura of that name; the `w` % less harm hangs on it and is reckoned |
 | `thorns` | who strikes him by hand gets `v` % of the blow back, before armour |
 | `steady` | give `against` the count `near` in `how`; the rest is reckoned |
 | `reprisal` | a stopped blow lays `{"id": "reprisal", "of": 8, "mods": [{"to": "w_shield_slam", "what": "harm", "how": "%", "v": v}]}`, gone with the next Slam |
@@ -115,7 +115,7 @@ An older save whose points no longer stand by the rules gets those points back, 
 - `sh tools/play.sh afar C:/folder`: every kind that fights from afar must harm one who stands at its full reach. A bolt without `from` in `minds.gd` flies 14 m and no farther; that was the fault.
 - Wanted: the first zone the gentlest of all, 4 to 14 % of his health a fight; 20 to 35 % from level 12 on; a fall every second or third level by a bot that heeds four of five shapes on the ground.
 - Bosses: their row in `bosses.json` is a sum; Curt's three factors in `minds.json` (health, plain blows, told blows), measured in real fights (`tests/bosses.gd`), lie over it.
-- **Who comes to a boss has his points and plays them** (Roland, GD, 2026-12-30): `boss_more` in `curves.json` gives a boss from level 20 on more health by level, harder blows and more patience; `own` in it is what one of them has instead. `Rules.mob` has it in already, `Rules.boss_more(id, level)` tells it by itself.
+- **Who comes to a boss has his points and plays them** (Roland, GD, 2026-12-30): `boss_more` in `curves.json` gives a boss from level 20 on more health by level, blows 1.1 times as hard and 360 s of patience; `own` in it is what one of them has instead (nine have). The results: `docs/state/mobs.md`. `Rules.mob` has it in already, `Rules.boss_more(id, level)` tells it by itself.
 - **Whoever changes a number of the classes or of `curves.json` tells Curt first**: all nineteen bosses are measured on them.
 
 A foe's `resist` counts once: `Combat.harm` takes it off for whoever lives in the world, `Rules.against` only for one that has none on itself (the sums).
@@ -171,7 +171,7 @@ Ten fights each at the area's level (the middle of those who live there), a bers
 | 59 | Dragons' Graves | 27 | 54 % | 0 of 10 | 24 | 56 % | 3 of 10 |
 | 60 | Evernight Castle | 10 | 17 % | 0 of 10 | 12 | 9 % | 0 of 10 |
 
-Ten fights are few: an area may be ten points off either way. Fewer than ten: the others never began, a rock stood between them. **Not measured there:** the other four trees, rare things, a person's hand. Goblins alone, him whole and rested, level 5 against him of 4, ten times each: one costs the warrior 9 %, the magician 4; two 32 and 22; three 74 and 115 (he drinks; the magician fell once in ten, the warrior never). At level 5 three cost 43 and 44, at 6 38 and 10.
+Ten fights are few: an area may be ten points off either way. Fewer than ten: the others never began, a rock stood between them. **Not measured there:** rare things, a person's hand. The other four trees: the next chapter but one. Goblins alone, him whole and rested, level 5 against him of 4, ten times each: one costs the warrior 9 %, the magician 4; two 32 and 22; three 74 and 115 (he drinks; the magician fell once in ten, the warrior never). At level 5 three cost 43 and 44, at 6 38 and 10.
 Five levels over him is deadly for the magician from level 10 on and costs a warrior half his health to all of it; three over him 12 to 24 %; five under him falls in 2 s.
 What costs a warrior more than the rest is the golem's stomp (22 to 29 % of his health a fight): he does not get out of it in time. The elite treant felled him in 9 of 12 meetings on the road while its first root held him for the next two; since only the last one holds (Roland, GD) in none of 3 on the road, and in 3 of 20 duels, whole, rested and with three potions.
 

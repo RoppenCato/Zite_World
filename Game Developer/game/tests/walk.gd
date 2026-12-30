@@ -29,7 +29,7 @@ func play() -> void:
 	await secs(0.7)
 	let("left")
 	want(hero().at.distance_to(was) > 1.5, "he dodges %.1f m" % hero().at.distance_to(was))
-	want(hero().dash_wait > 4.0, "and must wait for the next (%.1f s)" % hero().dash_wait)
+	want(hero().dash_wait > 2.0 and Hero.dodge_left() <= 3.0, "and must wait for the next (%.1f s)" % hero().dash_wait)
 	was = hero().at
 	button(MOUSE_BUTTON_RIGHT)
 	hold("back")

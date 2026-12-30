@@ -25,7 +25,11 @@ Owner: Neil. Code `game/src/combat/`, `hero.gd hands.gd view.gd`, `src/body/`; t
 - A chosen foe has him face it while he stands; with mouse2 held he faces where the eye looks, and the foe only while he strikes.
 - **Mouse2** hides the pointer with the press and turns the eye from the first pixel; it comes back on the same pixel. `Hands.mouse` is as the glass counts, `Input.warp_mouse` wants the window's pixels: at 3440 by 1440 one is 1.6 of the other, and that was the arrow that leapt. A short press chooses, speaks, takes, and strikes nobody. The wheel held and drawn turns the eye alone. Both buttons: he steers and strikes.
 - Mouse4 or R: he runs by himself. Under open boards he runs, steers and strikes on (`Hands.holds()`: a button that went down in the world is still held); only a board that pauses lets everything go, and a field one writes in takes the keys.
-- `Combat.attack(true)` is for tests: mouse1 held, until `attack(false)`. Test `strike` (`only=pointer,blows,whom,wand,runs`).
+- **The dodge is Q** (Robin): the way he runs, back if he stands, on the ground only. In its first 0.35 s a foe's blow goes by (told as a miss), and so do his curses and his shoves (`Hero.evades`, `Combat._evaded`); what burns already goes on. It breaks a cast, never a charge. Pressed up to 0.25 s early it is kept. `Hero.dodge_left()`: seconds until the next.
+- **A charge goes on through the air** (Robin): out of a jump he comes down on whom he charges; from high up he strikes when he is less than 1.5 m over him.
+- `Combat.choose(u)` is a choice by his own hand, and heard; `aim_at` is silent.
+- A mere click never has the pointer caught (`Hands._catch`): only what is held longer than `CLICK` or drawn farther than `SLACK`.
+- `Combat.attack(true)` is for tests: mouse1 held, until `attack(false)`. Test `strike` (`only=pointer,blows,whom,wand,runs,dodge,air`).
 
 ## For whoever strikes (Curt)
 
@@ -103,7 +107,9 @@ Dived he does not fight ("Not under water": attack, abilities, trinkets; potions
 
 | What | Where | Now |
 | --- | --- | --- |
-| run, back, dodge | `Hero.MOVE`, `DASH_WAIT` | 5.4 (Robin), 3.9, 11.5 m/s falling off over 0.33 s, 6 s wait |
+| run, back | `Hero.MOVE` | 5.4 (Robin), 3.9 |
+| the dodge | `Hero.MOVE.dash DASH_T DASH_WAIT EVADES` | 11.5 m/s falling off over 0.34 s (2.7 m); 3 s wait (Robin); harmless for 0.35 s |
+| mouse1 | `Does.EARLY AIR FRONT NARROW` | kept 0.5 s; at the air every 0.9 s; 1.25 rad before him, the wand 0.32 |
 | the eye | `Save.settings.eye`, `FARTHEST` | 9 m, 19.5 |
 | its place | `View.SIDE HIGH pitch` | 0.12 and 0.10 m for each metre it is off; begins at 0.24 rad down |
 | his back to a wall | `View.LIFT THIN ELBOW LEAP` | 1.9 m, 1.4 m, 1.25 m, 10.5 m a second |

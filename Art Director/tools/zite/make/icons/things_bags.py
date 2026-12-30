@@ -151,7 +151,7 @@ def _flask(col, met_='gold'):
     def f():
         b = liq([(.001, -.50), (.20, -.50), (.36, -.40), (.45, -.20), (.45, .0), (.34, .18), (.16, .28), (.105, .34), (.105, .52), (.14, .54), (.14, .59), (.001, .59)], col, 36, .50, sq=(1, .62)); rg = met(at(torus(.30, .030, n=44), front(b.s, 0, -.10)[0] * [0, 1, 0] + V(0, .035, -.10)), met_, .24); return [b, rg, met(at(torus(.125, .026, n=26), (0, 0, .36), (90, 0, 0)), met_), cork(.56, .105, .15), met(ball((0, 0, .76), (.07, .07, .06), n=12, m=8), met_), bub([(.30, -.20, .08, .030), (-.32, -.18, .02, .024), (.34, -.18, -.24, .026)]), [met(pipe([(x * .12, 0, .34), (x * .30, 0, .40), (x * .42, 0, .22), (x * .40, 0, .10)], [.024, .024, .022, .012], 7, 16), met_) for x in (1, -1)], met(turn([(.18, -.56), (.26, -.55), (.24, -.50), (.16, -.47)], 28, sq=(1, .7)), met_)]
     return f
-for n_, c_ in dict(flask_red='#ff4a2e', flask_green='#4ae04a', flask_gold='#ffc02a', flask_sky='#5adcff').items(): THINGS[n_] = dict(fn=_flask(c_), view=(-16, 8), roll=0, fov=24, brush=.2, fin=False, edge=.3)
+for n_, c_ in dict(flask_red='#ff4a2e', flask_green='#4ae04a', flask_gold='#ffc02a', flask_sky='#5adcff', flask_violet='#9a4aff').items(): THINGS[n_] = dict(fn=_flask(c_), view=(-16, 8), roll=0, fov=24, brush=.2, fin=False, edge=.3)
 @thing(view=(-20, 10), roll=-8, brush=.2, fin=False)
 def flask_gills():
     b = liq([(.001, -.46), (.22, -.46), (.40, -.30), (.44, -.06), (.36, .14), (.18, .26), (.11, .32), (.11, .46), (.15, .49), (.001, .49)], '#22c8c0', 30, .5); L = [b, cork(.46, .11), met(at(torus(.125, .024, n=24), (0, 0, .34), (90, 0, 0)), 'verdigris', .3)]

@@ -113,7 +113,7 @@ static func draw_mark(c: CanvasItem, m: Dictionary, at: Vector2, s := 1.0) -> vo
 	if k in SERVES:
 		c.draw_circle(at, 12.0 * s, Color("e8c36a"), true, -1.0, true)
 		c.draw_circle(at, 10.6 * s, Color("1c2456"), true, -1.0, true)
-		return Icons.draw_sign(c, SIGN[k], at, 16.0 * s, hue)
+		return Icons.draw_sign(c, SIGN[k], at, 18.0 * s, hue)
 	Icons.draw_sign(c, SIGN.get(k, "star"), at, 21.0 * s, hue)
 
 ## He himself: a small golden arrow that points where he looks.

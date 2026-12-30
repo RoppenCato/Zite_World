@@ -16,6 +16,10 @@ static var _for := {}             ## the height of the hips in cm: {name: Animat
 static var _to := ""              ## what stands before a bone's name in a path
 static var pace := 1.3            ## metres a second the feet of `walk` go, for hips at HIPS
 const HIPS := 0.955
+## So that nothing hitches: lifting all movements to the hips of a new height takes 6 ms, so it is done a little in each frame while his town is still far off (Folk.tick).
+static var left := 0              ## microseconds this frame may still spend on it; Folk gives them out
+static var _ready := {}           ## model -> true: its movements are there
+static var _height := {}          ## model -> how high its hips are, against HIPS; 0: it needs nothing lent
 
 static func start() -> void:
 	if not _all.is_empty() or not Models.has(FOLK): return
@@ -34,14 +38,41 @@ static func start() -> void:
 	pace = _feet(sk, _all["walk"])
 	n.free()
 
+## The figure is read and its movements are there. If not, a few are laid ready, as many as `left` allows: ask again in the next frame.
+static func ready(m: String) -> bool:
+	if _ready.has(m): return true
+	if not Models.ready(m) or left <= 0: return false
+	if not _height.has(m):
+		_height[m] = 0.0
+		if Models.has(m):
+			var n := Models.make(m, "figure")
+			if not n.has_meta("own") and n.find_child("AnimationPlayer", true, false): _height[m] = _high(n.find_child("Skeleton3D", true, false))
+			n.free()
+	if _height[m] > 0.0 and not _lift(_height[m], false): return false
+	_ready[m] = true
+	return true
+
+static func _high(sk: Skeleton3D) -> float: return sk.get_bone_rest(sk.find_bone("Hips")).origin.y / HIPS if sk and sk.find_bone("Hips") >= 0 else 1.0
+
+## All movements for hips of that height; false: not all of them yet.
+static func _lift(h: float, at_once: bool) -> bool:
+	start()
+	var key := roundi(h * 100.0)
+	if not _for.has(key): _for[key] = {}
+	var l: Dictionary = _for[key]
+	for k: String in _all:
+		if l.has(k): continue
+		if not at_once and left <= 0: return false
+		var t := Time.get_ticks_usec()
+		l[k] = _all[k] if absf(h - 1.0) < 0.005 else _lifted(_all[k], h)
+		left -= Time.get_ticks_usec() - t
+	return true
+
 ## Gives a figure what it lacks. How high his hips are, against HIPS.
 static func lend(a: AnimationPlayer, sk: Skeleton3D) -> float:
-	start()
-	var h := sk.get_bone_rest(sk.find_bone("Hips")).origin.y / HIPS if sk and sk.find_bone("Hips") >= 0 else 1.0
+	var h := _high(sk)
 	var key := roundi(h * 100.0)
-	if not _for.has(key):
-		_for[key] = {}
-		for k: String in _all: _for[key][k] = _all[k] if absf(h - 1.0) < 0.005 else _lifted(_all[k], h)
+	_lift(h, true)
 	var mine := a.get_animation_library("")
 	for k: String in _for[key]: if not mine.has_animation(k): mine.add_animation(k, _for[key][k])
 	for k: String in ROUND: if mine.has_animation(k): mine.get_animation(k).loop_mode = Animation.LOOP_LINEAR

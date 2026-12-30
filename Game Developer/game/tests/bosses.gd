@@ -39,6 +39,16 @@ func play() -> void:
 		if Main.args.get("how") == "real": await truly(id, at)
 		else: await one(id, at)
 
+## Every sound that warns was heard: what it said of its own, and the stand-ins for what it has none of. How long the slowest was waited for, in real time.
+func _was_heard(id: String) -> void:
+	if not Snd.here(): return
+	var warns: Array = Snd.it.said.keys().filter(func(n: String) -> bool: return (n.begins_with(id) or n == "tell") and (n == "tell" or n.ends_with("_tell") or n.ends_with("_cast") or n.ends_with("_land")))
+	var lost := warns.filter(func(n: String) -> bool: return not Snd.waited.has(n))
+	var slow := warns.filter(func(n: String) -> bool: return Snd.waited.get(n, 0) > 100)
+	say("   it warned with %d sounds, all heard: %s; more than a tenth of a second late: %s" % [warns.size(), lost.is_empty(), ", ".join(slow.map(func(n: String) -> String: return "%s %d ms" % [n, Snd.waited[n]])) if slow else "none"])
+	if lost: say("!! never heard of %s: %s" % [id, lost])
+	if Snd.left_out: say("   small ones left out so far: %s" % Snd.left_out)
+
 func one(id: String, at: Vector3) -> void:
 	var well: bool = Main.args.get("how", "well") == "well"
 	var far: bool = Main.args.get("cls", "near") == "far"
@@ -120,6 +130,7 @@ func one(id: String, at: Vector3) -> void:
 	if Lies.list.any(func(q: Lies.One) -> bool: return q.src == b): say("!! something of %s's still lies there" % id)
 	await secs(5.0)
 	for q in Mobs.list: if q is Mob and q.owner_ == b and not q.dead: say("!! %s's helper %s still stands" % [id, q.id])
+	_was_heard(id)
 	# and once more: one flees, and it goes home whole
 	if Main.args.has("quick"): return
 	Mobs.clear()

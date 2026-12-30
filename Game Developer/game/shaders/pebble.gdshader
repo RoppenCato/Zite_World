@@ -9,7 +9,7 @@ uniform vec3 pal[81];
 varying vec3 vW; varying vec3 vC; varying float vTop;
 void vertex(){
   vec4 own=CUSTOM0; vec2 r=root_of(VERTEX.xz,UV2); float d=distance(r,w_eye.xz), k=stands(own.r,d); vec4 a=vec4(0.), b=vec4(0.); float thick=0.;
-  if(k>0.&&on_land(r)){ a=textureLod(w_ground,land_uv(r),0.); b=textureLod(w_ground2,land_uv(r),0.); thick=textureLod(w_tint,land_uv(r),0.).a; }
+  if(k>0.&&on_land(r)){ vec2 u=land_uv(ragged(r)); a=textureLod(w_ground,u,0.); b=textureLod(w_ground2,u,0.); thick=textureLod(w_tint,u,0.).a; }
   float herd=smoothstep(.42,.70,textureLod(w_noise,r*.037+.17,0.).r), many=(a.r*.10+a.b*.9+a.g*.30+a.a*.05+b.g*.2+b.a*.25)*(.25+1.5*herd)*(1.-b.b);
   float size=(.030+.17*pow(own.b,5.)*(.35+.65*herd))*mix(1.,1.35,a.b); if(k<=0.||own.g>many||size<thick*.11||texelFetch(w_water,ivec2(land_uv(r)*w_land.z),0).r>-900.){ VERTEX=vec3(0.,-1e6,0.); vW=VERTEX; vC=vec3(0.); vTop=0.; }
   else { vec3 q=NORMAL; float t=own.a*6.28; q=vec3(q.x*cos(t)+q.z*sin(t),q.y,-q.x*sin(t)+q.z*cos(t)); vec2 l=lots(vec2(own.b*4096.,own.a*4096.)); q=min(q,vec3(.84+.2*l.x,.74,.92)); q=max(q,-vec3(.92,.9,.82+.2*l.y)); q+=.10*sin(q.zxy*vec3(5.,4.,6.)+own.b*40.); q*=vec3(1.+.4*l.x,.62+.35*l.y,1.); 

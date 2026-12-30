@@ -19,7 +19,8 @@ global uniform sampler2D w_noise : repeat_enable, filter_linear_mipmap;      // 
 
 /* two numbers by lot for a square of a grid, always the same ones; whole numbers, or it tears far from the middle */
 vec2 lots(vec2 i){ uvec2 u=uvec2(ivec2(i))*1664525u+1013904223u; u.x+=u.y*1664525u; u.y+=u.x*1664525u; u^=u>>uvec2(16u); u.x+=u.y*1664525u; u.y+=u.x*1664525u; u^=u>>uvec2(16u); return vec2(u&uvec2(65535u))/65535.; }
-float dither(vec2 frag){ return fract(52.9829189*fract(dot(frag,vec2(.06711056,.00583715)))); }
+/* what thins out goes in dots; those that are nearly gone go, and nearly whole is whole, or a few lone dots hang in the air */
+float dither(vec2 frag){ return .14+.64*fract(52.9829189*fract(dot(frag,vec2(.06711056,.00583715)))); }
 float grey(vec3 c){ return dot(c,vec3(.27,.62,.11)); }
 
 /* ---- the air: warm on the sun's side, cool and violet across from it, so that distance is beautiful; thicker low down */

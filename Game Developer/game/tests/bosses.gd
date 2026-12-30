@@ -164,7 +164,7 @@ func truly(id: String, at: Vector3) -> void:
 		list.sort_custom(func(x: String, y: String) -> bool: return sums[x] > sums[y])
 		say("%-16s %-8s won %d of %d, %.0f s, cost him %.2f of his health (one plain blow is %.3f of him): %s; hurt by %s" % [id, cls, won, n, secs_ / n, sums.values().reduce(func(x: float, y: float) -> float: return x + y, 0.0), one_blow, " | ".join(lines), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k.trim_prefix(id + "_"), sums[k]]))])
 
-		if tree: say("   %s %s, %s: %s" % [id, cls, tree, Plays.told(tree)])
+		if tree: for l: String in Plays.told(tree): say("   %s %s, %s: %s" % [id, cls, tree, l])
 		say("   %s %s, came: %s; hurt by: %s" % [id, cls, ", ".join(_came.keys().map(func(k: String) -> String: return "%s %d" % [k, _came[k]])), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k, sums[k]]))])
 
 func _keys(u: Vector2) -> void:
@@ -228,7 +228,7 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	var tick := 0
 	gave_up = 0
 	var was_: MobMove = null
-	while not b.dead and not h.dead and t < 300.0 and gave_up == 0:
+	while not b.dead and not h.dead and t < 600.0 and gave_up == 0:
 		await step()
 		t += F
 		tick += 1

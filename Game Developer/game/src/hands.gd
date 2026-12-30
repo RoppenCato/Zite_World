@@ -2,8 +2,8 @@ class_name Hands
 extends RefCounted
 ## What the player wants this frame, whoever asks for it: keys and mouse, a gamepad, a finger on glass, or a test. The hero, the fight and the eye read these fields and nothing else. Owner: Neil.
 ##
-## The mouse pointer is free. The left button held and drawn turns the eye alone, the right button held and drawn turns the eye and him with it, both held run him forward; while it turns the pointer is
-## hidden and comes back where it was. A short press is a click: the left chooses, the right attacks. The wheel brings the eye nearer or farther off.
+## The mouse pointer is free. The left button strikes, clicked or held (Robin, 2026-12-30), and chooses what it is pressed on. The right button held turns the eye and him with it, the wheel pressed and
+## drawn the eye alone; from the press on the pointer is hidden, and it comes back on the same pixel. A short press of the right one is a click: it chooses, speaks, takes. Both held: he steers and strikes.
 ## **A new key:** a row in KEYS, a field here, and whoever does something with it. Keys are the player's to change (Save.settings.keys, Ui.bind); the bars' keys are the glass's (bar_1 .. bar2_12).
 ## A deed done once (jump, dodge, use, next, nearest) stays true until it was read; anything may set a field by itself: `Main.it.hands.jump = true`.
 
@@ -14,18 +14,21 @@ const KEYS := {
 	"look_left": [[], 0, -1, [JOY_AXIS_RIGHT_X, -1.0]], "look_right": [[], 0, -1, [JOY_AXIS_RIGHT_X, 1.0]],
 	"look_up": [[], 0, -1, [JOY_AXIS_RIGHT_Y, -1.0]], "look_down": [[], 0, -1, [JOY_AXIS_RIGHT_Y, 1.0]],
 	"jump": [[KEY_SPACE], 0, JOY_BUTTON_A, null], "dodge": [[KEY_Q], 0, JOY_BUTTON_B, null], "use": [[KEY_E], 0, JOY_BUTTON_Y, null],
-	"next": [[KEY_TAB], 0, JOY_BUTTON_RIGHT_SHOULDER, null], "attack": [[KEY_F], 0, JOY_BUTTON_X, null], "autorun": [[KEY_R], 0, JOY_BUTTON_LEFT_STICK, null],
+	"next": [[KEY_TAB], 0, JOY_BUTTON_RIGHT_SHOULDER, null], "attack": [[KEY_F], 0, JOY_BUTTON_X, null], "autorun": [[KEY_R], MOUSE_BUTTON_XBUTTON1, JOY_BUTTON_LEFT_STICK, null],
 	"dive": [[KEY_CTRL], 0, JOY_BUTTON_RIGHT_STICK, null],
 	"mount": [[KEY_Z], 0, -1, null], "sit": [[KEY_X], 0, -1, null], "home": [[KEY_H], 0, -1, null],
 	"nearer": [[], MOUSE_BUTTON_WHEEL_UP, -1, null], "farther": [[], MOUSE_BUTTON_WHEEL_DOWN, -1, null]}
 const STICK := 3.4           ## radians a second the right stick turns the eye, pushed all the way
 const CLICK := 0.24          ## a button let go sooner than this, and drawn less than SLACK pixels, was a click
 const SLACK := 7.0
+const JUMP := 300.0          ## so many pixels in the first frames after a press nobody draws: it is the pointer being caught, not a hand
 
 var run := Vector2.ZERO      ## the way he wants to go: x to the right, y forward, no longer than 1; less than half: he walks
 var turn := Vector2.ZERO     ## how far the eye is turned this frame, in radians: x to the right, y down
 var steer := false           ## the right button is held: he faces where the eye looks
-var look := false            ## the left one: only the eye turns
+var look := false            ## the wheel is held: only the eye turns
+var strike := false          ## the left button is held, or the key for it: he strikes as often as his weapon lets him
+var hit := false             ## it was pressed: one blow, once, until read
 var autorun := false         ## he runs by himself until told otherwise
 var up := false              ## in the water: these two as long as they are held
 var down := false
@@ -34,18 +37,33 @@ var dodge := false
 var use := false
 var next := false            ## the next enemy
 var nearest := false         ## the nearest, and at him
-var click: Variant = null    ## where on the glass (Vector2, pixels) the left button was clicked, or null
+var click: Variant = null    ## where on the glass (Vector2, as the glass counts) the left button went down, or null: with the pointer hidden it points at nothing
 var click_right: Variant = null
-var mouse := Vector2.ZERO    ## where the pointer is
+var mouse := Vector2.ZERO    ## where the pointer is, or was as it was hidden
 
 # ---- for others to read
 var pad := false             ## the last thing touched was a gamepad: say its buttons and not the keys
 
-var _down := [0.0, 0.0]      ## how long the left and the right button have been held; 0: up
-var _drawn := [0.0, 0.0]     ## and how far drawn since
+var pointer := Pointer.new() ## the computer's own; a test puts another here
+var _down := [0.0, 0.0, 0.0]      ## how long the left button, the right one and the wheel have been held; 0: up
+var _drawn := [0.0, 0.0, 0.0]     ## and how far drawn since
 var _hid := false            ## the pointer is away while it turns the eye
-var _was := Vector2.ZERO
-var _both := false
+var _new := 3                ## frames since it was hidden or came back, up to 3: what the computer still says of its place then is not so
+var _strikes := false        ## the left button went down to strike, and not on somebody to speak to
+var _finger := false
+var _dry := false            ## the key for it is held, but there was nobody
+var _tied := false
+
+## The computer's pointer; `tried`: a test's, that only remembers what it was told. Hidden first and caught then, let go first and shown then: so it is never seen in the middle of the glass, where the computer keeps it meanwhile (Robin: "like it teleports").
+class Pointer:
+	var tried := false
+	func away() -> void:
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	func back(px: Vector2i) -> void:      # in the window's own pixels, not as the glass counts
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+		Input.warp_mouse(Vector2(px))
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _init() -> void:
 	Ui.words_for.dive = "Dive"
@@ -73,36 +91,55 @@ func _init() -> void:
 
 ## What is held, read once a frame from the real keys. A test that sets the fields itself never calls this.
 func read(dt: float) -> void:
+	if not _tied:
+		_tied = true
+		Main.it.get_window().focus_exited.connect(_let_go)
 	if Ui.pauses():
 		drop()
 		return
-	run = Input.get_vector("left", "right", "back", "forward")
+	_new = mini(3, _new + 1)
+	for i in 3:
+		if _down[i] <= 0.0: continue
+		_down[i] += dt
+		if not Input.is_mouse_button_pressed(BUTTONS[i]): _button(i, false, mouse)      # it was let go over a board, and nobody said so
+	# a board may lie open: he runs on (Robin). Only a field one writes in takes the keys
+	var writes := _writes()
+	run = Vector2.ZERO if writes else Input.get_vector("left", "right", "back", "forward")
 	if run.length() > 0.98: run = run.normalized()
-	for i in 2: if _down[i] > 0.0: _down[i] += dt
-	up = Input.is_action_pressed("jump")
-	down = Input.is_action_pressed("dive")
-	look = _down[0] > 0.0
-	steer = _down[1] > 0.0 and (_down[1] > CLICK or _drawn[1] > SLACK)
-	var both: bool = _down[0] > 0.0 and _down[1] > 0.0
-	if both: run.y = 1.0
-	if both or run.y < -0.1 or run.y > 0.1 and not _both and Input.is_action_just_pressed("forward"): autorun = false
-	_both = both
+	up = not writes and Input.is_action_pressed("jump")
+	down = not writes and Input.is_action_pressed("dive")
+	var key := not writes and Input.is_action_pressed("attack")
+	_dry = _dry and key
+	strike = _down[0] > 0.0 and _strikes or _finger or key and not _dry
+	look = _down[2] > 0.0
+	if run.y < -0.1 or run.y > 0.1 and Input.is_action_just_pressed("forward"): autorun = false
 	if autorun: run = Vector2(run.x, 1.0).normalized()
+	steer = _down[1] > 0.0 and (_down[1] > CLICK or _drawn[1] > SLACK or run != Vector2.ZERO)
 	var s := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	turn += s * s.length() * STICK * dt * Vector2(1.0, 0.7)
-	_hide((look and (_drawn[0] > SLACK)) or steer)
+
+const BUTTONS: Array[MouseButton] = [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]
+
+## A button that went down in the world is still held: what it does belongs to him, whatever board lies under the hidden pointer.
+func holds() -> bool: return _down[0] > 0.0 or _down[1] > 0.0 or _down[2] > 0.0
+
+static func _writes() -> bool:
+	var c := Main.it.get_viewport().gui_get_focus_owner()
+	return (c is LineEdit or c is TextEdit) and c.is_visible_in_tree()
 
 func event(e: InputEvent) -> void:
 	if e is InputEventJoypadButton or e is InputEventJoypadMotion and absf(e.axis_value) > 0.4: pad = true
 	elif e is InputEventKey or e is InputEventMouse: pad = false
 	if e is InputEventMouseMotion:
-		if not _hid: mouse = e.position
-		if _down[0] <= 0.0 and _down[1] <= 0.0: return
-		for i in 2: if _down[i] > 0.0: _drawn[i] += e.screen_relative.length()
-		if maxf(_drawn[0] if _down[0] > 0.0 else 0.0, _drawn[1] if _down[1] > 0.0 else 0.0) > SLACK: turn += Ui.aimed(e.screen_relative)
+		if not _hid:
+			if _new >= 3: mouse = e.position
+			return
+		if _new < 3 and e.screen_relative.length() > JUMP: return
+		for i in 3: if _down[i] > 0.0: _drawn[i] += e.screen_relative.length()
+		turn += Ui.aimed(e.screen_relative)
 		return
-	if e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-		_button(0 if e.button_index == MOUSE_BUTTON_LEFT else 1, e.pressed, e.position)
+	if e is InputEventMouseButton and e.button_index in BUTTONS:
+		_button(BUTTONS.find(e.button_index), e.pressed, e.position)
 		return
 	if e.is_echo(): return
 	for q: Array in [["jump", "jump"], ["dodge", "dodge"], ["use", "use"], ["next", "next"], ["attack", "nearest"]]: if e.is_action_pressed(q[0], false, true): set(q[1], true)
@@ -115,40 +152,60 @@ func event(e: InputEvent) -> void:
 
 func _button(i: int, on: bool, at: Vector2) -> void:
 	if on:
-		if not _hid: mouse = at
+		if not _hid and _new >= 3: mouse = at
 		_down[i] = 0.001
 		_drawn[i] = 0.0
+		if i == 0:
+			_strikes = true
+			strike = true
+			hit = true
+			if not _hid: click = mouse
+		else: _hide(true)
 		return
 	if _down[i] <= 0.0: return      # it went down on a board
-	if _down[i] <= CLICK and _drawn[i] <= SLACK and _down[1 - i] <= 0.0:
-		if i == 0: click = mouse
-		else: click_right = mouse
+	if i == 1 and _down[1] <= CLICK and _drawn[1] <= SLACK and _down[0] <= 0.0: click_right = mouse
 	_down[i] = 0.0
+	if i == 0: strike = false
+	if _down[1] <= 0.0 and _down[2] <= 0.0: _hide(false)
 
-## While it turns the eye the pointer is hidden and held; then it stands where it was.
+## The press was for somebody to speak to, or for a thing to take: no blow goes with it, however long it is held.
+func spent() -> void:
+	hit = false
+	strike = false
+	_strikes = false
+	_dry = true
+
+## From the press on the pointer is hidden and held; then it stands on the same pixel. `mouse` is as the glass counts, which on a large screen is not in pixels: 1.6 of them to one at 3440 by 1440.
 func _hide(on: bool) -> void:
 	if on == _hid: return
 	_hid = on
-	if Main.args.has("quiet") or DisplayServer.get_name() == "headless": return
-	if on:
-		_was = mouse
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	else:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		Input.warp_mouse(_was)
-		mouse = _was
+	_new = 0
+	if not pointer.tried and (Main.args.has("quiet") or DisplayServer.get_name() == "headless"): return
+	if on: pointer.away()
+	else: pointer.back(Vector2i((Main.it.get_viewport().get_final_transform() * mouse).round()))
 
-## For fingers on the glass: "strike" goes at the nearest enemy, "use" speaks or takes.
+## The window went from under him: nothing is held any more.
+func _let_go() -> void:
+	_down = [0.0, 0.0, 0.0]
+	spent()
+	steer = false
+	look = false
+	_hide(false)
+
+## For fingers on the glass: "strike" goes at the nearest enemy and strikes as long as it is held, "use" speaks or takes.
 func press(n: String) -> void:
-	if n == "strike": nearest = true
+	if n == "strike":
+		nearest = true
+		_finger = true
 	elif n == "use": use = true
-func release(_n: String) -> void: pass
+func release(n: String) -> void: if n == "strike": _finger = false
 
 ## What was asked once has been read (Does._hands).
 func once() -> void:
 	use = false
 	next = false
 	nearest = false
+	hit = false
 	click = null
 	click_right = null
 
@@ -159,13 +216,11 @@ func done() -> void: turn = Vector2.ZERO
 func drop() -> void:
 	run = Vector2.ZERO
 	turn = Vector2.ZERO
-	_down = [0.0, 0.0]
-	steer = false
-	look = false
+	_finger = false
 	autorun = false
 	up = false
 	down = false
 	jump = false
 	dodge = false
 	once()
-	_hide(false)
+	_let_go()

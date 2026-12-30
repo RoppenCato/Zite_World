@@ -563,6 +563,7 @@ func _fights(mob: String) -> void:
 		look_at_(u.at.x, u.at.z)
 		await secs(0.25)
 		t += 0.25
+	Combat.attack(false)
 	want(u.dead, "he fells it himself (%s, he has %d of %d left)" % [u.name, int(Combat.hero.hp), int(Combat.hero.hp_max)])
 	await step(4)
 	want(int(Quests.entry("sb_drops").counts[0]) > had, "and the quest counts it")

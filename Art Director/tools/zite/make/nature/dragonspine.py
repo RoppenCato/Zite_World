@@ -9,9 +9,9 @@ TUFT = ('#23706a', '#7cc56e')
 BARK = dict(bark='#84566a', light='#d08f6a', dark='#4a3a72')
 PINE = ('#27337f', '#1b6278', '#25907a', '#58bb7a', '#b2e48c')
 # ---------------------------------------------------------------- trees
-def spread(n, t0, r0, r1, H0, H1, d0, d1, p=.85, t1=.99): return [(lerp(t0, t1, (i / (n - 1)) ** .94), lerp(r1, r0, (1 - i / (n - 1)) ** p), lerp(H0, H1, i / (n - 1)), lerp(d0, d1, i / (n - 1))) for i in range(n)]
+def spread(n, t0, r0, r1, H0, H1, d0, d1, p=.85, t1=.985, z=.90): return [(lerp(t0, t1, (i / (n - 1)) ** z), lerp(r1, r0, (1 - i / (n - 1)) ** p), lerp(H0, H1, i / (n - 1)), lerp(d0, d1, i / (n - 1))) for i in range(n)]
 def pine_a():      # the tall one, straight as a mast after one old bend; two dead boughs under its skirts
-    return conifer(501, [(0, 0, 0), (.45, 0, 3.2), (.05, .1, 7.5), (-.05, 0, 11.5), (.15, 0, 15.2)], [.46, .36, .27, .17, .05], spread(9, .23, 2.75, .50, 1.75, 1.45, 1.0, .35), PINE, **BARK, twigs=[(.13, 200, 10, 1.5, .10), (.17, 20, 22, 1.2, .08)], heap=.14, snow_tris=380)
+    return conifer(501, [(0, 0, 0), (.45, 0, 3.2), (.05, .1, 7.5), (-.05, 0, 11.5), (.15, 0, 15.2)], [.46, .36, .27, .17, .05], spread(9, .24, 2.85, .50, 1.6, 1.0, .75, .22), PINE, **BARK, twigs=[(.13, 200, 10, 1.5, .10), (.17, 20, 22, 1.2, .08)], snow=.05)
 MAKE['pine_a'] = pine_a
 def pine_b():      # the wind has combed it all to one side; it holds on with one great root
     P = [(0, 0, 0), (-.55, 0, 1.6), (-.35, .05, 3.6), (.75, 0, 5.8), (2.3, -.05, 7.8), (3.5, 0, 9.4)]
@@ -20,17 +20,17 @@ def pine_b():      # the wind has combed it all to one side; it holds on with on
     return tree(511, P, [.52, .40, .33, .25, .17, .08], B, PINE, 2050, .54, '#84566a', 7, 2.0, 720, [(3.9, .1, 9.9, 1.55, 1.2, .55), (2.6, .5, 8.9, 1.3, 1.1, .5)], light='#d08f6a', dark='#4a3a72', moss=MOSS, twist=1.3, crown_=crown, lift=.2)
 MAKE['pine_b'] = pine_b
 def pine_c():      # father and son
-    a = conifer(521, [(0, 0, 0), (-.2, 0, 4), (.1, .1, 9), (0, 0, 16.0)], [.48, .36, .24, .05], spread(9, .15, 2.45, .42, 1.8, 1.5, 1.05, .35), PINE, **BARK, twigs=[(.10, 160, 14, 1.3, .09)], heap=.12, snow_tris=300, wood=460)
-    b = conifer(523, [(1.9, -.9, 0), (2.2, -1.0, 2.4), (2.55, -1.1, 5.5), (2.5, -1.1, 9.4)], [.30, .22, .15, .04], spread(6, .20, 1.75, .36, 1.5, 1.2, .8, .3), ('#2a3a86', '#1d6c78', '#2f9f78', '#70c870', '#c6ec8c'), **BARK, roots=5, wood=280)
+    a = conifer(521, [(0, 0, 0), (-.2, 0, 4), (.1, .1, 9), (0, 0, 16.0)], [.48, .36, .24, .05], spread(9, .16, 2.5, .45, 1.75, 1.0, .8, .22), PINE, **BARK, twigs=[(.10, 160, 14, 1.3, .09)], snow=.04, wood=440, teeth=5)
+    b = conifer(523, [(1.9, -.9, 0), (2.2, -1.0, 2.4), (2.55, -1.1, 5.5), (2.5, -1.1, 9.4)], [.30, .22, .15, .04], spread(6, .20, 1.75, .40, 1.45, .8, .6, .2), ('#2a3a86', '#1d6c78', '#2f9f78', '#70c870', '#c6ec8c'), **BARK, roots=5, wood=260, teeth=5)
     s = fuse([a, b]); s.hand = a.hand; return s
 MAKE['pine_c'] = pine_c
-SNOWPINE = ('#262f80', '#1c5a80', '#2b8c8c', '#62b9a2', '#bfeccb')
+SNOWPINE = ('#262f80', '#1c5a80', '#2b8c8c', '#5fb8a0', '#b4e8c4')
 def snowpine_a():      # carries its load with a straight back; only the tip nods
-    return conifer(531, [(0, 0, 0), (.2, 0, 3), (-.1, 0, 7), (.15, 0, 11), (.95, 0, 12.6)], [.42, .33, .22, .09, .04], spread(7, .17, 2.65, .55, 1.75, 1.0, 1.15, .5), SNOWPINE, **BARK, heap=1.05, snow_tris=1250, thick=.19, tint=.35, lee=60)
+    return conifer(531, [(0, 0, 0), (.2, 0, 3), (-.1, 0, 7), (.10, 0, 10.6), (.55, 0, 12.4)], [.42, .33, .22, .10, .05], spread(7, .17, 2.75, .60, 1.7, 1.0, 1.0, .35), SNOWPINE, **BARK, snow=.74, thick=.19, tint=.30, lee=60)
 MAKE['snowpine_a'] = snowpine_a
 def snowpine_b():      # leans on nobody; an owl has the driest bough
-    def more(b): return at(owl(1.9, '#8f7fc8', '#fff4e2', 'amber'), (.80, -1.28, 3.10), (0, 0, 25))
-    return conifer(541, [(0, 0, 0), (-.5, 0, 2.5), (-.55, .05, 5.5), (.2, 0, 9), (.55, 0, 12.4)], [.50, .38, .27, .16, .05], [(.30, 2.7, 1.8, 1.2), (.44, 2.35, 1.7, 1.1), (.58, 2.05, 1.6, .95, (-.2, 0)), (.70, 1.6, 1.5, .8), (.82, 1.2, 1.4, .65), (.92, .85, 1.3, .5), (.99, .5, 1.2, .35)], SNOWPINE, **BARK, heap=1.0, snow_tris=1250, thick=.20, tint=.35, lee=200, twigs=[(.17, -62, 6, 1.75, .12)], more=more)
+    def more(b): return at(owl(1.9, '#8f7fc8', '#fff4e2', 'amber'), (.80, -1.28, 2.62), (0, 0, 25))
+    return conifer(541, [(0, 0, 0), (-.5, 0, 2.5), (-.55, .05, 5.5), (.2, 0, 9), (.55, 0, 12.4)], [.50, .38, .27, .16, .05], [(.31, 2.8, 1.7, 1.05), (.44, 2.4, 1.6, .95), (.57, 2.05, 1.5, .85, (-.2, 0)), (.69, 1.65, 1.4, .7), (.80, 1.25, 1.25, .55), (.90, .88, 1.1, .42), (.98, .55, 1.0, .3)], SNOWPINE, **BARK, snow=.70, thick=.20, tint=.30, lee=200, twigs=[(.17, -62, 6, 1.75, .12)], more=more)
 MAKE['snowpine_b'] = snowpine_b
 def stones(L, seed=0, snow=.5, tris=1.0, col=STONE): return fuse([tones(at(rock(z, seed + i, tone(C(col), 1, 1, 0), int(t * tris), 10, .06, None, .4, .25, edge=30, light=SLIT), (*p, 0), r if isinstance(r, tuple) else (0, 0, r)), seed + i, .06) for i, (z, p, r, t) in enumerate(L)])
 def dwarfpine_a():      # older than all of them, and as high as a door
@@ -40,11 +40,11 @@ def dwarfpine_a():      # older than all of them, and as high as a door
     C_ += [(.95, 0, 2.18, .70, .55, .26), (.15, .05, 2.42, .60, .50, .26)]; s = fuse([r, w.skin(520, '#84566a', '#d08f6a', '#4a3a72', .028, gnarl=.05, sway=.05), fine(C_, PINE, 720, .26, 551, low=-.45, droop=-.8, out=.5, aspect=.38, sway=.4, sides=7), snow_on(r, 5, .24, .09, 1, .6, .4, 150), heath(scatter(3, .25, 5) + V(.75, -.55, 0), 5, 551)]); s.hand = dict(sun=.24); return s
 MAKE['dwarfpine_a'] = dwarfpine_a
 # ---------------------------------------------------------------- flowers, bush
-def spike(p, h, col, seed, r=.036, green=.42):      # a heather's sprig: green below, bells above
-    g = rng(seed); a = g.uniform(0, 360); e = np.asarray(p) + pol(a, 0, h * g.uniform(.05, .28)) + V(0, 0, h); p = np.asarray(p, float); ring = lambda c, q: np.stack([c[0] + np.cos(np.arange(3) * TAU / 3 + a) * q, c[1] + np.sin(np.arange(3) * TAU / 3 + a) * q, np.full(3, c[2])], 1); s = loft(np.array([ring(p - [0, 0, .08], r * .3), ring(lerp(p, e, green), r * .5), ring(lerp(p, e, green + .16), r * 1.25)]), col, (False, e)); c = C(col); cs = [dusky(C('#2f8a5a'), .3)] * 3 + [C('#4aa860')] * 3 + [dusky(c, .15)] * 3 + [sunny(c, 1.0)]; s.c = np.array(cs); s.w = np.array([0] * 3 + [.35] * 3 + [.55] * 3 + [1.0]); s.k[:] = g.rand(); s.a[:] = .88; return s
+def spike(p, h, col, seed, r=.036, green=.24):      # a sprig of heather: a short green stem, a long spike of bells in three rings
+    g = rng(seed); a = g.uniform(0, 360); p = np.asarray(p, float); e = p + pol(a, 0, h * g.uniform(.05, .34)) + V(0, 0, h); c = C(col); ring = lambda t, q, tw: lerp(p, e, t) + np.stack([np.cos(np.arange(3) * TAU / 3 + tw) * q, np.sin(np.arange(3) * TAU / 3 + tw) * q, np.zeros(3)], 1); s = loft(np.array([ring(-.25, r * .35, a), ring(green, r * .45, a), ring(green + .10, r * 1.2, a), ring(green + .42, r * .95, a + .5)]), col, (False, e)); s.c = np.array([dusky(C('#2f8a5a'), .4)] * 3 + [C('#3f9a62')] * 3 + [dusky(c, .35)] * 3 + [c] * 3 + [sunny(c, 1.3)]); s.w = np.array([0] * 3 + [.2] * 3 + [.4] * 3 + [.7] * 3 + [1.0]); s.k[:] = g.rand(); s.a[:] = .88; return s
 HEA = ('#d84fb4', '#f07ac8', '#b45ae0', '#ff9ad2')
 def heath(P, per, seed, h=(.22, .40)): g = rng(seed); return fuse([spike(np.asarray(p) + [*g.uniform(-.10, .10, 2), 0], g.uniform(*h), HEA[g.randint(4)], seed * 31 + i * 7 + j) for i, p in enumerate(P) for j in range(per)])
-def heather_a(): g = rng(561); P = scatter(17, .44, 561); return fuse([spike(p, lerp(.44, .26, np.linalg.norm(p) / .44) * g.uniform(.85, 1.1), HEA[(i * 3) % 4], 561 + i, .046) for i, p in enumerate(P)] + [blades((0, 0, -.06), 6, .20, .05, TUFT, seed=5, spread=.45)]), BLOOM
+def heather_a(): g = rng(561); P = scatter(16, .46, 561); return fuse([spike(p, lerp(.46, .26, np.linalg.norm(p) / .46) * g.uniform(.85, 1.1), HEA[(i * 3) % 4], 561 + i, .042) for i, p in enumerate(P)] + [blades((0, 0, -.06), 7, .22, .05, TUFT, seed=5, spread=.45)]), BLOOM
 MAKE['heather_a'] = heather_a
 def alpine_a():      # edelweiss: silver stars with a golden heart
     H = [head('star', r, c, 'amber', i, n=6) for i, (r, c) in enumerate(((.135, 'white'), (.115, '#e6ecff'), (.125, 'white')))]; return fuse([patch(H, 9, (.16, .33), .40, 571, '#7fb89a', .028, 18), blades((0, 0, -.05), 9, .18, .05, ('#5c9a96', '#c6e4c8'), seed=571, spread=.45)]), BLOOM

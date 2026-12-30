@@ -18,7 +18,7 @@ for x in (1, -1):
     P = lambda n: J[n + ('L' if x > 0 else 'R')]
     e((.170 * x, -.44, 1.05), (.105, .185, .255), .06, R(-12, 0, 0)); f.chain([P('fUp') + V(0, 0, -.02), P('fLo') + V(0, .02, .02), lerp(P('fLo'), P('fFt'), .28) + V(0, .012, 0), lerp(P('fLo'), P('fFt'), .8), P('fFt'), lerp(P('fFt'), P('fTo'), .7)], [.150, .125, .112, .084, .082, .078], .05)
     e((.140 * x, .48, .98), (.105, .215, .245), .07, R(12, 0, 0)); f.chain([P('hUp') + V(0, .02, -.04), lerp(P('hUp'), P('hLo'), .6) + V(0, .04, 0), P('hLo') + V(0, .05, -.03), lerp(P('hLo'), P('hFt'), .5) + V(0, .03, 0), P('hFt') + V(0, .015, 0), lerp(P('hFt'), P('hTo'), .4), lerp(P('hFt'), P('hTo'), .8)], [.170, .158, .128, .090, .072, .066, .066], .05)
-body = blob(f, 2400, GO, 1); p = body.p - Y; n = body.normals()
+body = blob(f, 2350, GO, 1); p = body.p - Y; n = body.normals()
 dye(body, RE, ss(1.20, 1.40, p[:, 2]) * ss(.0, .7, n[:, 2]) * .85); dye(body, DR, ss(.10, .03, np.abs(p[:, 0])) * ss(1.24, 1.32, p[:, 2]) * ss(-.3, 0, p[:, 1]) * .7); dye(body, LG, ss(1.12, .92, p[:, 2]) * ss(.60, .75, p[:, 2]) * .75); dye(body, CR, ss(-.05, -.7, n[:, 2]) * ss(.60, .74, p[:, 2]) * .9); dye(body, RE, ss(.66, .36, p[:, 2]) * .80); dye(body, DR, ss(.40, .10, p[:, 2]) * .90); spots(body, RE, 3, 4.5, .35, .12, ss(.8, .9, p[:, 2]) * ss(.0, .3, p[:, 1]) * .35)
 SK = ('earL', 'earR', 'jaw', 'head', 'maneT', 'maneSL', 'maneSR', 'maneBL', 'maneBR') + tuple('tail%d' % i for i in range(1, 6))
 W = b.smooth(body, b.weigh(body, but=SK), 4); parts = [(body, W)]

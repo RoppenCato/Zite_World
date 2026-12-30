@@ -18,7 +18,7 @@ def load(name):
 def put(name, x, y, turn=0, z=0, k=1, lift=.3):
     """x, y as one models (front to -y), turned about the upright"""
     a = math.radians(turn)
-    for m, t in load(name if '/' in name else 'town/aurenhal/' + name): tx, tz = t[0] * math.cos(a) + t[2] * math.sin(a), -t[0] * math.sin(a) + t[2] * math.cos(a); J['scenes'][0]['nodes'].append(len(J['nodes'])); J['nodes'].append({'mesh': m, 'name': '%s_%d' % (name.split('/')[-1], len(J['nodes'])), 'translation': [x + tx * k, lift + z + t[1] * k, -y + tz * k], 'rotation': [0, math.sin(a / 2), 0, math.cos(a / 2)], 'scale': [k] * 3})
+    for m, t in load(name if '/' in name else 'town/aurenhal/' + name): tx, tz = t[0] * math.cos(a) + t[2] * math.sin(a), -t[0] * math.sin(a) + t[2] * math.cos(a); J['scenes'][0]['nodes'].append(len(J['nodes'])); J['nodes'].append({'mesh': m, 'name': 'n%d %s' % (len(J['nodes']), name.split('/')[-1]), 'translation': [x + tx * k, lift + z + t[1] * k, -y + tz * k], 'rotation': [0, math.sin(a / 2), 0, math.cos(a / 2)], 'scale': [k] * 3})
 def ground(x0, x1, y0, y1, z, c):
     """a paved field"""
     P, C, I = [], [], []; g = np.random.RandomState(3); c = np.array([int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]) ** 2.2; X, Y = np.arange(x0, x1, 1.6), np.arange(y0, y1, 1.1)

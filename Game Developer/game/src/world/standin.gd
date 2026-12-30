@@ -537,7 +537,7 @@ func _land(kind: String) -> void:
 	var r := 74.0 if kind == "isle_castle" else R.randf_range(38.0, 56.0)
 	var lo := col("#3a2c68")
 	var hi := col("#8c78b8")
-	stone(Vector3(0, -r * 0.30, 0), Vector3(r, r * 0.42, r * R.randf_range(0.75, 1.0)), lo, hi, 12, col("#4c5cb0"), 3)
+	stone(Vector3(0, -r * 0.30, 0), Vector3(r, r * 0.42, r * R.randf_range(0.75, 1.0)), lo, hi, 12, col("#4c5cb0"), 2)
 	for i in 9:
 		var a := i * 2.4 + R.randf()
 		var d := r * sqrt((i + 0.4) / 9.0) * 0.72
@@ -554,7 +554,7 @@ func _land(kind: String) -> void:
 		var d := r * (0.62 + 0.22 * R.randf())
 		var p := Vector3(cos(a) * d, 0.5, sin(a) * d)
 		tube([p - Vector3(0, 3, 0), p + Vector3(0.5, 5, 0)], [1.0, 0.6], col("#483868"), col("#5c4880"))
-		puff(p + Vector3(0.5, 8, 0), Vector3(6.0, 4.6, 6.0) * R.randf_range(0.7, 1.25), col("#2c30a0"), col("#8c9cff"), 40, 1.5, [], 0.0)
+		puff(p + Vector3(0.5, 8, 0), Vector3(6.0, 4.6, 6.0) * R.randf_range(0.7, 1.25), col("#2c30a0"), col("#8c9cff"), 40, 1.5, [p + Vector3(0.5, 6, 0), Vector3(6, 5, 6)], 0.0)
 	var many := 13 if castle else R.randi_range(0, 3)
 	for i in many:
 		var a := i * 2.4

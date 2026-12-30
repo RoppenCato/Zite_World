@@ -12,9 +12,9 @@ def rings(ra, za, rb, zb, tb=16):
     g = rng(8); A = [hoop(ra, .8, 1.3, 84, '#1fe6d2', .05, 5.2), hoop(ra, .8, 1.3, 84, '#1fe6d2', .05, -5.2), hoop(ra + 3, .6, .6, 72, '#38a8ff', .1, 0)]; n = 20
     for i in range(n): A.append(at(at(sign(i * 7 % 10, 6.8, .15, .12, '#2ff2da', .04), (0, 0, -3.4)), R(0, 0, i / n * 360) @ V(0, -ra, 0), (0, 0, i / n * 360)))
     for i in range(6): q = facets(needle(21, 2.6, 5, .4, .4, seed=i), glass([(0, '#7a35f0'), (.5, '#3a7cf5'), (1, '#20dcd0')], 21, seed=i), .35, .35, .15); A.append(at(q, R(0, 0, i * 60 + 9) @ V(0, -ra, 0) - V(0, 0, 10.5)))
-    B = [hoop(rb, 1.5, 1.5, 96, '#ffb52a', .04), hoop(rb - 10.5, 1.0, 1.2, 84, '#ff9a3a', .06)]; n = 24
-    for i in range(n): B.append(at(at(at(sign((i * 3 + 1) % 10, 6.6, .16, .12, '#ffc53d', .03), (0, 0, -3.3)), (0, 0, 0), (90, 0, 0)), R(0, 0, i / n * 360) @ V(0, -rb + 5.3, 0), (0, 0, i / n * 360)))
-    for i in range(4): B.append(hoop(rb + 5, 1.2, 1.1, 14, '#ff8e4a', .08, 0, (i * 90 + 10, i * 90 + 66)))
+    B = [hoop(rb, 1.5, 1.5, 96, '#ff961a', .20), hoop(rb - 10.5, 1.0, 1.2, 84, '#ff7a2c', .20)]; n = 24
+    for i in range(n): B.append(at(at(at(sign((i * 3 + 1) % 10, 6.6, .16, .12, '#ffa424', .10), (0, 0, -3.3)), (0, 0, 0), (90, 0, 0)), R(0, 0, i / n * 360) @ V(0, -rb + 5.3, 0), (0, 0, i / n * 360)))
+    for i in range(4): B.append(hoop(rb + 5, 1.2, 1.1, 14, '#ff7434', .2, 0, (i * 90 + 10, i * 90 + 66)))
     for i in range(8): a = i * 45 + 22.5; q = facets(needle(11, 1.9, 4, .45, .45, seed=i + 40), glass([(0, '#ff8a3a'), (1, '#ffd24a')], 11, seed=i), .25, .25, .1); B.append(at(at(q, (0, 0, -5.5)), R(0, 0, a) @ V(0, -rb - 1, 0)))
     return (fuse(A), (0, 0, za)), (at(fuse(B), (0, 0, 0), (tb, 0, 0)), (0, 0, zb))
 def skin_(F, seed, hot=(0, 0, 66), a=.62, sub=1, edge=1.0, hk=.62, hotr=24): z = np.concatenate(F)[:, 2]; return facets(F, glass(STOPS, H, seed=seed * 3.1, hot=hot, hotr=hotr, hk=hk), min(edge, np.ptp(z) * .012 + .22), a, .34, seed=seed, sub=sub)
@@ -50,5 +50,5 @@ def main():
     still(args()[0], S); print('  ', {k: len((s[0] if isinstance(s, tuple) else s).f) for k, s in S.items()})
 def lick(a, b, r):
     """a splinter of light lying in a crack from a to b"""
-    s = pipe([a, b], [r, r * .8], 4, 1, '#ffb63c', ends=('tip', 'tip')); s = s.facet(); s.normals(); s.a = np.full(len(s.p), .03); return s
+    s = pipe([a, b], [r, r * .8], 4, 1, '#ff9f28', ends=('tip', 'tip')); s = s.facet(); s.normals(); s.a = np.full(len(s.p), .10); return s
 main()

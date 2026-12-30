@@ -51,9 +51,9 @@ def fly(secs, lean, bob):
 def stab(tell, hit_, back, up, lunge):
     """the tail is curled under, held, and driven forward: lands at hit_"""
     def f(u, p, secs):
-        flap(p, u * secs, 42 + 8 * bump(u, 0, tell, hit_)); feel(p, u, 5); g = key(u, (0, 0), (tell * .7, 1), (tell, 1), (hit_, 0), (1, 0)); t = key(u, (0, 0), (tell, 0), (hit_, 1), (hit_ + .10, .9), (1, 0)); lid(p, 20 * g + 10 * t); p.move('body', 0, back * g - lunge * t, up * g - .10 * t); p.rot('body', -22 * g - 58 * t); p.rot('abd', -26 * g - 26 * t); p.rot('abd2', -30 * g - 18 * t); p.rot('sting', -20 * g - 6 * t); p.rot('head', 20 * g + 44 * t); legs(p, u, 4, -14 * g, 2, 30 * t); p.rot('jaw', 16 * t); q = .012 * g * S(u * secs * 9); p.move('body', q, 0, 0)
+        flap(p, u * secs, 42 + 8 * bump(u, 0, tell, hit_)); feel(p, u, 5); g = key(u, (0, 0), (tell * .7, 1), (tell, 1), (hit_, 0), (1, 0)); t = key(u, (0, 0), (tell, 0), (hit_, 1), (hit_ + .10, .9), (1, 0)); lid(p, 20 * g + 10 * t); p.move('body', 0, back * g - lunge * t, up * g + .04 * t); p.rot('body', -22 * g - 84 * t); p.rot('abd', -26 * g - 24 * t); p.rot('abd2', -30 * g - 14 * t); p.rot('sting', -20 * g - 10 * t); p.rot('head', 20 * g + 58 * t); legs(p, u, 4, -14 * g, 2, 30 * t); p.rot('jaw', 16 * t); q = .012 * g * S(u * secs * 9); p.move('body', q, 0, 0)
     return f
-s1 = stab(.27, .46, .12, .10, .34); r.clip('idle', 3.0, idle); r.clip('walk', .80, fly(.80, 14, .035)); r.clip('run', .50, fly(.50, 28, .04)); r.clip('attack', .87, lambda u, p: s1(u, p, .87), False)
+s1 = stab(.27, .46, .14, .10, .46); r.clip('idle', 3.0, idle); r.clip('walk', .80, fly(.80, 14, .035)); r.clip('run', .50, fly(.50, 28, .04)); r.clip('attack', .87, lambda u, p: s1(u, p, .87), False)
 def ram(u, p):      # backs off, puts its head down, butts: lands at .50
     flap(p, u * .93, 46); feel(p, u, 5); g = key(u, (0, 0), (.30, 1), (.38, .9), (.50, 0), (1, 0)); t = key(u, (0, 0), (.36, 0), (.50, 1), (.58, .75), (1, 0)); lid(p, 22 * max(g, t)); p.move('body', 0, .22 * g - .42 * t, .10 * g - .10 * t); p.rot('body', -12 * g + 30 * t); p.rot('head', 16 * g + 8 * t - 16 * bump(u, .5, .58, .8)); p.rot('abd', 8 * g - 20 * t); p.rot('abd2', 6 * g - 16 * t); legs(p, u, 4, 30 * t, 2); p.rot('jaw', 24 * g)
 r.clip('attack2', .93, ram, False)
@@ -67,5 +67,6 @@ def death(u, p):      # wings stop, it drops on its back, bounces once, its legs
     for s_ in 'LR': p.lift('wf' + s_, -20 * a); p.lift('wb' + s_, -12 * a); p.rot('wf' + s_, 0, (10 if s_ == 'L' else -14) * a)
     lid(p, 70 * key(u, (0, 0), (.08, .9), (.2, .2), (.45, 1), (1, 1))); p.move('body', 0, .10 * a, -fall * LOW[0]); p.rot('body', -18 * bump(u, 0, .1, .3), 26 * a, 0); p._put('body', ry(168 * a)); p.rot('head', -16 * a, 0, 10 * a); p.rot('abd', -10 * a); p.rot('abd2', -14 * a); legs(p, u, 9 * bump(u, .1, .4, .75), 0, 6, 46 * j); feel(p, u, 10 * w, 3); [p.rot('ant' + s_, 20 * a) for s_ in 'LR']; p.rot('jaw', 16 * a)
 r.clip('death', 1.40, death, False); LOW[0] = float(np.quantile(r.posed('death', len(r.clips['death'][0]) - 1)[:, 2], .03)); r.clip('death', 1.40, death, False)
-s2 = stab(.52, .66, .20, .34, .62); r.clip('sting', 1.30, lambda u, p: s2(u, p, 1.30), False)
+s2 = stab(.52, .66, .22, .36, .80); r.clip('sting', 1.30, lambda u, p: s2(u, p, 1.30), False)
+part(r, 'windup', 'sting', 0, .66)
 r.save(OUT)

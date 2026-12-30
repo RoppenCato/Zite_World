@@ -77,4 +77,4 @@ def rain(u, p, s):
 compose(m, 'rain', 2.2, lambda u, s: (*at_time(m, 'ready', 0), dict(crouch=.05 + .10 * bump(u, 0, .14, .32) + .08 * bump(u, .76, .86, 1))), also=rain)
 m.lend('hit', 'flinch', also=lambda u, p, s: (swing(u, p, s), over(p, TN)))
 m.lend('death', 'fall_back', also=lambda u, p, s: (point(p, 'Right', V(-.30, -.10, 1), .9 * ss(.25, 0, u)), over(p, TN, .0), lie(p, TN, V(.8, .2, -.02), ss(.35, .66, u)), p.rot('jaw', 14 * ss(.1, .4, u)), p.rot('fan', -40 * ss(.4, .7, u)), ey(p, u, 1.3), p.rot('dew', 30 * u)))
-m.save(OUT)
+whole(m); m.save(OUT)

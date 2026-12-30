@@ -46,7 +46,9 @@ def lay_on(t, k, o, d, off=.004, turn_=0.0, lift=1.0):
     """k is made lying flat facing -y about its nought (x, z as seen, y its thickness): laid on the skin where the ray from o along d meets it, each corner on the skin"""
     r = hit(t, o, d); P, N = r; d_, x, u = frame_of(N); a = math.radians(turn_); x, u = x * math.cos(a) + u * math.sin(a), u * math.cos(a) - x * math.sin(a); q = copy(k); L = float(np.abs(k.p[:, [0, 2]]).max()) * 2 + .05; out = []
     for p in k.p: h = hit(t, P + x * p[0] + u * p[2] + N * L, -N); b, bn = h if h is not None and np.linalg.norm(h[0] - P) < L * 1.6 else (P + x * p[0] + u * p[2], N); out.append(b + bn * (off - p[1] * lift))
-    q.p = np.array(out); q.n = None; nn = q.normals(); q.n = None; return q, P
+    q.p = np.array(out); q.n = None
+    if np.linalg.det(np.stack([x, -N, u], 1)) < 0: q.f = q.f[:, ::-1]      # the frame may be a mirrored one
+    return q, P
 def bubble(t, o, d, r, gel, light='#f4ffe0', off=.003):
     """a bubble in the jelly: a paler heart, a light ring, a glint"""
     A = np.arange(12) / 12 * TAU; P = [(0, -.012 * 0, 0)]; Cc = [mix(gel, light, np.array(.30))]; F = []
@@ -127,3 +129,65 @@ def insect_wing(L, W, col='#dff6ff', tipc='#ffd6f2', root='amber', vein='#8a5fb8
     s = cloth(np.array(net), col, r * .7, col); u = np.tile(np.repeat(U, nv), 2); v = np.tile(np.linspace(0, 1, nv), nu * 2); dye(s, tipc, ss(.45, 1, u) * .8); dye(s, root, ss(.32, .02, u) * .75); dye(s, 'white', np.exp(-((v - .42) / .16) ** 2) * ss(.2, .5, u) * .5); s.a[:] = a; o = [s]
     for i, q in enumerate(veins): e = (.94, .97, .78)[i % 3]; o.append(pipe([at_(.02, .4) + V(0, 0, r * .3)] + [at_(e * t, lerp(.4, q, ss(0, .6, t))) + V(0, 0, r * .3) for t in (.3, .6, 1)], [r * 1.5, r * 1.1, r * .9, r * .5], 4, 7, vein, ends=(None, 'tip')))
     o.append(pipe([at_(t, .0) for t in (.0, .25, .5, .75, .97)], [r * 2.0, r * 1.7, r * 1.4, r * 1.1, r * .7], 5, 10, vein, ends=('round', 'round'))); return fuse(o)
+# ================================================================ arms that go where one wants, at once (not only when the pose is solved)
+def fk(p):
+    r = p.r; G, P = {}, {}
+    for b in r.order: par, h = r.bones[b][0], r.head[b]; m = p.R.get(b, np.eye(3)); t = p.t.get(b, 0); G[b] = m if par is None else G[par] @ m; P[b] = h + t if par is None else P[par] + G[par] @ (h - r.head[par] + t)
+    return G, P
+def world(p, b, M): G, _ = fk(p); par = p.r.bones[b][0]; p.R[b] = (G[par].T if par else np.eye(3)) @ M
+def reach(p, chain, to, M=None, pole=(0, 0, -1), k=1.0):
+    """the two-boned limb's end brought to a place in the world, k of the way (1 wholly), its hand turned M in the world"""
+    r = p.r; up_, lo, ft = chain; G, P = fk(p); a = P[up_]; own = P[ft]; to = own + (np.asarray(to, float) - own) * k; l1, l2 = np.linalg.norm(r.head[lo] - r.head[up_]), np.linalg.norm(r.head[ft] - r.head[lo]); d = to - a; L = np.linalg.norm(d); q = min(max(L, abs(l1 - l2) + .02 * l1), (l1 + l2) * .995); n = unit(d); x = (l1 * l1 - l2 * l2 + q * q) / (2 * q); h = math.sqrt(max(1e-10, l1 * l1 - x * x)); ow = P[lo] - a; ow = ow - n * (ow @ n); pl = np.asarray(pole, float); pl = unit(pl - n * (pl @ n)) * k + (unit(ow) * (1 - k) if np.linalg.norm(ow) > 1e-5 else 0); o = unit(pl); K = a + n * x + o * h; E = a + n * q
+    g1 = least(G[up_] @ (r.head[lo] - r.head[up_]), K - a) @ G[up_]; p.R[up_] = G[r.bones[up_][0]].T @ g1; g2 = least(g1 @ (r.head[ft] - r.head[lo]), E - K) @ g1; mid = r.bones[lo][0]; p.R[lo] = g1.T @ g2
+    if M is not None: H = _slerp(g2 @ p.R.get(ft, np.eye(3)), np.asarray(M, float), k); p.R[ft] = g2.T @ H
+def _slerp(A, B, k): D = A.T @ B; s = np.array([D[2, 1] - D[1, 2], D[0, 2] - D[2, 0], D[1, 0] - D[0, 1]]); n = np.linalg.norm(s); a = math.degrees(math.atan2(n / 2, (np.trace(D) - 1) / 2)); return A if n < 1e-6 else A @ about(s, a * k)
+RA, LA = ('RightArm', 'RightForeArm', 'RightHand'), ('LeftArm', 'LeftForeArm', 'LeftHand')
+def patch(t, o, d, w, h, col, thread='cream', turn_=0, off=.004, seed=0, st=3, thick=.004):
+    """a patch sewn on: a crooked square lying on the skin with a few large stitches"""
+    g = rng(seed); n = 4; X, Z = np.meshgrid(np.linspace(-.5, .5, n), np.linspace(-.5, .5, n), indexing='ij'); j = g.uniform(-.07, .07, 4); P = np.stack([(X + j[0] * Z * 2) * w, X * 0, (Z + j[1] * X * 2) * h], -1).reshape(-1, 3); s = Skin.of(P, [(i * n + k, (i + 1) * n + k, (i + 1) * n + k + 1, i * n + k + 1) for i in range(n - 1) for k in range(n - 1)]); s, c = lay_on(t, s, o, d, off + thick, turn_); r = hit(t, o, d); nn = s.normals()
+    if nn.mean(0) @ r[1] < 0: s.f = s.f[:, ::-1]; s.n = None
+    paint_(s, col); L = [s]
+    for (ax, sg) in ((0, 1), (0, -1), (1, 1), (1, -1)):
+        for i in range(st):
+            u = ((i + .5) / st - .5) * .86; a = V(sg * .42 * w, 0, u * h) if ax == 0 else V(u * w, 0, sg * .42 * h); e = V(sg * .60 * w, 0, u * h) if ax == 0 else V(u * w, 0, sg * .60 * h); q = Skin(np.array([a, e]), np.array([[0, 1, 1]])); q, _ = lay_on(t, q, o, d, off + thick * 2, turn_); L.append(pipe([q.p[0], q.p[1]], min(w, h) * .055, 4, 1, thread, ends=('flat', 'flat')))
+    return fuse(L), c
+def band(t, z, h, thick, col, c=(0, 0), n=22, tilt=(0, 0), off=.004, far=1.0, round_=.3):
+    """a belt that lies on a skin at height z: h high; tilt: how much it slopes (x, y)"""
+    A = np.arange(n) / n * TAU; R0 = []
+    for a in A:
+        d = V(math.cos(a), math.sin(a), 0); zz = z + tilt[0] * d[0] + tilt[1] * d[1]; q = [hit(t, V(c[0], c[1], zz + e * h) + d * far, -d) for e in (-.5, 0, .5)]; R0.append(max([float((k[0][:2] - np.array(c)) @ d[:2]) for k in q if k is not None] or [0]))
+    R0 = np.array(R0); R0 = np.maximum(R0, (np.roll(R0, 1) + np.roll(R0, -1)) / 2); rows = []
+    for e, o in ((-.5, -thick * .6), (-.5 + round_ * .4, thick), (.5 - round_ * .4, thick), (.5, -thick * .6)): rr = R0 + off + o; zz = z + e * h + tilt[0] * np.cos(A) + tilt[1] * np.sin(A); rows.append(np.stack([c[0] + np.cos(A) * rr, c[1] + np.sin(A) * rr, zz], 1))
+    return loft(np.array(rows), col, (False, False))
+def when(r, name, bone, at_=None):
+    """when a blow lands: the moment the bone's point goes fastest, and when it is farthest forward (seconds)"""
+    Q, T = r.clips[name]; at_ = r.tip[bone] if at_ is None else np.asarray(at_, float); o = []
+    for f in range(len(Q)):
+        G, P = {}, {}
+        for i, b in enumerate(r.order): par = r.bones[b][0]; G[b] = Q[f, i] if par is None else G[par] @ Q[f, i]; P[b] = r.head[b] + T[f, i] if par is None else P[par] + G[par] @ (r.head[b] - r.head[par] + T[f, i])
+        o.append(P[bone] + G[bone] @ (at_ - r.head[bone]))
+    o = np.array(o); v = np.linalg.norm(np.diff(o, axis=0), axis=1) * 30; print('    %s: %s fastest %.1f m/s at %.2f s, farthest forward %.2f m at %.2f s, lowest %.2f at %.2f s' % (name, bone, v.max(), (v.argmax() + .5) / 30, -o[:, 1].min(), o[:, 1].argmin() / 30, o[:, 2].min(), o[:, 2].argmin() / 30)); return o
+def follow(W, s, k):
+    """k goes with the skin s beneath it, corner by corner: the weights of the nearest corner"""
+    return W[:, np.array([int(((s.p - q) ** 2).sum(1).argmin()) for q in k.p])]
+def place(p, b, to, M=None, k=1.0):
+    """a loose thing's bone set at a place in the world"""
+    r = p.r; G, P = fk(p); par = r.bones[b][0]; rest = r.head[b] - r.head[par]; own = G[par].T @ (np.asarray(to, float) - P[par]) - rest; p.t[b] = lerp(p.t.get(b, np.zeros(3)), own, k)
+    if M is not None: p.R[b] = G[par].T @ M
+def lay(r, name, root, soft=.02, t0=.45, t1=.7, at_=0.0):
+    """the fallen body is let down (or lifted) until all but the soft part of it lies on the ground; the correction comes in between t0 and t1, so it starts as it stood"""
+    Q, T = r.clips[name]; n = len(Q)
+    for f in range(n):
+        k = float(ss(t0, t1, f / (n - 1)))
+        if k: T[f, r.ix(root), 2] += (at_ - np.quantile(r.posed(name, f)[:, 2], soft)) * k
+def not_under(r, name, root='root', soft=.03, deep=.0):
+    """where a pose sinks into the ground, the whole is lifted out of it"""
+    Q, T = r.clips[name]
+    for f in range(len(Q)): T[f, r.ix(root), 2] += max(0.0, -deep - float(np.quantile(r.posed(name, f)[:, 2], soft)))
+def part(r, new, old, t0, t1, air=False):
+    """a movement cut out of another (seconds). The game plays a leap in two: `windup`, which it holds, then the leap itself from the moment it leaves the ground. air: the game lifts it, so what the clip lifts it is taken away again"""
+    Q, T = r.clips[old]; a, z = int(round(t0 * 30)), min(len(Q), int(round(t1 * 30)) + 1); r.clips[new] = (Q[a:z].copy(), T[a:z].copy())
+    if air:
+        T = r.clips[new][1]
+        for f in range(len(T)): T[f, 0, 2] -= max(0.0, float(r.posed(new, f)[:, 2].min()))
+    print('  %-10s %.2f s, cut out of %s' % (new, (z - a - 1) / 30, old))

@@ -35,14 +35,14 @@ Owner: Curt. Code `game/src/mobs/`, tables `game/data/minds.json` (how each look
 
 ## Who wins, at seven of ten warnings
 
-Real fights by the keys (`bosses how=real n=3 hand=0.7`): of the boss's level, all his things uncommon and of his tier, all skills, three potions. Tries won, the mean time, and in brackets the commit it was measured on. The aim (Roland, GD): about two of three; 60 to 150 s for the first five, 2 to 4 minutes for the later ones; what is told fells him, not the plain blows.
+Real fights by the keys (`bosses how=real n=3 hand=0.7`): of the boss's level, all his things uncommon and of his tier, all skills, three potions. Tries won, the mean time, and in brackets the commit it was measured on. The aim (Roland, GD): about two of three; 60 to 150 s for the first five, 2 to 4 minutes for the later ones; what is told fells him, not the plain blows. The magician's numbers from before 29c7cdd are too kind to her: she had an eighth more health then.
 
 | Boss | Level | Warrior | what hurts him most | Magician | what hurts her most |
 | --- | --- | --- | --- | --- | --- |
 | `king_gloop` | 6 | 3 of 3, 83 s (aaf5b32) | plain blows, jump, spit | 1 of 3, 89 s (aaf5b32) | plain blows, jump, spit |
-| `old_bristleback` | 7 | 3 of 3, 100 s (14ceb46) | long_rush, plain blows, root_up | 2 of 3, 85 s (14ceb46) | long_rush, plain blows, root_up |
+| `old_bristleback` | 7 | 3 of 3, 100 s (106013c) | long_rush, plain blows, root_up | 2 of 3, 85 s (106013c) | long_rush, plain blows, root_up |
 | `queen_honeymaw` | 7 | 3 of 3, 74 s (aaf5b32) | great_sting, queen_poison, honey_pool | 2 of 3, 83 s (aaf5b32) | plain blows, great_sting, honey_pool |
-| `vexweave` | 13 | 3 of 3, 104 s (14ceb46) | web_lines, plain blows, venom | 2 of 3, 77 s (14ceb46) | web_lines, venom, plain blows |
+| `vexweave` | 13 | 3 of 3, 104 s (106013c) | web_lines, plain blows, venom | 2 of 3, 77 s (106013c) | web_lines, venom, plain blows |
 | `elderbark` | 15 | 2 of 3, 160 s (aaf5b32) | blue_fire, root_rings, plain blows | 2 of 3, 76 s (aaf5b32) | blue_fire, root_rings, plain blows |
 | `gorrok` | 20 | 2 of 3, 99 s (aaf5b32) | king_slam, throw_rock, plain blows | 3 of 3, 104 s (aaf5b32) | king_slam, plain blows, throw_rock |
 | `skarn` | 22 | 3 of 3, 159 s (aaf5b32) | beams, plain blows, colossal_stomp | 3 of 3, 148 s (aaf5b32) | beams, plain blows, colossal_stomp |
@@ -50,12 +50,12 @@ Real fights by the keys (`bosses how=real n=3 hand=0.7`): of the boss's level, a
 | `sekhar` | 28 | 2 of 3, 124 s (8c91ea6) | poison_pool, plain blows, burrow | 3 of 3, 117 s (8c91ea6) | burrow, poison, plain blows |
 | `ankhamet` | 31 | 3 of 3, 189 s (106013c) | sun_beams, plain blows, royal_curse | 2 of 3, 151 s (106013c) | sun_beams, bolts, plain blows |
 | `mother_murkroot` | 37 | 2 of 3, 206 s (8c91ea6) | bog_pools, bolts, image_bolts | 3 of 3, 96 s (8c91ea6) | bog_pools, bolts, image_bolts |
-| `mawgrim` | 39 | 3 of 3, 157 s (106013c+) | head_slam, frost_breath, plain blows | 3 of 3, 136 s (106013c+) | frost_breath, plain blows, venom_breath |
+| `mawgrim` | 39 | 3 of 3, 157 s (aaf5b32) | head_slam, frost_breath, plain blows | 3 of 3, 136 s (aaf5b32) | frost_breath, plain blows, venom_breath |
 | `hrimgar` | 45 | 3 of 3, 149 s (106013c) | axe_throw, plain blows, avalanche | 2 of 3, 133 s (106013c) | ring_slam, axe_throw, plain blows |
-| `isolde` | 47 | 3 of 3, 205 s (106013c+) | frost_lances, bolts, ice_floor | 3 of 3, 107 s (106013c+) | frost_lances, ice_floor, bolts |
+| `isolde` | 47 | 3 of 3, 205 s (aaf5b32) | frost_lances, bolts, ice_floor | 3 of 3, 107 s (aaf5b32) | frost_lances, ice_floor, bolts |
 | `dreadmoor` | 52 | 3 of 3, 163 s (8c91ea6) | plain blows, cannon_rows, pistol | 2 of 3, 128 s (8c91ea6) | cannon_rows, plain blows, pistol |
 | `thalassor` | 54 | 3 of 3, 176 s (106013c) | sea_breath, bolts, tidal_wave | 3 of 3, 135 s (106013c) | sea_breath, tidal_wave, bolts |
-| `morvane` | 57 | 3 of 3, 194 s (106013c+) | fire_turn, bolts, thunder_turn | 3 of 3, 144 s (106013c+) | fire_turn, bolts, thunder_turn |
+| `morvane` | 57 | 3 of 3, 194 s (aaf5b32) | fire_turn, bolts, thunder_turn | 3 of 3, 144 s (aaf5b32) | fire_turn, bolts, thunder_turn |
 | `nyxaroth` | 59 | 3 of 3, 202 s (aaf5b32) | breath_lanes, plain blows, tail_sweep | 3 of 3, 127 s (aaf5b32) | breath_lanes, plain blows, darkness |
 | `zithrael` | 60 | 3 of 3, 247 s (106013c) | great_cleave, plain blows, falling_sky | 2 of 3, 238 s (106013c) | falling_sky, plain blows, great_cleave |
 

@@ -178,6 +178,10 @@ def sow(L, say=print):
     big = lambda m: np.kron(m[:-1, :-1], np.ones((2, 2), bool))
     keep = (L.dr < 5.5) | (L.dt < 3.8) | (L.bare > .4) | L.taken | (L.dl < -10) | (np.hypot(X, Z) < 215); full[:-1, :-1] = big(keep)
     rows_ = grow(L, f); out = {}; total = 0; order = sorted(range(len(rows_)), key=lambda i: -rows_[i][4]["free"] - (.2 if rows_[i][4].get("solid", 0) else 0)); s = f["slope"]
+    gx, gz, gs = (np.array(q, f32) for q in zip(*L.greats))                         # the great trees first, where their roots lie
+    for q in range(3):
+        m = np.arange(len(gx)) % 3 == q; k = dict(far=BIG, solid=1.7); a = np.column_stack([gx[m], look(L.h, gx[m], gz[m]) - .5, gz[m], rng.random(m.sum()) * 6.283, .85 + gs[m] * .38, np.clip(rng.normal(.5, .2, m.sum()), 0, 1)]).astype(f32); out["nature/moonwhisper/elder_%s" % "abc"[q]] = (a, k); total += len(a)
+    for x, z in zip(gx, gz): j, i_ = int(z + HALF), int(x + HALF); full[max(0, j - 5):j + 6, max(0, i_ - 5):i_ + 6] = True
     for i in order:
         zone, ids, gap, thick, k = rows_[i]; zi = ZI[zone]; jj, ii = np.nonzero(L.zone == zi); 
         x0, x1, z0, z1 = AX[ii.min()], AX[ii.max()], AX[jj.min()], AX[jj.max()]; nx = int((x1 - x0) / gap) + 1; nz = int((z1 - z0) / gap) + 1
@@ -208,7 +212,9 @@ def sow(L, say=print):
         names = list(ids); p = np.array([ids[q] for q in names], float); p /= p.sum(); which = rng.choice(len(names), len(x), p=p)
         for q, nm in enumerate(names):
             m = which == q
-            if m.any(): out["nature/%s/%s" % (zone, nm)] = (np.column_stack([x, y, z, yaw, size, shade])[m].astype(f32), k); total += int(m.sum())
+            if m.any():
+                id_ = "nature/%s/%s" % (zone, nm); a = np.column_stack([x, y, z, yaw, size, shade])[m].astype(f32); total += len(a)
+                out[id_] = (np.vstack([out[id_][0], a]), out[id_][1]) if id_ in out else (a, k)
     L.plants = out; say("  %d plants of %d kinds" % (total, len(out)))
     return out
 

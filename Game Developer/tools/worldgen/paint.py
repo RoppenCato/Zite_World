@@ -5,13 +5,13 @@ from nz import *
 from plan import *
 
 PAL = {
-    "sunblossom": dict(a=(92, 166, 58), b=(146, 194, 70), sun=(214, 208, 92), deep=(48, 126, 92), lush=(58, 160, 84), rock=(168, 152, 148), rock2=(206, 186, 160), path=(196, 158, 108), sand=(236, 214, 160), snow=(240, 244, 252), glow=(255, 226, 150), drift=(244, 168, 196), drift2=(250, 226, 110), wood=(60, 118, 58)),
+    "sunblossom": dict(a=(92, 166, 58), b=(146, 194, 70), sun=(214, 208, 92), deep=(48, 126, 92), lush=(58, 160, 84), rock=(168, 152, 148), rock2=(206, 186, 160), path=(196, 158, 108), sand=(236, 214, 160), snow=(240, 244, 252), glow=(255, 226, 150), drift=(255, 142, 190), drift2=(255, 232, 92), wood=(60, 118, 58)),
     "moonwhisper": dict(a=(34, 98, 98), b=(66, 88, 138), sun=(122, 128, 172), deep=(46, 38, 100), lush=(28, 142, 132), rock=(86, 82, 124), rock2=(120, 116, 160), path=(128, 112, 134), sand=(134, 130, 152), snow=(220, 226, 248), glow=(96, 246, 222), drift=(206, 104, 206), drift2=(90, 200, 230), wood=(34, 66, 78)),
     "dragonspine": dict(a=(98, 148, 82), b=(142, 166, 92), sun=(206, 192, 120), deep=(84, 92, 148), lush=(86, 160, 104), rock=(132, 108, 156), rock2=(204, 164, 182), path=(184, 160, 142), sand=(204, 188, 178), snow=(240, 242, 253), glow=(255, 150, 226), drift=(186, 132, 206), drift2=(130, 196, 250), wood=(70, 112, 84)),
-    "crownlands": dict(a=(118, 184, 78), b=(168, 206, 92), sun=(236, 218, 122), deep=(78, 156, 112), lush=(92, 188, 104), rock=(202, 190, 178), rock2=(232, 218, 196), path=(224, 200, 156), sand=(242, 226, 184), snow=(244, 246, 252), glow=(150, 244, 236), drift=(252, 188, 212), drift2=(252, 236, 200), wood=(92, 152, 78)),
+    "crownlands": dict(a=(118, 184, 78), b=(168, 206, 92), sun=(236, 218, 122), deep=(78, 156, 112), lush=(92, 188, 104), rock=(202, 190, 178), rock2=(232, 218, 196), path=(224, 200, 156), sand=(242, 226, 184), snow=(244, 246, 252), glow=(150, 244, 236), drift=(255, 164, 202), drift2=(255, 238, 196), wood=(92, 152, 78)),
     "goldsands": dict(a=(238, 184, 102), b=(246, 208, 134), sun=(255, 226, 154), deep=(212, 126, 106), lush=(118, 176, 88), rock=(212, 128, 84), rock2=(240, 178, 116), path=(250, 220, 164), sand=(242, 194, 114), snow=(246, 240, 236), glow=(70, 214, 220), drift=(232, 150, 116), drift2=(250, 214, 160), wood=(196, 168, 88)),
     "mistveil": dict(a=(88, 118, 58), b=(134, 142, 62), sun=(188, 176, 84), deep=(52, 72, 70), lush=(70, 134, 72), rock=(104, 106, 96), rock2=(142, 140, 112), path=(140, 120, 84), sand=(166, 152, 108), snow=(226, 232, 226), glow=(176, 255, 128), drift=(150, 112, 170), drift2=(196, 196, 96), wood=(66, 88, 56)),
-    "frostfang": dict(a=(224, 234, 251), b=(204, 220, 247), sun=(255, 226, 224), deep=(150, 174, 236), lush=(180, 226, 246), rock=(98, 104, 156), rock2=(150, 156, 204), path=(206, 200, 216), sand=(210, 218, 238), snow=(234, 240, 253), glow=(130, 226, 255), drift=(244, 198, 224), drift2=(176, 222, 250), wood=(196, 212, 234)),
+    "frostfang": dict(a=(226, 235, 251), b=(210, 225, 249), sun=(255, 226, 224), deep=(150, 174, 236), lush=(180, 226, 246), rock=(98, 104, 156), rock2=(150, 156, 204), path=(206, 200, 216), sand=(210, 218, 238), snow=(234, 240, 253), glow=(130, 226, 255), drift=(244, 198, 224), drift2=(176, 222, 250), wood=(196, 212, 234)),
     "stormcoast": dict(a=(78, 142, 96), b=(118, 164, 98), sun=(184, 190, 112), deep=(56, 102, 116), lush=(66, 158, 118), rock=(96, 106, 128), rock2=(148, 152, 160), path=(186, 170, 140), sand=(230, 214, 176), snow=(232, 238, 246), glow=(120, 236, 230), drift=(232, 150, 186), drift2=(206, 200, 120), wood=(64, 114, 84)),
     "evernight": dict(a=(84, 60, 138), b=(116, 76, 164), sun=(164, 108, 196), deep=(40, 36, 98), lush=(66, 92, 170), rock=(68, 58, 102), rock2=(112, 92, 146), path=(132, 118, 158), sand=(120, 112, 150), snow=(196, 194, 236), glow=(196, 112, 255), drift=(98, 196, 255), drift2=(214, 120, 206), wood=(52, 44, 104)),
 }
@@ -35,19 +35,19 @@ def paint(L, say=print):
     rock = np.maximum(rock, ss(.35, .7, f["foot"] * .6 + n30 * .5 + n4 * .2) * (qz("dragonspine") + .5 * qz("stormcoast") + .5 * qz("evernight")) * .75)
     wayw = np.minimum(L.dr - 3.4 - n8 * 1.1 - n30 * .5, L.dt - 1.7 - n8 * .9 - n30 * .3); path = ss(1.1, -.9, wayw) * (1 - ss(.0, .3, L.face - h)); trod = ss(7, 0, wayw)      # a worn middle, its edge ragged
     camp = np.zeros((N, N), f32)
-    for r in L.spots:
-        if r["kind"] in ("camp", "waystone", "lair"):
-            R = 26 if r["kind"] == "lair" else 5; i = int((r["x"] + HALF) / STEP); j = int((r["z"] + HALF) / STEP); k = int(R / STEP) + 3; sl = (slice(max(0, j - k), j + k), slice(max(0, i - k), i + k)); camp[sl] = np.maximum(camp[sl], ss(R, R * .4, np.hypot(X[sl] - r["x"], Z[sl] - r["z"]) + n8[sl] * 2.4 + n4[sl]))
-    path = np.maximum(path, camp * .55 * (1 - qz("frostfang") * .7 - qz("goldsands") * .8)); pave = ss(.30, .66, blur(L.pave, 2.5) + n8 * .16 + n30 * .16)
+    for q_, r in enumerate(L.spots):
+        if r["kind"] in ("waystone", "lair") or r["kind"] == "camp" and q_ * 37 % 100 < 34:          # one camp in three has worn the ground
+            R = 26 if r["kind"] == "lair" else 3.5 + q_ * 13 % 7 * .55; i = int((r["x"] + HALF) / STEP); j = int((r["z"] + HALF) / STEP); k = int(R / STEP) + 3; sl = (slice(max(0, j - k), j + k), slice(max(0, i - k), i + k)); camp[sl] = np.maximum(camp[sl], ss(R, R * .4, np.hypot(X[sl] - r["x"], Z[sl] - r["z"]) + n8[sl] * 2.4 + n4[sl]))
+    path = np.maximum(path, camp * .55 * (1 - qz("frostfang") * .7 - qz("goldsands") * .8)); far0 = np.hypot(X, Z) > 260; pave = np.where(far0, look(L.pave, X + n30 * 16 + n8 * 5, Z + noise(X, Z, 21, 306) * 9 + n4 * 2) * mix(1, ss(-.42, .05, n8 + n30 * .7 + n4 * .3), .75), L.pave)
     c = L.coast; beach = ss(24, 9, c + n30 * 9 + n8 * 2) * ss(5.5, 2.2, h) * (c > -400) * (1 - .8 * qz("mistveil")); under = ss(-.1, .5, L.face - h); shorew = ss(3.6, .6, dry + n8 * 1.2) * (1 - qz("mistveil"))
     desert = cl(qz("goldsands") * (1 - .85 * ss(46, 10, np.minimum(np.hypot(X - 936, Z - 62) - 34, np.hypot(X - 882, Z - 98) - 15) + n30 * 14)))
     sand = np.maximum(np.maximum(desert, beach), np.maximum(under * .9, shorew * .6)); sand = sand * (1 - cl(rock * 1.1))
     line = 196 + n30 * 24 + wide * 30 - 26 * ss(.1, -.2, (blur(h, 8) - h) / 6); snow = np.maximum(qz("frostfang"), qz("dragonspine") * ss(-10, 14, h - line)) * (1 - rock * ss(.6, .95, s)); snow = snow * ss(-1, 3, dry + 3 - under * 9)
     snow = np.maximum(snow, ss(150, 172, h + n30 * 16) * qz("evernight") * .0)
-    wood = f["wood"]; moss = cl(qz("moonwhisper") * (.35 + .55 * wood + .3 * n30) + qz("mistveil") * ss(5.5, 1, dry + n30 * 5) * 1.0 + (qz("sunblossom") + qz("crownlands")) * wood * .42 + qz("dragonspine") * wood * .35 + qz("evernight") * wood * .25)
+    wood = f["wood"]; moss = cl(qz("moonwhisper") * (.35 + .55 * wood + .3 * n30 + L.root * .8) + qz("mistveil") * ss(5.5, 1, dry + n30 * 5) * 1.0 + (qz("sunblossom") + qz("crownlands")) * wood * .42 + qz("dragonspine") * wood * .35 + qz("evernight") * wood * .25)
     # what each zone has for itself
     near_ = lambda i, r, so: ss(r + so, r, np.hypot(X - PLACE[i]["x"], Z - PLACE[i]["z"]) + n30 * 24)
-    vein = 1 - np.abs(noise(X + n30 * 14, Z + n * 18, 44, 331)) * 7; vein = np.maximum(vein, (1 - np.abs(noise(X + n30 * 9, Z, 21, 332)) * 6) * .8); vein = ss(.25, .95, vein) * ss(-.25, .25, noise(X, Z, 110, 333))
+    vein = 1 - np.abs(noise(X + n30 * 14, Z + n * 18, 44, 331)) * 7; vein = np.maximum(vein, (1 - np.abs(noise(X + n30 * 9, Z, 21, 332)) * 6) * .8); vein = ss(.3, .95, vein) * ss(.02, .34, noise(X, Z, 110, 333))
     crystal = near_("crystal_hollow", 95, 50) * cl(.35 + n30 + vein * .8) + near_("colossus_vault", 30, 30) * .7 + vein * f["foot"] * .5
     ice = np.maximum(ss(5, -3, L.ice + n8 * 3), rock * ss(.75, 1.1, s) * ss(-.15, .2, noise(X, Z, 70, 334))); crack = ss(11, 0, L.chasm + n8 * 3) * (.45 + .55 * ss(.0, .4, n8 + n4 * .6)); veine = vein * wood * .5
     petals = ss(.05, .35, noise(X + Z * .4, Z * 1.6, 30, 335) + f["rim"] * .22 - .1) * ss(9, 2, np.abs(n8) * 6) * .8; foam = beach * ss(9, 3, c + n8 * 2) * .6; algae = ss(4, .5, dry) * ss(.1, .4, n30)
@@ -60,11 +60,12 @@ def paint(L, say=print):
     L.G = G
 
     # ---- the colour, wash upon wash
-    bh = blur(h, 7); gz, gx = np.gradient(bh, STEP); sunny = cl((gx * -.55 + gz * .62) * -1.0 * -1.4 + .0); shady = cl((gx * .55 - gz * .62) * 1.4)      # the low sun stands in the south-west: slopes that fall that way are warm
-    sunny, shady = cl((-gx * -.6 - gz * .8) * 1.5), cl((-gx * .6 + gz * .8) * 1.5)
+    bh = blur(h, 11); gz, gx = np.gradient(bh, STEP); sunny = cl((gx * -.55 + gz * .62) * -1.0 * -1.4 + .0); shady = cl((gx * .55 - gz * .62) * 1.4)      # the low sun stands in the south-west: slopes that fall that way are warm
+    sunny, shady = cl((gx * .6 - gz * .8) * 1.7 - .06), cl((-gx * .6 + gz * .8) * 1.7 - .06)
+    b2 = blur(h, 24); gz, gx = np.gradient(b2, STEP); sun2, shade2 = cl((gx * .6 - gz * .8) * 2.0 - .05), cl((-gx * .6 + gz * .8) * 2.0 - .05); b3 = blur(h, 5); gz, gx = np.gradient(b3, STEP); st_ = ss(.4, .8, np.sqrt(gx * gx + gz * gz)); sun2 = mix(sun2, cl((gx * .6 - gz * .8) * 1.2), st_); shade2 = mix(shade2, cl((-gx * .6 + gz * .8) * 1.2), st_)      # snow is lit in broad planes
     hol = blur(h, 26) - blur(h, 5); hollow = ss(.4, 5.5, hol) ; crown = ss(.4, 6, -hol); small_h = ss(.05, 1.2, blur(h, 9) - blur(h, 2))
     col = np.zeros((N, N, 3), f32); A = lambda c_: np.array(c_, f32)
-    wash = ss(-.32, .32, wide + n30 * .35)[..., None]; p30 = ss(.02, .30, n30)[..., None]; p8 = (n8 * .5 + n4 * .3)[..., None]
+    wash = ss(-.36, .36, wide + n30 * .28 + n8 * .06)[..., None]; p30 = ss(-.12, .40, n30 + n8 * .12)[..., None]; dab = ss(-.02, .20, n4 * .75 + n8 * .55)[..., None]; p8 = (n8 * .5 + n4 * .3)[..., None]
     lush = cl(ss(34, 3, dry) * .85 + algae * .2)[..., None]; strata = .5 + .5 * np.sin(h * .62 + n30 * 2.2 + n8 * .7); strata2 = ss(-.2, .5, np.sin(h * 1.9 + n30 * 3))
     dust = ss(.0, .34, noise(X * .8 + Z * .5, Z * .9 - X * .4, 52, 336) + n30 * .3)[..., None]; dust2 = ss(.08, .34, noise(X + Z * .3, Z, 41, 337) + n30 * .25)[..., None]
     rip = .5 + .5 * np.sin((X * .82 + Z * .57 + noise(X, Z, 40, 338) * 14 + noise(X, Z, 13, 339) * 3) / 1.35 * 1.0)      # ripples in the sand, across the wind
@@ -73,19 +74,20 @@ def paint(L, say=print):
         if W.max() < .002: continue
         c_ = mix(P["a"], P["b"], wash); c_ = mix(c_, P["sun"], cl(sunny * .85 + crown * .30)[..., None] * .72); c_ = mix(c_, P["lush"], p30 * .28); c_ = mix(c_, P["lush"], lush * .62)
         c_ = mix(c_, P["wood"], (wood * .55)[..., None]); c_ = mix(c_, P["deep"], cl(hollow * .62 + shady * .55)[..., None] * .80)
-        flower = {"sunblossom": .42, "crownlands": .46, "moonwhisper": .20, "dragonspine": .22, "stormcoast": .26, "evernight": .30, "mistveil": .16, "goldsands": .0, "frostfang": .22}[z] * (1 - wood * .6)[..., None]
-        c_ = mix(c_, P["drift"], dust * dust * flower); c_ = mix(c_, P["drift2"], dust2 * dust2 * (1 - dust) * flower * .85)
+        flower = {"sunblossom": .42, "crownlands": .40, "moonwhisper": .20, "dragonspine": .22, "stormcoast": .26, "evernight": .30, "mistveil": .16, "goldsands": .0, "frostfang": .22}[z] * (1 - wood * .6)[..., None]
+        soft = .16 if z in ("sunblossom", "crownlands", "stormcoast", "dragonspine") else .55      # on green, blossom lies in dabs: as a wash it turns grey
+        c_ = mix(c_, P["drift"], dust * flower * (soft + 1.5 * (1 - soft) * dab)); c_ = mix(c_, P["drift2"], dust2 * (1 - dust) * flower * (soft + 1.4 * (1 - soft) * dab) * .85)
         rk = mix(P["rock"], P["rock2"], (strata * .55 + sunny * .4 + .15 * strata2)[..., None].clip(0, 1)); rk = mix(rk, P["deep"], (shady * .5 + small_h * .25)[..., None]); 
         sd = mix(P["sand"], P["sun"], cl(sunny + crown * .3)[..., None] * .6); sd = mix(sd, P["deep"], cl(shady * .9 + hollow * .35)[..., None] * .62)
         if z == "goldsands": sd = mix(sd, mix(P["b"], P["drift"], wash), .38); sd = sd * (1 + (.10 * (rip - .5) * (1 - ss(.3, .55, s)))[..., None])
-        sn = mix(P["snow"], P["sun"], (sunny * .75)[..., None]); sn = mix(sn, P["deep"], cl(shady * .8 + hollow * .45)[..., None] * .72); sn = mix(sn, P["drift"], dust * .22)
+        sn = mix(mix(P["snow"], P["b"] if z == "frostfang" else P["snow"], wash), P["sun"], (sun2 * .85)[..., None]); sn = mix(sn, P["deep"], cl(shade2 * .85 + hollow * .5)[..., None] * .74); sn = mix(sn, P["drift"], ss(-.1, .5, wide)[..., None] * .30)
         pt = mix(P["path"], P["sun"], .16 + p30 * .12); ms = mix(mix(P["wood"], P["lush"], .35 + .5 * p30), P["deep"], (hollow * .5)[..., None])
         sp = {"dragonspine": mix(P["glow"], P["drift2"], ss(-.2, .2, noise(X, Z, 26, 340))[..., None]), "frostfang": mix(P["glow"], A((92, 150, 222)), ss(-.3, .3, n30 + n8 * .4)[..., None]), "evernight": mix(P["glow"], P["drift"], ss(-.1, .3, noise(X, Z, 60, 341))[..., None]), "crownlands": np.broadcast_to(P["drift"], (N, N, 3)), "sunblossom": np.broadcast_to(P["drift"], (N, N, 3)),
-              "stormcoast": np.broadcast_to(A((240, 246, 240)), (N, N, 3)), "goldsands": mix(A((70, 130, 170)), P["rock2"], ss(-.1, .2, n8)[..., None]), "moonwhisper": mix(P["glow"], P["drift"], ss(-.05, .25, noise(X, Z, 60, 342))[..., None]), "mistveil": np.broadcast_to(P["glow"], (N, N, 3))}[z]
+              "stormcoast": np.broadcast_to(A((240, 246, 240)), (N, N, 3)), "goldsands": mix(A((70, 130, 170)), P["rock2"], ss(-.1, .2, n8)[..., None]), "moonwhisper": mix(mix(P["glow"], P["drift"], ss(-.05, .25, noise(X, Z, 60, 342))[..., None]), P["a"], .28), "mistveil": np.broadcast_to(P["glow"], (N, N, 3))}[z]
         a_ = lambda k: G[k][..., None]
         c_ = c_ * a_("grass") + pt * a_("path") + rk * a_("rock") + sd * a_("sand") + sn * a_("snow") + ms * a_("moss") + mix(P["path"], A((226, 214, 200)), .55) * a_("paving") + sp * a_("special")
         c_ = mix(c_, P["path"], (trod * .16)[..., None]); col += c_ * W[..., None]
-    col *= 1 + p8 * .10 + (n30 * .06)[..., None]; col *= (1 - small_h * .10 + crown * .05)[..., None]
+    calmly = (1 - .75 * qz("frostfang"))[..., None]; col *= 1 + p8 * .10 * calmly + (n30 * .06)[..., None] * calmly; col *= (1 - small_h * .10 + crown * .05)[..., None]
     deepw = ss(.2, 5, L.face - h)[..., None]; col = mix(col, A((40, 120, 150)), deepw * .55)
     L.tint = np.clip(col, 0, 255)
     say("  colours")

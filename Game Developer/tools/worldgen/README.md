@@ -28,9 +28,9 @@ x east, z south, y up, metres, sea level 0. A grid is **1537 x 1537** points, 2 
 | `plants.json` | | `models`: id (`nature/<zone>/<name>`, Percy, AD's names) → `far` (metres it is worth drawing), `solid` (radius of what stops a walker at scale 1; 0: nothing), `count`, `blocks`: `"bx_bz": [first plant, how many]`, bx = floor((x + 1536) / 64), 0..47 |
 | `roads.json` | | `roads`: id, kind `road` or `trail`, `wide` (half, m), `pts` [x, y, z]. `rivers`: `pts` [x, face, z, half width]. `bridges`: x, z, `yaw` (degrees, 0 = along z, 90 = along x), `face`, `deck` (height one walks at), `half` (half the length over water), `kind`: `bridge` (a road over a river, a shallow ford beneath), `ford` (a trail wades), `gorge` (a real gap, 24 m), `city` (two of 40 m) |
 | `spots.json` | | `spots`: id, `kind`, x, y, z, yaw (radians), r. Kinds: `hub` (`hub_<hub>`), `lair` (its id; yaw: towards the way in), `camp` (`<area>_<n>`, `area`; 20 and more an area, level, dry, off the ways, no plant in them), `herb` (`herb_<zone>_1` to 14), `chest` (`chest_<zone>_1` to 6, one by each lair), `waystone` (the hub's id), `view` (a place to stand still) |
-| `map.png` | 2048 x 2048 RGB | the storybook map, the same square as the world, no words |
+| `map.png` | 2048 x 2048, a palette of 256 colours | the storybook map, the same square as the world, no words |
 
-`water.bin` and `height.bin` are rounded to 1/256 m, so that git packs them small. The pictures are data: imported without compression (lossless), without mipmaps for `zone`, `grass`, `flow`.
+`water.bin` and `height.bin` are rounded to 1/128 m, so that git packs them small. **A committed bake adds about 20 MB to the repo for ever**: try things with `dry look`, commit the scripts often and the baked files only when the land is really better. The pictures are data: imported without compression (lossless), without mipmaps for `zone`, `grass`, `flow`.
 
 ## Ways to change it
 

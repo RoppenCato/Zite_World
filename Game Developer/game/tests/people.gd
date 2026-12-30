@@ -351,6 +351,8 @@ func _squares(which: String) -> void:
 					var a := i * TAU / 16.0
 					var eye := Vector3(x + sin(a) * r, y + 4.6, z + cos(a) * r)
 					if World.push(eye, 1.0).distance_to(eye) > 0.05: continue
+					var low := Vector3(eye.x, y, eye.z)      # nothing right before the eye
+					if [0.0, 1.5, 3.0].any(func(f: float) -> bool: return World.push(low.move_toward(Vector3(x, y, z), f), 1.0).distance_to(low.move_toward(Vector3(x, y, z), f)) > 0.05): continue
 					var t := Transform3D(Basis.looking_at(Vector3(x, y + 0.6, z) - eye), eye)
 					var sum := 0.0
 					for p: Person in Folk._about:

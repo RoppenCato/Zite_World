@@ -121,6 +121,7 @@ static func _look(t: Town) -> void:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(f)) if FileAccess.file_exists(f) else null
 	var half := t.n * CELL * 0.5
 	if d is Dictionary: for q: Dictionary in d.things: if absf(float(q.x) - t.mid.x) < half + 8.0 and absf(float(q.z) - t.mid.z) < half + 8.0: t.things.append(q)
+	_raise(t)
 	_flood(t)
 	_places(t)
 	_ways(t)
@@ -128,6 +129,20 @@ static func _look(t: Town) -> void:
 	t.things = []
 	t.dear = PackedFloat32Array()
 	t.ms = Time.get_ticks_msec() - t0
+
+## Nobody walks over crates, boats and benches, though his legs could: in this town of its own each such thing is as high as a man's belt.
+static func _raise(t: Town) -> void:
+	var higher := {}
+	for l: Array in t.cells.values():
+		for i in l.size():
+			var o: Solid.One = l[i]
+			if o.y1 - o.y0 > 1.0 or not (o.name.begins_with("props/") or "boat" in o.name or "bench" in o.name or "table" in o.name): continue
+			if not higher.has(o):
+				var c := Solid.One.new()
+				for k: String in ["x", "z", "r", "hx", "hz", "c", "s", "y0", "box", "name"]: c.set(k, o.get(k))
+				c.y1 = o.y0 + 1.3
+				higher[o] = c
+			l[i] = higher[o]
 
 static func _at(t: Town, x: float, z: float) -> Array: return t.cells.get(floori(x / Solid.CELL) * 65536 + floori(z / Solid.CELL), [])
 
@@ -150,6 +165,20 @@ static func _floor(t: Town, x: float, z: float, y: float) -> float:
 		var top := Solid._top(o, x, z)
 		if top > m and y + UP > top: m = top
 	return m
+
+## Up or down to there as feet go, a hand's breadth at a time: how high he is then; -INF if a step is too high (a stair is climbed, a boat is not).
+static func _step(t: Town, a: Vector3, x: float, z: float) -> float:
+	var y := a.y
+	for i in range(1, 5):
+		var px := lerpf(a.x, x, i / 4.0)
+		var pz := lerpf(a.z, z, i / 4.0)
+		var m := Land.height(px, pz)
+		for o: Solid.One in _at(t, px, pz):
+			var top := Solid._top(o, px, pz)
+			if top > m and y + Solid.STEP > top: m = top
+		if _shut(t, px, pz, m, 0.2): return -INF
+		y = m
+	return y
 
 static func _x(t: Town, k: int) -> float: return t.x0 + (k % t.n + 0.5) * CELL
 static func _z(t: Town, k: int) -> float: return t.z0 + (k / t.n + 0.5) * CELL
@@ -196,6 +225,7 @@ static func _flood(t: Town) -> void:
 			var x := _x(t, o)
 			var z := _z(t, o)
 			var y := _floor(t, x, z, t.y[k])
+			if absf(y - t.y[k]) > 0.25: y = _step(t, Vector3(_x(t, k), t.y[k], _z(t, k)), x, z)
 			if absf(y - t.y[k]) > UP or Land.water(x, z) > y + 0.1 or _shut(t, x, z, y): continue
 			t.y[o] = y
 			t.dear[o] = 1.0 if y > Land.height(x, z) + 0.06 or Land.ground(x, z) in ["cobble", "gravel"] else 1.9
@@ -226,7 +256,8 @@ static func _by(t: Town, x: float, z: float, y: float, far := 1.1, high := 1.2) 
 	return best
 
 static func _put(t: Town, kind: String, at: Vector3, yaw: float, more := {}) -> void:
-	var k := _by(t, at.x, at.z, at.y, more.get("far", 1.0), more.get("high", 1.2))
+	var before: Vector3 = more.get("front", Vector3.ZERO) * 0.85      # a bench is come to from before it, not over its back
+	var k := _by(t, at.x + before.x, at.z + before.z, at.y, more.get("far", 1.0), more.get("high", 1.2))
 	if k < 0: return
 	var foot := Vector3(_x(t, k), t.y[k], _z(t, k))
 	var stands := kind != "bench" and kind != "cushions"
@@ -257,7 +288,7 @@ static func _places(t: Town) -> void:
 		var c := Vector3(x, y, z)
 		match what[0]:
 			"bench":
-				for a: float in [-0.45, 0.45]: _put(t, "bench", c + left * a * s + out * 0.03, yaw, {"front": out, "far": 1.7})
+				for a: float in [-0.45, 0.45]: _put(t, "bench", c + left * a * s + out * 0.03, yaw, {"front": out, "far": 1.1})
 			"cushions": _put(t, "cushions", c, yaw, {"front": out, "far": 2.6})
 			"door":
 				var wall := 0.0      # where its wall ends before its middle: the way in
@@ -300,8 +331,13 @@ static func _ways(t: Town) -> void:
 			var o := k + q
 			if o >= t.y.size() or i == t.n - 1 and q in [1, t.n + 1] or i == 0 and q == t.n - 1 or t.y[o] == -INF or absf(t.y[o] - t.y[k]) > UP: continue
 			if q > 1 and q != t.n and (t.y[k + t.n] == -INF or t.y[k + (1 if q > t.n else -1)] == -INF): continue      # not over a corner
-			if _shut(t, (_x(t, k) + _x(t, o)) * 0.5, (_z(t, k) + _z(t, o)) * 0.5, t.y[k], 0.34): continue      # a post between the two
+			if absf(t.y[o] - t.y[k]) > 0.25:
+				var low := k if t.y[k] < t.y[o] else o
+				var high := k + o - low
+				if absf(_step(t, _point(t, low), _x(t, high), _z(t, high)) - t.y[high]) > 0.3: continue
+			elif _shut(t, (_x(t, k) + _x(t, o)) * 0.5, (_z(t, k) + _z(t, o)) * 0.5, t.y[k], 0.34): continue      # a post between the two
 			map.connect_points(k, o)
+	_apart(t, map)
 	for w: Dictionary in t.walkers:
 		if w.mate: continue      # he goes where the other goes
 		var dice := RandomNumberGenerator.new()
@@ -315,7 +351,7 @@ static func _ways(t: Town) -> void:
 				var p := t.places[i]
 				if p.kind != kind or got.has(i): continue
 				var off := Vector2(p.at.x - t.mid.x, p.at.z - t.mid.z).length()
-				var cost: float = off * 1.1 + p.used * 45.0 + dice.randf() * 24.0
+				var cost: float = off * 1.1 + maxf(0.0, off - 22.0) * 2.5 + p.used * 45.0 + dice.randf() * 24.0
 				for g in got: if (t.places[g].at as Vector3).distance_to(p.at) < 9.0: cost += 40.0
 				if cost >= least: continue
 				if got.size() and _way(t, map, got[-1], i).is_empty(): continue
@@ -338,6 +374,29 @@ static func _ways(t: Town) -> void:
 			t.places[door].used += 1
 			for g in got: _way(t, map, g, door)
 		t.rounds[w.id] = {"at": got, "door": door}
+
+## What cannot be walked to from the most of the town is no place to go to.
+static func _apart(t: Town, map: AStar2D) -> void:
+	var part := PackedInt32Array()
+	part.resize(t.y.size())
+	var most := 0
+	var best := 0
+	var n := 0
+	for k in t.y.size():
+		if t.y[k] == -INF or part[k] > 0: continue
+		n += 1
+		var todo := PackedInt32Array([k])
+		part[k] = n
+		var i := 0
+		while i < todo.size():
+			for o in map.get_point_connections(todo[i]): if part[o] == 0:
+				part[o] = n
+				todo.append(o)
+			i += 1
+		if todo.size() > most:
+			most = todo.size()
+			best = n
+	t.places = t.places.filter(func(p: Dictionary) -> bool: return part[p.cell] == best)
 
 static func _way(t: Town, map: AStar2D, a: int, b: int) -> PackedVector3Array:
 	var key := Vector2i(a, b)

@@ -55,7 +55,7 @@ func done() -> void: over = true
 
 ## A red shape on the ground; it goes when the move goes.
 func mark(shape: String, q: Dictionary) -> Fx.Handle:
-	var h := Fx.mark(shape, {"school": school(), "unit_level": m.level}.merged(q, true))
+	var h := MobMove.red(shape, {"school": school(), "unit_level": m.level}.merged(q, true))
 	_ends.append(h)
 	return h
 
@@ -66,8 +66,18 @@ func light(more: String, q := {}) -> Fx.Handle:
 	return h
 func fx(more: String, q := {}) -> Fx.Handle: return Fx.play(fx_name(more), {"school": school(), "level": m.level, "scale": m.K.scale}.merged(q, true))
 func sound(what := "", loud := 1.0) -> void: Snd.at("%s_%s" % [m.id, o.id] + ("_" + what if what else ""), m.at, loud, m.K.pitch)
-static func turn(h: Fx.Handle, yaw: float) -> void: if h and h.has_method("turn"): h.call("turn", yaw)
-static func reach(h: Fx.Handle, from: Vector3, to: Vector3) -> void: if h and h.has_method("reach"): h.call("reach", from, to)
+## Every red shape of theirs goes through here, so that a test can know what he is told (Trial.reds) and get out of the way of it.
+static func red(shape: String, q: Dictionary) -> Fx.Handle:
+	var h := Fx.mark(shape, q)
+	if Trial.watches: Trial.reds.append({"shape": shape, "q": q.duplicate(), "h": h, "until": Mobs.clock + float(q.get("t", 1.0))})
+	return h
+static func shift(h: Fx.Handle, to: Vector3) -> void:
+	h.move(to)
+	for r in Trial.reds: if r.h == h: r.q.at = to
+static func turn(h: Fx.Handle, yaw: float) -> void:
+	h.turn(yaw)
+	for r in Trial.reds: if r.h == h: r.q.yaw = yaw
+static func reach(h: Fx.Handle, from: Vector3, to: Vector3) -> void: if h: h.reach(from, to)
 
 ## It draws back for so long and strikes then: the movement told so that the blow falls when the shape is full.
 func tell(secs: float, clip := "") -> void: m.fig.tell(clip if clip else str(o.get("anim", o.id)), secs, float(m.K.lands))
@@ -163,7 +173,9 @@ func end(broken: bool) -> void:
 	m.cast = {}
 	_plan.clear()
 	each = Callable()
-	for h: Fx.Handle in _ends: h.stop()
+	for h: Fx.Handle in _ends:
+		h.stop()
+		Trial.gone(h)
 	_ends.clear()
 	leaves(broken)
 	if m.fig: m.fig.free_one() if broken else m.fig.keep("")

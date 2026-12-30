@@ -85,6 +85,9 @@ func room(from: Vector3, yaw_: float) -> float:
 	if c > 0.0: return 14.0
 	return maxf(8.0, -b + sqrt(b * b - c))
 
+func special(id_: String) -> Dictionary:
+	for s: Dictionary in specials: if s.id == id_: return s
+	return {}
 ## One of his moves that no clock calls: a change of act.
 func now(row: Dictionary) -> void:
 	stop_move(true)

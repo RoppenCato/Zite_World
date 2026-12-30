@@ -41,3 +41,50 @@ static func area(id: String, off := 0.0) -> void:
 		p.y = World.floor_at(p.x, p.z, World.height(p.x, p.z) + 1.0)
 		Hero.it.place(p, PI)
 		Camps._fresh = 1.0
+
+# ---------------------------------------------------------------- what he is told, for a man of straw who can walk
+
+static var watches := false
+static var reds: Array = []          ## {shape, q, h, until}
+
+static func gone(h: Fx.Handle) -> void: if not reds.is_empty(): reds = reds.filter(func(r: Dictionary) -> bool: return r.h != h)
+
+## How dangerous a place is in the next moments: 0 nothing, more the sooner.
+static func danger(p: Vector3) -> float:
+	var h := Unit.new()
+	h.at = p
+	h.r = 0.9      # he keeps a step away from the edge
+	var n := 0.0
+	reds = reds.filter(func(r: Dictionary) -> bool: return r.until > Mobs.clock)
+	for r in reds:
+		var q: Dictionary = r.q
+		var inside := false
+		match r.shape:
+			"circle": inside = MobMove.in_circle(h, q.at, q.r)
+			"ring": inside = MobMove.in_ring(h, q.at, q.r0, q.r)
+			"cone": inside = MobMove.in_cone(h, q.at, q.yaw, q.wide, q.r)
+			"line": inside = MobMove.in_line(h, q.at, q.yaw, q.long, q.wide)
+		if inside: n += 1.0 + 2.0 / (0.4 + r.until - Mobs.clock)
+	for z in Lies.list:
+		if z.heals > 0.0 or z.way != Vector2.ZERO or z.much <= 0.0 and z.aura.is_empty(): continue
+		if z.test.is_valid():
+			if z.pulls > 0.0 and MobMove.in_circle(h, z.at, 5.0): n += 2.0
+		elif MobMove.in_circle(h, z.at, z.r): n += 1.5
+	return n
+
+## A step of a careful man: where he goes now, a direction (or nought); want: where he would like to be.
+static func step(want: Vector3) -> Vector3:
+	var at := Combat.hero.at
+	var here_ := danger(at)
+	var best := Vector3.ZERO
+	var least := here_ * 10.0 + at.distance_to(want) * 0.12
+	for ring: float in [1.2, 2.5, 4.0, 6.0, 9.0]:
+		for i in 16:
+			var u := Vector3(sin(TAU * i / 16.0), 0, cos(TAU * i / 16.0))
+			var p := at + u * ring
+			if Vector2(World.push(p, 0.4).x - p.x, World.push(p, 0.4).z - p.z).length() > 0.1: continue
+			var s := danger(p) * 10.0 + p.distance_to(want) * 0.12 + ring * 0.25
+			if s < least - 0.05:
+				least = s
+				best = u
+	return best

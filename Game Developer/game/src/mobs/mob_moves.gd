@@ -149,7 +149,7 @@ class Leap extends MobMove:
 			m.face = m.yaw_to(to)
 			if t < told() - 0.35:      # it follows him until just before
 				to = MobMove.ground(to.lerp(him().at, minf(1.0, dt * 9.0)))
-				ring.move(to)
+				MobMove.shift(ring, to)
 			return
 		var u := clampf((t - told()) / air_time(), 0.0, 1.0)
 		var p := from.lerp(to, u)
@@ -275,7 +275,7 @@ class Cone extends MobMove:
 		for i in 3:
 			var a := yaw + (i - 1) * 0.5
 			var p := MobMove.ground(m.at + Vector3(sin(a), 0, cos(a)) * (r() + 2.6))
-			Fx.mark("circle", {"at": p, "r": b.r, "t": b.told, "school": school()})
+			MobMove.red("circle", {"at": p, "r": b.r, "t": b.told, "school": school()})
 			Mobs.later(b.told, func() -> void:
 				fx("_shards", {"at": p, "r": b.r})
 				if not m.dead: hit_circle(p, b.r, b.hit))
@@ -345,7 +345,7 @@ class Bomb extends MobMove:
 		var secs := told()
 		sound()
 		# it falls where it was thrown though he who threw it be dead by then
-		Fx.mark("circle", {"at": p, "r": r, "t": secs, "school": school()})
+		MobMove.red("circle", {"at": p, "r": r, "t": secs, "school": school()})
 		if not o.get("rains", false): Fx.play(fx_name("_fly"), {"from": m.spot("hand_r"), "to": p, "t": secs, "arc": 3.0, "school": school()})
 		Mobs.later(secs, func() -> void:
 			fx("", {"at": p, "r": r})
@@ -411,13 +411,13 @@ class Follow extends MobMove:
 		m.fig.tell(str(o.get("anim", "cast")), minf(0.9, chase), 0.6)
 		light("_cast", {"t": chase})
 		sound("tell")
-		var h := Fx.mark("circle", {"at": him().at, "r": r, "t": chase + told(), "school": school()})
+		var h := MobMove.red("circle", {"at": him().at, "r": r, "t": chase + told(), "school": school()})
 		var p := [him().at]
 		var one := Lies.put({"at": him().at, "r": r, "for": chase + told(), "src": m, "id": o.id, "fx": "", "every": 99.0, "wait": 0.0, "test": func(_q: Lies.One) -> bool: return false,
 			"each": func(q: Lies.One, dt: float) -> void:
 				if q.left > told():
 					p[0] = MobMove.ground((p[0] as Vector3).lerp(him().at, minf(1.0, dt * 6.0)))
-					h.move(p[0])})
+					MobMove.shift(h, p[0])})
 		one.ends = func(_q: Lies.One) -> void:
 			if one.left > 0.05:      # whoever called it is dead: it does not come
 				h.stop()

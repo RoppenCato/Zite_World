@@ -27,7 +27,7 @@ var _hidden := 0.0
 var _hides := false
 
 static func make(K_: Dictionary, rank: String) -> MobFig:
-	var where: String = ("bosses/" if K_.get("boss", false) else "mobs/") + str(K_.model)
+	var where: String = str(K_.get("folder", "bosses/" if K_.get("boss", false) else "mobs/")) + str(K_.model)
 	var f: MobFig
 	if Models.has(where): f = Glb.new(where)
 	else: f = StandIns.make(K_)

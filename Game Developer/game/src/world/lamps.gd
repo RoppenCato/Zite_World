@@ -1,7 +1,7 @@
 class_name Lamps
 extends Node3D
 ## Light that is not the sky's: fires with their flames and smoke, lamps on posts, windows that shine of an evening. There may be hundreds; the few nearest the eye get one of some real lamps, which fades from one to the next.
-## add(place, {"kind": "lamp" or "fire", "size": 1.0, "reach": 9.0, "strength": 1.0, "smoke": true}) gives a number; drop(number) takes it away; move(number, place) for a torch that is carried.
+## add(place, {"kind": "lamp" or "fire", "size": 1.0, "reach": 9.0, "strength": 1.0, "smoke": true, "color": Color, "always": lit by day too}) gives a number; drop(number) takes it away; move(number, place) for a torch that is carried.
 
 const MOST := 10                  ## real lamps at once; two of them throw shadows
 const SHADOWS := 2
@@ -13,6 +13,8 @@ class Source:
 	var fire := false
 	var reach := 9.0
 	var much := 1.0
+	var colour := LAMP
+	var always := false
 	var beat := randf() * 9.0     ## no two flicker alike
 	var flame: Node3D
 	var puff: Node3D
@@ -66,6 +68,9 @@ static func add(at: Vector3, o := {}) -> int:
 	s.fire = o.get("kind", "fire") == "fire"
 	s.reach = o.get("reach", 11.0 if s.fire else 8.5)
 	s.much = o.get("strength", 1.0)
+	s.always = o.get("always", false)
+	s.colour = o.get("color", FIRE)
+	if s.colour == FIRE and not s.fire: s.colour = LAMP
 	s.set_meta("size", o.get("size", 0.8))
 	s.set_meta("smoke", o.get("smoke", s.fire))
 	_n += 1
@@ -122,12 +127,12 @@ func tick(dt: float, eye: Vector3) -> void:
 		var t := Sky3.time + s.beat
 		var beat := 0.92 + 0.05 * sin(t * 7.3) * sin(t * 3.1) + 0.04 * sin(t * 13.7) if s.fire else 0.98 + 0.02 * sin(t * 5.0)
 		_real[i].position = s.at + Vector3.UP * (0.55 if s.fire else 0.0)
-		_real[i].light_color = FIRE if s.fire else LAMP
+		_real[i].light_color = s.colour
 		_real[i].omni_range = s.reach * (0.7 + 0.3 * night)
 		_real[i].light_energy = _much(i, s, beat, night)
 
 func _much(i: int, s: Source, beat: float, night: float) -> float:
-	return _k[i] * beat * s.much * (lerpf(1.6, 5.5, night) if s.fire else 4.2 * smoothstep(0.04, 0.4, night))
+	return _k[i] * beat * s.much * (lerpf(1.6, 5.5, night) if s.fire else 4.2 * maxf(smoothstep(0.04, 0.4, night), 0.45 if s.always else 0.0))
 
 func _choose(eye: Vector3) -> void:
 	var L := all.values()

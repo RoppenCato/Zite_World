@@ -12,6 +12,9 @@ def keg(k=1.0, col='#c2713a', band=SUN, sign=PEARL):
     f = pipe([(0, 0, .175), (.02, 0, .235), (.055, -.01, .265), (.085, -.01, .250)], .010, 5, 6, 'rope'); sp = at(star(.045, '#ffb52e', .10, 5, .4), (.090, -.012, .252), (70, 0, 0)); return at(fuse(o + [f, sp, at(star(.028, '#fff2b0', .0, 5, .4), (.090, -.018, .252), (70, 0, 20))]), (0, 0, 0), (0, 0, 0), k)
 def bomb(r=.13, col='#3a3f6e', band=CORAL):
     b = metal(ball((0, 0, 0), r, 'iron', 11, 7), ('#22264a', '#444c86', '#93a4e0', '#ffffff')); o = [b, at(turn([(.030, 0), (.046, .010), (.044, .045), (.028, .050)], 10, 'gold'), (0, 0, r * .93)), pipe([(0, 0, r * 1.2), (.02, 0, r * 1.6), (.06, 0, r * 1.75), (.09, 0, r * 1.55)], .010, 5, 6, 'rope'), at(star(.05, '#ffb52e', .10, 5, .4), (.092, 0, r * 1.52), (70, 0, 0)), at(star(.03, '#fff2b0', .0, 5, .4), (.092, -.006, r * 1.52), (70, 0, 20))]; o += [glow(at(ball((0, 0, 0), (.024, .012, .030), PEARL, 7, 4), (x * r * .36, -r * .93, r * .18)), None, .7) for x in (1, -1)]; return fuse(o)
+def ahead(p, d):
+    """the way of the barrel: d['gway'] in the frame of the chest, or as far as d['aim'] says in the world's (0 -1 0 straight at the one before him, however he stands)"""
+    w, a = np.asarray(d['gway'], float), float(d.get('aim', 0)); return w if a <= 0 else unit(w * (1 - a) + (fk(p)[0]['Spine2'].T @ w) * a)
 def put(m, p, b, at_, M=None, space='Spine2', world=None):
     """a bone brought to a place (as in reach), or to a place in the world; M how it is turned there"""
     G, P = fk(p); F = G[space] if space else np.eye(3); o = (P['LeftArm'] + P['RightArm']) / 2; g = o + F @ (np.asarray(at_, float) * m.S) if world is None else np.asarray(world, float); a = m.bones[b][0]; T = (F @ (np.eye(3) if M is None else M)) if world is None else (np.eye(3) if M is None else M); p.R[b] = G[a].T @ T; p.t[b] = G[a].T @ (g - P[a]) - (m.head[b] - m.head[a]); return g

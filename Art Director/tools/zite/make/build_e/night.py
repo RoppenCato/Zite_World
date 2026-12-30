@@ -11,6 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 for q in ('../nature', '../build_b', '.'): sys.path.insert(0, os.path.normpath(os.path.join(HERE, q)))
 from city import *
 import grow2 as G
+import twin
 from grow2 import star5, veins, onto, facing, pol, along, Field, streaks, kites
 AD = os.path.normpath(os.path.join(HERE, '../../../..')).replace('\\', '/')
 BLUE, PLUM, DEEP, PALE = '#5f6ad0', '#8a5cc0', '#2f2f8c', '#d3d8ff'
@@ -41,23 +42,49 @@ def go(MAKE):
 def gold(s):
     """gold that keeps a warm light of its own: by night plain metal goes brown"""
     s = metal(crisp(s, 40) if s.n is None else s, 'gold'); dye(s, '#ffb42e', .45); s.a[:] = .55; return s
+def two(s): return twin.twin(s, .006)      # leaves and sheets seen from both sides: the game draws a town from without only
 def shine(s, a): s.a = np.full(len(s.p), float(a)); return s
 def spin(s, a, c=(0, 0)): return at(s, (*c, 0) if len(c) == 2 else c, (0, 0, a))
 # ---------------------------------------------------------------- stone
-def moonlit(s, z0, z1, lo='#5a3a9c', mid=None, hi='#9aa6ff', seed=0, a=.78, patch=.5):
+def moonlit(s, z0, z1, lo='#6a48b4', mid=None, hi='#9aa6ff', seed=0, a=.78, patch=.5):
     """a wall's colours: plum and dark at its foot, moonlight toward its top, clouds of plum and pale over it"""
     mid = mid or first('wall'); z = s.p[:, 2] + (noise(s.p[:, 0] * .5 + seed, s.p[:, 1] * .5, s.p[:, 2] * .3) - .5) * (z1 - z0) * .22; ramp_ = np.array([lab(C(c)) for c in (lo, mid, mid, hi)]); t = np.clip((z - z0) / (z1 - z0), 0, 1); s.c = unlab(np.stack([np.interp(t, [0, .32, .62, 1], ramp_[:, i]) for i in range(3)], 1))
     q = noise(s.p[:, 0] * .33 + 9 + seed, s.p[:, 1] * .33, s.p[:, 2] * .16); dye(s, PLUM, ss(.52, .78, q) * patch); s.a = np.minimum(s.a, a); return s
-def stone(n, spots, seed, size=(1.1, .55), out_=.16, cols=None, a=.86):
-    """hewn stones that stand out of a wall: spots(g) gives (place, turn about z) for each"""
-    g = rng(seed); L = []; cols = cols or ('#737ee8', '#8d6cd2', '#4f58bc', '#8a94f2')
-    for i in range(n):
-        p, r = spots(g); w, h = size[0] * g.uniform(.65, 1.25), size[1] * g.uniform(.8, 1.2); q = block((w, out_ * 2, h), (0, 0, 0), pick(g, cols), (.94, .7), sit=False, wob=.03, seed=g.randint(9999), a=a); L.append(at(q, p, (0, 0, r)))
+def stone(n, spot, seed, size=(1.1, .55), out_=.16, cols=None, a=.86):
+    """hewn stones that show where the smooth of a wall has gone: n of them, four or five together, laid in their courses. spot: on_round or on_flat"""
+    g = rng(seed); L = []; cols = cols or ('#7680ec', '#8f6ed6', '#5560c8', '#8a94f2'); w, h = size; LAY = ((0, 0), (1.04, 0), (.50, 1.06), (-.55, 1.06), (.0, -1.06), (1.5, 1.06), (.1, 2.12)); k = 0
+    for _ in range(n * 8):
+        if k >= n: break
+        u, z = spot.pick(g); m = min(n - k, g.randint(3, 6)); sg = 1 if g.rand() < .5 else -1
+        for x, y in LAY[:m]:
+            if spot.taken(u + sg * x * w, z + y * h, w * .55, h * .6): continue
+            p, r = spot.put(u + sg * x * w, z + y * h); k += 1; L.append(at(block((w * .95, out_ * 2, h * .92), (0, 0, 0), pick(g, cols), (.94, .7), sit=False, wob=.03, seed=g.randint(9999), a=a), p, (0, 0, r)))
+    return fuse(L) if L else None
+class on_round:
+    """no: what is taken, [(turn, height, half its width, its height)]"""
+    def __init__(s, rf, z0, z1, c=(0, 0), arc=(0, 360), no=()): s.rf, s.z0, s.z1, s.c, s.arc, s.no = rf, z0, z1, c, arc, no
+    def taken(s, u, z, w, h): r = float(s.rf(z)); return z - h < s.z0 - .3 or z + h > s.z1 or any(abs((math.degrees(u / r) - a + 180) % 360 - 180) * r * math.pi / 180 < hw + w and zz - .2 < z + h and z - h < zz + hh for a, zz, hw, hh in s.no)
+    def pick(s, g): z = lerp(s.z0, s.z1, g.rand() ** 1.3); return math.radians(g.uniform(*s.arc)) * float(s.rf(z)), z
+    def put(s, u, z): r = float(s.rf(z)); a = u / r; return V(s.c[0] + math.sin(a) * r, s.c[1] - math.cos(a) * r, z), math.degrees(a)
+class on_flat:
+    def __init__(s, x0, x1, z0, z1, y, no=()): s.x0, s.x1, s.z0, s.z1, s.y, s.no = x0, x1, z0, z1, y, no
+    def taken(s, u, z, w, h): return u - w < s.x0 or u + w > s.x1 or z - h < s.z0 - .3 or z + h > s.z1 or any(abs(u - x) < hw + w and zz - .2 < z + h and z - h < zz + hh for x, zz, hw, hh in s.no)
+    def pick(s, g): return g.uniform(s.x0, s.x1), lerp(s.z0, s.z1, g.rand() ** 1.2)
+    def put(s, u, z): return V(u, s.y, z), 0
+FOOT = ('#a49cf6', '#b8a4f4', '#98a2fa', '#c6c2ff'); SEAM = '#86e6ff'
+def foot_round(r, h=1.0, seed=0, c=(0, 0), l=1.5, down=.5):
+    """the lowest course round a tower: pale stones, and light in the seams between them, so that by night one sees where the wall meets the ground"""
+    g = rng(seed); n = max(8, round(TAU * r / l)); w = TAU * r / n; L = [shine(collar(r + .10, h * .5 - down * .5, h + down - .12, .03, n, SEAM, c), .30)]
+    for i in range(n): L.append(at(at(block((w - .10, .44, h * g.uniform(.86, 1.12) + down), (0, -r - .10, -down), pick(g, FOOT), (.95, .62), wob=.03, seed=g.randint(9999), a=.80), (0, 0, 0), (0, 0, i / n * 360)), (*c, 0)))
     return fuse(L)
-def on_round(rf, z0, z1, c=(0, 0), arc=(0, 360)):
-    def go_(g): a = g.uniform(*arc); z = lerp(z0, z1, g.rand() ** 1.5); r = float(rf(z)); return V(c[0] + math.sin(math.radians(a)) * r, c[1] - math.cos(math.radians(a)) * r, z), a
-    return go_
-def on_flat(x0, x1, z0, z1, y, turn_=0): return lambda g: (V(g.uniform(x0, x1), y, lerp(z0, z1, g.rand() ** 1.4)), turn_)
+def foot_line(a, b, h=1.0, seed=0, l=2.0, down=.5, thick=.44):
+    """the same along a straight wall from a to b (x, y), whose outer side is on the right hand of one who goes from a to b"""
+    g = rng(seed); a, b = np.asarray(a, float), np.asarray(b, float); d = b - a; m = np.linalg.norm(d); d = d / m; n = max(1, round(m / l)); w = m / n; r = math.degrees(math.atan2(d[1], d[0])); q = quad_([0, (h - down) / 2], [m, (h - down) / 2], h + down - .14, -.05, SEAM, .30); L = [at(q, (*a, 0), (0, 0, r))]
+    for i in range(n): p = a + d * w * (i + .5); L.append(at(block((w - .10, thick, h * g.uniform(.86, 1.12) + down), (0, 0, -down), pick(g, FOOT), (.97, .62), wob=.03, seed=g.randint(9999), a=.80), (*p, 0), (0, 0, r)))
+    return fuse(L)
+def disc(r, col='#fff2c0', a=.10, n=16):
+    """a round light lying on the wall y = 0"""
+    A = np.arange(n) / n * TAU; s = Skin(np.concatenate([[[0, -r * .12, 0]], np.stack([np.cos(A) * r, A * 0, np.sin(A) * r], 1)]), [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]); s.n = np.tile(V(0, -1.0, 0), (n + 1, 1)); s.paint(C(col)); return shine(s, a)
 def collar(r, z, h=.4, o=.22, n=12, col='trim', c=(0, 0), a0=0):
     """a string course round a tower, cheap: six faces a corner"""
     A = np.arange(n) / n * TAU + math.radians(a0); ring_ = lambda q, zz: np.stack([np.cos(A) * q + c[0], np.sin(A) * q + c[1], A * 0 + zz], 1); s = loft([ring_(r - .1, z - h / 2), ring_(r + o, z - h * .22), ring_(r + o, z + h * .25), ring_(r - .1, z + h / 2)], C(first(col)), (False, False)); return shine(crisp(s, 35), .74) if col == 'trim' else crisp(s, 35)
@@ -141,9 +168,15 @@ def hat(r, h, kind='hat', lean_=(0, 0), tile=1.4, cols=None, n_stars=10, seed=0,
     v = .15; L.append(band_(S(U, np.full(seg, v)), .07 * tile ** .5, .20 * tile ** .5, GOLD, gilt_=True)); tip = S(np.array([0.0]), np.array([0.0]))[0]; w = unit(tip - (S(np.array([0.0]), np.array([.12]))[0] + S(np.array([.5]), np.array([.12]))[0]) / 2)
     if fin: L.append(topping(tip, w, max(.5, r * .20), fin, seed))
     return fuse(L)
+def planet(r, col='#ffe9b0'):
+    """a globe that shines, a gold ring round it (no crescent on a roof: that is a real faith's sign)"""
+    return fuse([shine(ball((0, 0, 0), r, col, 8, 6), .12), at(gold(hoop(r * 1.75, r * .38, r * .14, 14, GOLD, 1)), (0, 0, 0), (24, 14, 0))])
+def sleepy(r, turn_=105, a=.08, col='#fff0b8', fat=.52, thick=.18):
+    """a crescent with her eye shut"""
+    t = math.radians(turn_ + 180); m = V(math.cos(t), 0, math.sin(t)) * r * (1 - fat * .52); e = strip([(m[0] + math.cos(q) * r * .15, m[2] + r * .02 - math.sin(q) * r * .11) for q in np.linspace(.15, math.pi - .15, 6)], r * .055, -r * thick * .5 - .02, '#4a2f9c', .9); return fuse([moon(r, thick, col, a, 300, turn_, fat), e])
 def topping(tip, w, k, fin='star', seed=0):
     """gold on a roof's end, with a star, a moon or a globe that shines"""
-    c = tip + w * k * 1.9; e = (0, 0, seed * 40 % 60 - 30); return fuse([gold(pipe([tip - w * k * 1.2, tip + w * k * .9], [k * .16, k * .10], 5, 1, GOLD, ends=(None, None))), gold(ball(tip + w * k * .1, k * .30, GOLD, 6, 4)), at(star(k * 1.15) if fin == 'star' else moon(k * 1.15, turn_=118) if fin == 'moon' else shine(ball((0, 0, 0), k * .8, '#ffe8a8', 8, 6), .12), c, e)])
+    c = tip + w * k * 1.9; e = (0, 0, seed * 40 % 60 - 30); return fuse([gold(pipe([tip - w * k * 1.2, tip + w * k * .9], [k * .16, k * .10], 5, 1, GOLD, ends=(None, None))), gold(ball(tip + w * k * .1, k * .30, GOLD, 6, 4)), at(star(k * 1.15) if fin == 'star' else planet(k * .72) if fin == 'moon' else shine(ball((0, 0, 0), k * .8, '#ffe8a8', 8, 6), .12), c, e)])
 def barn(w, d, h, over=.9, front=.8, rise=.8, p=1.35, tile=1.9, cols=None, seed=0, n_stars=16, fin='star', starr=.34, thick=.16, back=True, lip=False):
     """a swept roof with a ridge along y over walls w by d whose top is z 0, stars in it. Gives (skin, z(x))"""
     cols = cols or ST['roof']; W = w / 2 + over; vw = (w / 2) / W; H = h / (1 - (1 - vw) ** p); base = -H * (1 - vw) ** p; zz = lambda x: H * np.clip(1 - np.abs(x) / W, 0, 1) ** p + base; yf = d / 2 + front; L = []; rows = max(3, round(math.hypot(W, H) / tile)); n = max(2, round(2 * yf / tile)); g = rng(seed + 3)
@@ -183,15 +216,16 @@ def adrift(P, size, seed=0, lamp=None):
         L.append(at(slabstone(size[0], size[1], size[2] * g.uniform(.8, 1.3), seed + i), p, (g.uniform(-4, 4), g.uniform(-4, 4), g.uniform(0, 360))))
         if lamp and i % lamp == 0: L.append(at(shard(.60, .14, 4, AMBER, '#fff0c0', .12, i), p + V(size[0] * .30, 0, .02)))
     return fuse(L)
-def spire(r, h, rh, c=(0, 0), lean_=(0, 0), tip=(0, 0), n=12, wins=(), top=4, seed=0, tile=1.4, n_stars=8, fin='star', cols=None, wall=None, foot=-3.0, head=1.24, stones=10, over=1.20, glass='amber', rings=(.16, .55), base=1.28, w=.9, wh=2.8, topglass='amber', far=False, starr=.30, lip=False, kind='hat', thick=None, z0=None):
-    """a tower: r its shaft at the foot, h to the eaves, rh its hat. wins: [(height, turn)] of tall windows; top: how many small windows look out of its swelling head. lean_: how far its head stands off its foot; tip: how far the hat's tip bends on; z0: it begins only there (what is under a roof)"""
+def spire(r, h, rh, c=(0, 0), lean_=(0, 0), tip=(0, 0), n=12, wins=(), top=4, seed=0, tile=1.4, n_stars=8, fin='star', cols=None, wall=None, foot=-3.0, head=1.24, stones=10, over=1.20, glass='amber', rings=(.16, .55), base=1.28, w=.9, wh=2.8, topglass='amber', far=False, starr=.30, lip=False, kind='hat', thick=None, z0=None, plinth=0.0):
+    """a tower: plinth: how high its course of pale stones is; r its shaft at the foot, h to the eaves, rh its hat. wins: [(height, turn)] of tall windows; top: how many small windows look out of its swelling head. lean_: how far its head stands off its foot; tip: how far the hat's tip bends on; z0: it begins only there (what is under a roof)"""
     hd = h * .82 if h > 14 else h - 3.0; P = [(r * base, foot), (r * base, .3), (r * lerp(base, 1, .45), h * .035 + .7), (r, h * .12 + .8), (r * .90, h * .42), (r * .84, hd * .90), (r * .88, hd), (r * head * .97, hd + (h - hd) * .24), (r * head, hd + (h - hd) * .36), (r * head * .98, h + .1)]; Z = [q[1] for q in P]; R_ = [q[0] for q in P]; rf = lambda z: np.interp(z, Z, R_)
     if z0 is not None: P = [(float(rf(z0)), z0)] + [q for q in P if q[1] > z0 + .5]
     L = [crisp(moonlit(turn(P, n, C(wall or first('wall'))), 0, h, mid=wall, seed=seed), 40)]; k = r ** .4
-    L += [collar(rf(h * q), h * q, .42 * k, .14 * k, n) for q in rings] + [collar(r * head * .97, hd + (h - hd) * .27, .38 * k, .16 * k, n)] + ([] if far else [collar(r * head * .98, h - .15, .40 * k, .22 * k, n)])
-    for i, (z, a) in enumerate(wins): L.append(round_at(lancet(w, wh, glass if not isinstance(glass, (list, tuple)) else glass[i % len(glass)], seed=i, far=far, n=3), rf(z + wh * .5) * math.cos(math.pi / n) + .03 + .05 * r * (n < 12), z, a))
+    L += [collar(rf(h * q), h * q, .42 * k, .14 * k, n) for q in rings] + [gold(collar(r * head * .97, hd + (h - hd) * .27, .30 * k, .17 * k, n, GOLD))] + ([] if far else [collar(r * head * .98, h - .15, .40 * k, .22 * k, n)])
+    for i, (z, a) in enumerate(wins): L.append(round_at(lancet(w, wh, glass if not isinstance(glass, (list, tuple)) else glass[i % len(glass)], seed=i, far=far, n=3), max(rf(z), rf(z + wh)) * lerp(1, math.cos(math.pi / n), .6) + .02, z, a))
     for i in range(top): zz = hd + (h - hd) * .44; ww = min(w * .95, r * head * TAU / max(top, 1) * .42); L.append(round_at(lancet(ww, (h - zz) * .80, topglass, bars=(0, 0 if far else 1), n=3, f=.13, d=.16, far=far), r * head * .985 * (1 - .02 * far) + .02, zz, i * 360 / top + (seed * 31) % 40))
-    if stones: L.append(stone(stones, on_round(lambda z: rf(z) - .06, max(.6, (z0 or 0) + 1), hd * .95), seed + 40, (r * .36, r * .19)))
+    if plinth: L.append(foot_round(r * base, plinth, seed + 7))
+    if stones: L.append(stone(stones, on_round(lambda z: rf(z) - .06, max(1.2, (z0 or 0) + 1), hd * .95, no=[(a, z, w * .5 + .35, wh + .3) for z, a in wins]), seed + 40, (r * .36, r * .19)))
     s = fuse(L); H = at(hat(r * head * over, rh, kind, tip, tile, cols, n_stars, seed, fin, seg=max(n, 12), starr=starr, lip=lip, deck=4 if far else 5), (0, 0, h)); s = fuse([s, H]); s = warp(s, lean(lean_, h=h)); return at(s, (*c, 0))
 def round_at(s, r, z, a): return at(at(s, (0, -r, z)), (0, 0, 0), (0, 0, a))
 def tooth(h=1.6, w=1.5, d=.6, cap=True):
@@ -205,18 +239,18 @@ def flagcloth(w, h, seed=0, rune=2, col='#d02a80', trim='#ffc24a', cut='swallow'
     s = banner(w, h, C(col), C(trim), seed, .05 * w, cut, n=5, m=7); s.w = np.clip(-s.p[:, 2] / h, 0, 1); s.k[:] = (seed * .37) % 1; dye(s, tone(C(col), .72), ss(-h * .5, -h, s.p[:, 2]) * .5); s.a[:] = .62; e = at(sign(rune, w * .62, .13, .03, '#ffd66a', .22), (0, -.09 * w - .03, -h * .42 - w * .31)); e.w = np.clip(-e.p[:, 2] / h, 0, 1); e.k[:] = (seed * .37) % 1
     return gold(fuse([at(turn([(.05, 0), (.05, w * 1.2)], 5, GOLD), (-w * .6, 0, 0), (0, 90, 0))] + [ball((q * w * .62, 0, 0), .11, GOLD, 6, 4) for q in (-1, 1)])), fuse([s, e])
 # ---------------------------------------------------------------- the one who sleeps
-def sleeper(P, R, seed=0, col='#25a8c0', light='#8af0e8', belly='#e8e0ff', spine='#ffb030', seg=34, sides=9, head_yaw=None, wing=None, k=None, plates=16, wingside=1):
+def sleeper(P, R, seed=0, col='#2fbccc', light='#a4f8ee', belly='#e8e0ff', spine='#ffb030', seg=34, sides=9, head_yaw=None, wing=None, k=None, plates=16, wingside=1):
     """a dragon asleep: P from the tip of its tail over its back to where the neck ends, R how thick at each; its chin lies flat at the last point. k: the head's size; wing: (t, length, yaw, drop) one wing laid over its flank"""
-    P = np.asarray(P, float); s = pipe(P, R, sides, seg, C(col), ends=('tip', 'round')); s.normals(); up = s.n[:, 2]; dye(s, belly, ss(.0, -.65, up)); dye(s, light, ss(.45, .95, up) * .35); q = noise(s.p[:, 0] * 1.4 + seed, s.p[:, 1] * 1.4, s.p[:, 2] * 1.4); dye(s, '#2a5ac8', ss(.5, .8, q) * .5 * ss(-.2, .3, up)); s.a = np.minimum(s.a, .82); L = [s]; Q = np.array([spline(P, t) for t in np.linspace(0, 1, 80)]); R0 = np.interp(np.linspace(0, 1, 80), np.linspace(0, 1, len(R)), R); D = unit(np.gradient(Q, axis=0))
+    P = np.asarray(P, float); s = pipe(P, R, sides, seg, C(col), ends=('tip', 'round')); s.normals(); up = s.n[:, 2]; dye(s, belly, ss(.0, -.65, up)); dye(s, light, ss(.45, .95, up) * .35); q = noise(s.p[:, 0] * 1.4 + seed, s.p[:, 1] * 1.4, s.p[:, 2] * 1.4); dye(s, '#2a5ac8', ss(.5, .8, q) * .5 * ss(-.2, .3, up)); s.a = np.minimum(s.a, .72); L = [s]; Q = np.array([spline(P, t) for t in np.linspace(0, 1, 80)]); R0 = np.interp(np.linspace(0, 1, 80), np.linspace(0, 1, len(R)), R); D = unit(np.gradient(Q, axis=0))
     for i in range(plates): j = int(lerp(5, 74, i / (plates - 1))); u = unit(V(0, 0, 1) - D[j] * D[j][2]); h = R0[j] * .85 + .06; p = Q[j] + u * R0[j] * .86; o = [(-.42 * h, 0), (.42 * h, 0), (-.30 * h, h)]; m = np.stack([D[j], unit(np.cross(u, D[j])), u], 1); b = crisp(slab([(-x, z) for x, z in o], h * .22, .01, C(spine)), 30); b.a[:] = .5; L.append(at(b, p, m))
     k = k or R[-1] * 2.1; e = P[-1]; d = D[-1]; yaw = math.degrees(math.atan2(d[1], d[0])) + 90 if head_yaw is None else head_yaw; L.append(at(dragonhead(col, light, belly), e, (0, 0, yaw), k))
     if wing: L.append(foldwing(Q, D, R0, *wing, side=wingside, col='#3a3ac8', bone=light))
     return fuse(L)
 def dragonhead(col, light, belly):
     """a sleeping head at size 1: from its nape at the nought to the tip of its nose 1.5 along -y; chin at z -.32"""
-    F = [(.10, .30, .28, .02), (-.22, .42, .38, .05), (-.52, .36, .32, .0), (-.85, .23, .21, -.08), (-1.18, .22, .19, -.11), (-1.42, .15, .13, -.13)]; n = 10; A = np.arange(n) / n * TAU; rings = [np.stack([np.cos(A) * w, A * 0 + y, z + np.sin(A) * h * np.where(np.sin(A) < 0, .82, 1)], 1) for y, w, h, z in F]; s = outside(loft(rings, C(col), (True, True))); s.normals(); dye(s, belly, ss(-.02, -.5, s.n[:, 2])); dye(s, light, ss(-.6, -1.4, s.p[:, 1]) * .55); s.a[:] = .82; L = [s]
+    F = [(.10, .30, .28, .02), (-.22, .42, .38, .05), (-.52, .36, .32, .0), (-.85, .23, .21, -.08), (-1.18, .22, .19, -.11), (-1.42, .15, .13, -.13)]; n = 10; A = np.arange(n) / n * TAU; rings = [np.stack([np.cos(A) * w, A * 0 + y, z + np.sin(A) * h * np.where(np.sin(A) < 0, .82, 1)], 1) for y, w, h, z in F]; s = outside(loft(rings, C(col), (True, True))); s.normals(); dye(s, belly, ss(-.02, -.5, s.n[:, 2])); dye(s, light, ss(-.6, -1.4, s.p[:, 1]) * .55); s.a[:] = .72; L = [s]
     for x in (1, -1):
-        L += [horn([(x * .20, -.02, .30), (x * .36, .34, .46), (x * .40, .72, .40), (x * .30, .98, .60)], .10, 6, '#ffe6b0', 5), horn([(x * .34, -.10, .10), (x * .58, .14, .12), (x * .70, .40, .22)], .065, 5, '#ffe6b0', 3), pipe([(x * .325, -.36, .20), (x * .385, -.45, .10), (x * .365, -.58, .06), (x * .30, -.68, .10)], [.018, .034, .034, .016], 4, 6, '#fff2b8'), ball((x * .10, -1.36, -.02), (.035, .05, .03), '#ffb050', 5, 3), kites([(x * .36, .02, .12)], [(x * 1.0, .55, .35)], [(0, -.6, 1)], .30, .52, col, light, .45, .12, 0)]; L[-3].a[:] = .15; L[-2].a[:] = .1
+        L += [horn([(x * .20, -.02, .30), (x * .36, .34, .46), (x * .40, .72, .40), (x * .30, .98, .60)], .10, 6, '#ffe6b0', 5), horn([(x * .34, -.10, .10), (x * .58, .14, .12), (x * .70, .40, .22)], .065, 5, '#ffe6b0', 3), pipe([(x * .325, -.36, .20), (x * .385, -.45, .10), (x * .365, -.58, .06), (x * .30, -.68, .10)], [.018, .034, .034, .016], 4, 6, '#fff2b8'), ball((x * .10, -1.36, -.02), (.035, .05, .03), '#ffb050', 5, 3), two(kites([(x * .36, .02, .12)], [(x * 1.0, .55, .35)], [(0, -.6, 1)], .30, .52, col, light, .45, .12, 0))]; L[-3].a[:] = .15; L[-2].a[:] = .1
     for i in range(3): L.append(horn([(0, -.62 + i * .22, .30 + .05 * i), (0, -.52 + i * .22, .46 + .06 * i)], .06, 4, GOLD, 2))
     return fuse(L)
 def foldwing(Q, D, R0, t, l, yaw, drop, side=1, col='#3a3ac8', bone='#8af0e8', n=4):

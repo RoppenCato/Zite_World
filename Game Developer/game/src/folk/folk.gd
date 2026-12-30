@@ -6,6 +6,7 @@ extends RefCounted
 ## The parts behind it, in this folder: person.gd (one of them, what he does all day), speech.gd (what is said, and what may be chosen), quests.gd, bounties.gd, trade.gd (stalls), stones.gd (waystones, the charm, falling and
 ## rising), mounts.gd, finds.gd (things to gather, chests, herbs), glow.gd (their light).
 
+const AHEAD := 200.0             ## metres: whoever lives nearer is read beside the game
 const REACH := 3.4
 
 static var list: Array[Dictionary] = []                      ## those near: {"id", "name", "words", "at", "yaw", "tall", "node", "mark" ("!" "?" ""), "dim", "line", "kind", "d", "hub"}
@@ -58,7 +59,8 @@ static func _spots() -> void:
 			used[p.row.spot] = n + 1
 			var yaw := float(s.get("yaw", p.home_yaw))
 			var aside := (1.3 * ceilf(n / 2.0)) * (1.0 if n % 2 else -1.0)      # two with one place stand side by side
-			p.row = p.row.merged({"x": float(s.x) + cos(yaw) * aside, "z": float(s.z) - sin(yaw) * aside, "y": float(s.get("y", 0.0))}, true)
+			p.row = p.row.merged({"x": float(s.x) + cos(yaw) * aside, "z": float(s.z) - sin(yaw) * aside}, true)
+			if s.has("y"): p.row.y = float(s.y)
 			_of[p.id] = p.row
 			p.set_home(Vector3(p.row.x, 0, p.row.z), yaw)
 		if t.spots.has("waystone"): Stones.placed[h.id] = t.spots.waystone
@@ -84,7 +86,10 @@ static func tick(dt: float) -> void:
 	var may := true       # one new figure a frame at the most
 	var talks := Ui.panel != "" and with != ""
 	for p: Person in people.values():
-		if p.node == null and absf(p.at.x - h.at.x) > Person.MAKE: continue
+		if p.node == null:
+			var off := maxf(absf(p.at.x - h.at.x), absf(p.at.z - h.at.z))
+			if off < AHEAD: Models.ahead(p.row.model)      # read beside the game, long before he sees them
+			if off > Person.MAKE: continue
 		if p.tick(dt, h.at, _root, talks and with == p.id, may): may = false
 		if p.node and p.d < Person.FAR: list.append(p.told())
 	Quests.tick(dt, h.at)
@@ -209,6 +214,9 @@ static func riding() -> String: return Mounts.on
 
 # ---- for tests (src/shot.gd) ----
 
+## He will be there in a moment (a waystone, the charm): its people are read beside the game meanwhile.
+static func expect(hub: String) -> void: for p: Person in people.values(): if p.row.hub == hub: Models.ahead(p.row.model)
+
 ## He stands in the middle of a hub, or before one of its people.
 static func to(hub_or_person: String) -> void:
 	var at := Vector3.ZERO
@@ -221,5 +229,8 @@ static func to(hub_or_person: String) -> void:
 		var h := Zones.one(hub_or_person)
 		if h.is_empty(): return
 		at = Vector3(h.x, 0, h.z + 9.0)
+		if Stones.placed.get(hub_or_person, {}).has("y"):      # a hub on decks: before its stone
+			at = Stones.before(hub_or_person)
+			yaw = atan2(float(h.x) - at.x, float(h.z) - at.z)
 	Hero.it.place(at, yaw)
 	Main.it.view.yaw = yaw

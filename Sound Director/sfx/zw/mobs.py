@@ -149,7 +149,7 @@ mob("ancient_dragon", "b", V("dragon_call", r=1.0, most=3.5), lambda i, r: mix((
 
 H = lambda x, sec=1.2, wet=-11, dark=3500: hall(x, sec, wet, dark)
 def deep(x, k=.5, g=-5): return mix((x, 0, 0), (lowpass(rate(x, k), 500)[:len(x) + SR // 2], 0, g))                       # an octave under itself: twice as large
-def boss(name, words, call, attack, hurt, death, rage=None, n=(2, 3, 2, 1)):
+def boss(name, words, call, attack, hurt, death, rage=None, n=(2, 3, 4, 1)):
     mob(name, "b", call, attack, hurt, death, None, n, words); snd(name + "_rage", 1, -14, far=120, what=words + ": at half his health he changes")(rage or (lambda i, r: H(mix((deep(call(2, r)), 0, 0), (skin("bdrumhard", 0)[:SR], 0, -4)), 1.5)))
 boss("king_gloop", "King Gloop", lambda i, r: H(mix((slime(i, .45), 0, 0), (slime(i + 2, .6), .3, -2), (bubble(1.6, r, i), 0, -7), (voice("troll_call", i, .8, 1.6, hi=900), .05, -5))), lambda i, r: mix((slime(i + 1, .55), 0, 0), (ref("slap_%02d" % (2 + i), r=.5), .25, 0), (thud(i, .5, .3), .25, -2)), lambda i, r: mix((ref("squish_0%d" % (2 + i), r=.55), 0, 0), (slime(i + 4, .7), 0, -3)), lambda i, r: H(mix((slime(1, .4), 0, 0), (ref("splat_2", r=.45), .5, 0), (ref("splat_5", r=.55), .8, -2), (bubble(2.4, r) * np.linspace(1, 0, int(2.4 * SR)), .6, -5), *[(raw("lib:doors/coins:%d" % j), 1.0 + .1 * j, -9) for j in range(5)])))
 boss("old_bristleback", "Old Bristleback", lambda i, r: H(deep(voice("boarboss_call", i, .75, 2.6))), lambda i, r: mix((voice("boarboss_call", i + 1, .85, .8, one=True), 0, 0), (thud(i, .5, .25), .15, -3)), lambda i, r: voice("squeal", i, .55, .8, one=True), lambda i, r: H(mix((deep(voice("squeal", 0, .5, 2.4)), 0, 0), (fall(1, 2.6), 1.9, 2), (ref("bushbrush_2", a=0, b=1), 1.9, -7))))

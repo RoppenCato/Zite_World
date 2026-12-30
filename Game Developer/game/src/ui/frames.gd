@@ -7,8 +7,8 @@ const FACE := 88.0
 const AURA := 30.0
 
 var _was := {}                      ## bar -> what it still shows of what was lost
-var _me := UiPortrait.new(1 << 15)
-var _it := UiPortrait.new(1 << 16)
+var _me := UiPortrait.new(1.0)
+var _it := UiPortrait.new(-1.0)
 var _boss: Unit
 var _act := 1
 var _acts := 1
@@ -46,6 +46,17 @@ func start() -> void:
 	B.cast_broken.connect(func(u: Unit, _id: String, why: String) -> void: if u and u == Combat.target: _broke = {"name": "Broken" if why == "broken" else "Let go", "t": 0.0})
 
 func boss() -> bool: return _boss != null
+func has_bar(u: Unit) -> bool: return u != null and u == _boss
+
+## How wide it is free at the very top, in the middle, between the target's frame and the small map; 0: too narrow for anything (large letters on a small screen).
+func room() -> float:
+	var s := Ui.stage()
+	var w := (s.size.x * 0.5 - (12.0 + (FACE + W) * 2.0 + 40.0) - 12.0) * 2.0
+	return w if w > 250.0 else 0.0
+
+func _boss_top() -> float: return 0.0 if room() > 0.0 else 100.0
+## Under the boss's bar: where the next thing may stand.
+func boss_end() -> float: return _boss_top() + 78.0 + (16.0 if _boss and _boss != Combat.target and not _boss.cast.is_empty() else 0.0)
 
 static func _count(u: Unit) -> int:
 	if u == null or not FileAccess.file_exists("res://data/bosses.json"): return 1
@@ -65,7 +76,7 @@ func tick(dt: float) -> void:
 	_it.take(Combat.target)
 	_me.tick(dt)
 	_it.tick(dt)
-	if _boss and (_boss.dead or _boss.hp <= 0.0) and _boss_t > 1.0: _boss = null
+	if _boss and _boss_t > 1.0 and (_boss.dead or _boss.hp <= 0.0 or not Mobs.list.has(_boss)): _boss = null
 	queue_redraw()
 
 func _has_point(p: Vector2) -> bool: return _spots.any(func(q: Array) -> bool: return q[0].has_point(p))
@@ -104,7 +115,7 @@ func _frame(at: Vector2, u: Unit, face: UiPortrait, turned: bool) -> void:
 	draw_circle(f, FACE * 0.42, low.darkened(0.25), true, -1.0, true)
 	draw_circle(f + Vector2(0, FACE * 0.08), FACE * 0.33, low.lightened(0.10), true, -1.0, true)
 	if face.there(): _round(f, FACE * 0.405, face.get_texture(), Color(0.5, 0.5, 0.55) if u.dead else Color.WHITE)
-	else: Icons.draw_sign(self, "man" if not turned else "skull", f, FACE * 0.5, Color(0.8, 0.85, 1.0, 0.8))
+	else: Icons.draw_sign(self, face.mark(), f, FACE * 0.5, Color(0.8, 0.85, 1.0, 0.8))
 	if u.in_fight: UiLook.put(self, "glow", f, FACE * 1.9, Color(1.0, 0.25, 0.15, 0.20 + 0.08 * sin(_t * 5.0)))
 	UiLook.put(self, "portrait", f, FACE * 1.10, Color.WHITE if u.rank != "rare" else Color(0.85, 0.95, 1.25))
 	if u.rank in ["boss", "elite", "rare"]: Icons.draw_sign(self, "crown" if u.rank != "rare" else "star", f - Vector2(0, FACE * 0.44), 30.0 if u.rank == "boss" else 25.0, UiLook.hue("metal") if u.rank != "rare" else Color("cfe4ff"))
@@ -186,20 +197,27 @@ func _auras(at: Vector2, u: Unit, turned: bool) -> void:
 		if any: y += AURA + 18.0
 
 func _boss_bar(s: Rect2) -> void:
-	var w := 470.0
+	var w := minf(470.0, room()) if room() > 0.0 else 470.0      # as high as it goes: he himself is to be seen
 	var x := s.get_center().x
-	var y := 118.0
+	var y := _boss_top() + 37.0
 	var a := clampf(_boss_t * 2.0, 0.0, 1.0)
-	draw_texture_rect(UiLook.pic("strip"), Rect2(x - 380.0, y - 52.0, 760.0, 104.0), false, Color(1, 1, 1, 0.75 * a))
-	UiLook.write(self, _boss.name, Vector2(x, y - 9.0), 26, UiLook.hue("head", a), UiLook.title, 0.5, 3.5)
-	var r := Rect2(x - w * 0.5, y, w, 24.0)
+	draw_texture_rect(UiLook.pic("strip"), Rect2(x - w * 0.8, y - 40.0, w * 1.6, 84.0), false, Color(1, 1, 1, 0.7 * a))
+	UiLook.write_in(self, _boss.name, Vector2(x, y - 9.0), w + 8.0, 24, UiLook.hue("head", a), UiLook.title, 0.5, 3.5)
+	var r := Rect2(x - w * 0.5, y, w, 21.0)
 	var k := _boss.share()
 	var was: float = maxf(k, float(_was.get("boss", k)))
 	was = maxf(k, was - _dt * maxf(0.12, (was - k) * 1.4))
 	_was["boss"] = was
 	UiLook.bar(self, r, k, UiLook.hue("foe"), was, true, a)
 	if _boss.shield > 0.5: UiBox.nine(get_canvas_item(), "fill", Rect2(r.position + Vector2(4, 3), Vector2((w - 8.0) * clampf(_boss.shield / _boss.hp_max, 0.02, 1.0), 6.0)), Color(UiLook.hue("shield"), 0.9 * a))
-	UiLook.write(self, "%d%%" % ceili(k * 100.0), r.get_center() + Vector2(0, 6), 16, UiLook.hue("hud", a), UiLook.strong, 0.5, 2.5)
+	UiLook.write(self, "%d%%" % ceili(k * 100.0), r.get_center() + Vector2(0, 5.5), 15, UiLook.hue("hud", a), UiLook.strong, 0.5, 2.5)
 	for i in _acts:      # one crystal for each act, the one that goes on shines
-		var at := Vector2(x + (i - (_acts - 1) * 0.5) * 24.0, r.end.y + 14.0)
+		var at := Vector2(x + (i - (_acts - 1) * 0.5) * 24.0, r.end.y + 10.0)
 		UiLook.put(self, "gem", at, 13.0 if i + 1 != _act else 17.0, Color(1, 1, 1, a) if i + 1 == _act else Color(0.45, 0.5, 0.7, a) if i + 1 > _act else Color(1.0, 0.75, 0.55, 0.7 * a))
+	var c := _boss.cast
+	if _boss == Combat.target or c.is_empty() or float(c.get("of", 0)) <= 0.0: return      # the target's frame shows it
+	var q := Rect2(x - w * 0.36, r.end.y + 20.0, w * 0.72, 13.0)
+	var can: bool = c.get("can_break", true)
+	var t := clampf(float(c.t) / float(c.of), 0.0, 1.0)
+	UiLook.bar(self, q, 1.0 - t if c.get("channel", false) else t, UiLook.hue("cast" if can else "locked"), 0.0, true, a)
+	UiLook.write_in(self, str(c.get("name", "")), q.get_center() + Vector2(0, 4.0), q.size.x - 10.0, 12, UiLook.hue("hud", a), UiLook.strong, 0.5, 2.0)

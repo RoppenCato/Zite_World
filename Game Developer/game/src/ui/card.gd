@@ -159,10 +159,10 @@ static func aura(a: Dictionary) -> Dictionary:
 	return {"title": name_, "colour": UiLook.hue("bad" if a.get("bad", false) else "head"), "text": a.get("text", ""), "sub": "%s left" % UiLook.time(left) + (" s" if left < 90.0 else "") if float(a.get("of", 0)) > 0.0 else "", "right": "x%d" % int(a.stacks) if int(a.get("stacks", 1)) > 1 else ""}
 
 ## A talent with what it gives now and at the next point. t: its row in data/talents.json, tree: the tree's.
-static func talent(t: Dictionary, tree: Dictionary, why := "") -> Dictionary:
+static func talent(t: Dictionary, tree: Dictionary, missing := []) -> Dictionary:
 	var has := Sheet.talent(t.id)
 	var most := int(t.get("max", 1))
-	var q := {"title": t.get("name", ""), "colour": UiLook.legible(Color(str(tree.get("colour", "ffffff"))), false), "sub": "%d of %d" % [has, most], "text": Talents.words(t.id, maxi(1, has)), "lines": [], "foot": "Left puts a point in, right takes one back" if has or why == "" else ""}
+	var q := {"title": t.get("name", ""), "colour": UiLook.legible(Color(str(tree.get("colour", "ffffff"))), false), "sub": "%d of %d" % [has, most], "text": Talents.words(t.id, maxi(1, has)), "lines": [], "foot": "Left puts a point in, right takes one back" if has or missing.is_empty() else ""}
 	if has and has < most: q.next = {"title": "Next point", "text": Talents.words(t.id, has + 1)}
-	if why and has < most: q.lines.append({"l": why, "colour": "bad"})
+	for l: String in missing: q.lines.append({"l": l, "colour": "bad"})
 	return q

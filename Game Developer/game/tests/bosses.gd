@@ -1,6 +1,7 @@
 extends Bot
 ## Each boss fights a man of straw with par blows for its level through all its acts: does every move come, does every act, does it fall and lie, does it go home when one flees. how=stand: he only stands and strikes; how=well (as ever): he walks out of what he is told.
 ## how=real: he fights as a player does, by the keys, with his skills, three potions and his own health, and sees `hand` of ten things he is told (hand=0.7, a sensible one): does he win, in how long? n=4 times, cls=warrior|magician|both
+## how=real takes whoever is no boss too, in the middle of its area (who=rare_dewdrop,rare_khepri potions=0).
 ## sh tools/play.sh bosses C:/folder [who=king_gloop] [how=well] [cls=near|far] [pics=1] [dps=1.0]      Owner: Curt.
 
 var taken := 0.0
@@ -30,10 +31,10 @@ func play() -> void:
 	Bus.it.boss_ended.connect(func(u: Unit, won: bool) -> void:
 		ends.append([u.id, won])
 		if not won: gave_up += 1)
-	Bus.it.hit.connect(func(s: Unit, u: Unit, n: float, how: Dictionary) -> void: if u == Combat.hero and s is Boss and how.get("id") == "swing": one_blow = n / u.hp_max)
+	Bus.it.hit.connect(func(s: Unit, u: Unit, n: float, how: Dictionary) -> void: if u == Combat.hero and s is Mob and how.get("id") == "swing": one_blow = n / u.hp_max)
 	var who: Array = str(Main.args.who).split(",") if Main.args.has("who") else Array(Data.table("bosses").keys()).filter(func(k: String) -> bool: return not k.begins_with("_"))
 	for id: String in who:
-		if not Main.args.has("at"): at = Camps.lair(id).at      # each on its own floor
+		if not Main.args.has("at"): at = Camps.lair(id).at if Mobs.is_boss(id) else _land_of(id)      # each on its own floor
 		if Main.args.get("how") == "real": await truly(id, at)
 		else: await one(id, at)
 
@@ -154,10 +155,19 @@ func truly(id: String, at: Vector3) -> void:
 			for k: String in by: sums[k] = float(sums.get(k, 0.0)) + by[k] / Combat.hero.hp_max / n
 		var list := sums.keys()
 		list.sort_custom(func(x: String, y: String) -> bool: return sums[x] > sums[y])
-		say("%-16s %-8s won %d of %d, %.0f s (one plain blow is %.3f of him): %s; hurt by %s" % [id, cls, won, n, secs_ / n, one_blow, " | ".join(lines), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k.trim_prefix(id + "_"), sums[k]]))])
+		say("%-16s %-8s won %d of %d, %.0f s, cost him %.2f of his health (one plain blow is %.3f of him): %s; hurt by %s" % [id, cls, won, n, secs_ / n, sums.values().reduce(func(x: float, y: float) -> float: return x + y, 0.0), one_blow, " | ".join(lines), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k.trim_prefix(id + "_"), sums[k]]))])
 
 func _keys(u: Vector2) -> void:
 	for q: Array in [["forward", u.y > 0.35], ["back", u.y < -0.35], ["right", u.x > 0.35], ["left", u.x < -0.35]]: if Input.is_action_pressed(q[0]) != q[1]: hold(q[0], q[1])
+
+func _land_of(id: String) -> Vector3:
+	for a: Dictionary in Zones.areas():
+		if a.get("rare", {}).get("id", "") == id or a.get("mobs", []).any(func(q: Dictionary) -> bool: return q.id == id):
+			for i in 80:
+				var p := Vector2(a.x, a.z) + Vector2.from_angle(i * 2.4) * sqrt(i / 80.0) * float(a.r) * 0.8
+				if [Vector2.ZERO, Vector2(12, 0), Vector2(-12, 0), Vector2(0, 14), Vector2(0, -12)].all(func(o: Vector2) -> bool: return Camps.good(p.x + o.x, p.y + o.y, false)): return Vector3(p.x, 0, p.y)
+			return Vector3(a.x, 0, a.z)
+	return World.spot("start")
 
 func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	Mobs.clear()
@@ -165,7 +175,8 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	Trial.reds.clear()
 	Combat.let_go()
 	var far := cls == "magician"
-	var level := int(Camps.lair(id).row.level)
+	var boss := Mobs.is_boss(id)
+	var level := int(Camps.lair(id).row.level) if boss else Trial.level_of(id)
 	if hero().down: Combat.rise(at + Vector3(0, 0, 14))
 	await tp(at.x, at.z + 16.0, at.x, at.z)
 	_be(cls, level, true, "uncommon")
@@ -184,7 +195,10 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	await secs(1.6)
 	h.hp = h.hp_max
 	if h.power_kind == "mana": h.power = h.power_max
-	var b := Camps.stand_boss(id, at) as Boss
+	var b: Mob = Camps.stand_boss(id, at) as Boss if boss else Mobs.spawn(id, at, level) as Mob
+	var mid: Vector3 = (b as Boss).middle() if boss else b.at
+	var room: float = float((b as Boss).lair.r) if boss else 45.0
+	var most := int(Main.args.get("potions", "3"))
 	var all: Array = Sheet.known.keys().filter(func(k: String) -> bool: return Rules.ability(k).kind != "passive" and not k in ["w_attack", "m_wand", "m_crystal_tomb", "m_blink", "m_wellspring", "w_pommel", "m_hush", "w_war_cry", "m_kindled_mind", "w_skyfall", "w_charge", "w_hamstring"])
 	all.sort_custom(func(x: String, y: String) -> bool: return float(Does.num(x).cd) > float(Does.num(y).cd))
 	var t := 0.0
@@ -198,14 +212,14 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 		tick += 1
 		_since = t
 		var u: Unit = b
-		for q in b.helpers: if is_instance_valid(q) and not q.dead and not q.out and (u == b or q.far(h) < u.far(h)): u = q
+		if boss: for q in (b as Boss).helpers: if is_instance_valid(q) and not q.dead and not q.out and (u == b or q.far(h) < u.far(h)): u = q
 		if u.is_("gone") or u.is_("sealed"): u = b
 		if Combat.target != u and not u.is_("gone"): Combat.aim_at(u)
 		if tick % 3 == 0:
 			var stand: Vector3 = u.at + (h.at - u.at).normalized() * (u.r + h.r + (15.0 if far else 1.3))
-			if stand.distance_to(b.middle()) > float(b.lair.r) * 0.92: stand = b.middle() + (stand - b.middle()).normalized() * float(b.lair.r) * 0.9
-			if (far and u.far(h) < 26.0 or u.is_("gone")) and h.at.distance_to(b.middle()) < float(b.lair.r) * 0.75: stand = h.at      # no need to go anywhere
-			elif far: stand = b.middle()
+			if stand.distance_to(mid) > room * 0.92: stand = mid + (stand - mid).normalized() * room * 0.9
+			if (far and u.far(h) < 26.0 or u.is_("gone")) and h.at.distance_to(mid) < room * 0.75: stand = h.at      # no need to go anywhere
+			elif far: stand = mid
 			way = Trial.step(stand)
 		var hot := Trial.danger(h.at) > 0.0
 		if way != Vector3.ZERO and h.can_move():
@@ -215,7 +229,7 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 		else:
 			_keys(Vector2.ZERO)
 			main.view.yaw = lerp_angle(main.view.yaw, atan2(u.at.x - h.at.x, u.at.z - h.at.z), 0.5)
-		if h.share() < 0.42 and drunk < 3 and Combat.use("potion:potion_health_%d" % pot): drunk += 1
+		if h.share() < 0.42 and drunk < most and Combat.use("potion:potion_health_%d" % pot): drunk += 1
 		if u.is_("gone"): continue
 		if way == Vector3.ZERO and not Does.attacking: Combat.attack(true)
 		if tick % 5 != 0 or not h.cast.is_empty(): continue
@@ -229,8 +243,9 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 			if k == "w_second_wind" or Does.soon(k) > 0.0 or Does.why_not(N, u): continue
 			if Combat.use(k, u.at if N.aim in ["place", "line"] else null): break
 	_keys(Vector2.ZERO)
-	if gave_up > 0 and not h.dead: say("   !! %s gave up: he stood %.0f m from the middle" % [id, h.at.distance_to(b.middle())])
-	var struck_: float = (1.0 - b.share()) * b.hp_max / maxf(1.0, b.fight_t) / Rules.curve("par_power", level)
-	var o := {"dps": struck_, "won": b.dead, "t": b.fight_t, "hp": h.share(), "boss": b.share(), "drunk": drunk}
+	if gave_up > 0 and not h.dead: say("   !! %s gave up: he stood %.0f m from the middle" % [id, h.at.distance_to(mid)])
+	var took: float = (b as Boss).fight_t if boss else t
+	var struck_: float = (1.0 - b.share()) * b.hp_max / maxf(1.0, took) / Rules.curve("par_power", level)
+	var o := {"dps": struck_, "won": b.dead, "t": took, "hp": h.share(), "boss": b.share(), "drunk": drunk}
 	await secs(0.5)
 	return o

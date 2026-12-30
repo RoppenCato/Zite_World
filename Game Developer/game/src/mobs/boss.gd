@@ -30,6 +30,8 @@ var angry_t := ANGRY
 var angry := 0
 var away_t := 0.0
 var turns_back := false      ## he is on his way home, mending
+var _got := 0.0              ## so near to it he has come, and when
+var _got_t := 0.0
 var _heals := 0.0             ## health a second
 var _edge: LairEdge
 var _said_t := -99.0
@@ -437,8 +439,19 @@ func _walks_home(dt: float) -> void:
 	turn = 6.0
 	hp = minf(hp_max, hp + _heals * dt)
 	var far_ := flat(home)
-	if far_ > 1.6 and t < 12.0 and stuck < 2.0: goto(home, clampf(far_ / maxf(0.6, MENDS - t), float(K.walk), float(K.run) * 1.5), dt)
-	elif far_ > 1.6: at = home      # something stands in his way
+	if far_ > 1.6 and t < 12.0:
+		var v := clampf(far_ / maxf(0.6, MENDS - t), float(K.walk), float(K.run) * 1.5)
+		if t < 0.1 or far_ < _got - 0.5:
+			_got = far_
+			_got_t = t
+		if t - _got_t < 1.0: goto(home, v, dt)
+		else:      # a tree or a stone holds him up: straight through it
+			go = Vector2.ZERO
+			var q := at.move_toward(Vector3(home.x, at.y, home.z), v * dt)
+			face = yaw_to(home)
+			at = Vector3(q.x, World.floor_at(q.x, q.z, at.y + 1.5), q.z)
+			_got = -1.0      # and he stays at it
+	elif far_ > 1.6: at = home
 	if t >= MENDS and far_ <= 1.6: _is_home()
 
 func _is_home() -> void:

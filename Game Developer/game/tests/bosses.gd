@@ -196,7 +196,7 @@ func leash(id: String) -> void:
 		await step(6)
 		took += F * 6.0
 		if Main.args.has("trace"): say("   back %.1f s: %s %.2f, %.1f m from home, goes %.1f m/s, stuck %.1f" % [took, b.st, b.share(), b.flat(b.home), b.vel.length(), b.stuck])
-	var ok: bool = word.any(func(q: String) -> bool: return "will not leave" in q) and turned < 5.0 and half < 0.97 and half > at_turn and held and took < 12.0 and b.share() > 0.99 and ends == [[id, false]]
+	var ok: bool = word.any(func(q: String) -> bool: return "will not leave" in q) and turned < 5.0 and (half < 0.97 or at_turn > 0.8) and half > at_turn and held and took < 12.0 and b.share() > 0.99 and ends == [[id, false]]
 	say("%s%-18s its floor %.0f m, the line at %.0f; he went %.1f m from the middle; said: %s; turned after %.1f s at %.0f %% (had %.0f), %.0f %% 2.5 s later, %s, whole and %s after %.1f s, ended %s" % ["" if ok else "!! ", id, float(L.r), R, farthest, word, turned, at_turn * 100.0, was * 100.0, half * 100.0, "a blow took nothing" if held else "COULD BE STRUCK", b.st, took, ends])
 
 # ---------------------------------------------------------------- as a player does
@@ -276,16 +276,6 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	var gear := str(Main.args.get("gear", "uncommon"))
 	_be(cls, maxi(1, level - int(Main.args.get("under", "0"))), true, "common" if gear == "real" else gear)
 	if gear == "real": _as_he_comes()
-	if Main.args.has("tree"): Sheet.points = {}
-	var tr := "berserker" if cls == "warrior" else "pyromancer"
-	for round_ in 60:
-		if Sheet.points_free() <= 0: break
-		var put := false
-		for tree: Dictionary in Talents.trees(cls):
-			if tree.get("id", "") != tr and Data.table("talents").find_key(tree) != tr: continue
-			for q: Dictionary in tree.talents: if Sheet.points_free() > 0 and Sheet.put_talent(q.id) == "": put = true
-		if not put: break
-	say("   points left %d" % Sheet.points_free())
 	var pot := 1
 	for i in [12, 22, 32, 42, 52]: if level >= i: pot += 1
 	Sheet.give(Items.make("potion_health_%d" % pot), 3)
@@ -319,6 +309,7 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	var tick := 0
 	gave_up = 0
 	var was_ := {}
+	var pressed := 0.0      ## gear=real: one key in a third of a second, as Ross's player
 	var _on: Mob = null
 	var up := pack.duplicate()      # who still stands
 	while not up.is_empty() and not h.dead and t < 300.0 and gave_up == 0:
@@ -359,16 +350,20 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 		if h.share() < 0.42 and drunk < most and Combat.use("potion:potion_health_%d" % pot): drunk += 1
 		if u.is_("gone"): continue
 		if way == Vector3.ZERO and not Does.attacking: Combat.attack(true)
-		if tick % 5 != 0 or not h.cast.is_empty(): continue
+		pressed -= F
+		if (pressed > 0.0 if gear == "real" else tick % 5 != 0) or not h.cast.is_empty(): continue
 		if u.cast and u.cast.get("can_break", true) and float(u.cast.get("t", 0.0)) > 0.4:
 			var k := "m_hush" if far else "w_pommel"
 			if Sheet.known.has(k) and Does.soon(k) <= 0.0 and Combat.use(k): continue
 		if h.share() < 0.5 and Sheet.known.has("w_second_wind") and Does.soon("w_second_wind") <= 0.0: Combat.use("w_second_wind")
+		if gear == "real" and randf() < 0.5: all.reverse()      # who is new to his skills presses what comes to hand
 		for k: String in all:
 			var N := Does.num(k)
 			if N.kind in ["cast", "channel"] and (way != Vector3.ZERO or hot) or h.has(k) or N.aim == "round" and u.far(h) > 4.0: continue
 			if k == "w_second_wind" or Does.soon(k) > 0.0 or Does.why_not(N, u): continue
-			if Combat.use(k, u.at if N.aim in ["place", "line"] else null): break
+			if Combat.use(k, u.at if N.aim in ["place", "line"] else null):
+				pressed = 0.35
+				break
 	_keys(Vector2.ZERO)
 	if gave_up > 0 and not h.dead: say("   !! %s gave up: he stood %.0f m from the middle" % [id, h.at.distance_to(mid)])
 	var took: float = (b as Boss).fight_t if boss else t

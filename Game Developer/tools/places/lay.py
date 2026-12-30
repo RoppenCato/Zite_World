@@ -18,6 +18,13 @@ LAND = os.environ.get("LAND") or os.path.join(GAME, "world", "land")
 if not os.path.exists(LAND + "/height.bin"): LAND = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "ross", "Game Developer", "game", "world", "land"))
 KIT = json.load(open(os.path.join(GAME, "world", "places", "kit.json")))
 for _k in KIT.values(): _k.update({a: b for a, b in _k.get("his", {}).items() if a in ("solids", "box")})      # Percy, AD's model as he made it (his.py)
+# Ruins that Percy, AD made again after all was laid out: the dice go on falling by the footprint of then, or half a coast would move for a wider rib. Their walls are the new ones (kit.json); what stood in those is pushed aside (Wild.aside, Lay.out_of).
+LAID = {"ruins/stormcoast/sea_arch": [[-13.61, -3.25, -4.71], [12.96, 17.58, 4.42]],
+        "ruins/goldsands/rock_gate": [[-13.87, -3.14, -4.93], [14.69, 17.7, 4.88]],
+        "ruins/dragonspine/storm_spike": [[-1.99, -1.5, -1.83], [1.9, 18.0, 1.97]],
+        "ruins/stormcoast/wreck_ribs": [[-4.36, -0.89, -9.0], [4.36, 6.4, 10.58]],
+        "ruins/stormcoast/siren_shell": [[-2.96, -0.23, -1.78], [2.96, 4.89, 1.9]],
+        "ruins/moonwhisper/hollow_tree": [[-21.05, -3.12, -18.8], [21.0, 39.78, 18.39]]}
 H = np.fromfile(LAND + "/height.bin", "<f4").reshape(1537, 1537); W = np.fromfile(LAND + "/water.bin", "<f4").reshape(1537, 1537)
 STEP, BODY, TALL = .35, .38, 1.9
 rad, deg = math.radians, math.degrees
@@ -76,7 +83,7 @@ class Lay:
     def base(self, t): return t["Y"] if "Y" in t else high(t["x"], t["z"]) + t.get("y", 0)
 
     def foot(self, t, grow=0.):
-        (x0, _, z0), (x1, _, z1) = KIT[t["m"]]["box"]; s = t.get("s", 1); k = s * t.get("sx", 1); a = t.get("yaw", 0); c, n = math.cos(a), math.sin(a)
+        (x0, _, z0), (x1, _, z1) = LAID.get(t["m"]) or KIT[t["m"]]["box"]; s = t.get("s", 1); k = s * t.get("sx", 1); a = t.get("yaw", 0); c, n = math.cos(a), math.sin(a)
         S = KIT[t["m"]]["solids"]      # what stands on the ground counts, not what hangs over
         if S and not any(w in t["m"] for w in ("tree", "oak", "blossom", "palm", "elder", "willow")): x0, x1, z0, z1 = max(x0, -99), min(x1, 99), z0, z1
         elif S: r = max((q[3] if q[0] == "r" else .5) for q in S); x0, x1, z0, z1 = -r, r, -r, r

@@ -119,6 +119,11 @@ def own(m, P):
     if n == "hearthglade/tent_b": return [["b", 0, 0, 0, 1.75, 2.05, -.3, 2.9]]
     if n == "hearthglade/tent_c": return [["r", 0, -.2, 2.25, -.3, 3.0]]
     if n == "moonwhisper/hollow_tree": return shell(P)
+    # three that need few and clean ones by hand (walls() lays eight boxes round one needle)
+    if n == "dragonspine/storm_spike": return [["r", 0, .1, 1.95, -1, 16]]
+    if n == "stormcoast/siren_shell": return [["b", 0, .1, 0, 2.6, 1.2, -.5, .9], ["r", 0, .3, 1.1, -.5, 2.1], ["b", .35, 1.45, 0, 1.3, .3, -.5, .6], ["b", .05, -.95, 0, 2.85, .45, -.5, 4.3]]
+    if n == "stormcoast/wreck_ribs":      # its two sides, the feet of the ribs (low: the eye goes over them), both ends; mast, stem and stern post. One walks in between the ends and along its middle
+        return [["b", k * 3.5, 0, 0, .6, 7.3, -1.2, 5] for k in (-1, 1)] + [["b", k * 2.2, z, 0, .8, .35, -1.2, .9] for k in (-1, 1) for z in range(-6, 7, 2)] + [["b", k * 2, z, 0, 1, .4, -1.2, 2.5] for k in (-1, 1) for z in (-8, 8)] + [["r", -.5, -3, .5, -1.2, 8], ["b", 0, 9, 0, .45, 1.4, -1.2, 10], ["r", 0, -9.75, .5, -1.2, 1.1]]
     return None
 
 

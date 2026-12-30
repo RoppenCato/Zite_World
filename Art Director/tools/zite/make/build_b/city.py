@@ -94,11 +94,11 @@ def pane(o, glass='warm', y=-.02, a=.22, stained=None, seed=0):
         s = Skin(np.array(P), F); s.c = np.array(K)
     else: p = np.concatenate([[c], o]); s = Skin(np.stack([p[:, 0], p[:, 0] * 0 + y, p[:, 1]], 1), [(0, 1 + (i + 1) % n, 1 + i) for i in range(n)]); t = np.clip((p[:, 1] - o[:, 1].min()) / np.ptp(o[:, 1]), 0, 1); s.c = np.where(np.arange(n + 1)[:, None] == 0, hi, mix(np.broadcast_to(lo, (n + 1, 3)), np.broadcast_to(md, (n + 1, 3)), t))
     s.n = np.tile(V(0, -1.0, 0), (len(s.p), 1)); T = s.p[s.f[0]]; s.f = s.f if np.cross(T[1] - T[0], T[2] - T[0])[1] < 0 else s.f[:, ::-1]; s.a[:] = a; return s
-def win(w=.9, h=1.5, glass='warm', kind='round', f=.13, d=.13, bars=(1, 2), sill=True, shutters=None, flowers=0, stained=None, a=.22, seed=0, n=3, col='trim', key=False, barcol=None):
-    """a window standing on the nought against the wall y = 0: arch, lit glass, bars, sill; shutters: a colour; flowers: how many leaves in a box beneath it"""
-    o = archline(w, h, n, kind); L = [frame(o, f, d, col), pane(o, glass, a=a, stained=stained, seed=seed)]; bc = barcol or tone(C(first('trim')), .93)
-    for i in range(bars[0]): x = w * ((i + 1) / (bars[0] + 1) - .5); L.append(block((.055, .05, h - .02 - (0 if abs(x) < .01 else abs(x) * .5)), (x, -.035, 0), bc))
-    for i in range(bars[1]): L.append(block((w, .05, .055), (0, -.035, (h - w * .4) * (i + 1) / (bars[1] + .35)), bc))
+def win(w=.9, h=1.5, glass='warm', kind='round', f=.13, d=.13, bars=(1, 2), sill=True, shutters=None, flowers=0, stained=None, a=.22, seed=0, n=3, col='trim', key=False, barcol=None, out=.03):
+    """a window standing on the nought against the wall y = 0: arch, lit glass, bars, sill; shutters: a colour; flowers: how many leaves in a box beneath it; out: how far the glass stands before the wall (lapped boards and flaring walls need .055)"""
+    o = archline(w, h, n, kind); L = [frame(o, f, d, col), pane(o, glass, -.02 - out, a=a, stained=stained, seed=seed)]; bc = barcol or tone(C(first('trim')), .93)
+    for i in range(bars[0]): x = w * ((i + 1) / (bars[0] + 1) - .5); L.append(block((.055, .05, h - .02 - (0 if abs(x) < .01 else abs(x) * .5)), (x, -.035 - out, 0), bc))
+    for i in range(bars[1]): L.append(block((w, .05, .055), (0, -.035 - out, (h - w * .4) * (i + 1) / (bars[1] + .35)), bc))
     if sill: L.append(block((w + f * 2 + .16, d + .16, .13), (0, -(d + .16) / 2 + .02, -.13), col))
     if key: L.append(block((f * 1.5, d + .12, f * 2.2), (0, -(d + .12) / 2 + .02, h - f * .3), col, (1.35, 1)))
     if shutters is not None:
@@ -148,7 +148,7 @@ def lantern(p=(0, 0, 0), k=1.0, arm=0.0, glass='#ffd06a', col='gold'):
     return at(fuse(L), p, (0, 0, 0), k)
 def door(w=1.3, h=2.4, col=None, glass='warm', f=.24, n=2, lamp=True, seed=0, kind='round', step=2, wide=.6, d=.2):
     """a door on the ground against the wall y = 0, its sill `step` steps up: painted boards, gold bands, a small lit light in it"""
-    o = archline(w, h, 5, kind); c = C(col or ST['leaf']); g = rng(seed); L = [frame(o, f, d, 'trim', 7), block((f * 1.3, d + .14, f * 1.9), (0, -(d + .1) / 2, h - .02), 'trim', (1.3, 1))]; m = 4; q = pane(o, 'dark', -.01, 1.0); q.c[:] = dusky(c, .7); L.append(q)
+    o = archline(w, h, 5, kind); c = C(col or ST['leaf']); g = rng(seed); L = [frame(o, f, d, 'trim', 7), block((f * 1.3, d + .14, f * 1.9), (0, -(d + .1) / 2, h - .02), 'trim', (1.3, 1))]; m = 4; q = pane(o, 'dark', -.05, 1.0); q.c[:] = dusky(c, .7); L.append(q)
     for i in range(m): x0, x1 = (i / m - .5) * w, ((i + 1) / m - .5) * w; xm = max(abs(x0), abs(x1)); top = (h - w / 2 + math.sqrt(max(0, (w / 2) ** 2 - (min(abs(x0), abs(x1)) * .5 + xm * .5) ** 2))) if kind == 'round' else h - .1; L.append(block((w / m - .03, .07, top - .02), ((x0 + x1) / 2, -.045, .01), tone(c, g.uniform(.92, 1.08))))
     gold = lambda s: metal(s, ST['metal']); L += [gold(block((w * .92, .05, .10), (0, -.09, z))) for z in (h * .16, h * .58)]; L.append(gold(ball((w * .30, -.13, h * .44), .07, n=6, m=4))); 
     e = archline(.42, .42, 3); r = [(x, z + h * .68) for x, z in e]; L += [pane(r, glass, -.095, .1)]

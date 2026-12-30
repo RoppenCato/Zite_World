@@ -257,6 +257,16 @@ func _hunt() -> void:
 		var p := to.at + Vector3(hero().at.x - to.at.x, 0, hero().at.z - to.at.z).normalized() * near
 		await tp(p.x, p.z)
 	var r := await bout(to, 45.0)
+	if r.has("blind"):      # a wall or a rock between them: a person walks round it, he is carried
+		walked += 6.0
+		played -= float(r.t)
+		var side := Vector3(hero().at.x - to.at.x, 0, hero().at.z - to.at.z).normalized() * 6.0
+		for i in 8:
+			var p := to.at + side.rotated(Vector3.UP, i * TAU / 8.0)
+			await tp(p.x, p.z)
+			if Combat.sees(Combat.hero, to): break
+		r = await bout(to, 45.0)
+		if r.has("blind"): return Mobs.remove(to)      # it does not count
 	least = minf(least, Combat.hero.share())
 	K[0] += 1
 	K[1] += r.get("t", 0.0)
@@ -285,6 +295,7 @@ func bout(first: Unit, most := 45.0) -> Dictionary:
 	var reach := 1.5 if warrior else 20.0
 	var reacts := 0.0
 	var heeds := true
+	var blind := 0.0
 	Combat.aim_at(first)
 	while t < most and not hero().down:
 		var to := first if is_instance_valid(first) and not first.dead and first in Mobs.list else null
@@ -292,6 +303,10 @@ func bout(first: Unit, most := 45.0) -> Dictionary:
 			for u in Mobs.list: if not u.dead and u.foe and u.in_fight and u.far(h) < 30.0 and (to == null or not to.in_fight or u.far(h) < to.far(h)): to = u
 		if to == null: break
 		if Combat.target != to: Combat.aim_at(to)
+		blind = blind + F if not to.in_fight and not Combat.sees(h, to) else 0.0
+		if blind > 8.0:
+			_keys(Vector3.ZERO)
+			return {"t": t, "blind": true}
 		main.view.yaw = lerp_angle(main.view.yaw, atan2(to.at.x - h.at.x, to.at.z - h.at.z), 0.5)
 		var danger := Trial.danger(h.at) > 0.0
 		if not danger:

@@ -1,15 +1,32 @@
 """What tools/survey.sh found, as a table: seconds and share of his health for a fight, both classes; and for each kind of mob what it has and what it should have (Norm).
 	python tools/survey.py C:/folder[,C:/another] [write]        write: into game/data/mobs.json. SOFT=0.6: only so much of the way; MAG=1.2: as if the magician paid so much more
-	python tools/survey.py C:/folder page        every area as a table for docs/state/rules.md"""
+	python tools/survey.py C:/folder[,C:/later] page        every area as a table (of several the last that saw it) for docs/state/rules.md"""
 import re,sys,glob,json,os
 from collections import defaultdict
+def rows(f):
+    """each area's line and each kind's, without the fights that never began (he stood behind a wall for 45 s: older runs counted them)"""
+    miss=[]; done=True
+    for line in open(f,encoding='utf8',errors='replace'):
+        m=re.search(r'!! level (\d+): (\w+) \(level (\d+)\) did not fall in 45 s, it has 100 % left, .* is about calm',line)
+        if m:
+            if done: miss=[]; done=False
+            miss.append(f'{m[2]} {int(m[3])-int(m[1]):+d}'); continue
+        m=re.match(r'\[ *[\d.]+\] level +(\d+): +([\d.]+) s, +(\d+) % a fight, (\d+) falls in (\d+), (\w+)',line)
+        if m:
+            if done: miss=[]
+            done=True; n=int(m[5]); k=n-len(miss)
+            yield 'area',int(m[1]),(k,(float(m[2])*n-45*len(miss))/k if k else 0,float(m[3])*n/k if k else 0,int(m[4])),m[6]; continue
+        m=re.match(r'\[ *[\d.]+\] +([\w*]+) ([+-]\d+) +(\d+) fights, +([\d.]+) s, costs +(-?\d+) %, +([\d.]+) at once, (\d+) falls',line)
+        if m:
+            n=int(m[3]); q=miss.count(f'{m[1]} {m[2]}'); k=n-q
+            if k>0: yield 'kind',m[1],(k,(float(m[4])*n-45*q)/k,float(m[5])*n/k,float(m[6]),int(m[7])),None
 if 'page' in sys.argv:      # for docs/state/rules.md: every area, both classes
     A={}; Z={a['id']:a['name'] for a in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','game','data','zones.json'),encoding='utf8'))['areas']}
     for n in sys.argv[1].split(','):
         for f in glob.glob(f'{n}/*/life.txt'):
             c='w' if 'warrior' in os.path.basename(os.path.dirname(f)) else 'm'
-            for q in re.findall(r'\] level +(\d+): +([\d.]+) s, +(\d+) % a fight, (\d+) falls in (\d+), (\w+)',open(f,encoding='utf8',errors='replace').read()):
-                o=A.setdefault((int(q[0]),q[5]),{}).setdefault(c,[0,0,0,0]); k=int(q[4]); o[0]+=k; o[1]+=float(q[1])*k; o[2]+=float(q[2])*k; o[3]+=int(q[3])
+            for what,l,v,a in rows(f):
+                if what=='area' and v[0]: A.setdefault((l,a),{})[c]=[v[0],v[1]*v[0],v[2]*v[0],v[3]]      # of several folders the last one counts
     print('| Level | Area | Warrior: seconds | Health | Falls | Magician: seconds | Health | Falls |\n| --- | --- | --- | --- | --- | --- | --- | --- |')
     for (l,a),v in sorted(A.items()): print(f'| {l} | {Z.get(a,a)} | '+' | '.join(f'{v[c][1]/v[c][0]:.0f} | {v[c][2]/v[c][0]:.0f} % | {v[c][3]} of {v[c][0]}' if c in v and v[c][0] else '- | - | -' for c in 'wm')+' |')
     sys.exit()
@@ -25,11 +42,9 @@ K=defaultdict(lambda:defaultdict(list)); L=defaultdict(dict)
 for n in names:
   for f in glob.glob(f'{n}/*/life.txt'):
     c='w' if 'warrior' in os.path.basename(os.path.dirname(f)) else 'm'; lv=None
-    for line in open(f,encoding='utf8',errors='replace'):
-        m=re.match(r'\[ *[\d.]+\] level +(\d+): +([\d.]+) s, +(\d+) % a fight, (\d+) falls in (\d+)',line)
-        if m: lv=int(m[1]); o=L[lv].setdefault(c,[0,0,0,0]); k=int(m[5]); o[0]+=k; o[1]+=float(m[2])*k; o[2]+=float(m[3])*k; o[3]+=int(m[4]); continue
-        m=re.match(r'\[ *[\d.]+\] +([\w*]+) ([+-]\d+) +(\d+) fights, +([\d.]+) s, costs +(-?\d+) %, +([\d.]+) at once, (\d+) falls',line)
-        if m and lv: K[m[1]][c].append((lv,int(m[3]),float(m[4]),float(m[5]),float(m[6]),int(m[7])))
+    for what,k,v,a in rows(f):
+        if what=='area': lv=k; o=L[lv].setdefault(c,[0,0,0,0]); o[0]+=v[0]; o[1]+=v[1]*v[0]; o[2]+=v[2]*v[0]; o[3]+=v[3]
+        elif lv: K[k][c].append((lv,)+v)
 print('level   warrior: s   %  falls of     magician: s   %  falls of')
 T={'w':[0,0,0,0],'m':[0,0,0,0]}
 for l in sorted(L):

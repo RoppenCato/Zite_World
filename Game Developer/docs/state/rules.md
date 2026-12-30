@@ -1,6 +1,6 @@
 # The rules: numbers, things, talents, the sheet
 
-Owner: Norm. Code `game/src/rules/`, tables `game/data/` (`abilities classes curves goods items mobs bosses talents trinkets`). All of it pure sums: no figure, no clock. Numbers are first settings, tried by the bot below, felt by nobody.
+Owner: Norm. Code `game/src/rules/`, tables `game/data/` (`abilities classes curves goods items mobs bosses talents trinkets`). All of it pure sums: no figure, no clock. The numbers of classes, curves and mobs are measured by a bot in the real game (below), felt by nobody.
 
 ## Who asks what
 
@@ -100,25 +100,86 @@ Auras out of it are whole: hand them to `Combat.lay`. Their fields: `of`, `tick`
 `needs` in `talents.json`: that talent must be full first (`Talents.why_not`), and cannot be taken from while the other stands (`why_stays`). Four or five a tree. The board draws the arrow straight, or along the row and then down: the places on its way must be empty, `rules_check` looks.
 An older save whose points no longer stand by the rules gets those points back, the rest stay.
 
+## What falls, and when
+
+`Loot.roll` once for each fallen one. One mob in nine leaves a piece, the nineteenth without one surely (`promise.dry`). **While he still wears what the tier behind him made**, a second promise counts (`promise.late`): after 4 to 14 felled foes, a fifth of what his level takes, falls a piece of his own tier for a slot that lags, the weapon first (`Loot.lags()`; an epic one a tier lower is good enough). Only foes no more than three levels under him count. Until level 5 the promised weapon is an uncommon one of another kind than the one in his hand.
+`sh tools/rules.sh sim loot` (5 s) walks through all thirteen tiers and finds fault when the weapon takes more than 20 felled or less than half of the tier is there one level after it opens.
+
+## How the numbers of mobs came to be
+
+**They are measured in the real game, not reckoned.** In sums a mob strikes about three times as often as it really does at low levels, and nobody walks, hides or is out of sight. So `hp` and `dmg` in `mobs.json` come from the survey:
+
+- `sh tools/survey.sh C:/folder`: both classes fight ten times in each of the 41 areas, each time at its level, in the real game (`tests/life.gd`, `taste=`), 25 to 60 minutes. Prints the table; `python tools/survey.py C:/folder write` moves each kind of mob a good part of the way to what is wanted, `page` writes the table below. `PIECES="8-14"`, `CLS=warrior`: only a part.
+- `sh tools/play.sh life C:/folder class=warrior duel=4v5:goblin_scavenger,goblin_scavenger`: him of level 4 against just those two of level 5, ten times.
+- `T=590 MOST=570 FLAGS=--headless sh tools/play.sh life C:/folder class=warrior from=1 to=12`: he lives it, level by level, with what falls and what quests give.
+- `sh tools/play.sh afar C:/folder`: every kind that fights from afar must harm one who stands at its full reach. A bolt without `from` in `minds.gd` flies 14 m and no farther; that was the fault.
+- Wanted: the first zone the gentlest of all, 4 to 14 % of his health a fight; 20 to 35 % from level 12 on; a fall every second or third level by a bot that heeds four of five shapes on the ground.
+- Bosses: their row in `bosses.json` is a sum; Curt's three factors in `minds.json` (health, plain blows, told blows), measured in real fights (`tests/bosses.gd`), lie over it.
+- **Whoever changes a number of the classes or of `curves.json` tells Curt first**: all nineteen bosses are measured on them.
+
+A foe's `resist` counts once: `Combat.harm` takes it off for whoever lives in the world, `Rules.against` only for one that has none on itself (the sums).
+
+## Every area, both classes, in the real game (2026-12-30)
+
+Ten fights each at the area's level (the middle of those who live there), a berserker and a pyromancer in uncommon things, under level 8 in common ones, all skills learned, five potions in the bag; the bot heeds four of five shapes. Seconds from setting out until all who came are down. Health: struck off him in a fight, shield and potions not reckoned.
+
+| Level | Area | Warrior: seconds | Health | Falls | Magician: seconds | Health | Falls |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 | Dewdrop Glade | 6 | 5 % | 0 of 10 | 6 | 0 % | 0 of 10 |
+| 3 | Bramble Run | 7 | 9 % | 0 of 10 | 8 | 3 % | 0 of 10 |
+| 4 | Humming Meadow | 7 | 9 % | 0 of 10 | 8 | 10 % | 0 of 10 |
+| 4 | Windmill Fields | 6 | 11 % | 0 of 10 | 7 | 1 % | 0 of 10 |
+| 5 | Goblin Tors | 9 | 11 % | 0 of 10 | 8 | 1 % | 0 of 10 |
+| 6 | Bristle Hollow | 8 | 9 % | 0 of 10 | 8 | 12 % | 0 of 10 |
+| 9 | Gleamcap Path | 13 | 17 % | 0 of 10 | 13 | 16 % | 0 of 10 |
+| 10 | Hunter's Rise | 13 | 15 % | 0 of 10 | 16 | 34 % | 1 of 10 |
+| 11 | Silkwood | 10 | 12 % | 0 of 10 | 13 | 20 % | 0 of 10 |
+| 12 | The Moonpool | 10 | 15 % | 0 of 10 | 16 | 27 % | 1 of 10 |
+| 14 | Elder Grove | 13 | 30 % | 1 of 10 | 14 | 20 % | 0 of 10 |
+| 14 | Fairy Ring Ruins | 10 | 22 % | 0 of 10 | 13 | 25 % | 0 of 10 |
+| 17 | Copperdig Mines | 14 | 26 % | 0 of 10 | 19 | 26 % | 0 of 10 |
+| 18 | Feather Crags | 12 | 16 % | 0 of 10 | 14 | 26 % | 0 of 10 |
+| 20 | Trollbridge Pass | 9 | 30 % | 0 of 10 | 15 | 25 % | 0 of 4 |
+| 21 | Crystal Hollow | 10 | 43 % | 0 of 10 | 14 | 6 % | 0 of 7 |
+| 22 | Wyvern Roost | 7 | 21 % | 0 of 10 | 10 | 13 % | 0 of 10 |
+| 25 | Scarab Dunes | 11 | 25 % | 0 of 10 | 12 | 17 % | 0 of 10 |
+| 26 | Caravan Wreck | 14 | 28 % | 0 of 10 | 19 | 37 % | 0 of 10 |
+| 27 | Whispering Waste | 10 | 20 % | 0 of 10 | 13 | 25 % | 1 of 10 |
+| 28 | Stinger Canyon | 11 | 39 % | 1 of 10 | 14 | 9 % | 0 of 10 |
+| 30 | The Necropolis | 12 | 28 % | 0 of 10 | 15 | 6 % | 0 of 8 |
+| 33 | Leech Shallows | 12 | 24 % | 0 of 10 | 15 | 25 % | 0 of 10 |
+| 34 | Scaleback Huts | 11 | 12 % | 0 of 10 | 15 | 37 % | 0 of 10 |
+| 35 | Sunken Graves | 14 | 21 % | 0 of 10 | 16 | 22 % | 0 of 9 |
+| 37 | Bogtroll Mounds | 9 | 38 % | 0 of 10 | 10 | 11 % | 0 of 8 |
+| 37 | Witchlight Fen | 10 | 21 % | 0 of 10 | 12 | 18 % | 0 of 10 |
+| 41 | Howling Firs | 11 | 30 % | 0 of 10 | 14 | 24 % | 0 of 10 |
+| 42 | Yeti Terraces | 10 | 29 % | 0 of 10 | 15 | 20 % | 0 of 10 |
+| 43 | Mirror Lake | 12 | 24 % | 0 of 10 | 13 | 29 % | 0 of 10 |
+| 45 | Giants' Steading | 10 | 24 % | 0 of 10 | 15 | 13 % | 0 of 9 |
+| 46 | Castle Rime | 7 | 21 % | 0 of 10 | 10 | 3 % | 0 of 10 |
+| 49 | Screaming Cliffs | 9 | 24 % | 0 of 10 | 18 | 27 % | 1 of 10 |
+| 49 | Wreckers' Beach | 11 | 25 % | 0 of 10 | 16 | 12 % | 0 of 10 |
+| 51 | Blackwake Cove | 14 | 25 % | 0 of 10 | 14 | 8 % | 0 of 10 |
+| 51 | The Tidepools | 10 | 31 % | 0 of 10 | 15 | 14 % | 0 of 10 |
+| 52 | Siren Skerries | 11 | 13 % | 0 of 10 | 17 | 27 % | 0 of 10 |
+| 53 | Serpent Sound | 9 | 35 % | 1 of 10 | 14 | 21 % | 0 of 10 |
+| 56 | Ashen March | 8 | 13 % | 0 of 10 | 14 | 23 % | 0 of 10 |
+| 56 | Fallen Abbey | 10 | 11 % | 0 of 10 | 9 | 18 % | 1 of 10 |
+| 57 | Field of Knights | 8 | 52 % | 1 of 10 | 12 | 6 % | 0 of 10 |
+| 58 | Shattered Gardens | 13 | 24 % | 0 of 10 | 16 | 28 % | 0 of 10 |
+| 59 | Dragons' Graves | 27 | 54 % | 0 of 10 | 24 | 56 % | 3 of 10 |
+| 60 | Evernight Castle | 7 | 18 % | 0 of 9 | 11 | 11 % | 0 of 9 |
+
+Ten fights are few: an area may be ten points off either way. Fewer than ten: the others never began, a rock stood between them. Changed after this and not yet measured again: the dark knight strikes a sixth less, the frost wraith has a fifth more health and strikes an eighth less. **Not measured there:** the other four trees, rare things, a person's hand. Goblins alone, him whole and rested, level 5 against him of 4, ten times each: one costs the warrior 9 %, the magician 4; two 32 and 22; three 74 and 115 (he drinks; the magician fell once in ten, the warrior never). At level 5 three cost 43 and 44, at 6 38 and 10.
+Five levels over him is deadly for the magician from level 10 on and costs a warrior half his health to all of it; three over him 12 to 24 %; five under him falls in 2 s.
+What costs a warrior more than the rest are two told blows he cannot walk out of in time: the dark knight's three swings (about 40 % of his health a fight) and the golem's stomp (26 %).
+
 ## The tests and the balance bot
 
 `sh tools/run.sh bot=rules_saved`: the sheet through a real save in the game.
 
-`sh tools/rules.sh`: some 46,000 small checks in a few seconds (tables, giving, wearing, full bag, limits, learning, talents, save and load, every thing and every word). `sh tools/rules.sh sim`: the bot, 3 minutes; words after it: `quick mobs trees bosses boss=skarn only=warlord level=30 spell`. A line with `!!` is out of its bounds and the run ends with 1.
+`sh tools/rules.sh`: some 46,000 small checks in a few seconds (tables, giving, wearing, full bag, limits, learning, talents, save and load, every thing and every word). `sh tools/rules.sh sim`: the bot, half a minute; words after it: `quick mobs trees loot bosses boss=skarn only=warlord level=30 spell`. A line with `!!` is out of its bounds and the run ends with 1.
 It is a fight in sums (`tests/rules_fight.gd`): the same `Rules` as the game, tenths of a second, distances as a number, a sensible order of skills for each tree, ordinary things (white, green, a blue one). No figure moves in it, so it knows nothing of lag, sight, corners or a hand that is slow.
-**After a change of abilities, talents or things**: `sim fit`, `sim fitmobs`, `sim fit`, `sim fitboss` work out `mob_hp` and `mob_dps` (curves.json), and each mob's and boss's `hp` and `dmg`, and write them; then look at the tables.
+**What the sums are for now:** the six trees beside each other, and whether something falls out of line after a change. `fit`, `fitmobs` and `fitboss`, which write numbers, are set aside (above); they ask for the word `anyway`. `bosses` only when named.
 
-**2026-12-30, with the chains, no fault:**
-
-| Tree | A mob of his level | Health it takes | Fell in 840 | Zithrael |
-| --- | --- | --- | --- | --- |
-| Warlord | 6.6 s | 23 % | 3 | 182 s |
-| Berserker | 7.1 s | 26 % | 1 | 174 s |
-| Guardian | 8.4 s | 22 % | 0 | 264 s |
-| Pyromancer | 9.9 s | 23 % | 8 | 234 s |
-| Cryomancer | 8.2 s | 5 % | 0 | 267 s |
-| Stormweaver | 8.0 s | 15 % | 0 | 308 s |
-
-Level 2 in 3 minutes, 10 in 64, 20 in 3.3 hours, 40 in 8.6, 60 in 14.7 (a person is reckoned to fell 58 % of what the bot does, 42 % at the very first).
-
-**Known, and let be:** the cryomancer is hardly touched by a single mob (she slows it and walks), right at the edge of what the bot lets pass, the magicians are far better than warriors against five at once, warriors quicker against one. One mob five levels over him is beaten about half the time by a bot that never errs. A mob five levels under him takes a warrior 4 to 6 blows, a magician 2 to 3. Zithrael is easiest for the guardian (even a careless one wins 8 of 8), hardest for the stormweaver (a sensible one wins 3 of 8, a good one all).
+**Known, and let be:** in the sums the cryomancer is hardly touched by a single mob (she slows it and walks), the magicians are far better than warriors against five at once, warriors quicker against one (warlord 5 s, pyromancer 8).

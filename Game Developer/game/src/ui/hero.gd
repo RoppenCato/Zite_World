@@ -41,9 +41,10 @@ func _init(cls := "", look := {}) -> void:
 	_port.add_child(_cam)
 	if cls:
 		_port.own_world_3d = true
-		_light(Vector3(-42, -38, 0), Color("fff0d8"), 1.25)
-		_light(Vector3(-20, 150, 0), Color("7fa8ff"), 0.9)
-		_light(Vector3(18, 60, 0), Color("4fe0d8"), 0.35)
+		_light(Vector3(1.6, 2.9, 3.2), Color("fff0dc"), 0.66)      # from before him and a little over him: no half of a face lies in the dark
+		_light(Vector3(-2.6, 1.7, 2.4), Color("ffdccb"), 0.26)
+		_light(Vector3(-1.4, 2.8, -2.8), Color("8fb4ff"), 0.7)
+		_light(Vector3(2.2, 1.6, -2.2), Color("7fe8e0"), 0.4)
 		_stand = Node3D.new()
 		_port.add_child(_stand)
 		show_look(cls, look)
@@ -54,9 +55,11 @@ func _init(cls := "", look := {}) -> void:
 		mid = 1.14
 	_whole = [far, mid]
 
-func _light(deg: Vector3, c: Color, much: float) -> void:
-	var l := DirectionalLight3D.new()
-	l.rotation_degrees = deg
+func _light(at: Vector3, c: Color, much: float) -> void:
+	var l := OmniLight3D.new()
+	l.position = at
+	l.omni_range = 40.0
+	l.omni_attenuation = 0.0
 	l.light_color = c
 	l.light_energy = much
 	_port.add_child(l)

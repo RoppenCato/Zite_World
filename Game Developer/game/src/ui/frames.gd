@@ -126,7 +126,7 @@ func _frame(at: Vector2, u: Unit, face: UiPortrait, turned: bool) -> void:
 	if not turned: name_ = Sheet.name
 	UiLook.write_in(self, name_, Vector2(x + 6.0 if not turned else x + W - 10.0, at.y + 23.0), W - 12.0, 17, UiLook.hue("head") if not turned else UiHud.danger(u.level) if u.foe else UiLook.hue("good"), UiLook.strong, 0.0 if not turned else 1.0, 2.0)
 	var r := Rect2(x, at.y + 30.0, W, 23.0)
-	_bar(key, r, u.hp, u.hp_max, UiLook.hue("health"), 15)
+	_bar(key, r, u.hp, u.hp_max, UiLook.hue("health"), 15 if not u.dead else 0)
 	if u.shield > 0.5: UiBox.nine(get_canvas_item(), "fill", Rect2(r.position + Vector2(4, 3), Vector2((r.size.x - 8.0) * clampf(u.shield / maxf(1.0, u.hp_max), 0.03, 1.0), 6.0)), Color(UiLook.hue("shield"), 0.9))
 	if u.dead: UiLook.write(self, "Fallen", r.get_center() + Vector2(0, 5), 15, UiLook.hue("bad"), UiLook.strong, 0.5, 2.5)
 	var y := at.y + 56.0
@@ -159,7 +159,7 @@ func _bar(key: String, r: Rect2, v: float, most: float, c: Color, s: int) -> voi
 	_was[key] = was
 	if key == "me" and k < 0.28: c = Color("f0503c").lerp(Color("ff9a80"), 0.5 + 0.5 * sin(_t * 7.0))
 	UiLook.bar(self, r, k, c, was)
-	UiLook.write(self, "%s / %s" % [UiLook.num(ceilf(v)), UiLook.num(most)], r.get_center() + Vector2(0, s * 0.35), s, UiLook.hue("hud"), UiLook.strong, 0.5, 2.0)
+	if s: UiLook.write(self, "%s / %s" % [UiLook.num(ceilf(v)), UiLook.num(most)], r.get_center() + Vector2(0, s * 0.35), s, UiLook.hue("hud"), UiLook.strong, 0.5, 2.0)
 
 ## A picture cut round.
 func _round(at: Vector2, r: float, t: Texture2D, tint: Color) -> void:

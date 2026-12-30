@@ -8,7 +8,7 @@ const WIDE := 280.0
 
 var _box: VBoxContainer
 var _by: Object = null           ## whose card it is
-var _t := 0.0
+var _out: Control = null         ## a board it stands beside and never over: there is a button one has to press next
 
 func _init() -> void:
 	theme_type_variation = "Tip"
@@ -24,10 +24,12 @@ func away(by: Object = null) -> void:
 	if by and _by and by != _by: return
 	visible = false
 	_by = null
+	_out = null
 
-func lay(q: Dictionary, by: Object = null) -> void:
+func lay(q: Dictionary, by: Object = null, out: Control = null) -> void:
 	if q.is_empty(): return away()
 	_by = by
+	_out = out
 	for c in _box.get_children():
 		_box.remove_child(c)
 		c.queue_free()
@@ -100,7 +102,7 @@ func _label(words: String, colour: Color, f: Font, s: int) -> Label:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
-## Beside the pointer, always whole on the glass.
+## Beside the pointer, or beside the board it was laid for; always whole on the glass.
 func tick() -> void:
 	if not visible: return
 	if _by and (not is_instance_valid(_by) or _by is Control and not (_by as Control).is_visible_in_tree()): return away()
@@ -109,6 +111,9 @@ func tick() -> void:
 	var p := Ui.mouse_at + Vector2(22, 18)
 	if p.x + size.x > g.x - 6.0: p.x -= size.x + 38.0
 	if p.y + size.y > g.y - 8.0: p.y = maxf(6.0, minf(Ui.mouse_at.y - size.y - 14.0, g.y - 8.0 - size.y))
+	if _out and is_instance_valid(_out) and _by is Control:
+		var r := _out.get_global_rect()
+		p = Vector2(r.end.x + 8.0 if r.end.x + size.x + 14.0 < g.x else r.position.x - size.x - 8.0, (_by as Control).get_global_rect().position.y - 12.0)
 	position = p.clamp(Vector2(6, 6), (g - size - Vector2(6, 6)).max(Vector2(6, 6))).round()
 
 # ---------------------------------------------------------------- whose card
@@ -134,6 +139,7 @@ static func ability(id: String, rank := 0, foot := "") -> Dictionary:
 	var ranks: Array = a.get("ranks", [])
 	var q := {"title": a.get("name", id), "colour": UiLook.legible(UiLook.hue(str(a.get("school", "physical"))), false), "right": "Rank %d" % rank if ranks.size() > 1 else "", "text": Rules.words(id, rank), "foot": foot, "sub": school(a), "lines": []}
 	if q.text == "": q.text = a.get("text", "")
+	if foot == "" and a.get("kind", "") == "swing" and Sheet.level < 6: q.foot = "%s or a click chooses a foe, a right click strikes it" % Ui.key_of("next")
 	var l: Array = q.lines
 	var kind := str(a.get("kind", ""))
 	if kind == "passive": l.append({"l": "Always at work", "colour": "dim"})

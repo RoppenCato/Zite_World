@@ -21,7 +21,7 @@ The glass is always 900 units high, whatever the screen (16:9: 1600 wide, 3440x1
 A board is a script that extends `UiPanel` (its head says how) and a line in `Ui.NAMES`. Boards ask `Sheet Items Rules Talents Quests Trade Folk Combat` and keep nothing themselves.
 
 - **Pictures**: `Icons.draw(canvas, id, rect)` shows `game/ui/icons/<id>.png` (Percy, AD), else a sign on the colour of its school or kind. (`Icons.get` was not possible: every Godot object has a `get`.)
-- **Title**: over the lake of the Crown City from the south, 16:48, the citadel beside the name (`HOUR FAR HIGH ASIDE SWING PACE` in `title.gd`). The eye swings very slowly; it is the only place where it moves by itself. `boards` looks that nothing stands within 6 m of it.
+- **Title**: over the lake of the Crown City from the south, 16:48, the citadel beside the name (`HOUR FAR HIGH ASIDE SWING PACE` in `title.gd`). The eye swings very slowly; it is the only place where it moves by itself. A night lies over the world until all that is to be seen of the city stands (`_stands`, at most 12 s), then it lifts. `boards` looks that nothing stands within 6 m of it.
 - **Map**: opens on the whole land, the wheel goes nearer. `world/land/map.png` (Ross); without it one is painted from `data/zones.json`. Marks that would lie upon each other are one.
 - **Sounds**: `Ui.sound("click")` is `ui_click`. What `Bus` tells of is played by `Score`, never here.
 - **Skin, hair and eyes** to choose from: `UiLooks.dyes()`, the hero's own (`Hero.dyes()`, Percy's `models/hero/colours.json`). They are multiplied on his bodies, so the swatches show `UiLooks.shown()`. The made hero wears what `classes.json` gives him first.
@@ -29,6 +29,12 @@ A board is a script that extends `UiPanel` (its head says how) and a line in `Ui
 - **A boss** (`frames.boss()`): his bar at the very top, his acts under it. While it is up no zone's name comes and one that stands goes in 0.3 s, he has no plate, and what he says (`Ui.say("King Gloop: ...")`) stands in a band over the action bars, under the hero's feet. He himself is never covered.
 - **Names over heads** (`plates`) step down from under a zone's name or a level up in a fight; else they go for that while.
 - **Faces in the rings** (`portrait`): not the one who runs about, but a body of its own that stands at ease in a small world with its own light. Taken once, and anew only when hat, hair, face, shoulders or chest change. Until it is there the ring shows the sign of his kind (`SIGNS`, by race). Whoever's eyes do not lie on the bone of his head gets a line in `EYES`.
+- **One great thing at a time**: what is told (`Ui.say`) stands high in the picture (128 of 900), never in the middle. News of a quest waits while a zone's name or a level stands there; what went wrong does not wait. Names over heads with their bubbles keep out of `hud.lines_area()`.
+- **Numbers of harm** rise beside the name of whom they hurt: right, left, farther right.
+- **The first keys** (`hud._lesson`): up to level 2, with a foe near: "Tab or a click: choose a foe", then "Right click or 1: strike it"; each until it has been done once. The keys in the words of a quest are Dale's (`<bag>` in `quests.json`).
+- **A quest's page** says its level in the colour it has for him, with "hard" (3 over him) or "too hard for you now" (5 over him). It stands beside the bars and reaches down to the foot of the glass (`deep`), so all 180 pages are whole.
+- **A card for a thing on a board** (reward, shop, trainer) stands beside the board: `tip.lay(card, by, board)`.
+- **Making a hero**: what is missing stands in red under the name (`_lacks`), not in the world. `hud.hush()` clears the glass when he steps in.
 - **Talents** (`talent_board`): an arrow from each one to the one that needs it, gold once it is met. The card of a shut one says all that is missing, in red.
 - **Rest**: there is none in this game for now (Roland, GD), so the xp bar shows none.
 - **Picture low, middle, high**: `World.set_picture`, at once; the board says "One moment" first.
@@ -44,4 +50,5 @@ A board is a script that extends `UiPanel` (its head says how) and a line in `Ui
 - One board in the game: `sh tools/run.sh play="cls magician; lvl 20; secs 1; board bag; secs 1; snap a" out=C:/folder`.
 - `FLAGS=--headless W=1600 H=900 MOST=90 T=110 sh tools/play.sh hands C:/folder`: **the dragging, by real mouse events from pressing to letting go**: book to bar, bar to bar, off the bar, bag to the hero (his places and himself), hero to bag, potion to bar, right click to wear and to sell, a real stall, then sixty wild drags after which nothing is lost. It must run headless: in a window Godot takes the place of letting go from the computer's own pointer, which a test never moves.
 - `W= H= MOST=140 T=160 sh tools/play.sh glass C:/folder` (`only=boss,level`, `of=king_gloop,vexweave`): a boss wakes and is to be seen; a real level up in the middle of a fight.
+- `W= H= MOST=200 T=260 sh tools/play.sh pages C:/folder` (`only=title,name,words,keys,quests,fallen`): what Ross met in the first hour: words over words, the first keys, every page of a quest whole, the card beside the board, the title before its city.
 - `sh tools/play.sh faces C:/folder` (`only=still,mobs,heroes`, `clock=0.5`): every creature, every boss and the hero in every hat on two sheets; his own face does not stir while he casts.

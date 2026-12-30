@@ -1,6 +1,49 @@
 extends Boss
 ## Gorrok Stonefist: throws rocks from his hoard, one after the other, to where one is going; his slam shakes the ground a second time further out. At half he is angry: three slams, faster and faster.
 
+## Until somebody comes he sits on his throne; then he leaps down from it, fists first.
+const THRONE := Vector3(-1427.5, 0.0, 138.05)      ## as world/places/gorroks_throne.json puts it, 1.3 times its size,
+const SEAT := 0.95                                 ## and so its seat is so much higher than the one he was made for (2.90)
+var _sat := false
+var _leaps := -1.0
+var _from := Vector3.ZERO
+
+func waiting() -> void:
+	if hover > 0.0 or _sat and d < 45.0 or not fig.has("sit") or Vector2(THRONE.x - lair.at.x, THRONE.z - lair.at.z).length() > 45.0: return
+	_sat = true
+	var p := THRONE + Vector3(sin(home_yaw), 0, cos(home_yaw)) * 0.4
+	at = Vector3(p.x, World.height(p.x, p.z), p.z)
+	hover = SEAT
+	air = SEAT
+	yaw = home_yaw
+	face = yaw
+	fig.keep("sit")
+
+func _enters() -> void:
+	var sits := hover > 0.0 and not began
+	super._enters()
+	if not sits: return
+	_leaps = 0.0
+	_from = at
+	fig.keep("")
+	fig.tell("king_slam", 1.15)
+
+func tick(dt: float) -> void:
+	super.tick(dt)
+	if _leaps < 0.0 or dead: return
+	_leaps += dt
+	var u := clampf((_leaps - 0.4) / 0.75, 0.0, 1.0)
+	var p := _from + Vector3(sin(home_yaw), 0, cos(home_yaw)) * 10.0 * u
+	at = Vector3(p.x, World.height(p.x, p.z), p.z)
+	hover = SEAT * (1.0 - u)
+	air = hover + sin(u * PI) * 2.6
+	if u < 1.0: return
+	_leaps = -1.0
+	hover = 0.0
+	air = 0.0
+	Fx.play("gorrok_king_slam", {"at": ahead(2.6), "r": 4.0, "school": K.school})
+	Mobs.heard("gorrok_king_slam", at, 1.4)
+
 func do_throw_rock(v: MobMove) -> void:
 	v.sound("tell")
 	var n := 3 if act == 0 else 4

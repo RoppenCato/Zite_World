@@ -19,12 +19,15 @@ Owner: Curt. Code `game/src/mobs/`, tables `game/data/minds.json` (how each look
 
 - **Told first.** Every special goes `MobMove.mark(shape)` (red on the ground, `Fx.mark`) or `cast(secs)` (a bar that can be broken), 0.8 to 2.2 s, then the blow in the same shape. What is hit is asked of `MobMove.in_circle in_ring in_cone in_line`: he is out as soon as his feet are.
 - **Far away nobody is there.** A figure within 150 m, asleep unless he is near, gone beyond `Mobs.FAR`. At most 40 awake.
-- **Blow and harm in one moment.** `when` in `minds.json` is the second of each movement at which it happens, from Percy, AD's notes ([from, to] for what is held); every tell, swing, leap and cast is timed by it. Unsaid: .45 of its length. A movement called like the special is taken by itself; `anim` names another; a rush with `strikes` is one movement for warning and blow.
-- **Feet hold still**: walk, trot or run, whichever has to be hurried least, at the pace it goes. A slime moves only while its own hop is in the air.
+- **Blow and harm in one moment.** `when` in `minds.json` is the second of each movement at which it happens, from Percy, AD's notes ([from, to] for what is held); every tell, swing, leap and cast is timed by it. Unsaid: .45 of its length, which is where Percy, AD puts it now. `of` is how long the movement was when the moment was noted: one of another length was made anew and falls at .45 too. A movement called like the special is taken by itself; `anim` names another; a rush with `strikes` is one movement for warning and blow.
+- **Feet hold still**: walk, trot or run, whichever has to be hurried least, at the pace it goes. The paces of walk and run are his (`models/mobs/paces.json`), the others measured. A slime moves only while its own hop is in the air.
+- **Nothing hitches**: from 260 m on the models of an area and of a lair (with its helpers, `ahead` in `minds.json`) are read beside the game (`Models.ahead`), its places are looked for in slices of 0.7 ms, and one creature is made in a frame, when its model is there.
 - **What they cost**: calm ones over 60 m live every tenth frame, over 90 m they stand; at most six rays and feelers a frame for all; minds think ten to twenty times a second, in a crowd less; the ten nearest figures move in every picture, the rest in every second or third.
 - **Coming back** after 60 to 100 s, never within 25 m of him, never before his eyes nearer than 85 m. Elites 4.5 % of the single ones from level 5. A rare one: the dice every 4 to 9 minutes he is about, 4 in 10, stays 15 minutes.
 - **Never in a hub**, nor within 26 m of one, nor within 11 m of a road.
 - **A boss** begins when he comes within 0.85 of its lair's radius or strikes it, goes home whole when he is 20 m outside it for 4 s or falls, is angry after 5 minutes (a third harder every 20 s), back 10 minutes after falling.
+- **For one who has feet**: `feet_hp feet_swing feet_told` in `minds.json` are what is left of the health, the plain blows and the told ones in Norm's `bosses.json`. His sums let the hero strike all the time; one who walks out of what he is told strikes less. Found with `bosses how=real hand=0.8`; change these, not his.
+- **He waits**: until somebody comes a boss holds the first pose of his `enter` (Sekhar a ruin, Ankhamet a coffin); Gorrok sits on his throne and leaps down. Entrance and death last as long as the model's own.
 - Helpers of a boss (`owner_`) leave nothing and go with him.
 
 ## A new kind, a new special
@@ -43,7 +46,7 @@ Sounds: the same names, with `_tell _cast _land _out _in` (Melvin, SD made one f
 | `queen_honeymaw` | `drones_cast`; `honey_pool` r 3.4, lies; `great_sting` 30 by 3 |
 | `vexweave` | `eggs_hatch`; `web_lines` 56 by 1.8, `_lie` lines; `venom` cone 60 degrees r 13 for 1.4 s; `drop_land` r 5.5 |
 | `elderbark` | `root_rings` rings to 25 m; `saplings_beam`; `blue_fire_beam` 24 by 2.4 |
-| `gorrok` | `throw_rock` r 3.4, `_fly`; `king_slam` r 5.6, `_out` ring to 11.5 |
+| `gorrok` | `throw_rock` r 3, `_fly`; `king_slam` r 5, `_out` ring to 11 |
 | `skarn` | `beams_beam`; `shield_crystals_beam _off`, aura `crystal_shield`; `colossal_stomp` r 9, 9 to 16 |
 | `vyrathax` | `dive` 60 by 5; `lightning_rings` r 3.2; `storm_breath` cone r 17 for 1.8 s; `storm` r 2.8 |
 | `sekhar` | `burrow_burrow` (in and out), `burrow_up` r 4.2; `poison_pool` lies; `tail_line` 18 by 2.6 |
@@ -65,6 +68,6 @@ Sounds: the same names, with `_tell _cast _land _out _in` (Melvin, SD made one f
 | `sh tools/play.sh mobs C:/folder [who=a,b] [secs=20] [pics=1] [on=old_bristleback]` | every kind against a man of straw, near and far: comes, strikes, uses its special, falls, leaves what it has, melts |
 | `sh tools/play.sh bosses C:/folder [who=skarn] [quick=1] [pics=1]` | every boss through all its acts against one who steps out of what he is told; then one flees and it goes home whole |
 | `sh tools/play.sh bosses C:/folder how=real [hand=0.7] [n=4] [cls=warrior]` | a player with his own health, skills and three potions: does he win, in how long, what hurt him |
-| `sh tools/play.sh camps C:/folder [quick=1] [area=x] [cost=1]` | every area and lair on the land: how many, where, coming back, what forty awake cost |
+| `sh tools/play.sh camps C:/folder [quick=1] [area=x] [cost=1] [ride=1]` | every area and lair on the land: how many, where, coming back, what forty awake cost; `ride`: a gallop through three lands in real time, the longest frames and who was made in them |
 | `sh tools/play.sh looks C:/folder who=a,b` | each beside the hero in its moments, as pictures |
 | `play="area dewdrop_glade; mob wild_boar 8 4; boss skarn"` in `tools/run.sh` | to stand among them, for a picture |

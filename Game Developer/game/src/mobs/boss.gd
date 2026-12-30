@@ -62,6 +62,7 @@ func _anew() -> void: for s: Dictionary in specials: cd[s.id] = float(s.get("fir
 
 func setup() -> void: pass                         ## he stands; before his figure is made
 func arena() -> void: pass                         ## what stands in his lair: stones, crystals
+func waiting() -> void: pass                       ## nobody has come yet
 func on_act(_n: int) -> void: pass                 ## 1: the second act begins
 func on_end(_won: bool) -> void: pass
 func while_fighting(_dt: float) -> void: pass      ## each frame, moves too
@@ -302,6 +303,7 @@ func thinks(dt: float) -> void:
 		"calm":
 			face = home_yaw
 			fig.waits = "" if began else "enter"
+			waiting()
 			turn = 2.0
 			if quiet or not Mobs.fair() or h.dead: return
 			if Vector2(h.at.x - lair.at.x, h.at.z - lair.at.z).length() < float(lair.r) * NOTICES and absf(h.at.y - at.y) < 9.0: _enters()

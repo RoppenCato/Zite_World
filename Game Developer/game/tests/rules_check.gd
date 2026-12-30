@@ -129,7 +129,7 @@ func _bag() -> void:
 	want(not Sheet.give(Items.make("axe_01")), "a full bag takes nothing more")
 	want(Sheet.count("axe_01") == 0, "not even half")
 	want(Sheet.give(Items.make("food_1"), 3), "but bread on bread")
-	want(Sheet.unwear("chest") == "Your bag is full" and Sheet.gear.has("chest"), "with a full bag nothing is taken off")
+	want(Sheet.unwear("legs") == "Your bag is full" and Sheet.gear.has("legs"), "with a full bag nothing is taken off")
 	Sheet.coins = 0
 	want(Sheet.buy(Items.make("food_1")) == "Not enough coins", "who has nothing buys nothing")
 

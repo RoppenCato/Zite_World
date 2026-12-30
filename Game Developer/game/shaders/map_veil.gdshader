@@ -8,6 +8,7 @@ uniform vec4 see = vec4(-1536.0, -1536.0, 3072.0, 3072.0);     // the piece of t
 uniform float wide = 3072.0;
 uniform float cells = 96.0;
 uniform float much = 0.94;
+uniform float thin = 0.0;                                      // 1: the land he is in; the ground can be guessed between the puffs
 uniform float world = 0.0;                                     // 1: the world's page
 uniform float lift = 0.0;                                      // how far it has lifted from the land under the pointer
 uniform vec3 lit : source_color = vec3(1.0, 0.985, 0.955);
@@ -42,9 +43,11 @@ void fragment() {
 	float up = 1.0 - lift * smoothstep(0.35, 0.65, soft(under, p));
 	float seen = smoothstep(0.35, 0.65, h) * up;
 	float parts = smoothstep(0.0, 0.17, n - mix(0.60, 0.40, edge)) * seen;
-	float a = mix(page * much, parts * 0.90, world);
+	float body = mix(0.30, 0.74, smoothstep(0.24, 0.62, n));
+	float whole = mix(page * much, parts * 0.90, world);
+	float a = mix(whole, page * body, thin);
 	float still = world * seen * smoothstep(-0.03, 0.02, min(e.x, e.y)) * 0.15;      // the quieter colour under the clouds
-	vec3 c = mix(dim, lit, light * smoothstep(0.0, 0.75, a));      // thin at its edge, and there in shade
+	vec3 c = mix(dim, lit, light * smoothstep(0.0, 0.75, whole));      // thin at its edge, and there in shade
 	float all = a + still * (1.0 - a);
 	COLOR = vec4((c * a + quiet * still * (1.0 - a)) / max(all, 0.001), all * COLOR.a);
 }

@@ -51,7 +51,7 @@ def face(h, w, col, k):
     return fuse([s, *E])
 pole = pipe([(0, 0, -.98), (.015, 0, -.3), (-.01, 0, .25), (0, 0, .62)], [.024, .027, .028, .028], 7, 9, 'wood'); streaks(pole, 'palewood', 1, 2, 14, .4); st = [pole, at(face(.17, .125, 'coral', 0), (0, 0, .38)), at(face(.15, .115, 'turquoise', 1), (0, 0, .55), (0, 0, 9)), at(face(.18, .130, 'amber', 2), (0, 0, .70), (0, 0, -7)), at(horn([(.07, 0, .06), (.17, 0, .10), (.20, 0, .22)], .032, 6, 'bone'), (0, 0, .76)), at(horn([(-.07, 0, .06), (-.17, 0, .10), (-.20, 0, .20)], .032, 6, 'bone'), (0, 0, .76))]
 st += [at(feather(.30, .085, c, t, -.08, 4), (0, .02, .86), R(0, a, 0) @ R(-102, 0, 0)) for a, c, t in ((-34, 'coral', 'yellow'), (0, PI, CR), (34, VI, PI))]; st += [at(feather(.20, .07, c, t, .2, 4), (0, 0, .37), R(64, 0, a)) for a, c, t in ((100, 'orange', 'yellow'), (150, '#2a8fc8', 'turquoise'), (-100, PI, CR))]; orb = glow(at(gem(.15, .05, 6, 'lime', seed=8, a=.1), (0, -.02, .88)), None, .1)
-staff = m.hold(fuse(st + [orb]), 'Right', slide=.02)
+staff = m.hold(fuse(st + [orb]), 'Right', slide=.02); m.marks['tip'] = ('RightHand', m.hold(ball((0, -.02, .955), .001, n=3, m=2), 'Right', slide=.02).p.mean(0))      # in the green stone: there his spells gather
 def skirt(c, L): z = ss(.05, .40, hp[2] - c.p[:, 2]) * .8; s = ss(-.05, .05, c.p[:, 0]); return m.share(c, {'Hips': 1 - z, 'LeftUpLeg': z * s, 'RightUpLeg': z * (1 - s)})
 def mantle(s, a):
     x = math.sin(math.radians(a)); k = max(0, abs(x) - .45) * .75; b = 'LeftShoulder' if x > 0 else 'RightShoulder'; b2 = 'LeftArm' if x > 0 else 'RightArm'; return m.share(s, {'Spine2': 1 - k, b: k * .5, b2: k * .5})

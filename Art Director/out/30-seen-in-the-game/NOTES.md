@@ -16,7 +16,7 @@
 | `nature/mistveil/grave_b` | a crescent on a gravestone is a real faith's sign: now a worn stone ring |
 | `icons` | all 156 pieces of armour photographed again, his alone |
 
-Only colours changed on the four creatures: movements, sizes and triangles are as before.
+Only colours changed on the five creatures: movements and sizes are as before. Khepri as he is now: `khepri.jpg` (in `rares_as_made.jpg` he still has his old colours). The new dome house and the ring stone I have seen in the studio only, not in the game.
 
 ## The list for Roland, GD, worst first
 

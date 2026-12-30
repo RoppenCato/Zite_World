@@ -57,7 +57,7 @@ static func set_picture(p: String) -> void:
 	args.erase("picture")
 	args.erase("low")
 	if not is_instance_valid(it): return
-	for q: Array in [["sky", Sky3], ["terrain", Terrain], ["plants", Plants], ["grass", Grass], ["sea", Water], ["motes", Motes]]:
+	for q: Array in [["sky", Sky3], ["terrain", Terrain], ["plants", Plants], ["grass", Grass], ["sea", Water], ["deep", Deep], ["motes", Motes]]:
 		_parts[q[0]].free()
 		_parts[q[0]] = q[1].new()
 		it.add_child(_parts[q[0]])
@@ -98,7 +98,7 @@ static func build(root: Node3D, args_: Dictionary) -> void:
 	root.add_child(it)
 	eye = spot("start") + Vector3(0, 2, 0)
 	low = eye.y
-	for q: Array in [["sky", Sky3.new()], ["heaven", Heaven.new()], ["terrain", Terrain.new()], ["plants", Plants.new()], ["grass", Grass.new()], ["sea", Water.new()], ["motes", Motes.new()], ["marks", Landmarks.new()], ["lamps", Lamps.new()]]:
+	for q: Array in [["sky", Sky3.new()], ["heaven", Heaven.new()], ["terrain", Terrain.new()], ["plants", Plants.new()], ["grass", Grass.new()], ["sea", Water.new()], ["deep", Deep.new()], ["motes", Motes.new()], ["marks", Landmarks.new()], ["lamps", Lamps.new()]]:
 		var t := Time.get_ticks_msec()
 		_parts[q[0]] = q[1]
 		it.add_child(q[1])
@@ -148,6 +148,8 @@ static func step(dt: float, eye_: Vector3) -> void:
 	_took("grass")
 	_parts.sea.tick(eye, jump)
 	_took("sea")
+	_parts.deep.tick(eye)
+	_took("deep")
 	_parts.motes.tick(dt, eye)
 	_took("motes")
 	_parts.marks.tick(dt)

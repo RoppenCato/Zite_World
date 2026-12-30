@@ -36,7 +36,7 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `faces` | the faces in the rings: every creature, boss and hat on sheets | 1 min |
 | `afar` | whoever shoots or casts harms one who stands at its full reach | 1 min |
 | `sh tools/run.sh bot=rules_saved` | a hero with everything on him goes through a real save and comes back the same | 20 s |
-| `ways` | walks every road and trail on his own legs: where he sticks, swims or falls (`only=dawn_stair` one alone, with its seconds, `back=1` and back again) | 5 min |
+| `ways` | walks every road and trail on his own legs: where he sticks, swims or falls (`only=dawn_stair` one alone, with its seconds, `back=1` and back again; `edge=828,-384` over the edge of a height, twelve ways: what it costs him) | 5 min |
 | `traps` | where one falls in and has no way out, whom nobody can get to, who stands in a wall: every town and lair, or `hub=aurenhal`; judged by a true fall and a true leap (`LIGHT=1 FLAGS=--headless T=600 MOST=580`) | 5 min |
 | `swim` | who falls into the water of a town: the seconds from every bit of it to a way out from which he gets back to the waystone on foot, then twenty by his own strokes; a fault over 15 s (`hub=gullsrest`, `only=1` the net alone, `all=1` every way out, `trace=1 from=x,z` one swim told) (Chuck) |
 | `first_hour`, `beyond` | **be the player**: from the title on (`to=8`: to level 8 and over the border), or a trip of a hero of the right level (`trip=woods`, `city`, `sands`, `marsh`, `peaks`, `coast`, `night`); a picture every 17 s and a diary, `shots.txt`. Somebody has to look at them. How, and what they found: `docs/first-hour.md` | 12 to 30 min |

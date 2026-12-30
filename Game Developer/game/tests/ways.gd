@@ -2,7 +2,8 @@ extends Bot
 ## He walks every road and every trail of world/land/roads.json with his own legs, over the game's own ground and round what stands there, and says where he sticks, swims or falls. A bridge counts only when his feet were on its deck.
 ## At the end: to which hubs and lairs an unbroken way leads from Hearthglade.   29 km, so in parts at once:
 ##     for p in 1 2; do FLAGS="--headless" PLACES=2 T=1700 MOST=1680 sh tools/play.sh ways C:/folder/$p part=$p/2 & done; wait; sh tools/play.sh ways C:/folder/sum sum=C:/folder/1,C:/folder/2
-##     only=troll,gorrok  these alone      jump=1  he may jump where he sticks      trace=1  every step      back=1  and the way back      Owner: Ross
+##     only=troll,gorrok  these alone      jump=1  he may jump where he sticks      trace=1  every step      back=1  and the way back
+##     edge=828,-384  no way, but from that height over its edge, twelve ways out: how far down, what it costs him, where he stops      Owner: Ross
 
 const LOOK := 4.0            ## so far ahead on the way he looks
 const SLACK := 9.0           ## ends of ways nearer than this to another way are joined
@@ -21,6 +22,9 @@ func play() -> void:
 	if not FileAccess.get_file_as_string("res://src/main.gd").contains("Places.start("): Places.start(main)      # till the game sets up what is built, the test does
 	Camps.on = false
 	Mobs.clear()
+	if Main.args.has("edge"):
+		await _edge(float(str(Main.args.edge).get_slice(",", 0)), float(str(Main.args.edge).get_slice(",", 1)))
+		return
 	Combat.lay(Combat.hero, {"id": "walker", "undying": true, "hidden": true})
 	var part := str(Main.args.get("part", "1/1")).split("/")
 	var only: Array = Array(str(Main.args.only).split(",")) if Main.args.has("only") else []
@@ -46,6 +50,32 @@ func play() -> void:
 		f.close()
 	if int(part[1]) == 1 and only.is_empty(): _tell()
 	else: say("%d ways walked, %d with a stop in them" % [came.size(), came.values().filter(func(q: Array) -> bool: return q.size() > 0).size()])
+
+## He runs from the middle over the edge and lets go when he has nothing under his feet.
+func _edge(x: float, z: float) -> void:
+	for k in 12:
+		var a := k * TAU / 12.0
+		await tp(x, z, x + sin(a) * 9.0, z + cos(a) * 9.0)
+		await step(4)
+		var high := hero().at.y
+		var hp := Combat.hero.hp
+		main.view.yaw = a
+		hold("forward")
+		var on := 0.0
+		while on < 8.0 and hero().at.y > high - 1.5:
+			await step()
+			on += F
+		let("forward")
+		var least := Combat.hero.hp
+		var was := INF
+		var t := 0.0
+		while t < 12.0 and (absf(hero().at.y - was) > 0.02 or t < 0.5):
+			was = hero().at.y
+			await secs(0.25)
+			t += 0.25
+			least = minf(least, Combat.hero.hp)
+		say("%3d degrees: %.1f m down in %.1f s, he stands at %.0f, %.0f, %.0f of %.0f health%s" % [roundi(rad_to_deg(a)), high - hero().at.y, t, hero().at.x, hero().at.z, least, hp, "" if hero().ground else ", in the air"])
+		want(least >= hp and hero().ground and not hero().down, "he comes down whole")
 
 func _long(w: Dictionary) -> float:
 	var s := 0.0

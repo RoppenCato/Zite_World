@@ -1,6 +1,7 @@
 """The seven other hubs. Read lay.py and bits.py first. Owner: Chuck.      python tools/places/hubs2.py [lanternroot anvilrest saffra stiltmere emberhall gullsrest lastlight]"""
 from bits import *
 from squares import Square, STORIES
+from stalls import stalls, loom
 
 
 EDGE = {"anvilrest": ["nature/dragonspine/heather_a", "nature/dragonspine/alpine_a", "nature/dragonspine/heather_a"], "emberhall": ["nature/frostfang/frostflower_a"], "lastlight": ["nature/evernight/starflower_a", "nature/evernight/violetgrass_a", "nature/evernight/violetgrass_a"],
@@ -66,6 +67,7 @@ def lanternroot():
     S = Square(L); S.tell("reading", -7, -7); S.tell("broth", 6.5, -7); S.tell("chess", 7, 3.5); S.tell("crates_cat", -9, 4); S.tell("moontubs", -4, -7); S.tell("moontubs", 6.5, 9.5); S.tell("moontubs", -6.6, 9); S.wide()
     d = lambda x, z: math.hypot(x - cx, z - cz); L.strew([MW + "elder_a", MW + "elder_b", MW + "elder_c"], 7, lambda x, z: 50 < d(x, z) < 76, 7, s=(.8, 1.05)); L.strew([MW + "moontree_a", MW + "moontree_b", MW + "moontree_c"], 16, lambda x, z: 32 < d(x, z) < 76, 3.2)
     L.strew([MW + "glowcap_a", MW + "glowcap_b", MW + "glowcap_c", MW + "glowcap_a"], 26, lambda x, z: 13 < d(x, z) < 72, 1.4, s=(.6, 1.1)); L.strew([MW + "glowfern_a", MW + "moonflower_a", MW + "moonflower_a", T + "mushroom_lamp_a"], 110, lambda x, z: 11 < d(x, z) < 70, .5); L.strew([MW + "root_a", MW + "root_b"], 7, lambda x, z: 26 < d(x, z) < 74, 2.6, s=(.7, 1.)); L.strew([MW + "crystal_a", MW + "crystal_b", MW + "rock_a", MW + "rock_b"], 16, lambda x, z: 24 < d(x, z) < 74, 1.2)
+    stalls(L, scribe=(-805.4, 893.4, 285)); loom(L)
     return L.done(cell=.25)
 
 
@@ -98,6 +100,7 @@ def anvilrest():
     S = Square(L); S.tell("miners", -14, -5); S.tell("smithy_out", 9, -8); S.tell("brewer", 11, .5); S.tell("chess", -10.5, 2.5); S.tell("unload", 13, -12); S.tell("crates_cat", 5.5, -9); S.tell("table", -3, -15, within=5); S.tell("tubs", -3.4, -6); S.tell("tubs", 6.5, 3.5); S.tell("fruit", -11.5, 10); S.tell("tubs", -9.5, -6.5)
     S.beds(T + "lamp", "props/flower_tub_a", 20); S.edges(EDGE["anvilrest"], 60); S.wide()
     d = lambda x, z: math.hypot(x - cx, z - cz); L.strew([D + "pine_a", D + "pine_b", D + "pine_c"], 26, lambda x, z: 36 < d(x, z) < 74 and x > -896, 2.6, s=(.7, 1.05)); L.strew([D + "crystal_a", D + "crystal_b", D + "crystal_c", D + "rock_a", D + "rock_b", D + "rock_d"], 34, lambda x, z: 22 < d(x, z) < 74, 1.1); L.strew(["nature/crownlands/flowerbed_a", "nature/crownlands/rosebush_b"], 14, lambda x, z: 10 < d(x, z) < 48, 1.0, s=(.6, .9))
+    stalls(L, tailor=(-854, 11.4, 195), scribe=(-844, 13.4, 255))
     return L.done()
 
 
@@ -131,6 +134,7 @@ def saffra():
     S = Square(L); S.tell("tea", -6, -4); S.tell("spices", 9, -7); S.tell("rugs", 5, -4); S.tell("fruit", -13, -4); S.tell("chess", 10, 1); S.tell("unload", 0, -14); S.tell("tea", 12, 10); S.tell("crates_cat", -14, 5); S.tell("tubs", -4, -8); S.tell("rugs", -2, 13); S.tell("tubs", 6, 1)
     S.beds(T + "lamp", "props/flower_tub_a", 16); S.edges(EDGE["saffra"], 50); S.wide()
     d = lambda x, z: math.hypot(x - cx, z - cz); w = lambda x, z: math.hypot(x - pool[0], z - pool[1]); L.strew([G + "palm_a", G + "palm_b", G + "palm_c"], 26, lambda x, z: w(x, z) < 42, 2.0); L.strew([G + "palm_a", G + "palm_b", G + "palm_c"], 20, lambda x, z: 12 < d(x, z) < 64, 2.2, s=(.75, 1.05)); L.strew([G + "papyrus_a", "nature/crownlands/flowerbed_a", "nature/crownlands/rosebush_a", G + "papyrus_a"], 40, lambda x, z: 26 < w(x, z) < 38, .8); L.strew([T + "pots", "props/basket_a", "props/crate_a", "props/rug_a"], 26, lambda x, z: 10 < d(x, z) < 52, .8); L.strew([G + "cactus_a", G + "cactus_b", G + "rock_a", G + "rock_b"], 20, lambda x, z: 46 < d(x, z) < 82, 1.4)
+    stalls(L, tailor=(880.4, 10.2, 15), scribe=(870.4, 24.2, 105))
     return L.done()
 
 
@@ -183,6 +187,7 @@ def stiltmere():
         if sum(t["m"].endswith("lily_a") for t in L.things) >= 80: break
         x, z = cx + (L.g.random() * 2 - 1) * 80, cz + (L.g.random() * 2 - 1) * 80
         if wet(x, z) and not L.near(x, z, .9): L.put(["nature/crownlands/lily_a", "nature/moonwhisper/lily_a"][k % 2], x, z, k * 40, Y=.02, clear=False, solid="no")
+    L.things = [t for t in L.things if not (math.hypot(t["x"] - 873.6, t["z"] - 941.6) < 2.1 and t["m"].startswith("props/"))]; stalls(L, tailor=(874.6, 948.8, 105), scribe=(872.7, 941.4, 100), Y=TOPY)      # where the game of chess stood: the boards have no other room
     return L.done()
 
 
@@ -210,6 +215,7 @@ def emberhall():
     S = Square(L); S.tell("snowfolk", 6, -6); S.tell("broth", -6, -4); S.tell("sleds", 0, -10); S.tell("table", 10, -4); S.tell("chess", -11, -4); S.tell("unload", -6, -15); S.tell("crates_cat", 14, -2); S.tell("snowfolk", -14, 14, parts=[p for p in STORIES["snowfolk"][1:4]]); S.tell("warm", 0, 19, within=10, parts=[("town/emberhall/brazier", 0, 0, 0, dict(s=.8))] + STORIES["warm"][1:])
     [S.tell("light", x, z, parts=[("props/snow_lantern", 0, 0, 0, {})], within=3) for x, z in ((-3, -6), (3, -7), (-8, 1), (9, 3), (-3, 4), (4, 6))]; S.edges(EDGE["emberhall"], 40); S.wide()
     d = lambda x, z: math.hypot(x - cx, z - cz); L.strew([F + "fir_a", F + "fir_b", F + "fir_c"], 34, lambda x, z: 63 < d(x, z) < 81, 2.6); L.strew([F + "fir_a", F + "fir_b"], 9, lambda x, z: 30 < d(x, z) < 57, 2.8, s=(.6, .85)); L.strew([F + "snowdrift_a", F + "snowdrift_b"], 34, lambda x, z: 16 < d(x, z) < 80, 2.0, s=(.7, 1.2)); L.strew([F + "rock_a", F + "rock_b", F + "iceshard_b", F + "iceshard_c"], 22, lambda x, z: 40 < d(x, z) < 80, 1.3); L.strew(["props/barrel_a", "props/crate_b", "props/sack_a", "props/woodpile_a", T + "sled"], 22, lambda x, z: 14 < d(x, z) < 54, 1.0)
+    stalls(L, tailor=(-818, -809, 225), scribe=(-818, -830, 270))
     return L.done()
 
 
@@ -253,6 +259,7 @@ def gullsrest():
     S = Square(L); S.tell("nets", 4, -9); S.tell("boat_mended", -7, -9); S.tell("table", 5, 1); S.tell("chess", -10, 10); S.tell("crates_cat", 3, -15); S.tell("unload", 12, -11); S.tell("fruit", -3, 14); S.tell("tubs", -5, -4); S.tell("tubs", 8, 6)
     S.beds(T + "lamp", "props/flower_tub_b", 18); S.edges(EDGE["gullsrest"], 60); S.wide()
     ring(L, T + "wall", 8, 846, -840, 48, 100, 262, 1.6, .5); d = lambda x, z: math.hypot(x - cx, z - cz); L.strew([C + "windpine_a", C + "windpine_b", C + "windpine_c"], 26, lambda x, z: 24 < d(x, z) < 82 and x < 880, 2.8); L.strew([C + "rock_a", C + "rock_b", C + "driftwood_a", C + "driftwood_b", C + "shell_a"], 36, lambda x, z: 20 < d(x, z) < 82, 1.1); L.strew(["nature/crownlands/flowerbed_b", "nature/sunblossom/bush_b", "nature/crownlands/rosebush_b"], 26, lambda x, z: 12 < d(x, z) < 60 and x < 872, 1.0, s=(.6, .9))
+    stalls(L, tailor=(859, -814.8, 135), scribe=(870, -803.8, 180))
     return L.done()
 
 
@@ -282,6 +289,7 @@ def lastlight():
     S.beds(T + "lamp", "props/flower_tub_c", 18); S.edges(EDGE["lastlight"], 120); S.wide()
     d = lambda x, z: math.hypot(x - cx, z - cz); L.strew([E + "moonwood_a", E + "moonwood_b", E + "moonwood_c", E + "deadtree_a"], 20, lambda x, z: 54 < d(x, z) < 77, 4, s=(.75, 1.05)); L.strew([E + "nightrose_a", E + "glowbush_a", E + "nightrose_a"], 70, lambda x, z: 14 < d(x, z) < 76, .9); L.strew([E + "shard_a", E + "shard_b", E + "rock_a", E + "rock_b", E + "thorn_a"], 40, lambda x, z: 40 < d(x, z) < 77, 1.3)
     for k, (a, r) in enumerate(((225, 58), (300, 61), (320, 64), (246, 66), (200, 63))): x, z = at(r, a); L.put(E + "floating_rock_" + "abc"[k % 3], x, z, a, y=7 + 3 * (k % 3), s=.8, bob=.5, clear=False, solid="no")
+    stalls(L, tailor=(24.6, -659.4, 330), scribe=(20.6, -638.4, 300))
     return L.done()
 
 

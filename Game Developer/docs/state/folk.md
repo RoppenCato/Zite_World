@@ -27,7 +27,7 @@ Owner: Dale. Code `game/src/folk/`, tables `game/data/npcs.json passers.json que
 It can be taken two levels before its own (or from `from`; a boss's from its own, `Quests.hard`), and is seen in grey five before that. A thing that falls by chance is never long in coming: each fall without it adds a fifth.
 `xp` is a share of its level's own (all quests of a level together 0.25 to 0.75 of it, 0.46 in the middle), `coins` are kills of its level. The eight pieces of the Zite hang on each other in order, boss after boss; nothing else hangs on a boss but the end of the story and `cr_half`.
 **Two rules, both checked by `folk.sh`:** no way onward (a quest that sends him to a land of higher level) has a boss behind it, however deep; and a hero who does each quest as it comes, the easiest first, and never goes to a boss, has two open at once at every level from 1 to 60. So each level from 8 on needs two plain quests that open there (`level` two above it), and whoever takes one away hears of it.
-With the 62 plain quests of 2026-12-30 the levels' experience was shared out anew: all levels together 28.6 levels' worth instead of 26.7, no level below 60 changed by more than 0.28; levels 12, 29, 35, 43, 46 and 50 had none before and have 0.28 now; a boss's quest gives a fifth less experience than it did, and up to twice the coins. Coins of all quests together 650 kills' worth instead of 476.
+With the 62 plain quests of 2026-12-30 the levels' experience was shared out anew: all levels together 28.6 levels' worth instead of 26.7, no level below 60 changed by more than 0.28; levels 12, 29, 35, 43, 46 and 50 had none before and have 0.28 now; a boss's quest gives a fifth less experience than it did, and up to twice the coins. Coins of all quests together 650 kills' worth instead of 476. Played by `first_hour from=6`: a warrior was 7 after 20 minutes, a magician after 15, both with two goes at King Gloop between; the book was never empty.
 A thing to pick up has its own model (`props/quest/<id>`), or another's that will do (`model` in its row), or a turned shape (`looks`). Where he may look at a lair without waking who lives there is a row in `places` (`snore_spot`, `palace_view`).
 A new quest is a row in `quests.json`; a new person a row in `npcs.json`. Then `sh tools/folk.sh`.
 
@@ -66,7 +66,7 @@ A person on a deck: `y` in `world/places/<hub>.json` is the height over the sea.
 
 ## What stands in for something
 
-Clothes of the starter's people (`npcs.json`, `stand_ins`) until `models/folk/<id>.glb`; its deer until `models/mounts/<id>.glb` (a node `seat`); turned shapes until `models/quest/<thing>.glb`, `props/chest props/herb_1..3 props/waystone` (a node `core` that turns).
+Clothes of the starter's people (`npcs.json`, `stand_ins`) until `models/folk/<id>.glb`; its deer until `models/mounts/<id>.glb` (a node `seat`); turned shapes until `models/props/quest/<thing>.glb`, `props/chest props/herb_1..3 props/waystone` (a node `core` that turns).
 
 ## Small rules worth knowing
 

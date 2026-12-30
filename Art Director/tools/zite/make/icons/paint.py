@@ -14,7 +14,7 @@ def lin(c): c = np.asarray(c, F); return np.where(c <= .04045, c / 12.92, ((c + 
 def srgb(c): c = np.clip(c, 0, 1); return np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055)
 @functools.lru_cache(None)
 def _hex(h): h = h.lstrip('#'); return tuple(lin([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]).tolist())
-NAMES = dict(red='#ff3a2a', blood='#c8102a', deepred='#5a0616', orange='#ff8a1e', amber='#ffb42e', gold='#ffd35a', yellow='#ffe85a', white='#ffffff', cream='#fff0cc', steel='#a8c4ee', sky='#58b8ff', blue='#2f6bff', cyan='#5ff0ff', ice='#c4f6ff', teal='#1fd6b8', green='#4fe05a', lime='#b8f03a', violet='#9a4cff', pink='#ff62c8', magenta='#ff3ad0', indigo='#3a2cc8', navy='#0c1440', night='#0a0820', ember='#ff5a12', lilac='#cfa8ff', turquoise='#26e0d8')
+NAMES = dict(red='#ff3a2a', blood='#c8102a', deepred='#5a0616', orange='#ff8a1e', amber='#ffb42e', gold='#ffd35a', yellow='#ffe85a', white='#ffffff', cream='#fff0cc', steel='#a8c4ee', sky='#58b8ff', blue='#2f6bff', cyan='#5ff0ff', ice='#c4f6ff', teal='#1fd6b8', green='#4fe05a', lime='#b8f03a', violet='#9a4cff', pink='#ff62c8', magenta='#ff3ad0', indigo='#3a2cc8', navy='#0c1440', night='#0a0820', ember='#ff5a12', lilac='#cfa8ff', turquoise='#26e0d8', volt='#ffe98a')
 def C(c):
     """a colour: a name, '#rrggbb', or (colour, how strong)"""
     if isinstance(c, tuple) and len(c) == 2: return C(c[0]) * c[1]
@@ -97,7 +97,7 @@ def normal(h, k=1.0):
     gy, gx = np.gradient(h, 2 / N); nx, ny, nz = -gx * k, gy * k, np.ones_like(h); l = np.sqrt(nx * nx + ny * ny + 1); return nx / l, ny / l, nz / l
 def arc(cx, cy, r, a0, a1, n=40, ry=None, tilt=0):
     """points along an arc; ry: an ellipse, tilt: turned"""
-    t = np.radians(np.linspace(a0, a1, n)); x, y = np.cos(t) * r, np.sin(t) * (r if ry is None else ry); q = math.radians(tilt); return np.stack([cx + x * math.cos(q) - y * math.sin(q), cy + x * math.sin(q) + y * math.cos(q)], 1)
+    t = np.radians(np.linspace(a0, a1, n)); x, y = np.cos(t) * r, np.sin(t) * (r if ry is None else ry); q = math.radians(tilt); return list(zip((cx + x * math.cos(q) - y * math.sin(q)).tolist(), (cy + x * math.sin(q) + y * math.cos(q)).tolist()))
 def star(n, r, r2, x=0, y=0, a=90): return [(x + (r if i % 2 == 0 else r2) * math.cos(math.radians(a + 180 * i / n)), y + (r if i % 2 == 0 else r2) * math.sin(math.radians(a + 180 * i / n))) for i in range(2 * n)]
 def place(P, x=0, y=0, s=1.0, rot=0, flip=False):
     """an outline set somewhere else"""
@@ -212,12 +212,13 @@ class P:
         if inner is not None: o = o + C(inner) * (ss(0, bevel * 1.6, d) ** 1.5 * (.5 + n))[..., None]
         if shadow: q = blur(m, .05); p.dark(samp(q, X - .035, Y + .05), shadow)
         p.over(m, o * k); p.m = m; p.d = d; return p
-    def obj(p, name, x=0, y=0, size=1.0, rot=0, key=('#fff0dc', .72), rl=('#ffb26a', 1.0), rr=('#8ab4ff', 1.0), amb=('#b0a8ff', .60), low=('#7a4cff', .25), glow=1.0, flip=False, shadow=.7, tint=None, line=.35, aura=None, dim=1.0, sat=1.0, fade=None, alpha=1.0, squash=1.0, turnlights=True):
-        """a thing photographed by studio.py. size 1: fills the square; rot against the clock; key amb rl rr low: the colour (and strength) of each light; glow: what shines by itself (a colour may be given); aura: light round its outline (colour, strength, how far); line: a dark soft outline; tint: multiplies its own colours; dim: all of it; fade (x0, y0, x1, y1): vanishes from the first point to the second"""
+    def obj(p, name, x=0, y=0, size=1.0, rot=0, key=('#fff0dc', .72), rl=('#ffb26a', 1.0), rr=('#8ab4ff', 1.0), amb=('#b0a8ff', .60), low=('#7a4cff', .25), glow=1.0, flip=False, shadow=.7, tint=None, mono=0.0, cap=None, line=.35, aura=None, dim=1.0, sat=1.0, fade=None, alpha=1.0, squash=1.0, turnlights=True):
+        """a thing photographed by studio.py. size 1: fills the square; rot against the clock; key amb rl rr low: the colour (and strength) of each light; glow: what shines by itself (a colour may be given); aura: light round its outline (colour, strength, how far); line: a dark soft outline; mono: 1 takes its own colours away first; cap: no light on it stronger than this (mirrors); tint: multiplies its own colours; dim: all of it; fade (x0, y0, x1, y1): vanishes from the first point to the second"""
         o = _obj(name); t = math.radians(-rot); u, v = (X - x) / size, (Y - y) / size / squash; u, v = u * math.cos(t) - v * math.sin(t), u * math.sin(t) + v * math.cos(t); u = -u if flip else u; ins = ((np.abs(u) < 1) & (np.abs(v) < 1)); a = samp(o['a'], u, v) * ins; c = np.zeros((N, N, 3), F)
         if flip: rl, rr = rr, rl
         for n_, q in (('key', key), ('amb', amb), ('rl', rl), ('rr', rr), ('low', low)):
-            if q is not None: c += samp(o[n_], u, v) * C(q)
+            if q is not None: w = samp(o[n_], u, v); w = w if cap is None else w * (cap / np.maximum(cap, w.max(-1, keepdims=True))); c += w * C(q)
+        if mono: c = c * (1 - mono) + c.max(-1, keepdims=True) * mono
         if tint is not None: c = c * C(tint)
         if sat != 1.0: g = c.mean(-1, keepdims=True); c = np.maximum(g + (c - g) * sat, 0)
         if 'glow' in o and glow: c += samp(o['glow'], u, v) * (C(glow) if not isinstance(glow, (int, float)) else glow)

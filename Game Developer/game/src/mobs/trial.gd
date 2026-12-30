@@ -48,7 +48,13 @@ static func area(id: String, off := 0.0) -> bool:
 # ---------------------------------------------------------------- what he is told, for a man of straw who can walk
 
 static var watches := false
+static var hand := 1.0                ## how many of a hundred he sees in time: 0.9 a good hand, 0.7 a sensible one, 0.4 a careless one
+const EYES := 0.3                    ## seconds until he understands what he sees
 static var reds: Array = []          ## {shape, q, h, until}
+
+## Something that turns or rolls or stays: it is red too, for a while, and he sees which way it goes. shape "but": everywhere except within r of the places `at`.
+static func sweep(shape: String, q: Dictionary, rate: float, wait: float, secs: float) -> void:
+	if watches: reds.append({"shape": shape, "q": q, "h": null, "from": Mobs.clock + wait, "rate": rate, "until": Mobs.clock + wait + secs, "born": Mobs.clock, "misses": randf() > hand})
 
 static func gone(h: Fx.Handle) -> void: if not reds.is_empty(): reds = reds.filter(func(r: Dictionary) -> bool: return r.h != h)
 
@@ -60,14 +66,24 @@ static func danger(p: Vector3) -> float:
 	var n := 0.0
 	reds = reds.filter(func(r: Dictionary) -> bool: return r.until > Mobs.clock)
 	for r in reds:
+		if r.misses or Mobs.clock < r.born + EYES: continue
 		var q: Dictionary = r.q
 		var inside := false
+		var soon: float = 1.0 + 2.0 / (0.4 + r.until - Mobs.clock)
+		if r.has("rate"):
+			soon = 0.0
+			for ahead: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
+				var yaw_: float = float(q.get("yaw", 0.0)) + r.rate * maxf(0.0, Mobs.clock + ahead - r.from)
+				if r.shape == "line" and MobMove.in_line(h, q.at, yaw_, q.long, q.wide) or r.shape == "cone" and MobMove.in_cone(h, q.at, yaw_, q.wide, q.r): soon = maxf(soon, 4.0 - 2.5 * ahead)
+			if r.shape == "but": soon = 0.0 if (q.at as Array).any(func(s: Vector3) -> bool: return Vector2(s.x - p.x, s.z - p.z).length() < float(q.r) - 0.6) else 3.0 + 0.05 * (q.at as Array).map(func(s: Vector3) -> float: return Vector2(s.x - p.x, s.z - p.z).length()).min()
+			n += soon
+			continue
 		match r.shape:
 			"circle": inside = MobMove.in_circle(h, q.at, q.r)
 			"ring": inside = MobMove.in_ring(h, q.at, q.r0, q.r)
 			"cone": inside = MobMove.in_cone(h, q.at, q.yaw, q.wide, q.r)
 			"line": inside = MobMove.in_line(h, q.at, q.yaw, q.long, q.wide)
-		if inside: n += 1.0 + 2.0 / (0.4 + r.until - Mobs.clock)
+		if inside: n += soon
 	for z in Lies.list:
 		if z.heals > 0.0 or z.way != Vector2.ZERO or z.much <= 0.0 and z.aura.is_empty(): continue
 		if z.test.is_valid():

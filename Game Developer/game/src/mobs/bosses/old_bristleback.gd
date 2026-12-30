@@ -18,7 +18,7 @@ func ran_into(p: Vector3) -> void:
 	for n: Node3D in stones.duplicate():
 		if Vector2(n.position.x - p.x, n.position.z - p.z).length() > 4.5: continue
 		Fx.play("%s_stone" % id, {"at": n.position + Vector3(0, 1.2, 0), "r": 2.4, "school": "physical"})
-		Snd.at("%s_stone" % id, n.position, 1.4)
+		Mobs.heard("%s_stone" % id, n.position, 1.4)
 		stones.erase(n)
 		breaks_thing(n)
 		dazes(5.0, 0.5)

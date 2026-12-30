@@ -13,7 +13,7 @@ def rng(s): return np.random.RandomState(int(s) % 99991)
 zw.rng = rng
 ST = {}
 def look(**k): ST.update(k); return ST
-CROWN = dict(wall='#ffe9c0', stone=('#fff6e4', '#ffeeda', '#f6eaf2'), trim='#fffaf0', roof=('#17a5a8', '#22bdb6', '#38d2c4', '#1793a8'), wood='#8d5b52', leaf='#2a78b8', glass='#ffbe55', metal='gold', green=('leafdark', 'leaf', 'leaf2'), bloom=('#ff7fb8', '#ffa9d0', '#ffffff'), cloth=('#2f6fe0', 'gold'), under='#a58ac0', plinth=('#e6d8f2', '#d8caf0', '#f0e0ea'))
+CROWN = dict(wall='#ffe9c0', stone=('#f5e8d2', '#f2e0c8', '#e6daea'), trim='#fbf1e2', roof=('#17a5a8', '#22bdb6', '#38d2c4', '#1793a8'), wood='#8d5b52', leaf='#2a78b8', glass='#ffbe55', metal='gold', green=('leafdark', 'leaf', 'leaf2'), bloom=('#ff7fb8', '#ffa9d0', '#ffffff'), cloth=('#2f6fe0', 'gold'), under='#a58ac0', plinth=('#e6d8f2', '#d8caf0', '#f0e0ea'))
 look(**CROWN)
 def pick(g, c, l=.05, h=5): c = c if isinstance(c, (list, tuple)) else [c]; return tone(C(c[g.randint(len(c))]), g.uniform(1 - l, 1 + l), g.uniform(.92, 1.1), g.uniform(-h, h))
 # ---------------------------------------------------------------- plain pieces
@@ -41,10 +41,12 @@ def sweep(P, w, t, up=(0, 0, 1), col='trim', closed=False, ends=True, prof=None,
 def band(w, d, z, h=.28, out=.14, col='trim', r=0.0):
     """a string course round a body w by d"""
     return at(box((w + 2 * out, d + 2 * out, h), min(.07, h * .3), C(ST.get(col, col) if isinstance(ST.get(col, col), str) else ST.get(col)[0])), (0, 0, z)) if 0 else crisp(box((w + 2 * out, d + 2 * out, h), min(.07, h * .3), C(first(col)), at_=(0, 0, z)), 30)
+PLASTER = .80      # walls give a little light of their own: in the shade they stay warm, never grey
+def lit(s, a=None): s.a = np.minimum(s.a, PLASTER if a is None else a); return s
 def first(c): c = ST.get(c, c) if isinstance(c, str) else c; return c[0] if isinstance(c, (list, tuple)) and isinstance(c[0], str) else c
 def body(w, d, h, z=0.0, col='wall', taper=.985, belly=.0, cuts=(3, 3, 3), bev=.12, c=(0, 0)):
     """a plastered body from z up; its foot goes down with stones of its own (footing)"""
-    s = box((w, d, h), bev, C(first(col)), cuts, top=taper, belly=belly); s.p += [c[0], c[1], z + h / 2]; return crisp(s, 40)
+    s = box((w, d, h), bev, C(first(col)), cuts, top=taper, belly=belly); s.p += [c[0], c[1], z + h / 2]; return lit(crisp(s, 40))
 def footing(w, d, h=.7, down=1.5, c=(0, 0), seed=0, size=1.1, out=.16, stones=True):
     """the hewn stones a house stands on, h high, from `down` below"""
     g = rng(seed); L = [block((w + out, d + out, h + down - .06), (c[0], c[1], -down), 'plinth')]
@@ -150,29 +152,29 @@ def shingle(S, rows, n, cols=None, lap=.34, thick=.09, seed=0, closed=False, a=1
         lift = np.array([.05, .05, .95, 1.25, 1.25, .95]) * thick; P = Q(U.ravel(), VV.ravel()).reshape(N_, 6, 3) + N[:, None] * (lift[None, :, None] + g.uniform(-.12, .12, (N_, 1, 1)) * thick); low = P[:, 2:6] - N[:, None] * thick * .95 - D[:, None] * thick * .15; pts = np.concatenate([P, P[:, 2:6], low], 1); nx = np.array([-.35, .35, .45, .22, -.22, -.45]); n1 = unit(N[:, None] + X[:, None] * nx[None, :, None]); n2 = unit(D[:, None] * 1.0 + N[:, None] * .25 + X[:, None] * np.array([.7, .3, -.3, -.7])[None, :, None]); nn = np.concatenate([n1, n2, n2], 1)
         b = base[g.randint(len(base), size=N_)] * np.stack([g.uniform(1 - tint, 1 + tint, N_), g.uniform(.9, 1.1, N_), g.uniform(.9, 1.1, N_)], 1); b = unlab(b); cc = np.stack([dusky(b, .40)] * 2 + [b, sunny(b, .5), sunny(b, .5), b] + [dusky(b, .25)] * 4 + [dusky(b, .7)] * 4, 1); F = np.array([(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 5), (6, 10, 7), (7, 10, 11), (7, 11, 8), (8, 11, 12), (8, 12, 9), (9, 12, 13)]); PP.append(pts.reshape(-1, 3)); NN.append(nn.reshape(-1, 3)); CC.append(cc.reshape(-1, 3)); f = (np.arange(N_)[:, None, None] * 14 + F[None]).reshape(-1, 3) + k0; T = pts[0]; f = f if np.cross(T[1] - T[0], T[2] - T[0]) @ N[0] > 0 else f[:, ::-1]; FF.append(f); k0 += N_ * 14
     s = Skin(np.concatenate(PP), np.concatenate(FF)); s.n = np.concatenate(NN); s.c = np.concatenate(CC); s.a[:] = a; return s
-def finial(h=1.2, r=.16, col=None, kind='spike', n=6):
+def finial(h=1.2, r=.16, col=None, kind='spike', n=5):
     """gold on a roof's end"""
-    p = {'spike': [(.5, -.08), (.9, .0), (1.0, .10), (.45, .22), (.30, .27), (.85, .36), (.85, .46), (.30, .56), (.22, .62), (0, 1.0)], 'ball': [(.5, -.1), (.5, .12), (.3, .2), (1.15, .42), (1.3, .6), (1.0, .82), (0, 1.0)]}[kind]; s = crisp(turn([(a * r, z * h) for a, z in p], n), 40); return metal(s, col or ST['metal'])
-def gable(w, d, h, over=.55, front=.6, rise=.35, p=1.25, rows=None, tile=.75, cols=None, seed=0, trim='trim', ridge=True, fin=1.2, sheet=.14, thick=.09, hip=0.0, back=True):
+    p = {'spike': [(.5, -.08), (1.0, .02), (.95, .12), (.32, .25), (.85, .40), (.30, .56), (0, 1.0)], 'ball': [(.5, -.1), (.5, .12), (.3, .2), (1.15, .42), (1.3, .6), (1.0, .82), (0, 1.0)]}[kind]; s = crisp(turn([(a * r, z * h) for a, z in p], n), 40); return metal(s, col or ST['metal'])
+def gable(w, d, h, over=.55, front=.6, rise=.35, p=1.25, rows=None, tile=.9, cols=None, seed=0, trim='trim', ridge=True, fin=1.2, sheet=.14, thick=.09, hip=0.0, back=True):
     """a swept roof, its ridge along y from the front gable to the back, over walls w (x) by d (y) whose top is at z 0; h: how high the ridge is over them. over, front: how far it stands out at the eaves and the gables; rise: how far the ridge climbs at its ends; p: 1 straight, 1.3 hollow like a tent; hip: how far the gables lean in at the top.
     Gives (skin, z(x): the roof's height over the wall at x, for the gable's wall)"""
     W = w / 2 + over; vw = (w / 2) / W; z0 = h - h; H = h / (1 - (1 - vw) ** p); base = -H * (1 - vw) ** p; zz = lambda x: H * np.clip(1 - np.abs(x) / W, 0, 1) ** p + base; yf = d / 2 + front
     def side(sg):
         def S(u, v): u, v = np.asarray(u, float), np.asarray(v, float); t = 2 * u - 1; y = t * (yf + .35 * (1 - v) * (1 if hip == 0 else 0) - hip * (1 - v)); return np.stack([sg * v * W, y, zz(v * W) + rise * np.abs(t) ** 3 * (1 - .45 * v)], -1)
         return S
-    L = []; slope = math.hypot(W, H); rows = rows or max(3, round(slope / tile)); n = max(3, round(2 * yf / tile))
+    small = w < 3; L = []; slope = math.hypot(W, H); rows = rows or max(3, round(slope / tile)); n = max(3, round(2 * yf / tile))
     for sg in (1, -1):
-        S = side(sg); L.append(shingle(S, rows, n, cols, seed=seed + sg, thick=thick)); u, v = np.meshgrid(np.linspace(.004, .996, 7), np.linspace(0, 1.0, 6), indexing='ij'); net = S(u, v) - [0, 0, sheet * .5]; q = cloth(net if sg < 0 else net[::-1], first('under'), sheet); q = outside(crisp(q, 40)); L.append(q)
+        S = side(sg); L.append(shingle(S, rows, n, cols, seed=seed + sg, thick=thick)); u, v = np.meshgrid(np.linspace(.004, .996, 3 if small else 6), np.linspace(0, 1.0, 4 if small else 6), indexing='ij'); net = S(u, v) - [0, 0, sheet * .5]; q = cloth(net if sg < 0 else net[::-1], first('under'), sheet); q = outside(crisp(q, 40)); dye(q, dusky(C((cols or ST['roof'])[0]), .35), (q.n[:, 2] > .1) * 1.0); L.append(q)
         for e in ((0.0, 1.0) if back else (0.0,)):
-            t = np.linspace(0, 1.03, 8); P = S(np.full(8, e), np.minimum(t, 1)) ; P = P + (t > 1)[:, None] * (P - P[-2]) * .1; P[:, 1] += (-.05 if e == 0 else .05); L.append(sweep(P, .12, .34, (0, 0, 1), trim, mid=-.04))
+            k = 5 if small else 7; t = np.linspace(0, 1.03, k); P = S(np.full(k, e), np.minimum(t, 1)) ; P = P + (t > 1)[:, None] * (P - P[-2]) * .1; P[:, 1] += (-.05 if e == 0 else .05); L.append(sweep(P, .12, .34, (0, 0, 1), trim, mid=-.04))
     if ridge:
-        t = np.linspace(0, 1, 9); P = side(1)(t, t * 0) + [0, 0, .02]; c = tone(C((cols or ST['roof'])[0]), .86, 1.05); L.append(crisp(pipe(P, .17, 6, 16, c, bump=lambda t, a: .16 * (int(t * 16) % 2)), 60))
+        t = np.linspace(0, 1, 9); P = side(1)(t, t * 0) + [0, 0, .02]; c = tone(C((cols or ST['roof'])[0]), .86, 1.05); L.append(crisp(pipe(P, .11 if small else .17, 5, 7 if small else 12, c, bump=lambda t, a: .16 * (int(t * (7 if small else 12) + .5) % 2)), 60))
     if fin:
         for e, sg in ((0.0, -1), (1.0, 1)): L.append(at(finial(fin), side(1)(np.array([e]), np.array([0.0]))[0] + [0, -sg * .15, .05]))
     return fuse(L), lambda x: zz(np.asarray(x, float))
 def gablewall(w, zf, t=.3, col='wall', down=0.0, n=4):
     """the wall under a gable roof, face at y = 0 (thick t inward), its top following zf(x)"""
-    x = np.linspace(-w / 2, w / 2, n * 2 + 1); o = [(-w / 2, -down)] + [(w / 2, -down)] + [(q, max(zf(q) - .05, -down + .01)) for q in x[::-1]]; s = slab(o, t, .01, C(first(col))); s.p[:, 1] += t / 2; return crisp(s, 40)
+    x = np.linspace(-w / 2, w / 2, n * 2 + 1); o = [(-w / 2, -down)] + [(w / 2, -down)] + [(q, max(zf(q) - .05, -down + .01)) for q in x[::-1]]; s = slab(o, t, .01, C(first(col))); s.p[:, 1] += t / 2; return lit(crisp(s, 40))
 _PR = dict(bell=[(0, 1), (.07, .86), (.16, .70), (.30, .54), (.50, .38), (.62, .24), (.69, .13), (.82, .04), (1.0, -.02)], onion=[(0, 1), (.05, .86), (.14, .74), (.40, .60), (.74, .44), (.86, .29), (.80, .13), (.72, .04), (.86, -.02)], hat=[(0, 1), (.08, .80), (.20, .57), (.38, .33), (.62, .13), (1.0, -.02)], dome=[(0, 1), (.18, .97), (.45, .86), (.72, .66), (.90, .38), (.97, .12), (1.0, 0)], cone=[(0, 1), (.30, .68), (.62, .36), (1.0, 0)], tulip=[(0, 1), (.06, .80), (.15, .62), (.34, .50), (.60, .40), (.74, .26), (.72, .12), (.80, .04), (1.0, -.03)])
 def profile(kind, m=60):
     P = np.array(_PR[kind] if isinstance(kind, str) else kind, float); q = np.array([spline(P, t) for t in np.linspace(0, 1, m)]); q[:, 0] = np.maximum(q[:, 0], 0); l = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]); return q, l / l[-1]
@@ -186,15 +188,18 @@ def bell(r, h, kind='bell', rows=None, tile=.75, sides=0, cols=None, seed=0, fin
     if trim: u = np.arange(max(12, sides * 3)) / max(12, sides * 3); L.append(sweep(S(u, u * 0 + 1.0) - [0, 0, .05], .12, .16, (0, 0, 1), 'trim', closed=True))
     if fin: L.append(at(finial(fin, finr or .10 + fin * .05), (lean[0], lean[1], h - fin * .06)))
     return fuse(L)
+def roof4(w, d, h, kind='bell', over=.6, z=0.0, **k):
+    """a four-sided turned roof over a house w by d, going `over` beyond its walls, its eaves at z"""
+    r = (min(w, d) / 2 + over) * math.sqrt(2); f = (max(w, d) / 2 + over) / (min(w, d) / 2 + over); return at(bell(r, h, kind, sides=4, nmin=8, **k), (0, 0, z), (0, 0, 0), (f, 1, 1) if w > d else (1, f, 1))
 def dormer(w=1.3, h=1.3, d=1.6, rh=1.0, glass='warm', seed=0, col='wall', cols=None, **k):
     """a small house on a roof: its window's wall at y = 0, its foot at z 0, it goes d back"""
-    r, zf = gable(w, d, rh, .22, .22, .12, 1.2, tile=.5, seed=seed, fin=.6, cols=cols, thick=.06, back=False); return fuse([body(w, d, h + .6, -.6, col, 1.0, cuts=(1, 1, 1), bev=.04, c=(0, d / 2)), at(gablewall(w, zf, .2, col, n=2), (0, 0, h)), at(win(w * .52, h * .82, glass, sill=True, bars=(1, 1), f=.10, seed=seed, **k), (0, 0, h * .12)), at(r, (0, d / 2, h))])
+    r, zf = gable(w, d, rh, .22, .22, .12, 1.2, tile=.62, seed=seed, fin=.6, cols=cols, thick=.06, back=False); return fuse([body(w, d, h + .6, -.6, col, 1.0, cuts=(1, 1, 1), bev=.04, c=(0, d / 2)), at(gablewall(w, zf, .2, col, n=2), (0, 0, h)), at(win(w * .52, h * .82, glass, sill=True, bars=(1, 1), f=.10, seed=seed, **k), (0, 0, h * .12)), at(r, (0, d / 2, h))])
 def chimney(w=.8, h=2.0, seed=0, pots=2):
     L = [block((w, w * .8, h), (0, 0, -.0), 'wall', .94), block((w * 1.2, w, .18), (0, 0, h * .80), 'trim'), block((w * 1.25, w * 1.05, .2), (0, 0, h), 'trim')]
     for i in range(pots): L.append(crisp(turn([(.13, 0), (.17, .05), (.13, .36), (.17, .42), (.10, .43), (.06, .2)], 7, C(ST['roof'][1])), 40)); L[-1].p += [(i - (pots - 1) / 2) * w * .48, 0, h + .2]
     return fuse(L)
 # ---------------------------------------------------------------- banisters, balconies, arches, towers
-def baluster(h=.72, r=.085, n=5, col='trim'): return paint_(turn([(r * 1.1, 0), (r * .6, h * .12), (r * 1.25, h * .34), (r * .6, h * .72), (r * 1.1, h)], n), first(col))
+def baluster(h=.72, r=.085, n=5, col='trim'): A = np.arange(n) / n * TAU + math.pi / n; return paint_(loft([np.stack([np.cos(A) * q, np.sin(A) * q, A * 0 + z], 1) for q, z in ((r * .7, 0), (r * 1.3, h * .32), (r * .6, h * .74), (r * 1.1, h))], caps=(False, False)), first(col))
 def balus(P, h=1.0, gap=.42, posts=True, col='trim', n=4, r=.09, rail=.24):
     """a banister along the points P (its foot): rail, round balusters, posts at the ends"""
     P = np.asarray(P, float); l = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); m = max(1, round(l[-1] / gap)); Q = lambda t: np.array([np.interp(t, l, P[:, i]) for i in range(3)]); L = [sweep(P + [0, 0, h - .08], rail, .16, (0, 0, 1), col), sweep(P + [0, 0, .06], rail * .85, .12, (0, 0, 1), col)]; b = baluster(h - .28, r, n, col); L += [at(b, Q((i + .5) / m * l[-1]) + [0, 0, .12]) for i in range(m)]
@@ -209,12 +214,12 @@ def balcony(w=2.4, out=1.1, seed=0, flowers=60, door_=True, glass='warm', h=2.3)
     return fuse(L)
 def wallarch(W, H, t, w, h, kind='round', col='wall', at_=0.0, n=7):
     """a wall W wide, H high, t thick (y from 0 back to t), with an opening w by h in it; its foot at z 0"""
-    o = archline(w, h, n, kind); o = o + [at_, 0]; P = [(-W / 2, 0)] + [tuple(q) for q in o] + [(W / 2, 0), (W / 2, H), (-W / 2, H)]; s = slab(P[::-1], t, .02, C(first(col))); s.p[:, 1] += t / 2; return crisp(s, 35)
+    o = archline(w, h, n, kind); o = o + [at_, 0]; P = [(-W / 2, 0)] + [tuple(q) for q in o] + [(W / 2, 0), (W / 2, H), (-W / 2, H)]; s = slab(P[::-1], t, .02, C(first(col))); s.p[:, 1] += t / 2; return lit(crisp(s, 35))
 def arcade(n, w, h, pier=.7, t=.6, H=None, kind='round', col='wall', capital=True, cols=None, col_h=None, round_=True):
     """n arches in a row, each w wide and h high on round pillars; the wall over them up to H; y from 0 to t, its middle at x 0. Gives (skin, total width)"""
     W = n * w + (n + 1) * pier; H = H or h + .8; sp = h - w / 2 if kind == 'round' else h - w * .35 / 2 if kind == 'flat' else h - w * .72; L = []; P = [(-W / 2, sp)]
     for i in range(n): c = -W / 2 + pier + w / 2 + i * (w + pier); o = archline(w, h, 5, kind)[1:-1]; P += [(x + c, max(z, sp)) for x, z in o]; q = at(frame(archline(w, h, 5, kind)[1:-1], .22, .1, 'trim'), (c, 0, 0)); L.append(q)
-    P += [(W / 2, sp), (W / 2, H), (-W / 2, H)]; s = slab(P[::-1], t, .02, C(first(col))); s.p[:, 1] += t / 2; L.append(crisp(s, 35))
+    P += [(W / 2, sp), (W / 2, H), (-W / 2, H)]; s = slab(P[::-1], t, .02, C(first(col))); s.p[:, 1] += t / 2; L.append(lit(crisp(s, 35)))
     for i in range(n + 1): x = -W / 2 + pier / 2 + i * (w + pier); r = pier * .40; L.append(at(crisp(turn([(r * 1.5, -.3), (r * 1.5, .22), (r * 1.15, .32), (r * 1.0, .45), (r * .92, sp * .6), (r * .85, sp - .5), (r * 1.1, sp - .42), (r * 1.0, sp - .34), (r * 1.45, sp - .08), (r * 1.5, sp + .02)], 8, C(first('trim'))), 40), (x, t / 2, 0)))
     return fuse(L), W
 def ring(r, z, h=.3, out=.16, n=16, col='trim'):
@@ -222,8 +227,8 @@ def ring(r, z, h=.3, out=.16, n=16, col='trim'):
     return crisp(turn([(r - .1, z - h / 2), (r + out * .6, z - h / 2), (r + out, z - h * .1), (r + out, z + h * .3), (r + out * .5, z + h / 2), (r - .1, z + h / 2)], n, C(first(col))), 35)
 def shaft(r0, r1, h, z=0.0, n=16, col='wall', flare=1.12, down=1.5, rows=6, sides=0):
     """a round tower's body: a broad foot, drawn in a little, n corners"""
-    P = [(r0 * flare, z - down), (r0 * flare, z + .1), (r0 * (1 + (flare - 1) * .4), z + h * .05 + .3)] + [(lerp(r0, r1, ss(0, 1, t)), z + h * t) for t in np.linspace(.12, 1, rows)]; return turn(P, n, C(first(col)))
-def round_win(r, z, a, w=.7, h=1.4, **k): return at(at(win(w, h, **k), (0, -r + .03, z)), (0, 0, 0), (0, 0, a))
+    P = [(r0 * flare, z - down), (r0 * flare, z + .1), (r0 * (1 + (flare - 1) * .4), z + h * .05 + .3)] + [(lerp(r0, r1, ss(0, 1, t)), z + h * t) for t in np.linspace(.12, 1, rows)]; return lit(turn(P, n, C(first(col))))
+def round_win(r, z, turn_, w=.7, h=1.4, **k): return at(at(win(w, h, **k), (0, -r + .03, z)), (0, 0, 0), (0, 0, turn_))
 def gallery(r, z, out=.7, h=1.0, n=16, bal=True, col='trim', gap=.5, corbels=10):
     """a walk round a tower at height z on a swelling corbel, with a banister"""
     L = [crisp(turn([(r - .15, z - out * 1.5), (r + .05, z - out * 1.3), (r + out * .35, z - out * .75), (r + out * .85, z - .32), (r + out, z - .26), (r + out + .06, z), (r - .1, z)], n, C(first(col))), 45)]
@@ -257,16 +262,21 @@ def warp(s, fn):
     return s
 def lean(k=(0, 0), swell=0.0, h=10.0, twist=0.0):
     """for warp(): leans by k metres at height h, swells in the middle, turns a little"""
-    def f(p): t = np.clip(p[:, 2] / h, -.05, 2); a = np.radians(twist) * t; x, y = p[:, 0] * (1 + swell * 4 * t * (1 - np.minimum(t, 1))), p[:, 1] * (1 + swell * 4 * t * (1 - np.minimum(t, 1))); p[:, 0], p[:, 1] = x * np.cos(a) - y * np.sin(a) + k[0] * t ** 1.4 * (t > 0), x * np.sin(a) + y * np.cos(a) + k[1] * t ** 1.4 * (t > 0); return p
+    def f(p): t = np.clip(p[:, 2] / h, -.05, 2); a = np.radians(twist) * t; x, y = p[:, 0] * (1 + swell * 4 * t * (1 - np.minimum(t, 1))), p[:, 1] * (1 + swell * 4 * t * (1 - np.minimum(t, 1))); p[:, 0], p[:, 1] = x * np.cos(a) - y * np.sin(a) + k[0] * np.maximum(t, 0) ** 1.4, x * np.sin(a) + y * np.cos(a) + k[1] * np.maximum(t, 0) ** 1.4; return p
     return f
 OUT = 'out/game/models/'
+def squat(k, z0=2.9):
+    """for warp(): what stands over z0 is made k times as high"""
+    def f(p): p[:, 2] = np.where(p[:, 2] > z0, z0 + (p[:, 2] - z0) * k, p[:, 2]); return p
+    return f
 def done(path, solids, cloths=None, extra=None, ground=0.0, check=True, **k):
     """finished, checked, written: path as in names.md; extra: {mesh name: skin or (skin, nought)}"""
     name = path.split('/')[-1]; root = args()[0] if args() else OUT; P = {}; s = fuse(solids); 
     if check:
         u, inv, vol = right(s); bad = [i for i in range(len(u)) if vol[i] < -1e-3]
         if bad: print('   INSIDE OUT in %s: %d pieces, first near %s' % (name, len(bad), s.p[s.f[inv == bad[0]]].mean((0, 1)).round(2)))
-    P[name if not extra or 'crystal' not in extra else 'body'] = finish(s, ground=ground, **k); c = fuse(cloths) if cloths else None
+    w = (s.a > .95) & (s.c.min(1) > .70); s.a = np.where(w, .86, s.a)      # white stone keeps a little light too, or its shade goes brown
+    k = {**dict(ao=.70, low=.28), **k}; P[name] = finish(s, ground=ground, **k); c = fuse(cloths) if cloths else None
     if cloths: c = finish(c, ground=None, ao=.3, edge=.2, low=.25); P['cloth'] = c
     for n, e in (extra or {}).items(): P[n] = (finish(e[0], ground=None, ao=.6), e[1]) if isinstance(e, tuple) else finish(e, ground=None, ao=.6)
     f = os.path.join(root, path + '.glb').replace('\\', '/'); os.makedirs(os.path.dirname(f), exist_ok=True); still(f, P)

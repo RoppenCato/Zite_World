@@ -1,0 +1,54 @@
+{
+ "magician_00": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "magician_01": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "magician_02": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "magician_03": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "magician_04": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "magician_05": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "magician_06": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "magician_07": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "magician_08": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "magician_09": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "magician_10": {
+  "hides_hair": false,
+  "hides_beard": false
+ },
+ "magician_11": {
+  "hides_hair": true,
+  "hides_beard": false
+ },
+ "magician_12": {
+  "hides_hair": false,
+  "hides_beard": false
+ }
+}

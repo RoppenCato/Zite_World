@@ -41,6 +41,13 @@ func play() -> void:
 				hero().place(Vector3(p.x, maxf(World.height(p.x, p.z), World.water(p.x, p.z)), p.z), atan2(d.x, d.z))
 				all.append_array(await live(0.25))
 			tell("%s to %s" % w, all)
+	if Main.args.has("levels"):      # the same place in the three finenesses, one after another
+		var s := World.spot("start")
+		await tp(s.x, s.z)
+		for p: String in ["low", "middle", "high"]:
+			World.set_picture(p)
+			await live(4.0)
+			tell("start, picture %s" % p, await live(2.0))
 	var l := _worst.keys()
 	l.sort_custom(func(a: String, b: String) -> bool: return _worst[a] > _worst[b])
 	say("dearest for the card: %s" % ", ".join(l.slice(0, 5).map(func(k: String) -> String: return "%s %.1f" % [k, _worst[k]])))
@@ -64,16 +71,16 @@ func live(secs_: float, strikes := false) -> Array:
 		played += dt
 		var ours := (Time.get_ticks_usec() - now) / 1000.0
 		await get_tree().process_frame
-		o.append([(Time.get_ticks_usec() - now) / 1000.0, RenderingServer.viewport_get_measured_render_time_gpu(v), RenderingServer.viewport_get_measured_render_time_cpu(v), ours])
+		o.append([(Time.get_ticks_usec() - now) / 1000.0, RenderingServer.viewport_get_measured_render_time_gpu(v), RenderingServer.viewport_get_measured_render_time_cpu(v), ours, World.cost])
 	return o
 
 func tell(what: String, all: Array) -> void:
 	if all.is_empty(): return
-	var m := [0.0, 0.0, 0.0, 0.0]
-	for q: Array in all: for i in 4: m[i] += q[i] / all.size()
+	var m := [0.0, 0.0, 0.0, 0.0, 0.0]
+	for q: Array in all: for i in 5: m[i] += q[i] / all.size()
 	var t := all.map(func(q: Array) -> float: return q[0])
 	t.sort()
 	_worst[what] = m[1]
 	var over: bool = m[1] > BUDGET and Main.args.has("strict")
-	say("%s%-28s %4.0f a second, slowest hundredth %5.1f ms; card %4.1f, its orders %4.1f, our own code %4.1f ms; %4d draws, %.2f M triangles, %d%%" % ["!! " if over else "", what, 1000.0 / m[0], t[int(t.size() * 0.99)], m[1], m[2], m[3],
+	say("%s%-28s %4.0f a second, slowest hundredth %5.1f ms; card %4.1f, its orders %4.1f, our own code %4.1f ms (the world %3.1f, at most %4.1f); %4d draws, %.2f M triangles, %d%%" % ["!! " if over else "", what, 1000.0 / m[0], t[int(t.size() * 0.99)], m[1], m[2], m[3], m[4], all.map(func(q: Array) -> float: return q[4]).max(),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, roundi(get_viewport().scaling_3d_scale * 100.0)])

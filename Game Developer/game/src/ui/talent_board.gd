@@ -137,6 +137,7 @@ class Tree_ extends Control:
 	func _tell() -> void:
 		if _on == "": return Ui.it.tip.away(self)
 		Ui.it.tip.lay(UiCard.talent(by[_on], T, missing(_on)), self)
+	func takes_right(p: Vector2) -> bool: return _at(get_global_transform().affine_inverse() * p) != ""
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseMotion:
 			var q := _at(e.position)

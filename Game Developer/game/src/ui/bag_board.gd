@@ -1,12 +1,13 @@
 extends UiPanel
-## His bags: the main one, and at its left a window for each bag he has hung on a peg (the pegs are on the character board), with no name on it, its rows in line with the main one's.
+## His bags: the main one (B), and with all of them (Shift+B, at a stall) a window at its left for each bag he has hung on a peg (the pegs are on the character board), with no name on it.
+## All of it keeps to the right of the free middle, so that he sees where he runs. what: "main": the main one alone.
 ## A right click wears, uses, hangs on, or sells at an open stall; things are drawn between all of them, onto the bars, or onto the hero. Owner: Glenn.
 
-const PX := 48.0
+const PX := 42.0
 const SEP := 4.0
 const GAP := 6.0
-const HIGH_ := 4                 ## a hung bag's window is so many places high at the most
-const LEFT_END := 582.0          ## so far reaches the widest board at the left: the windows keep out of its way, also while it is shut, so that they never jump
+const COLUMNS := 6               ## of the main one: high and narrow, there is little room beside the middle
+const LEAST := 30.0              ## the windows' places are never smaller than this
 
 var _cells: UiCells
 var _side: Control               ## the windows stand in it
@@ -15,15 +16,16 @@ var _laid := []
 
 func make() -> void:
 	heading = "Bags"
-	wide = 476.0
+	wide = 336.0
 	place = "right"
+	deep = true
 	pauses = false
 	sound = "bag_open"
 	shuts = "bag_close"
-	_cells = _places(8, Sheet.BAG, 0)
+	_cells = _places(COLUMNS, Sheet.BAG, 0)
 	put(_cells)
 	var r := begin_row(10)
-	r.custom_minimum_size.y = 40.0
+	r.custom_minimum_size.y = 34.0
 	put(UiCoins.new(-1, 0, "head")).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fill()
 	button("Sort", UiBagTools.sort, "Chip", "drop")
@@ -55,7 +57,12 @@ func fresh() -> void:
 	for w in _wins: (w.get_child(0) as UiCells).fresh()
 	heading = "Bags" if UiBagTools.room() else "Bags (full)"
 
-func tick(_dt: float) -> void: _lay_out()
+## All that hang on him are shown too.
+func whole() -> bool: return not (what is String and what == "main") or "shop" in Ui.shown or Sheet.windows().size() < 2
+
+func tick(_dt: float) -> void:
+	if _side.visible != whole(): _build()
+	_lay_out()
 
 func come() -> void:
 	super()
@@ -63,6 +70,7 @@ func come() -> void:
 
 ## The windows, one for each hung bag; made anew only when a bag was hung on, taken off or changed.
 func _build() -> void:
+	_side.visible = whole()
 	var L := Sheet.windows()
 	if L == _laid: return
 	_laid = L
@@ -73,49 +81,48 @@ func _build() -> void:
 		w.queue_free()
 	_wins.clear()
 	for q: Dictionary in L.slice(1):
-		var n := int(q.n)
 		var w := PanelContainer.new()
 		w.theme_type_variation = "Slip"
 		w.mouse_filter = Control.MOUSE_FILTER_STOP
-		w.add_child(_places(ceili(n / float(HIGH_)), n, int(q.from)))
+		w.add_child(_places(4, int(q.n), int(q.from)))
 		_side.add_child(w)
 		_wins.append(w)
 	_lay_out()
 
-## The first peg's stands nearest, in line with the lower rows of the main one; what has no room beside it stands over it. On a small glass they are drawn smaller, and at last they reach over the board at the left.
+## One under the other at the left of the main one, the first peg's on top, all of them as wide as each other and their places as large as the room beside the middle lets them be.
 func _lay_out() -> void:
-	if _wins.is_empty() or not is_inside_tree(): return
+	if _wins.is_empty() or not _side.visible or not is_inside_tree(): return
+	var main_ := get_global_rect()
 	var g := Ui.stage()
-	for far: float in [g.position.x + LEFT_END, g.position.x + 14.0]:
-		for i in 8:
-			if _stand(1.0 - i * 0.055, far): return
-
-func _stand(k: float, far: float) -> bool:
-	var end := get_global_rect().position.x - GAP
-	var low := _cells.get_global_rect().end.y
-	var x := end
-	var top := low
-	var at_ := []
+	var end := main_.position.x - GAP
+	var from := g.get_center().x + MIDDLE
+	var pad := _wins[0].get_theme_stylebox("panel").get_minimum_size()
+	if end - from < 4.0 * (LEAST + SEP) + pad.x: from = end - 4.0 * (LEAST + SEP) - pad.x - 8.0      # a small glass: then over the edge of the middle
+	var top := 34.0
+	var low := g.size.y - LOW
+	var px := PX
+	var columns := 4
+	while px > LEAST:
+		columns = clampi(floori((end - from - pad.x + SEP) / (px + SEP)), 2, 8)
+		if _high(columns, px, pad.y) <= low - top: break
+		px -= 1.0
+	var y := clampf(main_.position.y, top, maxf(top, low - _high(columns, px, pad.y)))
 	for w in _wins:
 		var c: UiCells = w.get_child(0)
-		if c.px != roundf(PX * k): c.px = roundf(PX * k)
-		var pad := w.get_theme_stylebox("panel").get_minimum_size()
-		var s := c._get_minimum_size() + pad
-		if x - s.x < far:
-			if x == end: return false
-			x = end
-			low = top - GAP - pad.y * 0.5
-		var y := low + pad.y * 0.5 - s.y
-		if y < 104.0: return false
-		at_.append(Rect2(Vector2(x - s.x, y), s))
-		top = minf(top, y)
-		x -= s.x + GAP
-	for i in _wins.size():
-		_wins[i].size = at_[i].size
-		_wins[i].global_position = (at_[i].position as Vector2).round()
-	return true
+		if c.columns != columns:
+			c.columns = columns
+			c.update_minimum_size()
+		if c.px != px: c.px = px
+		w.size = c._get_minimum_size() + pad
+		w.global_position = Vector2(end - w.size.x, y).round()
+		y += w.size.y + GAP
 
-func covers(p: Vector2) -> bool: return super(p) or _wins.any(func(w: Control) -> bool: return w.get_global_rect().has_point(p))
+func _high(columns: int, px: float, pad: float) -> float:
+	var h := -GAP
+	for w in _wins: h += ceilf((w.get_child(0) as UiCells).count / float(columns)) * (px + SEP) - SEP + pad + GAP
+	return h
+
+func covers(p: Vector2) -> bool: return super(p) or _side.visible and _wins.any(func(w: Control) -> bool: return w.get_global_rect().has_point(p))
 
 func _card(i: int) -> Dictionary:
 	var it := UiBagTools.item(i)

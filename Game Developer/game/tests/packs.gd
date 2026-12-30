@@ -6,7 +6,7 @@ func play() -> void:
 		out = ""
 		get_window().size = Vector2i(int(OS.get_environment("W")) if OS.get_environment("W") else 1600, int(OS.get_environment("H")) if OS.get_environment("H") else 900)
 		Ui.it.fit()
-	var only: PackedStringArray = Main.args.get("only", "bags").split(",", false)
+	var only: PackedStringArray = Main.args.get("only", "bags,scrolls,craft,sells,elixirs,town,dragon" if DisplayServer.get_name() == "headless" else "bags,scrolls,craft,arrow,sells,elixirs,town,dragon").split(",", false)
 	Ui.close()
 	Camps.on = false
 	Save.began = true

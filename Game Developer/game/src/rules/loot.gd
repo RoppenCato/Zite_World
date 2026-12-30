@@ -77,6 +77,7 @@ static func lags() -> Array[String]:
 	for q: Variant in Sheet.bag: if q: all.append(q.item)
 	for i: Dictionary in all:
 		if i.get("cls", "") != Sheet.cls or not i.has("tier"): continue
+		if tier == 0 and i.slot == "weapon" and i.rarity == "common": continue      # what he set out with: the first one he finds shall be seen
 		if int(i.tier) >= tier or int(i.tier) == tier - 1 and i.rarity in ["epic", "legendary"]: has[i.slot] = true
 	var l: Array[String] = []
 	for s: String in ["weapon", "chest", "legs", "head", "shoulders", "hands", "feet", "offhand"]:
@@ -95,6 +96,11 @@ static func instead(old: Array[String], rank: String, dice: RandomNumberGenerato
 		var K: Dictionary = Data.table("items").gear.kinds
 		var hands := int(Sheet.gear.get("weapon", {}).get("hands", 2))
 		var can: Array = Data.table("classes")[Sheet.cls].kinds.filter(func(k: String) -> bool: return K[k].slot == slot and (slot == "offhand" or int(K[k].hands) == hands))
+		if Items.tier_of(Sheet.level) == 0 and slot == "weapon":
+			var others: Array = Data.table("classes")[Sheet.cls].kinds.filter(func(k: String) -> bool: return K[k].slot == slot and k != Sheet.gear.get("weapon", {}).get("kind", ""))
+			if Sheet.cls == "warrior": can = others
+			id = can[dice.randi() % can.size()]
+			return Items.make(id + "_00", "uncommon", dice)
 		id = can[dice.randi() % can.size()]
 	return Items.make("%s_%02d" % [id, Items.tier_of(Sheet.level)], rarity(rank, dice), dice)
 

@@ -7,12 +7,14 @@ const PEOPLE := 22.0
 const MARK := 60.0
 
 var _t := 0.0
+var boxes: Array[Rect2] = []         ## where a name or a bar was drawn this time
 
 func tick(dt: float) -> void:
 	_t += dt
 	queue_redraw()
 
 func _draw() -> void:
+	boxes.clear()
 	if Ui.shown.has("map") or Ui.shown.has("talents") or Ui.pauses(): return
 	var eye := Main.it.hero.at
 	var L: Array = []
@@ -31,7 +33,17 @@ func _draw() -> void:
 		var o: Dictionary = Ui.plates[id]
 		_somebody({"name": o.get("name", ""), "words": o.get("words", ""), "mark": o.get("mark", ""), "at": o.at.call() if o.at is Callable else o.at, "tall": o.get("tall", 1.9)}, eye)
 
+## Where a name may stand while the glass tells of a great moment: in a fight it steps down from under it, else it goes for that while (null).
+func _free(p: Vector2, w: float, up: float, down: float) -> Variant:
+	for A: Rect2 in [Ui.it.hud.fan.area(), Ui.it.hud.place_area()]:
+		if A.size.x > 0.0 and A.intersects(Rect2(p.x - w * 0.5, p.y - up, w, up + down)):
+			if not (Combat.hero and Combat.hero.in_fight): return null
+			p.y = A.end.y + up + 4.0
+	boxes.append(Rect2(p.x - w * 0.5, p.y - up, w, up + down))
+	return p
+
 func _foe(u: Unit, d: float, far: float) -> void:
+	if Ui.it.hud.frames.has_bar(u): return      # his name and his health stand at the top already, and he is to be seen
 	var aimed := u == Combat.target
 	var p: Variant = UiHud.on_glass(u.head() + Vector3(0, 0.32, 0))
 	if p == null: return
@@ -48,6 +60,8 @@ func _foe(u: Unit, d: float, far: float) -> void:
 	var w := (112.0 if aimed else 88.0) * (1.25 if great else 1.0)
 	var lw := UiLook.wide(str(u.level), s - 1, UiLook.strong)
 	var nw := UiLook.wide(name_, s, UiLook.strong)
+	p = _free(p, maxf(w, nw + lw + 6.0), 46.0 if aimed else 28.0 if bar else 16.0, 24.0 if bar else 4.0)
+	if p == null: return
 	var x: float = p.x - (nw + lw + 6.0) * 0.5
 	var y: float = p.y - (12.0 if bar else 2.0)
 	if aimed: UiLook.put(self, "glow", Vector2(p.x, y + 2.0), w * 1.9, Color(1.0, 0.85, 0.4, 0.20 * a))
@@ -83,6 +97,8 @@ func _somebody(f: Dictionary, eye: Vector3) -> void:
 	if p == null: return
 	p = (p as Vector2).round()
 	var a := clampf((PEOPLE - d) / 4.0, 0.0, 1.0)
+	p = _free(p, UiLook.wide(str(f.get("name", "")), 16, UiLook.strong), 50.0 if mark else 16.0, 20.0)
+	if p == null: return
 	if a > 0.0 and f.get("name", ""):
 		UiLook.write(self, f.name, p, 16, Color(UiLook.hue("good").lightened(0.25), a), UiLook.strong, 0.5, 2.5)
 		if f.get("line", ""): _speech(p, str(f.line), a)

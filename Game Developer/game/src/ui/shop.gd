@@ -93,7 +93,9 @@ func sell(i: int, n := -1) -> void:
 	else:
 		var p := UiBagTools.at(i)
 		var each := int(p.get("item", {}).get("worth", 0) * float(what.get("buys", 1.0)))
-		if each <= 0: return Bus.it.refused.emit("Nobody buys that")
+		if each <= 0:
+			Bus.it.refused.emit("Nobody buys that")
+			return
 		var m := int(p.n) if n < 0 else mini(n, int(p.n))
 		_mine.push_front({"item": p.item, "n": m, "cost": each * m})
 		if _mine.size() > 8: _mine.resize(8)

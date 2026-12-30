@@ -2,7 +2,8 @@ extends Bot
 ## Lives a whole life by itself: fells what is of his level where it lives, takes what it leaves, wears what is better, learns, puts his talents, and goes on to the next place; says for each level how long it took, how
 ## near he came to falling and what he wears. Owner: Norm. Not one of tools/all.sh: it takes minutes.
 ##     T=900 MOST=880 sh tools/play.sh life C:/folder class=warrior to=15        class=warrior|magician  from=1  to=60  tree=warlord ...  quests=0.72 (what quests give beside each kill)  boss=1 (the bosses of his level too)
-##     taste=10: he does not live from level to level: he goes from area to area (those of the levels from= to=, or area=moonpool,silkwood), is set to its level in uncommon things of it (dress=rare: others) and fights ten times; kinds=1: each kind of mob by itself, and what struck him; trace=1: a line each second
+##     taste=10: he does not live from level to level: he goes from area to area (those of the levels from= to=, or area=moonpool,silkwood), is set to its level in uncommon things of it, under 8 in common ones (dress=rare: others) and fights ten times; kinds=1: each kind of mob by itself, and what struck him; trace=1: a line each second
+##     duel=4v5:goblin_scavenger,goblin_scavenger/5v5:meadow_wolf: he, of level 4, against just those two of level 5, ten times, then the next (rank=elite, dress=, n=)
 ## He is carried between areas; the way is reckoned at a run (5.4 m/s). What he cannot tell: whether it is fun.
 
 const LATE := {"w_second_wind": 0.5, "w_iron_skin": 0.5, "w_aegis": 0.45}      ## what he keeps until he has no more health than that
@@ -39,6 +40,11 @@ func play() -> void:
 	Bus.it.got.connect(func(i: Dictionary, _n: int) -> void: if i.has("rarity") and i.has("slot"): found[i.rarity] = int(found.get(i.rarity, 0)) + 1)
 	Trial.watches = true      # he heeds the shapes on the ground
 	_grow()
+	if Main.args.has("duel"):
+		for d: String in str(Main.args.duel).split("/"):
+			var w := d.get_slice(":", 0).split("v")
+			await _duel(int(w[0]), Array(d.get_slice(":", 1).split(",")), int(w[1]))
+		return
 	if Main.args.has("taste"):
 		await _taste(from, to)
 		return
@@ -94,7 +100,7 @@ func _taste(from: int, to: int) -> void:
 		only = a
 		var level := _level_of(a)
 		Sheet.set_level(level)
-		Sheet.outfit(level, str(Main.args.get("dress", "uncommon")), Main.args.get("hands", "2") == "2")
+		Sheet.outfit(level, str(Main.args.get("dress", "common" if level < 8 else "uncommon")), Main.args.get("hands", "2") == "2")
 		Sheet.learn_all()
 		_grow()
 		var p := Loot.potion(level)
@@ -110,6 +116,46 @@ func _taste(from: int, to: int) -> void:
 		say("level %2d: %4.1f s, %3.0f %% a fight, %d falls in %d, %s" % [level, sums[1] / maxf(1.0, sums[0]), sums[2] / maxf(1.0, sums[0]) * 100.0, sums[3], sums[0], a.id])
 		now = []
 		if Main.args.has("kinds"): _kinds()
+
+## He, whole and rested, against just those, in an open place, n times.
+func _duel(level: int, ids: Array, at: int) -> void:
+	Camps.on = false
+	Mobs.lawless = true
+	var n := int(Main.args.get("n", "10"))
+	Sheet.set_level(level)
+	Sheet.outfit(level, str(Main.args.get("dress", "common" if level < 8 else "uncommon")), Main.args.get("hands", "2") == "2")
+	Sheet.learn_all()
+	_grow()
+	var c := World.spot("start")
+	var time := 0.0
+	var took := []
+	var left := []
+	var fell := falls
+	for i in n:
+		Mobs.clear()
+		if hero().down or Combat.hero.dead: Combat.rise(Vector3(c.x, World.height(c.x, c.z), c.z))
+		await tp(c.x, c.z)
+		Extras._waits.clear()
+		Does.waits.clear()
+		Combat.hero.hp = Combat.hero.hp_max
+		Combat.hero.power = Combat.hero.power_max if Combat.hero.power_kind == "mana" else 0.0
+		var p := Loot.potion(level)
+		if Sheet.count(p) < 3: Sheet.give(Items.make(p), 3 - Sheet.count(p))
+		var all: Array[Mob] = []
+		for k in ids.size(): all.append(Mobs.spawn(ids[k], Trial.before(18.0, (k - (ids.size() - 1) * 0.5) * 2.5), at, str(Main.args.get("rank", ""))) as Mob)
+		for m in all: m.pals = all
+		await step(3)
+		now = [0, 0.0, 0.0, 0, 0, {}]
+		set_out = [played, 1.0]
+		last.clear()
+		var r := await bout(all[0], 60.0)
+		time += r.t / n
+		took.append(roundi(now[2] * 100.0))
+		left.append(0 if hero().down else roundi(Combat.hero.share() * 100.0))
+	var mean := 0.0
+	for x: int in took: mean += float(x) / n
+	say("level %d %s against %s of level %d%s: %.1f s, struck off him %.0f %% (each: %s), left at the end: %s, %d falls in %d" % [level, Sheet.cls, " and ".join(ids), at, " " + str(Main.args.rank) if Main.args.has("rank") else "", time, mean, took, left, falls - fell, n])
+	now = []
 
 ## The middle of the levels of those who live there.
 func _level_of(a: Dictionary) -> int:
@@ -199,7 +245,7 @@ func _hunt() -> void:
 	if Combat.hero.share() < 0.7 or (Combat.hero.power_kind == "mana" and Combat.hero.power < Combat.hero.power_max * 0.35):
 		await until(func() -> bool: return Combat.hero.share() > 0.9 and (Combat.hero.power_kind != "mana" or Combat.hero.power > Combat.hero.power_max * 0.85) or _beset() or hero().down, 40.0)
 	Combat.aim_at(to)
-	var K: Array = kinds.get_or_add("%s %+d" % [to.id, to.level - Sheet.level], [0, 0.0, 0.0, 0, 0, {}])
+	var K: Array = kinds.get_or_add("%s%s %+d" % [to.id, "" if to.rank == "" else "*", to.level - Sheet.level], [0, 0.0, 0.0, 0, 0, {}])
 	now = K
 	many = 1
 	set_out = [played, Combat.hero.share()]
@@ -218,7 +264,7 @@ func _hunt() -> void:
 	sums[0] += 1
 	sums[1] += r.get("t", 0.0)
 	if r.get("t", 0.0) >= 44.0 and not to.dead:
-		say("!! level %d: %s (level %d) did not fall in 45 s, it has %.0f %% left, %.0f m off" % [Sheet.level, to.id, to.level, to.share() * 100.0, to.far(Combat.hero)])
+		say("!! level %d: %s (level %d) did not fall in 45 s, it has %.0f %% left, %.0f m off, is about %s; he may not strike it: '%s'; sees it %s; %s to %s, power %.0f" % [Sheet.level, to.id, to.level, to.share() * 100.0, to.far(Combat.hero), to.st if to is Mob else "", Does.why_not(Does.num("w_attack" if Sheet.cls == "warrior" else "m_fireball"), to), Combat.sees(Combat.hero, to), str(Combat.hero.at.round()), str(to.at.round()), Combat.hero.power])
 		Mobs.remove(to)
 	if hero().down: return
 	for i in 4:      # what lies there

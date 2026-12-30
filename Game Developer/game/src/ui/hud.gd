@@ -18,6 +18,9 @@ var _got: Array = []                ## {name, icon, n, kind, t}
 var _head := {}
 var _sub := {}
 var _story := {}
+var _told := {}                     ## what a boss says: {name, text, t, for}
+var _quiet := 0.0                   ## 1: a boss has his bar, and no name of a place comes
+var _boss_name := ""
 var _ask_a := 0.0
 var _ask_was := ""
 var _t := 0.0
@@ -64,12 +67,21 @@ func _part(c: Control) -> Control:
 # ---------------------------------------------------------------- what is told
 
 func say(text: String, hue: String) -> void:
+	var who := _boss_who(text)
+	if who:
+		_told = {"name": who, "text": text, "t": 0.0, "for": 2.4 + text.length() * 0.055}
+		return
 	for q: Dictionary in _said:
 		if q.text == text and q.t < 2.5:
 			q.t = 0.15
 			return
 	_said.append({"text": text, "hue": hue, "t": 0.0})
 	if _said.size() > 4: _said.pop_front()
+
+## Whose words these are, when a boss says them (Mobs.says: "King Gloop: Bloop."); "": nobody's.
+func _boss_who(text: String) -> String:
+	for u in Mobs.list: if u.rank == "boss" and text.begins_with(u.name.get_slice(",", 0) + ": "): return u.name.get_slice(",", 0)
+	return _boss_name if _boss_name and text.begins_with(_boss_name + ": ") else ""      # his last ones
 
 func got(name_: String, icon: String, n: int, kind: String) -> void:
 	for g: Dictionary in _got:
@@ -111,6 +123,14 @@ func tick(dt: float) -> void:
 	for l: Array in [[_said, 3.2], [_got, 5.0]]:
 		for q: Dictionary in l[0]: q.t += dt
 		while l[0] and l[0][0].t > l[1]: l[0].pop_front()
+	_quiet = move_toward(_quiet, 1.0 if frames.boss() else 0.0, dt / 0.3)
+	if frames.boss(): _boss_name = frames._boss.name.get_slice(",", 0)
+	if _quiet >= 1.0:      # he alone is to be seen
+		_head = {}
+		_sub = {}
+	if _told:
+		_told.t += dt
+		if _told.t > _told.for: _told = {}
 	if _head and not fan.busy():      # one great thing at a time
 		_head.t += dt
 		if _head.t > 4.0: _head = {}
@@ -153,14 +173,24 @@ func _draw() -> void:
 		_loot(s)
 		_prompt(mid, s)
 	_lines(mid, s)
+	if bars.visible: _boss_words(mid, s)
 	Report.draw(self, Ui.size().x)
+
+## Where the name of a place stands now: no name over a head lies there.
+func place_area() -> Rect2:
+	var q := _head if _head else _sub
+	if q.is_empty() or fan.busy() and q == _head or _quiet > 0.9: return Rect2()
+	var big := q == _head
+	var s := Ui.stage()
+	var w := maxf(minf(760.0, UiLook.wide(q.text, 46 if big else 28, UiLook.title)), UiLook.wide(str(q.words), 19, UiLook.soft)) + 16.0
+	return Rect2(s.get_center().x - w * 0.5, s.size.y * 0.235 - (40.0 if big else 26.0), w, (104.0 if q.words else 72.0) if big else 60.0 if q.words else 34.0)
 
 func _places(mid: float, s: Rect2) -> void:
 	var q := _head if _head else _sub
 	if q and not (fan.busy() and q == _head):
 		var t: float = q.t
 		var big := q == _head
-		var a := clampf(t * 5.0, 0.0, 1.0) * clampf(((4.0 if big else 3.0) - t) * 1.4, 0.0, 1.0)
+		var a := clampf(t * 5.0, 0.0, 1.0) * clampf(((4.0 if big else 3.0) - t) * 1.4, 0.0, 1.0) * (1.0 - _quiet)
 		var y := s.size.y * 0.235
 		var size_ := 46 if big else 28
 		draw_texture_rect(UiLook.pic("strip"), Rect2(mid - 430.0, y - 80.0, 860.0, 160.0), false, Color(1, 1, 1, 0.72 * a))
@@ -212,12 +242,33 @@ func _prompt(mid: float, s: Rect2) -> void:
 	UiLook.write(self, _ask_was, Vector2(r.position.x + 16.0 + kw, r.get_center().y + 6.0), 18, UiLook.hue("hud", _ask_a), UiLook.strong)
 
 func _lines(mid: float, s: Rect2) -> void:
-	var y := s.size.y * (0.395 if fan.busy() and frames.boss() else 0.345)
+	var y := s.size.y * 0.345 if not frames.boss() else frames.boss_end() + 42.0      # never over a boss
 	for q: Dictionary in _said:
 		var a := clampf(q.t * 9.0, 0.0, 1.0) * clampf((3.2 - q.t) * 1.8, 0.0, 1.0)
 		for l in UiLook.broken(q.text, 640.0, 20, UiLook.strong):
 			UiLook.write(self, l, Vector2(mid, y), 20, UiLook.on_glass(q.hue, a), UiLook.strong, 0.5, 3.0)
 			y += 27.0
+
+## What a boss says: a narrow band under the hero's feet and over his bars, never between the eye and the boss.
+func words_band(s: Rect2) -> Rect2:
+	var l := UiLook.broken(_told.text, minf(920.0, s.size.x - 40.0), 20, UiLook.strong).size() if _told else 1
+	var foot := bars.rect(12).position.y - 122.0      # over his own cast and charges
+	return Rect2(s.get_center().x - 470.0, foot - 26.0 * l - 4.0, 940.0, 26.0 * l + 8.0)
+
+func _boss_words(mid: float, s: Rect2) -> void:
+	if _told.is_empty(): return
+	var a := clampf(_told.t * 6.0, 0.0, 1.0) * clampf((float(_told.for) - _told.t) * 2.0, 0.0, 1.0)
+	var r := words_band(s)
+	draw_texture_rect(UiLook.pic("strip"), r.grow_individual(60, 10, 60, 10), false, Color(1, 1, 1, 0.85 * a))
+	var y := r.position.y + 23.0
+	var name_ := str(_told.name) + ":"
+	for l in UiLook.broken(_told.text, minf(920.0, s.size.x - 40.0), 20, UiLook.strong):
+		var x := mid - UiLook.wide(l, 20, UiLook.strong) * 0.5
+		if l.begins_with(name_):
+			UiLook.write(self, name_, Vector2(x, y), 20, UiLook.hue("head", a), UiLook.strong, 0.0, 3.0)
+			UiLook.write(self, l.trim_prefix(name_), Vector2(x + UiLook.wide(name_, 20, UiLook.strong), y), 20, UiLook.hue("hud", a), UiLook.strong, 0.0, 3.0)
+		else: UiLook.write(self, l, Vector2(x, y), 20, UiLook.hue("hud", a), UiLook.strong, 0.0, 3.0)
+		y += 26.0
 
 ## The starter's reports ask this.
 static func foe_name(f: Variant) -> String: return str(f.name_) if f is Object and "name_" in f else str(f.name)

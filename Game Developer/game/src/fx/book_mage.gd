@@ -117,7 +117,7 @@ func m_combustion_aura(e: FxOne) -> void:
 	e.swarm(32, 1, -1.0, {"on": "feet", "r0": 0.7, "r1": 0.9, "ball": 0.0, "rise": 2.8, "turn": 3.0, "s0": 0.05, "s1": 0.015, "stretch": 0.8})
 	e.ground(1, 1.6, 0.0, {"on": "feet", "which": 1, "turn": 1.2})
 	e.ground(0, 2.4, 0.0, {"on": "feet", "a": 0.45})
-	e.lamp(8.0, 2.4, 0.0, {"on": "mid"})
+	e.lamp(7.0, 1.3, 0.0, {"on": "feet", "at": Vector3(0, 0.5, 0)})
 
 # ---- Meteor: a mark in signs, a burning rock with a tail out of the sky, earth and fire, a crater that glows
 
@@ -178,13 +178,13 @@ func m_meteor_hit(e: FxOne) -> void:
 	e.down()
 	var q := r / 6.0
 	e.flare(1, 1.5 * q, 7.0 * q, 0.22, {"near": 1.0, "rays": 13.0, "at": Vector3(0, 1.0, 0)})
-	e.flare(0, 6.0 * q, 9.0 * q, 0.6, {"a": 0.8, "at": Vector3(0, 1.2, 0)})
+	e.flare(0, 6.0 * q, 9.0 * q, 0.45, {"a": 0.7, "at": Vector3(0, 1.2, 0)})
 	for i in 6:
 		var p := _round(i, 6, 1.7 * q, 0.4) + Vector3(0, 0.9 + 0.8 * (i % 3), 0) * q
-		e.flare(3, 0.9 * q, (3.3 + 0.9 * (i % 2)) * q, 0.75 + 0.1 * (i % 3), {"at": p, "d": 0.04 * i, "near": 0.4})
-	e.flare(3, 1.6 * q, 4.6 * q, 0.95, {"at": Vector3(0, 2.9, 0) * q, "d": 0.08, "tall": 1.25})
-	e.flame(4.4 * q, 7.5 * q, 1.1, {"cards": 9})
-	e.flame(5.2 * q, 3.4 * q, 1.2, {"cards": 9, "d": 0.08})
+		e.flare(3, 0.9 * q, (2.7 + 0.8 * (i % 2)) * q, 0.44 + 0.06 * (i % 3), {"at": p, "d": 0.03 * i, "near": 0.4})
+	e.flare(3, 1.4 * q, 3.9 * q, 0.62, {"at": Vector3(0, 3.6, 0) * q, "d": 0.05, "tall": 1.2})
+	e.flame(4.4 * q, 7.5 * q, 0.75, {"cards": 9})
+	for i in 9: e.flame(1.2 * q, 1.9 * q, 0.8, {"at": _round(i, 9, r * 0.8, 0.2), "cards": 3, "d": 0.05})      # then it stands in a ring about them, open in the middle
 	e.ground(2, r * 1.7, 0.75, {})
 	e.ground(2, r * 1.15, 0.6, {"d": 0.10, "hot": 2.0})
 	e.ground(3, r * 0.95, 9.0, {"grow": 0.1})
@@ -193,9 +193,9 @@ func m_meteor_hit(e: FxOne) -> void:
 	e.rock("rubble20", 2.6 * q, 1.5, {"out": 6.0, "up": 9.5, "fire": 0.8, "stone": "4a3428"})
 	e.rock("rubble12", 1.8 * q, 1.2, {"out": 9.0, "up": 5.5, "stone": "5d4630"})
 	e.swarm(72, 1, 1.25, {"r1": r * 1.25, "s0": 0.12, "s1": 0.02, "stretch": 1.7, "fall": 9.0, "dir": Vector3.UP, "tight": 0.45})
-	e.swarm(32, 2, 0.95, {"r0": 0.6, "r1": r * 0.75, "ball": 0.4, "kinds": 2.0, "s0": 0.9 * q, "s1": 0.25, "rise": 1.6})
-	e.puff(20, 2.6, "57443a", {"r0": 1.0, "r1": r * 0.95, "ball": 0.15, "rise": 1.5, "s0": 0.9 * q, "s1": 2.4 * q, "a": 0.55, "d": 0.10})
-	e.puff(12, 3.0, "3a302e", {"r0": 0.4, "r1": 1.6, "rise": 5.5 * q, "s0": 1.0 * q, "s1": 2.6 * q, "a": 0.5, "d": 0.2, "spread": 0.35})
+	e.swarm(32, 2, 0.75, {"r0": 0.6, "r1": r * 0.85, "ball": 0.4, "kinds": 2.0, "s0": 0.8 * q, "s1": 0.2, "rise": 1.6})
+	e.puff(20, 1.8, "57443a", {"r0": r * 0.4, "r1": r * 1.15, "ball": 0.1, "rise": 1.0, "s0": 0.8 * q, "s1": 1.9 * q, "a": 0.42, "d": 0.10})
+	e.puff(12, 2.4, "3a302e", {"at": Vector3(0, 2.6, 0) * q, "r0": 0.4, "r1": 1.6, "rise": 5.5 * q, "s0": 1.0 * q, "s1": 2.6 * q, "a": 0.5, "d": 0.2, "spread": 0.35})
 	for i in 7: e.flame(0.8, 1.2 * (0.7 + 0.5 * fposmod(i * 0.618, 1.0)), 6.5 * (0.5 + 0.35 * fposmod(i * 0.37, 1.0)), {"at": _round(i, 7, r * (0.25 + 0.5 * fposmod(i * 0.618, 1.0)), 0.3), "cards": 3, "d": 0.3})
 	e.swarm(20, 1, 6.5 * 0.8, {"r0": r * 0.2, "r1": r * 0.8, "ball": 0.0, "rise": 3.0, "s0": 0.045, "s1": 0.01, "spread": 1.0, "wob": 0.4, "d": 0.5})
 	e.lamp(30.0, 9.0, 0.8, {"at": Vector3(0, 2.5, 0)})
@@ -302,7 +302,7 @@ func m_frostbolt_hit(e: FxOne) -> void:
 	e.mist(6, 0.9, {"r0": 0.2, "r1": 1.0, "s0": 0.3, "s1": 0.75, "a": 0.4})
 	if _near(e.at):
 		e.ground(4, 1.5, 2.4, {"grow": 0.25, "a": 0.85})
-		e.ice("crystals5", Vector3(0.8, 0.75, 0.8), 1.1, {"at": Vector3(0, -(e.at.y - Fx.ground(e.at.x, e.at.z)) / e.k, 0)})
+		e.ice("crystals5", Vector3(0.8, 0.75, 0.8), 0.9, {"at": Vector3(0, -(e.at.y - Fx.ground(e.at.x, e.at.z)) / e.k, 0)})
 	e.lamp(8.0, 3.2, 0.36)
 	if e.crit: e.ground(2, 2.4, 0.4, {})
 
@@ -320,7 +320,7 @@ func m_frostbolt_aura(e: FxOne) -> void:
 func m_frost_ring_aura(e: FxOne) -> void:
 	e.hold(0.5)
 	var w := (e.unit.r if e.unit else 0.5) * 2.1
-	e.ice("crystals9", Vector3(w, 1.15, w), 0.0, {"on": "feet", "quick": 0.14, "spread": 0.12})
+	e.ice("crystals9", Vector3(w, 1.15, w), 0.0, {"on": "feet", "quick": 0.14, "spread": 0.12, "round": true})
 	e.ground(4, 1.3, 0.0, {"on": "feet", "grow": 0.3})
 	e.swarm(6, 8, -1.4, {"on": "mid", "r0": 0.4, "r1": 0.7, "tall": 0.8, "s0": 0.14, "s1": 0.03})
 	if e.unit and e.unit.node:
@@ -340,8 +340,8 @@ func m_frost_ring_area(e: FxOne) -> void:
 		var d: float = r * [0.34, 0.62, 0.90][ring]
 		for i in n:
 			var p := _round(i, n, d, ring * 0.7)
-			var s: float = [0.75, 0.95, 1.2][ring]
-			e.ice("crystals5", Vector3(s, s * (1.0 + 0.35 * fposmod(i * 0.618, 1.0)), s) * 0.95, 1.7 + 0.2 * ring, {"at": p, "d": 0.07 + 0.11 * ring, "quick": 0.12, "spread": 0.10, "tilt": Vector3(0.35, 0, 0).rotated(Vector3.UP, TAU * i / n + ring * 0.7)})
+			var s: float = [0.55, 1.0, 1.7][ring]      # low about her, tall at the rim; what stands before the eye stays low by itself (ice.gdshaderinc)
+			e.ice("crystals5", Vector3(s, s * (1.0 + 0.45 * fposmod(i * 0.618, 1.0)), s) * 0.95, 1.0, {"at": p, "d": 0.07 + 0.11 * ring, "quick": 0.12, "spread": 0.10, "tilt": Vector3(0.35, 0, 0).rotated(Vector3.UP, TAU * i / n + ring * 0.7)})
 	e.swarm(48, 6, 0.8, {"r0": 0.5, "r1": r, "ball": 0.12, "s0": 0.16, "s1": 0.05, "stretch": 1.0, "rise": 0.8, "fall": 3.0, "add": 0.3})
 	e.swarm(48, 7, 1.6, {"r0": 0.5, "r1": r * 0.95, "ball": 0.15, "s0": 0.12, "s1": 0.05, "rise": 0.9, "spin": 2.0, "fall": 0.4})
 	e.mist(20, 1.3, {"r0": 0.8, "r1": r * 0.95, "ball": 0.06, "s0": 0.5, "s1": 1.3, "a": 0.36})
@@ -452,7 +452,7 @@ func m_glacier_orb_aura(e: FxOne) -> void:
 
 func ice_track(e: FxOne) -> void:
 	e.ground(4, 1.25, 2.2, {"grow": 0.3})
-	e.ice("crystals5", Vector3(0.6, 0.6, 0.6), 1.3, {"tilt": Vector3(0, randf() * 6.0, 0)})
+	e.ice("crystals5", Vector3(0.6, 0.6, 0.6), 0.9, {"tilt": Vector3(0, randf() * 6.0, 0)})
 
 func m_glacier_orb_area(e: FxOne) -> void:
 	e.also("m_frost_ring_area", {"at": Vector3(e.at.x, Fx.ground(e.at.x, e.at.z), e.at.z), "r": e.num("r", 5.0)})
@@ -464,14 +464,14 @@ func m_glacier_orb_area(e: FxOne) -> void:
 
 func m_crystal_tomb_aura(e: FxOne) -> void:
 	e.hold(0.6)
-	e.ice("crystals16", Vector3(1.5, 1.7, 1.5), 0.0, {"on": "feet", "quick": 0.16, "spread": 0.2, "within": 1.2})
-	e.shell("gem", 0, Vector3(0.95, 1.55, 0.95), 0.0, {"on": "mid", "at": Vector3(0, 0.15, 0), "rim": 1.1, "fine": 2.0, "flow": 0.4, "a": 0.9, "add": 0.35, "s0": 0.4})
-	e.shell("gem", 0, Vector3(0.80, 1.35, 0.80), 0.0, {"on": "mid", "at": Vector3(0, 0.15, 0), "tilt": Vector3(0, 0.5, 0), "rim": 2.4, "fine": 1.4, "a": 0.6, "s0": 0.4})
+	e.ice("crystals16", Vector3(1.5, 1.7, 1.5), 0.0, {"on": "feet", "quick": 0.16, "spread": 0.2, "within": 1.2, "round": true})
+	e.shell("gem", 0, Vector3(0.95, 1.55, 0.95), 0.0, {"on": "mid", "at": Vector3(0, 0.15, 0), "rim": 1.8, "fine": 2.0, "flow": 0.4, "a": 0.62, "add": 0.35, "s0": 0.4})
+	e.shell("gem", 0, Vector3(0.80, 1.35, 0.80), 0.0, {"on": "mid", "at": Vector3(0, 0.15, 0), "tilt": Vector3(0, 0.5, 0), "rim": 2.8, "fine": 1.4, "a": 0.4, "s0": 0.4})
 	e.ground(4, 2.2, 0.0, {"on": "feet", "grow": 0.4})
 	e.ground(1, 2.0, 0.0, {"on": "feet", "which": 2, "a": 0.8})
 	e.swarm(12, 8, -1.5, {"on": "mid", "r0": 0.8, "r1": 1.1, "tall": 1.8, "s0": 0.20, "s1": 0.04})
 	e.swarm(12, 0, -1.6, {"on": "feet", "r0": 0.9, "r1": 0.5, "ball": 0.0, "rise": 2.4, "s0": 0.07, "s1": 0.03, "c": "holy"})
-	e.lamp(8.0, 2.0, 0.0, {"on": "mid"})
+	e.lamp(7.0, 0.8, 0.0, {"on": "feet", "at": Vector3(0, 0.3, 0)})      # at her feet: in the middle it burned her white
 	e.at_end(func() -> void: Fx.play("m_frost_ward_hit", {"at": e.place("mid"), "scale": 1.3, "school": "frost"}))
 
 # ---------------------------------------------------------------- thunder
@@ -862,7 +862,7 @@ func cata_ice(e: FxOne) -> void:
 	RenderingServer.instance_set_transform(q.r, Transform3D(b, from))
 	e.each(func(_dt: float) -> void: if e.t < 0.30: RenderingServer.instance_set_transform(q.r, Transform3D(b, from.lerp(g, minf(e.t / 0.26, 1.0)))))
 	e.later(0.26, func() -> void:
-		e.ice("crystals9", Vector3(1.3, 1.5, 1.3), 1.8, {"quick": 0.1, "spread": 0.1})
+		e.ice("crystals9", Vector3(1.3, 1.5, 1.3), 1.0, {"quick": 0.1, "spread": 0.1})
 		e.ground(4, 2.2, 3.0, {"grow": 0.2})
 		e.ground(2, 2.8, 0.4, {})
 		e.flare(0, 1.6, 2.6, 0.35, {"at": Vector3(0, 0.6, 0)})
@@ -913,8 +913,8 @@ func m_discharge_fly(e: FxOne) -> void: _leap(e, 0.045)
 func m_combustion_cast(e: FxOne) -> void:
 	e.down()
 	e.flare(1, 0.5, 2.0, 0.24, {"on": "mid", "near": 0.4})
-	e.flare(3, 0.6, 1.9, 0.6, {"on": "mid"})
-	e.flame(1.7, 2.8, 0.9, {"on": "feet", "cards": 9})
+	e.flare(3, 0.5, 1.5, 0.42, {"on": "mid", "low": true})
+	e.flame(1.7, 2.8, 0.55, {"on": "feet", "cards": 9})
 	e.ground(2, 4.0, 0.55, {"on": "feet"})
 	e.swarm(48, 1, 0.9, {"on": "mid", "r1": 2.6, "s0": 0.07, "stretch": 1.6, "rise": 1.0, "fall": 3.0})
 	e.lamp(11.0, 4.0, 0.6, {"on": "mid"})

@@ -486,10 +486,12 @@ func flame(wide: float, tall: float, secs: float, p := {}) -> Part:
 	_box(q, maxf(wide, tall) * 1.5 + 0.5)
 	return q
 
-## Crystals out of the ground: mesh crystals5 9 16, spear, gem, blade.   p: quick, spread, there (true: does not grow), within, tilt
+## Crystals out of the ground: mesh crystals5 9 16, spear, gem, blade.   p: quick, spread, there (true: does not grow), round (true: they grow round somebody and stay low before him), within, tilt
+## Ice is glass, one sees through it; what has a paint of its own, or is steel or earth, is solid.
 func ice(mesh: String, size: Vector3, secs: float, p := {}) -> Part:
-	var q := part("ice", mesh, Transform3D(Basis.from_euler(p.get("tilt", Vector3.ZERO)) * Basis.from_scale(size * k), Vector3.ZERO), secs, p)
-	put(q, "S", Vector4(p.get("quick", 0.16), p.get("spread", 0.22), 1.0 if p.get("there", false) else 0.0, p.get("within", 0.9)))
+	var solid: bool = p.has("paint") or p.get("c", "") in ["steel", "earth"] or mesh == "blade"
+	var q := part("ice" if solid else "glass", mesh, Transform3D(Basis.from_euler(p.get("tilt", Vector3.ZERO)) * Basis.from_scale(size * k), Vector3.ZERO), secs, p)
+	put(q, "S", Vector4(p.get("quick", 0.16), p.get("spread", 0.22), 1.0 if p.get("there", false) else 0.25 if p.get("round", false) else 0.0, p.get("within", 0.9)))
 	_box(q, 1.4)
 	return q
 

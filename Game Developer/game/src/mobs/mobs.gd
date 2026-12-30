@@ -1,12 +1,279 @@
 class_name Mobs
-extends RefCounted
-## Everybody who lives out there: who stands where (data/zones.json), who wakes, who comes back, and the bosses in their lairs. Owner: Curt.
+extends Node3D
+## Everybody who lives out there: who stands where (data/zones.json, data/spawns.json), who wakes, who comes back, and the bosses in their lairs. Owner: Curt.
 ## What others may call is written here first, and stays.
+##   Mobs.list                       every Unit near the hero, the dead too until they are gone (`dead`); those who live there, a boss's helpers, test ones
+##   Mobs.spawn(id, at, level, rank) one more; Mobs.boss(id) the boss if it stands; Mobs.clear() nobody any more; Mobs.peace = true: nobody minds the hero (talk, a quest scene)
+##   Mobs.corpse(at, reach) -> Unit  the nearest body with something on it;  Mobs.take(unit)  everything on it into his bag (E, right click)
+##   Mobs.under(from, dir) -> Unit   whom the mouse's ray meets
+##   Mobs.wake(unit, by)             it comes for him, its pack too
+## What a mob asks of the fight: src/mobs/mob.gd (auras it reads: slow, root, stun, silence; `shoved(to, secs, up)`); what it lays on the hero: slow, root, stun, fear, frog, dot with tick.
+## Where things are: mob.gd one of them; minds.gd how it thinks, by its way; mob_move.gd and mob_moves.gd its specials; lies.gd what lies on the ground and flies; boss.gd and bosses/ the nineteen; camps.gd who stands where.
 
+const AWAKE := 40            ## at most so many near him
+const FAR := 175.0           ## nobody is there beyond this
+
+static var it: Mobs
 static var list: Array[Unit] = []                            ## all that stand near the hero, dead ones until they are gone
+static var clock := 0.0
+static var beat := 0
+static var lawless := false               ## they fight in hubs too (tests in a land without zones)
+static var peace := false
+static var told := -9.0      ## when the last special began: two never begin in the same moment
+static var took := 0.0       ## milliseconds of the last tick
+static var _kinds := {}
+static var _later: Array = []
+static var _hub := ""
+static var _hub_t := 0.0
 
-static func start(_main: Node3D) -> void: pass
-static func tick(_dt: float) -> void: pass
-static func spawn(_id: String, _at: Vector3, _level := 0) -> Unit: return null      ## one more, for a boss's help or a test
-static func clear() -> void: list.clear()
-static func boss(_id: String) -> Unit: return null           ## the boss if it stands
+static func start(main: Node3D) -> void:
+	list.clear()
+	clock = 0.0
+	beat = 0
+	peace = false
+	told = -9.0
+	_kinds.clear()
+	_later.clear()
+	_hub = ""
+	_hub_t = 0.0
+	it = Mobs.new()
+	it.name = "Mobs"
+	main.add_child(it)
+	Lies.clear()
+	Camps.start()
+	if not Bus.it.hit.is_connected(_on_hit):
+		Bus.it.hit.connect(_on_hit)
+		Bus.it.felled.connect(_on_felled)
+		Bus.it.cast_broken.connect(_on_broken)
+
+static func him() -> Unit: return Combat.hero
+
+## An aura of theirs on him. aura: as in data/minds.json; `dot` is said there in plain swings, `of` in seconds.
+static func lay(m: Mob, aura: Dictionary, what: String) -> void:
+	var a := aura.duplicate()
+	if a.has("dot"): a.dot = float(a.dot) * m.dmg
+	a.merge({"src": m, "icon": what, "school": m.K.school, "bad": true})
+	Combat.lay(him(), a)
+static func lift(id: String) -> void: Combat.lift(him(), id)
+
+static var his_pace := Vector3.ZERO      ## how he goes just now, metres a second
+static var _was_at := Vector3.ZERO
+static func throw_him(from: Vector3, metres: float, secs := 0.3, up := 0.0) -> void:
+	var u := (him().at - from) * Vector3(1, 0, 1)
+	u = u.normalized() if u.length() > 0.05 else Vector3.FORWARD
+	Combat.shove(him(), him().at + u * metres, secs, up)
+## A little that way, this frame: a pull, a current.
+static func drag_him(by: Vector3) -> void:
+	var h := Hero.it
+	if h == null or him().dead: return
+	var p := World.push(h.at + by, 0.35)
+	h.at.x = p.x
+	h.at.z = p.z
+	if h.ground: h.at.y = World.floor_at(p.x, p.z, h.at.y + 0.6)
+	him().at = h.at
+
+## The row of a kind: what data/mobs.json or bosses.json says over what data/minds.json says over PLAIN. A copy: a mob may change its own.
+const PLAIN := {"name": "", "race": "beast", "way": "melee", "hp": 1.0, "dmg": 1.0, "swing": 2.0, "reach": 1.6, "run": 5.2, "walk": 1.4, "see": 12.0, "r": 0.5, "tall": 1.3, "scale": 1.0, "pack": 1,
+	"roam": 7.0, "hover": 0.0, "hops": 0.0, "lives": 0, "specials": [], "tint": "", "colour": "c0b8a8", "school": "physical", "voice": "", "pitch": 1.0, "lands": 0.45, "firm": false, "swims": false,
+	"lies_on_slopes": 0.0, "range": 18.0, "bolt": {}, "model": "", "ghost": 0.0, "turns": 7.0, "flees": 0.0, "mends": 0.0, "post": false, "resist": {}}
+const MINE := ["special", "specials", "roam", "hover", "hops", "tint", "colour", "bolt", "model", "voice", "pitch", "like"]      ## of these minds.json has the last word
+static func kind(id: String) -> Dictionary:
+	if not _kinds.has(id):
+		var mind: Dictionary = Data.table("minds").get(id, {})
+		var o: Dictionary = kind(mind.like) if mind.has("like") else PLAIN.duplicate(true)
+		o.merge(mind.duplicate(true), true)
+		for f: String in ["mobs", "bosses"]:
+			var row: Dictionary = _table(f).get(id, {})
+			for k: String in row: if not k in MINE: o[k] = row[k]
+			if row.is_empty(): continue
+			var by := {}      # how often and how hard, by Norm's hand; `part`: the share of it each stroke of one has that strikes several times
+			for s: Dictionary in ([row.special] if row.get("special") else []) + row.get("moves", []): by[s.id] = s
+			for s: Dictionary in o.specials:
+				if not by.has(s.id): continue
+				if float(by[s.id].every) > 0.0: s.every = by[s.id].every
+				if float(by[s.id].x) > 0.0: s.hit = float(by[s.id].x) * float(s.get("part", 1.0))
+		if o.way in ["ranged", "caster"] and float(o.reach) > 6.0:
+			o.range = o.reach
+			o.reach = 1.7 + float(o.r) * 0.5
+		if o.name == "": o.name = id.capitalize()
+		if o.model == "": o.model = id
+		o.id = id
+		_kinds[id] = o
+	return _kinds[id].duplicate(true)
+
+static func _table(f: String) -> Dictionary: return Data.table(f) if FileAccess.file_exists("res://data/%s.json" % f) else {}
+static func known(id: String) -> bool: return Data.table("minds").has(id)
+static func is_boss(id: String) -> bool: return Data.table("minds").get(id, {}).get("boss", false)
+
+# ---------------------------------------------------------------- coming and going
+
+static func spawn(id: String, at: Vector3, level := 0, rank := "") -> Unit:
+	if not known(id):
+		push_warning("no mob '%s' in data/minds.json" % id)
+		return null
+	if is_boss(id): return Camps.stand_boss(id, at, level)
+	if rank == "" and id.begins_with("rare_"): rank = "rare"
+	var m := Mob.new(id, at, level if level > 0 else int(kind(id).get("level", 1)), rank)
+	add(m)
+	return m
+
+static func add(m: Mob) -> void:
+	list.append(m)
+	m.dress()
+
+static func clear() -> void:
+	for u in list: if u is Mob: u.free_all()
+	list.clear()
+	_later.clear()
+	Lies.clear()
+	Camps.clear()
+
+static func remove(m: Mob) -> void:
+	m.free_all()
+	list.erase(m)
+	if Combat.target == m: Combat.aim_at(null)
+
+static func boss(id: String) -> Unit:
+	for u in list: if u.id == id and u is Boss: return u
+	return null
+
+## Something is done a while from now, by the game's own clock.
+static func later(secs: float, what: Callable) -> void: _later.append([clock + secs, what])
+
+# ---------------------------------------------------------------- one frame
+
+static func tick(dt: float) -> void:
+	if it == null or dt <= 0.0: return
+	var t0 := Time.get_ticks_usec()
+	clock += dt
+	beat += 1
+	for i in range(_later.size() - 1, -1, -1):
+		if _later[i][0] <= clock:
+			var f: Callable = _later[i][1]
+			_later.remove_at(i)
+			if f.is_valid(): f.call()
+	_hub_t -= dt
+	if _hub_t <= 0.0:
+		_hub_t = 0.4
+		_hub = Zones.hub_at(him().at.x, him().at.z).get("id", "")
+	his_pace = ((him().at - _was_at) / dt).limit_length(12.0)
+	_was_at = him().at
+	Camps.tick(dt)
+	_spread()
+	for i in range(list.size() - 1, -1, -1):
+		if i >= list.size(): continue
+		var m := list[i] as Mob
+		if m == null: continue
+		# what is at peace and far off thinks and moves every few frames
+		m._wait_dt += dt
+		if m.st in ["calm", "wait"] and m.d > 45.0 and (beat + m._n) % (3 if m.d < 90.0 else 6): continue
+		m.tick(m._wait_dt)
+		m._wait_dt = 0.0
+		if m.gone >= 1.0: remove(m)
+	Lies.tick(dt)
+	took = (Time.get_ticks_usec() - t0) / 1000.0
+
+## Nobody stands in anybody: each is moved out of those near it, a sixth of them each frame.
+static func _spread() -> void:
+	var n := list.size()
+	var h := him()
+	for i in range(beat % 6, n, 6):
+		var a := list[i] as Mob
+		if a == null or a.dead or a.d > 60.0: continue
+		var p := Vector2.ZERO
+		for j in n:
+			if j == i: continue
+			var b := list[j] as Mob
+			if b == null or b.dead or b.out or b.d > 64.0: continue
+			var u := Vector2(a.at.x - b.at.x, a.at.z - b.at.z)
+			var need := (a.r + b.r) * 0.95 + 0.25
+			var l := u.length()
+			if l < need: p += (u / l if l > 0.02 else Vector2.from_angle(a._n * 2.4)) * (need - l) * 3.2 * clampf(b.r / a.r, 0.3, 1.5)
+		var u2 := Vector2(a.at.x - h.at.x, a.at.z - h.at.z)      # and not in him either
+		var need2 := a.r + h.r + 0.15
+		if u2.length() < need2 and not a.rank == "boss" and a.move == null: p += (u2.normalized() if u2.length() > 0.02 else Vector2.RIGHT) * (need2 - u2.length()) * 4.0
+		a.apart = p.limit_length(3.0)
+
+# ---------------------------------------------------------------- what is told
+
+static func _on_hit(src: Unit, dst: Unit, amount: float, how: Dictionary) -> void:
+	if dst is Mob: (dst as Mob).struck(src, amount, how)
+
+static func _on_felled(unit: Unit, by: Unit) -> void:
+	if unit is Mob: (unit as Mob).fall(by)
+
+static func _on_broken(unit: Unit, _id: String, _why: String) -> void:
+	if unit is Mob and unit.move and unit.move.is_cast: unit.stop_move(true)
+
+## One has fallen: his coins at once, the rest lies on it until he takes it.
+static func fallen(m: Mob, by: Unit) -> void:
+	if not m.spot_.is_empty(): Camps.fell(m)
+	if m.owner_ or by and by.foe: return
+	var dice := RandomNumberGenerator.new()
+	dice.randomize()
+	var got := Loot.roll(m.id, m.level, m.rank, dice)
+	if int(got.get("coins", 0)) > 0: Sheet.gain_coins(int(got.coins))
+	m.gift = {"items": (got.get("items", []) as Array).duplicate()}
+	if m.has_gift(): later(0.9, func() -> void: if m.has_gift() and m.gone <= 0.0: m.glow(true))
+
+static func corpse(at: Vector3, reach := 4.0) -> Unit:
+	var best: Unit = null
+	var least := reach
+	for u in list:
+		if u is Mob and u.dead and u.has_gift() and u.gone <= 0.0:
+			var far_ := Vector2(u.at.x - at.x, u.at.z - at.z).length() - u.r
+			if far_ < least:
+				least = far_
+				best = u
+	return best
+
+## Everything on it into his bag; what does not fit stays. true: it is empty now.
+static func take(unit: Unit) -> bool:
+	var m := unit as Mob
+	if m == null or not m.has_gift(): return false
+	var left := []
+	for q: Dictionary in m.gift.items:
+		var n := int(q.get("n", 1)) if q.has("item") else 1
+		if not Sheet.give(q.item if q.has("item") else q, n): left.append(q)
+	m.gift.items = left
+	if left.is_empty():
+		m.glow(false)
+		m.t = maxf(m.t, float(m.K.get("lies", Mob.LIES)) - 2.0)
+	else: Bus.it.refused.emit("Your bags are full")
+	return left.is_empty()
+
+static func under(from: Vector3, dir: Vector3) -> Unit:
+	var best: Unit = null
+	var least := 1e9
+	for u in list:
+		if u is Mob and (u.out or u.gone > 0.0 or u.dead and not u.has_gift()): continue
+		var tall_ := u.tall if not u.dead else 0.8
+		var c := u.at + Vector3(0, (u.air if u is Mob else 0.0) + tall_ * 0.5, 0)
+		var k := (c - from).dot(dir)
+		if k < 0.5 or k > 90.0: continue
+		var p := from + dir * k
+		var side := Vector2(p.x - c.x, p.z - c.z).length()
+		if side < u.r * 1.15 + 0.2 + k * 0.004 and absf(p.y - c.y) < tall_ * 0.55 + 0.25:
+			var score := k + side * 2.0
+			if score < least:
+				least = score
+				best = u
+	return best
+
+static func wake(unit: Unit, by: Unit = null) -> void:
+	if unit is Mob: Minds.roused(unit, by if by else him())
+
+## Whether he may be struck at all: not in a hub, not while he lies fallen.
+static func fair() -> bool: return not peace and not in_hub() and not him().dead
+static func in_hub() -> bool: return _hub != "" and not lawless
+## How much further the eye of one carries, by the levels: far lower ones hardly mind him.
+static func dares(m: Mob) -> float: return clampf(1.0 + (m.level - hero_level()) * 0.07, 0.3, 1.4)
+static func hero_level() -> int: return maxi(him().level, Sheet.level)
+## How many are about a special now.
+static func busy() -> int:
+	var n := 0
+	for u in list: if u is Mob and not u.dead and u.move and u.move.o.get("told", 0.0) > 0.0: n += 1
+	return n
+
+## Somebody says something: a boss as he comes, changes and falls.
+static func says(u: Unit, words: String) -> void: Ui.say("%s: %s" % [u.name.get_slice(",", 0), words])

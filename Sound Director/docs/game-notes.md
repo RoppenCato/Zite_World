@@ -1,36 +1,11 @@
-# The game: its places and states, and how it plays our files
+# The game: how it plays our files
 
-What the studio needs to know about Zite World to write for it, kept current. The brief is `C:\dev\Zite World\Zite World-brief.md`;
-the game's list of every sound it needs, in waves, is its `docs\sound-demands.md`; how the game plays audio today is its
-`docs\state\sound.md`. Everything here is copied from those or decided with Roland, GD, with the date.
+From Roland, GD, 2026-12-30, and his code (`game\src\snd.gd`, `score.gd`, `data\airs.json`, and Curt's `src\mobs\`).
 
-## The budgets (Roland, GD confirms them; Robin, 2026-11-01: the GD confirms what sizes sounds and music can be)
-
-(Copy the confirmed numbers here with the date: the format and rate, the sprite's size and length, a loop's length by
-kind of piece, the first load's weight, the loudness the game wants, the fades. Sections 6 and 12 of
-`C:\dev\Baldr\craft\sound.md` have numbers to start from.) Example row: **Format: OGG Vorbis at 48 kHz, quality 4; effects mono, music stereo**
-(Roland, GD, 2026-11-10). **The WAV masters stay in `work\`.**
-
-## The names the code calls (the sprite's names must match)
-
-| Name | When the game plays it |
-| --- | --- |
-| `ui/tap` | every button pressed (Roland, GD, 2026-11-10) |
-
-## How the game plays them
-
-(How sounds are loaded and played: sprites per wave or loose files; music streamed or decoded; the crossfades and their
-times; the volumes and the mute; the first tap that unlocks audio on a phone; the test pages' `?mute=1`.) Example:
-**Music per area streams through an audio element at 0.7 with a two-second crossfade on an area change** (Roland, GD,
-2026-11-10).
-
-## The places
-
-(The places and states of the game that get a theme or a sound, in the order the GD builds them, each with a line on
-what it is like and how long the player is there.) Example: **The first region: a bright meadow, the start; the player is
-on its map for long stretches, so its theme is heard most** (from the brief, 2026-11-10).
-
-## Decided
-
-(Robin's decisions about the game's sound, each with his name and the date.) Example: **No ambience beds** (Robin,
-2026-11-03, the board world game: "Nah we dont need ambient sound"); ask before making any here.
+- **Budgets:** OGG, 48 kHz. Effects in one channel, under 60 KB each, two to four takes of what is heard often, the loudest moment within 20 ms. Music in stereo, 1.5 to 3 minutes, under 3 MB. Everything together under 120 MB.
+- **`out\game\sounds\`** mirrors the game's `sounds\`; Roland, GD takes it whole with `sh tools/take.sh`. `index.json` and `CREDITS.md` are always the game's own with ours laid over (`python tools\pack.py`).
+- **A row in `index.json`:** `f` files, `g` how loud, `far` how far it is heard in metres, `bus`, `spread`, `loop`. A name without a row is silent, and nothing breaks.
+- **Spells and skills:** `<ability>_cast` (goes on until let go), `_go`, `_fly` (loop), `_hit`, `_loop`.
+- **Mobs:** `<mob>_call _attack _hurt _death _idle`, a boss also `_rage`; `<mob>_<special>`, `_tell`, `_cast`, `_land`, `_out`, `_in`.
+- **Music** (keys under `music`; the files are `music_<key>_0.ogg`): the zone's id, the hub's id, `hub`, `title`, `boss_1` to `boss_3`, `boss_<boss id>` (and `_2`, `_3` for its later acts), `ending`. With `loop` it goes round. Others than bosses and title play once and rest (`rest`: seconds from, to).
+- **Air:** `air_<zone>`, `air_<zone>_night` (beds, in stereo, 64 s round), `air_<zone>_one`, `air_<zone>_one_night` (single ones). Moonwhisper and Evernight have one bed for always.

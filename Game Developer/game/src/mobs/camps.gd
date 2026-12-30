@@ -327,7 +327,7 @@ static func _place(p: Dictionary, h: Vector3, near: int) -> int:
 	var d := Vector2(p.x - h.x, p.z - h.z).length()
 	var m := p.mob as Mob
 	if m:
-		if m.gone >= 1.0 or not m in Mobs.list: p.mob = null
+		if m.gone >= 1.0 or not m in Mobs.list or m.dead and Mobs.clock >= p.back: p.mob = null      # a body with something on it lies longer than the next one takes to come
 		elif not m.dead and m.d > Mobs.FAR and m.st in ["calm", "wait"]:
 			Mobs.remove(m)
 			p.mob = null

@@ -75,6 +75,8 @@ void fragment(){
   /* the desert's mirage: far off, where one looks along the sand, the sky lies on it as water, and trembles */
   if(w_own.x>.01&&hi[3]>.05&&d>50.){ float low_=smoothstep(.130,.045,-look.y)*smoothstep(45.,90.,d)*(1.-smoothstep(600.,1000.,d)), lie=smoothstep(.40,.52,textureLod(w_noise,p.xz*vec2(.0052,.0052)+.3,0.).r+(textureLod(w_noise,vec2(p.x*.05+p.z*.05,w_time*.35),0.).g-.5)*.10);
     float k=low_*lie*hi[3]*w_own.x*smoothstep(.96,.995,n.y); ALBEDO*=1.-k; EMISSION=mix(EMISSION,mix(air_colour(vec3(look.x,.1,look.z)),w_up,.45)*1.05,k); }
+  /* under the water its light dances on the bed */
+  if(w_deep.x>.01&&p.y<w_deep.y&&d<70.){ vec2 q=p.xz*.105; float t=w_time*.026, net=max(0.,min(textureLod(w_noise,q+t,1.).a,textureLod(w_noise,q*1.23-t*1.3+.5,1.).a)-.42)*1.8; ALBEDO*=1.+w_deep.x*(4.2*net*net*net-.20)*exp(-(w_deep.y-p.y)*.07)*smoothstep(.1,.8,n.y)*(1.-smoothstep(40.,70.,d)); }
   FOG=air_from(p,CAMERA_POSITION_WORLD); }
 void light(){ float a=ATTENUATION; if(LIGHT_IS_DIRECTIONAL) a*=cloud_shadow(vW.xz)*vSun; DIFFUSE_LIGHT+=lit(NORMAL,LIGHT,LIGHT_COLOR,a,LIGHT_IS_DIRECTIONAL);
   if(LIGHT_IS_DIRECTIONAL){ SPECULAR_LIGHT+=LIGHT_COLOR*a*vKind.x*2.6/PI; float h=max(dot(NORMAL,normalize(VIEW+LIGHT)),0.); SPECULAR_LIGHT+=LIGHT_COLOR*a*(smoothstep(.93,.995,h)*vKind.z*.35+smoothstep(.7,1.,h)*vKind.w*.05)/PI; }

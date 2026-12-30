@@ -17,6 +17,7 @@ One owner a file. Need something in another's? Ask them, or ask Roland, GD; neve
 | **Curt** | mobs and bosses: where they stand, their minds, specials, lairs' fights, their figures and movements in the game | `src/mobs/`, `data/spawns.json` |
 | **Glenn** | everything on the glass | `src/ui/`, `ui/` |
 | **Stan** | every effect | `src/fx/`, `shaders/fx/`, `data/fx.json` |
+| **Vera** | the Book of Beasts | `src/ui/beasts*.gd` |
 | **Dale** | people, quests, trainers, sellers, waystones, mounts, falling and rising | `src/folk/`, `data/npcs.json quests.json shops.json` |
 | **Percy, AD** (a studio) | hero, armour, weapons, mobs, bosses, people, mounts, nature, buildings, icons, map ornaments | delivers in `Art Director/out/<name>/`; Roland, GD copies to `models/`, `ui/icons/` |
 | **Melvin, SD** (a studio) | music, all sounds | delivers in `Sound Director/out/<name>/`; Roland, GD copies to `sounds/` |
@@ -45,6 +46,8 @@ The starter's own `Fight Foes Foe Arrows Bag Aim Idea Goal Edge` go away: Neil t
 **Marks**: a line begins at `at` and goes `long` along `yaw`, `wide` broad; a cone's `wide` is its whole angle. An effect's handle: `stop move turn reach(from, to)`.
 
 **Test handles** (`play=` in `src/shot.gd`, Roland, GD): `cls warrior|magician`, `lvl 40`, `gear 40 epic`, `learn all`, `use <ability>`, `target <mob>`, `mob <id> <metres> [level]`, `boss <id>`, `zone <id>`, `hub <id>`, `area <id>`, `hour 21`, `board <name>`, with the starter's own `secs`, `snap`, `tp`, `go`, `look`, `side`. Each owner gives the static function it needs.
+
+**Robin's additions of 2026-12-30** (drops on the ground, crafting, bags, scrolls, elixirs, diving, the little dragon, the Book of Beasts, weather): the promises stand in `additions.md`.
 
 ## 4. Data
 

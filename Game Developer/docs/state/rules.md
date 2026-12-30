@@ -17,13 +17,30 @@ Owner: Norm. Code `game/src/rules/`, tables `game/data/` (`abilities classes cur
 | the weapon's element | `Rules.element()`: `{}` or its numbers |
 | a trinket or potion used | `Rules.use_of(id)`: `wait`, `shared`, `heal`, `mana`, `own` (an aura, whole) ... |
 | a talent or trinket Combat plays itself | `Rules.hook(id)`: `{}` when he has it not |
-| quests, trainers, prices | `Rules.quest_xp(level, size)`, `quest_coins`, `Sheet.can_learn`, `Sheet.learn`, `Items.price(item)`, `Sheet.buy`, `Sheet.sell(place)`, `Sheet.sell_junk` |
+| quests, trainers, prices | `Rules.quest_xp(level, size)`, `quest_coins`, `Sheet.can_learn`, `Sheet.learn`, `Items.price(item)`, `Sheet.buy`, `Sheet.sell(place)`, `Sheet.sell_junk` (all materials) |
+| an elixir | `Rules.use_of(id)`: `aura`, whole for `Combat.lay`, and `lasts` |
+| what a smith, tailor or scribe makes | `Craft.list(who, cls)`, `Craft.make(id)`; for the Book also `Craft.users(material)`, `Craft.made_of(material)` |
+| what falls from whom | `Loot.of(mob_id)`; how many he has felled: `Sheet.felled` |
+| the little dragon's breath | `Rules.dragon(school)`, one breath rolled: `Rules.strike(it, whom, dice)`; a quest gives it: `Sheet.gain_skill("m_dragon")` |
 
 **Quest things** (Dale): `quests.json`, `things`: `Items.make(id)` finds them (name, icon, text), though they never go into the bag.
 **Prices**: a stall asks `Items.price(item)`, four times what it pays (`worth`); at the first levels the rounding makes it a little less or more.
 **Trinkets**: nineteen from the bosses, nine from quests (`from`). One he left lying at a quest may fall to him by chance from ten levels after it.
 **For the play words** (Roland, GD): `Sheet.make(name, cls, look)`, `Sheet.set_level(l)`, `Sheet.outfit(level, rarity, two_hands, element)`, `Sheet.learn_all()`.
 **`Sheet.start()`** at the start of every scene, after `Save.load_settings()` (`main.gd`): it listens to `Bus` and tells Save of "sheet"; called again it changes nothing. A test without the game needs no call: `Sheet.make` does it. Never out of a `_static_init`: Save may not stand yet, and the hero is not saved. Xp comes from `Bus.felled`; coins and pieces from whoever calls `Loot.roll` once for each fallen one.
+
+## Loot, materials, bags, scrolls (Robin's additions, 2026-12-30)
+
+What was promised stands in `docs/additions.md`; here is how it is made.
+
+- **What falls** (`loot.gd`): a piece from one in nine as before; six of ten of them of the two or three sorts its kind leans to (`leans` in `mobs.json`: `hands`, `weapon`, or a kind of weapon such as `axe`). What he lacks still comes first. A boss leaves two or three pieces, rare at least (74 % rare, 22 epic, 4 legendary). `Items.flies(item)`: what leaps out of the body.
+- **Materials**: kind `material`, ids `junk_...`, from six of ten, each kind of mob has two; so three of one material are about ten fells. They sell for what they sold before, taken together.
+- **Made pieces**: `made_` before the id of the found one, tiers 1 to 12, always uncommon, the same each time. Names in `items.json` (`made`), what they want in `recipes.json`. A piece wears the look and the icon of the found one until its own file is there (`models/armor/made_warrior_04.glb`, `models/weapons/made_sword_04.glb`, `ui/icons/made_sword_04.png`). `rules_check.gd` looks that every material falls from somebody of that level and that somebody wants every one.
+- **Bags**: `Sheet.bag` is one row, the main 48 first, then the places of each peg; `Sheet.BAG` is the main bag only, count to `Sheet.bag.size()`. `Sheet.windows()` says where each begins. What cannot be done changes nothing.
+- **Scrolls** (`items.json`, `scrolls`): `each` is what one plus adds, reckoned from the piece's tier; a sure one counts 1, a bold one 2, a mad one 6. A whole suit of bold ones, three of five taken: 7 to 14 % stronger. The bonus is laid in by `Items.whole`, so a new number reaches old saves.
+- **Elixirs** (`goods.json`): the strong ones all lay the aura `elixir`, so one at a time; the odd ones each their own. `keeps`: it stays through a save, the sheet lays it again. `calm`: its stats count only out of battle.
+- **The little dragon**: a tenth of her harm at 30, an eighth at 60, on the mean of the three schools; its ranks come by themselves.
+- **What it costs** (`sh tools/rules.sh sim coins`): an hour of play brings what 250 to 400 fells of that level leave in coins, if he sells all he finds. A whole suit of scrolls, 40 of them: sure ones 0.5 to 0.8 hours, bold ones 0.8 to 1.4, mad ones 1.1 to 2. An elixir 1 to 3 minutes, a made chest 2 to 4, a bag 2 to 7. Reckoned, not played.
 
 ## What `numbers` gives
 
@@ -41,12 +58,12 @@ Auras out of it are whole: hand them to `Combat.lay`. Their fields: `of`, `tick`
 | `weapon_lore` | axes (`Sheet.holds("axe")`): a critical blow bleeds for `w` % of its harm over 6 s; maces: `v` % of blows daze 1 s and strike half as hard again. Swords are reckoned already |
 | `gorestorm` | whoever Cyclone Slash strikes gets the aura of Open Wounds, `v` % of the time (if he knows it) |
 | `executioner` | a kill: `v` rage; with Headsman's Due also `w` % of the rage it took |
-| `red_harvest` | Headsman's Due kills: Cyclone Slash and Skyfall Leap ready, heal `v` % |
+| `red_harvest` | Headsman's Due kills: Cyclone Slash and Skyfall Leap ready, heal `v` %; its `w` % more harm is reckoned already |
 | `bloodthirst` | a critical blow heals `v` % of his health |
 | `battle_trance` | a critical blow: `v` % chance that the next Crushing Blow costs nothing |
 | `frenzy` | a critical blow lays `{"id": "frenzy", "of": 8, "stats": {"swing_haste": v}}` on him |
 | `rampage` | each skill that lands lays `{"id": "rampage", "of": 5, "most": 5, "mods": [{"to": "all", "what": "harm", "how": "%", "v": v}]}` |
-| `unstoppable` | `v` s after Charge nothing slows or holds him |
+| `unstoppable` | `v` s after Charge nothing slows or holds him: an aura of that name; the `w` % less harm hangs on it and is reckoned |
 | `thorns` | who strikes him by hand gets `v` % of the blow back, before armour |
 | `steady` | give `against` the count `near` in `how`; the rest is reckoned |
 | `reprisal` | a stopped blow lays `{"id": "reprisal", "of": 8, "mods": [{"to": "w_shield_slam", "what": "harm", "how": "%", "v": v}]}`, gone with the next Slam |
@@ -115,7 +132,7 @@ An older save whose points no longer stand by the rules gets those points back, 
 - `sh tools/play.sh afar C:/folder`: every kind that fights from afar must harm one who stands at its full reach. A bolt without `from` in `minds.gd` flies 14 m and no farther; that was the fault.
 - Wanted: the first zone the gentlest of all, 4 to 14 % of his health a fight; 20 to 35 % from level 12 on; a fall every second or third level by a bot that heeds four of five shapes on the ground.
 - Bosses: their row in `bosses.json` is a sum; Curt's three factors in `minds.json` (health, plain blows, told blows), measured in real fights (`tests/bosses.gd`), lie over it.
-- **Who comes to a boss has his points and plays them** (Roland, GD, 2026-12-30): `boss_more` in `curves.json` gives a boss from level 20 on more health by level, harder blows and more patience; `own` in it is what one of them has instead. `Rules.mob` has it in already, `Rules.boss_more(id, level)` tells it by itself.
+- **Who comes to a boss has his points and plays them** (Roland, GD, 2026-12-30): `boss_more` in `curves.json` gives a boss from level 20 on more health by level, blows 1.1 times as hard and 360 s of patience; `own` in it is what one of them has instead (nine have). The results: `docs/state/mobs.md`. `Rules.mob` has it in already, `Rules.boss_more(id, level)` tells it by itself.
 - **Whoever changes a number of the classes or of `curves.json` tells Curt first**: all nineteen bosses are measured on them.
 
 A foe's `resist` counts once: `Combat.harm` takes it off for whoever lives in the world, `Rules.against` only for one that has none on itself (the sums).
@@ -171,7 +188,7 @@ Ten fights each at the area's level (the middle of those who live there), a bers
 | 59 | Dragons' Graves | 27 | 54 % | 0 of 10 | 24 | 56 % | 3 of 10 |
 | 60 | Evernight Castle | 10 | 17 % | 0 of 10 | 12 | 9 % | 0 of 10 |
 
-Ten fights are few: an area may be ten points off either way. Fewer than ten: the others never began, a rock stood between them. **Not measured there:** the other four trees, rare things, a person's hand. Goblins alone, him whole and rested, level 5 against him of 4, ten times each: one costs the warrior 9 %, the magician 4; two 32 and 22; three 74 and 115 (he drinks; the magician fell once in ten, the warrior never). At level 5 three cost 43 and 44, at 6 38 and 10.
+Ten fights are few: an area may be ten points off either way. Fewer than ten: the others never began, a rock stood between them. **Not measured there:** rare things, a person's hand. The other four trees: the next chapter but one. Goblins alone, him whole and rested, level 5 against him of 4, ten times each: one costs the warrior 9 %, the magician 4; two 32 and 22; three 74 and 115 (he drinks; the magician fell once in ten, the warrior never). At level 5 three cost 43 and 44, at 6 38 and 10.
 Five levels over him is deadly for the magician from level 10 on and costs a warrior half his health to all of it; three over him 12 to 24 %; five under him falls in 2 s.
 What costs a warrior more than the rest is the golem's stomp (22 to 29 % of his health a fight): he does not get out of it in time. The elite treant felled him in 9 of 12 meetings on the road while its first root held him for the next two; since only the last one holds (Roland, GD) in none of 3 on the road, and in 3 of 20 duels, whole, rested and with three potions.
 

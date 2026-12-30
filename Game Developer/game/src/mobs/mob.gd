@@ -34,6 +34,7 @@ var air := 0.0               ## how high over the ground
 var hover := 0.0             ## how high it flies when nothing else is said
 var fall_v := 0.0
 var carried := {}            ## {from, to, t, of, up}: thrown or pulled
+var one := false             ## it lives where one at a time turns on him (Minds)
 var stuck := 0.0             ## it wants to go and does not get on
 var hop_t := 0.0
 var held := 0.0              ## a blow has stopped it for a moment

@@ -19,6 +19,7 @@ static var clock := 0.0
 static var beat := 0
 static var lawless := false               ## they fight in hubs too (tests in a land without zones)
 static var peace := false
+static var at_him := -99.0   ## when one of those who come one at a time was last at him
 static var told := -9.0      ## when the last special began: two never begin in the same moment
 static var took := 0.0       ## milliseconds of the last tick
 static var _kinds := {}
@@ -32,6 +33,7 @@ static func start(main: Node3D) -> void:
 	beat = 0
 	peace = false
 	told = -9.0
+	at_him = -99.0
 	_kinds.clear()
 	_later.clear()
 	_hub = ""

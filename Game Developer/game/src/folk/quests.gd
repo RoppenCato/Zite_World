@@ -215,7 +215,7 @@ static func card(id: String) -> Dictionary:
 	for i: int in r.tasks.size():
 		var t: Dictionary = r.tasks[i]
 		var have: int = int(q.counts[i]) if q else int(t.n) if s == "done" else 0
-		tasks.append({"words": keyed(t.words), "have": have, "n": int(t.n), "done": have >= int(t.n), "kind": t.kind})
+		tasks.append({"words": keyed(t.words), "have": have, "n": int(t.n), "done": have >= int(t.n), "kind": t.kind, "icon": str(thing(str(t.of)).get("icon", "")) if t.kind == "gather" else ""})
 	return {"id": id, "name": r.name, "level": int(r.level), "zone": r.zone, "say": keyed(r.done if s in ["ready", "done"] else r.wait if s == "taken" else r.say) + ("\n" + HARD if hard(id) and s not in ["ready", "done"] else ""), "hard": hard(id), "tasks": tasks, "xp": xp(id), "coins": coins(id), "pick": picks(id),
 		"gift": (r.get("gift", []) as Array).map(func(g: Dictionary) -> Array: return [make(g, id), int(g.get("n", 1))]), "with": (r.get("with", []) as Array).map(func(g: Dictionary) -> Dictionary: return make(g, id)),
 		"giver": giver(id), "ender": ender(id), "state": s, "bounty": id.begins_with("b.")}

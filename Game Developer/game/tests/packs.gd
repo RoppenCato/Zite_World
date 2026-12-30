@@ -86,3 +86,93 @@ func _scrolls() -> void:
 			await secs(1.6)
 		want(said, "the moment when it %s" % q[1])
 	Ui.close()
+
+## The smith, the tailor, the scribe: what they show him, what he lacks, and one piece made.
+func _craft() -> void:
+	for q: Array in [["warrior", "smith", "Edda", 22], ["magician", "tailor", "Tilly Thimble", 34], ["magician", "scribe", "Old Quill", 60], ["warrior", "tailor", "Tilly Thimble", 5]]:
+		Sheet.make("Robin", q[0], {})
+		Sheet.set_level(q[3])
+		if q[3] > 5: Sheet.outfit(q[3], "uncommon", q[1] != "smith")
+		for i in Sheet.bag.size(): Sheet.bag[i] = {}
+		Sheet.coins = 50000
+		var L := Craft.list(q[1], q[0])
+		if not want(not L.is_empty(), "the %s has something for a %s (%d)" % [q[1], q[0], L.size()]): continue
+		Ui.open("craft", {"who": q[1], "npc": q[2]})
+		await secs(0.5)
+		var P := Ui.get_panel("craft")
+		var at_level := Craft.at_level(P._id)
+		want(at_level <= maxi(q[3], 5) and at_level > q[3] - 5 or P._bags, "%s at %d: his own level's first (%d)" % [q[1], q[3], at_level])
+		_whole_board(P)
+		var rows: Array = _rows_of(P._left)
+		var tall := P.get_global_rect()
+		want(rows.size() == L.filter(func(z: Dictionary) -> bool: return UiBagTools.is_bag(z.item) == P._bags and (P._bags or int(z.item.tier) == P._tier)).size(), "every one of them has its row (%d)" % rows.size())
+		await pic("craft_%s_%s" % [q[1], q[0]])
+		# he has half of what it needs, then all of it
+		var one: Dictionary = P._one()
+		want(one.why != "" and _go_of(P).disabled, "without the makings he cannot press Make (%s)" % one.why)
+		for w: Dictionary in one.needs: Sheet.give(Items.make(w.id), ceili(int(w.n) / 2.0) if w != one.needs[0] else int(w.n))
+		await secs(0.2)
+		await pic("craft_%s_%s_half" % [q[1], q[0]])
+		for w: Dictionary in one.needs: Sheet.give(Items.make(w.id), int(w.n))
+		await secs(0.2)
+		want(P._one().why == "" and not _go_of(P).disabled, "with them he can")
+		var made := []
+		var hear := func(i: Dictionary) -> void: made.append(i.id)
+		Bus.it.crafted.connect(hear)
+		var had := Sheet.coins
+		click(_go_of(P).get_global_rect().get_center())
+		for i in 4: Ui.step(0.05)
+		await pic("craft_%s_%s_made" % [q[1], q[0]])
+		Bus.it.crafted.disconnect(hear)
+		want(made == [one.id] and Sheet.count(one.id) == 1 and Sheet.coins == had - int(one.coins), "%s is made and lies in his bag, %d coins paid" % [one.item.name, int(one.coins)])
+		if P._tiers.size() > 1 and not P._bags:
+			var t: int = P._tier
+			var slot: String = P._one().item.slot
+			await press_on(">" if P._tiers.find(t) < P._tiers.size() - 1 else "<")
+			await secs(0.2)
+			want(P._tier != t and P._one().item.slot == slot, "the arrow goes to another level and stays at the same place of him (%s)" % P._one().item.name)
+			_whole_board(P)
+			want(P.get_global_rect() == tall, "and the board stays as it stood (%s, %s)" % [tall, P.get_global_rect()])
+		if L.any(func(z: Dictionary) -> bool: return UiBagTools.is_bag(z.item)) and P._tiers and not P._bags:
+			await press_on("Bags")
+			await secs(0.2)
+			want(P._bags and UiBagTools.is_bag(P._one().item), "the tailor's bags have a page of their own")
+			_whole_board(P)
+			await pic("craft_%s_%s_bags" % [q[1], q[0]])
+		if q[1] == "smith":      # over a row its card, with the difference to what he wears
+			mouse(rows_at(P, 4))
+			await secs(0.4)
+			await pic("craft_card")
+			mouse(Vector2(20, 400))
+		if Ui.it.boards.has("beasts"):
+			for i in Sheet.bag.size(): Sheet.bag[i] = {}
+			await secs(0.3)
+			var need: Array = _rows_of(P._right)
+			click(need[0].get_global_rect().get_center())
+			await secs(0.4)
+			want("beasts" in Ui.shown, "what he lacks opens the Book of Beasts")
+			await pic("craft_%s_%s_book" % [q[1], q[0]])
+			Ui.shut()
+			await secs(0.3)
+			want("craft" in Ui.shown and P._one().id != "", "and out of it he is back at the %s's" % q[1])
+		Ui.close()
+		await secs(0.2)
+
+## The makers who have nothing for him say so, and the board stands whole.
+	for q: Array in [["magician", "smith"], ["warrior", "scribe"]]:
+		Sheet.make("Robin", q[0], {})
+		if Craft.list(q[1], q[0]): continue
+		Ui.open("craft", {"who": q[1], "npc": "Edda"})
+		await secs(0.4)
+		_whole_board(Ui.get_panel("craft"))
+		want(_rows_of(Ui.get_panel("craft")).is_empty(), "the %s has nothing for a %s, and says so" % q)
+		await pic("craft_none_%s" % q[0])
+		Ui.close()
+		await secs(0.2)
+
+func rows_at(P: Control, i: int) -> Vector2: return _rows_of(P._left)[i].get_global_rect().get_center()
+func _rows_of(c: Control) -> Array: return c.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.has_meta("words") and not b.is_queued_for_deletion())
+func _go_of(P: Control) -> Button: return P.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Make" and not b.is_queued_for_deletion())[0]
+func _whole_board(P: UiPanel) -> void:
+	for i in 3: Ui.step(0.0)
+	want(Rect2(Vector2.ZERO, Ui.size()).encloses(P.get_global_rect()) and not P._scroll.get_v_scroll_bar().visible, "the board stands whole and nothing rolls (%s)" % P.get_global_rect())

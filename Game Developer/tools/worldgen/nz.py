@@ -50,10 +50,10 @@ def noise(x, z, wide, seed):
     x, z = np.broadcast_arrays(x, z)
     gx, gz = _grads(seed)
     out = np.empty(x.shape, f32)
-    ox = (seed * 37.31) % 251 + 1000.5; oz = (seed * 91.73) % 241 + 1000.5
+    ox = (seed * 37.31) % 251 + 1000.5; oz = (seed * 91.73) % 241 + 1000.5; ca = np.cos(seed * .7391 + .4) / wide; sa = np.sin(seed * .7391 + .4) / wide      # each noise lies turned its own way, or its net shows
 
     def part(a, b):
-        u = x[a:b] / f32(wide) + f32(ox); v = z[a:b] / f32(wide) + f32(oz)
+        u = x[a:b] * f32(ca) + z[a:b] * f32(sa) + f32(ox); v = z[a:b] * f32(ca) - x[a:b] * f32(sa) + f32(oz)
         iu = np.floor(u); iv = np.floor(v)
         fu = u - iu; fv = v - iv
         i0 = iu.astype(np.int32) & 255; j0 = (iv.astype(np.int32) & 255) << 8

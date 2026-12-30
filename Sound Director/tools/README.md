@@ -32,3 +32,14 @@ One line and the command for each. `tools\paths.json` says where Sonic Pi and ff
 | `test-hello.rb` | four bell notes: the smallest test that the engine works | `tools\sonicpi-play.cmd tools\test-hello.rb 3` |
 
 Not in this folder: `work\queue.sh` (made per game, `docs\pipeline.md`) runs renders one after another, since only one engine can run at a time.
+
+Zite World's own, in Python (2026-12-30):
+
+| Tool | What it does | Command |
+| --- | --- | --- |
+| `lab.py` | cutting, filtering, measuring; the others stand on it | (imported) |
+| `pack.py` | the game's `index.json` and `CREDITS.md` with ours laid over; says what is still silent | `python tools\pack.py`, `python tools\pack.py lacks` |
+| `whole.py` | opens every file of the delivery: whole, right length, within the budget | `python tools\whole.py` |
+| `seam.py` | songs and beds: the join, holes, left against right | `python tools\seam.py music_ air_` |
+| `tour.py` | many effects in one MP3, each as loud as in the game | `python tools\tour.py out\<drop>\x.mp3 [--gap .45] [--loops 9] name "pattern*"` |
+| `..\music\hall\medley.py` | a taste of many songs in one MP3 | `python music\hall\medley.py out\<drop>\x.mp3 title sunblossom:c` |

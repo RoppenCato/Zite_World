@@ -41,7 +41,7 @@ def eye(L, path, x, z, yaw, pitch=-6, up_=12, wide=62, size=(1200, 620), tint=No
     col = (np.arange(w) - w / 2) / f; ya = np.radians(yaw); dx = np.sin(ya) + col * np.cos(ya); dz = -np.cos(ya) + col * np.sin(ya)
     px = x + t[:, None] * dx[None]; pz = z + t[:, None] * dz[None]; ok = (np.abs(px) < HALF - 2) & (np.abs(pz) < HALF - 2)
     hh = look(H, px, pz); y = hor - (hh - ey) / t[:, None] * f; y = np.where(ok, y, h + 5)
-    cc = at(c, px, pz); fog = np.clip(t / far, 0, 1)[:, None, None] ** 1.3 * .75; cc = cc * (1 - fog) + sk * .95 * fog
+    cc = np.stack([look(c[..., i], px, pz) for i in range(3)], -1); fog = np.clip(t / far, 0, 1)[:, None, None] ** 1.3 * .75; cc = cc * (1 - fog) + sk * .95 * fog
     top_ = np.full(w, float(h)); ys = np.arange(h)[:, None]
     for i in range(len(t)):
         m = (ys < top_[None]) & (ys >= y[i][None])

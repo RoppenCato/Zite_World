@@ -7,7 +7,7 @@ Size: width (x) x depth (z) x height, metres. Front and door to +z, nought in th
 
 - `town/aurenhal/terrace_wall` (10 long, 4 high): its top is at y = 4; two stand one above the other with a garden band between. Please let it go 1 m below 0 and carry a coping 0.4 thick.
 - `town/aurenhal/bridge` (40 x 9): two are set end to end over the lake, the deck at y = 0, its feet 9 m down.
-- `town/blackwake/galleon`: used twice as large as the Black Wake, the arena is its deck. Keep the middle of the deck clear.
+- `town/blackwake/galleon`: used 1.45 times as large as the wreck of the Black Wake; she lies on the beach with her side to the fight, so her side and her stern are what one sees.
 - Cloth that waves (banners, awnings, flags, washing, sails): a mesh of its own named `cloth`, `UV.x` 0 where it is held and 1 at its free end.
 
 ## 1. The city (first: it is seen from everywhere)
@@ -91,3 +91,14 @@ Size: width (x) x depth (z) x height, metres. Front and door to +z, nought in th
 | `props/bunting` | 6 x 0.2 x 0.8 | little flags on a cord, ends at y = 0 |
 | `props/wagon` | 2.3 x 5 x 3 | a covered travelling wagon with a lantern |
 | `props/orb` | 0.8 x 0.8 x 1.6 | a shining glass ball on a gold stand |
+
+## Added while laying out
+
+| Id | Size | What |
+| --- | --- | --- |
+| `town/aurenhal/terrace_walk` | 10 x 3 x 4.1 | the paved strip on a terrace's edge, joins end to end along x |
+| `town/aurenhal/canal` | 5 x 8 x 0.6 | a length of canal with a stone rim, joins along z |
+| `town/aurenhal/canal_basin` | 9 x 9 x 0.6 | the round basin where canals meet |
+| `town/aurenhal/bridge_pier` | 7 x 7 x 0.0 | a pier with a lamp for the lake bridges |
+| `town/stiltmere/deck` | 8 x 8 x 1.2 | a square of boards on poles; Stiltmere's streets are laid of these |
+| `town/anvilrest/great_bell` | 5 x 2 x 6.1 | the great bell before the hold's gate |

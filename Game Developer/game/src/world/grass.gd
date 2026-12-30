@@ -10,7 +10,8 @@ const RINGS := [
 	{"what": "tuft", "side": 16.0, "from": 14.0, "to": 96.0, "many": 3.4, "ring": Vector4(14, 26, 78, 96), "even": 26.0, "thin": 1.25},
 	{"what": "broad", "side": 32.0, "from": 66.0, "to": 240.0, "many": 0.36, "ring": Vector4(66, 92, 170, 240), "even": 80.0, "thin": 1.0},
 	{"what": "flower", "side": 16.0, "from": 0.0, "to": 46.0, "many": 3.0, "ring": Vector4(-2, -1, 36, 46), "even": 16.0, "thin": 1.0},
-	{"what": "spot", "side": 32.0, "from": 34.0, "to": 190.0, "many": 0.9, "ring": Vector4(34, 46, 140, 190), "even": 50.0, "thin": 1.2}]
+	{"what": "spot", "side": 32.0, "from": 34.0, "to": 190.0, "many": 0.9, "ring": Vector4(34, 46, 140, 190), "even": 50.0, "thin": 1.2},
+	{"what": "pebble", "side": 16.0, "from": 0.0, "to": 60.0, "many": 3.2, "ring": Vector4(-2, -1, 44, 60), "even": 14.0, "thin": 1.3}]
 class Ring:
 	var o := {}
 	var mesh: ArrayMesh
@@ -32,13 +33,14 @@ func start() -> void:
 		var many: float = d.many * [0.42, 0.72, 1.0][L]
 		r.reach = [0.7, 0.85, 1.0][L]
 		var bloom: bool = d.what in ["flower", "spot"]
-		r.mat = Shade.file("res://shaders/%s.gdshader" % ("flower" if bloom else "grass"))
+		r.mat = Shade.file("res://shaders/%s.gdshader" % ("pebble" if d.what == "pebble" else "flower" if bloom else "grass"))
 		var v: Vector4 = d.ring
 		r.mat.set_shader_parameter("ring", Vector4(v.x, v.y, v.z * r.reach, v.w * r.reach) if v.x < 0.0 else v * r.reach)
 		r.mat.set_shader_parameter("even", d.even * r.reach)
 		r.mat.set_shader_parameter("thin", d.thin)
 		r.mat.set_shader_parameter("tips", g[0])
 		r.mat.set_shader_parameter("forms", g[1])
+		if d.what == "pebble": r.mat.set_shader_parameter("pal", Moods.palette())
 		if d.what == "spot": r.mat.set_shader_parameter("simple", 1.0)
 		r.mesh = _mesh(d.what, d.side, many, int(d.get("seed", 0)))
 		_rings.append(r)
@@ -82,6 +84,10 @@ func _mesh(what: String, side: float, many: float, other: int) -> ArrayMesh:
 			var h := form.size()
 			for i in 5: form.append([0.0, 1.0, 0.0, i / 5.0, 1.0, 0.0, 0.5])
 			tri.append_array([h, h + 1, h + 2, h, h + 2, h + 3, h, h + 3, h + 4])
+		"pebble":
+			var b: Array = StandIn.ball(1)
+			for q: Vector3 in b[0]: form.append([0.0, 1.0, 0.0, q.x, q.y, q.z, 1.0])
+			for i in range(0, b[1].size(), 3): tri.append_array([b[1][i], b[1][i + 2], b[1][i + 1]])
 		"spot":
 			for i in 4: form.append([0.0, 1.0, 0.0, i / 4.0, 1.0, 0.0, 1.0])
 			tri = [0, 1, 2, 0, 2, 3]
@@ -131,6 +137,7 @@ func _soil(x: float, z: float, side: float) -> Vector3:
 			o.y = minf(o.y, y)
 			o.z = maxf(o.z, y)
 			if Land.tint[Land._at(Land.tint, u, v) + 3] > 5: o.x = 1.0
+			o.x = maxf(o.x, 0.5)
 	_grown[k] = o
 	return o
 
@@ -157,7 +164,7 @@ func _lay(r: Ring, eye: Vector3, side: float) -> void:
 			if d > far: continue
 			if Vector2(maxf(absf(x - eye.x), absf(x + side - eye.x)), maxf(absf(z - eye.z), absf(z + side - eye.z))).length() < from: continue
 			var y := _soil(x, z, side)
-			if y.x > 0.0: want[Vector2i(i, j)] = y
+			if y.x > (0.0 if r.o.what == "pebble" else 0.6): want[Vector2i(i, j)] = y
 	for k: Vector2i in r.have.keys():
 		if want.has(k): continue
 		r.have[k].visible = false

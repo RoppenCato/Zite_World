@@ -1,13 +1,13 @@
 class_name UiLook
 extends RefCounted
-## What everything on the glass is made of. **One file decides all of it: game/ui/themes/<name>.json** (its colours by name, its fonts, and of which pieces each box is laid). Another look is another such file; the settings show
-## every one there is, and data/game.json may name the one the game begins with ("theme"). The pieces themselves are grey pictures (game/ui/art, made by tools/ui/pieces.py) that take the theme's colours.
+## What everything on the glass is made of. **One file decides it: game/ui/themes/zite.json** (its colours by name, its fonts, and of which pieces each box is laid). The pieces are pictures in game/ui/art, made by tools/ui/pieces.py.
+## Owner: Glenn.
 ##
-## Sizes are units of the interface: the picture is 900 of them high on a computer, whatever the window (Ui.fit). In code: UiLook.hue("health"), UiLook.write(canvas, "words", at, size), UiLook.box("page"), UiLook.icon("sword").
-## Letters laid out by Godot itself take a variation of the theme: Label Head Title Small Ink InkSoft InkHead; Button Chip Row RowInk Bare; PanelContainer Page Well Tip.
+## Sizes are units of the interface: the picture is 900 of them high on a computer, whatever the window (Ui.fit). In code: UiLook.hue("health"), UiLook.write(canvas, "words", at, size), UiLook.lay(canvas, "well", rect), UiLook.draw_icon(canvas, "m_fireball", at, 40).
+## Letters laid out by Godot itself take a variation of the theme: Label Head Title Small Good Bad and, on parchment, Ink InkSoft InkHead; Button Go Chip Row RowInk Bare; PanelContainer Low Parch Well Tip.
 
 const DIR := "res://ui/"
-const FIRST := "stone"
+const FIRST := "zite"
 
 static var T := {}                       ## the theme's file
 static var spec := {}                    ## how large each piece is
@@ -16,28 +16,16 @@ static var strong: Font
 static var title: Font
 static var soft: Font
 static var theme: Theme
-static var size := 18
-static var name := ""
+static var size := 17
 static var _hues := {}
 static var _pics := {}
-static var _icons := {}
 static var _laid := {}
+static var _read := {}
 static var _keys := StyleBoxFlat.new()
 
-static func names() -> Array:
-	var l := []
-	for f in ResourceLoader.list_directory(DIR + "themes/"): if f.ends_with(".json"): l.append(f.get_basename())
-	if l.is_empty(): for f in DirAccess.get_files_at(DIR + "themes/"): if f.ends_with(".json"): l.append(f.get_basename())
-	return l
-
-## What a theme calls itself, for the settings.
-static func called(n: String) -> String: return str((JSON.parse_string(FileAccess.get_file_as_string(DIR + "themes/%s.json" % n)) as Dictionary).get("name", n))
-
-static func start(n := "") -> void:
+static func start() -> void:
 	if spec.is_empty(): spec = JSON.parse_string(FileAccess.get_file_as_string(DIR + "art/pieces.json"))
-	if not FileAccess.file_exists(DIR + "themes/%s.json" % n): n = FIRST
-	name = n
-	T = JSON.parse_string(FileAccess.get_file_as_string(DIR + "themes/%s.json" % n))
+	T = JSON.parse_string(FileAccess.get_file_as_string(DIR + "themes/%s.json" % FIRST))
 	_hues.clear()
 	_read.clear()
 	_laid.clear()
@@ -59,44 +47,41 @@ static func _font(k: String) -> Font:
 static func hue(n: String, a := 1.0) -> Color:
 	var c: Variant = _hues.get(n)
 	if c == null:
-		c = Color(str(T.colours[n])) if T.colours.has(n) else Color.from_string(n, Color.MAGENTA)
+		c = Color(str(T.colours[n])) if T.colours.has(n) else Rules.SCHOOLS[n] if Rules.SCHOOLS.has(n) else Color.from_string(n, Color.WHITE)
 		_hues[n] = c
 	return c if a == 1.0 else Color(c, c.a * a)
 
-static var _read := {}
-## The same colour for writing: on a page (as dark or as light as it takes to be read there), and on the glass over the world, where letters have a dark rim.
+## The same colour for writing: on parchment (as dark as it takes to be read there), and on the glass over the world, where letters have a dark rim.
 static func on_page(n: String) -> Color:
 	var k := "p" + n
-	if not _read.has(k): _read[k] = _legible(hue(n), hue("ink").get_luminance() < 0.4)
+	if not _read.has(k): _read[k] = legible(hue(n), true)
 	return _read[k]
 
 static func on_glass(n: String, a := 1.0) -> Color:
 	var k := "g" + n
-	if not _read.has(k): _read[k] = _legible(hue(n), false)
+	if not _read.has(k): _read[k] = legible(hue(n), false)
 	return Color(_read[k], a)
 
-static func _legible(c: Color, light: bool) -> Color:
+static func legible(c: Color, on_light: bool) -> Color:
 	for i in 24:
 		var y := c.srgb_to_linear().get_luminance()
-		if light and y > 0.13: c = Color.from_ok_hsl(c.ok_hsl_h, minf(1.0, c.ok_hsl_s * 1.02), c.ok_hsl_l * 0.95)
-		elif not light and y < 0.30: c = Color.from_ok_hsl(c.ok_hsl_h, c.ok_hsl_s, minf(1.0, c.ok_hsl_l + 0.025))
+		if on_light and y > 0.13: c = Color.from_ok_hsl(c.ok_hsl_h, minf(1.0, c.ok_hsl_s * 1.02), c.ok_hsl_l * 0.95)
+		elif not on_light and y < 0.30: c = Color.from_ok_hsl(c.ok_hsl_h, c.ok_hsl_s, minf(1.0, c.ok_hsl_l + 0.025))
 		else: break
 	return c
-
-static func hud(k: String, other: Variant = null) -> Variant: return T.get("hud", {}).get(k, other)
 
 # ---- pictures ----
 
 static func pic(n: String) -> Texture2D:
 	var t: Variant = _pics.get(n)
 	if t == null:
-		var s: Dictionary = spec[n.trim_suffix("_t")]
-		t = _soft(DIR + "art/%s.png" % n, Vector2i(int(s.w), int(s.h)))
+		var s: Dictionary = spec[n]
+		t = smooth(DIR + "art/%s.png" % n, Vector2i(int(s.w), int(s.h)))
 		_pics[n] = t
 	return t
 
 ## Read with its smaller sizes, so that it does not crawl when it is drawn small.
-static func _soft(f: String, units := Vector2i.ZERO) -> Texture2D:
+static func smooth(f: String, units := Vector2i.ZERO) -> Texture2D:
 	var im: Image = (load(f) as Texture2D).get_image()
 	if im.is_compressed(): im.decompress()
 	im.convert(Image.FORMAT_RGBA8)
@@ -107,23 +92,12 @@ static func _soft(f: String, units := Vector2i.ZERO) -> Texture2D:
 
 static func measure(n: String) -> Vector2: return Vector2(spec[n].w, spec[n].h)
 
-## A thing's picture: game/ui/icon/<name>.png.
-static func icon(n: String) -> Texture2D:
-	if not _icons.has(n):
-		var f := DIR + "icon/%s.png" % n
-		_icons[n] = _soft(f) if n and ResourceLoader.exists(f) else null
-	return _icons[n]
-
-static func draw_icon(c: CanvasItem, n: String, at: Vector2, w: float, tint := Color.WHITE) -> void:
-	var t := icon(n)
-	if t: c.draw_texture_rect(t, Rect2(at - Vector2(w, w) * 0.5, Vector2(w, w)), false, tint)
-	else: write(c, n.left(2).to_upper(), at + Vector2(0, w * 0.14), roundi(w * 0.4), hue("dim"), strong, 0.5)
-
-## A piece about its middle, body and metal; w: how wide.
-static func put(c: CanvasItem, n: String, at: Vector2, w: float, body: Color, metal := Color(0, 0, 0, 0)) -> void:
+## A piece about its middle; w: how wide. c: a colour laid into a white one.
+static func put(c: CanvasItem, n: String, at: Vector2, w: float, colour := Color.WHITE) -> void:
 	var s := measure(n) * w / float(spec[n].w)
-	c.draw_texture_rect(pic(n), Rect2(at - s * 0.5, s), false, body)
-	if metal.a > 0.0 and spec[n].trim: c.draw_texture_rect(pic(n + "_t"), Rect2(at - s * 0.5, s), false, metal)
+	c.draw_texture_rect(pic(n), Rect2(at - s * 0.5, s), false, colour)
+
+static func draw_icon(c: CanvasItem, n: String, at: Vector2, w: float, tint := Color.WHITE) -> void: Icons.draw(c, n, Rect2(at - Vector2(w, w) * 0.5, Vector2(w, w)), tint)
 
 static func box(n: String, pad := Vector4(16, 10, 16, 10)) -> UiBox: return UiBox.new(T.boxes[n], pad)
 
@@ -131,6 +105,16 @@ static func box(n: String, pad := Vector4(16, 10, 16, 10)) -> UiBox: return UiBo
 static func lay(c: CanvasItem, n: String, r: Rect2, a := 1.0) -> void:
 	if not _laid.has(n): _laid[n] = box(n)
 	(_laid[n] as UiBox).lay(c.get_canvas_item(), r, a)
+
+## A bar: its ground, what fills it (k of 1), and its gold rim. was: how much of it was there a moment ago, pale.
+static func bar(c: CanvasItem, r: Rect2, k: float, colour: Color, was := 0.0, rim := true, a := 1.0) -> void:
+	var to := c.get_canvas_item()
+	UiBox.nine(to, "bar", r, Color(1, 1, 1, a))
+	var i := r.grow(-minf(2.6, r.size.y * 0.16)) if rim else r.grow(-1.2)
+	for q: Array in [[was, Color(1, 1, 1, 0.55 * a)], [k, Color(colour.r * 1.12, colour.g * 1.12, colour.b * 1.12, colour.a * a)]]:
+		if float(q[0]) <= 0.002: continue
+		UiBox.nine(to, "fill", Rect2(i.position, Vector2(maxf(3.0, i.size.x * clampf(q[0], 0.0, 1.0)), i.size.y)), q[1])
+	if rim: UiBox.nine(to, "bar_rim", r, Color(1, 1, 1, a))
 
 # ---- letters ----
 
@@ -140,44 +124,60 @@ static func wide(s: String, size_: int, f: Font = null) -> float: return (f if f
 static func write(c: CanvasItem, s: String, at: Vector2, size_: int, colour := Color.WHITE, f: Font = null, align := 0.0, edge := 0.0) -> void:
 	if f == null: f = text
 	if align > 0.0: at.x -= wide(s, size_, f) * align
-	if edge > 0.0: c.draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, int(edge * 2.0), Color(hue("edge"), 0.85 * colour.a))
+	if edge > 0.0: c.draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, int(edge * 2.0), Color(hue("edge"), 0.88 * colour.a))
 	c.draw_string(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, colour)
 
-## A heading in the theme's own way: in capitals and set apart, or not. About the point; gives how wide it is.
+## The same, made smaller until it fits.
+static func write_in(c: CanvasItem, s: String, at: Vector2, room: float, size_: int, colour := Color.WHITE, f: Font = null, align := 0.0, edge := 0.0) -> void:
+	while size_ > 11 and wide(s, size_, f) > room: size_ -= 1
+	if wide(s, size_, f) > room:
+		while s.length() > 3 and wide(s + "...", size_, f) > room: s = s.left(-1)
+		s += "..."
+	write(c, s, at, size_, colour, f, align, edge)
+
+## A heading in the letters of the title. About the point; gives how wide it is.
 static func heading(c: CanvasItem, s: String, at: Vector2, size_: int, colour: Color, edge := 0.0) -> float:
-	if T.title_caps: s = s.to_upper()
-	var gap := float(T.title_gap) * size_ / 24.0
-	var w := wide(s, size_, title) + gap * (s.length() - 1)
-	for p in 2:
-		if p == 0 and edge <= 0.0: continue
-		var x := at.x - w * 0.5
-		for ch in s:
-			if p == 0: c.draw_string_outline(title, Vector2(x, at.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, int(edge * 2.0), Color(hue("edge"), 0.8 * colour.a))
-			else: c.draw_string(title, Vector2(x, at.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, colour)
-			x += wide(ch, size_, title) + gap
+	var w := wide(s, size_, title)
+	write(c, s, at, size_, colour, title, 0.5, edge)
 	return w
 
 static func broken(s: String, w: float, size_: int, f: Font = null) -> PackedStringArray:
 	var o := PackedStringArray()
-	var l := ""
-	for q in s.split(" "):
-		if l and wide(l + " " + q, size_, f) > w:
-			o.append(l)
-			l = q
-		else: l = l + " " + q if l else q
-	o.append(l)
+	for part in s.split("\n"):
+		var l := ""
+		for q in part.split(" "):
+			if l and wide(l + " " + q, size_, f) > w:
+				o.append(l)
+				l = q
+			else: l = l + " " + q if l else q
+		o.append(l)
 	return o
+
+## 1234567 -> 1,234,567
+static func num(v: float) -> String:
+	var s := str(roundi(absf(v)))
+	var i := s.length() - 3
+	while i > 0:
+		s = s.insert(i, ",")
+		i -= 3
+	return ("-" if v <= -0.5 else "") + s
+
+## Seconds as one reads them: 0.8  12  4 m  2 h
+static func time(s: float) -> String:
+	if s < 1.0: return "%.1f" % maxf(0.0, s)
+	if s < 90.0: return str(ceili(s) if s < 10.0 else roundi(s))
+	return "%d m" % roundi(s / 60.0) if s < 5400.0 else "%d h" % roundi(s / 3600.0)
 
 ## A key of the keyboard with its middle at the point; gives how wide it is.
 static func key(c: CanvasItem, k: String, at: Vector2, a := 1.0, only_measure := false) -> float:
 	var w := maxf(26.0, wide(k, 15, strong) + 14.0)
 	if not only_measure:
-		_keys.bg_color = Color("#f1ece1", a)
-		_keys.border_color = Color("#a79d8b", a)
+		_keys.bg_color = Color("#fff3d2", a)
+		_keys.border_color = Color("#b98f45", a)
 		_keys.border_width_bottom = 3
-		_keys.set_corner_radius_all(5)
+		_keys.set_corner_radius_all(6)
 		c.draw_style_box(_keys, Rect2(at.x - w * 0.5, at.y - 13.0, w, 26.0))
-		write(c, k, at + Vector2(0, 5.4), 15, Color("#1d1a17", a), strong, 0.5)
+		write(c, k, at + Vector2(0, 5.4), 15, Color("#2a2036", a), strong, 0.5)
 	return w
 
 # ---- the theme for what Godot lays out itself ----
@@ -188,63 +188,54 @@ static func _make() -> void:
 	t.default_font = text
 	t.default_font_size = size
 	_label(t, "Label", "text", text, size)
-	_label(t, "Head", "head", strong, size + 3)
+	_label(t, "Head", "head", title, size + 5)
 	_label(t, "Title", "head", title, size + 14)
 	_label(t, "Small", "dim", soft, size - 2)
+	_label(t, "Strong", "text", strong, size)
+	_label(t, "Good", "good", strong, size - 1)
+	_label(t, "Bad", "bad", strong, size - 1)
 	_label(t, "Ink", "ink", text, size)
-	_label(t, "InkSoft", "ink_soft", soft, size - 2)
-	_label(t, "InkHead", "accent", strong, size + 3)
-	_button(t, "Button", "button", "button_over", "button_down", Vector4(22, 9, 22, 11), "text", strong, size + 1)
-	_button(t, "Chip", "chip", "chip_over", "chip_on", Vector4(15, 6, 15, 7), "text", strong, size - 1)
-	_button(t, "Row", "", "chip", "chip_on", Vector4(14, 7, 14, 8), "text", text, size)
-	for k: String in ["Chip", "Row"]: for c: String in ["font_pressed_color", "font_hover_pressed_color"]: t.set_color(c, k, Color.WHITE)
-	_button(t, "RowInk", "", "", "", Vector4(8, 5, 8, 6), "ink", strong, size)
-	for c: String in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]: t.set_color(c, "RowInk", hue("accent"))
+	_label(t, "InkSoft", "ink_soft", soft, size - 1)
+	_label(t, "InkHead", "ink_head", title, size + 5)
+	_button(t, "Button", "button", "button_over", "button_down", Vector4(24, 10, 24, 12), "text", strong, size)
+	_button(t, "Go", "go", "go_over", "go_down", Vector4(26, 11, 26, 13), "text", strong, size + 2)
+	_button(t, "Chip", "chip", "chip_over", "chip_on", Vector4(15, 6, 15, 7), "text", strong, size - 2)
+	_button(t, "Row", "", "line_over", "line_on", Vector4(12, 7, 12, 8), "text", text, size)
+	_button(t, "RowInk", "", "ink_over", "ink_on", Vector4(8, 5, 8, 6), "ink", strong, size - 1)
+	for c: String in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]: t.set_color(c, "RowInk", hue("ink_head"))
 	_button(t, "Bare", "", "", "", Vector4(0, 0, 0, 0), "text", text, size)
+	for k: String in ["Button", "Go"]: t.set_stylebox("disabled", k, box("button_off", Vector4(24, 10, 24, 12)))
 	t.set_stylebox("panel", "PanelContainer", box("board", Vector4(30, 26, 30, 28)))
-	for q: Array in [["Page", "page", Vector4(20, 16, 20, 16)], ["Well", "well", Vector4(12, 12, 12, 12)], ["Tip", "tip", Vector4(16, 12, 16, 14)]]:
+	for q: Array in [["Low", "low", Vector4(24, 20, 24, 22)], ["Parch", "parch", Vector4(26, 20, 26, 22)], ["Well", "well", Vector4(12, 10, 12, 12)], ["Tip", "tip", Vector4(18, 14, 18, 16)]]:
 		t.set_type_variation(q[0], "PanelContainer")
 		t.set_stylebox("panel", q[0], box(q[1], q[2]))
-	t.set_stylebox("normal", "LineEdit", box("field", Vector4(12, 7, 12, 8)))
+	t.set_stylebox("normal", "LineEdit", box("field", Vector4(14, 7, 14, 8)))
 	t.set_stylebox("focus", "LineEdit", StyleBoxEmpty.new())
-	for c: String in ["font_color", "font_selected_color", "caret_color"]: t.set_color(c, "LineEdit", hue("ink"))
-	t.set_color("selection_color", "LineEdit", hue("metal", 0.4))
+	for c: String in ["font_color", "font_selected_color", "caret_color"]: t.set_color(c, "LineEdit", hue("text"))
+	t.set_color("font_placeholder_color", "LineEdit", hue("dim", 0.7))
+	t.set_color("selection_color", "LineEdit", hue("crystal", 0.35))
 	t.set_font("font", "LineEdit", strong)
-	t.set_font_size("font_size", "LineEdit", size + 4)
-	var light := hue("board").get_luminance() > 0.6
+	t.set_font_size("font_size", "LineEdit", size + 3)
 	var groove := StyleBoxFlat.new()
-	groove.bg_color = hue("frame") if light else hue("well").darkened(0.35)
+	groove.bg_color = hue("edge")
 	groove.set_corner_radius_all(4)
 	groove.content_margin_top = 4
 	groove.content_margin_bottom = 4
 	var full: StyleBoxFlat = groove.duplicate()
-	full.bg_color = hue("metal")
+	full.bg_color = hue("crystal").darkened(0.25)
 	t.set_stylebox("slider", "HSlider", groove)
 	for s: String in ["grabber_area", "grabber_area_highlight"]: t.set_stylebox(s, "HSlider", full)
-	var knob := _knob()
-	for s: String in ["grabber", "grabber_highlight", "grabber_disabled"]: t.set_icon(s, "HSlider", knob)
-	var thin: StyleBoxFlat = groove.duplicate()
-	thin.content_margin_left = 5
-	thin.content_margin_right = 5
+	for s: String in ["grabber", "grabber_highlight", "grabber_disabled"]: t.set_icon(s, "HSlider", pic("knob"))
+	var thin := StyleBoxFlat.new()
+	thin.bg_color = Color(hue("edge"), 0.5)
+	thin.set_corner_radius_all(4)
+	thin.content_margin_left = 4
+	thin.content_margin_right = 4
 	for s: String in ["scroll", "scroll_focus"]: t.set_stylebox(s, "VScrollBar", thin)
 	var grip: StyleBoxFlat = thin.duplicate()
-	grip.bg_color = hue("dim") if light else hue("frame").darkened(0.12)
+	grip.bg_color = hue("metal").darkened(0.2)
 	for s: String in ["grabber", "grabber_highlight", "grabber_pressed"]: t.set_stylebox(s, "VScrollBar", grip)
 	for s: String in ["panel", "focus"]: t.set_stylebox(s, "ScrollContainer", StyleBoxEmpty.new())
-
-static func _knob() -> Texture2D:
-	var im: Image = (load(DIR + "art/knob.png") as Texture2D).get_image()
-	if im.is_compressed(): im.decompress()
-	im.convert(Image.FORMAT_RGBA8)
-	var c := hue("metal").lightened(0.25)
-	for y in im.get_height():
-		for x in im.get_width():
-			var p := im.get_pixel(x, y)
-			im.set_pixel(x, y, Color(p.r * c.r, p.g * c.g, p.b * c.b, p.a))
-	im.generate_mipmaps()
-	var t := ImageTexture.create_from_image(im)
-	t.set_size_override(Vector2i(26, 26))
-	return t
 
 static func _label(t: Theme, kind: String, colour: String, f: Font, s: int) -> void:
 	if kind != "Label": t.set_type_variation(kind, "Label")
@@ -267,4 +258,5 @@ static func _button(t: Theme, kind: String, normal: String, over: String, down: 
 	t.set_font("font", kind, f)
 	t.set_font_size("font_size", kind, s)
 	for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]: t.set_color(c, kind, hue(colour))
-	t.set_color("font_disabled_color", kind, hue("dim", 0.55))
+	t.set_color("font_disabled_color", kind, hue("dim", 0.6))
+	t.set_constant("h_separation", kind, 8)

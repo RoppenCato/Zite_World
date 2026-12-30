@@ -6,32 +6,39 @@ extends PanelContainer
 ##     func make() -> void:                     # once
 ##         heading = "Skills"
 ##         wide = 640.0                         # units; never wider than the glass
-##         side = 1.0                           # 0 at the left, 0.5 in the middle, 1 at the right
+##         place = "left"                       # left, right, mid; a left one and a right one stand together
 ##         pauses = false                       # the world goes on
 ##         note("Points left: 3")
 ##     func fresh() -> void:                    # each time it opens, and when somebody calls Ui.fresh("skills"): clear() and lay it anew, or change what is there
 ##
 ## What there is to lay on it, one under the other in `into`:
-##     note(words, kind)  title(words)  button(words, act)  chips(words, [[value, name], ...], chosen, act)  slider(...)  switch(...)  row(words, right, act)  cells(...)
-##     begin_page() / end()      a page of paper on the board          begin_row() / end()      side by side          gap(8)
-## Kinds of words: Label Head Small on the board, Ink InkSoft InkHead on a page.
+##     note(words, kind)  title(words)  button(words, act, kind)  chips(words, [[value, name], ...], chosen, act)  slider(...)  switch(...)  cells(...)  drawn(size, func(c): ...)
+##     begin_page() / end()      a parchment or a well on the board          begin_row() / end()      side by side          begin_column()  begin_flow()  gap(8)  fill()
+## Kinds of words: Label Strong Head Title Small Good Bad on the glass, Ink InkSoft InkHead on parchment. Owner: Glenn.
+
+const TOP := 112.0             ## under his frames
+const LOW := 142.0             ## over his bars
 
 var heading := ""
 var wide := 560.0
 var tall := 0.0                ## at least so high
-var side := 0.5
-var high := 0.5                ## 0 at the top, 1 at the bottom
+var place := "mid"
 var pauses := true
-var dark := 0.35               ## how much the world goes dark behind it
+var dark := 0.0                ## how much the world goes dark behind it
 var stays := false             ## Esc does not shut it
 var beside: Array = []         ## boards that open with it
-var sound := "open"
-var bare := false              ## no wood under it
+var sound := "open"            ## when it opens, and when it is shut: ui_<name>
+var shuts := "close"
+var bare := false              ## no glass under it
+var crest := true              ## the crystal over it
+var high := -1.0               ## a mid one: where its middle stands, as a share of the glass; under nought: a little over the middle
+var foot: Control              ## what stands under all that rolls: put there with into = foot_row()
 
 var what: Variant = null       ## what it was opened with
 var back := ""
 var body: VBoxContainer
 var into: Container
+var _all: VBoxContainer
 var _scroll: ScrollContainer
 var _head: UiHead
 var _stack: Array[Container] = []
@@ -42,7 +49,6 @@ func fresh() -> void: pass
 func tick(_dt: float) -> void: pass
 func gone() -> void: pass                         ## it was shut
 func key(_e: InputEvent) -> bool: return false    ## a key while it is open; true: taken
-func keep_from(_old: UiPanel) -> void: pass       ## made anew in another look: what it should remember
 
 func start() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -50,43 +56,63 @@ func start() -> void:
 	body.add_theme_constant_override("separation", 10)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	into = body
-	make()
-	if bare: add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	var all := VBoxContainer.new()
-	all.add_theme_constant_override("separation", 12)
-	add_child(all)
+	_all = VBoxContainer.new()
+	_all.add_theme_constant_override("separation", 10)
+	add_child(_all)
 	_head = UiHead.new(self)
-	all.add_child(_head)
+	_all.add_child(_head)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(body)
-	all.add_child(_scroll)
+	_all.add_child(_scroll)
+	make()
+	if bare: add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	elif crest:
+		var c := Control.new()
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(c)
+		c.draw.connect(func() -> void: UiLook.put(c, "crest", Vector2(c.size.x * 0.5, -19.0), 150.0))
+
+func _pad() -> Vector2: return get_theme_stylebox("panel").get_minimum_size()
+
+## A row under the part that rolls, always in sight.
+func foot_row() -> HBoxContainer:
+	if foot == null:
+		foot = HBoxContainer.new()
+		foot.add_theme_constant_override("separation", 12)
+		_all.add_child(foot)
+	return foot
 
 ## Its size and place on the glass as it is now: as high as what stands on it, and it rolls when that is more than there is room for.
 func fit() -> void:
 	if _scroll == null: return
-	var g := Ui.size()
-	var close := Ui.small()
-	var edge := 8.0 if close else 26.0
+	var g := Ui.stage()
+	var edge := 14.0
 	_head.visible = heading != ""
-	var box := get_theme_stylebox("panel")
-	var pad := box.get_minimum_size()
-	var w := minf(wide, g.x - edge * 2.0)
+	var pad := _pad()
+	var w := minf(wide, g.size.x - edge * 2.0)
 	var need := body.get_combined_minimum_size().y
-	var room := g.y - edge * 2.0 - pad.y - (_head.get_combined_minimum_size().y + 12.0 if _head.visible else 0.0)
+	var top := 34.0 if pauses or place == "mid" else TOP
+	var low := 20.0 if pauses else LOW
+	if place == "right" and not pauses: top = UiMini.LOW + 12.0      # under the small map
+	if g.size.y < 800.0 and not pauses: top = 34.0
+	var room := g.size.y - top - low - pad.y - (_head.get_combined_minimum_size().y + 10.0 if _head.visible else 0.0) - (foot.get_combined_minimum_size().y + 10.0 if foot and foot.visible else 0.0)
 	var rolls := need > room + 0.5
 	_scroll.custom_minimum_size = Vector2(w - pad.x, clampf(maxf(need, tall), 0.0, room))
-	body.custom_minimum_size.x = w - pad.x - (14.0 if rolls else 0.0)
-	size = Vector2(w, 0.0)
+	body.custom_minimum_size.x = w - pad.x - (16.0 if rolls else 0.0)
 	var s := get_combined_minimum_size()
-	size = Vector2(w, s.y)
-	position = Vector2(lerpf(edge, g.x - edge - w, side), lerpf(edge, g.y - edge - s.y, high)).round()
+	s.x = maxf(w, s.x)
+	if size != s: size = s
+	var x := lerpf(g.position.x + edge, g.end.x - edge - s.x, {"left": 0.0, "mid": 0.5, "right": 1.0}[place])
+	var y := top if place != "mid" else top + maxf(0.0, (g.size.y - top - low - s.y) * 0.45)
+	if high >= 0.0: y = clampf(g.size.y * high - s.y * 0.5, 14.0, maxf(14.0, g.size.y - s.y - 14.0))
+	position = Vector2(x, y).round()
 
-## It opens: up from a little below, in an eighth of a second.
+## It opens at once, in a tenth of a second.
 func come() -> void:
 	modulate.a = 0.0
-	create_tween().tween_property(self, "modulate:a", 1.0, 0.12)
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.09)
 	_scroll.scroll_vertical = 0
 
 func clear(c: Container = null) -> void:
@@ -109,8 +135,7 @@ func note(words: String, kind := "") -> Label:
 	var l := Label.new()
 	l.text = words
 	l.theme_type_variation = kind if kind else "Ink" if _on_page else "Label"
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if not into is VBoxContainer: l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if into is VBoxContainer else TextServer.AUTOWRAP_OFF
 	put(l)
 	return l
 
@@ -119,23 +144,39 @@ func title(words: String) -> Label: return note(words, "InkHead" if _on_page els
 func gap(h: float) -> void:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(h, h)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	put(c)
 
 func fill() -> void:      ## takes up what room there is, in a row
 	var c := Control.new()
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	put(c)
 
-func button(words: String, act: Callable, kind := "", snd := "tap") -> Button:
+## A gold line with the crystal in it.
+func rule(w := 300.0) -> void:
+	var c := drawn(Vector2(0, 20), func(k: Control) -> void: UiLook.put(k, "rule", k.size * 0.5, minf(w, k.size.x)))
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+## Something drawn by hand.
+func drawn(min_size: Vector2, act: Callable) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = min_size
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func() -> void: act.call(c))
+	put(c)
+	return c
+
+func button(words: String, act: Callable, kind := "", snd := "click") -> Button:
 	var b := Button.new()
 	b.text = words
 	b.theme_type_variation = kind
 	b.focus_mode = Control.FOCUS_NONE
 	b.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 	if kind == "RowInk" or kind == "Row": b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	if Ui.small(): b.custom_minimum_size.y = 46.0
+	b.mouse_entered.connect(func() -> void: Ui.sound("hover", 0.3))
 	b.pressed.connect(func() -> void:
-		if snd: Snd.play(snd, 0.5)
+		Ui.sound(snd)
 		act.call())
 	put(b)
 	return b
@@ -156,11 +197,10 @@ func chips(words: String, all: Array, chosen: Variant, act: Callable) -> HFlowCo
 		b.toggle_mode = true
 		b.button_pressed = typeof(v) == typeof(chosen) and v == chosen or (v is int or v is float) and (chosen is int or chosen is float) and is_equal_approx(v, chosen)
 		b.focus_mode = Control.FOCUS_NONE
-		if Ui.small(): b.custom_minimum_size.y = 42.0
 		f.add_child(b)
 		L.append(b)
 		b.pressed.connect(func() -> void:
-			Snd.play("tap", 0.4)
+			Ui.sound("tab" if words == "" else "click")
 			for o: Button in L: o.set_pressed_no_signal(o == b)
 			act.call(v))
 	return f
@@ -175,7 +215,7 @@ func slider(words: String, from: float, to: float, value: float, act: Callable, 
 	var l := Label.new()
 	l.text = words
 	l.theme_type_variation = "Ink" if _on_page else "Label"
-	l.custom_minimum_size.x = 110.0 if Ui.small() else 170.0
+	l.custom_minimum_size.x = 190.0
 	r.add_child(l)
 	var s := HSlider.new()
 	s.min_value = from
@@ -189,7 +229,7 @@ func slider(words: String, from: float, to: float, value: float, act: Callable, 
 	r.add_child(s)
 	var n := Label.new()
 	n.theme_type_variation = l.theme_type_variation
-	n.custom_minimum_size.x = 52.0
+	n.custom_minimum_size.x = 56.0
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	if not show_.is_valid(): show_ = func(v: float) -> String: return "%d%%" % roundi(v * 100.0)
 	n.text = show_.call(value)
@@ -205,17 +245,20 @@ func cells(columns: int, count: int, of: Callable) -> UiCells:
 	put(c)
 	return c
 
-func begin_page(kind := "Page") -> PanelContainer:
+## Parch: parchment, for quests and what is read in peace; Well: darker glass, for rows of things.
+func begin_page(kind := "Well") -> PanelContainer:
 	var p := PanelContainer.new()
 	p.theme_type_variation = kind
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	put(p)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
+	v.add_theme_constant_override("separation", 7)
 	p.add_child(v)
 	_go(v)
-	_on_page += 1
-	v.set_meta("page", true)
+	if kind == "Parch":
+		_on_page += 1
+		v.set_meta("page", true)
 	return p
 
 func begin_row(sep := 12) -> HBoxContainer:
@@ -233,9 +276,9 @@ func begin_flow(sep := 8) -> HFlowContainer:
 	_go(h)
 	return h
 
-func begin_column(share := 1.0) -> VBoxContainer:
+func begin_column(share := 1.0, sep := 8) -> VBoxContainer:
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
+	v.add_theme_constant_override("separation", sep)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.size_flags_stretch_ratio = share
 	put(v)

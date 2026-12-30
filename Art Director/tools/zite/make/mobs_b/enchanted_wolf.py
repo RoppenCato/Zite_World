@@ -47,7 +47,7 @@ def make(kind, OUT):
         """gathers itself trembling, springs up in a curl: at 0.45 it is gone; at 0.55 it comes down behind you, low, and stands"""
         k = b.h; g_ = key(u, (0, 0), (.30, 1), (.38, .9), (.45, 0), (1, 0)); a = bump(u, .34, .47, .66); l = bump(u, .60, .70, 1.0); s_ = S(u * 14) * bump(u, .05, .3, .4); tw = key(u, (0, 0), (.36, 0), (.45, 1), (.5, 1), (.501, -1), (.64, 0), (1, 0)); p.move('hips', .012 * s_, .10 * k * g_ - .06 * k * a, k * (-.26 * g_ + .50 * a - .22 * l)); p.rot('hips', 16 * tw * a * 2, 0, 26 * tw * a); p.rot('chest', 10 * g_ + 16 * a + 8 * l, 0, 8 * tw * a); p.rot('neck1', 14 * g_ + 26 * a); p.rot('neck2', 8 * a); p.rot('head', -14 * g_ + 18 * a - 8 * l); p.rot('jaw', 6 * g_ + 26 * l); b.tail_(p, u, 6, 10 * g_ - 70 * a + 20 * l); p.rot('earL', 40 * (g_ + a)); p.rot('earR', 40 * (g_ + a)); z = .50 * k * a
         b.feet(p, {'fL': (-.05 * a, .16 * k * a, z * 1.02, 35 * a), 'fR': (.05 * a, .22 * k * a, z * 1.1, 35 * a), 'hL': (-.04 * a, -.24 * k * a, z * .95, 40 * a), 'hR': (.04 * a, -.30 * k * a, z * .9, 40 * a)})
-    b.clip('blink', 1.2, blink, False); b.save(OUT)
+    b.clip('blink', 1.2, blink, False); beats(b, attack=.39, attack2=.48); b.save(OUT)
 def star_solid(r, col, thick=.30, n=4):
     t = np.arange(2 * n) / (2 * n) * TAU + math.pi / 2; k = np.where(np.arange(2 * n) % 2 == 0, r, r * .36); o = np.stack([np.cos(t) * k, np.zeros(2 * n), np.sin(t) * k], 1); m = 2 * n; P = np.concatenate([o, [[0, -r * thick, 0], [0, r * thick, 0]]]); f = [(m, i, (i + 1) % m) for i in range(m)] + [(m + 1, (i + 1) % m, i) for i in range(m)]; return crisp(paint_(Skin(P, f), col), 20)
 if __name__ == '__main__': make('star', args()[0])

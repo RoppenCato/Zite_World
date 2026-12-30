@@ -96,3 +96,8 @@ def bring(m, p, bones, to, pole, k=1.0):
     old = {b: p.R.get(b, np.eye(3)).copy() for b in bones}; reach_to_(m, p, bones, to, pole)
     for b in bones: M = p.R[b]; p.R[b] = old[b]; turned(p, b, M, k)
 from many import reach_to as reach_to_
+def beats(m, **t):
+    """before saving: every blow at .45 of its clip, as the game plays them. t: clip=second at which it lands now. The way up keeps its rhythm; a clip whose blow lay far off gets a new length, so that what comes after keeps about its pace"""
+    for name, at_ in t.items():
+        Q, T = m.clips[name]; n = len(Q); D = (n - 1) / 30; new = D if abs(at_ / D - .45) < .045 else float(np.clip((D - at_) / .55, .78 * D, 1.30 * D)); k = int(round(new * 30)) + 1; u = np.linspace(0, 1, k); s = np.interp(u, [0, .45, 1], [0, at_ / D, 1]) * (n - 1); i = np.minimum(s.astype(int), n - 2); f = s - i
+        A = Q[i] * (1 - f)[:, None, None, None] + Q[i + 1] * f[:, None, None, None]; U, _, V_ = np.linalg.svd(A); m.clips[name] = (U @ V_, T[i] * (1 - f)[:, None, None] + T[i + 1] * f[:, None, None]); print('  %-14s blow %.2f of %.2f s -> %.2f of %.2f s' % (name, at_, D, .45 * (k - 1) / 30, (k - 1) / 30))

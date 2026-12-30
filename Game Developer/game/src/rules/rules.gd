@@ -270,7 +270,7 @@ static func against(amount: float, how: Dictionary, src: Unit, dst: Unit, dice: 
 	for a in dst.auras:
 		if a.has("armour"): arm -= float(a.armour) * float(a.get("stacks", 1))
 		if a.has("takes"):
-			var t: Dictionary = a.takes
+			var t: Dictionary = a.takes if a.takes is Dictionary else {"all": a.takes}
 			for k: String in t:
 				if k == "all" or k == by and not bleed or k == "bleed" and bleed: takes += float(t[k]) * float(a.get("stacks", 1))
 	if me:
@@ -459,6 +459,9 @@ static func xp_to(level: int) -> int:
 	var x := line("minutes", l) * line("kills", l) * curve("mob_xp", l) / (1.0 - _c("quest_share"))
 	var by := 5.0 if x < 500.0 else 25.0 if x < 5000.0 else 100.0
 	return int(roundf(x / by) * by)
+
+## So many mobs of his level he fells in a level, about (the rest of it comes from quests).
+static func kills_in(level: int) -> float: return line("minutes", float(level)) * line("kills", float(level))
 
 ## What one ordinary mob of a level gives him; the rank: "", "elite", "rare", "boss". Sheet multiplies it by how heavy the mob is (weight).
 static func xp_for(mob_level: int, hero_level: int, rank := "") -> int:

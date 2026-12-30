@@ -11,3 +11,7 @@
 - For Baldr: `look.py` hides meshes whose names end in `_1` or `_2` (it takes them for far shapes).
 - For Baldr: with a dozen helpers and three places for Blender, a queue ordered by who has waited longest, with a head start for what others wait for, kept everybody moving (`tools\zite\bl.py`).
 - Evernight taught: a violet creature on a violet land by night cannot be seen, however good its shape. Of each land's creatures at most a third may wear the land's own colour.
+- 2026-12-30, night: the lands (nine), the far towns, Stiltmere, the ice creatures, the second half of the townspeople. **An alphabet of our own** (`zw.SIGNS`: moon, star, spiral, leaf, drop, sun, wave, eye, flame, seed) instead of runes, everywhere.
+- **What looks Viking, and is not used here** (Robin: the game should not look like his survival game): runes, round shields (worst in a row), horned or winged helmets, dragon heads on gables, grey timber. A door, a table top, a kite, a painted sun do the same job. Found late on six things; look for it first.
+- For Baldr: a body turned on a lathe closes its ends, so a flat ring gets a lid (`turned()`); a sign drawn as flat ribbons costs a sixth of one drawn as pipes; count and look without Blender first, it saves most of the waiting.
+- For Baldr: before a piece of work is moved from one helper to another, ask the first whether it is begun: Gullsrest was finished before the message came.

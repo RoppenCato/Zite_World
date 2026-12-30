@@ -64,4 +64,4 @@ def waxy(u, p, s): p.rot('jaw', 14 * bump(u, .1, .42, .75)); p.rot('Head', -14 *
 chained(m, 'wax_fire', [('cast_big', .0, .69, .72), ('cast_big', .69, .84, .16), ('cast_big', .84, 1.14, .40), ('cast_big', 1.14, 1.60, .52)], .05, also=k.life(1.6, 2, 12, more=mothy(3, .10, waxy)))
 m.lend('hit', 'flinch', also=k.life(2.0, 1, 14, jaw=16, more=mothy(1, .08)))
 def dead(u, p, s): p.rot('tail1', 10 * u); p.rot('jaw', 10 * u)
-m.lend('death', 'fall_dead', also=lambda u, p, s: k.life(1 - u, 1, 0, more=mothy(2, .10, dead))(u, p, s)); m.ground('death', 'Hips', only=lambda u: u > .40); m.save(OUT)
+m.lend('death', 'fall_dead', also=lambda u, p, s: k.life(1 - u, 1, 0, more=mothy(2, .10, dead))(u, p, s)); m.ground('death', 'Hips', only=lambda u: u > .40); beats(m, attack=.42, attack2=.48, wax_fire=.86); m.save(OUT)

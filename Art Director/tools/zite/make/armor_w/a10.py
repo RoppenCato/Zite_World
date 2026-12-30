@@ -57,5 +57,5 @@ def head(u):
         T.append((d, l))
         if i < 7: T.append((unit(d + D[i + 1]), (l + L_[i + 1]) / 2 * .80))
     P = np.array([[b0 + d * (.130 + l * q) for d, l in T] for q in (0, .5, .95)]); s = mat(net(P, 0, False, .016, None, out=(1, 0, 0)), CO, 60); w = np.linalg.norm(s.p - b0, axis=1); dye(s, '#ffc79a', ss(.22, .31, w) * .8); dye(s, '#c23a5c', ss(.20, .14, w) * .7); u.add('head', s, 'Head'); u.add('head', [spike([b0 + d * .125, b0 + d * (.13 + l * .5), b0 + d * (.13 + l * 1.05)], .013, BR, n=4, seg=3) for d, l in zip(D, L_)], 'Head')
-    f = fan((26, 50, 74, 98), (.215, .225, .185, .130), .42, r=.011, base=V(.092, .020, 1.700)); u.add('head', f, 'Head', True); u.add('head', at(steel_(crisp(turn([(.040, -.01), (.046, .004), (.036, .018), (.014, .026), (.002, .028)], 10, 'steel'), 40), BR), (.118, .012, 1.690), (0, 90, 0)), 'Head', True)
+    f = fan((62, 88, 114, 140), (.150, .185, .175, .130), .62, r=.011, base=V(.092, .020, 1.690)); u.add('head', f, 'Head', True); u.add('head', at(steel_(crisp(turn([(.040, -.01), (.046, .004), (.036, .018), (.014, .026), (.002, .028)], 10, 'steel'), 40), BR), (.118, .012, 1.690), (0, 90, 0)), 'Head', True)
 def box_o(w, h): return np.array([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)])

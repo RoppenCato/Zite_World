@@ -1,6 +1,6 @@
 extends SceneTree
 ## The balance bot: every tree of both classes from 1 to 60 against mobs of its level in ordinary things, against packs, five levels under and over it, and every boss. Prints tables, and a line with !! for what is out of its bounds; ends with 1 if there is one.
-##   sh tools/rules.sh sim            words after --: quick (every fifth level), only=warlord, mobs, trees, bosses, boss=skarn, level=30, spell (what each skill does)
+##   sh tools/rules.sh sim            words after --: quick (every fifth level), only=warlord, mobs, trees, bosses, loot, boss=skarn, level=30, spell (what each skill does)
 ## After changes to abilities, talents or things: fit (the curves of mobs), fitmobs (each kind of mob), fit, fitboss: they WRITE curves.json, mobs.json, bosses.json; then look at the tables. Trinkets are not weighed: most of them live in Combat.
 
 const Bout := preload("res://tests/rules_fight.gd")
@@ -15,10 +15,11 @@ func fault(s: String) -> void:
 
 func _init() -> void:
 	for a in OS.get_cmdline_user_args(): args[a.get_slice("=", 0)] = a.get_slice("=", 1) if "=" in a else "1"
-	var all: bool = not (args.has("bosses") or args.has("trees") or args.has("mobs") or args.has("fit") or args.has("fitmobs") or args.has("fitboss"))
+	var all: bool = not (args.has("bosses") or args.has("trees") or args.has("mobs") or args.has("loot") or args.has("fit") or args.has("fitmobs") or args.has("fitboss"))
 	var began := Time.get_ticks_msec()
 	if args.has("fit"): _fit()
 	if args.has("fitmobs"): _fit_mobs()
+	if all or args.has("loot"): _loot()
 	if all or args.has("mobs"): _mobs()
 	if all or args.has("trees"): _trees()
 	if all or args.has("bosses"): _bosses()
@@ -27,6 +28,75 @@ func _init() -> void:
 	quit(1 if faults else 0)
 
 func trees() -> Array: return [args.only] if args.has("only") else TREES
+
+# ---------------------------------------------------------------- what he finds
+
+## Lives in numbers only: he fells what a level holds, does its quests, wears what is better. One level after each new tier (6, 11, 16 ...) he should wear mostly that tier, the weapon first; and new things should come all the way.
+func _loot() -> void:
+	var lives := 12
+	print("\nTHINGS, the mean of %d lives. [so many levels after a tier] pieces of the tier (or epic ones just under it) of all he wears; kills until its weapon" % lives)
+	for cls: String in ["warrior", "magician"]:
+		var had := {}          # level -> [pieces of the tier, pieces]
+		var weapon := {}       # tier -> kills until the weapon
+		var colours := {}
+		var better := 0
+		var kills := 0
+		var dice := RandomNumberGenerator.new()
+		dice.seed = 77
+		for life in lives:
+			Sheet.make("Life%d" % life, cls, {})
+			for level in range(1, 61):
+				Sheet.level = level
+				Sheet.stale()
+				var tier := Items.tier_of(level)
+				var since := 0
+				for k in roundi(Rules.kills_in(mini(level, 59))):
+					for i: Dictionary in Loot.roll("meadow_wolf", clampi(level + dice.randi_range(-1, 1), 1, 60), "", dice).items: if i.has("tier"): Sheet.give(i)
+					since += 1
+					kills += 1
+					better += _wear_better()
+					if not weapon.has("%d %d" % [life, tier]) and "weapon" not in Loot.lags(): weapon["%d %d" % [life, tier]] = since if level % 5 == 0 or level == 1 else since + 100
+				for q: String in Data.table("quests").quests:
+					var Q: Dictionary = Data.table("quests").quests[q]
+					if int(Q.level) != level or Q.tasks.any(func(t: Dictionary) -> bool: return t.kind == "boss"): continue
+					for x: Dictionary in Q.get("with", []) + Q.get("gift", []) + Q.get("pick", []).slice(0, 1): if x.has("slot"): Sheet.give(Quests.make(x, q))
+				better += _wear_better()
+				var H: Array = had.get_or_add(level, [0, 0])
+				for g: String in Sheet.gear:
+					if g.begins_with("trinket") or Sheet.gear[g].is_empty(): continue
+					H[1] += 1
+					if g not in Loot.lags(): H[0] += 1
+					if level % 10 == 9: colours[Sheet.gear[g].rarity] = int(colours.get(Sheet.gear[g].rarity, 0)) + 1
+		var line := "%-9s" % cls
+		for t in range(0, 13):
+			var l := maxi(1, t * 5)
+			var w := 0.0
+			for life in lives: w += float(weapon.get("%d %d" % [life, t], 999)) / lives
+			var a: Array = had[l]
+			var b: Array = had[mini(60, l + 1)]
+			line += "\n   tier %2d (level %2d): after its first level %3.1f of %3.1f, after the second %3.1f; its weapon after %3.0f felled" % [t, l, float(a[0]) / lives, float(a[1]) / lives, float(b[0]) / lives, w]
+			if t > 0 and float(a[0]) / a[1] < 0.5: fault("%s: at level %d only %d of a hundred of what he wears is of the new tier" % [cls, l + 1, 100 * a[0] / a[1]])
+			if t > 0 and w > 20.0: fault("%s: the weapon of level %d comes after %.0f felled" % [cls, l, w])
+		print(line)
+		print("   something better every %.1f felled; worn on the way: %s" % [float(kills) / better, str(colours)])
+
+func _wear_better() -> int:
+	var n := 0
+	for p in Sheet.bag.size():
+		var q: Dictionary = Sheet.bag[p]
+		if q.is_empty(): continue
+		var i: Dictionary = q.item
+		if i.get("cls", "") != Sheet.cls or not i.has("tier") or int(i.level) > Sheet.level: continue
+		var slot := str(i.slot)
+		if slot == "offhand" and int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2 or slot == "weapon" and int(i.hands) != int(Sheet.gear.get("weapon", {}).get("hands", i.hands)): continue
+		if Items.score(i) > Items.score(Sheet.gear.get(slot, {})) * 1.01:
+			Sheet.gear[slot] = i
+			n += 1
+	for p in Sheet.bag.size():      # what is for later he keeps, the rest is sold
+		var q: Dictionary = Sheet.bag[p]
+		if q and not (q.item.get("cls", "") == Sheet.cls and int(q.item.get("level", 1)) > Sheet.level): Sheet.bag[p] = {}
+	Sheet.stale()
+	return n
 
 # ---------------------------------------------------------------- who he is
 

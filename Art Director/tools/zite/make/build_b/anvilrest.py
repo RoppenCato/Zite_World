@@ -105,11 +105,11 @@ def hold_gate():
     for x, y_, z, q, s_ in ((-7.0, -.4, 13.2, (4.6, 4.6, 3.4), 1), (7.2, -.2, 13.0, (4.4, 4.6, 3.0), 2), (-4.6, 1.2, 14.2, (5.0, 4.4, 4.4), 3), (4.4, 1.4, 14.2, (5.2, 4.4, 3.7), 4), (0, 1.9, 14.0, (6.4, 4.2, 5.2), 5), (-8.3, .8, 5.0, (3.2, 5.0, 7.4), 6), (8.3, .8, 4.4, (3.2, 5.0, 7.0), 7)): L.append(crag(q, s_, (x, y_, z), 300, 0, snow=1, sink=.1))
     return L, None
 def hold_wall():
-    """eight metres: a leaning face, a pier in the middle with a shield on it, a band of blue angles, square teeth with copper caps. Ends flush at 4"""
+    """eight metres: a leaning face, a pier in the middle with a tall copper leaf on it, a flame in it, a band of blue angles, square teeth with copper caps. Ends flush at 4"""
     look(**ANVIL); g = rng(2); o = lambda y0, y1: [(-4.01, y0), (4.01, y0), (4.01, y1), (-4.01, y1)]; L = [lit(crisp(ringed([(-1.5, o(-1.45, 1.4)), (0, o(-1.40, 1.4)), (4.7, o(-1.12, 1.4)), (5.15, o(-1.12, 1.4))]), 30))]; L[0].paint(C(ST['wall'])); lit(L[0])
     for i in range(7): L.append(block((1.12, .42, .95 + .12 * (i % 2)), (-3.44 + i * 1.147, -1.42, 0), pick(g, ST['plinth']), (.97, .7), wob=.03, seed=i))
     L += [at(buttress(1.5, 1.0, 4.4, seed=3), (0, -1.12, 0)), block((8.02, 3.1, .34), (0, .02, 4.80), 'trim'), block((8.02, .52, .55), (0, -1.12, 5.14), 'stone'), at(zig(3.0, .62, 5), (-2.35, -1.17, 3.75), (3.4, 0, 0)), at(zig(3.0, .62, 5), (2.35, -1.17, 3.75), (3.4, 0, 0))]
-    sh = crisp(slab([(-.55, .55), (0, .70), (.55, .55), (.50, -.15), (0, -.80), (-.50, -.15)], .22, .05, C('#d9824a'), bulge=.10), 40); L += [at(copper(sh, 2), (0, -1.88, 2.75)), at(gilt(at(hoop(.27, .10, .10, 10, 'gold', 1), (0, 0, 0), (90, 0, 0))), (0, -2.04, 2.85))]
+    leaf = lambda k: [(-.52 * k, 1.05), (-.34 * k, 1.62), (0, 1.05 + .98 * k), (.34 * k, 1.62), (.52 * k, 1.05), (.36 * k, .45), (0, 1.05 - .98 * k), (-.36 * k, .45)][::-1]; L += [at(gilt(crisp(slab(leaf(1.14), .10, .02, C('#f0b85a')), 40)), (0, -2.14, .30)), at(copper(crisp(slab(leaf(1.0), .16, .04, C('#d9824a')), 40), 2), (0, -2.19, .30)), at(sign(8, 1.0, .15, .08, BLUE, .08), (0, -2.30, .82))]
     for x in (-3.0, -1.0, 1.0, 3.0): L += [block((1.12, .60, .78), (x, -1.12, 5.62), 'stone', (.96, .9)), copper(block((1.24, .74, .22), (x, -1.12, 6.36), 'roof', (.75, .6)), int(x) + 5)]
     for sx in (1, -1): L.append(at(dwin(.5, 1.0, seed=2, bars=0, sill=False), (sx * 2.35, -1.29, 2.0), (3.4, 0, 0)))
     return L, None

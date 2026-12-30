@@ -4,7 +4,7 @@ from dune import *
 OUT = args()[0]
 m = Man(S=.97, leg=1.20, torso=.92, arm=1.10, shoulder=.98, hip=.92, neck=1.15, head=1.22, thick=.86, hand=1.30); J, S = m.J, m.S; HD = J['Head']; Z = lambda x, y, z: HD + V(x, y, z); HP, S1, S2, NK = J['Hips'], J['Spine1'], J['Spine2'], J['Neck']
 SKIN, CO, CO2, WH, TU, TU2, GO, VI = '#8f5a4a', '#ff6248', '#c93a56', '#fff0d6', '#22c4bf', '#0f7fa6', '#ffc83a', '#6a3aa0'
-KN = HP + V(.105, -.115, .035); chain_on(m, ['sa1', 'sa2', 'sa3'], 'Hips', [KN, KN + V(.035, -.035, -.20), KN + V(.05, -.03, -.42)]); TK = Z(-.06, .155, .215); chain_on(m, ['tu1', 'tu2', 'tu3'], 'Head', [TK, TK + V(-.05, .10, -.16), TK + V(-.05, .13, -.42), TK + V(-.03, .15, -.62)]); m.bone('pot', 'Hips', HP + V(-.185, -.02, .015), HP + V(-.20, -.02, -.20), .05); m.bone('rug', 'Spine2', S2 + V(0, .16, 0), S2 + V(-.3, .2, .4), .1); m.noskin |= set(m.order[len(PAR):])
+KN = HP + V(.105, -.115, .035); chain_on(m, ['sa1', 'sa2', 'sa3'], 'Hips', [KN, KN + V(.035, -.035, -.20), KN + V(.05, -.03, -.42)]); TK = Z(-.06, .155, .215); chain_on(m, ['tu1', 'tu2', 'tu3'], 'Head', [TK, TK + V(-.05, .10, -.16), TK + V(-.05, .13, -.42), TK + V(-.03, .15, -.62)]); m.bone('pot', 'Hips', HP + V(-.185, -.02, .015), HP + V(-.20, -.02, -.20), .05); m.bone('rug', 'Spine2', S2 + V(0, .16, 0), S2 + V(-.3, .2, .4), .1); spot(m, 'tip', 'RightHand', m.hold(ball((-.12, 0, .74), .001), 'Right').p[0]); m.noskin |= set(m.order[len(PAR):])
 parts = []
 body = m.flesh(700, SKIN, chest=.90, belly=.86, arms=.88, legs=.80, muscle=.8, vox=.0135); parts.append((body, m.wear(body)))
 # ---- breeches: wide above, gathered at the shin; below, turquoise windings

@@ -11,7 +11,7 @@ TK = Z(0, .215, .27); chain_on(m, ['ho1', 'ho2', 'ho3'], 'Head', [TK, TK + V(0, 
 FA = Z(0, .045, .392); FC = FA + V(0, .012, .175); m.bone('fal', 'Head', FA, FA + V(0, 0, .15), .05); FH = FC + V(0, -.045, .115); m.bone('falH', 'fal', FH, FH + V(0, 0, .09), .05); TA = FC + V(0, .075, -.115); m.bone('falT', 'fal', TA, TA + V(0, .12, -.13), .03)
 WO = [FC + V(.072 * s, .005, .055) for s in (1, -1)]
 for s, o in ((1, WO[0]), (-1, WO[1])): k = 'L' if s > 0 else 'R'; m.bone('w%s1' % k, 'fal', o, o + V(.16 * s, 0, 0), .03); m.bone('w%s2' % k, 'w%s1' % k, o + V(.16 * s, 0, 0), o + V(.36 * s, 0, 0), .03)
-m.noskin |= set(m.order[len(PAR):]); parts = list(bow.make())
+spot(m, 'tip', 'LeftHand', J['LeftHand'] + V(.09, -.06, -.03)); m.noskin |= set(m.order[len(PAR):]); parts = list(bow.make())
 # ---- the bow: turquoise horn, gold where it bends, coral where it is held
 w_ = bow.wood; zb = np.abs(bow.zb); dye(w_, TU, 1.0); dye(w_, TU2, ss(.30, .10, zb)); dye(w_, CO, ss(.085, .070, zb)); [dye(w_, GO, ss(.016, .008, np.abs(zb - q))) for q in (.10, .33, .60)]; dye(w_, WH, ss(.70, .82, zb))
 for e in (bow.h, -bow.h): parts.append((spark(bow.P(-.118, e), .020, '#9ffff0', .06, 7, 5), 'bowA' if e > 0 else 'bowB'))

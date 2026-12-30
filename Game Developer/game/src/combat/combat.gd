@@ -32,6 +32,7 @@ static func start(_main: Node3D) -> void:
 	_left = []
 	Feel.start(_main)
 	Heard.start()
+	Brews.start(_main)
 	Does.start()
 	Called.start(_main)
 	Extras.start()
@@ -51,6 +52,7 @@ static func tick(dt: float) -> void:
 		hero.power = clampf(_left[1], 0.0, hero.power_max)
 		_left = []
 	_due()
+	Brews.tick(dt)
 	for u in everybody(): _auras(u, dt)
 	if target and (target.dead or target.far(hero) > 60.0): _lose(target)
 	Does.tick(dt)

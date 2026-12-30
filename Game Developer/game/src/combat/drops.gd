@@ -17,6 +17,9 @@ const CLICK := 9.0                         ## and by a click
 const SEEN := 0.55                         ## so long it has lain before he takes it by standing there: it wants to be seen
 const AWAY := 80.0
 const LIES := 600.0                        ## seconds an ordinary one lies there; a rare one for ever
+const LARGE := 1.3               ## so much larger on the ground than in his hand,
+const FLIES := 1.0               ## and how brightly it shines by itself in the air and as it lies
+const LIES_ := 0.35
 const TAG := 26.0                          ## its name is read from here
 
 static var it: Drops
@@ -44,6 +47,7 @@ class Piece:
 	var node: Node3D                       ## where it is
 	var body: Node3D                       ## the thing itself, its middle at the node
 	var half := Vector3.ONE * 0.3
+	var lit: Array[MeshInstance3D] = []      ## what shines of it
 	var tilt := 0.0
 	var axis := Vector3.RIGHT
 	var down := 0                          ## how often it has touched the ground
@@ -87,6 +91,12 @@ static func clear() -> void:
 	for q in list: _drop(q)
 	list.clear()
 
+## Whether a name on the glass would lie on that of a piece, or whoever it belongs to stands beside one: then he steps aside with it.
+static func covers(at: Vector3, r: Rect2) -> bool:
+	for q in list: if q.lain >= 0.0 and Vector2(at.x - q.to.x, at.z - q.to.z).length() < 2.0: return true
+	for k: Variant in _tag_at: if (_tag_at[k] as Rect2).intersects(r): return true
+	return false
+
 ## Whether it springs out, or stays on the body.
 static func belongs(i: Dictionary) -> bool: return Items.flies(i)
 
@@ -109,7 +119,7 @@ static func lay(at: Vector3, items: Array, boss := false, r := 0.6, tall := 1.4,
 		if q.rank == 4: when += HUSH
 		elif boss and k == 0 and i > 0: when += NEXT
 		q.from = at + Vector3(0, clampf(tall * 0.35, 0.35, 2.4), 0)
-		var p: Variant = _place(at, a, r + (2.3 if boss else 1.25))
+		var p: Variant = _place(at, a, r + (2.6 if boss else 1.35))
 		q.his = p == null
 		q.to = p if p != null else h
 		q.t = -when
@@ -150,7 +160,7 @@ static func _fits(p: Vector3, at: Vector3, base: float, strict: int) -> bool:
 	for d: Vector2 in [Vector2(0.45, 0), Vector2(-0.45, 0), Vector2(0, 0.45), Vector2(0, -0.45)]: if absf(_floor(p.x + d.x, p.z + d.y, p.y) - p.y) > 0.45: return false
 	if strict == 0: return Vector2(p.x - Hero.it.at.x, p.z - Hero.it.at.z).length() < 40.0
 	if Vector2(p.x - Hero.it.at.x, p.z - Hero.it.at.z).length() < 1.6: return false      # not into his arms: he goes and takes it
-	for q in list: if Vector2(p.x - q.to.x, p.z - q.to.z).length() < 1.25: return false
+	for q in list: if Vector2(p.x - q.to.x, p.z - q.to.z).length() < 1.5: return false
 	if strict == 2: for g in _green: if Vector2(p.x - g.x, p.z - g.y).length() < g.z + 0.3: return false      # it is to be seen: not in a bush
 	if World.clear(Vector3(at.x, base + 1.0, at.z), p + Vector3(0, 0.7, 0), true) < 0.999: return false
 	var n := maxi(2, ceili(Vector2(p.x - at.x, p.z - at.z).length() / 0.5))      # and he can walk there from the body
@@ -250,7 +260,9 @@ static func _goes(q: Piece, dt: float) -> void:
 	elif q.t < q.of + hop: p = _hop(a + up, b + up, 0.24 + 0.05 * q.rank, (q.t - q.of) / hop)
 	else: p = _hop(b + up, q.to + up, 0.07, minf(1.0, (q.t - q.of - hop) / 0.16))
 	q.node.position = p
-	q.node.scale = Vector3.ONE * (1.0 + 0.35 * sin(PI * clampf(q.t / q.of, 0.0, 1.0)))      # larger at the height of it: his eye is far off
+	var w := clampf(q.t / q.of, 0.0, 1.0)
+	q.node.scale = Vector3.ONE * (0.75 + 0.63 * smoothstep(0.0, 0.25, w) - 0.38 * smoothstep(0.6, 1.0, w))      # larger in the air: his eye is far off
+	_lights(q, lerpf(FLIES, LIES_, smoothstep(0.7, 1.0, w)))
 	if q.flies and q.flies.one: q.flies.move(p)
 	var all := q.of + hop + 0.16
 	var u := clampf(q.t / all, 0.0, 1.0)
@@ -401,7 +413,12 @@ static func _tags(dt: float) -> void:
 		var size := 16 + q.rank
 		var w := UiLook.wide(str(q.item.name), size, UiLook.strong)
 		var r := Rect2((p as Vector2) - Vector2(w * 0.5 + 5.0, size), Vector2(w + 10.0, size + 6.0))
-		for o in took: if o.intersects(r): r.position.y = o.position.y - r.size.y
+		var i := 0
+		while i < took.size():      # up over whichever it would lie on, and from there all of them are asked again
+			if took[i].intersects(r):
+				r.position.y = took[i].position.y - r.size.y - 0.5
+				i = -1
+			i += 1
 		took.append(r)
 		_tag_at[q.id] = r
 		if r.has_point(Main.it.hands.mouse): size += 2
@@ -443,17 +460,36 @@ static func _figure(q: Piece) -> void:
 			(m as MeshInstance3D).mesh = g
 			(m as MeshInstance3D).material_override = Fig.material()
 	var b := _box(m) if m else AABB()
-	if b.size.length() < 0.05:
+	var coin := b.size.length() < 0.05
+	if coin:
 		if m: m.free()
 		m = _disc(i)
 		b = AABB(Vector3(-0.4, -0.4, -0.03), Vector3(0.8, 0.8, 0.06))
 	var long := maxf(b.size.x, maxf(b.size.y, b.size.z))
 	var k := clampf(long, size.x, size.y) / long
+	k *= LARGE
 	m.scale *= k
 	m.position = m.position * k - b.get_center() * k
 	q.half = b.size * 0.5 * k
+	if not coin: _shone(q, m)
 	q.body.add_child(m)
 	it.add_child(q.node)
+
+static var _coats: Array[ShaderMaterial] = [null, null, null, null, null]
+
+## Its own light, in its own colour. A coin has its rim and wants none.
+static func _shone(q: Piece, m: Node3D) -> void:
+	q.lit.clear()
+	if _coats[q.rank] == null:
+		_coats[q.rank] = ShaderMaterial.new()
+		_coats[q.rank].shader = load("res://shaders/ownlight.gdshader")
+		_coats[q.rank].set_shader_parameter("hue", q.colour())
+	for g: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false) + ([m] if m is MeshInstance3D else []):
+		g.material_overlay = _coats[q.rank]
+		q.lit.append(g)
+	_lights(q, LIES_)
+
+static func _lights(q: Piece, much: float) -> void: for g in q.lit: g.set_instance_shader_parameter("much", much)
 
 static func _box(n: Node3D) -> AABB:
 	var o := AABB()

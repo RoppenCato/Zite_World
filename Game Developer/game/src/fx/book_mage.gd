@@ -564,27 +564,22 @@ func m_static_aura(e: FxOne) -> void:
 	e.set_ = fresh
 	fresh.call()
 
+## A bead for each charge, circling the hand that casts, thin arcs from hand to hand and about the staff's head; her body stays clear (first hour, 17). Full: the arcs leap to the ground now and then, a thin ring at her feet.
 func _static(e: FxOne, n: int) -> void:
 	e.hold(0.25)
 	var m := minf(n / 5.0, 1.3)
 	for i in n:
-		var q := e.flare(2, 0.075 + 0.012 * n, 0.1, 0.0, {"on": "mid", "turn": 6.0, "hot": 2.2, "go": 0.12})
-		var g := e.flare(0, 0.30, 0.30, 0.0, {"on": "mid", "a": 0.7, "go": 0.12})
+		var q := e.flare(2, 0.055, 0.07, 0.0, {"on": "hand_r", "turn": 6.0, "hot": 2.0, "go": 0.12})
 		e.each(func(_dt: float) -> void:
-			var a := e.fx.clock * (2.0 + 0.35 * n) + TAU * i / n
-			var p := Vector3(sin(a) * 0.82, 0.25 * sin(a * 1.7 + i), cos(a) * 0.82)
-			q.xf.origin = p
-			g.xf.origin = p
+			var a := e.fx.clock * (2.4 + 0.25 * n) + TAU * i / n
+			q.xf.origin = Vector3(sin(a) * 0.24, 0.10 + 0.07 * sin(a * 1.7 + i), cos(a) * 0.24)
 			e._moved = true)
-	_arcs(e, "mid", 1.5 * n, 0.8, 1.0 + 0.2 * m, 0.010 + 0.003 * m)
-	e.ground(0, 0.9 + 0.7 * m, 0.0, {"on": "feet", "a": 0.18 + 0.25 * m, "go": 0.2})
-	if n >= 3:
-		_arcs(e, "mid", 1.6 * (n - 2), 0.7, 1.7, 0.014, true)
-		e.ground(1, 1.5, 0.0, {"on": "feet", "which": 3, "a": 0.25 * (n - 2), "turn": 1.6, "grow": 0.1, "go": 0.2})
-	if n >= 5:      # a storm about him
-		e.shell("horn", 3, Vector3(1.05, 2.2, 1.05), 0.0, {"on": "feet", "flow": 1.3, "fine": 2.0, "twist": 1.5, "a": 0.42, "top": 0.5, "s0": 0.8, "go": 0.2})
-		e.swarm(20, 15, -0.4, {"on": "mid", "r0": 0.7, "r1": 1.1, "tall": 1.6, "s0": 0.26, "s1": 0.16, "spin": 5.0, "go": 0.1})
-	e.lamp(4.0 + 3.0 * m, 0.7 + 1.5 * m, 0.0, {"on": "mid"})
+	for on: String in ["hand_r", "hand_l"]: _arcs(e, on, 0.5 + 0.5 * n, 0.10, 0.26 + 0.08 * m, 0.006 + 0.002 * m)
+	if n >= 3: _arcs(e, "tip", 0.8 * (n - 2), 0.12, 0.34, 0.008)
+	if n >= 5:
+		_arcs(e, "hand_l", 0.7, 0.2, 0.8, 0.008, true)
+		e.ground(1, 0.95, 0.0, {"on": "feet", "which": 3, "a": 0.30, "turn": 1.2, "go": 0.2})
+	e.lamp(2.2 + 0.8 * m, 0.25 + 0.45 * m, 0.0, {"on": "hand_r"})
 
 func static_1(e: FxOne) -> void: _static(e, 1)
 func static_2(e: FxOne) -> void: _static(e, 2)

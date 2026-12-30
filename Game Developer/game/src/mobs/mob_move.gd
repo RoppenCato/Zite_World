@@ -17,6 +17,7 @@ var is_cast := false
 var breaks := true               ## a stun ends it
 var each := Callable()
 var _plan: Array = []
+var lays := true                 ## does this blow lay its aura on him? "aura_last" in the row: only the last of many does, so that he who is held by one can leave the next
 var _ends: Array = []            ## [handle, only when it is broken]
 var _bar := Callable()
 var _channel := false
@@ -110,7 +111,7 @@ func cast(secs: float, what: String, then: Callable, can_break := true, channel 
 
 func hit(k := -1.0, q := {}) -> float:
 	var went := m.hurt_him(k if k >= 0.0 else much(), o.id, school(), q)
-	if o.has("aura") and (went > 0.0 or him().shield > 0.0): Mobs.lay(m, o.aura, "%s_%s" % [m.id, o.id])
+	if lays and o.has("aura") and (went > 0.0 or him().shield > 0.0): Mobs.lay(m, o.aura, "%s_%s" % [m.id, o.id])
 	if o.get("shove", 0.0) > 0.0: Mobs.throw_him(m.at, o.shove, 0.32, o.get("up", 0.0))
 	return went
 

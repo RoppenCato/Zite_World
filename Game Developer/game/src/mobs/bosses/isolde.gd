@@ -52,7 +52,7 @@ func do_ice_tomb(v: MobMove) -> void:
 		v.done())
 
 func _tomb() -> void:
-	var q := helper("ice_tomb", him().at + Vector3(0.4, 0, 0.4), level, {"hp": 0.02, "ghost": 0.35})
+	var q := helper("ice_tomb", him().at, level, {"hp": 0.02, "ghost": 0.35})
 	Mobs.lay(self, {"id": "entombed", "name": "Entombed", "of": 9.0, "root": true, "tick": 1.0, "dot": 0.45, "bad": true, "text": "Ice on every side. Strike it and it breaks."}, "%s_ice_tomb" % id)
 	q.set_meta("tomb", true)
 	Combat.aim_at(q)      # what holds him is what he strikes

@@ -19,4 +19,4 @@ func fresh() -> void:
 		Ui.shut())
 	button("To the start screen", Ui.to_title)
 	button("Leave the game", Ui.leave)
-	note("He is saved by himself every few minutes, and when you leave.", "Small").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note("Your hero is saved every few minutes, and when you leave.", "Small").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

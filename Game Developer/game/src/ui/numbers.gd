@@ -129,7 +129,7 @@ func _draw() -> void:
 			var left: float = p.x + x - q.wide * from
 			var top := _top(left - 6.0, left + q.wide + 6.0)
 			var low := maxf(0.0, top + 26.0 + float(K[0]) + maxf(0.0, float(K[2])) - p.y) if top > 0.0 else 0.0
-			q.down = low if not q.has("down") else move_toward(q.down, low, 500.0 * _dt)
+			q.down = maxf(low, move_toward(q.get("down", 0.0), low, 500.0 * _dt))      # down at once, up softly
 			y += q.down
 			boxes.append(Rect2(p.x + x - q.wide * from, p.y + y - float(K[0]) * 0.8, q.wide, float(K[0]) * 0.8))
 			UiLook.write(self, q.text, p + Vector2(x, y), size_, Color(q.hue, a), UiLook.strong, from, 3.0 if size_ < 28 else 4.0)

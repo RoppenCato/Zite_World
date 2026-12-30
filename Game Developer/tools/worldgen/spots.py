@@ -47,6 +47,9 @@ def check(L):
         elif id_ in LAIRS:
             m = q < 22; t = float(np.ptp(L.h[m])); 
             if t > 2.2 or (L.face - L.h)[m].max() > .2: out.append("%s: its floor is not level or not dry (%.1f m, water %.1f)" % (id_, t, (L.face - L.h)[m].max()))
+    for id_ in list(HUBS) + list(AREAS):                       # each in its own zone, all of it
+        x, z = spot(id_); m = np.hypot(X - x, Z - z) < PLACE[id_]["r"]; part = float((L.zone[m] == ZI[PLACE[id_]["zone"]]).mean())
+        if part < 1: out.append("%s: %.1f %% of it lies in another zone" % (id_, 100 - part * 100))
     for w in L.roads + L.trails:
         p = w["p"]; m = at(r, p[:, 0], p[:, 1]); 
         far = np.hypot(p[:, 0], p[:, 1]) > 300
@@ -79,6 +82,26 @@ def choose(L):
                 if len(got) >= most: break
         return got
 
+    L.moved = []
+
+    def stay(ids, ok):
+        """Those that stood here before and still stand well: {id: (x, z)}. The others are sought anew by the caller."""
+        h = {}
+        for q in ids:
+            if q in KEPT:
+                if at(ok, *KEPT[q]): h[q] = tuple(KEPT[q])
+                else: L.moved.append(q)
+        return h
+
+    def fill(ids, have, ok, value, apart):
+        """The gaps in ids filled with new places, none near those that stayed."""
+        need = [q for q in ids if q not in have]
+        if need:
+            far = ok.copy()
+            for x, z in have.values(): j0, i0 = int((z + HALF) / STEP), int((x + HALF) / STEP); R = int(apart / STEP) + 1; sl = (slice(max(0, j0 - R), j0 + R + 1), slice(max(0, i0 - R), i0 + R + 1)); far[sl] &= np.hypot(X[sl] - x, Z[sl] - z) > apart
+            have = {**have, **dict(zip(need, pick(far, value, len(need), apart)))}
+        return have
+
     for id_, hub in HUBS.items(): row("hub_" + id_, "hub", hub["x"], hub["z"], hub["r"], 0)
     for id_ in LAIRS:
         x, z = spot(id_); d = np.hypot(X - x, Z - z); t = L.dt.copy(); ring = (d > 24) & (d < 34); k = np.argmin(np.where(ring, t, 999)); j, i = divmod(int(k), N)
@@ -86,8 +109,12 @@ def choose(L):
     for id_ in FIELDS:
         a = AREAS[id_]; d = np.hypot(X - a["x"], Z - a["z"]); wet = a["zone"] in ("mistveil", "stormcoast"); lim = np.tan(np.radians(13))
         ok = lands & (d < a["r"] - 6) & (s < lim) & (wayd > 8) & (dry > (3 if wet else 5)) & (L.bare < .3)
-        want = int(np.clip(a["r"] ** 2 * np.pi / 1500, 20, 34)); best = []
-        for gap in (24, 21, 18, 16, 14, 12.5):
+        want = int(np.clip(a["r"] ** 2 * np.pi / 1500, 20, 34)); best = []; ids = [q for q in KEPT if q.rsplit("_", 1)[0] == id_ and q.rsplit("_", 1)[1].isdigit()]
+        if ids:
+            have = stay(ids, lands & (d < a["r"]) & (s < np.tan(np.radians(16))) & (wayd > 5) & (dry > 2) & (L.bare < .5))
+            for gap in (17, 14, 12.5): have = fill(ids, have, ok, 1 - s * 2.2, gap)
+            best = [have[q] for q in ids if q in have]
+        for gap in () if ids else (24, 21, 18, 16, 14, 12.5):
             best = pick(ok, 1 - s * 2.2, want, gap)
             if len(best) >= min(want, 22): break
         if len(best) < 18: L.faults.append("%s has only %d places for camps" % (id_, len(best)))
@@ -99,7 +126,11 @@ def choose(L):
             m = free_ & (s < .45)
             if a: d = np.hypot(X - AREAS[a]["x"], Z - AREAS[a]["z"]); m &= (d > AREAS[a]["r"] * .5) & (d < AREAS[a]["r"] + 50)
             got += [(x, y, a or "") for x, y in pick(m, 1 - np.abs(s - .2), 14 if not a else int(np.ceil(14 / len(own))), 26 if a else 60)]
-        for n, (x, y, a) in enumerate(got[:14]): row("herb_%s_%d" % (z, n + 1), "herb", x, y, 1.5, zone=z, area=a)
+        ids = ["herb_%s_%d" % (z, n + 1) for n in range(14)]; have = stay(ids, lands & (wayd > 3) & (dry > 1) & (L.zone == i) & (s < .6)); new = [q for q in got if all((q[0] - a) ** 2 + (q[1] - b) ** 2 > 400 for a, b in have.values())]
+        for q in ids:
+            if q not in have and new: have[q] = new.pop(0)[:2]
+            if q in have: x, y = have[q]; o = [a for a in own if np.hypot(x - AREAS[a]["x"], y - AREAS[a]["z"]) < AREAS[a]["r"] + 52]; row(q, "herb", x, y, 1.5, zone=z, area=o[0] if o else "")
+            else: L.faults.append("no place for " + q)
         got = []
         for a in [a for a in LAIRS if AREAS[a]["zone"] == z]:
             d = np.hypot(X - AREAS[a]["x"], Z - AREAS[a]["z"]); got += pick(free_ & (s < .3) & (d > AREAS[a]["r"] + 4) & (d < AREAS[a]["r"] + 60) & (L.dt > 9), np.clip(L.dt / 40, 0, 1), 1, 10)
@@ -107,16 +138,23 @@ def choose(L):
         for x, y in pick(free_ & (s < .3) & (wayd > 26) & (L.da > 4), hide, 12, 130):
             if len(got) < 6 and all((x - a) ** 2 + (y - b) ** 2 > 110 ** 2 for a, b in got): got.append((x, y))
         if len(got) < 6: L.faults.append("%s has only %d chests" % (z, len(got)))
-        for n, (x, y) in enumerate(got): row("chest_%s_%d" % (z, n + 1), "chest", x, y, 1.5, np.arctan2(-x, -y), zone=z)
+        ids = ["chest_%s_%d" % (z, n + 1) for n in range(6)]; have = stay(ids, lands & (wayd > 4) & (dry > 1) & (L.zone == i) & (s < .5) & (L.den > 31)); new = [q for q in got if all((q[0] - a) ** 2 + (q[1] - b) ** 2 > 60 ** 2 for a, b in have.values())]
+        for q in ids:
+            if q not in have and new: have[q] = new.pop(0)
+            if q in have: row(q, "chest", *have[q], 1.5, np.arctan2(-have[q][0], -have[q][1]), zone=z)
+            else: L.faults.append("no place for " + q)
     for id_, hub in HUBS.items():
         if id_ == "aurenhal": continue
         d = np.hypot(X - hub["x"], Z - hub["z"]); got = pick(lands & (d > 12) & (d < 30) & (s < .2) & (L.dr > 6.5) & (L.dr < 13), 1 - d / 40, 1, 5) or [(hub["x"] + 8, hub["z"] + 8)]
+        if "way_" + id_ in KEPT: got = [KEPT["way_" + id_]]
         row(id_, "waystone", *got[0], 2.5, hub=id_)
     row("aurenhal", "waystone", 0, 44, 3, 0, hub="aurenhal")
     high = L.h - blur(L.h, 60); near = np.minimum(L.dr, L.dt)
     for i, z in enumerate(ZONES):                                                              # a place to stand still and look
         ok = lands & (L.zone == i) & (s < .3) & (near < 70) & (near > 9) & (high > 2.5) & (L.dl > 20) & (np.hypot(X, Z) > 300)
-        for n, (x, y) in enumerate(pick(ok, np.clip(high / 14, 0, 1.4), 6, 170)): row("%s_view_%d" % (z, n), "view", x, y, 3, np.arctan2(-x, -y), zone=z)
+        ids = [q for q in KEPT if q.startswith(z + "_view_")]; have = fill(ids, stay(ids, lands & (L.zone == i) & (s < .4) & (high > 1.2) & (L.den > 45)), ok, np.clip(high / 14, 0, 1.4), 120)
+        for q in ids:
+            if q in have: row(q, "view", *have[q], 3, np.arctan2(-have[q][0], -have[q][1]), zone=z)
     for q in out:
         if q["kind"] in ("camp", "chest", "view", "waystone", "herb"):
             r_ = {"camp": 4.5, "view": 3.5, "waystone": 4, "herb": 1.6, "chest": 2.2}[q["kind"]]; i = (q["x"] + HALF) / STEP; j = (q["z"] + HALF) / STEP; R = int(r_ / STEP) + 1; a, b = int(round(j)), int(round(i))

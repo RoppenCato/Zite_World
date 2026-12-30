@@ -42,12 +42,21 @@ static func play(id: String, o := {}) -> float:
 	var quick := float(o.get("quick", 1.0))
 	var clip := str(K.get("clip", ""))
 	var own: bool = clip != "" and h.fig.has_clip(clip)
-	var dur := float(K.get("clip_dur", K.dur) if own else K.dur) / quick
-	var at := float(K.get("clip_hit", K.hit) if own else K.hit)
+	var dur := float(K.dur) / quick
+	var at := float(K.hit)
+	var warp := 0.0
+	if own:      # up to the blow in the time the game has for it, then on at his own pace
+		var long := h.fig.span(clip)
+		var met: float = Data.table("moves").hits[clip]
+		var lands := float(K.get("lands", dur * at * quick)) / quick
+		dur = lands + (long - met) / float(K.get("pace", 1.3))
+		at = lands / dur
+		warp = met / long
 	h.finish()
 	gathered()
 	var a := {"dur": dur, "hit": at, "k": 34.0, "deed": id, "move": K.n, "blow": true, "aim": o.get("to"), "sweep": K.get("sweep", false), "heavy": K.get("heavy", false), "root": K.get("root", false), "ready": K.get("ready", 0.0), "full": true}
-	if not own: a.track = _track(str(K.track))
+	if own: a.merge({"own": true, "warp": warp, "air": K.has("air"), "ready": 0.004 if K.has("air") else 0.0}, true)
+	else: a.track = _track(str(K.track))
 	if K.n == "kick": a.kick = true
 	a.merge(o, true)
 	a.erase("to")
@@ -61,7 +70,7 @@ static func gather(id: String, N: Dictionary, secs: float, channel: bool) -> voi
 	Hero.it.finish()
 	spell = {"id": id, "secs": secs, "channel": channel, "up": id in G.up, "t": 0.0, "school": N.get("school", "holy")}
 	var clip: String = G.clips.channel if channel else G.clips.get(kind(), G.clips.any)
-	if Hero.it.fig.has_clip(clip): spell.clip = clip
+	if Hero.it.fig.has_clip(clip) and not spell.up: spell.clip = clip
 
 static func gathered() -> void: spell = {}
 
@@ -99,17 +108,35 @@ static func carry(h: Hero, dt: float) -> void:
 	if h.bears() and not (h.is_("root") and not o.has("track")):
 		h.reach.L = Stance.SIDEHURT if h.is_("hurt") else Stance.SIDEW if dashing and h.dash.hop else Stance.by_hip(h) if dashing else Stance.SIDERUN if fast or not h.ground else Stance.SIDEW if h.speed > 0.4 else Stance.SIDE
 	elif h.in_hand.has("L") and free: h.reach.L = ORB
-	if h.whirls > 0.0:
+	if o.get("own"):
+		h.reach = {"R": null, "L": null}
+		return _at(h, o)
+	if h.whirls > 0.0 or h.spun() > 0.0 and h.fig.has_clip("spin_loop"):
+		if h.fig.has_clip("spin_loop"):
+			h.reach = {"R": null, "L": null}
+			h.hold = {"name": "spin_loop", "at": h.spun() / TAU, "legs": true, "k": 26.0}
+			return
 		h.stance = Deeds.POSE.whirl2 if g == "2h" else Strokes.without(Deeds.POSE.whirl, "L") if h.bears() else Deeds.POSE.whirl
 		return
 	if not h.rush.is_empty():
+		if h.fig.has_clip("charge_run"):
+			h.reach = {"R": null, "L": null}
+			h.hold = {"name": "charge_run", "rate": clampf(h.speed / 7.6, 0.8, 2.2), "legs": true, "k": 26.0}
+			return
 		h.stance = Strokes.without(Deeds.POSE.rush, "L") if h.bears() or h.in_hand.has("L") else Deeds.POSE.rush
+		return
+	if h.slid > 1.5 and h.ground and o.is_empty() and h.fig.has_clip("leap_land"):      # down a steep place: low, his arms out
+		h.reach = {"R": null, "L": null}
+		h.hold = {"name": "leap_land", "at": 0.30, "legs": true, "k": 12.0}
 		return
 	if Combat.hero and Combat.hero.is_("still"):
 		h.stance = Deeds.POSE.tomb
 		return
 	if spell: return _gathers(h, g, dt)
 	if not o.is_empty() and o.get("aim") != null: _at(h, o)
+	elif o.is_empty() and h.alert and h.speed <= 0.4 and h.ground and not dashing and h.land < 0.1 and h.fig.has_clip("ready_1h") and g != "bare":
+		h.reach = {"R": null, "L": null}
+		h.hold = {"name": "ready_" + g, "full": true, "k": 9.0}
 	elif o.is_empty() and h.alert and h.speed <= 0.4 and h.ground and not dashing:
 		h.stance = Deeds.POSE.two if g == "2h" else Strokes.POSE.ready if h.bears() else Strokes.without(Strokes.POSE.readyBare, "RL") if g != "1h" else Strokes.POSE.readyBare
 	if h.is_("hurt") and o.has("track"):
@@ -137,6 +164,7 @@ static func _at(h: Hero, o: Dictionary) -> void:
 static func _gathers(h: Hero, g: String, dt: float) -> void:
 	spell.t += dt
 	if spell.has("clip"):
+		h.reach = {"R": null, "L": null}
 		h.hold = {"name": spell.clip, "rate": 1.0, "full": true, "k": 12.0}
 		return
 	var u := clampf(spell.t / maxf(0.1, spell.secs), 0.0, 1.0)

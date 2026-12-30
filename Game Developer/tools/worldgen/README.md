@@ -5,7 +5,7 @@ python tools/worldgen/bake.py            everything into game/world/land/, about
 python tools/worldgen/bake.py look       and pictures for our own eyes into tools/worldgen/out/ (not in git)      quick: without rain on the mountains      dry: writes nothing into the game
 ```
 
-It ends with 1 and says what is wrong when a place or a way cannot be walked to, an area is not level and dry enough, a lair's floor is not level, or one could walk out of the world. Owner: Ross.
+It ends with 1 and says what is wrong when a place or a way cannot be walked to, an area is not level and dry enough, a lair's floor is not level, a hub or an area reaches over its zone's border, or one could walk out of the world. Owner: Ross.
 **Order:** `plan.py` (the land as thought out: heights, roads, trails, rivers, coast, masses) → `land.py` (the shape) → `spots.py` (who can walk where; level places) → `plants.py` → `paint.py` (kinds of ground, colour, grass) → `picture.py` (the map). The little houses, castles, ships and peaks on it are drawn in `little.py`.
 After the hills and before the rivers it works in Chuck's `tools/places/flat.json`. After a change there or in `game/data/zones.json`: bake again.
 
@@ -35,3 +35,19 @@ x east, z south, y up, metres, sea level 0. A grid is **1537 x 1537** points, 2 
 ## Ways to change it
 
 A place higher or lower: `HIGH` in `plan.py`. Another way for a road, a new trail: `ROADS`, `TRAILS`. A mountain: `MASSIF`. A zone's own shape: "each zone's own unevenness" in `land.py`. A colour: `PAL` in `paint.py`. More or fewer trees: a row of `grow` in `plants.py`.
+
+- **Borders between zones:** `BORDER` in `plan.py` (how far and in how large waves they wander), `TONGUES` (one zone reaches into the next), `BORDER_RIVERS` (a river that is the border). Hubs, areas, lairs and their trails hold their ground; the bake says so when one is not whole in its own zone.
+- **Lairs:** `RIMS` in `plan.py`, a line for each zone: how high the rim, how much of it rock. The inner `FLOOR` = 29 m is level and mine stays out of it up to 37 m; two horns stand at the way in, the back behind the throne is highest.
+- **The coast:** `CRAGS` in `plan.py`, the bluffs and skerries under "the coast" in `land.py`, `L.pools` the tide pools.
+- **Places that stay:** `kept.json` holds where every camp, herb, chest, view and waystone stood. A place that is still good stays to the metre, the others are sought anew and named at the end of the bake. A place that shall move: take its line out.
+
+## Is it walked?
+
+`game/tests/ways.gd` walks every road and trail (29 km) with the hero's own legs, through all that is built, and says where he sticks, must swim, or finds no bridge; then to which hubs and lairs an unbroken way leads from Hearthglade. Two halves at once take some ten minutes:
+
+```
+for p in 1 2; do FLAGS="--headless" PLACES=2 T=1700 MOST=1680 sh tools/play.sh ways C:/folder/$p part=$p/2 & done; wait
+FLAGS="--headless" sh tools/play.sh ways C:/folder/sum sum=C:/folder/1,C:/folder/2          only=troll,gorrok: these alone      jump=1: he may jump      trace=1: every step
+```
+
+**After a new bake** Chuck's scripts in `tools/places/` are run again (his `docs/state/places.md`): the heights go into the bridges and the hubs by themselves.

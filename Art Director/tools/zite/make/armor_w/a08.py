@@ -1,8 +1,9 @@
 """Tier 8, level 40, of the Frostfang: pale steel under white fur, fangs of ice. A pelt for a cape, great fur shoulders, tusks of ice on the helm."""
 from forge import *
+FEW = 0.88      # round things and cloth with fewer faces: this tier has many small ones
 PS, RO = ('#5160b8', '#a2b8ea', '#e4eeff', '#ffffff'), ('#8a4a8a', '#d78fc0', '#ffcfe6', '#ffffff')
 FU, FT, FS, PL, BU = '#e6ecfd', '#ffffff', '#c2cef6', '#7c4a86', '#3a4c9c'
-def fang(P, r, n=7, seg=7, seed=0): s = crisp(horn(P, r, n, 'ice', seg, .03, 0, None, (0, 1, 0), .75), 24); z0, z1 = 0, 1; t = np.linalg.norm(s.p - np.asarray(P[0]), axis=1); t = t / t.max(); s.c = mix(np.broadcast_to(C('#4f86f0'), s.p.shape), np.broadcast_to(C('#8fe8ff'), s.p.shape), ss(0, .5, t)); dye(s, '#f2fdff', ss(.5, 1, t)); v = noise(np.round(s.n[:, 0] * 4) * 2.1 + seed, np.round(s.n[:, 1] * 4) * 3.1, np.round(s.n[:, 2] * 4)); dye(s, '#ffffff', ss(.6, .8, v) * .4); s.a = .55 + .35 * (1 - t); return s
+def fang(P, r, n=7, seg=7, seed=0): n, seg = min(n, 5), min(seg, 6); s = crisp(horn(P, r, n, 'ice', seg, .03, 0, None, (0, 1, 0), .75), 24); z0, z1 = 0, 1; t = np.linalg.norm(s.p - np.asarray(P[0]), axis=1); t = t / t.max(); s.c = mix(np.broadcast_to(C('#4f86f0'), s.p.shape), np.broadcast_to(C('#8fe8ff'), s.p.shape), ss(0, .5, t)); dye(s, '#f2fdff', ss(.5, 1, t)); v = noise(np.round(s.n[:, 0] * 4) * 2.1 + seed, np.round(s.n[:, 1] * 4) * 3.1, np.round(s.n[:, 2] * 4)); dye(s, '#ffffff', ss(.6, .8, v) * .4); s.a = .55 + .35 * (1 - t); return s
 def pelt(c, r, n, ln=.085, wd=.055, flow=None, seed=0, M=None, where=None, sides=(12, 8)):
     """a cushion of fur: a soft heart with locks on it"""
     b = ball((0, 0, 0), r, FS, *sides); b.p = b.p @ (np.eye(3) if M is None else M).T + np.asarray(c, float); b.n = None; b.normals(); f = fur_on(b, n, ln, wd, flow or (0, .1, -1), FU, FT, where, seed, .45); f.k[:] = .5; return [b, f]

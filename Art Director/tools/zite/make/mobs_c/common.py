@@ -134,3 +134,30 @@ def whole(r):
         for Q, T in r.clips.values():
             if turned and np.abs(Q[:, i] - E).max() <= 1e-3: Q[:, i] = h
             if moved and np.abs(T[:, i]).max() <= 1e-4: T[:, i, 2] = 2e-4
+# ---- finished movements timed anew. The game lands every blow at .45 of its clip; `cast` goes round until it is let go, `cast_go` lets go
+def _mo(C, x):
+    """the pose at the frame x (it may lie between two)"""
+    Q, T = C; x = float(np.clip(x, 0, len(Q) - 1)); i = min(int(x), len(Q) - 2); w = x - i; return _orth(Q[i] * (1 - w) + Q[i + 1] * w), T[i] * (1 - w) + T[i + 1] * w
+def _mix(A, B, k): return (_orth(A[0] * (1 - k) + B[0] * k), A[1] * (1 - k) + B[1] * k)
+def retime(r, name, pts, secs, to=None, soft=0):
+    """pts: (part of the new clip, part of the old), straight between; the same new part twice is a cut, gone over in `soft` frames. to: another name, the old clip stays"""
+    C = r.clips[name]; m = len(C[0]) - 1; n = max(2, int(round(secs * 30))); X = np.arange(n + 1) / n; a, b = np.array(pts, float).T; cut = [i for i in range(len(a) - 1) if a[i + 1] - a[i] < 1e-9]; out = []
+    for x in X:
+        i = int(np.clip(np.searchsorted(a, x, 'right') - 1, 0, len(a) - 2)); d = a[i + 1] - a[i]; y = b[i] + (b[i + 1] - b[i]) * (x - a[i]) / d if d > 1e-9 else b[i + 1]; P = _mo(C, y * m)
+        for c in cut:
+            q = (x - a[c]) * n / max(soft, 1)
+            if soft and 0 <= q < 1: g = (b[c] - b[c - 1]) / (a[c] - a[c - 1]); P = _mix(_mo(C, (b[c] + g * (x - a[c])) * m), P, float(ss(0, 1, q)))
+        out.append(P)
+    r.clips[to or name] = (np.stack([o[0] for o in out]), np.stack([o[1] for o in out])); return r
+def at45(r, name, was, secs=None, to=None):
+    """the blow that fell at the part `was` of its clip falls at .45: the way there keeps its pace, what comes after is stretched (or, when it fell early, the way there is)"""
+    T_ = (len(r.clips[name][0]) - 1) / 30; secs = secs or max(was * T_ / .45, (1 - was) * T_ / .55); retime(r, name, [(0, 0), (.45, was), (1, 1)], secs, to); print('    %s lands at %.2f of %.2f s' % (to or name, .45 * secs, secs))
+def around(r, name, a, b, secs, to, join=.25):
+    """the piece a to b of a clip made to go round: over its last quarter it passes into what came before a"""
+    C = r.clips[name]; m = len(C[0]) - 1; n = max(2, int(round(secs * 30))); L = b - a; out = []
+    for i in range(n): x = i / n; P = _mo(C, (a + L * x) * m); k = float(ss(1 - join, 1, x)); out.append(_mix(P, _mo(C, (a + L * (x - 1)) * m), k) if k > 0 else P)
+    r.clips[to] = (np.stack([o[0] for o in out]), np.stack([o[1] for o in out])); print('    %s goes round in %.2f s' % (to, n / 30))
+def sway(f, at_, by, k=1.0, bones=('Spine1', 'Spine2', 'Head')):
+    """a moment of a movement held and alive: for casts that go round"""
+    def g(u, p, s): p.rot(bones[0], 2.5 * k * S_(u * 2), 5 * k * S_(u), 4 * k * S_(u, .25)); p.rot(bones[1], 2 * k * S_(u * 2, .1), 0, 3 * k * S_(u, .3)); p.rot(bones[2], 3 * k * S_(u * 2, .2), 0, -5 * k * S_(u, .3)); f(at_ + by * S_(u, .1), p, s)
+    return g

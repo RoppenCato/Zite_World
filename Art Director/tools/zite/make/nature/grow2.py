@@ -13,11 +13,11 @@ from grow import *
 from moonwhisper import shelf, spark, fungi, crystals_, curl
 from sunblossom import fern, turf
 def run2(zone, MAKE, a=None):
-    import time, traceback
+    import time, traceback, twin, zw; put = twin.last(zw.still)      # leaves and grass on stones and crystals get a back
     a = args() if a is None else a; trial = 'trial' in a; want = [q for q in a if q != 'trial']; to = AD + ('/work/nature2/' if trial else '/out/game/models/nature/') + zone; os.makedirs(to, exist_ok=True); bad = 0
     for name, fn in MAKE.items():
         if want and not any(name.startswith(q) for q in want): continue
-        try: q = fn(); s, kw = q if isinstance(q, tuple) else (q, {}); kw = {**getattr(s, 'hand', {}), **kw}; still('%s/%s.glb' % (to, name), finish(s, **kw)); sys.stdout.flush()
+        try: q = fn(); s, kw = q if isinstance(q, tuple) else (q, {}); kw = {**getattr(s, 'hand', {}), **kw}; put('%s/%s.glb' % (to, name), finish(s, **kw)); sys.stdout.flush()
         except Exception: traceback.print_exc(file=sys.stdout); print('BROKEN', name); bad += 1
     print('MADE', zone, 'broken: %d' % bad, flush=True); return bad
 def hand(s, **kw): s.hand = {**getattr(s, 'hand', {}), **kw}; return s

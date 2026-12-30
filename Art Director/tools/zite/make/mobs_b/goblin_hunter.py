@@ -97,4 +97,4 @@ chained(m, 'attack', [('bow_draw', .10, .62, .36), ('bow_draw', .62, 1.05, .24),
 chained(m, 'aim', [('bow_draw', .02, .62, .50), ('bow_draw', .62, 1.05, .50), ('bow_draw', 1.05, 1.05, .85), ('bow_shoot', .04, .70, .60)], .08, also=shot(.24, .50, 1.88, 2.45, 1.0), **{**A_, 'crouch': .07})
 m.lend('attack2', 'swing_1h_a', mirror=True, slow=1.05, also=life(1.2, .5)); m.lend('cast', 'shout', also=life(1.5, .5)); m.lend('hit', 'flinch', also=life(2, .3))
 def dead(u, p, s): life(1 - u, .2 * (1 - u))(u, p, s); p.rot('cape1', -14 * u); p.rot('cape2', -10 * u)
-m.lend('death', 'fall_dead', also=dead); m.ground('death', 'Hips', only=lambda u: u > .45); m.save(OUT)
+m.lend('death', 'fall_dead', also=dead); m.ground('death', 'Hips', only=lambda u: u > .45); beats(m, attack=.62, attack2=.38, aim=1.88); m.save(OUT)

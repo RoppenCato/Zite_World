@@ -70,4 +70,4 @@ def timber(u, p):      # a sway back, then it falls forward like a felled tree, 
     for n_ in ('Spine', 'Spine1', 'Spine2', 'Neck', 'Head') + tuple(x + q for x in ('Left', 'Right') for q in ('Shoulder', 'Arm', 'ForeArm', 'Hand')): U_, _, Vt = np.linalg.svd(lerp(p.R.get(n_, np.eye(3)), np.eye(3), float(ss(0, .8, np.array(w))))); p.R[n_] = U_ @ Vt      # the arms fly out to the sides
     for x, y in (('Left', 1), ('Right', -1)): p.R[x + 'UpLeg'] = p.R[x + 'Leg'] = p.R[x + 'Foot'] = np.eye(3); p.rot(x + 'UpLeg', -4 * w * y); p.lift(x + 'Arm', w * (44 if y > 0 else -26)); p.lift(x + 'ForeArm', w * (26 if y > 0 else -20)); p.rot(x + 'ToeBase', -20 * w)
     q = bump(u, .56, .64, 1.0); p.rot('crown', 9 * b / 5.5 - 10 * w); p.rot('beard', -18 * w); p.rot('jaw', 18 * bump(u, .1, .3, .7)); p.rot('owl', -86 * w * 0 - 30 * q, 60 * w, 0); p.rot('Head', -10 * w)
-m.clip('death', 2.2, timber, False); m.ground('death', 'Hips', only=lambda u: u > .45); m.save(OUT)
+m.clip('death', 2.2, timber, False); m.ground('death', 'Hips', only=lambda u: u > .45); beats(m, attack=.55, attack2=.68, roots=.95); m.save(OUT)

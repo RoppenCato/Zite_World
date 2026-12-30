@@ -62,7 +62,7 @@ def sign(i, h, w=.13, deep=.05, col='cyan', a=.08, full=None):
     """zw's sign i as mitred ribbons: few triangles. Stands at the nought, faces -y, its middle at x 0. full: also from behind (large ones that stand free)"""
     full = h >= 2 if full is None else full; P_, F, k = [], [], 0; hw, y = h * w / 2, h * deep / 2
     for S in zw.SIGNS[i % 10]:
-        q = np.array(S, float) * [.62 * h, h]; shut = np.linalg.norm(q[0] - q[-1]) < 1e-6; q = q[:-1] if shut else q; n = len(q); d = unit((np.roll(q, -1, 0) - q) if shut else np.diff(q, axis=0)); N = np.stack([-d[:, 1], d[:, 0]], 1); n1 = np.roll(N, 1, 0) if shut else np.concatenate([N[:1], N]); n2 = N if shut else np.concatenate([N, N[-1:]]); m = n1 + n2; l = np.linalg.norm(m, axis=1, keepdims=True); m = np.where(l > .2, m / np.maximum(l, 1e-6), n1); m = m / np.maximum((m * n1).sum(1, keepdims=True), .55) * hw
+        q = np.array(S, float) * [zw.WIDE[i % 10] * h, h]; shut = np.linalg.norm(q[0] - q[-1]) < 1e-6; q = q[:-1] if shut else q; n = len(q); d = unit((np.roll(q, -1, 0) - q) if shut else np.diff(q, axis=0)); N = np.stack([-d[:, 1], d[:, 0]], 1); n1 = np.roll(N, 1, 0) if shut else np.concatenate([N[:1], N]); n2 = N if shut else np.concatenate([N, N[-1:]]); m = n1 + n2; l = np.linalg.norm(m, axis=1, keepdims=True); m = np.where(l > .2, m / np.maximum(l, 1e-6), n1); m = m / np.maximum((m * n1).sum(1, keepdims=True), .55) * hw
         if not shut: q[0] -= d[0] * hw * .6; q[-1] += d[-1] * hw * .6
         V_ = np.stack([q + m, q - m, q - m, q + m], 1); Y = [-y, -y, y, y]; p = np.array([[(V_[j, c, 0], Y[c], V_[j, c, 1]) for c in range(4)] for j in range(n)]).reshape(-1, 3); sides = (0, 1, 2, 3) if full else (0, 1, 3) if h * deep > .03 else (0,)
         for j in range(n if shut else n - 1):

@@ -1,111 +1,49 @@
 # Sound direction
 
-The direction for Zite World, distilled into rules to check work against. The sentence and the places are
-Melvin, SD's until Robin says yes; the general rules are his (`C:\dev\Baldr\craft\music.md` and `sound.md`). Every "(decide with Robin: ...)" is
-a thing to settle in the first session and then write here with his name and the date.
+The rules for Zite World's sound. Decided by Melvin, SD on 2026-12-30 ("mine") unless a name stands beside it, for Robin wanted no questions asked in the big build. All of it may be changed when he has heard it.
+What holds for every game is in `C:\dev\Baldr\craft\sound.md` and `music.md`.
 
 ## The sentence
 
-**(decide with Robin: one sentence that says what the game sounds like: the reference game or style if he names one,
-the handful of instruments, the mood of the map, the towns, the fights, the bosses.)** Example from the board world game
-(mine, 2026-10-31): "MapleStory in a bright fantasy board world: a few clearly drawn instruments playing tunes you hum; a
-theme and a key for every region of the map; the map itself wide and inviting, towns warm, fights quick and driving but
-never ugly, bosses big."
+**Wonder.** Harp, wooden flute, strings, a soft choir, celesta and hand drums; each zone has a voice, a key and a step of its own and a tune one can hum; and the same four notes, **the call of the Zite**, are hidden in every piece (Roland, GD, 2026-12-30).
 
-## 1. The instruments
+**The call of the Zite:** the 1st, 5th, 9th and 10th step upward: D A E F# (in minor the last a half step lower). It lies on celesta or harp in every song, opens the title, is what a level, a legendary find, a quest done and a waystone play, and comes back broken in Evernight. Zithrael's own tune is the call turned round and falling.
 
-**For the band** (the usual way): pick six to eight players from `music\band\README.md` and write here who leads where. **(decide with Robin: the lead voices, and any he bans.)**
+## Sounds
 
-**For Sonic Pi** (in `music\_lib.rb`):
+- Magic is rich and bright, never harsh: it is heard thousands of times. Fire breathes and cracks, frost rings like glass, thunder snaps and hums (Roland, GD).
+- Steel has weight: real recordings, the slap first and loudest, within 25 ms. What the blade meets decides the sound: flesh, wood, stone, armour, slime, bone, ghost.
+- All tones of the magic lie in D, so that ten spells at once are still sweet.
+- A mob is known by its throat: call, attack, hurt, death. A boss is heard over its whole lair. **What is coming is heard before it comes**: every special has a tell that rises until it happens.
+- The boards: glass over wood, soft. The greater the joy, the further it goes into the call.
+- How loud: a common blow is as loud as the starter's sword (`hit`); a cast 7 to 9 dB under it; a great spell or a boss's blow 4 to 8 over it; the boards 10 to 20 under; the air of a place 14 to 17 under.
 
-| Voice | Studio instrument | How it is built |
-| --- | --- | --- |
-| flute | `FLUTE` | `:sine` + `:tri` (octave up, 0.25) with a 0.06 s attack, slow vibrato by `control`, breath: `:noise` through a band filter at the note, very quiet |
-| clarinet | `CLARINET` | `:pulse` at half width through `:lpf` 90, attack 0.05 |
-| piano | `PIANO` | `:piano`, `vel` 0.25 to 0.5 and `hard` 0.4 to 0.7 varied per note, `stereo_width` 0.3 |
-| celesta, music box | `BELL` | `:pretty_bell` an octave up, release 0.8, a `:sine` two octaves up at 0.15 for the shimmer |
-| harp | `HARP` | `:pluck` `coef` 0.25, with a soft `:sine` behind it at 0.2 for warmth |
-| strings | `STRINGS` | `:blade` or `:dsaw` `detune` 0.1 through `:lpf` 85, attack 0.4, release 0.8, quiet; a pad never leads |
-| brass, horn | `music\_fight.rb` (`WARHORN`) | saws through a low-pass (a triangle reads as a flute, Robin, 2026-10-15) |
-| bass | `BASS` | `:fm` `depth` 0.6 `divisor` 1 plus `:sine` an octave up at 0.3; release 0.35; sits under C3 |
-| shaker, rim, kick | `shaker`, `rim`, `kick` | light; the kick dry, never through the reverb |
-| fight drums | `fk_big`, `fk_lo`, `fk_mid`, `fk_hi`, `fk_rumble`, `fk_hand`, `fk_crash`, `fk_roll` | real drums and wood only |
+## Places
 
-One lead at a time. A lead and an answering voice may share a section (flute and bell), never two leads in the same
-octave. **(decide with Robin: any voice this game adds, such as a kalimba, a tuba, an organ, a choir, or a sampled
-instrument; and any voice it bans.)**
-
-## 2. The places (ask Roland, GD which exist and for how long the player is in each)
-
-| Place | Heard for | Tempo and key | Model |
+| Place | Key, beats a minute | Who leads | The step |
 | --- | --- | --- | --- |
-| the map or the world, by region | long stretches | 118 to 135, a key of its own per region | bright regions open and major; dark or cold ones minor or Dorian; caves and ruins minor and slow |
-| a town, a hub | a minute or two at a time | 105 to 130 | a pedal opening, the middle voice working, a sus held before the cadences |
-| a shop, an inn, a menu | short | 100 to 120 | a thinner cousin of the town's theme, the same key |
-| a fight, by region | one to two minutes | 116 to 140 | a ramp of a few seconds, then drums from the first bar; the region's key, its minor or Dorian |
-| a boss | a few minutes | 116 to 130 | a ramp played once and an intense loop; big and broad, no happy relative-major chords |
-| the title | first thing heard | 100 to 120 | the game's hook, hummable; the one theme every region's theme can quote |
-| an event, a shrine, a treasure | a sting or a short loop | | stings in the region's key |
+| Title | D, 78 | celesta, flute, then violins, horns and choir | broad, it grows to the full band |
+| Sunblossom Valley | G, 104 | wooden flute over a harp | walks |
+| Hearthglade | C, 96, in three | tenor recorder, ocarina, kalimba | by the fire |
+| Moonwhisper Woods | E Dorian, six eighths | ocarina and celesta | sways, half in the dark |
+| Dragonspine Mountains | C minor, 92 | horns over a cello that marches | climbs |
+| The Crownlands | B flat, in three | oboe, flute, harp | the city's tune out in the fields |
+| Aurenhal | B flat, 88 | cellos, violins, horns, choir | the great theme |
+| Golden Sands | D with a flat second and a sharp third, 108 | oboe, strumstick, hand drums | a caravan |
+| Mistveil Marshes | B minor, in five | low clarinet, kalimba | limps, one foot in water |
+| Frostfang Peaks | F sharp minor, 80 | psaltery, chimes, glasses, a far horn | stands still and wide |
+| Stormbreaker Coast | A minor, six eighths, quick | fiddle, then all | under sail |
+| Evernight Kingdom | B flat minor, 66 | a cello, soft piano, choir | slow, a night that hums |
+| Small hubs | F, 138 in three | clarinet, fiddle, strumstick | a dance |
+| Bosses 1: beasts | D minor, 146 | horns, violins, war drums | the hunt |
+| Bosses 2: giants, stone | G minor, 116 | trombones, men's choir, anvil | heavy |
+| Bosses 3: the dark ones | E minor, 134 | plucked psaltery, strings that tremble, choir | creeps, then runs |
+| Zithrael, three acts | C minor, 140; 100; 152 | choir and horns; glass and a heart; then the title's tune breaks through in C major | the end of the story |
+| The ending | D, 70 | piano, recorder, cello, then all | the title come home |
 
-**(decide with Robin: the list of places for this game, which get a theme first, and whether there are ambience beds at
-all: one game had none.)**
+## Composing
 
-## 3. Composing
-
-- Tempos 100 to 140 for the map, the towns and the fights; 70 to 90 only where a place is meant to be slow. Keys: one per
-  region; the tracks of one region share a key family so the map theme, the fight and the town crossfade without a clash.
-- Form: 64 to 100 bars, two to three minutes a loop where the budget allows, full from the first sixteen bars, the
-  breakdown and the return as the one big event, the hook back late and varied, a short tail. Shorter loops (a fight at
-  45 to 60 s, the title at 30 to 45 s) keep the same shape with fewer sections.
-- The hook: two to four bars, one rhythmic cell, stepwise with a leap at the phrase end, chord tones on the strong beats,
-  said twice with a changed ending. If it cannot be hummed from the written notes, it is not a hook yet.
-- Harmony: maj7 on I and IV, m7 on ii, iii, vi, a dominant seventh or a sus4 on V; loops of two to four chords; one
-  borrowed chord per piece as colour; a sus before a cadence. **(decide with Robin: the colour, such as the jazz sevenths
-  of early MapleStory, plain triads, or modal.)**
-- Three registers, each with a job: bass below E3, the busy middle voice E3 to E4, the lead E4 and up, sparse.
-- Percussion light or none on the map and in towns; real drums in a fight; never a drum machine, never a pulsing saw.
-- Dynamics from a seeded stream: amplitude varies 5 to 10 percent, timing 5 to 12 ms on the lead and the harp, less on
-  the bass, none on the kick. A phrase climbs in loudness to its highest note and falls off.
-- Energy named in numbers before any note (the tempo, the notes per bar in the busiest part, what moves under a long
-  note, which bars have drums), or the piece drifts toward a lullaby.
-
-## 4. One mix, no layers
-
-**Robin, 2026-10-14: the music will just be what it is.** A track renders to one file, exactly the loop length, seamless.
-No layer that reacts to the game; a fight has its own track. A boss is a ramp (`<name>-intro`) played once and a loop.
-
-## 5. Mixing and rendering (Sonic Pi; the band does this by itself)
-
-- Peak under -1 dBFS in every file; RMS of the full mix between -22 and -16 dBFS, about -18 LUFS. No limiter work. Fight
-  pieces at master 1.0, place pieces at 0.6, then measure.
-- One reverb for the room (`mix` 0.25 to 0.35, `room` 0.6 to 0.8) around the lead, bell and harp; a smaller one around
-  the piano; the bass dry or nearly; the kick dry.
-- Every instrument has a register of its own: bass below C3, piano comp C3 to C5, harp C4 to C6, lead C5 to C6, bell C6 up.
-- The loop length is bars times beats at the bpm; rendered as two passes and the second cut out. The seam is checked.
-- 48 kHz 24-bit from the engine; the master is a 48 kHz 16-bit WAV; the game gets what the GD asks for (OGG Vorbis, or
-  an MP3 that loops from the encoder's delay); the notes give every file's size.
-- **The speaker:** listen on the phone page before calling it done. **(decide with Robin: the platform: a phone speaker,
-  a computer's speakers, headphones; what the delivery is judged on.)**
-
-## 6. Sound effects
-
-- The game's sounds come from the GD's `docs\sound-demands.md`, in waves. Each must read at a glance on the platform's
-  speaker. **(decide with Robin: the few sounds that carry the game, the "dopamine" moments that get the most work.)**
-- Short: 60 to 400 ms, up to 1.2 s for a roar or a big spell. Three variations for every-turn sounds, one for rare ones.
-- Named as the game names them, mono unless the sound has width, peak-normalised to -1 dBFS, trimmed to -60 dBFS.
-- The common library first; then **from a reference, always**: a recording Robin likes, or candidates for him to pick
-  from. Not cyber. Layers each with one job: the front (under 10 ms, above 1 kHz) is the loudest moment; the body under
-  it; weight only on heavy sounds and never leading; a tiny tail. No limiter.
-- A set is levelled against itself (`tools\sfx-level.js --weighted`); the first set delivered is the anchor the later
-  ones are levelled against; `docs\pipeline.md` says which.
-
-## 7. The check (before a delivery)
-
-1. Does the hook come back, and can it be hummed from the written notes?
-2. One lead at a time; every part in its own register; nothing doubled for thickness.
-3. Is it full from the first sixteen bars, and does the breakdown-and-return land?
-4. Does the loop seam pass, and is there a sound on beat one?
-5. Peak and RMS within the numbers; the limiter untouched; the file's size and the loop length in the notes.
-6. Does it belong to its place, and does it sound like no other place's theme (its own key, lead voice and rhythmic cell)?
-7. Was it heard on the platform's speaker, and did Robin get it from the chat and the phone page, with what changed
-   written in plain words with the date?
+- The tune first; one leads at a time; the lead 5 to 8 dB over the rest; something new every 8 bars.
+- A song is 100 to 175 s and is made as a circle: its last bar leads into its first. The lands' pieces end quietly, for the game lets them out and rests half a minute; boss pieces and the title go round.
+- Real drums in a fight, no drum machine; no lullaby drift.
+- Before it is rendered a song is read on paper: `python music\hall\dry.py` (has each instrument each note), `python music\hall\rubs.py` (do held notes rub).

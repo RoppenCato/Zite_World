@@ -1,9 +1,12 @@
-# Catalog: every piece and sound, where it lives, its state, what needs work
+# Catalog: every set, where it lives, its state
 
-One row per delivery. The state is one of: candidates (waiting for Robin's pick), delivered (waiting for his ear), in
-the game (with his words and the date), archived (where it went). Keep the rows current: a row changes when its state
-does; an archived delivery keeps its row with the date it was cleared.
+All of it lies as the game wants it in `out\game\sounds\`. **Delivered** means measured and never heard by anybody.
 
-| Piece or sound | Where | State | What needs work |
+| Set | Made by | Notes and MP3 | State |
 | --- | --- | --- | --- |
-| The title theme, candidates A, B, C (about 1 min each) | `out\music\title-a-bells\`, `-b-march\`, `-c-horn\` (each `full.mp3`, `NOTES.md`); sources `music\title\title-a.rb` ... | candidates, 2026-11-10, waiting for Robin's letter | the pick; then the full loop at the budget's length |
+| Spells and steel | `sfx\zw\spells.py`, `steel.py` | `out\drop-1-spells-and-steel\` | delivered 2026-12-30 |
+| Mobs and bosses, their specials and moves | `sfx\zw\mobs.py`, `specials.py`, `lairs.py` | `out\drop-2-mobs-and-bosses\` | delivered 2026-12-30 |
+| The boards, finds, quests, levels, waystones | `sfx\zw\glass.py` | `out\drop-3-boards\` | delivered 2026-12-30 |
+| The songs of the title, the zones and the hubs | `music\hall\lands.py` | `out\drop-4-songs\` | delivered 2026-12-30 |
+| The songs of the bosses, Zithrael, the ending | `music\hall\foes.py` | `out\drop-5-boss-songs\` | delivered 2026-12-30 |
+| The air of each zone | `sfx\zw\airs.py` | `out\drop-6-air\` | delivered 2026-12-30 |

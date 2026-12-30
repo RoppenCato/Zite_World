@@ -3,6 +3,13 @@
 What good sound is, and which way to make it: `C:\dev\Baldr\craft\sound.md` and `music.md`. This page only says how it is done here. `tools\README.md` lists every tool. Nothing here touches
 `C:\dev\Zite World\Game Developer`.
 
+## How Zite World's own are made (since 2026-12-30; the ways further down still work)
+
+- **Effects:** `python sfx\zw\<set>.py [names]` (the sets: `sfx\zw\README.md`), then `python tools\pack.py`. The anchor: the starter's `hit` (the sword) in the game's `index.json`.
+- **Songs:** written in `music\hall\lands.py` and `foes.py`; `python music\hall\dry.py <song>`, `python music\hall\rubs.py <song>`, then `python music\hall\make.py <song>` (two minutes each, three at a time) and `python tools\pack.py`.
+- **Check:** `python tools\seam.py music_ air_`. **A drop in one MP3:** `python tools\tour.py out\<drop>\<name>.mp3 names ...`.
+- The recorded instruments lie in an older game's `work\samples` (path at the top of `music\hall\band.py`), all free ones (VSCO 2 CE, VCSL); our own four are made anew by `python music\hall\made.py`.
+
 ## A set of effects from recordings (the usual way, in Node, no engine)
 
 1. `node tools\fetch-common-sounds.mjs --list <words>`, then `... <names> --to sfx\<set>\ref\library`.
@@ -11,7 +18,7 @@ What good sound is, and which way to make it: `C:\dev\Baldr\craft\sound.md` and 
 4. One that only needs cutting: `python C:\dev\Baldr\tools\soundbox.py finish IN OUT [--cut 0.2 1.4] [--loop]`; takes of it: `vary IN OUT --takes 4`.
 5. Layers: `sfx\<set>\build.js` with `tools\sfxkit.js` (`K.load, cut, onset, hp, lp, rate, mix, fade, norm, save`): one function a sound, three seeds, WAV masters to `out\sfx\<set>\`.
 6. **Level:** `node tools\sfx-level.js out\sfx\<set> sfx\<set>\_levels.json --weighted --anchor <file>:<gain>`. The spec: `{ "<name>": { "target": dB against the anchor, "max": seconds, "use": "..." } }`.
-   It writes a gain per sound into `<set>.json`; every file peaks at -1 dBFS. **This game's anchor: (write its path here with the date).**
+   It writes a gain per sound into `<set>.json`; every file peaks at -1 dBFS. **This game's anchor: `hit`, the starter's sword (2026-12-30, mine).**
 7. **Pack:** `node tools\sfx-ogg.js out\sfx\<set>` (one OGG a sound, with where its loudest moment lies), or for the web one file a wave: `node tools\sprite.js sfx\<set>\_sprite.json out\sfx\<set>\game`.
 8. **Check** a loop's packed file with `node tools\loop-joins.js FILE`, and the whole set's preview: `node tools\sfx-preview.js out\sfx\<set> out\sfx\<set>\preview.wav sfx\<set>\_tour.json`, then `tools\mp3.js`.
 

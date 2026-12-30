@@ -37,6 +37,7 @@ Each layout prints what floats, what sinks, whose door is blocked and which spot
 ## Is everybody reached?
 
 `W=640 H=360 T=1300 MOST=1260 sh tools/play.sh errands C:/folder hubs=saffra,gullsrest` walks him by the real keys from the start of a hub to everybody who stands there; `to=inn` one alone, `see=1` a picture of each, `trace=1` every step.
+`plain=1` goes as a person does: W held from start to end, the look turned gently towards a point ahead, no leap; three times, on the line and 0.35 m to each side of it. For every new stair: `hubs=hearthglade to=nest plain=1`.
 The ways it walks are written by the layouts into `tools/places/ways/<hub>.json` (in the repo, with a mark of the layout they belong to; round the land's own trunks and rocks too). No ways, ways of an older layout, a place no way leads to, a hub where he reached nobody: each is a fault. At its end stands how many of how many he reached.
 
 ## Rules that hold

@@ -205,7 +205,21 @@ Ten fights each at the area's level (the middle of those who live there), a bers
 | 60 | Evernight Castle | 9 | 26 % | 0 of 10 | 11 | 13 % | 0 of 10 |
 
 Before that evening, with his whole harm: 6 to 15 s and 5 to 43 % for the warrior, 13 to 20 % on the mean.
-@@DUELS@@
+**One, two, three at once** (`duel=`, eight times each, whole and rested, every skill ready, all of his own level): health struck off him, and falls.
+
+| Who | Warrior: one | two | three | Magician: one | two | three |
+| --- | --- | --- | --- | --- | --- | --- |
+| Goblin Scavenger, 5 | 8 s, 20 % | 16 s, 64 %, 1 fall | 8 of 8 fell | 10 s, 9 % | 21 s, 83 % | 8 of 8 fell |
+| Kobold Digger, 17 | 7 s, 6 % | 15 s, 44 % | 17 s, 65 % | 7 s, 0 % | 16 s, 24 % | 25 s, 95 %, 2 falls |
+| Mummy, 30 | 10 s, 12 % | 21 s, 85 % | 8 of 8 fell | 4 s, 1 % | 10 s, 19 % | 12 s, 71 %, 3 falls |
+| Ice Wolf, 41 | 7 s, 6 % | 13 s, 23 % | 14 s, 31 % | 8 s, 4 % | 12 s, 9 % | 14 s, 41 % |
+| Dark Knight, 60 | 3 s, 1 % | 5 s, 11 % | 7 s, 13 % | 3 s, 0 % | 4 s, 0 % | 4 s, 4 % |
+
+So the first fight after a rest is quick and cheap, for the great skills are ready; the table of areas is what a string of fights costs. **At 60, with every great skill ready, three at once are no danger**: Worldbreaker, Cataclysm, Meteor and Phoenix fell them in 4 to 7 s, and then they wait up to three minutes. Whoever wants that harder turns those skills in `abilities.json`, not the mobs.
+
+**An elite two levels over him** (heeds four of five, potions in the bag, eight fights): Treant 14 at 12: the warrior fell 3 times, struck off him 104 %, 30 s; the magician never, 45 %. Scorpion 28 at 26: 1 and 0, 101 and 76 %. Bog Troll 37 at 35: 6 and 0, 156 and 70 %. Ancient Dragon 59 at 57: 0 and 0, 57 and 22 % (a tenth harder since).
+
+**Sixty fights in one place** (`camp_falls`, level of the place, before the last sixteenth was taken off): Necropolis 3 falls in 77 kills (berserker) and 2 in 72 (pyromancer), 34 and 25 % a fight; Silkwood 2 in 73, 1 in 67; Evernight Castle 2 in 79, 0 in 69; Goblin Tors 0 in 87, 3 in 68; Scarab Dunes, Giants' Steading and Sunken Graves none in 467. Two levels under the Necropolis, at 28: 10 in 63 and 17 in 54: come there at 30.
 
 ## Level by level, in the real game (2026-12-30)
 

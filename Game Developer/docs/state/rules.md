@@ -323,4 +323,6 @@ The rule (Roland, GD): none more than a quarter slower, deadlier or quicker than
 It is a fight in sums (`tests/rules_fight.gd`): the same `Rules` as the game, tenths of a second, distances as a number, a sensible order of skills for each tree, ordinary things (white, green, a blue one). No figure moves in it, so it knows nothing of lag, sight, corners or a hand that is slow.
 **What the sums are for now:** the six trees beside each other, and whether something falls out of line after a change. They make the warlord the quickest everywhere (4.3 s on the mean; nobody walks in them), the real game does not at 24: so his lower bound there is 4.2 s, it was 4.5. `fit`, `fitmobs` and `fitboss`, which write numbers, are set aside (above); they ask for the word `anyway`. `bosses` only when named.
 
+**Since his harm was halved the sums find faults that the real game does not** (`sim mobs`, 2026-12-30): pyromancer and stormweaver of 3 and 5, berserker of 40, pyromancer of 45 fall or pay too much there, for nobody steps aside in them and mobs strike far more often. Judge by the survey.
+
 **Known, and let be:** in the sums the cryomancer is hardly touched by a single mob (she slows it and walks), the magicians are far better than warriors against five at once, warriors quicker against one (warlord 5 s, pyromancer 8).

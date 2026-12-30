@@ -8,7 +8,7 @@
 	"_mobs_health": "the health of mobs, rare ones and bosses",
 	"experience": 1.5,
 	"_experience": "what a kill teaches him; 2.0: he is twice as quick at 60. Quests are a share of the level and stay as they are",
-	"falls": 1.5,
+	"falls": 1.6,
 	"_falls": "coins, pieces and materials a kill; prices do not move with it",
 	"mob_hp": [[1, 67], [3, 89], [6, 146], [10, 210], [15, 340], [20, 527], [25, 799], [30, 1184], [35, 1711], [40, 2413], [45, 3332], [50, 4525], [55, 6064], [60, 8066], [66, 11696]],
 	"mob_dps": [[1, 6.4], [3, 8.1], [6, 11.2], [10, 16.0], [15, 23.5], [20, 33.6], [25, 47.6], [30, 66.8], [35, 92.1], [40, 123.4], [45, 159.4], [50, 198.9], [55, 242.0], [60, 290.8], [66, 421.6]],

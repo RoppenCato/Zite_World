@@ -10,20 +10,23 @@ uniform vec3 pal[81];          // nine of each zone (data/moods.json, "ground"):
 uniform float reach = 256.;    // how far the finest squares go
 varying vec3 vW; varying vec3 vN;
 varying vec3 pRa; varying vec3 pRb; varying vec3 pSa; varying vec3 pPa; varying vec3 pSn; varying vec3 pMu; varying vec3 pPv; varying vec3 pSp; varying vec3 pGl;
-varying vec4 vKind;            // from fragment to light: glitter, what light passes, wet, -
+varying float vCold; varying vec4 vKind;            // from fragment to light: glitter, what light passes, wet, -
 
 void vertex(){
   float s=length(MODEL_MATRIX[0].xyz); vec2 o=MODEL_MATRIX[3].xz, g=VERTEX.xz, p=o+g*s; float h=land_height(p), R=reach*s/w_land.y;
   float m=smoothstep(R*.70,R*.97,distance(vec3(p.x,h,p.y),w_eye)); if(m>0.){ g-=fract(g*.5)*2.*m; p=o+g*s; h=land_height(p); }
   vW=vec3(p.x,h,p.y); vN=vec3(0.,1.,0.); if(!on_land(p)){ float e=max(s,16.); vN=normalize(vec3(land_height(p-vec2(e,0.))-land_height(p+vec2(e,0.)),2.*e,land_height(p-vec2(0.,e))-land_height(p+vec2(0.,e)))); }
   VERTEX=vec3(g.x,h,g.y);
-  float z[9]; zones_at(clamp(p,vec2(-w_land.x),vec2(w_land.x)),z); pRa=vec3(0.); pRb=pRa; pSa=pRa; pPa=pRa; pSn=pRa; pMu=pRa; pPv=pRa; pSp=pRa; pGl=pRa;
+  float z[9]; zones_at(clamp(p,vec2(-w_land.x),vec2(w_land.x)),z); vCold=z[6]; pRa=vec3(0.); pRb=pRa; pSa=pRa; pPa=pRa; pSn=pRa; pMu=pRa; pPv=pRa; pSp=pRa; pGl=pRa;
   for(int i=0;i<9;i++){ if(z[i]<.004) continue; int k=i*9; pRa+=pal[k]*z[i]; pRb+=pal[k+1]*z[i]; pSa+=pal[k+2]*z[i]; pPa+=pal[k+3]*z[i]; pSn+=pal[k+4]*z[i]; pMu+=pal[k+5]*z[i]; pPv+=pal[k+6]*z[i]; pSp+=pal[k+7]*z[i]; pGl+=pal[k+8]*z[i]; }
 }
 
 /* a layer's brushwork at two sizes that do not divide each other, turned against each other, so that no square shows; far off only the large one is left. rgb: 1 leaves the colour as it is */
 vec4 brush(float k,vec2 p,float size,float d){ vec2 q=mat2(vec2(.819,.574),vec2(-.574,.819))*p; vec4 b=texture(detail,vec3(q/(size*5.3)+.31,k)); float n=1.-smoothstep(size*9.,size*26.,d); vec4 a=b; if(n>0.) a=mix(b,texture(detail,vec3(p/size,k)),n*.72); return vec4(pow(a.rgb*2.,vec3(1.7)),a.a); }
 
+/* a wall of rock in one direction: beds one on another, each broken into blocks; every block has its own tone, its lit upper edge, its dark foot and the crack beside it */
+float blocks(float y,float u,float size){ float b=y/size, i=floor(b), f=b-i; vec2 l=lots(vec2(i,7.)); float w=u/(size*(1.5+1.6*l.x))+l.y*9., j=floor(w), g=w-j; vec2 k=lots(vec2(i,j)); f=clamp(f+(k.y-.5)*.12,0.,1.);
+  float o=(k.x-.5)*.55; o+=smoothstep(.70,.93,f)*smoothstep(1.,.95,f)*.26-smoothstep(.20,.0,f)*.34; o-=smoothstep(.07,.0,min(g,1.-g))*.26*step(.3,k.y); return o+(g-.5)*.12*(k.y-.3); }
 void fragment(){
   vec3 p=vW; float d=distance(p,CAMERA_POSITION_WORLD); bool here=on_land(p.xz);
   vec3 n=here?land_normal(p.xz,max(w_land.y,d*.0035)):normalize(vN);
@@ -31,6 +34,8 @@ void fragment(){
   vec4 ns=texture(w_noise,p.xz*.047); vec2 q=p.xz+(vec2(ns.r,ns.g)-.5)*3.4+(vec2(texture(w_noise,p.xz*.21).rg)-.5)*1.1;
   vec2 u=land_uv(clamp(q,vec2(-w_land.x),vec2(w_land.x))); vec4 a=texture(w_ground,u), b=texture(w_ground2,u), T=texture(w_tint,land_uv(clamp(p.xz,vec2(-w_land.x),vec2(w_land.x)))); vec3 tint=paint(T.rgb);
   float steep=1.-smoothstep(.66,.80,n.y+(ns.g-.5)*.12); if(!here){ float hi=smoothstep(70.,190.,p.y+(ns.r-.5)*60.); a=vec4(1.-steep,0.,steep,0.)*(1.-hi*(1.-steep)); b=vec4(hi*(1.-steep),0.,0.,0.); }
+  /* in the north the bare ice is only in patches; between them lies snow */
+  if(vCold>.02){ float bare=smoothstep(.50,.62,textureLod(w_noise,p.xz*.0105+.21,0.).r*.7+ns.r*.3), k=b.a*vCold*(1.-bare); b.r=min(1.,b.r+k); b.a-=k; }
   a.rgb*=1.-steep*vec3(.92,.7,0.); a.b=max(a.b,steep*(1.-b.r*.35)); b.r*=1.-steep*.75; a.a*=1.-steep*.8;
   float wt[8]; wt[0]=a.r; wt[1]=a.g; wt[2]=a.b; wt[3]=a.a; wt[4]=b.r; wt[5]=b.g; wt[6]=b.b; wt[7]=b.a;
   vec3 c=vec3(0.); float sum=0., top=0.; vec3 col[8]; float hi[8]; float shine=0.;
@@ -39,17 +44,17 @@ void fragment(){
     else if(i==1){ t=brush(1.,p.xz,4.6,d); col[1]=mix(pPa,tint*1.25,.22)*t.rgb; }
     else if(i==2){ /* rock: from the side it is walked round (three ways laid together), bands that waver, warm where it faces up */
       vec3 w=pow(abs(n),vec3(4.)); w/=w.x+w.y+w.z; vec2 k=p.xz; t=vec4(0.); if(w.y>.05) t+=brush(2.,k,9.,d)*w.y; if(w.x>.05) t+=brush(2.,p.zy,9.,d)*w.x; if(w.z>.05) t+=brush(2.,p.xy,9.,d)*w.z; t/=(w.y>.05?w.y:0.)+(w.x>.05?w.x:0.)+(w.z>.05?w.z:0.);
-      float w0=textureLod(w_noise,p.xz*.0060+.2,1.).r-.5, y=p.y+w0*16.+(textureLod(w_noise,p.xz*.031,1.).g-.5)*2.2+dot(p.xz,vec2(.05,-.035)); float s=textureLod(w_noise,vec2(y*.0115,.13),0.).r*.6+textureLod(w_noise,vec2(y*.047,.71),0.).g*.4;
-      /* ledges: each bed of the rock has its lit upper edge and its dark foot */
-      float bed=y*.21+textureLod(w_noise,p.xz*.017+y*.004,0.).b*.5, f=fract(bed), own=lots(vec2(floor(bed),3.)).x, near=1.-smoothstep(70.,240.,d); float ledge=(smoothstep(.72,.96,f)*.30-smoothstep(.22,.0,f)*.34)*(.35+.65*own)*near*(1.-w.y);
-      vec3 r=mix(pRa,pRb,smoothstep(.36,.64,s)); r*=(.86+.22*(own-.5)*near)*(1.+ledge)*mix(vec3(.80,.80,.98),vec3(1.14,1.05,.92),smoothstep(-.05,.75,n.y)); col[2]=mix(r,tint,.10)*t.rgb; }
+      float w0=textureLod(w_noise,p.xz*.0060+.2,1.).r-.5, y=p.y+w0*16.+dot(p.xz,vec2(.05,-.035)); float s=textureLod(w_noise,vec2(y*.0115,.13),0.).r*.6+textureLod(w_noise,vec2(y*.047,.71),0.).g*.4;
+      float near=1.-smoothstep(90.,300.,d), wall=1.-smoothstep(.55,.9,w.y), jag=(ns.g-.5)*.35+(texture(w_noise,vec2(p.x+p.z,p.y)*.23).r-.5)*.30; float bl=0.; if(wall>.02&&near>.01){ float yy=p.y+w0*4.+dot(p.xz,vec2(.05,-.035))+jag; float bx=blocks(yy,p.z+jag*2.,4.2)+blocks(yy+1.7,p.z+jag,1.35)*.55*(1.-smoothstep(25.,80.,d)), bz=blocks(yy,p.x+jag*2.,4.2)+blocks(yy+1.7,p.x+jag,1.35)*.55*(1.-smoothstep(25.,80.,d)); bl=mix(bx,bz,smoothstep(.35,.65,w.z/max(w.x+w.z,.001)))*near*wall; }
+      vec3 r=mix(pRa,pRb,smoothstep(.36,.64,s)); r*=.92*max(.35,1.+bl*1.15)*mix(vec3(.80,.80,.98),vec3(1.14,1.05,.92),smoothstep(-.05,.75,n.y)); col[2]=mix(r,tint,.10)*t.rgb; }
     else if(i==3){ t=brush(3.,p.xz,7.,d); col[3]=mix(pSa,tint,.35)*t.rgb; }
     else if(i==4){ t=brush(4.,p.xz,9.,d); col[4]=mix(pSn,tint,.25)*mix(vec3(1.),t.rgb,.8); }
     else if(i==5){ t=brush(5.,p.xz,5.5,d); col[5]=mix(pMu,tint,.45)*t.rgb; }
-    else if(i==6){ t=brush(6.,p.xz,6.,d); col[6]=mix(pPv,tint,.08)*t.rgb; }
+    else if(i==6){ t=brush(6.,p.xz,6.,d); col[6]=mix(pPv*.50,tint*.5,.08)*t.rgb; }
     else { t=brush(7.,p.xz,6.,d); col[7]=mix(pSp,tint,.45)*mix(vec3(1.),t.rgb,.8); }
     hi[i]=wt[i]*(1.+.9*(t.a-.5)*(1.-smoothstep(40.,160.,d)))+(t.a-.5)*.16*step(.05,wt[i]); top=max(top,hi[i]); }
   float vein=0.; for(int i=0;i<8;i++){ float k=max(hi[i]-top+.22,0.)*step(.02,wt[i]); hi[i]=k; sum+=k; c+=col[i]*k; } c/=max(sum,.001); for(int i=0;i<8;i++) hi[i]/=max(sum,.001);
+  { float l=grey(c), most=mix(.36,.74,hi[4]); if(l>most) c*=(most+(l-most)*.35)/l; }
   c=washed(c,p.xz);
   /* wet by the water */
   float lv=here?texelFetch(w_water,ivec2(land_uv(p.xz)*w_land.z),0).r:0.; float wet=lv>-900.?1.-smoothstep(.02,.45,p.y-lv+(ns.g-.5)*.3):0.; c*=1.-wet*.42;

@@ -21,7 +21,7 @@ void vertex(){
     else if(k==9) d=vec3(w.x*ws*2.4*t,-t*(13.+4.*own),w.y*ws*2.4*t);
     float beat=0.; if(k==10){ beat=floor(t*2.4+own*9.); vec2 l=lots(vec2(floor(s.x*4096.),beat+floor(s.z*4096.))); d=vec3(l.x*box.x,0.,l.y*box.z); }
     vec3 p; p.x=wrap(s.x,d.x,w_eye.x,box.x); p.z=wrap(s.z,d.z,w_eye.z,box.z); float g=on_land(p.xz)?land_at(p.xz):-50.; float wl=on_land(p.xz)?texelFetch(w_water,ivec2(land_uv(p.xz)*w_land.z),0).r:0.; g=max(g,wl);
-    if(k==2) p.y=g+.35+s.y*s.y*2.6+sin(t*.6+ph)*.25; else if(k==4) p.y=g+.05+pow(s.y,2.5)*box.y+sin(t*1.7+ph)*.1; else if(k==6) p.y=g+.9+s.y*1.7+sin(t*.5+ph)*.3; else if(k==8) p.y=g+.7+s.y*1.6; else if(k==10) p.y=g+.02; else p.y=wrap(s.y,d.y,w_eye.y+(k==7||k==5?1.5:0.),box.y);
+    if(k==2) p.y=g+.35+s.y*s.y*2.6+sin(t*.6+ph)*.25; else if(k==4) p.y=g+.05+pow(s.y,2.5)*mix(1.1,box.y,much*much)+sin(t*1.7+ph)*.1; else if(k==6) p.y=g+.9+s.y*1.7+sin(t*.5+ph)*.3; else if(k==8) p.y=g+.7+s.y*1.6; else if(k==10) p.y=g+.02; else p.y=wrap(s.y,d.y,w_eye.y+(k==7||k==5?1.5:0.),box.y);
     float far=distance(p.xz,w_eye.xz)/(box.x*.5), a=1.-smoothstep(.68,.98,far); vec3 e=p-w_eye; float dist=length(e); a*=smoothstep(.35,1.4,dist)*smoothstep(-.02,.12,p.y-g); vec3 v=e/max(dist,.01); float sunny=pow(clamp(dot(v,w_sun_dir),0.,1.),5.);
     vec3 X=R, Y=U; float size=.02; vec3 c=mix(hue,hue2,step(.62,own)); vec3 light=shade(vec3(0.,1.,0.))+w_sun.rgb*.6; vec4 C=vec4(0.);      // C: colour, how far it covers what is behind it
     if(k==0){ size=mix(.010,.022,own)*(1.+dist*.035); C=vec4(c*(w_sun.rgb*(.35+2.6*sunny)+light*.12),.0)*.75; }

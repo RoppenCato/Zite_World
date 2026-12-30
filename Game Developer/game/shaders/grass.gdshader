@@ -6,7 +6,7 @@ render_mode cull_disabled, world_vertex_coords, shadows_disabled;
 #include "res://shaders/grass.gdshaderinc"
 varying vec3 vW; varying vec3 vN; varying vec3 vC; varying vec3 vGlow; varying float vT;
 /* the kinds of tools/worldgen: how high, how wide, how soft, how it leans out by itself */
-const vec4 KINDS[11]={vec4(0.),vec4(.44,1.,1.,.34),vec4(.86,1.05,1.15,.40),vec4(.42,1.9,.6,.75),vec4(.25,.95,.7,.35),vec4(.62,.8,1.1,.55),vec4(1.25,1.4,.6,.22),vec4(.20,1.,.4,.4),vec4(.62,.95,1.4,.40),vec4(.58,1.1,1.,.45),vec4(.50,1.5,.8,.6)};
+const vec4 KINDS[11]={vec4(0.),vec4(.44,1.,1.,.34),vec4(.86,1.05,1.15,.40),vec4(.42,1.9,.6,.75),vec4(.25,.95,.7,.35),vec4(.62,.8,1.1,.55),vec4(.66,1.25,.6,.24),vec4(.20,1.,.4,.4),vec4(.62,.95,1.4,.40),vec4(.58,1.1,1.,.45),vec4(.50,1.5,.8,.6)};
 void vertex(){
   vec4 own=CUSTOM0; vec2 r=root_of(VERTEX.xz,UV2); float d=distance(r,w_eye.xz), k=stands(own.r,d); vec4 T=vec4(0.); if(k>0.) T=textureLod(w_tint,land_uv(r),0.); int kind=0; vec4 G=vec4(0.);
   if(k>0.&&on_land(r)&&own.g<T.a*1.15){ G=texelFetch(w_grass,ivec2(land_uv(r)*w_land.z),0); kind=int(G.r*255./24.+.5); }

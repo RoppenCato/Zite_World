@@ -63,6 +63,17 @@ yes or something else. The whole design with every name, id and number: `Game De
 ## Decisions since the start
 
 - 2026-12-30: the game set up from Baldr; a Godot game on PC, not browser (Robin).
+- Fighting (Robin, 2026-12-30, after his first hour): "Instead of autoattacking on target, maybe its better you attack by mouse1, holding or clicking. You can still target and that makes him face the target. Skills should then be activated to use." This takes the place of the auto-attack of the first list; the swing timer by weapon speed stays (mine). The magician's mouse1 is the wand (mine).
+- "You need to lower damage by like half. Its way too easy to kill things." A rare beast is not to be tanked at level 1, "maybe possible by kiting" (Robin, 2026-12-30).
+- "I want a dodge on ctrl, with 3 sec cooldown"; "Mouse4 should toggle autorun"; "B should open the bag, shift+B should open all bags. Tab should open character panel and all bags"; one moves on while the map or the bags are open (Robin, 2026-12-30). The next target, which was Tab, goes to Q (mine).
+- Health and rage stand next to the character as in his Survival game, buffs under them with their words on hovering; the target's frame in the middle right, with a cast bar; the tasks further down at the middle; the quest window nearer the middle (Robin, 2026-12-30).
+- A red circle under whoever is targeted; people as easy to see when chosen (Robin, 2026-12-30).
+- The map opens at the zone one is in, one zone at a time as in WoW; mouse1 goes nearer, mouse2 farther, or the wheel; "It needs updationg to look a lot better" (Robin, 2026-12-30).
+- "There shouldnt drop loot that isnt for your class." What fell can be taken at once (Robin, 2026-12-30).
+- "There should be mounts at 20, 40 and 60. Being faster and cooler at 40 and fastest and coolest at 60" (Robin, 2026-12-30).
+- Petals in the wind: half at most (Robin, 2026-12-30). Holding Shift over a thing shows what he wears beside it (Robin, 2026-12-30).
+- A page to plan talents and skills: the game's own on the left, his copy on the right to change; he saves, we read it "when i ask" (Robin, 2026-12-30).
+- The heroine: "a thicker behind and bigger breasts" (Robin, 2026-12-30).
 
 ## Open questions for Robin
 

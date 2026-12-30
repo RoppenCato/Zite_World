@@ -13,11 +13,6 @@ def cliff(P, r, n=9, seed=0, rough=.16, el=1.0, sub=1):
     P = np.asarray(P, float); g = rng(seed); D = unit(np.gradient(P, axis=0)); u = V(0, 1, 0); L = []
     for i, (p, k) in enumerate(zip(P, r)): x = unit(np.cross(D[i], u)); a = np.arange(n) / n * TAU + .3 * math.sin(i * 1.3 + seed); q = k * (1 + g.uniform(-rough, rough, n)); L.append(p + x * (np.cos(a) * q)[:, None] + u * (np.sin(a) * q * el)[:, None])
     s = loft(np.array(L)[:, ::-1], 'white', (True, True)); return outside(subdivide(s, sub) if sub else s)
-def rock_gate():
-    """an arch of red rock the wind has cut, its layers like a cake; ten metres clear beneath"""
-    look(**TOMB); P = [(-9.6, .3, -2.4), (-9.2, .1, 1.5), (-8.7, 0, 5.2), (-8.0, .2, 8.8), (-6.4, .1, 12.0), (-3.4, -.1, 14.2), (.2, 0, 14.9), (3.6, .2, 14.0), (6.3, .1, 11.8), (7.9, 0, 8.6), (8.6, -.2, 5.0), (9.2, 0, 1.4), (9.7, .2, -2.4)]; r = [4.4, 3.7, 3.1, 2.9, 2.75, 2.45, 2.3, 2.5, 2.8, 2.9, 3.1, 3.8, 4.5]; s = cliff(P, r, 9, 3, .15, .98); g = rng(5); s.p += g.normal(0, .16, s.p.shape); lim = 5.35; low = s.p[:, 2] < 8.5; s.p[:, 0] = np.where(low & (np.abs(s.p[:, 0]) < lim), np.sign(s.p[:, 0]) * lim, s.p[:, 0]); L = [strata(s, 1)]
-    for i, (x, y, w, h) in enumerate(((-11.4, -2.2, 3.6, 5.2), (11.3, 2.4, 4.0, 5.0), (-8.6, 3.0, 3.6, 8.5), (8.4, -3.0, 3.2, 7.6), (-7.6, -3.4, 2.4, 2.2), (11.8, -2.6, 2.6, 2.0), (-12.0, 2.0, 2.4, 2.6))): L.append(strata(at(hull((w, w * .9, h + 2.4), 30 + i, 11), (x, y, h / 2 - 1.2), (0, 0, i * 37)), i))
-    L += [strata(at(hull((3.2, 3.0, 1.5), 41, 9), (3.0, .2, 17.0)), 3), strata(at(hull((2.4, 2.2, 1.1), 42, 9), (-2.0, -.3, 17.0)), 4)]; b = [at(tufts([(0, 0, 0)], 16, .9, .06, ('#a8803a', '#f0d07a'), .8, i, .25), p) for i, p in enumerate(((-6.4, -4.0, 0), (9.8, -4.3, 0), (6.4, 3.6, 0)))]; return L + b, None
 def colossus():
     """a king of stone who has stood here since before the sand, one arm gone; its hand lies at his feet, large enough to sleep in"""
     look(**TOMB); L = [block((9.0, 10.0, 3.4), (0, 0, -1.5), SAND2, (.97, .97)), block((8.6, 9.6, .3), (0, 0, 1.72), 'trim')]; c, d, l = C(SAND), C('#d79a54'), C('#f7cb8c'); B = lambda *a, **k: shape_(block(*a, **k)); g = rng(4); z = 2.0
@@ -54,6 +49,6 @@ def wagon_wreck():
     m = [ball((0, 0, 0), (.13, .12, .12), '#b08a6a', 8, 6), ball((0, -.11, -.02), (.06, .06, .05), '#d8b898', 6, 4), ball((0, -.17, -.01), .02, '#e87a8a', 5, 3)] + [ball((sg * .12, .02, .13), (.075, .03, .085), '#e8b0a0', 7, 5) for sg in (1, -1)] + [ball((sg * .06, -.105, .05), (.024, .02, .028), 'ink', 5, 4) for sg in (1, -1)]; L.append(at(fuse(m), (1.99, -1.80, 1.36), (6, 0, -18)))
     for i, (x, y, k) in enumerate(((0, -2.2, 1.5), (-1.4, 1.2, 1.1))): s = ball((x, y, -.12), (k, k * .8, .30), '#f2c07c', 10, 5); L.append(shape_(s))
     return L, c
-ALL = 'wagon_wreck rock_gate colossus sun_throne'.split()
+ALL = 'wagon_wreck colossus sun_throne'.split()      # rock_gate: made in nature/ruins.py
 def make(n): s, c = globals()[n](); done('ruins/goldsands/' + n, s, c)
 if __name__ == '__main__': [make(n) for n in ALL]

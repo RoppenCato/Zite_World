@@ -289,7 +289,10 @@ static func _places(t: Town) -> void:
 		match what[0]:
 			"bench":
 				for a: float in [-0.45, 0.45]: _put(t, "bench", c + left * a * s + out * 0.03, yaw, {"front": out, "far": 1.1})
-			"cushions": _put(t, "cushions", c, yaw, {"front": out, "far": 2.6})
+			"cushions":      # the table is its middle: one sits on a cushion beside it and looks at the table
+				for q_: Vector2 in [Vector2(-1.3, 0), Vector2(1.3, 0), Vector2(-0.65, 0.85), Vector2(0.65, 0.85)]:
+					var o := left * q_.x + out * q_.y
+					_put(t, "cushions", c + o * s, atan2(-o.x, -o.z), {"front": o.normalized(), "far": 2.0})
 			"door":
 				var wall := 0.0      # where its wall ends before its middle: the way in
 				for o: Array in kit.get("solids", []): if o[0] == "b" and absf(float(o[1])) < 1.0 and float(o[7]) - float(o[6]) > 1.6: wall = maxf(wall, float(o[2]) + float(o[5]))

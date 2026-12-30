@@ -1,0 +1,4 @@
+# What the planner (Plan.bat) keeps for itself: what is not saved yet, and the numbers the game wrote out for it
+.draft.json
+.numbers.json
+*.tmp

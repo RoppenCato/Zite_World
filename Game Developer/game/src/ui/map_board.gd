@@ -103,7 +103,8 @@ class Map_ extends Control:
 				var p := _on(UiMap.uv(z.x, z.z)) - Vector2(0, 24)
 				for q: Dictionary in Zones.hubs():      # over its hub's mark, never across it
 					var hp := _on(UiMap.uv(q.x, q.z))
-					if absf(hp.x - p.x) < 130.0 and hp.y - p.y > -30.0 and hp.y - p.y < 64.0: p.y = hp.y - 46.0
+					if absf(hp.x - p.x) < 130.0 and hp.y - p.y > -64.0 and hp.y - p.y < 64.0: p.y = hp.y - 46.0
+				if p.y > -40.0 and p.y < 26.0: p.y = 26.0      # not cut by the board's upper edge
 				var size_ := roundi(23 * minf(k, 1.25))
 				while size_ > 13 and UiLook.wide(z.name, size_, UiLook.title) > s / 3.0 - 14.0: size_ -= 1      # never into the next zone
 				_ink(z.name, p, size_, UiLook.title)

@@ -49,7 +49,8 @@ Owner: Stan. `game/src/fx/`, `game/data/fx.json` (368 rows), `game/shaders/`. Ev
 - `dawn_answer {at, school, to}` as each small crystal is lit.
 - `dawn_light {at, from, opens, falls, left}` is a scene of 46 seconds on the times of the song `dawn_opens`; the head of the file says what it calls and when. `src/folk/dawn.gd` (Dale) plays both.
 - The sky follows two numbers, `Fx.gold` and `Fx.hush`; `sky.gd` reads them, and they glide back whatever ends the scene.
-- Its waves over the land are light, not paint (`front.gdshader`): they brighten what stands there, him too. **Not yet seen by anybody (30 December):** the waves were remade while no picture could be taken.
+- Its waves over the land are light, not paint (`front.gdshader`): they brighten what stands there, him too. The rings close to him are made of the same (`_ring`).
+- `dawnling_first`: the warm rim, the small sun behind it and the glints of the little dragon on its first rounds, put on by `dawn_light` until the song ends.
 - `"hole"` in `e.ground(...)`: so many metres round the middle stay free, where a stone stands.
 - If he goes 120 m away before the small one falls, it says `left`, ends, and can be played again.
 - `sh tools/play.sh daybreak C:/folder [only=answers,scene,left] [clock=7.5] [back=1]`: the light alone, on the stair. The quest whole: `dawn`, Dale's.

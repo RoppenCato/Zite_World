@@ -1,6 +1,6 @@
 {
 	"_": "What smith, tailor and scribe make (src/rules/craft.gd, owner Norm). who: mats: the materials of each tier, 1 to 12, all from those who live at its level (rules_check.gd looks); makes: how many of the first, second and third of them a piece wants. A material falls from three in ten of its kind, so three of them are about ten fells. bags: what a bag wants. work: coins for the work, in kills of its level for each material.",
-	"work": 1.5,
+	"work": 3,
 	"who": {
 		"smith": {
 			"mats": [

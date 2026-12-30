@@ -241,7 +241,7 @@ static func solid(m: String, at0: Vector3, yaw := 0.0, s := 1.0, sx := 1.0, lean
 		var z := at.z - px * n + pz * c
 		if q[0] == "r":
 			var r := float(q[3]) * s
-			var o := Solid.round_(x, z, r, at.y + float(q[4]) * s, at.y + float(q[5]) * s, false, r > 0.45 and float(q[5]) > 1.2, m)
+			var o := Solid.round_(x, z, r, at.y + float(q[4]) * s, at.y + float(q[5]) * s, false, r > 0.45 and float(q[5]) > 1.2 and not _glass(m), m)      # a crystal thins out before the eye as a tree does
 			_treads[o] = tread
 			out.append(o)
 			continue
@@ -429,6 +429,10 @@ static func _mesh(m: String, now := false) -> Array:
 	_meshes[m] = L
 	return L
 
+static func _glass(m: String) -> bool:
+	var name := m.get_slice("/", 2)
+	return m.begins_with("nature/") and not name.begins_with("icetree") and GLASS.any(func(w: String) -> bool: return name.begins_with(w))
+
 static func _mat(m: String, part: String) -> Material:
 	if part.begins_with("cloth"):
 		if _cloth == null:
@@ -438,7 +442,7 @@ static func _mat(m: String, part: String) -> Material:
 	if not m.begins_with("nature/") or not (Models.has(m) or _grown(m)): return Look.mat("built")
 	var name := m.get_slice("/", 2)
 	for w: String in STONE: if w in name: return Look.mat("built")
-	for w: String in GLASS: if name.begins_with(w) and not name.begins_with("icetree"): return Look.mat("crystal")
+	if _glass(m): return Look.mat("crystal")
 	return Look.mat("plant")
 
 # ---------------------------------------------------------------- words on signs

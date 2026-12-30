@@ -18,6 +18,16 @@ Owner: Stan. `game/src/fx/`, `game/data/fx.json` (368 rows), `game/shaders/`. Ev
 - **A warning on the ground** is red with a pale rim, whatever the boss's colour; it fills as the blow comes near.
 - Never a flash over the whole picture, never a shake of the eye (Robin's rule of old). Signs are our own: nobody's letters, nobody's emblem.
 
+## The land's crystals (`shaders/crystal.gdshaderinc`; Roland, GD gave them to Stan on 2026-12-30)
+
+- They burnt white near the eye because of their own light from within; the glow of the picture then carried it over whole faces. Now a face is never brighter than sunlit snow (`most`, 0.68); only the thin pale edges are, and those of a crystal close by less. The Zite over the city has a `most` of its own and shines as brightly as before.
+- **They thin out as trees do**: before her, before whom she fights (`fx.gd` tells them), and within 3 m of the eye. A dotted outline and the snow at the foot stay.
+- **The eye goes past them** as it goes past trunks (`places.gd`, `plants.gd`): it was pressed against her back by them, and that hid more than the crystals did. So a bolt too flies past a big crystal, as past a trunk.
+- How to look: `sh tools/play.sh crystals C:/folder`, then `python tools/fx/crystals.py C:/folder [C:/older] sheet.jpg`: twelve fights, how much is burnt, how much of both is seen. `terms=a1` leaves each part of the light out in turn; `cost=1 old=C:/old.gdshaderinc` measures beside an older shader.
+- Twelve fights on 2026-12-30, before and after: burnt 5.2 % of the picture on the mean (16 % at worst), now 0.1 %; hero and foe both seen in 6 of 12, now in 12 of 12.
+- Cost at 3440x1440: 0.1 ms more than before; up to 1 ms more where a giant one used to fill the picture, for what stood hidden behind it is drawn now (0 to 0.5 ms more than with no crystals at all).
+- Big ones (over 3 m) in Frostfang: 115. Four stand within 6 m of a road (-888,-1109; -898,-1114; -1134,-1190; -869,-1083), two within 5 m of a place where mobs live (-1085,-880; -834,-1110). Moving them is the bake's (`tools/places/wilds_lay.py`).
+
 ## What it costs
 
 At 3440x1440 with 60 effects alive: 0.5 to 0.6 ms on the card spread before the hero, 1.8 to 2.2 ms all close to the eye; 0.6 to 1.0 ms of our own code. Measured in the gallery on 2026-12-30.
@@ -31,6 +41,5 @@ At 3440x1440 with 60 effects alive: 0.5 to 0.6 ms on the card spread before the 
 ## Weak, and not looked at
 
 - Circles of signs under a caster are thin on sunlit grass, the gold ones most. Glacier Orb and Ball Lightning are small by day at 9 metres. Warnings are weakest on sand.
-- **The great pillars in Ross's pictures of the Yeti Terraces are the land's own crystals**, not hers: they stand there without any spell (-834, -1112; -820, -1128), and nothing thins them before the eye (`crystal.gdshaderinc`, Keith). Neil's `between` put into it helps a little; most of them stand beside her, not before her.
 - A sign on the ground also paints the feet of who stands on it.
 - Not seen in the real game: King Zithrael's third act; the new entrance on 15 of the 19 bosses; every effect by day.

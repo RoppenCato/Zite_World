@@ -142,7 +142,7 @@ func _stands(k: Kind) -> void:
 			var z := o[u + 11]
 			var s := o[u + 15]
 			if s <= 0.0: continue
-			Solid.round_(x, z, k.solid * s, y - 0.5, y + k.tall * s * (0.8 if stone else 1.0), stone, k.solid >= 2.0)      # trees and boulders thin out before the eye; only cliffs, spires and mesas stop it
+			Solid.round_(x, z, k.solid * s, y - 0.5, y + k.tall * s * (0.8 if stone else 1.0), stone, k.solid >= 2.0 and k.mat != mats[1])      # trees, boulders and crystals thin out before the eye; only cliffs, spires and mesas stop it
 			if tree: _wood[clampi(int((z - Land.x0) / 16.0), 0, W - 1) * W + clampi(int((x - Land.x0) / 16.0), 0, W - 1)] += 0.34
 
 static func thick(x: float, z: float) -> float:

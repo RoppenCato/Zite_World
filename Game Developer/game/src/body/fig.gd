@@ -235,13 +235,16 @@ func flash(much: float) -> void:
 	for n in parts: (parts[n] as MeshInstance3D).set_instance_shader_parameter("flash", much)
 
 var _melt := 0.0
-## Gone from the picture so far, 0 to 1, for the eye is in him. What he holds goes at once, half way.
+## Gone from the picture so far, 0 to 1, for the eye is in him or close by. What he holds goes with him; his shadow stays.
 func melt(much: float) -> void:
 	if much == _melt: return
 	_melt = much
-	visible = much < 1.0
 	for n in parts: (parts[n] as MeshInstance3D).set_instance_shader_parameter("melt", much)
-	for w in held: (held[w] as Node3D).visible = much < 0.5
+	for w in held: _thin(held[w], much)
+
+static func _thin(n: Node, much: float) -> void:
+	if n is MeshInstance3D: (n as MeshInstance3D).set_instance_shader_parameter("melt", much)
+	for c in n.get_children(): _thin(c, much)
 
 ## The game is seen through his eyes: head and hair only cast their shadow (the hero's `body` is his head, neck and hair).
 func headless(on: bool) -> void:
@@ -501,6 +504,7 @@ func hold(where: String, item: Variant) -> Node3D:
 	g.add_child(m)
 	held[where] = m
 	held_n[where] = n
+	if _melt > 0.0: _thin(m, _melt)
 	return m
 
 ## Something out of game/shapes. "a+b": b laid over a (the iron bound round a painted shield).

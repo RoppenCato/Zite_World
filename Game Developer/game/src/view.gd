@@ -2,6 +2,7 @@ class_name View
 extends RefCounted
 ## The eye behind him: free to look, close to the ground without going into it, out of walls, cliffs, hills and water. Trees, bushes and boulders never push it: they thin out between it and him (shaders/plant.gdshaderinc). Called once a frame, after he has moved: `view.tick(dt, hero)`. Owner: Neil.
 ## **Where it looks is the player's alone: it never turns by itself, and it never shakes** ("I also dont like how the camera takes a life on its own ... Its weird and immersion breaking", Robin, 2026-12-28).
+## **With something at his back it goes up and over him**, not into him (LIFT); nearer than THIN he thins out, and what he holds with him. Only height and distance give way, never the way it looks (tests/back.gd).
 ## Numbers to turn: Save.settings.eye (how far off it stands; the wheel turns it, and it is kept), NEAREST and FARTHEST (the wheel), WIDE (the lens), EYE.
 
 const LOOK := 0.0032        ## how far it turns for a pixel of the mouse
@@ -13,9 +14,14 @@ static var HIGH := 0.10      ## so much higher than straight behind him, for eac
 const NEAREST := 1.6
 const FARTHEST := 19.5        ## the tallest bosses are eleven metres; past twenty metres from him plants no longer thin out before the eye (plant.gdshaderinc)
 const ROUND := 48           ## so many ways round him it is felt how far off it can be,
-const WIDTH := 9            ## and so many to either side count
+const WIDTH := 14           ## and so many to either side count
 const SLOPE := 5.0          ## so many metres further off for every radian away from what stands in the way
-const QUICK := 16.0         ## and it never goes in or out faster than so many metres a second
+const QUICK := 10.0         ## it never goes in faster than so many metres a second (only when he whips the mouse round),
+const GLIDE := 7.0          ## and never out again faster than so many (the wheel is quick)
+const LEAP := 10.5          ## in, up and aside together: so many metres a second at the most, unless he whips the mouse round
+const LIFT := 1.9           ## so high over its place it goes at the most when there is no room behind him
+const THIN := 1.4           ## nearer to him than this he begins to thin out; at half of it he is gone
+const ELBOW := 0.85         ## so far it keeps from a wall beside it, if there is room on its other side
 
 static var cam: Camera3D
 
@@ -34,7 +40,14 @@ var _ring_at := Vector3.INF
 var _next := 3
 var _new := true
 var _held := 0.0
-var _shoulder := 0.0        ## how much of SIDE and HIGH there is room for
+var lift := 0.0             ## so much higher it stands now, because there is no room behind him
+var aside := 0.0            ## so far to his right (SIDE), or away from a wall that stands there
+var _over := PackedFloat32Array()      ## as _ring, felt from as high as it stands now
+var _turns := 0.0           ## how quickly he turns it, radians a second
+var _was_yaw := 0.0
+var _was_pitch := 0.0
+var _off := Vector3.INF     ## where it stood from him, turned along with it
+var _shoulder := 0.0        ## how much of HIGH there is room for
 var _hid := 0.0             ## 0 to 1: he melts away, for the eye is in him
 
 func _init(main: Node3D) -> void:
@@ -69,53 +82,110 @@ func tick(dt: float, h: Hero) -> void:
 	y = eye if is_nan(y) or absf(y - eye) > (7.0 if flies else 2.5) else Hero.toward(y, eye, follows, dt)
 	var from := Vector3(h.at.x, y, h.at.z)
 	var out := Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
-	var room := _room(dt, from)
+	if dt > 0.0: _turns = (absf(wrapf(yaw - _was_yaw, -PI, PI)) + absf(pitch - _was_pitch) * (got + 1.0) * 0.4) / dt
+	_was_yaw = yaw
+	_was_pitch = pitch
+	var low := _room(dt, from, _ring)
+	var fresh := _new or dt == 0.0      # set down elsewhere, or a blink: it is there at once
+	_rise(dt, from, low, h.swim or flies)
+	var room := low
+	if lift > 0.02:
+		if _over.size() != ROUND: _over = _ring.duplicate()
+		room = _sight(from, out, lift, _room(dt, from + Vector3.UP * lift, _over))
+	elif _over.size(): _over = PackedFloat32Array()
 	var was := got
 	_held = 1.0 if room < far - 0.3 else move_toward(_held, 0.0, dt / 1.5)      # something held it near him: it goes back slowly, and the wheel is quick again after that
 	got = room if dt == 0.0 or _new else Hero.toward(got, room, 14.0 if room < got else 3.2 if _held > 0.0 else 9.0, dt)
-	if dt > 0.0 and not _new: got = clampf(got, was - QUICK * dt, was + QUICK * dt)
-	_new = false
+	if dt > 0.0 and not _new: got = clampf(got, was - maxf(QUICK, 4.0 * _turns) * dt, was + (GLIDE if _held > 0.0 else 16.0) * dt)
 	var t := got
+	var up := Vector3.UP * lift
 	var at := from + out * t
 	var right := Vector3(-cos(yaw), 0, sin(yaw))
 	var neck := from + out * minf(t, 0.30)
 	_squeeze(dt, neck, at, right, room, h.swim)
-	at = at.lerp(neck, tight * (1.0 - smoothstep(0.45, 0.6, t)))   # out of the wall it leans on
+	at = at.lerp(neck, tight * (1.0 - smoothstep(0.45, 0.6, t))) + up   # out of the wall it leans on
 	at += right * beside
-	var over := (right * SIDE + Vector3.UP * HIGH) * minf(t, 11.0) * smoothstep(1.2, 3.0, t)
-	if over.length() > 0.02:
-		var free := World.clear(at, at + over * 1.4)
+	_step_aside(dt, at, right, t)
+	at += right * aside
+	_new = false
+	var high := Vector3.UP * HIGH * minf(t, 11.0) * smoothstep(1.2, 3.0, t)
+	if high.y > 0.02:
+		var free := World.clear(at, at + high * 1.4)
 		_shoulder = Hero.toward(_shoulder, 1.0 if free >= 1.0 else maxf(0.0, free * 1.4 - 0.4), 5.0, dt) if dt > 0.0 else 1.0
-		at += over * _shoulder
-	at.y = maxf(at.y + tight * lerpf(0.75, 0.30, minf(1.0, absf(beside) / 0.7)), _least(at))
+		at += high * _shoulder
+	at.y = maxf(at.y + tight * _low() * lerpf(0.75, 0.30, minf(1.0, absf(beside) / 0.7)), _least(at))
+	# in and out, up and aside together: never further in a frame than this, or it is felt as a jerk
+	var off := (at - from).rotated(Vector3.UP, -yaw)
+	var most := maxf(LEAP, 4.4 * _turns) * dt
+	if not fresh and _off != Vector3.INF and _held > 0.0 and off.distance_to(_off) > most:
+		off = _off.move_toward(off, most)
+		at = from + off.rotated(Vector3.UP, yaw)
+		at.y = maxf(at.y, _least(at))
+	_off = (at - from).rotated(Vector3.UP, -yaw)
 	# steeply up the ground stops it close behind his feet: from there it goes to his own eyes, and he is out of the way
 	own = Hero.toward(own, 0.0 if h.swim else smoothstep(0.38, 0.55, -pitch) * (1.0 - smoothstep(1.15, 1.6, t * cos(pitch))), 14.0, dt)
 	if own > 0.002: at = at.lerp(from + Vector3(sin(yaw), 0, cos(yaw)) * 0.12 + Vector3(0, 0.05, 0), own)
-	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-(pitch + 0.10 * tight), yaw + PI, 0)), at)
+	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-pitch, yaw + PI, 0)), at)
 	Fig.look_from(cam.global_transform)
-	var within := Vector2(at.x - h.at.x, at.z - h.at.z).length() < (0.58 if tight > 0.5 else 0.55) and at.y < h.at.y + (2.5 if tight > 0.5 else 2.0)
-	_hid = move_toward(_hid, 1.0 if own > 0.35 or within else 0.0, dt / 0.16)
+	var trunk := Geometry3D.get_closest_point_to_segment(at, h.at + Vector3(0, 0.7, 0), h.at + Vector3(0, 1.75, 0))
+	_hid = move_toward(_hid, 1.0 if own > 0.35 else 1.0 - smoothstep(THIN * 0.5, THIN, at.distance_to(trunk)), dt / 0.16)
+	h.fig.visible = h.gone < 1.0
 	h.fig.melt(maxf(_hid, h.gone))
 
 ## How far off it can be, looking that way. Not only what stands right behind him counts: what stands to either side of that draws it nearer already before it gets there, so that it goes softly in and
 ## out as he turns by a house's corner or runs past one; it leapt up to 4.5 m in one frame without this, which felt like a stutter. A thin post alone does not draw it in.
-func _room(dt: float, from: Vector3) -> float:
-	if _ring.size() != ROUND or dt == 0.0 or from.distance_to(_ring_at) > 1.5:
-		_ring.resize(ROUND)
+## R: _ring, as he stands; _over, from as high as it stands now.
+func _room(dt: float, from: Vector3, R: PackedFloat32Array) -> float:
+	var low := is_same(R, _ring)
+	if low and (R.size() != ROUND or dt == 0.0 or from.distance_to(_ring_at) > 1.5):
+		R.resize(ROUND)
 		_new = true
-	_ring_at = from
+	if low: _ring_at = from
 	var mid := roundi(yaw / TAU * ROUND)
 	var ask := range(-WIDTH - 1, WIDTH + 2) if _new else [0, -1, 1]      # the three behind him each frame, the others in turn
 	if not _new:
-		_next = 2 + (_next - 1) % WIDTH
+		if low: _next = 2 + (_next - 1) % WIDTH
 		ask.append_array([_next, -_next])
-	for i: int in ask: _ring[posmod(mid + i, ROUND)] = _feel(from, (mid + i) * TAU / ROUND)
+	for i: int in ask: R[posmod(mid + i, ROUND)] = _feel(from, (mid + i) * TAU / ROUND)
 	var best := far
+	var slope := maxf(SLOPE, far / (WIDTH * TAU / ROUND))
 	for i in range(-WIDTH, WIDTH + 1):
 		var k := posmod(mid + i, ROUND)
-		var free := maxf(_ring[k], minf(_ring[posmod(k - 1, ROUND)], _ring[(k + 1) % ROUND]))      # one alone between two that are free: a post
-		best = minf(best, free + SLOPE * maxf(0.0, absf(yaw - (mid + i) * TAU / ROUND) - TAU / ROUND))
+		var free := maxf(R[k], minf(R[posmod(k - 1, ROUND)], R[(k + 1) % ROUND]))      # one alone between two that are free: a post
+		best = minf(best, free + slope * maxf(0.0, absf(yaw - (mid + i) * TAU / ROUND) - TAU / ROUND))
 	return best
+
+## So high up it goes back only as far as his head can still be seen from there: not behind the rock he leans on.
+func _sight(from: Vector3, out: Vector3, high: float, far_: float) -> float:
+	var a := 0.45
+	var b := far_
+	if b <= a or World.clear(from, from + out * b + Vector3.UP * high) >= 0.97: return b
+	for i in 5:
+		var m := (a + b) * 0.5
+		if World.clear(from, from + out * m + Vector3.UP * high) >= 0.97: a = m
+		else: b = m
+	return a
+
+## Up and over him when there is no room: a little over his head before a wall, the higher the more room there is up there (behind a rock, a low wall, a slope).
+func _rise(dt: float, from: Vector3, low: float, off: bool) -> void:
+	var to := 0.0
+	var crowd := (1.0 - smoothstep(1.3, 3.6, low)) * smoothstep(0.3, 1.2, far - low)
+	if crowd > 0.0 and not off:
+		var top := maxf(0.0, World.clear(from, from + Vector3.UP * (LIFT + 0.35)) * (LIFT + 0.35) - 0.35)
+		var out := Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
+		var there := _sight(from, out, top, _feel(from + Vector3.UP * top, yaw))
+		to = crowd * minf(top, 0.30 + 0.55 * maxf(0.0, there - 0.45))
+	if dt == 0.0 or _new: lift = to
+	else: lift = clampf(Hero.toward(lift, to, 6.0, dt), lift - 3.0 * dt, lift + 5.0 * dt)
+	if lift < 0.02 and to == 0.0: lift = 0.0
+
+## Off the straight line behind him: over his right shoulder, or as far as a wall beside it asks.
+func _step_aside(dt: float, at: Vector3, right: Vector3, t: float) -> void:
+	var to := SIDE * minf(t, 11.0) * smoothstep(1.2, 3.0, t)
+	var r := World.clear(at, at + right * 2.4) * 2.4 - ELBOW
+	var l := World.clear(at, at - right * 2.4) * 2.4 - ELBOW
+	to = clampf(to, -l, r) if -l <= r else (r - l) * 0.5
+	aside = to if dt == 0.0 else clampf(Hero.toward(aside, to, 6.0, dt), aside - 3.0 * dt, aside + 3.0 * dt)
 
 func _feel(from: Vector3, way: float) -> float:
 	var out := Vector3(-sin(way) * cos(pitch), sin(pitch), -cos(way) * cos(pitch))
@@ -126,7 +196,7 @@ func _feel(from: Vector3, way: float) -> float:
 		if a.y < World.height(a.x, a.z) + 0.5: return maxf(0.45, l * (i - 1) / 8.0)
 	return maxf(0.45, l)
 
-## With a wall or a tree close behind him the eye would sit in his neck and hide whom he meets. It keeps the way it looks, but stands beside him, on the side that has room, and a little higher.
+## With a wall or a tree close behind him the eye would sit in his neck and hide whom he meets. Where it cannot go up over him (_rise) it stands beside him, on the side that has room, and a little higher.
 func _squeeze(dt: float, neck: Vector3, at: Vector3, right: Vector3, room: float, off: bool) -> void:
 	var on := 0.0 if off else 1.0 - smoothstep(1.2, 2.6, room)
 	tight = Hero.toward(tight, on, 7.0 if on > tight else 3.0, dt)
@@ -140,7 +210,7 @@ func _squeeze(dt: float, neck: Vector3, at: Vector3, right: Vector3, room: float
 		var l := _both(neck, at, -right)
 		if _by == 0.0 or maxf(r, l) > free + 0.25: _by = 1.0 if r >= l - 0.1 else -1.0
 		free = r if _by > 0.0 else l
-	beside = Hero.toward(beside, _by * minf(free, 0.10 + 0.80 * maxf(got, 0.45)) * tight, 7.0, dt)
+	beside = Hero.toward(beside, _by * minf(free, 0.10 + 0.80 * maxf(got, 0.45)) * tight * _low(), 7.0, dt)
 
 ## Room to that side, by his neck and also where the eye stands behind him.
 func _both(neck: Vector3, at: Vector3, right: Vector3) -> float: return minf(_beside(neck, right, 0.8), _beside(at, right, 0.8))
@@ -150,5 +220,8 @@ func _beside(at: Vector3, right: Vector3, much: float) -> float:
 	if much < 0.05: return much
 	var free := World.clear(at, at + right * (much + 0.25))
 	return much if free >= 1.0 else maxf(0.0, free * (much + 0.25) - 0.25)
+
+## 1: it is no higher than it would be with room behind him; 0: it stands over him.
+func _low() -> float: return 1.0 - clampf(lift / 0.3, 0.0, 1.0)
 
 static func _least(a: Vector3) -> float: return maxf(World.height(a.x, a.z) + 0.55, World.water(a.x, a.z) + 0.38)

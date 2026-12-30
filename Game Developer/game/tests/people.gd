@@ -291,6 +291,7 @@ func _places() -> void:
 	Folk.mount()
 	await secs(0.3)
 	want(Folk.riding() == "" and hero().fixed == null, "and gets off")
+	await _mounts_heard()
 	# falling
 	Combat.fell(Combat.hero, null)
 	await secs(1.0)
@@ -301,6 +302,30 @@ func _places() -> void:
 	want(not hero().down and dist(to.x, to.z) < 6.0, "he has risen at the stone (%.1f m)" % dist(to.x, to.z))
 	await _shut()
 	await _trade()
+
+## Each of the three calls as he gets on, is heard walking, says something standing, and the wyrm beats its wings in a jump.
+func _mounts_heard() -> void:
+	for id: String in Mounts.ALL:
+		Mounts.owned[id] = true
+		await secs(0.5)
+		Snd.heard.clear()
+		Folk.mount(id)
+		await secs(1.6)
+		if not want(Folk.riding() == id, "he rides %s" % id): continue
+		Mounts._still = 0.2      # it would be a while
+		await secs(0.6)
+		hold("forward")
+		await secs(0.8)
+		act("jump")
+		await secs(1.2)
+		let("forward")
+		await secs(0.4)
+		var l: Array = ["_call", "_idle", "_step"] + (["_wing"] if id == "mount_starwyrm" else [])
+		var none := l.filter(func(q: String) -> bool: return not id + q in Snd.heard or not Snd.has(id + q))
+		want(none.is_empty(), "and it is heard: %s, %d steps%s" % [", ".join(l), Snd.heard.count(id + "_step"), "" if none.is_empty() else ", but not " + str(none)])
+		if id != "mount_starwyrm": want(not "mount_starwyrm_wing" in Snd.heard, "no wings on it")
+		Folk.mount()
+		await secs(0.3)
 
 # ---------------------------------------------------------------- a stall, the inn, a bounty, a chest, an herb
 

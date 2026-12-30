@@ -11,7 +11,7 @@ static var sky := ""              ## the weather that is held (Weather.KINDS), "
 static var hour := -1.0           ## the time of day he comes at; -1: nine in the morning, as every new game
 
 ## Straight to what Robin added on 2026-12-30: [word, what stands on the button, level (0: as chosen), class ("": as chosen)]
-const NEWS := [["craft", "A tailor or smith, with what they want in your bag", 0, ""], ["dawn", "The little dragon's dawn", 30, "magician"], ["sunk", "A sunken chest, and the elixir to breathe down there", 0, ""]]
+const NEWS := [["craft", "A crafter, and what they want in your bag", 0, ""], ["dawn", "The little dragon's dawn", 30, "magician"], ["sunk", "A sunken chest, and Gillwater", 0, ""]]
 const SKIES := [["", "As it comes"], ["clear", "Clear"], ["rain", "Rain"], ["rainbow", "Rainbow"], ["storm", "Storm"], ["snow", "Snow"], ["sand", "Sandstorm"], ["mist", "Mist"], ["own", "What only this land has"]]
 
 func make() -> void:
@@ -27,18 +27,18 @@ func fresh() -> void:
 		where = ""))
 	chips("Clothes and weapon", [["common", "Common"], ["uncommon", "Uncommon"], ["rare", "Rare"], ["epic", "Epic"], ["legendary", "Legendary"]], dress, func(v: Variant) -> void: _pick(func() -> void: dress = v))
 	var here := where if where else town(level)
-	chips("In a town", Zones.hubs().map(func(h: Dictionary) -> Array: return [h.id, str(h.name).get_slice(",", 0)]), here, func(v: Variant) -> void: _pick(func() -> void: where = v))
-	chips("Or before a boss's gate, at its level", bosses().map(func(b: Array) -> Array: return [b[0], "%d  %s" % [b[1], b[2]]]), here, func(v: Variant) -> void: _pick(func() -> void:
-		where = v
-		level = boss_level(v)))
-	chips("Or straight to something new", NEWS, here, func(v: Variant) -> void: _pick(func() -> void:
+	chips("Straight to something new", NEWS, here, func(v: Variant) -> void: _pick(func() -> void:
 		where = v
 		for q: Array in NEWS: if q[0] == v:
 			if q[2]: level = q[2]
 			if q[3]: cls = q[3]))
+	chips("Or in a town", Zones.hubs().map(func(h: Dictionary) -> Array: return [h.id, str(h.name).get_slice(",", 0)]), here, func(v: Variant) -> void: _pick(func() -> void: where = v))
+	chips("What falls out of the first you fell", [["each", "One of every colour, common to legendary"], ["", "As in the game"]], falls, func(v: Variant) -> void: _pick(func() -> void: falls = v))
 	chips("Weather", SKIES, sky, func(v: Variant) -> void: _pick(func() -> void: sky = v))
 	chips("Time of day", [[-1.0, "Morning"], [12.0, "Noon"], [19.3, "Evening"], [23.0, "Night"]], hour, func(v: Variant) -> void: _pick(func() -> void: hour = float(v)))
-	chips("What falls out of the first you fell", [["each", "One of every colour, common to legendary"], ["", "As in the game"]], falls, func(v: Variant) -> void: _pick(func() -> void: falls = v))
+	chips("Or before a boss's gate, at its level", bosses().map(func(b: Array) -> Array: return [b[0], "%d  %s" % [b[1], b[2]]]), here, func(v: Variant) -> void: _pick(func() -> void:
+		where = v
+		level = boss_level(v)))
 	note("All skills of the level are learnt, and the talent points are yours to give (N). These heroes are kept apart from your own.", "Small")
 	into = foot_row()
 	clear(into)

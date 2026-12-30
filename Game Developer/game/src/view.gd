@@ -10,6 +10,7 @@ const EYE := 1.62           ## what it turns round: this high over his feet
 const WIDE := 54.0          ## the angle it sees, up and down (Save.settings.lens, if the player chose another)
 const CLOSE := 8.0          ## and how much wider it sees with a wall at its back, so that he stays in the picture in a small room
 static var SIDE := 0.12      ## it stands so far to his right and
+const BROAD := 0.9              ## and by so much more beside him who is large by an elixir, most of all from near: his back hid whom he struck
 static var HIGH := 0.10      ## so much higher than straight behind him, for each metre it is off (up to 11): he does not hide whom he fights (tests/foe.gd)
 const NEAREST := 1.6
 const FARTHEST := 19.5        ## the tallest bosses are eleven metres; past twenty metres from him plants no longer thin out before the eye (plant.gdshaderinc)
@@ -95,8 +96,9 @@ func tick(dt: float, h: Hero) -> void:
 	_was_yaw = yaw
 	_was_pitch = pitch
 	var low := _room(dt, from, _ring)
+	var floats: bool = h.swim and not h.under      # on the water there is no wall at his back; under it there may be a rock
 	var fresh := _new or dt == 0.0      # set down elsewhere, or a blink: it is there at once
-	_rise(dt, from, low, h.swim or flies)
+	_rise(dt, from, low, floats or flies, World.water(from.x, from.z) - 0.4 - from.y if h.under else INF)
 	var room := low
 	if lift > 0.02:
 		if _over.size() != ROUND: _over = _ring.duplicate()
@@ -105,7 +107,7 @@ func tick(dt: float, h: Hero) -> void:
 	_dips = float(h.under) if dt == 0.0 else move_toward(_dips, float(h.under), dt / DIP)
 	if _dips > 0.0:      # it goes under with him, and stays there: nearer, where the water is shallow
 		var top := World.water(from.x, from.z) - 0.4
-		if out.y > 0.02: room = lerpf(room, clampf((top - from.y) / out.y, minf(1.2, room), room), smoothstep(0.0, 1.0, _dips))
+		if out.y > 0.02: room = lerpf(room, clampf((top - from.y - lift) / out.y, minf(1.2, room), room), smoothstep(0.0, 1.0, _dips))
 	var was := got
 	_held = 1.0 if room < far - 0.3 else move_toward(_held, 0.0, dt / 1.5)      # something held it near him: it goes back slowly, and the wheel is quick again after that
 	got = room if dt == 0.0 or _new else Hero.toward(got, room, 14.0 if room < got else 3.2 if _held > 0.0 else 9.0, dt)
@@ -115,7 +117,7 @@ func tick(dt: float, h: Hero) -> void:
 	var at := from + out * t
 	var right := Vector3(-cos(yaw), 0, sin(yaw))
 	var neck := from + out * minf(t, 0.30)
-	_squeeze(dt, neck, at, right, room, h.swim)
+	_squeeze(dt, neck, at, right, room, floats)
 	at = at.lerp(neck, tight * (1.0 - smoothstep(0.45, 0.6, t))) + up   # out of the wall it leans on
 	at += right * beside
 	_step_aside(dt, at, right, t)
@@ -139,7 +141,7 @@ func tick(dt: float, h: Hero) -> void:
 	if _dips > 0.0 and lv > -1e6: at.y = maxf(lerpf(maxf(at.y, lv + 0.38), minf(at.y, lv - 0.3), smoothstep(0.0, 1.0, _dips)), World.height(at.x, at.z) + 0.35)
 	sunk = clampf((lv - at.y) / 0.25, 0.0, 1.0) if lv > -1e6 else 0.0
 	# steeply up the ground stops it close behind his feet: from there it goes to his own eyes, and he is out of the way
-	own = Hero.toward(own, 0.0 if h.swim else smoothstep(0.38, 0.55, -pitch) * (1.0 - smoothstep(1.15, 1.6, t * cos(pitch))), 14.0, dt)
+	own = Hero.toward(own, 0.0 if floats else smoothstep(0.38, 0.55, -pitch) * (1.0 - smoothstep(1.15, 1.6, t * cos(pitch))), 14.0, dt)
 	if own > 0.002: at = at.lerp(from + Vector3(sin(yaw), 0, cos(yaw)) * 0.12 + Vector3(0, 0.05, 0), own)
 	cam.global_transform = Transform3D(Basis.from_euler(Vector3(-pitch, yaw + PI, 0)), at)
 	Fig.look_from(cam.global_transform)
@@ -183,11 +185,12 @@ func _sight(from: Vector3, out: Vector3, high: float, far_: float) -> float:
 	return a
 
 ## Up and over him when there is no room: a little over his head before a wall, the higher the more room there is up there (behind a rock, a low wall, a slope).
-func _rise(dt: float, from: Vector3, low: float, off: bool) -> void:
+func _rise(dt: float, from: Vector3, low: float, off: bool, most: float) -> void:
 	var to := 0.0
 	var crowd := (1.0 - smoothstep(1.3, 3.6, low)) * smoothstep(0.3, 1.2, far - low)
 	if crowd > 0.0 and not off:
 		var top := maxf(0.0, World.clear(from, from + Vector3.UP * (LIFT + 0.35)) * (LIFT + 0.35) - 0.35)
+		top = clampf(top, 0.0, maxf(0.0, most))
 		var out := Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
 		var there := _sight(from, out, top, _feel(from + Vector3.UP * top, yaw))
 		to = crowd * minf(top, 0.30 + 0.55 * maxf(0.0, there - 0.45))
@@ -197,7 +200,7 @@ func _rise(dt: float, from: Vector3, low: float, off: bool) -> void:
 
 ## Off the straight line behind him: over his right shoulder, or as far as a wall beside it asks.
 func _step_aside(dt: float, at: Vector3, right: Vector3, t: float) -> void:
-	var to := SIDE * minf(t, 11.0) * smoothstep(1.2, 3.0, t)
+	var to := (SIDE * minf(t, 11.0) + BROAD * clampf((tall - 1.0) / 0.6, 0.0, 1.0) * (1.0 - 0.6 * smoothstep(4.0, 8.0, t))) * smoothstep(1.2, 3.0, t)
 	var r := World.clear(at, at + right * 2.4) * 2.4 - ELBOW
 	var l := World.clear(at, at - right * 2.4) * 2.4 - ELBOW
 	to = clampf(to, -l, r) if -l <= r else (r - l) * 0.5

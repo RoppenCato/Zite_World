@@ -3,6 +3,9 @@ extends Bot
 ## off=9 how far; near=3 the foe before him; ways=0:0:0.3,0.12:0.10:0.24 (to his right and higher for each metre it is off, how far it looks down)
 
 func play() -> void:
+	if DisplayServer.get_name() == "headless":      # it counts the points of drawn pictures
+		want(false, "foe needs the card")
+		return
 	Save.began = true
 	Ui.it.hud.unseen = true
 	var V := main.view

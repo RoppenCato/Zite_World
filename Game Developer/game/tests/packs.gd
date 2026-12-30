@@ -425,6 +425,8 @@ func _town() -> void:
 			if turn == 0: say("   " + ", ".join(range(near.size()).map(func(i: int) -> String: return "%s %s %.0f" % [near[i].kind, near[i].words.get_slice("\n", 0), M._off[i].length()])))
 			if turn in [0, 5]: want(least > 15.0 and far < 30.0 and jump < 3.0, "%s: %d marks, the closest two %.1f apart, none pushed more than %.1f, a jump of %.1f while he walks" % [t, near.size(), least, far, jump])
 		await pic("town_" + t + ("_later" if later else ""))
+	Quests.done = {}
+	Quests._stale = true
 
 ## What the glass says of the magician's little dragon: who has it, that it grows; nothing over its birth; its crystals are no foes; the nearest task on the map.
 func _dragon() -> void:

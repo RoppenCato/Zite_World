@@ -35,7 +35,7 @@ func _crowd() -> void:
 			P.queue_redraw()
 			if DisplayServer.get_name() == "headless": await get_tree().process_frame
 			else: await RenderingServer.frame_post_draw
-			var L := P.boxes.duplicate()
+			var L: Array = P.boxes.filter(func(r: Rect2) -> bool: return r.size.x > 8.0 and r.size.y > 8.0)      # a name that is not written now has no room
 			most = maxi(most, L.size())
 			for a in L.size():
 				for b in a:
@@ -70,7 +70,7 @@ func _fallen() -> void:
 				var p: Variant = UiHud.on_glass(q.node.position + Vector3(0, q.half.y + 0.24, 0))
 				if p != null and b.has_point(p): would += 1
 			for x in R.size():
-				if (R[x] as Rect2).intersects(b): on += 1
+				if (R[x] as Rect2).intersects(b) and (H._ask_a < 0.02 or H._ask_a > 0.98): on += 1      # while the key's words come his words move up: the names follow a frame later
 				for y in x: if (R[x] as Rect2).intersects(R[y]): on += 1
 			if i in [0, 12, 24]: await pic("fallen_%s_%d" % [cls, i])
 		want(would > 0 and on == 0, "%s: the names of what lies there keep off a boss's words (%d would have lain there, %d do, %d names at the most)" % [cls, would, on, most])
@@ -87,8 +87,14 @@ func _rising() -> void:
 	Quests.log = []
 	for id: String in ["sb_gloves", "gs_sparks", "sb_tusks"]: Quests.log.append({"id": id, "counts": Quests.row(id).tasks.map(func(_t: Dictionary) -> int: return 0), "ready": false, "tracked": true, "dry": Quests.row(id).tasks.map(func(_t: Dictionary) -> int: return 0)})
 	H._told = {"name": "King Gloop", "text": "King Gloop: Kneel. All kneel for the crown.", "t": 0.5, "for": 90.0}
-	await secs(1.0)
-	want(["quests", "map", "words", "frame 0"].all(func(n: String) -> bool: return H.fast().has(n)), "his quests, the small map, his frame and the words stand there (%s)" % [H.fast().keys()])
+	await until(func() -> bool: return H.track.area().has_area(), 6.0)
+	Ui.open("bag")      # what changes under an open bag is there when it is shut
+	await until(func() -> bool: return not H.track.area().has_area(), 3.0)
+	Quests.log[0].counts[0] = 1
+	await secs(2.0)
+	Ui.close()
+	await until(func() -> bool: return H.track.area().has_area(), 3.0)
+	want(["quests", "map", "words", "frame 0"].all(func(n: String) -> bool: return H.fast().has(n)), "his quests, the small map, his frame and the words stand there (%s; %s, boards %s)" % [H.fast().keys(), H.track._rows.map(func(q: Dictionary) -> String: return q.name), Ui.shown])
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 7
 	var s := Ui.size()

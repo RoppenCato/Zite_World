@@ -8,6 +8,7 @@ const MOST := 6
 var _rows: Array = []               ## [{id, name, ready, level, tasks}]
 var _at: Array = []                 ## [Rect2, id]
 var _all := Rect2()                 ## the ground under all of it; no size: nothing stands there
+var _hidden := false                ## a board stands where it stands
 var _over := ""
 var _wait := 0.0
 var _flash := {}                    ## id -> how fresh its last step is
@@ -25,6 +26,10 @@ func tick(dt: float) -> void:
 	for id: String in _flash.keys():
 		_flash[id] -= dt * 0.9
 		if _flash[id] <= 0.0: _flash.erase(id)
+		queue_redraw()
+	var hidden := Ui.shown.any(func(n: String) -> bool: return Ui.get_panel(n).place != "left")
+	if hidden != _hidden:      # drawn anew as the board comes and goes: what changed under an open bag had it gone until the next step
+		_hidden = hidden
 		queue_redraw()
 	_wait -= dt
 	if _wait > 0.0: return
@@ -55,7 +60,7 @@ static func _tall(q: Dictionary) -> float:
 func _draw() -> void:
 	_at.clear()
 	_all = Rect2()
-	if _rows.is_empty() or Ui.shown.any(func(n: String) -> bool: return Ui.get_panel(n).place != "left"): return      # a board stands there
+	if _rows.is_empty() or _hidden: return
 	var s := Ui.stage()
 	var x := s.end.x - W - 12.0
 	var y := UiMini.LOW + 16.0

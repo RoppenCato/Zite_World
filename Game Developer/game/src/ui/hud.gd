@@ -321,7 +321,7 @@ func _lines(mid: float, s: Rect2) -> void:
 ## What a boss says: a narrow band under the hero's feet and over his bars, never between the eye and the boss.
 func words_band(s: Rect2) -> Rect2:
 	var l := UiLook.broken(_told.text, minf(920.0, s.size.x - 40.0), 20, UiLook.strong).size() if _told else 1
-	var foot := bars.rect(12).position.y - 86.0      # over her cast and charges, and over what E does here
+	var foot := bars.rect(12).position.y - (86.0 if Sheet.cls == "magician" else lerpf(38.0, 86.0, _ask_a))      # over her cast and charges; for the warrior only over what E does here
 	return Rect2(s.get_center().x - 470.0, foot - 26.0 * l - 4.0, 940.0, 26.0 * l + 8.0)
 
 ## Where they stand now; no size: nobody speaks. A name of what lies on the ground keeps off it (Drops).

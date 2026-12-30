@@ -98,10 +98,15 @@ func _level() -> void:
 		if roundi(shown * 10.0) in [4, 9, 16] and pics < 3:
 			pics += 1
 			await pic("level_%d" % pics)
+		for r in H.plates.boxes:
+			if r.intersects(H.fan.area()): say("   before the drawing: a name under it, %.1f s after the banner came" % shown)
+		await RenderingServer.frame_post_draw      # the names as they stand under this banner, not as they were drawn before it came
 		var A := H.fan.area()
 		for r in H.plates.boxes:
 			names += 1
-			if r.intersects(A): over += 1
+			if r.intersects(A):
+				over += 1
+				say("   after the drawing: a name under it, %.1f s after the banner came" % shown)
 	want(up[0], "a real boar falls, and he is of level %d (%.1f s)" % [Sheet.level, t])
 	want(fought > 1.0, "in the middle of a fight (%.1f s of it)" % fought)
 	want(shown <= 2.8, "the level stands there for %.1f s" % shown)

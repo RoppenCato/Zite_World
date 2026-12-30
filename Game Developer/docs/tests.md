@@ -44,7 +44,7 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `steep` | no foothold on ground steeper than about 52 degrees | 1 min |
 | `towns` | a ride along the road into each town, in real time: the dearest frames of our own code, by part, with what was made in them, and what came into being too late. `T=1000 MOST=980` before it; `towns=saffra,gullsrest`, `order=1` or `2` (what is first of its kind lies in another town: judge by three), `strict=1` a frame over 8 ms is a fault, `stand=200` he only stands | 6 min |
 | `frames` | frame time in every zone, in real time. The card must be free | 3 min |
-| `weather` | what each land is dealt in forty hours; how it comes and goes, the rainbow after rain; every kind in its land by day and night: how much of a foe the air takes at 25 m, no health lost, a row of four pictures. `T=600 MOST=580` before it; `places=0` only the reckoning (20 s, without a card), `kinds=heat,snow`, `cost=1` what each takes of the card's time | 4 min |
+| `weather` | what each land is dealt in forty hours; how it comes and goes, the rainbow after rain; every kind that a land is dealt, at two places of it: how much of a foe the air takes at 25 m, the worst of sixteen ways he may look; each kind in its own land by day and night: no health lost, a row of four pictures; the sky of the Dawn Stair (`dawn=1` only that). `T=600 MOST=580` before it; `places=0` only the reckoning (20 s, without a card), `kinds=heat,snow`, `cost=1` what each takes of the card's time | 4 min |
 | `light`, `fx`, `kit`, `icons` | pictures: the light, every effect, every building, every icon | |
 | `report_test` | a voice report from a made voice file, never the microphone | |
 

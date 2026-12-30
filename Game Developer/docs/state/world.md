@@ -27,7 +27,7 @@ Owner: Keith. Code `game/src/world/` (not `zones.gd`, `places.gd`), shaders `gam
 - `him` in `sky.gd`: a faint light beside the hero where it is dark, so that he and his foe read in Moonwhisper, Evernight and at night.
 - Nothing that glows may take the power of a number under 0: it gives white squares through the glow. Always `max(0., ...)`.
 - `LEANS` in `plants.gd`: the coast's wind pines and sea grass turn only 25 degrees either way. `world/places/cut.json`: plants left out because a house stands there.
-- `clear` in `moods.json`: so many metres from the eye the low mist leaves alone; 5, in Mistveil 25, so that Mawgrim keeps his colours (asked by Percy, AD). `volume` there is 0.0045: the air that takes the light has no such start, so it must be thin.
+- `clear` in `moods.json`: so many metres from the eye the low mist leaves alone, at the least (thick mist: more, see "Weather"); 5, in Mistveil 25, so that Mawgrim keeps his colours (asked by Percy, AD). `volume` there is 0.0045: the air that takes the light has no such start, so it must be thin.
 - `DUST` in `weather.gd`: a sandstorm is apricot low down, coral away from the sun, and leaves the blue overhead (Percy, AD). It takes colour and distance, never the way ahead: 40 m stay plain.
 - Evernight: a cold white light from above, pale moonstone paths, grass from violet to magenta. Path, grass and rock must stay three colours; one violet over all of them made the zone flat (Percy, AD).
 
@@ -38,7 +38,8 @@ Robin: "There should be weather effects" (2026-12-30). The kinds, the shares and
 - **Dealt, not thrown.** An hour is twelve pieces of time of 200 to 400 s. `moods.json`, a zone's "weather", says how many of the twelve each kind has; `Weather.card` shuffles them, so that every hour has some of everything, clear is the most common and nothing else comes twice running. Which it is goes by the day and the hour: a game opened again has the weather it had. The first hour in Sunblossom is laid by hand (`FIRST`): clear, petal wind, clear, a shower with its rainbow.
 - It comes and goes over half a minute (`SLOW`: roofs dry in two minutes, snow gathers in two).
 - `weather=<kind>` holds one; in `play=` the words `weather heat; hour 23`. Its sound (Melvin, SD's beds, `BEDS` in `weather.gd`) is as loud as it is strong here; the beams and the heat have none, for they are light. The thunder comes as late after its flash as it is far; under 400 m it is the near one.
-- It takes no foe away: at 25 m the air takes under 40 % of him, in every kind, seen from the usual height of the eye; it costs no health (`weather` in `docs/tests.md`).
+- It takes no foe away: at 25 m the air takes under 40 % of him, in every kind that a land is dealt, whichever way he looks, seen from the usual height of the eye. The mist sees to it itself: the thicker and deeper it is, the further from the eye it begins (`M.clear` at the end of `_own`). It costs no health (`weather` in `docs/tests.md`).
+- What it takes of the card's time beside clear weather in the same place (3440x1440, high, RTX 5070 Ti, 9 ms a picture): rain 0.4 to 0.5 ms, snow, diamonds and starfall up to 0.3, heat, rainbow, cloud sea, storm and witch light up to 0.2, the others 0.1 or less. Low, 1920x1080: 0.1 or less, each. Our own code: 0.3 to 0.4 ms a step in all, as in clear weather.
 
 | kind | where | what one sees |
 | --- | --- | --- |
@@ -117,11 +118,12 @@ All nine zones at dawn (6.3), late afternoon (16.5) and night (23) on high; noon
 - The card alone: every number was taken while other games ran beside it.
 - A whole day of 40 minutes watched through, weather changing while one plays, riding from zone to zone by hand.
 - An exported game.
-- Plain rain and a cloudy sky as pictures; the eye 20 m off in a wood (in my pictures the trees behind pushed it nearer).
+- The eye 20 m off in a wood (in my pictures the trees behind pushed it nearer).
 - `world/places/cut.json` for good: a trial list of 315 plants was read without a fault, but none lies in the game yet.
 
 ## Known weak
 
+- Lone black dots, 5 to 10 in a picture, one pixel each, on trees, figures and things, on middle and high (they come with the smoothed edges, MSAA, and go with it). Older than the weather. It is not the background, no light, no shadow, no number that is none; not found yet.
 - The far pictures come 2 to 9 s after the start (9 with other games running): until then far woods are missing.
 - Single steps of 10 to 20 ms when new plants come in; between lastlight and fallen_abbey each time. Which plant makes it was not found.
 - At the foot of Aurenhal's terrace walls the ground sticks out in teeth (told Chuck).

@@ -18,6 +18,7 @@ func play() -> void:
 	if str(Main.args.get("places", "1")) == "0": return
 	await comes()
 	await dawn()
+	await everywhere()
 	for k: String in str(Main.args.get("kinds", ",".join(WHERE.keys()))).split(","): await see(k)
 
 func lots() -> void:
@@ -113,6 +114,31 @@ func dawn() -> void:
 
 func grey(c: Vector3) -> float: return c.dot(Vector3(0.27, 0.62, 0.11))
 
+## Every kind that a land is dealt, at two places of that land, by day and by night: it hides nobody at 25 m.
+func everywhere() -> void:
+	var bad := []
+	for q in World.zones:
+		var kinds := {}
+		for i in 48: kinds[Weather.card(q.id, i)] = true
+		var most := 0.0
+		var by := ""
+		var at := World.spots().filter(func(p: Dictionary) -> bool: return World.zone_id(p.at.x, p.at.z) == q.id)
+		for p: Dictionary in [at[at.size() / 4], at[at.size() * 3 / 4]]:
+			await tp(p.at.x, p.at.z)
+			for h: float in [6.0, 13.0, 23.0]:
+				World.at_hour(h)
+				for k: String in kinds:
+					World.set_weather(k, true)
+					await step(2)
+					Mobs.clear()
+					var veil := air(25.0)
+					if veil > most:
+						most = veil
+						by = "%s at %s, %d o'clock" % [k, p.name, h]
+					if veil >= 0.4: bad.append("%s at %s, %d o'clock: %.0f%% (mist %s, clear %.0f, fog %.4f)" % [k, p.name, h, veil * 100.0, Sky3.now.M.mist, Sky3.now.M.clear, Sky3.now.M.fog_])
+		say("%s: the thickest is %s: %.0f%% of a foe at 25 m" % [q.id, by, most * 100.0])
+	want(bad.is_empty(), "no land's weather hides a foe at 25 m%s" % (": " + "; ".join(bad.slice(0, 8)) if bad.size() else ""))
+
 func see(k: String) -> void:
 	var s := World.spot(WHERE[k])
 	await tp(s.x, s.z)
@@ -127,6 +153,7 @@ func see(k: String) -> void:
 		var veil := air(25.0)
 		if k != "heat": want(Weather.strong.get(k, 0.0) > 0.9, "%s is there" % k)
 		say("%s at %s, %d o'clock: the air takes %.0f%% of a foe at 25 m, the world's own code %.2f ms" % [k, WHERE[k], h, veil * 100.0, World.cost])
+		if veil > 0.3: say("   (mist %s, clear %.1f, fog %.4f, floor %.1f, eye %.1f, he %.1f)" % [Sky3.now.M.mist, Sky3.now.M.clear, Sky3.now.M.fog_, World.low, World.eye.y, hero().at.y])
 		want(veil < 0.4, "%s hides nobody at 25 m (%.0f%%)" % [k, veil * 100.0])
 		if k == "storm":      # so that one sees a lightning, and looks at it
 			Weather._next = 0.0
@@ -139,13 +166,21 @@ func see(k: String) -> void:
 	want(hero().hp >= hp, "%s costs him no health" % k)
 
 ## As the shaders reckon it (air_from in light.gdshaderinc), from the eye to a foe so far before him.
+## how much the air takes of one who stands so far from him: the worst of sixteen ways he may look
 func air(far: float) -> float:
+	var most := 0.0
+	for i in 16: most = maxf(most, _air(far, i * TAU / 16.0))
+	return most
+
+func _air(far: float, way: float) -> float:
 	var M: Dictionary = Sky3.now.M
-	var a := World.eye
 	var h := hero().at
-	var d := (Vector3(h.x - a.x, 0, h.z - a.z)).normalized() * far
+	var d := Vector3(sin(way), 0, cos(way))
+	var back := Vector2(World.eye.x - h.x, World.eye.z - h.z).length()
+	var a := Vector3(h.x - d.x * back, World.eye.y, h.z - d.z * back)
+	d *= far
 	var b := Vector3(h.x + d.x, 0, h.z + d.z)
-	b.y = World.height(b.x, b.z) + 1.0
+	b.y = maxf(World.height(b.x, b.z), World.water(b.x, b.z) - 0.6) + 1.0      # in the water he swims
 	var long := a.distance_to(b)
 	var f := (1.0 - exp(-pow(long * M.fog_, 1.35))) * 0.93
 	var low := World.low + float(M.mist.y)
@@ -180,6 +215,7 @@ func dear(k: String) -> void:
 		for w: String in ["clear", k]:
 			World.set_weather(w, true)
 			for i in 90:
+				Mobs.clear()
 				await step(1)      # the world must go on, or both turns draw the same
 				await get_tree().process_frame
 				drawn[w] = Vector2(Weather.strong.get(k, 0.0), Weather.strong.get("clear", 0.0))

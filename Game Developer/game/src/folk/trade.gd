@@ -68,12 +68,6 @@ static func buy_back(i: int) -> String:
 	back.remove_at(i)
 	return ""
 
-## All the junk at once; gives the coins.
-static func sell_junk() -> int:
-	var had := Sheet.coins
-	for i in Sheet.bag.size(): if not Sheet.bag[i].is_empty() and Sheet.bag[i].item.kind == "junk": sell(i)
-	return Sheet.coins - had
-
 static func stable(who: String) -> void:
 	var l := []
 	for id: String in MOUNTS:

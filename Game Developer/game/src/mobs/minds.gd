@@ -9,6 +9,8 @@ const LEASH_FAR := 34.0      ## or he is so far from it
 const WARNS := 0.75          ## seconds from seeing him to coming
 const GAP := 0.9             ## between the beginnings of two specials, whoever has them
 const TOLD_AT_ONCE := 2
+const AIM_AT_ONCE := 2       ## so many of one kind aim at him at the same time, and only one of them with a red shape; the others wait their turn (Roland, GD after Ross's find B8)
+const AIMS := ["shot", "cast", "line", "volley"]
 const KEEPS := [7.0, 15.0]   ## one who shoots: nearer than this it steps back now and then; farther it comes on
 const THROWS_AFTER := 2.2    ## it cannot get to him for so long: it throws a stone
 const HOME_AFTER := 9.0      ## and after so long without any way it goes home
@@ -151,12 +153,23 @@ static func _gives_up(m: Mob, h: Unit) -> bool:
 static func _special(m: Mob, h: Unit) -> bool:
 	if m.pause > 0.0 or not m.blow.is_empty() or Mobs.clock - Mobs.told < GAP or Mobs.busy() >= TOLD_AT_ONCE: return false
 	for s: Dictionary in m.specials:
-		if m.cd[s.id] > 0.0: continue
+		if m.cd[s.id] > 0.0 or not may_aim(m, s): continue
 		if start(m, s, h): return true
 		if s.kind in ["rush", "leap"] and m.d < float(s.get("from", [0.0])[0]) and not m.is_("root") and m.sees_him():
 			m.spring = {"s": s, "t": 0.0}
 			return true
 	return false
+
+## Whether it is its turn to aim at him.
+static func may_aim(m: Mob, s: Dictionary) -> bool:
+	if m is Boss or not s.kind in AIMS: return true
+	var red := float(s.get("told", 0.0)) > 0.0
+	var n := 0
+	for u in Mobs.list:
+		if u == m or not u is Mob or u.dead or u.id != m.id or u.move == null or not u.move.o.kind in AIMS: continue
+		if red and float(u.move.o.get("told", 0.0)) > 0.0: return false
+		n += 1
+	return n < AIM_AT_ONCE
 
 ## Too near for its leap: it goes back a few steps with its eyes on him, and then comes. Whoever stays at its heels keeps it from it.
 static func _draws_back(m: Mob, h: Unit, dt: float) -> void:
@@ -270,14 +283,15 @@ static func _from_afar(m: Mob, h: Unit, dt: float) -> void:
 	if m.d < 1.8 and m._backs >= 3 and m.K.way == "ranged":      # cornered it strikes
 		_close(m, h, dt)
 		return
-	if m.swing_t <= 0.0 and absf(angle_difference(m.yaw, m.face)) < 0.4:
+	var b: Dictionary = {"id": "bolt", "kind": "shot"}
+	if m.swing_t <= 0.0 and absf(angle_difference(m.yaw, m.face)) < 0.4 and may_aim(m, b):
 		m.swing_t = m.swing_time * m.rng.randf_range(0.95, 1.1)
-		var b: Dictionary = {"id": "bolt", "kind": "shot", "every": 0.0, "wind": 0.55, "hit": 1.0, "speed": 26.0, "told": 0.0, "rest": 0.1} if m.K.way == "ranged" else {"id": "bolt", "kind": "cast", "every": 0.0, "cast": 1.7, "hit": 1.25, "speed": 17.0, "told": 0.0, "rest": 0.15, "name": "Bolt"}
+		b = {"id": "bolt", "kind": "shot", "every": 0.0, "wind": 0.55, "hit": 1.0, "speed": 26.0, "told": 0.0, "rest": 0.1} if m.K.way == "ranged" else {"id": "bolt", "kind": "cast", "every": 0.0, "cast": 1.7, "hit": 1.25, "speed": 17.0, "told": 0.0, "rest": 0.15, "name": "Bolt"}
 		b = b.merged(m.K.bolt, true)
 		b["school"] = m.K.school
 		b["from"] = [0.0, reach + 2.0]      # as far as it stands off
 		start(m, b, h)
-	elif m.d > KEEPS[0]:      # it does not stand like a post
+	elif m.d > KEEPS[0] and m.swing_t > 0.0:      # it does not stand like a post; but while it waits for its turn it stays where it sees him
 		var u := _to(h.at - m.at)
 		m.go = Vector2(-u.y, u.x) * m._way_side * m.K.walk * 0.6
 		if m.rng.randf() < dt * 0.3: m._way_side = -m._way_side

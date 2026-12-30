@@ -224,7 +224,7 @@ func _hunt() -> void:
 	var a := _area()
 	if Vector2(hero().at.x - a.x, hero().at.z - a.z).length() > float(a.r) + 25.0:
 		var way := Vector2(hero().at.x - a.x, hero().at.z - a.z).length()
-		walked += way / 5.4
+		if kills > 0 or Main.args.get("from", "1") == "1": walked += way / 5.4      # who begins at level 30 is there already
 		var hubs := Zones.hubs().duplicate()      # he has been in the next town on his way, so its stone is where he rises
 		hubs.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return Vector2(p.x - a.x, p.z - a.z).length() < Vector2(q.x - a.x, q.z - a.z).length())
 		Stones.been[hubs[0].id] = true

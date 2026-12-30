@@ -139,6 +139,7 @@
 	{"id": "lumi", "name": "Lumi", "words": "Has Never Seen the Sun", "hub": "lastlight", "spot": "shard", "x": 5, "z": -631, "yaw": -2.63, "model": "folk/child_f", "tint": "#b0a0e0", "does": [], "way": "child", "roam": 8, "tall": 0.6, "say": ["Is it true it's yellow? And you can't switch it off?", "I drew the sun. Mama says it has fewer legs."]}
 ],
 "_stand_ins": "What each model is dressed in from the starter's models/people.glb until game/models/folk/<id>.glb is there (Percy, AD).",
+"dyes": {"merchant_m": "#7a4a8c", "merchant_f": "#4f8a86", "villager_f_1": "#b8506a", "mage_f": "#5a6fc0"},
 "stand_ins": {
 	"villager_m_1": {"wear": ["head_m1", "head_m1_hair", "tunicA", "tunicA_trim", "trousers", "boots", "arms"], "tint": {"tunicA": "#a5743c"}},
 	"villager_m_2": {"wear": ["head_f1", "hoodm", "tunicB", "tunicB_trim", "trousers", "boots", "arms"], "tint": {"tunicB": "#6f8f4a"}},

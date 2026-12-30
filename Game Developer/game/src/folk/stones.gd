@@ -109,6 +109,7 @@ static func travel(id: String) -> void:
 		Bus.it.refused.emit("Not while you are fighting")
 		return
 	Mounts.off()
+	Folk.expect(id)
 	if Ui.panel != "": Ui.shut()
 	var h := Hero.it
 	var light := Node3D.new()
@@ -167,7 +168,9 @@ static func home() -> void:
 		return
 	Mounts.off()
 	if Hero.it.moves() or not Hero.it.ground: Bus.it.refused.emit("Stand still for it")
-	else: Combat.cast_free("homeward", CAST, _homeward, {"name": "Homeward Charm", "icon": "homeward_charm"})
+	else:
+		Folk.expect(bound)
+		Combat.cast_free("homeward", CAST, _homeward, {"name": "Homeward Charm", "icon": "homeward_charm"})
 
 static func _homeward() -> void:
 	_wait = CHARM
@@ -236,7 +239,7 @@ static func tick(dt: float) -> void:
 				if d < least:
 					least = d
 					hums = h.id
-		elif d < MAKE + 210.0: _make(h.id)
+		elif d < MAKE + 210.0 and Models.ready("props/waystone"): _make(h.id)
 	var far := e.distance_to(_nodes[hums].node.position) if hums else INF
 	Snd.bed("waystone_loop", (1.0 - smoothstep(3.0, 26.0, far)) * (0.7 if known.has(hums) else 0.35), _nodes[hums].node.position if hums else null)
 

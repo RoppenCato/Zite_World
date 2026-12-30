@@ -6,6 +6,7 @@ extends RefCounted
 ## The parts behind it, in this folder: person.gd (one of them, what he does all day), speech.gd (what is said, and what may be chosen), quests.gd, bounties.gd, trade.gd (stalls), stones.gd (waystones, the charm, falling and
 ## rising), mounts.gd, finds.gd (things to gather, chests, herbs), glow.gd (their light).
 
+const AHEAD := 200.0             ## metres: whoever lives nearer is read beside the game
 const REACH := 3.4
 
 static var list: Array[Dictionary] = []                      ## those near: {"id", "name", "words", "at", "yaw", "tall", "node", "mark" ("!" "?" ""), "dim", "line", "kind", "d", "hub"}
@@ -85,7 +86,10 @@ static func tick(dt: float) -> void:
 	var may := true       # one new figure a frame at the most
 	var talks := Ui.panel != "" and with != ""
 	for p: Person in people.values():
-		if p.node == null and absf(p.at.x - h.at.x) > Person.MAKE: continue
+		if p.node == null:
+			var off := maxf(absf(p.at.x - h.at.x), absf(p.at.z - h.at.z))
+			if off < AHEAD: Models.ahead(p.row.model)      # read beside the game, long before he sees them
+			if off > Person.MAKE: continue
 		if p.tick(dt, h.at, _root, talks and with == p.id, may): may = false
 		if p.node and p.d < Person.FAR: list.append(p.told())
 	Quests.tick(dt, h.at)
@@ -209,6 +213,9 @@ static func mount(id := "") -> void: Mounts.mount(id)        ## on, or off
 static func riding() -> String: return Mounts.on
 
 # ---- for tests (src/shot.gd) ----
+
+## He will be there in a moment (a waystone, the charm): its people are read beside the game meanwhile.
+static func expect(hub: String) -> void: for p: Person in people.values(): if p.row.hub == hub: Models.ahead(p.row.model)
 
 ## He stands in the middle of a hub, or before one of its people.
 static func to(hub_or_person: String) -> void:

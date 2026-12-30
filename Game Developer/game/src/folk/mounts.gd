@@ -84,7 +84,9 @@ static func mount(id := "") -> void:
 		Bus.it.refused.emit("Not while you are fighting")
 		return
 	if Hero.it.moves() or not Hero.it.ground: Bus.it.refused.emit("Stand still for it")
-	else: Combat.cast_free("mount", GETS, _get_on.bind(id), {"name": row(id).name, "icon": id})
+	else:
+		Models.ahead("mounts/" + id)
+		Combat.cast_free("mount", GETS, _get_on.bind(id), {"name": row(id).name, "icon": id})
 
 static func _get_on(id: String) -> void:
 	var h := Hero.it
@@ -121,13 +123,12 @@ static func _make(id: String) -> void:
 	_root.add_child(_node)
 	var m := "mounts/" + id
 	if Models.has(m):
-		var s: Node3D = load("res://models/%s.glb" % m).instantiate()
+		var s := Models.make(m, "figure")
 		if s.has_meta("own"):
 			s.free()
 			_fig = Fig.beast(m)
 			_node.add_child(_fig)
 		else:
-			Look.lay(s, "figure")
 			_node.add_child(s)
 			_anim = s.find_child("AnimationPlayer", true, false)
 			if _anim: _anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL      # by the game's time: it stands when the game stands

@@ -47,6 +47,8 @@ var _his := false                ## his figure is Percy's own, not the starter's
 var _talks := false
 var _word := "talk"              ## which of the two ways he talks this time
 var _cheers := 0.0
+var _glad := "cheer"
+var _pace := 1.0
 
 func _init(r: Dictionary) -> void:
 	row = r
@@ -81,19 +83,23 @@ func _make(into: Node3D) -> void:
 	home.y = _ground(home).y
 	var m: String = row.model
 	if Models.has(m):
-		var s: Node = load("res://models/%s.glb" % m).instantiate()
+		var s := Models.make(m, "figure")
 		if s.has_meta("own"):
 			s.free()
 			_fig = _own_figure(m)
 		else:      # brought in by Godot's own way: its own player moves it
 			node = s
-			Look.lay(node, "figure")
 			_anim = node.find_child("AnimationPlayer", true, false)
 			if _anim: _anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+			_borrow()
 			for n: String in ROUND: if _anim and _anim.has_animation(n): _anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+			_pace = 0.93 + (absi(hash(id)) % 15) / 100.0      # no two breathe in step
 			node.scale = Vector3.ONE * float(row.get("tall", 1.0))
 			var cloth := node.find_child("dye", true, false) as MeshInstance3D      # his own colour: two of one model are no twins
-			if cloth and row.has("tint"): cloth.set_instance_shader_parameter("tint", Color(str(row.tint)))
+			var dye := str(row.get("tint", Data.table("npcs").get("dyes", {}).get(m.trim_prefix("folk/"), "")))
+			if cloth and dye: cloth.set_instance_shader_parameter("tint", Color(dye))
+			tall = 1.0
+			for q: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false): tall = maxf(tall, q.get_aabb().end.y * node.scale.y)      # his name over his hat, not in it
 	if node == null and _fig == null:
 		var q := _stand_in()
 		var tint := {}
@@ -107,6 +113,20 @@ func _make(into: Node3D) -> void:
 	if _fig: node = _fig
 	into.add_child(node)
 	if row.model == "folk/ghost" and _fig: for p: String in _fig.parts: (_fig.parts[p] as MeshInstance3D).transparency = 0.45
+
+## Percy's first sixteen have five movements, the later ones fifteen on the same bones: whoever lacks one takes it from them.
+const LENDER := "folk/desert_f"
+static var _lent := {}
+func _borrow() -> void:
+	if _anim == null or not Models.has(LENDER): return
+	if _lent.is_empty():
+		var from := Models.make(LENDER, "figure")
+		var a := from.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if a: for n in a.get_animation_list(): _lent[n] = a.get_animation(n)
+		from.free()
+	var mine := _anim.get_animation_library("")
+	for n: String in _lent:
+		if not mine.has_animation(n): mine.add_animation(n, _lent[n])
 
 ## A weapon of the starter's in his hand, those whose shape there is.
 func _arms(a: Dictionary) -> Dictionary:
@@ -146,7 +166,7 @@ func tick(dt: float, h: Vector3, into: Node3D, speaks: bool, may_make: bool) -> 
 	var made := false
 	d = Vector2(at.x - h.x, at.z - h.z).length()
 	if node == null:
-		if d > MAKE or not may_make: return false
+		if d > MAKE or not may_make or not Models.ready(row.model): return false
 		_make(into)
 		made = true
 	elif d > LOSE:
@@ -197,7 +217,7 @@ func _live(dt: float, h: Vector3) -> void:
 	_talks = _speaks or line != ""
 	_cheers -= dt
 	if go <= 0.0 and way != "sit":
-		if _cheers > 0.0: clip = "cheer"
+		if _cheers > 0.0: clip = _glad
 		elif _talks and clip == "" and (_his or _anim): clip = _word      # the starter's people speak with their hands by themselves
 	_v = lerpf(_v, go, 1.0 - exp(-6.0 * dt))
 	yaw = wrapf(yaw + angle_difference(yaw, want) * (1.0 - exp(-(4.5 if go > 0.0 or _speaks else 3.0) * dt)), -PI, PI)
@@ -213,7 +233,9 @@ func _speak_up() -> void:
 	_next_line = 45.0 + randf() * 60.0
 
 ## A quest is done: he is glad of it, where his figure can be.
-func glad() -> void: if _can("cheer"): _cheers = 1.55
+func glad() -> void:
+	_glad = "cheer" if _can("cheer") else "greet"
+	if _can(_glad): _cheers = 1.55
 
 const ROUND := ["idle", "walk", "talk", "talk2", "work", "tend", "sit", "sit_ground", "stir", "sweep"]
 const ELSE := {"stir": "tend", "sweep": "tend", "tend": "work", "work": "chop", "sit_drink": "sit", "sit_ground": "sit", "sit": "sit_ground", "talk2": "talk"}      ## what stands in for a movement his figure has not
@@ -270,8 +292,9 @@ func _show(dt: float, o: Dictionary, clip: String, sits: bool) -> void:
 	var n := _nearest_clip("walk" if _v > 0.1 else clip if clip else "idle")
 	if _now != n and _anim.has_animation(n):
 		_anim.play(n, 0.25)
+		if _now == "": _anim.seek(randf() * _anim.get_animation(n).length)
 		_now = n
-	_anim.advance(dt)
+	_anim.advance(dt * _pace)
 
 ## What the others are told of him (Folk.list).
 func told() -> Dictionary:

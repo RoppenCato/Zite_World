@@ -21,6 +21,12 @@ func play() -> void:
 	if Main.args.get("only", "") == "mounts":
 		await _mounts_heard()
 		return
+	if Main.args.has("looks_of"):
+		await _line_up(str(Main.args.looks_of).split(","))
+		return
+	if Main.args.has("comes"):
+		await _comes(str(Main.args.comes))
+		return
 	if Main.args.has("see"):
 		await _see(str(Main.args.see))
 		return
@@ -34,6 +40,29 @@ func play() -> void:
 	want(Folk.people["maela"].mark == "!", "Maela has something to say")
 	await pic("hub")
 	await _first_quests()
+
+## He rides in from 240 m, a drawn frame a step, and every frame's Folk is timed: what a town costs as it comes near.
+func _comes(hub: String) -> void:
+	var h := Zones.one(hub)
+	var ids := {}
+	for p: Person in Folk.people.values(): if p.row.hub == hub: ids[p.row.model] = true
+	say("%d kinds of people in %s, read already: %d" % [ids.size(), hub, ids.keys().filter(func(m: String) -> bool: return Models._scenes.has(m)).size()])
+	await tp(h.x - 240.0, h.z, h.x, h.z)
+	var all: Array[float] = []
+	var first := 0.0
+	for k in 1400:
+		var x := float(h.x) - maxf(20.0, 240.0 - k * 10.8 * F)
+		hero().place(Vector3(x, World.height(x, h.z), h.z), PI / 2)
+		var t := Time.get_ticks_usec()
+		Folk.tick(F)
+		all.append((Time.get_ticks_usec() - t) / 1000.0)
+		if first == 0.0 and Folk.list.size() > 0: first = 240.0 - k * 10.8 * F
+		await get_tree().process_frame
+	var made := Folk.people.values().filter(func(p: Person) -> bool: return p.row.hub == hub and p.node != null).size()
+	all.sort()
+	say("the first of them seen from %.0f m, %d made; a frame of Folk: middle %.2f ms, one in a hundred %.2f, the worst %.2f" % [first, made, all[700], all[1386], all[1399]])
+	want(made > 0, "they are there when he is")
+	want(all[1399] < 25.0, "nothing hitches as he comes near")
 
 func _see(hub: String) -> void:
 	var h := Zones.one(hub)
@@ -64,6 +93,68 @@ func _see(hub: String) -> void:
 	var s := Image.create_empty(360 * 5, 400 * ceili(all.size() / 5.0), false, all[0].get_format())
 	for i in all.size(): s.blit_rect(all[i], Rect2i(0, 0, 360, 400), Vector2i(i % 5 * 360, i / 5 * 400))
 	s.save_png(out.path_join("people_%s_%d.png" % [hub, from]))
+
+## Percy's townspeople one by one beside the hero in an open field: standing, talking, working, and each movement a third of a second on. looks_of=all, or some of them.
+func _line_up(which: PackedStringArray) -> void:
+	var all: Array[String] = []
+	for f in ResourceLoader.list_directory("res://models/folk"): if f.ends_with(".glb"): all.append(f.get_basename())
+	if which[0] != "all": all.assign(Array(which))
+	var field := Zones.one("dewdrop_glade")
+	Mobs.peace = true
+	var cells: Array[Image] = []
+	for id: String in all:
+		var row := {"id": "look " + id, "name": id.capitalize(), "words": "", "hub": "none", "spot": "", "x": field.x, "z": field.z, "yaw": 0.0, "model": "folk/" + id, "does": [], "say": []}
+		var of: Array = Folk.people.values().filter(func(p: Person) -> bool: return p.row.model == "folk/" + id)
+		if of: for k: String in ["tint", "tall"]: if of[0].row.has(k): row[k] = of[0].row[k]
+		var p := Person.new(row)
+		Folk.people[row.id] = p
+		await tp(field.x - 1.25, field.z, field.x - 1.25, field.z + 5.0)
+		await until(func() -> bool: return p.node != null, 6.0)
+		if not want(p.node != null, "%s is made" % id): continue
+		var high := 0.0
+		var low := INF
+		for m: MeshInstance3D in p.node.find_children("*", "MeshInstance3D", true, false):
+			var b := m.get_aabb()
+			high = maxf(high, b.end.y)
+			low = minf(low, b.position.y)
+		var a: AnimationPlayer = p._anim
+		say("%s: %.2f m high, lowest %.2f, stands at %.2f on ground %.2f; %s" % [id, high * p.node.scale.y, low, p.node.position.y, World.floor_at(p.at.x, p.at.z, p.at.y + 0.5), str(a.get_animation_list()) if a else "by our own figure"])
+		var does := "work"
+		if of and of[0].row.has("clip"): does = of[0].row.clip
+		for how: String in ["stand", "talk", "work"]:
+			p.row.way = ("sit" if does.begins_with("sit") else "work") if how == "work" else "stand"
+			p.row.clip = does
+			p._busy = 9.0
+			p.line = "..." if how == "talk" else ""
+			p._line_t = 9.0 if how == "talk" else 0.0
+			for k in 2:
+				hero().place(Vector3(field.x - 1.25, hero().at.y, field.z) if how == "stand" else Vector3(field.x + 2.3, hero().at.y, field.z + 2.6), 0.0)
+				await secs(1.1 if k == 0 else 0.37)
+				if how == "stand" and k == 1: continue
+				await _front(p, how == "stand")
+				cells.append(_shot)
+		Folk.people.erase(row.id)
+		p.lose()
+	Mobs.peace = false
+	var W := 300
+	var H := 400
+	for part in ceili(cells.size() / 30.0):
+		var l := cells.slice(part * 30, part * 30 + 30)
+		var s := Image.create_empty(W * 10, H * ceili(l.size() / 10.0), false, l[0].get_format())
+		for i in l.size(): s.blit_rect(l[i], Rect2i(0, 0, W, H), Vector2i(i % 10 * W, i / 10 * H))
+		s.save_png(out.path_join("line_%d.png" % part))
+
+var _shot: Image
+## A picture from before somebody: he alone, or with the hero beside him.
+func _front(p: Person, both: bool) -> void:
+	for i in 3: await get_tree().process_frame
+	var to := p.at + Vector3(-0.6 if both else 0.0, 0.95, 0)
+	View.cam.global_transform = Transform3D(Basis.looking_at(Vector3(-0.5, -0.25, -4.2)), to + Vector3(0.5, 0.25, 4.2))
+	View.cam.fov = 40.0
+	Fig.look_from(View.cam.global_transform)
+	await RenderingServer.frame_post_draw
+	var im := get_viewport().get_texture().get_image()
+	_shot = im.get_region(Rect2i(im.get_width() / 2 - 150, im.get_height() / 2 - 200, 300, 400))
 
 func _bring_here(hub: String, to: Vector2) -> void:
 	var h := Zones.one(hub)

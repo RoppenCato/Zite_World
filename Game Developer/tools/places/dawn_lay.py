@@ -31,7 +31,7 @@ def main():
         row.append([(0, 2, 0, 0)[n_], X[i], z, -90, max(LY - .145 * (n_ + 1), g + .02), 0, 1, True])
     for k, x, z, a, h, q, s, on in row: L.put(G + "step_" + "aababaacab"[(k * 7) % 10], x, z, a, Y=h, s=s, clear=False, **({"lean": round(q, 3)} if abs(q) > .004 else {}), **({} if on else {"solid": "no"}))
     done = len(row); off = [h - high(x, z) for _, x, z, _, h, _, _, _ in row]; print("   steps: their middle over the ground %.2f, at the most %.2f; smaller ones %d" % (np.median(off), max(off), sum(b[6] < 1 for b in row)))
-    L.put(G + "landing", LX, LZ, 0, Y=LY)
+    L.put(G + "landing", LX, LZ, 0, Y=LY); L.paved = [(round(LX - 1.7 + 1.4 * i, 2), round(LZ - 1.9 + 1.27 * j, 2), 2.) for i in range(4) for j in range(4)]
     # shrines: at the level places and once between them, their backs to the rock; before each a rail and the view
     bays = sorted(rests + [foot + int(.25 * (end - foot)), (rests[0] + rests[1]) // 2 if len(rests) > 1 else foot + int(.7 * (end - foot))])
     for k, i in enumerate(bays):
@@ -52,7 +52,8 @@ def main():
     g = max(0, foot - 125); L.put(G + "gate", X[g], Z[g], way(g) + 180); [L.put(G + "lamp", *out(foot - 25, o), 0) for o in (-2.9, 2.9)]; L.spot("foot", X[foot - 30], Z[foot - 30], way(foot - 30) + 180)
     # the top
     L.put(G + "floor", MX, MZ, 0, Y=top + .05, clear=False); L.put(G + "great", MX + EAST, MZ, 270, Y=top + .03); L.spot("great", MX + EAST - 4.2, MZ, 90); L.spot("top", MX - 9.6, MZ + 2.6, 90)
-    for m, a in (("fire", 90), ("thunder", 205), ("frost", 270)): x, z = polar(MX, MZ, 7.5, a); L.put(G + m, x, z, look(x, z, MX, MZ), Y=top + .03); L.spot(m, *polar(MX, MZ, 5.2, a), look(MX, MZ, x, z))
+    for m, a in (("fire", 90), ("thunder", 205), ("frost", 270)):      # each turns its sign halfway from the middle to him who comes up, the bolt, which is nearest to him, further; one reads them from the gate (mine)
+        x, z = polar(MX, MZ, 7.5, a); b = look(x, z, MX, MZ); w = b + ((look(x, z, LX, LZ) - b + 180) % 360 - 180) * (.68 if m == "thunder" else .5); L.put(G + m, x, z, w, Y=top + .03); w = b if m != "thunder" else w; q = (x + 2.3 * math.sin(rad(w)), z + 2.3 * math.cos(rad(w))); L.spot(m, *q, look(*q, x, z))
     for a in (141.5, 218.5): L.put(G + "needle", *polar(MX, MZ, 11.2, a), look(*polar(MX, MZ, 11.2, a), MX, MZ), Y=top - .02)      # the gate of the top, and what one sees of it from the road
     c = 11.75; n_ = 24
     for k in range(n_):      # a rail in the north and in the south; the west is where one comes, before the sunrise stands nothing

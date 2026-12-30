@@ -101,4 +101,4 @@ def world(f):
 G, P = world(N - 1); o = [pw for s, k, W_ in m.parts for pw in [m.posed('death', N - 1)]][0]; wg = np.concatenate([W_ for _, _, W_ in m.parts], 1); mine = (wg[m.ix('goat')] + wg[m.ix('goatH')]) > .5; hips = o[(wg[m.ix('Spine')] + wg[m.ix('Hips')] + wg[m.ix('Spine1')] > .6) & ~mine]; top = hips[np.argsort(-hips[:, 2])[:12]].mean(0); print('   the goat ends at', np.round(top, 2)); start = world(0)[1]['goat']
 for f in range(N):
     u = f / (N - 1); G, P = world(f); k = float(ss(.34, .74, u)); a = P[par] + G[par] @ (m.head['goat'] - m.head[par]); at_ = lerp(a, top - V(0, 0, .02), k) + V(0, 0, .75 * math.sin(math.pi * k) + .05 * bump(u, .74, .80, .86)); Gw = rz(40 * k); r0 = least(G[par] @ V(0, 0, 1), V(0, 0, 1)) @ G[par]; U, _, V_ = np.linalg.svd(r0 * (1 - k) + Gw * k); Q[f, ig] = G[par].T @ (U @ V_); T_[f, ig] = G[par].T @ (at_ - a)
-m.save(OUT)
+beats(m, attack=.85, attack2=.92, slam=1.14); m.save(OUT)

@@ -76,4 +76,4 @@ m.lend('hit', 'flinch', also=lambda u, p, s: (staff_(p, .8), life(u, p, s, 2), p
 def dead(u, p, s):
     staff_(p, .9 * float(ss(.3, 0, u))); e = float(ss(.35, .62, u)); life(u, p, s, 1.0 * (1 - e)); p.rot('jaw', 16 * e); p.rot('hat1', -20 * e); p.move('frog', 0, -.0, 0); G, P_ = p.solve(); k = bump(u, .34, .54, .74); t = key(u, (0, 0), (.34, 0), (.74, 1), (1, 1)); setw(p, 'frog', lerp(P_['frog'], V(.30, .30, .012), t) + V(0, 0, .55 * k), orth(G['frog'] * (1 - t) + rz(-30) * t)); G, _ = p.solve(); p.R['lamp'] = G['RightHand'].T @ rx(-80 * float(ss(.40, .62, u)))
 m.lend('death', 'fall_back', also=dead)
-whole(m); m.save(OUT)
+retime(m, 'hex', [(0, .66), (.45, .76), (1, 1)], .8, 'cast_go'); compose(m, 'cast', 1.4333, lambda u, s: at_time(m, 'ready', 0), loop=True, also=lambda u, p, s: hex_(.40 + .10 * S_(u), p, u * 3 / 2.1)); at45(m, 'attack', .47); retime(m, 'hex', [(0, 0), (.45, .76), (1, 1)], 2.4); print('    hex lands at 1.08 of 2.40 s; cast goes round, cast_go points at .36 of .80 s'); whole(m); m.save(OUT)

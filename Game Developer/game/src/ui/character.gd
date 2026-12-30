@@ -23,7 +23,11 @@ func make() -> void:
 	var c := begin_column(1.0, 6)
 	_hero = UiHero.new()
 	_hero.custom_minimum_size = Vector2(300, 250)
-	_hero.draw.connect(func() -> void: UiLook.put(_hero, "glow", _hero.size * Vector2(0.5, 0.55), 330.0, Color(0.35, 0.55, 1.0, 0.35)))
+	var g := Control.new()
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.show_behind_parent = true      # light behind him, not over him: his armour may be as dark as the glass
+	g.draw.connect(func() -> void: UiLook.put(g, "glow", _hero.size * Vector2(0.5, 0.52), 400.0, Color(0.42, 0.62, 1.0, 0.75)))
+	_hero.add_child(g)
 	c.add_child(_hero)
 	var r := begin_row(0)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER

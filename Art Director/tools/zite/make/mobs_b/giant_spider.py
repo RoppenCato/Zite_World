@@ -43,4 +43,4 @@ for i, s in b.FEET:
 b.one(parts, reach=.13, rays=14)
 def glint(u, p, s): p.rot('head', 0, 0, 5 * bump(u, .30, .36, .52) - 5 * bump(u, .72, .78, .92))
 b.idle(also=glint); b.walk(secs=.93); b.run(secs=.43); b.bite(); b.rear(); b.call(); b.spin(); b.pounce(); b.flinch(); b.fall()
-b.save(OUT)
+beats(b, attack=.40, attack2=.62, web=.87); b.save(OUT)

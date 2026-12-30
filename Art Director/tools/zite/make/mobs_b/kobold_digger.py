@@ -48,4 +48,4 @@ def dig_(u, p, s): sh_ = bump(u, .24, .30, .37); p.rot('Hips', 2 * math.sin(s * 
 chained(m, 'rubble', [('mine', .40, .66, .22), ('mine', .66, .84, .16), ('mine', .84, .86, .34), ('sweep_low', .40, .62, .24), ('sweep_low', .62, 1.30, .90)], .08, also=k.life(1.4, 2, 8, more=dig_))
 m.lend('cast', 'cheer', also=k.life(1.6, 2, 10, jaw=12)); m.lend('hit', 'flinch', also=k.life(2.2, 1, 16, jaw=16))
 def dead(u, p, s): p.rot('tail1', 10 * u); p.rot('jaw', 12 * u); p.rot('earL', 0, 0, 20 * u); p.rot('earR', 0, 0, -20 * u)
-m.lend('death', 'fall_dead', also=lambda u, p, s: k.life(1 - u, 1, 0, more=dead)(u, p, s)); m.ground('death', 'Hips', only=lambda u: u > .40); m.save(OUT)
+m.lend('death', 'fall_dead', also=lambda u, p, s: k.life(1 - u, 1, 0, more=dead)(u, p, s)); m.ground('death', 'Hips', only=lambda u: u > .40); beats(m, attack=.43, attack2=.48, rubble=.80); m.save(OUT)

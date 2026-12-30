@@ -7,6 +7,7 @@ AM, HOT, RED, DEEP, PALE = '#f2761c', '#ffc93c', '#b01c42', '#521545', '#fff0b8'
 T_ = ['tail%d' % i for i in range(1, 7)]; TP = b.tip['tail6']; TD = unit(TP - J['tail6']); LM = aim(TD); LN = TP + TD * .20      # the lantern goes on along the tail
 b.bone('moth', 'root', LN + V(.22, -.10, .10)); b.pair('mw', 'moth', LN + V(.225, -.10, .10), LN + V(.30, -.10, .12)); b.pair('lid', 'head', D + V(.12, -.02, .13))
 b.bone('sting', 'tail6', TP + TD * .36, TP + TD * .70, .03)
+spot(b, 'tip', 'sting', TP + TD * .70); [spot(b, 'hand_' + q, 'claw' + s, b.tip['claw' + s]) for q, s in (('r', 'R'), ('l', 'L'))]
 parts = []
 def glass(k, c=None, deep=1.0, core=1.0, heart=HOT, mid=AM, far=None):
     """light gathers in the middle of a piece, its edges are dark and red; above a clear glint"""

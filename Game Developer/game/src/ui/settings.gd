@@ -15,6 +15,21 @@ func gone() -> void:
 	_asks = ""
 	Save.save_settings()
 
+var _moment: Label
+var _drawing := false
+
+## World makes itself anew at once, which takes a second or two: that is said first, and seen, before it begins.
+func _drawn(v: String) -> void:
+	if _drawing: return
+	_drawing = true
+	_moment.text = "One moment"
+	_moment.visible = true
+	for i in 2: await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	World.set_picture(v)
+	_drawing = false
+	if part == "Picture": fresh.call_deferred()
+
 func fresh() -> void:
 	clear()
 	if what is String and what in PARTS:
@@ -31,9 +46,9 @@ func fresh() -> void:
 			chips("Window", [[true, "The whole screen"], [false, "A window"]], S.full, func(v: bool) -> void:
 				S.full = v
 				Ui.picture())
-			chips("How the world is drawn (grass, trees, shadows: from the next start)", [["low", "Low"], ["middle", "Middle"], ["", "High"]], S.picture, func(v: String) -> void:
-				S.picture = v
-				Ui.maybe(Look, "quality", [v]))
+			chips("How the world is drawn: grass, trees, shadows", [["low", "Low"], ["middle", "Middle"], ["high", "High"]], S.picture if S.picture in ["low", "middle"] else "high", _drawn)
+			_moment = note("", "Small")
+			_moment.visible = false
 			chips("How finely", [[0, "By itself"], [1, "Finest"], [2, "Coarser"], [3, "Coarsest"]], S.fine, func(v: int) -> void:
 				S.fine = v
 				Pace.chosen())

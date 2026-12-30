@@ -11,3 +11,5 @@ One file for each system, true today: what it does, its numbers and why, whose d
 | `../contracts.md` | who owns which files; what each part promises the others |
 | `../../tools/worldgen/README.md` | the land: how it is baked, every file's form |
 | `mobs.md` | mobs, minds, specials, camps, bosses (Curt) |
+| `boards.md` | everything on the glass: boards, frames, bars, map, cards, keys (Glenn) |
+| `sound.md` | sounds, the air of each place, music (Roland, GD; the sounds: Melvin, SD) |

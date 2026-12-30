@@ -5,6 +5,7 @@ extends Bot
 ## A frame over most_ms of our own code is a fault only with strict=1. Owner: Keith.
 
 const PACE := 14.0
+const PIPES := [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE, Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION]
 var _t := 0
 var _p := {}
 
@@ -47,6 +48,7 @@ func play() -> void:
 		var w := worst.keys()
 		w.sort_custom(func(x: String, y: String) -> bool: return worst[x] > worst[y])
 		say("      the dearest frame of each part: %s" % ", ".join(w.slice(0, 9).map(func(k: String) -> String: return "%s %.1f" % [k, worst[k]])))
+		for q: Array in all.filter(func(q: Array) -> bool: return q[0] > 35.0): say("      a whole frame of %.0f ms (%.1f ours), %.0f m before it, %.0f s into the run; ways of drawing made in it: %d; weather %s | %s" % [q[0], q[1], q[4], q[6], q[5], Weather.kind if Weather.kind else "as the zone has it", ", ".join(q[3].slice(0, 6))])
 		var late := []
 		for q: Array in all: for m: String in q[3]: if m.begins_with("LATE"): late.append(m.trim_prefix("LATE "))
 		say("      made when it could already be seen: %s" % (", ".join(late.slice(0, 12)) if late else "nothing"))
@@ -138,6 +140,8 @@ func ride(way: PackedVector2Array) -> Array:
 	for q: String in Snd.it.streams: files[q] = true
 	Places.told = []
 	Places.tells = true
+	var built := 0
+	for k in PIPES: built += int(Performance.get_monitor(k))
 	while i < way.size():
 		var now := Time.get_ticks_usec()
 		var dt := minf((now - was) / 1e6, 0.1)
@@ -166,8 +170,8 @@ func ride(way: PackedVector2Array) -> Array:
 			made.append("mob " + str(u.id))
 		for p: Person in Folk.people.values(): if (p.node != null) != there.has(p.id):
 			if p.node:
-				there[p.id] = true
-				made.append("%sperson %s (%s) at %.0f m" % ["LATE " if p.d < Person.FAR - 6.0 else "", p.id, p.row.model, p.d])
+				there[p.id] = true      # late is not who steps out at his own door
+				made.append("%sperson %s (%s) at %.0f m" % ["LATE " if p.d < Person.FAR - 6.0 and not (p is Passer and p._in != 0.0) else "", p.id, p.row.model, p.d])
 			else: there.erase(p.id)
 		if Snd.it.streams.size() != files.size():
 			for q: String in Snd.it.streams: if not files.has(q):
@@ -178,7 +182,10 @@ func ride(way: PackedVector2Array) -> Array:
 			made.append("the ways of a town begun")
 		await get_tree().process_frame
 		if not is_inside_tree(): return all
-		all.append([(Time.get_ticks_usec() - now) / 1000.0, ours, _p, made, left])
+		var pipes := 0
+		for k in PIPES: pipes += int(Performance.get_monitor(k))
+		all.append([(Time.get_ticks_usec() - now) / 1000.0, ours, _p, made, left, pipes - built, played])
+		built = pipes
 		played += dt
 	Places.tells = false
 	return all

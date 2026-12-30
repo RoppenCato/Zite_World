@@ -98,7 +98,8 @@ class Rush extends MobMove:
 		m.face = yaw
 		m.yaw = yaw
 		var was := m.at
-		var p := m._stands(m.at + Vector3(sin(yaw), 0, cos(yaw)) * v * dt, m.at)
+		var on := m.at + Vector3(sin(yaw), 0, cos(yaw)) * v * dt
+		var p := m.steps(on, m.at)
 		var u := went / long()
 		if o.get("dips", false): m.air = m.hover * absf(cos(u * PI))      # what flies comes down to him and goes up again
 		if p != Vector3.INF:
@@ -112,7 +113,7 @@ class Rush extends MobMove:
 			hit()
 			fx("_hit", {"at": him().chest()})
 		if got < v * dt * 0.45 and went > 1.0:      # into a stone or a wall
-			if o.get("dazes", true) and m.hover <= 0.0:
+			if o.get("dazes", true) and m.hover <= 0.0 and not m.too_deep(on, m.at):      # at the water's edge it only stops
 				_dazed()
 				return
 			went = long()
@@ -155,7 +156,7 @@ class Leap extends MobMove:
 			return
 		var u := clampf((t - told()) / air_time(), 0.0, 1.0)
 		var p := from.lerp(to, u)
-		var s := m._stands(Vector3(p.x, m.at.y, p.z), m.at) if u > 0.9 else p
+		var s := m.steps(Vector3(p.x, m.at.y, p.z), m.at) if u > 0.9 or m.too_deep(p, from) else p      # he has gone into the water meanwhile: it comes down at the edge
 		if s != Vector3.INF:
 			m.at.x = s.x
 			m.at.z = s.z
@@ -469,7 +470,7 @@ class Blink extends MobMove:
 		var a := h.yaw + PI if not back else m.yaw_to(h.at) + PI + m.rng.randf_range(-0.7, 0.7)
 		var l := h.r + m.r + 0.7 if not back else 11.0
 		to = MobMove.ground((h.at if not back else m.at) + Vector3(sin(a), 0, cos(a)) * l)
-		if m._stands(to, to) == Vector3.INF: to = m.at
+		if m._stands(to, to) == Vector3.INF or m.too_deep(to, m.at): to = m.at
 		var clip := str(o.get("anim", "blink"))
 		if m.fig.has(clip):
 			goes = m.fig.blow_at(clip) if clip == "blink" else 0.45
@@ -516,7 +517,7 @@ class Fade extends MobMove:
 			var h := him()
 			var a := h.yaw + PI + m.rng.randf_range(-0.5, 0.5)
 			var p := MobMove.ground(h.at + Vector3(sin(a), 0, cos(a)) * (m.r + 1.6))
-			m.at = p
+			if not m.too_deep(p, m.at): m.at = p
 			m.yaw = m.yaw_to(h.at)
 			m.face = m.yaw
 			mark("circle", {"at": m.ahead(1.4), "r": o.get("r", 2.6), "t": told()})

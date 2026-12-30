@@ -71,6 +71,11 @@ func rect(i: int) -> Rect2:
 func _button(i: int) -> Rect2: return Rect2(_left() + W + 18.0 + (i % ROW) * (BB + 4.0), _foot() - 22.0 - (PX * 2.0 + SEP) + (i / ROW) * (PX + SEP) + (PX - BB) * 0.5, BB, BB)
 func _xp_rect() -> Rect2: return Rect2(_left(), _foot() - 17.0, W, 11.0)
 
+## The two dark grounds under it all.
+func areas() -> Array[Rect2]:
+	var y := rect(12).position.y
+	return [Rect2(_left() - 10.0, y - 26.0, W + 20.0, _foot() - y + 20.0), Rect2(_left() + W + 12.0, y - 6.0, ROW * (BB + 4.0) + 8.0, PX * 2.0 + SEP + 12.0)]
+
 func _under(p: Vector2) -> int:
 	for i in 24: if rect(i).grow(SEP * 0.5).has_point(p): return i
 	for i in BOARDS.size(): if _button(i).grow(2.0).has_point(p): return 100 + i
@@ -102,8 +107,7 @@ func _draw() -> void:
 	var L := _left()
 	var F := _foot()
 	var U := Combat.hero
-	UiLook.lay(self, "plate", Rect2(L - 10.0, rect(12).position.y - 26.0, W + 20.0, F - rect(12).position.y + 20.0), 0.92)
-	UiLook.lay(self, "plate", Rect2(L + W + 12.0, rect(12).position.y - 6.0, ROW * (BB + 4.0) + 8.0, PX * 2.0 + SEP + 12.0), 0.92)
+	for r in areas(): UiLook.lay(self, "plate", r, 0.92)
 	for i in 24: _place(i)
 	for i in BOARDS.size(): _small(i)
 	_xp()

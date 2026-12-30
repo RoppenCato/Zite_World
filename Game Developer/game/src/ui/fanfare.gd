@@ -14,7 +14,8 @@ func start() -> void:
 func _level(l: int) -> void:
 	var w := []
 	if Sheet.points_free() > 0: w.append("A talent point  (%s)" % Ui.key_of("talents"))
-	var n := []
+	var fresh := []      # an ability of its own before a higher rank of one he has
+	var ranks_ := []
 	var gifts := []
 	for id: String in _skills():
 		var a := Rules.ability(id)
@@ -23,8 +24,9 @@ func _level(l: int) -> void:
 			var g := UiQuestTools.gift_line(id, int(ranks[0].level))
 			if g: gifts.append(g)
 			continue
-		for i in ranks.size(): if ranks[i] is Dictionary and int(ranks[i].get("level", 0)) == l and not a.has("talent"): n.append(a.name if i == 0 else "%s %d" % [a.name, i + 1])
-	if n: w.append("At the trainer: %s" % ", ".join(n.slice(0, 3)) + (" and more" if n.size() > 3 else ""))
+		for i in ranks.size(): if ranks[i] is Dictionary and int(ranks[i].get("level", 0)) == l and not a.has("talent"): (fresh if i == 0 else ranks_).append(a.name if i == 0 else "%s %d" % [a.name, i + 1])
+	var n := fresh + ranks_
+	if n: w.append("New at the trainer: %s" % n[0] + (" and %d more" % (n.size() - 1) if n.size() > 1 else ""))
 	w.append_array(gifts)
 	_next.append({"kind": "level", "title": "Level %d" % l, "words": w, "icon": "", "colour": UiLook.hue("head"), "t": 0.0, "for": 4.6})
 
@@ -46,13 +48,31 @@ func _middle() -> Vector2:
 func _size() -> int: return 40 if _now.kind == "legendary" else 34
 func _most() -> float: return 800.0 if float(_now.get("up", 0.0)) < 0.5 or Ui.it.hud.frames.room() <= 0.0 else Ui.it.hud.frames.room()
 
+## How wide the middle is between the boards that stand open: its words keep to that.
+func _free() -> float:
+	var c := Ui.stage().get_center().x
+	var w := _most()
+	for n in Ui.shown:
+		var p := Ui.get_panel(n)
+		if p.place == "left": w = minf(w, 2.0 * (c - p.get_global_rect().end.x) - 28.0)
+		elif p.place == "right": w = minf(w, 2.0 * (p.get_global_rect().position.x - c) - 28.0)
+	return maxf(w, 240.0)
+
+## Its small words as they stand, one under the other.
+func _lines() -> Array:
+	var o := []
+	var most := _free()
+	for w: String in _now.words: o.append_array(UiLook.broken(w, most, 18, UiLook.soft))
+	return o
+
 ## What it covers now; no size: nothing.
 func area() -> Rect2:
 	if _now.is_empty(): return Rect2()
-	var w := minf(_most(), UiLook.wide(_now.title, _size(), UiLook.title))
-	for l: String in _now.words: w = maxf(w, UiLook.wide(l, 18, UiLook.soft))
+	var w := minf(_free(), UiLook.wide(_now.title, _size(), UiLook.title))
+	var lines := _lines()
+	for l: String in lines: w = maxf(w, UiLook.wide(l, 18, UiLook.soft))
 	var c := _middle()
-	return Rect2(c.x - w * 0.5 - 8.0, c.y - 48.0, w + 16.0, 134.0 + (23.0 * _now.words.size() + 4.0 if _now.words else 0.0))
+	return Rect2(c.x - w * 0.5 - 8.0, c.y - 48.0, w + 16.0, 134.0 + (23.0 * lines.size() + 4.0 if lines else 0.0))
 
 ## A new hero steps into the world: nothing of the one before.
 func hush() -> void:
@@ -111,8 +131,8 @@ func _draw() -> void:
 		draw_circle(c, 37.0 * pop, Color(0.07, 0.10, 0.30, a), true, -1.0, true)
 		UiLook.write(self, _now.title.trim_prefix("Level "), c + Vector2(0, 14.0), roundi(40 * pop), Color(hue, a), UiLook.title, 0.5, 2.0)
 	var y := c.y + 78.0
-	UiLook.write_in(self, _now.title, Vector2(c.x, y), _most(), _size(), Color(UiLook.legible(hue, false), a), UiLook.title, 0.5, 3.5)
+	UiLook.write_in(self, _now.title, Vector2(c.x, y), _free(), _size(), Color(UiLook.legible(hue, false), a), UiLook.title, 0.5, 3.5)
 	y += 27.0
-	for w: String in _now.words:
+	for w: String in _lines():
 		UiLook.write(self, w, Vector2(c.x, y), 18, UiLook.hue("hud", a), UiLook.soft, 0.5, 2.5)
 		y += 23.0

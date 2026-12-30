@@ -6,7 +6,7 @@ func play() -> void:
 		out = ""
 		get_window().size = Vector2i(int(OS.get_environment("W")) if OS.get_environment("W") else 1600, int(OS.get_environment("H")) if OS.get_environment("H") else 900)
 		Ui.it.fit()
-	var only: PackedStringArray = Main.args.get("only", "bags,scrolls,craft,sells,elixirs,town,dragon" if DisplayServer.get_name() == "headless" else "bags,scrolls,craft,arrow,sells,elixirs,town,dragon").split(",", false)
+	var only: PackedStringArray = Main.args.get("only", "bags,scrolls,craft,sells,elixirs,town,dragon,stones" if DisplayServer.get_name() == "headless" else "bags,scrolls,craft,arrow,sells,elixirs,town,dragon,stones").split(",", false)
 	Ui.close()
 	Camps.on = false
 	Save.began = true
@@ -138,12 +138,13 @@ func _craft() -> void:
 			Ui.step(0.02)
 			await get_tree().process_frame
 		var on := _go_of(P)
+		want(_needs_of(P).is_empty(), "what a second one needs is not asked for while that stands there (%d)" % _needs_of(P).size())
 		if want(on.text in ["Wear it", "Hang it on"], "the button says that it is done (%s)" % on.text):
 			click(on.get_global_rect().get_center())
 			await secs(0.2)
 			var his: Array = Sheet.gear.values() + Sheet.bags
 			want(Sheet.count(one.id) == 0 and his.any(func(z: Variant) -> bool: return z is Dictionary and z.get("id", "") == one.id), "a press and he has it on")
-			want(_go_of(P).text == "Make", "and the button makes again")
+			want(_go_of(P).text == "Make" and _needs_of(P).size() > 0, "and the button makes again, with what the next one needs over it (%d)" % _needs_of(P).size())
 		if P._tiers.size() > 1 and not P._bags:
 			var t: int = P._tier
 			var slot: String = P._one().item.slot
@@ -383,16 +384,79 @@ func _whole_glass(P: UiPanel) -> void: want(Rect2(Vector2.ZERO, Ui.size()).enclo
 
 func rows_at(P: Control, i: int) -> Vector2: return _rows_of(P._left)[i].get_global_rect().get_center()
 func _rows_of(c: Control) -> Array: return c.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.has_meta("words") and not b.is_queued_for_deletion())
+## What the piece needs, as the craft board shows it.
+func _needs_of(P: Control) -> Array:
+	var names: Array = P._one().get("needs", []).map(func(w: Dictionary) -> String: return Items.make(w.id).name)
+	return P._right.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.get_meta("words", "") in names and not b.is_queued_for_deletion())
 func _go_of(P: Control) -> Button: return P.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text in ["Make", "Wear it", "Hang it on"] and not b.is_queued_for_deletion())[0]
 func _whole_board(P: UiPanel) -> void:
 	for i in 3: Ui.step(0.0)
 	want(Rect2(Vector2.ZERO, Ui.size()).encloses(P.get_global_rect()) and not P._scroll.get_v_scroll_bar().visible, "the board stands whole and nothing rolls (%s)" % P.get_global_rect())
 
+## A waystone he has not touched is on both maps, hollow; on the great one only in the lands he has been in. Touched it is lit, and he may travel there.
+func _stones() -> void:
+	Sheet.make("Robin", "magician", {})
+	Sheet.set_level(4)
+	var knew := Stones.known.duplicate()
+	var went := Stones.been.duplicate()
+	Folk.to("millbrook")
+	await secs(3.0)
+	Ui.it.hud.fan.hush()
+	Stones.known = {"hearthglade": true}
+	Stones.been = {}
+	UiMap.lands = {}
+	await secs(1.5)
+	var at := func(all: bool, id: String) -> Dictionary:
+		for m: Dictionary in UiMap.marks(all): if m.kind == "waystone" and m.id == id: return m
+		return {}
+	want(at.call(false, "millbrook").get("unlit", false) and not at.call(false, "hearthglade").get("unlit", true), "Millbrook's stone is on the great map, unlit; the first one is lit")
+	want(at.call(false, "lanternroot").is_empty() and at.call(true, "lanternroot").get("unlit", false), "that of a land he has not been in is not, but the small map would show it")
+	want(UiMap.lands.keys() == ["sunblossom"], "he has been in one land (%s)" % [UiMap.lands.keys()])
+	await pic("stones_small")
+	Ui.open("map")
+	await secs(0.6)
+	var M: Variant = Ui.get_panel("map")._pic
+	want(M._side() >= M.size.x - 1.0, "the map fills its board (%.0f of %.0f)" % [M._side(), M.size.x])
+	var h := Main.it.hero
+	var p: Vector2 = M._on(UiMap.uv(at.call(false, "millbrook").at.x, at.call(false, "millbrook").at.z))
+	mouse(M.get_global_rect().position + p)
+	await secs(0.3)
+	want(M._over.get("unlit", false), "under the pointer is the unlit stone (%s)" % [M._over.get("words", "")])
+	await pic("stones_great")
+	Ui.close()
+	UiMap.lands.moonwhisper = true
+	want(at.call(false, "lanternroot").get("unlit", false), "once he has been in the next land its stone is there too")
+	var kept: Dictionary = Save.parts.lands.give.call()
+	Save.parts.lands.take.call({})
+	want(UiMap.lands.is_empty() and UiMap.been("sunblossom") and not UiMap.been("moonwhisper"), "a game from before that was kept: he has been where he knows a stone")
+	Save.parts.lands.take.call(kept)
+	want(UiMap.been("moonwhisper"), "and it is kept")
+	Stones.known["millbrook"] = true
+	want(not at.call(false, "millbrook").unlit, "touched it is lit")
+	await secs(0.3)
+	await pic("stones_small_lit")
+	Ui.open("map", {"travel": true})
+	await secs(0.6)
+	want(M._near <= M._least() + 0.01, "to travel he sees the whole land")
+	await pic("stones_travel")
+	var was := h.at
+	click(M.get_global_rect().position + M._on(UiMap.uv(at.call(false, "lanternroot").at.x, at.call(false, "lanternroot").at.z)))
+	await secs(0.4)
+	want("map" in Ui.shown and h.at.distance_to(was) < 3.0, "a click on an unlit stone brings him nowhere")
+	Ui.close()
+	Stones.known = knew
+	Stones.been = went
+
 ## The signs of a town on the small map: each readable, none on another; and they stand still while he walks.
 func _town() -> void:
 	Sheet.make("Robin", "warrior", {})
 	Sheet.set_level(22)
-	for t: String in ["millbrook", "aurenhal"]:
+	for t: String in ["millbrook", "aurenhal", "millbrook later"]:
+		var later := t.ends_with(" later")
+		t = t.trim_suffix(" later")
+		if later:      # all is done there but the gloves (Vera)
+			for id: String in Quests.table(): if id != "sb_gloves": Quests.done[id] = 1
+			Quests._stale = true
 		Stones.known[t] = true
 		Folk.travel(t)
 		for i in 40:
@@ -408,7 +472,7 @@ func _town() -> void:
 			M.tick(0.05)
 			await secs(0.2)
 			var px := M.R / M._seen
-			var near := UiMap.marks().filter(func(q: Dictionary) -> bool: return q.kind != "area" and Vector2(q.at.x - h.at.x, q.at.z - h.at.z).length() * px < M.R + 30.0)
+			var near := UiMap.marks(true).filter(func(q: Dictionary) -> bool: return q.kind != "area" and Vector2(q.at.x - h.at.x, q.at.z - h.at.z).length() * px < M.R + 30.0)
 			if not want(near.size() == M._off.size(), "%s: a place for every mark (%d, %d)" % [t, near.size(), M._off.size()]): break
 			var least := INF
 			var far := 0.0
@@ -420,8 +484,11 @@ func _town() -> void:
 				for j in i:
 					if not (near[i].kind in UiMap.SERVES or near[j].kind in UiMap.SERVES): continue
 					least = minf(least, (Vector2(near[i].at.x, near[i].at.z) * px + M._off[i]).distance_to(Vector2(near[j].at.x, near[j].at.z) * px + M._off[j]))
+			if turn == 0: say("   " + ", ".join(range(near.size()).map(func(i: int) -> String: return "%s %s %.0f" % [near[i].kind, near[i].words.get_slice("\n", 0), M._off[i].length()])))
 			if turn in [0, 5]: want(least > 15.0 and far < 30.0 and jump < 3.0, "%s: %d marks, the closest two %.1f apart, none pushed more than %.1f, a jump of %.1f while he walks" % [t, near.size(), least, far, jump])
-		await pic("town_" + t)
+		await pic("town_" + t + ("_later" if later else ""))
+	Quests.done = {}
+	Quests._stale = true
 
 ## What the glass says of the magician's little dragon: who has it, that it grows; nothing over its birth; its crystals are no foes; the nearest task on the map.
 func _dragon() -> void:
@@ -456,6 +523,24 @@ func _dragon() -> void:
 	Sheet.gain_skill("m_dragon")
 	w = says.call(40)
 	want(w.has("Your little dragon grows"), "at 40 it grows (%s)" % [w])
+	for cls: String in ["magician", "warrior"]:      # with a board open its words keep to the middle that is left
+		Sheet.make("Robin", cls, {})
+		w = says.call(40)
+		want(w.filter(func(q: String) -> bool: return q.begins_with("New at the trainer: ") and not q.contains(",")).size() == 1, "%s: one name at the trainer (%s)" % [cls, w])
+		F._next = F._next.slice(-1)
+		Ui.open("character")
+		Ui.open("bag")
+		await secs(1.0)
+		var r := F.area()
+		for n in Ui.shown:
+			var p := Ui.get_panel(n)
+			want(F.busy() and (p.place == "mid" or not p.get_global_rect().intersects(r)), "%s: the banner of the new level is not under %s (%s, %s)" % [cls, n, r, p.get_global_rect()])
+		await pic("level_boards_%s" % cls)
+		Ui.close()
+		F.hush()
+	Sheet.make("Robin", "magician", {})
+	Sheet.set_level(40)
+	Sheet.gain_skill("m_dragon")
 	F.hush()
 	await secs(0.5)
 

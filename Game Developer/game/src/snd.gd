@@ -444,7 +444,7 @@ func _ambience(dt: float) -> void:
 		hall.wet = move_toward(hall.wet, 0.16 * env.cave, dt * 0.5)
 		AudioServer.set_bus_effect_enabled(b, 0, hall.wet > 0.0)
 	var walls: AudioEffectLowPassFilter = AudioServer.get_bus_effect(AudioServer.get_bus_index("Outside"), 0)
-	walls.cutoff_hz = lerpf(walls.cutoff_hz, OPEN * pow(800.0 / OPEN, env.inside), 1.0 - exp(-dt * 4.0))
+	walls.cutoff_hz = lerpf(walls.cutoff_hz, OPEN * pow(800.0 / OPEN, maxf(env.inside, 1.25 * Main.it.view.sunk if Main.it and Main.it.view else 0.0)), 1.0 - exp(-dt * 4.0))
 	# the wind: gusts come and go; leaves with it where trees are
 	if _due("gust", 2.5, 8.5): gust_to = randf_range(0.5, 1.0) if randf() < 0.6 else randf() * 0.25
 	gust += (gust_to - gust) * minf(1.0, dt * 0.55)

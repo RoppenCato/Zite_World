@@ -1,4 +1,4 @@
-{"_": "Which movement goes with what he does, and what is in his hands (src/body/moves.gd; owner Neil). `moves`: one movement: clip: the movement of his own file (Percy, AD); as long as his file has none of that name, track or pose: what stands in for it (deeds.gd, strokes.gd, stance.gd). dur: seconds, hit: the part of it at which it lands; lands: with his own movement so many seconds until it lands (`hits` says at which second of the file), pace: how fast he goes on after it (1.3). sweep: his blade draws its trail. root: he stands still for it. heavy: a wider trail and an effort in his face. `deeds`: ability (or swing) -> hand (1h, 2h, staff, wand, bare; any) -> a movement, or several that follow one another.",
+{"_": "Which movement goes with what he does, and what is in his hands (src/body/moves.gd; owner Neil). `dive`: breath: so many seconds he can stay under water (hero.gd). `moves`: one movement: clip: the movement of his own file (Percy, AD); as long as his file has none of that name, track or pose: what stands in for it (deeds.gd, strokes.gd, stance.gd). dur: seconds, hit: the part of it at which it lands; lands: with his own movement so many seconds until it lands (`hits` says at which second of the file), pace: how fast he goes on after it (1.3). sweep: his blade draws its trail. root: he stands still for it. heavy: a wider trail and an effort in his face. `deeds`: ability (or swing) -> hand (1h, 2h, staff, wand, bare; any) -> a movement, or several that follow one another.",
 "moves": {
 	"cut1": {"clip": "swing_1h_a", "track": "cut1", "dur": 0.42, "hit": 0.32, "sweep": true, "lands": 0.17},
 	"cut2": {"clip": "swing_1h_b", "track": "cut2", "dur": 0.42, "hit": 0.33, "sweep": true, "lands": 0.17},
@@ -56,6 +56,7 @@
 	"m_kindled_mind": {"any": "up"}, "m_frost_ring": {"any": "around"}, "m_discharge": {"staff": "throw2", "any": "throw1"}, "m_frost_ward": {"any": "around"}, "m_stormcaller": {"any": "up"}, "m_time_warp": {"any": "around"},
 	"m_combustion": {"any": "around"}, "m_overload": {"any": "around"}, "m_wildfire": {"staff": "throw2", "any": "throw1"}, "m_meteor": {"any": "down"}, "m_cataclysm": {"any": "down"}
 },
+"dive": {"breath": 12},
 "gather": {
 	"up": ["m_meteor", "m_cataclysm", "m_phoenix", "m_wellspring"],
 	"clips": {"staff": "cast_loop_staff", "any": "cast_loop_1h", "channel": "channel_loop"}

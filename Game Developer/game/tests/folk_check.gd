@@ -23,6 +23,7 @@ func _all() -> void:
 		_book(c)
 		_through(c)
 	_bounties()
+	_sunken()
 	_offers()
 	_stalls()
 	_towns()
@@ -328,6 +329,16 @@ func _bounties() -> void:
 				want(was > 0, "%s pays" % L[0])
 	var today := Bounties.list("aurenhal")
 	want(today.size() >= 3, "Aurenhal's board has bounties: %s" % str(today))
+
+## Sixteen chests under water: on the bottom, deep enough to dive for, with something for both classes in them.
+func _sunken() -> void:
+	var l: Array = Finds.spots().filter(func(q: Dictionary) -> bool: return q.kind == "sunken")
+	want(l.size() == 16, "there are sixteen sunken chests (%d)" % l.size())
+	for q: Dictionary in l:
+		want(not Zones.one(q.zone).is_empty() and float(q.face) - float(q.y) >= 2.5 and absf(float(q.face) - float(q.y) - float(q.depth)) < 0.2, "%s lies %.1f m deep in %s" % [q.id, float(q.depth), q.zone])
+	for c: String in ["warrior", "magician"]:
+		_start(c, 30)
+		for z: int in range(1, 61): for m: String in Finds._works_with(z): want(Items.make(m).kind == "material" and Craft.users(m).any(func(w: String) -> bool: return not Craft.list(w, c).is_empty()), "%s is of use to a %s of %d" % [m, c, z])
 
 ## In every town from Millbrook on: a smith, a tailor and a scribe who make things, a seller with elixirs, scrolls of the town's size. Everything there is to buy is sold somewhere, and not everywhere the same.
 func _towns() -> void:

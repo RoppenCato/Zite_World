@@ -22,6 +22,13 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `bosses` | every boss through all its acts, and home again when one flees (`who=skarn quick=1`); `how=real hand=0.8 n=4`: does a player win, in how long, what hurt him | 20 s a boss; real: 20 s a fight |
 | `sh tools/folk.sh` | every quest can be done, in order, by both classes; everybody and everything a quest names is there (4,800 looks) | 10 s |
 | `life` | **lives a whole life**: hunts what is of his level, wears, learns, goes on; tells for each level how it went. `class=warrior from=1 to=12 kinds=1`, with `T=580 MOST=560` before it | 1 min a level |
+| `pages` | what stands on the glass in the first hour: words over words, first keys, every quest's page whole and with its level, the reward's card, the title. At both sizes | 3 min |
+| `hands` | dragging with the mouse, press to letting go, through Godot's own drag (`FLAGS=--headless`) | 30 s |
+| `glass` | the glass in a fight with real foes: a boss that wakes is to be seen, a new level in the middle of it | 1 min |
+| `faces` | the faces in the rings: every creature, boss and hat on sheets | 1 min |
+| `afar` | whoever shoots or casts harms one who stands at its full reach | 1 min |
+| `ways` | walks every road and trail on his own legs: where he sticks, swims or falls | 5 min |
+| `steep` | no foothold on ground steeper than about 52 degrees | 1 min |
 | `frames` | frame time in every zone, in real time. The card must be free | 3 min |
 | `light`, `fx`, `kit`, `icons` | pictures: the light, every effect, every building, every icon | |
 | `report_test` | a voice report from a made voice file, never the microphone | |
@@ -40,3 +47,7 @@ A picture of any place or moment: `tools/run.sh looks=` and `play=` (`README.md`
 ## Rounds
 
 _One block for each hunt: the date, what was tried and how much of it, what was mended, what is left with its owner, **what nobody looked at**._
+
+**2026-12-30, early morning, on 25d45a9 and 665aa92c** (Roland, GD). `monkey` ten minutes of play: no faults. `mobs`: all 56 kinds, rares too, near and from afar: each comes, strikes, uses its specials and falls. Found: a thing without loot of its own (an egg, a tomb of ice) broke `Loot.junk` when it fell without an owner; mended. `Play.bat` from a fresh copy: found that it did not find Godot; mended. Nobody looked at: the last step of `Play.bat` (the game filling the screen, with sound).
+
+**2026-12-30, on 1a56ce56** (Roland, GD). `boards saves gifts people pages walk fight`: no faults. `glass`: in one run the level's banner lay over a name in 1 of 88 looks; run again 3 times, 2 of them clean. Left as it is, cause not found. **`errands` had passed without taking a step**: the ways it walks are written by `tools/places/` into a folder that is not in the repo, and without them it skipped every town and said "no faults". So every earlier "errands: ok" outside Chuck's own folder says nothing. Now a town without ways is a fault.

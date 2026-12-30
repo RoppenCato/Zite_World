@@ -24,7 +24,7 @@ By Melvin, SD, 2026-12-30. **Nobody has heard it.** The game was recorded by its
 | A mob's cry of pain lay over the spell that hit it | | 2 dB down |
 | A boss had two cries of pain, 40 in a minute | 2 takes | 4 takes, 16 in a minute |
 | Four hooves a second lay nearly as loud as the song | 4 dB under it | 7 under |
-| Calling a mount was silent (`mount_cast`) | no sound | two notes whistled while light gathers |
+| Calling a mount was silent (`mount_cast`) | no sound | two notes whistled while light gathers, over at 1.1 of the 1.2 s, 3 to 5 dB softer than the mounting itself |
 
 The numbers are decibels as the ear weighs them; 10 is about twice as loud.
 
@@ -40,7 +40,7 @@ Recorded again with both lines in the game: Skarn, Vexweave, King Zithrael throu
 | --- | --- | --- |
 | Skarn's cries of pain | 38 to 41 a minute | 16 (17 were reckoned) |
 | Vexweave's, King Zithrael's | not recorded | 17 and 18 a minute, never sooner than 2.5 s |
-| A song for him who never stops fighting | none in the magician's minute | from 0:42 on, in 72 % of the fighting |
+| A song for him who never stops fighting | none in the magician's minute | from 0:28 on, in 74 % of the fighting |
 | King Zithrael's songs | not recorded | each begins with its act, no hole between |
 
 What that showed, put right in my index: a boss's cry, now that it is rare, 3 dB up (it lay 4 to 5 under the blow); Zithrael's songs up 1, 3.5 and 1 dB and the
@@ -48,12 +48,8 @@ Evernight's air 1.5 down (his songs stood only 3.5 over it); `slowed` at most ev
 from a brood (her young bit 51 times a minute; it is still 45, for they are many).
 Recorded once more with these levels: his songs 7 dB over the air in all three acts, the cries level with the blow, `slowed` 7 times a minute and not 60.
 
-**One line more, if you will** (`snd-long.patch`): the song in a fight comes after 40 to 44 seconds and not after 25, since every frame of the fight pushes it another 6 to
-14 seconds on until the 25th. So it would be 27 to 30. Reckoned, not tried in the game:
-
-```gdscript
-	if fighting and not great and clock < due + LONG: rest = minf(maxf(rest, clock + randf_range(6.0, 14.0)), due + LONG)
-```
+**When the song comes in a fight:** first it was 42 seconds and not the 25 meant, since every frame of the fight pushed it on. With the corrected line in `_music`
+(Roland, GD) it came at 28 in three minutes of fight after fight, where 27 to 30 were reckoned, and stood 8 dB under the blows.
 
 Vexweave has no song of their own: every boss but King Zithrael shares three (`boss_1` to `boss_3`).
 

@@ -120,6 +120,7 @@ static func rarity(rank: String, dice: RandomNumberGenerator) -> String:
 	return O.keys()[0]
 
 static func junk(kind: String, level: int, dice: RandomNumberGenerator) -> String:
+	if kind == "": return ""      # what has nothing of its own to leave (an egg, a tomb of ice)
 	var can: Array[String] = []
 	var G := Data.table("goods")
 	for g: String in G:

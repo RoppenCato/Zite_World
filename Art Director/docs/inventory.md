@@ -7,7 +7,7 @@
 | Hero, him and her | finished | 14.4k to 16.4k triangles with one hair (14k asked); the hairline a little stepped close up; arms turn very fast for a moment in `blink_out`, `blink_in`, `leap_up`, `ground_cleave`, `slam_2h` |
 | Weapons, 130 | finished; tier 04 made again with new signs |  |
 | Armour, 26 sets | finished | six sets of the warrior are over 24,000 triangles, the worst (`_07`) by 1,250; small patches of cloth through the plate in wide movements |
-| Icons, 714 | finished; the armour's are photographed once more, for his and her piece lay on top of each other |  |
+| Icons, 714 | finished | the warrior's trousers look much alike |
 | Creatures of Sunblossom Valley | finished | King Gloop's `split` wants a burst of slime over it; he has no spitting movement |
 | Creatures of Moonwhisper Woods | finished, timed again | the edge of the treant's trunk |
 | Creatures of the Dragonspine | finished | the candler walks at .34 m/s, faster his feet slide; Gorrok's orange beard |
@@ -20,8 +20,8 @@
 | Hearthglade, Millbrook, Lanternroot, props | finished | `goblin_hut` plain; the scars of `ram_stone` look laid on |
 | Aurenhal and the land | finished | eight great buildings are over their triangles; smooth clouds |
 | Emberhall, Rime, Saffra, Stiltmere, Blackwake, Gullsrest, Lastlight, the tombs, all ruins | finished | see drops 20, 22 and 26 |
-| The Evernight's castle | last pieces being finished |  |
-| Nature of all nine lands | finished; some marsh pieces being made smaller |  |
+| The Evernight's castle | finished, 18 pieces | seen from the court the front gable hides the keep's dragon |
+| Nature of all nine lands | finished |  |
 | Folk, 57 | finished | dwarves' beards go through their arms in some movements; north_chief's cloak stiff when she sits; lastlight_m and _f have quiet outlines |
 
-**Nothing on this page has been looked at by the studio in the running game.** All was judged on stills in the viewer, by day and by night. What the game must know to show it rightly is in `out\FOR-THE-GAME.md`.
+**Looked at in the running game** (2026-12-30, stills): all bosses, all creatures, the ten hubs, both classes. What that showed: `out\30-seen-in-the-game\NOTES.md`. Not looked at there: movement, the weapons and icons one by one, most ruins, the mounts, most townspeople. What the game must know is in `out\FOR-THE-GAME.md`.

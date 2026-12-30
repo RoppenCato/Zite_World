@@ -204,7 +204,20 @@ Ten fights each at the area's level (the middle of those who live there), a bers
 | 59 | Dragons' Graves | 32 | 64 % | 2 of 10 | 35 | 75 % | 3 of 10 |
 | 60 | Evernight Castle | 9 | 26 % | 0 of 10 | 11 | 13 % | 0 of 10 |
 
-Before that evening, with his whole harm: 6 to 15 s and 5 to 43 % for the warrior, 13 to 20 % on the mean.
+**Before and after, played by the same bot.** The table of before (in the history of this file) was made by a bot that presses its skills in any order, the one above by one that plays its tree: they cannot be laid beside each other. So the final numbers were measured once more with the first bot (sixteen areas, ten fights each, the last sixteenth taken off):
+
+| Level | Warrior before | after | Magician before | after |
+| --- | --- | --- | --- | --- |
+| 5 | 9 s, 11 % | 9 s, 23 % | 8 s, 1 % | 12 s, 5 % |
+| 14 (two areas) | 12 s, 26 % | 14 s, 32 % | 14 s, 23 % | 17 s, 32 % |
+| 25 | 11 s, 25 % | 13 s, 42 % | 12 s, 17 % | 14 s, 30 % |
+| 35 | 14 s, 21 % | 11 s, 26 % | 16 s, 22 % | 16 s, 26 % |
+| 45 | 10 s, 24 % | 14 s, 41 % | 15 s, 13 % | 17 s, 33 % |
+| 60 | 10 s, 17 % | 12 s, 41 %, 1 fall | 12 s, 9 % | 14 s, 26 %, 1 fall |
+| all fourteen from 14 on | 13 s, 24 %, 1 fall in 140 | 15 s, 39 %, 5 in 140 | 15 s, 23 %, 3 in 134 | 19 s, 43 %, 13 in 140 |
+
+So a fight costs him well over half as much again, but takes only a sixth to a quarter longer: the mobs' own health (`hp` in `mobs.json`) came down by a quarter on the mean, or a fight would have been 17 to 34 s. Whoever wants it longer turns `mobs_health`.
+
 **One, two, three at once** (`duel=`, eight times each, whole and rested, every skill ready, all of his own level): health struck off him, and falls.
 
 | Who | Warrior: one | two | three | Magician: one | two | three |

@@ -41,6 +41,7 @@ var _todo := []
 var _far: ShaderMaterial
 var _far_nodes: Array[MultiMeshInstance3D] = []
 var mats: Array[ShaderMaterial] = []
+static var ahead := true        ## off for a comparison (tests/towns.gd)
 
 func start() -> void:
 	it = self
@@ -192,8 +193,9 @@ func _put_block(n: int, key: Vector2i, b: String) -> MultiMeshInstance3D:
 func tick(eye: Vector3, jump := false) -> void:
 	for m in mats: _feet(m)
 	if jump or eye.distance_squared_to(_at) > 36.0:
+		var on := (eye - _at).limit_length(9.0) * 1.5 if not jump and _at.is_finite() and ahead else Vector3.ZERO      # where he will be: on a mount he does 17 m in a second
 		_at = eye
-		_want(eye)
+		_want(eye + on)
 	var t0 := Time.get_ticks_usec()
 	while _todo.size() and (jump or Time.get_ticks_usec() - t0 < 700):
 		var q: Array = _todo.pop_back()

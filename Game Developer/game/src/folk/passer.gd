@@ -138,6 +138,7 @@ func _come(at_once: bool) -> void:
 		home = at
 		home_yaw = float(p.yaw)
 		_does = [["idle_look", 2, 3]]
+		_act = 0      # the list before it may have been longer
 		_act_t = 3.0
 		_until = 2.5
 		return

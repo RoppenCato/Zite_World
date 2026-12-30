@@ -363,6 +363,7 @@ class Bomb extends MobMove:
 			if not alive[0]: return
 			fx("", {"at": p, "r": r})
 			Mobs.heard(tag() + "_land", p, 1.0, 1.0, school())
+			lays = i == n - 1 or not o.get("aura_last", false)
 			hit_circle(p, r)
 			if o.has("lie"): Lies.put({"at": p, "r": r, "src": m, "id": o.id, "school": school(), "stays": true}.merged(o.lie, true)))
 

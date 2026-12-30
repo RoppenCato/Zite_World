@@ -50,7 +50,8 @@ static func figure(cls: String, look: Dictionary) -> Fig:
 				if not Fig.has(c) or not Fig.src(c).meshes.has(m): continue
 				f.put_on(m, Fig.src(c))
 				if i.slot == "chest": bare = false
-		if bare and M.has("under"): f.put_on("under")
+		if bare and M.has("shirt"): f.put_on("shirt")      # as Hero does it
+		elif bare and M.has("under"): f.put_on("under")
 		_dye(f, skin, hair, dye("EYES", look.get("eyes", 2)))
 		return f
 	# the starter's people, until Percy's heroes are there

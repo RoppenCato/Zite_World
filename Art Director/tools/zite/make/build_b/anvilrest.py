@@ -36,8 +36,8 @@ def zig(w, h, n, t=.10, col=BLUE, a=.10, y=-.03):
 def writ(w, h, seed=0, col=BLUE, a=.08, gap=1.6):
     """a line of signs cut into stone, w wide, h high, middle at x 0, foot at z 0, on the wall y = 0"""
     n = max(1, int(w / (h * gap * .75))); g = rng(seed); return fuse([at(sign(g.randint(10), h, .17, .07, col, a), (((i + .5) / n - .5) * w, -.03, 0)) for i in range(n)])
-def dwin(w=.8, h=1.2, glass='warm', seed=0, f=.16, bars=1, sill=True, a=.2):
-    o = cutline(w, h); L = [frame(o, f, .16, 'trim'), pane(o, glass, a=a)] + [block((.07, .06, h - .02), (w * ((i + 1) / (bars + 1) - .5), -.04, 0), 'stone') for i in range(bars)] + [block((w, .06, .07), (0, -.04, h * .52), 'stone')]
+def dwin(w=.8, h=1.2, glass='warm', seed=0, f=.16, bars=1, sill=True, a=.2, out=.04):
+    o = cutline(w, h); L = [frame(o, f, .16, 'trim'), pane(o, glass, -.02 - out, a=a)] + [block((.07, .06, h - .02), (w * ((i + 1) / (bars + 1) - .5), -.04 - out, 0), 'stone') for i in range(bars)] + [block((w, .06, .07), (0, -.04 - out, h * .52), 'stone')]
     if sill: L.append(block((w + f * 2 + .16, .34, .16), (0, -.15, -.16), 'trim'))
     return fuse(L)
 def ddoor(w=1.5, h=2.5, col='leaf', step=2, seed=0, f=.34, lamp=True, runes=True):
@@ -119,7 +119,7 @@ def hold_tower():
     for i in range(8):
         a = i * 45 + 22.5
         for j in range(6): r = np.interp(1.0 + j * 1.15, [0, 3, 8.4], [3.40, 3.10, 2.80]); L.append(at(block(((.95, .6)[j % 2], .5, 1.0), (0, -r + .16, 1.0 + j * 1.15), pick(g, ST['stone']), (.97, .9), wob=.02, seed=j + i * 7), (0, 0, 0), (0, 0, a)))
-        if i % 2 == 0: L.append(at(dwin(.62, 1.35, seed=i, bars=0), (0, -2.76, 3.5) if 0 else (0, 0, 0))); L[-1] = at(at(L[-1], (0, -2.80, 4.9), (4, 0, 0)), (0, 0, 0), (0, 0, i * 45))
+        if i % 2 == 0: L.append(at(dwin(.62, 1.35, seed=i, bars=0), (0, -2.76, 3.5) if 0 else (0, 0, 0))); L[-1] = at(at(L[-1], (0, -2.80, 4.9), (4, 0, 0)), (0, 0, 0), (0, 0, i * 45 + 22.5 * 0))
     L.append(shape(turn([(2.85, 9.0), (2.80, 10.3)], 8, C(DEEP))))
     H = [(3.22, 10.05), (3.34, 10.2), (3.30, 10.75), (3.10, 11.4), (2.55, 12.3), (1.55, 13.0), (0, 13.35)]; q = turn(H, 16); L += [copper(q, 3, .45, 9.9, 11.4), copper(ring(3.2, 10.42, .42, .16, 16), 7, col='#f0a050')]; L += [gilt(crisp(at(ball((0, -3.42, 10.44), (.12, .08, .12), n=6, m=4), (0, 0, 0), (0, 0, i * 30 + 15)), 50)) for i in range(12)]
     cr = [(0, -3.3, 10.6), (0, -3.10, 11.6), (0, -2.40, 12.65), (0, -1.2, 13.35), (0, 0, 13.55), (0, 1.2, 13.35), (0, 2.4, 12.65), (0, 3.1, 11.6)]; L += [copper(sweep(cr, .5, .42, [(0, p[1], p[2] - 9.5) for p in cr]), 8, col='#f0a050'), copper(block((.62, .34, 1.75), (0, -3.22, 8.75), 'roof', (1.35, 1)), 9, col='#e38a4c')]

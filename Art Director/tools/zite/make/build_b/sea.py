@@ -16,7 +16,7 @@ def edges(w, d, z0, z1, col='trim', t=.18, top=(1, 1), shift=(0, 0), c=(0, 0)):
 def circle(r, n=10, z=0.0): a = -np.arange(n) / n * TAU + math.pi * 1.5; return np.stack([np.cos(a) * r, np.sin(a) * r + z], 1)
 def port(r=.34, glass='warm', col='gold', bars=True, a=.2):
     """a round ship's window, its middle at the nought, on the wall y = 0"""
-    q = shape(at(hoop(r + .06, .13, .14, 12, first(col), 1), (0, -.05, 0), (90, 0, 0))); q = gilt(q) if col == 'gold' else q; return fuse([pane(circle(r + .02), glass, a=a), q] + ([bar((-r, -.05, 0), (r, -.05, 0), .05, .05, 'trim'), bar((0, -.05, -r), (0, -.05, r), .05, .05, 'trim')] if bars else []))
+    q = shape(at(hoop(r + .06, .13, .14, 12, first(col), 1), (0, -.05, 0), (90, 0, 0))); q = gilt(q) if col == 'gold' else q; return fuse([pane(circle(r + .02), glass, -.075, a=a), q] + ([bar((-r, -.095, 0), (r, -.095, 0), .05, .05, 'trim'), bar((0, -.095, -r), (0, -.095, r), .05, .05, 'trim')] if bars else []))
 def shape(s): return outside(crisp(s, 40))
 def hullskin(L, b, keel, gun, rows=5, n=12, cols=('#26407e',), lap=.05, s0=-1.0, s1=1.0, pw=.72, inner=False, t0=0.0):
     """the planks of a hull, bow to -y: b, keel, gun: half its breadth, its lowest and highest line as functions of s (-1 stern .. 1 bow); cols: one a row, from the keel up"""
@@ -91,7 +91,7 @@ def ship(L, W, H, deck, P, masts=3, furled=True, torn=False, light='#ffd06a', se
                 for i in range(6): s = cloth(net[i:i + 2], P['sail'] if i % 2 or 'sail2' not in P else P['sail2'], .03); w_ = np.array([[math.sin(math.pi * min(1, vv * (.95 if not torn else .5))) * .5 for vv in v]] * 2).ravel(); s.w = np.concatenate([w_, w_]); s.k[:] = .3 * k + .1 * j; K.append(s)
         if hh == h: p, c = flag(min(2.6, W * .33), .7, .5, seed + k, P.get('flag', P['rail']), 'gold', 7); K.append(at(c, (0, y, h - .3), (0, 0, 90)))
         s_ = -y / hl
-        for sg in (1, -1): S += [rope([(sg * b(s_ + e / hl) * .98, y - e, gun(s_)), (sg * .12, y, hh * (.66 if hh == h else .9))], .035, n=2) for e in (-L * .05, 0, L * .05)] + [bar((sg * (b(s_) * .98 * (1 - t) + .12 * t), y - L * .05 * (1 - t), gun(s_) + (hh * .66 - gun(s_)) * t), (sg * (b(s_) * .98 * (1 - t) + .12 * t), y + L * .05 * (1 - t), gun(s_) + (hh * .66 - gun(s_)) * t), .035, .035, P['rope']) for t in np.arange(.12, .72, .2)]
+        for sg in (1, -1): S += [rope([(sg * (b(s_ + e / hl) * .98 - .12), y - e, gun(s_ + e / hl) + .12), (sg * .12, y, hh * (.66 if hh == h else .9))], .035, n=2) for e in (-L * .05, 0, L * .05)] + [bar(*[(sg * ((b(s_ - o * .05 * 2) * .98 - .12) * (1 - t) + .12 * t), y + o * L * .05 * (1 - t), (gun(s_ - o * .05 * 2) + .12) * (1 - t) + hh * .66 * t) for o in (-1, 1)], .035, .035, P['rope']) for t in np.arange(.12, .72, .2)]
         if k == 1: S += [shape(at(turn([(.42, 0), (.62, .85), (.55, .85), (.40, .12), (0, .10)], 9, C(P['rail'])), (0, y, h * .72)))]
     if s1 >= 1: S += [shape(pipe([(0, -hl * .92, deck + 1.5), (0, -L * .62, deck + 4.0 * L / 26 + .4)], [.045 * W ** .6 + .08, .06], 6, 2, P['mast'])), rope([(0, -L * .61, deck + 4.0 * L / 26 + .3), (0, -L * .27, H * .78 * .9)], .035, n=2), rope([(0, -L * .57, deck + 3.2 * L / 26 + .4), (0, -L * .27, H * .78 * .62)], .035, n=2)]
     if figure is not None: S.append(at(figure, (0, -hl * .985, deck + .75)))

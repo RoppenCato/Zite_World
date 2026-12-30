@@ -32,10 +32,26 @@ Owner: Curt. Code `game/src/mobs/`, tables `game/data/minds.json` (how each look
 - **Nobody stands in a trunk**: a body wider than a metre keeps 0.8 of its own width from what is solid, and one that rushes into a stone is dazed by it though he strikes it off the middle.
 - **A blow lights** a small one white; one over 3 m and every boss only round the edge, at most four times a second.
 - **Never in a hub**, nor within 26 m of one, nor within 11 m of a road.
-- **A boss** begins when he comes within 0.85 of its lair's radius or strikes it, goes home whole when he is 20 m outside it for 4 s or falls, is angry after 5 minutes (a third harder every 20 s), back 10 minutes after falling.
+- **A boss** begins when he comes within 0.85 of its lair's radius or strikes it, is angry after 5 minutes (a third harder every 20 s), back 10 minutes after falling.
+- **The edge of a lair** (Roland, GD; `lair_edge.gd`, `boss.gd`): while he fights, a thin broken line lies on the ground 20 m outside the lair (`LETS_GO`), hardly seen from far, plain within 16 m of it, painted on grass and stones as the red shapes are. Over it: "King Gloop will not leave the lair", four seconds of grace (`GRACE`), then "King Gloop turns back, and mends": he walks home, his bar fills over five seconds (`MENDS`), nothing reaches him and he fights nobody until he is there and whole. A tree in his way he goes straight through. If the hero has fallen or is over 90 m off, he is home and whole at once, as before. The boss's bar and his music stay until he is home.
+- **Why a hero came over the edge**: not thrown (the farthest throw is Old Bristleback's rush, 7 m, and the line is 20 m from the floor), but drawn: he stepped back from a blow, the boss came after him, and so on, until both were outside. Now a boss's own feet carry him 8 m beyond his floor and no farther (`STAYS`); his leaps and rushes may.
 - **For one who has feet**: `feet_hp feet_swing feet_told` in `minds.json` are what is left of the health, the plain blows and the told ones in Norm's `bosses.json`. His sums let the hero strike all the time; one who walks out of what he is told strikes less. Found with `bosses how=real hand=0.8`; change these, not his.
 - **He waits**: until somebody comes a boss holds the first pose of his `enter` (Sekhar a ruin, Ankhamet a coffin); Gorrok sits on his throne and leaps down. Entrance and death last as long as the model's own.
 - Helpers of a boss (`owner_`) leave nothing and go with him.
+
+## The first five bosses, for the hero as he really comes
+
+Roland, GD, 2026-12-30, after Ross's eleven first hours: nobody has a full suit and three potions there. Fought by Ross's own player (`first_bosses`: he heeds 85 of 100 warnings, a key in a third of a second, the helpers first) in what Ross's heroes wore: a weapon of the tier, three or four pieces of it, the rest plain ones of the tier before; two potions; the points and skills of the level. 347 and 353 health for him at 6 and 7, 261 and 268 for her. The aim, for seven of ten warnings: three of five at the boss's level, about one of five a level under, nearly always two over, 60 to 90 s.
+
+| Boss | Level | Warrior: at it, one under, two over | mean time | Magician: at it, one under, two over | mean time |
+| --- | --- | --- | --- | --- | --- |
+| `king_gloop` | 6 | 5 of 8, 5 of 5, 5 of 5 | 94 s | 7 of 8, 4 of 5, 5 of 5 | 74 s |
+| `old_bristleback` | 7 | 8 of 8, 3 of 5, 5 of 5 | 92 s | 8 of 8, 1 of 5, 5 of 5 | 62 s |
+| `queen_honeymaw` | 7 | 4 of 8, 2 of 5, 5 of 5 | 79 s | 7 of 8, 5 of 5, 5 of 5 | 46 s |
+| `vexweave` | 13 | 7 of 8, 3 of 5, 5 of 5 | 82 s | 4 of 8, 2 of 5, 5 of 5 | 91 s |
+| `elderbark` | 15 | 8 of 8, 3 of 5, 5 of 5 | 89 s | 7 of 8, 1 of 5, 5 of 5 | 91 s |
+
+Before, the same player: King Gloop 1 of 6 and 2 of 5, Old Bristleback 0 of 10 at 6 and 1 of 4 at 7, Queen Honeymaw 0 of 4 (Ross's hours). Not on the aim: one level under, King Gloop and (for her) Queen Honeymaw are still easy, for a level brings him 0 to 16 % more health and no more. "Two over" of Old Bristleback, Vexweave and Elderbark was fought on numbers a twentieth gentler. The heaviest single blow is 0.05 to 0.22 of the health; plain blows do 17 to 42 % of the harm, the told ones and the helpers the rest. Turned in `minds.json` (`feet_*`), and with them Bristleback's `root_up`, the honey (`queen_honeymaw.gd`) and her poison.
 
 ## Who wins, at seven of ten warnings
 
@@ -45,11 +61,6 @@ Fought afresh by Roland, GD on one version (2026-12-30, 190 fights, 8cfce2b9); s
 
 | Boss | Level | Warrior | what hurts him most | Magician | what hurts her most |
 | --- | --- | --- | --- | --- | --- |
-| `king_gloop` | 6 | 5 of 5, 79 s (8cfce2b9) | spit, jump, plain blows | 3 of 5, 94 s (8cfce2b9) | jump, spit, plain blows |
-| `old_bristleback` | 7 | 5 of 5, 101 s (8cfce2b9) | long_rush, plain blows, root_up | 3 of 5, 82 s (8cfce2b9) | long_rush, plain blows, root_up |
-| `queen_honeymaw` | 7 | 3 of 3, 68 s (a5de65a4) | honey_pool, great_sting, plain blows | 6 of 8, 74 s (a5de65a4) | plain blows, great_sting, queen_poison |
-| `vexweave` | 13 | 5 of 5, 100 s (8cfce2b9) | plain blows, venom, web_lines | 4 of 5, 91 s (8cfce2b9) | web_lines, plain blows, venom |
-| `elderbark` | 15 | 5 of 5, 126 s (a5de65a4) | blue_fire, plain blows, root_rings | 5 of 5, 82 s (a5de65a4) | plain blows, blue_fire, root_rings |
 | `gorrok` | 20 | 4 of 5, 102 s (8cfce2b9) | king_slam, plain blows, throw_rock | 5 of 5, 108 s (8cfce2b9) | king_slam, plain blows, throw_rock |
 | `skarn` | 22 | 5 of 5, 153 s (8cfce2b9) | beams, plain blows, colossal_stomp | 5 of 5, 134 s (8cfce2b9) | beams, plain blows, colossal_stomp |
 | `vyrathax` | 23 | 5 of 5, 111 s (8cfce2b9) | plain blows, dive, lightning_rings | 5 of 5, 120 s (8cfce2b9) | dive, plain blows, lightning_rings |
@@ -83,6 +94,21 @@ About as hard as two and a half of their cousins (Roland, GD), by `feet_hp feet_
 | `rare_palehound` | 4 of 4, 22 s | 0.43 | 4 of 4, 18 s | 0.22 |
 
 Dewdrop was made a little gentler still after the warrior fought it.
+
+## Common ones alone and in company
+
+The rule (Roland, GD): one of his own level costs 15 to 35 % of his health, two together 50 to 80 %, no told blow of a common creature over 25 %. Norm's rows stay; `feet_*` in `minds.json` turn it. Measured after Ross's finds B5 to B7 (`bosses how=real n=5 hand=0.7 potions=0 under=1`): uncommon things, **his talent points put**, he one level below them, for on the level at which a new tier opens (35, 10) he is stronger than anywhere. Every one of these fights was won.
+
+| Who | Warrior | Magician |
+| --- | --- | --- |
+| `drowned_dead` | 0.20, 15 s | 0.24, 15 s |
+| `bone_archer` | 0.13, 11 s | 0.10, 9 s |
+| `drowned_dead+bone_archer` | 0.61, 23 s | 0.55, 19 s |
+| `goblin_hunter` | 0.12, 14 s | 0.13, 9 s |
+| `goblin_hunter+goblin_hunter` | 0.23, 17 s | 0.35, 18 s |
+| `yeti` | 0.14, 10 s | 0.03, 7 s |
+
+The hunters are under the rule and were left so: two of them felled Ross's magician of 9, for they stood so near each other that she got none alone. Three levels below them a warrior without a talent point fell to the marsh pair five times of five, on numbers a little harder than these; not tried again since. Ross's own player after the change: the hunters' task done without a fall, five yetis without a fall, in the marsh five Drowned Dead and four archers one after the other before an archer of 36 felled him.
 
 ## A new kind, a new special
 

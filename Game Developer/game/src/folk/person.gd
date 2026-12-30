@@ -187,7 +187,8 @@ func _live(dt: float, h: Vector3) -> void:
 	var o := {"far": d > FULL}
 	var way := str(row.get("way", "stand"))
 	var to_him := atan2(h.x - at.x, h.z - at.z)
-	var sees := d < SEES and (d < 3.2 or absf(angle_difference(home_yaw if _v < 0.1 else yaw, to_him)) < 1.9)
+	var meant: bool = Folk._near.get("id", "") == id      # E would speak to him: he looks up from whatever he does
+	var sees := meant or d < SEES and (d < 3.2 or absf(angle_difference(home_yaw if _v < 0.1 else yaw, to_him)) < 1.9)
 	var want := yaw
 	var go := 0.0
 	var clip := ""
@@ -204,9 +205,9 @@ func _live(dt: float, h: Vector3) -> void:
 			_busy -= dt
 			if _busy < -3.5: _busy = 9.0 + randf() * 14.0
 			want = home_yaw
-			if way == "sit" or _busy > 0.0 and not _speaks and not (sees and d < 3.2): clip = str(row.get("clip", "tend"))
+			if way == "sit" or _busy > 0.0 and not _speaks and not (sees and d < 3.2) and not meant: clip = str(row.get("clip", "tend"))
 			elif sees or _speaks: want = to_him
-		_: want = home_yaw if not sees else home_yaw + clampf(angle_difference(home_yaw, to_him), -1.5, 1.5)
+		_: want = home_yaw if not sees else to_him if meant else home_yaw + clampf(angle_difference(home_yaw, to_him), -1.5, 1.5)
 	if _speaks and way != "sit": want = to_him
 	if (_speaks or line != "") and not _talks: _word = "talk2" if randf() < 0.5 else "talk"
 	_talks = _speaks or line != ""
@@ -263,7 +264,7 @@ func _stroll(dt: float, way: String, sees: bool) -> float:
 		_wait = {"child": 0.4 + randf() * 3.0, "guard": 14.0 + randf() * 20.0}.get(way, 4.0 + randf() * 9.0)
 		_stuck = 0.0
 		if Vector2(_to.x - at.x, _to.z - at.z).length() < 0.6: return 0.0
-	if sees and way != "child" and d < 2.4: return 0.0       # he stops for whoever comes
+	if sees and way != "child" and (d < 2.4 or Folk._near.get("id", "") == id): return 0.0       # he stops for whoever comes
 	return RUN if way == "child" else WALK
 
 func _go(dt: float) -> void:

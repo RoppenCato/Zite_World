@@ -614,6 +614,7 @@ func _lie(dt: float) -> void:
 	if vel.length() > 0.05:
 		var p := _stands(at + Vector3(vel.x, 0, vel.y) * dt, at)
 		if p != Vector3.INF: at = p
+		if _glow: _glow.move(at + Vector3(0, 0.1, 0))
 	var full := has_gift()
 	if gone <= 0.0 and (t > (LIES_FULL if full else maxf(float(K.get("lies", LIES)), fig.long("death") + 2.0 if fig and fig.has("death") else 0.0)) or d > 90.0 and t > 3.0):
 		gone = 0.001

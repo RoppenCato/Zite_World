@@ -5,7 +5,7 @@ extends Node3D
 ##   Mobs.list                       every Unit near the hero, the dead too until they are gone (`dead`); those who live there, a boss's helpers, test ones
 ##   Mobs.spawn(id, at, level, rank) one more; Mobs.boss(id) the boss if it stands; Mobs.clear() nobody any more; Mobs.peace = true: nobody minds the hero (talk, a quest scene)
 ##   Mobs.corpse(at, reach) -> Unit  the nearest body with something on it;  Mobs.take(unit)  everything on it into his bag (E, right click)
-##   Mobs.under(from, dir) -> Unit   whom the mouse's ray meets
+##   Mobs.lies_under(from, dir) -> Mob     the body with something on it that the pointer is on, standing yet, falling, in the air or lying (Does, and whoever draws the pointer)
 ##   Mobs.wake(unit, by)             it comes for him, its pack too
 ## What a mob asks of the fight: src/mobs/mob.gd (auras it reads: slow, root, stun, silence; `shoved(to, secs, up)`); what it lays on the hero: slow, root, stun, fear, frog, dot with tick.
 ## Where things are: mob.gd one of them; minds.gd how it thinks, by its way; mob_move.gd and mob_moves.gd its specials; lies.gd what lies on the ground and flies; boss.gd and bosses/ the nineteen; camps.gd who stands where.
@@ -277,13 +277,14 @@ static func fallen(m: Mob, by: Unit) -> void:
 	var all: Array = got.get("items", [])
 	m.gift = {"items": all.filter(func(q: Dictionary) -> bool: return not Drops.belongs(q.item if q.has("item") else q))}
 	Drops.lay(m.at, all, m.rank == "boss", m.r, m.tall, clampf((m.fig.long("death") if m.fig and m.fig.has("death") else 0.8) * 0.6, 0.45, 2.2))
-	if m.has_gift(): later(0.9, func() -> void: if m.has_gift() and m.gone <= 0.0: m.glow(true))
+	if m.has_gift(): m.glow(true)      # at once: that is how he sees that there is something on it (Robin: "It should be able to loot instantly")
 
+## The nearest body with something on it, `reach` metres from its edge.
 static func corpse(at: Vector3, reach := 4.0) -> Unit:
 	var best: Unit = null
 	var least := reach
 	for u in list:
-		if u is Mob and u.dead and u.has_gift() and u.gone <= 0.0:
+		if u is Mob and u.dead and u.has_gift() and u.gone <= 0.0 and absf(u.at.y - at.y) < 6.0:
 			var far_ := Vector2(u.at.x - at.x, u.at.z - at.z).length() - u.r
 			if far_ < least:
 				least = far_
@@ -305,22 +306,24 @@ static func take(unit: Unit) -> bool:
 	else: Bus.it.refused.emit("Your bags are full")
 	return left.is_empty()
 
-static func under(from: Vector3, dir: Vector3) -> Unit:
-	var best: Unit = null
-	var least := 1e9
+## What is seen of it counts, limb by limb, not the ground behind it: that lies metres further off as long as it stands or falls, and he could take nothing for a second and more after its death.
+static func lies_under(from: Vector3, dir: Vector3) -> Mob:
+	var best: Mob = null
+	var least := 90.0
 	for u in list:
-		if u is Mob and (u.out or u.gone > 0.0 or u.dead and not u.has_gift()): continue
-		var tall_ := u.tall if not u.dead else 0.8
-		var c := u.at + Vector3(0, (u.air if u is Mob else 0.0) + tall_ * 0.5, 0)
+		var m := u as Mob
+		if m == null or not m.dead or m.gone > 0.0 or not m.has_gift() or m.fig == null: continue
+		var c := m.at + Vector3(0, m.air + m.tall * 0.5, 0)
 		var k := (c - from).dot(dir)
-		if k < 0.5 or k > 90.0: continue
-		var p := from + dir * k
-		var side := Vector2(p.x - c.x, p.z - c.z).length()
-		if side < u.r * 1.15 + 0.2 + k * 0.004 and absf(p.y - c.y) < tall_ * 0.55 + 0.25:
-			var score := k + side * 2.0
-			if score < least:
-				least = score
-				best = u
+		if k < -m.tall or k > least + 4.0 or (from + dir * k).distance_to(c) > m.tall * 1.5 + m.r + 1.5: continue
+		var thick := maxf(0.25, m.r * 0.6) + m.fall_v * 0.05      # what comes down is where he pointed a moment ago
+		for q: Array in m.fig.limbs_now():
+			var p := Geometry3D.get_closest_points_between_segments(from, from + dir * 90.0, q[0], q[1])
+			var away := from.distance_to(p[0])
+			if away >= least or p[0].distance_to(p[1]) > thick + 0.012 * away: continue
+			if World.clear(from, p[0]) < 0.95 and World.clear(from, c) < 0.95: break      # behind a wall
+			least = away
+			best = m
 	return best
 
 static func wake(unit: Unit, by: Unit = null) -> void:

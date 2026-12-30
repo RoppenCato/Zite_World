@@ -25,6 +25,8 @@ func tick(dt: float) -> void:
 		_land = 1.0
 		var z := Zones.at(Main.it.hero.at.x, Main.it.hero.at.z)
 		if z: UiMap.lands[z] = true
+		UiPages.walk(Main.it.hero.at.x, Main.it.hero.at.z)
+		UiPages.here(UiPages.at(Main.it.hero.at.x, Main.it.hero.at.z))
 	_seen = lerpf(_seen, _town if Ui.place.hub else _wide, 1.0 - exp(-6.0 * dt))
 	if absf(_seen - (_town if Ui.place.hub else _wide)) < 0.5: _seen = _town if Ui.place.hub else _wide
 	queue_redraw()
@@ -75,6 +77,10 @@ func _draw() -> void:
 		if d.length() > R - 9.0:
 			if q.get("dim", false) or q.get("unlit", false) and q.id != Ui.place.hub or not (q.kind == "?" or q.kind == "waystone" and d.length() < R * 3.0): continue      # its rim shows the way to what can be handed in, not every quest of the land; to a stone he has not touched only in its own town
 			d = d.normalized() * (R - 9.0)
+		if q.kind in ["!", "?"]:
+			var w := 21.0 if q.get("dim", false) else 24.0
+			draw_texture_rect(UiPlates.mark_pic(q.kind + ("-" if q.get("dim", false) else ""), true), Rect2(m + d - Vector2(w, w) * 0.5, Vector2(w, w)), false)
+			continue
 		UiMap.draw_mark(self, q, m + d, 0.74 if q.kind in UiMap.SERVES else 0.82)
 	UiMap.draw_him(self, m, h.yaw, 0.9)
 	UiLook.put(self, "ring", m, R * 240.0 / 106.0)

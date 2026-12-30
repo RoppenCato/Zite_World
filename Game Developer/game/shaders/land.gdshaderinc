@@ -19,6 +19,9 @@ float land_height(vec2 p){ float h=land_at(clamp(p,vec2(-w_land.x),vec2(w_land.x
   vec2 q=textureLod(w_beyond,p/(2.*w_land.w)+.5,0.).rg; float r=1.-abs(textureLod(w_noise,p*.00031,3.).r*2.-1.), r2=1.-abs(textureLod(w_noise,p*.00093+.37,4.).r*2.-1.), g=textureLod(w_noise,p*.0019,5.).g;
   return mix(h,q.r+q.g*(r*r*.95+r2*r2*.35+g*.12-.25),smoothstep(0.,340.,e)); }
 vec3 land_normal(vec2 p,float e){ float l=log2(max(e/w_land.y,1.)); vec2 u=land_uv(p), k=vec2(e/w_land.y/w_land.z,0.); return normalize(vec3(textureLod(w_height,u-k.xy,l).r-textureLod(w_height,u+k.xy,l).r,2.*e,textureLod(w_height,u-k.yx,l).r-textureLod(w_height,u+k.yx,l).r)); }
+/* where two kinds of ground meet, their edge is ragged: what lies at p is what the maps say of ragged(p). The ground, and all that grows on it, or grass stands on the stones */
+vec2 ragged(vec2 p){ return p+(textureLod(w_noise,p*.047,0.).rg-.5)*3.4+(textureLod(w_noise,p*.21,0.).rg-.5)*1.1; }
+float grown(vec2 q){ vec2 u=land_uv(q); return textureLod(w_tint,u,0.).a*(1.-smoothstep(.25,.50,textureLod(w_ground2,u,0.).b)); }      // how thick grass grows at such a place, none on paving
 vec3 paint(vec3 c){ return pow(max(c,0.),vec3(2.2)); }      // a colour as painted, as the light reckons with it
 /* under a crown, at the foot of a wall: x how much of the sky's light is left, y how much blossom hangs over it. under(): what that does to the light that is not the sun's: less of it, and cooler. crown_sun(): past where real shadows are drawn, the crowns' shade stands for them */
 vec2 crown_at(vec2 p){ if(!on_land(p)) return vec2(1.,0.); vec2 c=textureLod(w_crown,(p/w_land.x)*.5+.5,0.).rg; return vec2(c.r,1.-c.g); }

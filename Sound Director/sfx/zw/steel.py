@@ -19,12 +19,13 @@ def ground(i, r, sec=1.0, size=1.0): return mix((highpass(strike(ref("impactMini
 
 # ---------------------------------------------------------------- swings and what they meet
 
-@snd("swing_light", 5, -25, far=14, what="A light blade through the air (dagger, wand, sword in one hand)")
-def f(i, r): return mix((sw(["Seax Swing", "Dagger Swing", "swing_e", "Seax Swing", "swing_f"][i], [0, 0, 0, 1, 0][i], 1.05), 0, 0), (air_(.24, r, 500, 2100, .8), 0, -5))
+# He strikes with mouse1, held or clicked, and often into the air (Robin, 2026-12-30): eight takes, the first five as they were
+@snd("swing_light", 8, -25, far=14, what="A light blade through the air (dagger, wand, sword in one hand)")
+def f(i, r): return mix((sw(["Seax Swing", "Dagger Swing", "swing_e", "Seax Swing", "swing_f", "Sabre Swing", "Dagger Swing", "Sabre Swing"][i], [0, 0, 0, 1, 0, 0, 1, 1][i], [1.05, 1.05, 1.05, 1.05, 1.05, 1.0, .97, 1.08][i]), 0, 0), (air_(.24, r, 500, 2100, .8), 0, -5))
 
 
-@snd("swing_heavy", 5, -23, far=18, what="Two hands: a slower, lower swing that rises to the blow")
-def f(i, r): return mix((sw(["Axe Swing", "Axe Swing", "swing_f", "Axe Swing", "swing_e"][i], [0, 1, 0, 2, 0][i], [.8, .75, .66, .72, .68][i]), 0, -1), (air_(.42, r, 220, 950, 1.0, .6), 0, 0))
+@snd("swing_heavy", 8, -23, far=18, what="Two hands: a slower, lower swing that rises to the blow")
+def f(i, r): return mix((sw(["Axe Swing", "Axe Swing", "swing_f", "Axe Swing", "swing_e", "Axe Swing", "Sabre Swing", "Seax Swing"][i], [0, 1, 0, 2, 0, 3, 2, 3][i], [.8, .75, .66, .72, .68, .77, .66, .64][i]), 0, -1), (air_(.42, r, 220, 950, 1.0, .6), 0, 0))
 
 
 @snd("strike_flesh", 6, -19.5, far=18, kind="hit", what="Steel meets hide or skin: slap, weight, a little wet")
@@ -49,10 +50,17 @@ def f(i, r): return mix((strike(ref("impactPunch_heavy_00%d" % i, r=.8, hi=1500)
 def f(i, r): return mix((flesh(i + 3, 1.5, -10), 0, 0), (boom(.35, 170, 48, .1), 0, -1), (iron(i, .8, .12), 0, -6), (blade(i, .9, .25), 0, -8), (blast(.2, r, 7000, 800, .06, .03), 0, -6), sec=.6)
 
 
-@snd("miss", 3, -28, far=12, what="It goes past")
-def f(i, r): return air_(.3, r, 400, 1500, .8, .4)
+@snd("miss", 6, -30, far=12, what="It goes past: the end of the swing, dull, a real blade and hardly any noise")
+def f(i, r): return mix((highpass(lowpass(sw(["Seax Swing", "Axe Swing", "Dagger Swing", "Sabre Swing", "Axe Swing", "Spear Swing"][i], [2, 2, 2, 2, 4, 2][i], [.9, .85, .85, .88, .8, .82][i]), 2600), 220), 0, 0), (air_(.3, r, 300, 1000, .8, .35), 0, -9))
 @snd("dodge", 3, -26, far=12, what="Out of the way: cloth and a foot")
 def f(i, r): return mix((air_(.28, r, 350, 1100, .9, .35), 0, 0), (ref("cloth%d" % (1 + i), lo=300), .02, -3), (strike(ref("footstep_grass_00%d" % i), .08), .16, -6), sec=.4)
+# His dodge, on Ctrl every three seconds of play (Robin, 2026-12-30): six takes, soft; the push, cloth that turns over, the foot that catches him
+def roll_(i, r): return mix((strike(lowpass(ref("footstep_grass_00%d" % (i % 5), r=.9), 2500), .07), 0, -5), (cloth_(i, [1.0, .92, 1.08, .96, 1.04, .88][i]), .01, 0), (cloth_(i + 2, [.8, .86, .82, .9, .78, .84][i]), .13, -4), (air_(.3, r, 280, 900, .9, .4), 0, -6), (thud(i, 1.0, .07), .25 + r.uniform(0, .03), -6), (strike(ref("footstep_grass_00%d" % ((i + 2) % 5), r=.95, hi=4000), .06), .27 + r.uniform(0, .03), -5), sec=.5)
+def cloth_(i, r_=1.0): return ref("cloth%d" % (1 + i % 4), r=r_, lo=180, hi=5500)
+@snd("dodge_roll", 6, -27.5, spread=.05, what="He rolls out of the way: a push, cloth, a foot that catches him")
+def f(i, r): return roll_(i, r)
+@snd("dodge_roll_plate", 6, -27, spread=.05, what="The same in plate: small irons settle with him")
+def f(i, r): return mix((roll_(i, r), 0, 0), *[(strike(ref("impactMetal_light_00%d" % ((i + k) % 5), r=[.95, 1.1, .85][k], lo=500, hi=5000), .05), [.06, .2, .3][k] + r.uniform(0, .02), [-15, -12, -10][k]) for k in range(3)], sec=.55)
 @snd("shield_block", 4, -18, far=20, kind="hit", what="The shield takes it: wood, iron rim, weight in the arm")
 def f(i, r): return mix((strike(ref("impactWood_heavy_00%d" % i, r=.85), .12), 0, 0), (iron(i, .8, .14), 0, -3), (strike(ref("impactPunch_heavy_00%d" % i, r=.8), .08), 0, -3), sec=.5)
 @snd("parry_ring", 3, -18.5, far=20, kind="hit", what="Turned aside: blade on blade, a ring")

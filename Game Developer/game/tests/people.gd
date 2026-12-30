@@ -44,6 +44,9 @@ func play() -> void:
 	if Main.args.get("only", "") == "waits":
 		await _waits()
 		return
+	if Main.args.get("only", "") == "clicks":
+		await _clicks()
+		return
 	if Main.args.get("only", "") == "fast":
 		await _fast()
 		return
@@ -560,6 +563,7 @@ func _fights(mob: String) -> void:
 		look_at_(u.at.x, u.at.z)
 		await secs(0.25)
 		t += 0.25
+	Combat.attack(false)
 	want(u.dead, "he fells it himself (%s, he has %d of %d left)" % [u.name, int(Combat.hero.hp), int(Combat.hero.hp_max)])
 	await step(4)
 	want(int(Quests.entry("sb_drops").counts[0]) > had, "and the quest counts it")
@@ -916,9 +920,9 @@ func _mounts_heard() -> void:
 		side = [1.6, 0.2, 7.0]
 		await pic("on_" + id)
 		side = []
-		var l: Array = ["_call", "_idle", "_step"] + (["_wing"] if id == "mount_starwyrm" else [])
+		var l: Array = ["_call", "_idle", "_run" if Snd.has(id + "_run") else "_step"] + (["_wing"] if id == "mount_starwyrm" else [])
 		var none := l.filter(func(q: String) -> bool: return not id + q in Snd.heard or not Snd.has(id + q))
-		want(none.is_empty(), "and it is heard: %s, %d steps%s" % [", ".join(l), Snd.heard.count(id + "_step"), "" if none.is_empty() else ", but not " + str(none)])
+		want(none.is_empty(), "and it is heard: %s, %d steps%s" % [", ".join(l), Snd.heard.count(id + l[2]), "" if none.is_empty() else ", but not " + str(none)])
 		if id != "mount_starwyrm": want(not "mount_starwyrm_wing" in Snd.heard, "no wings on it")
 		Folk.mount()
 		await secs(0.3)
@@ -1022,6 +1026,58 @@ func _waits() -> void:
 	var kept := Stones._give().duplicate(true)
 	Stones._take(kept)
 	want(Mounts.pick == "mount_moonstag" and Waits.sent.size() == 3, "and it is kept")
+	Mobs.peace = false
+
+## "It should be easy to see you got them highlighted and interact with them" (Robin): from every side and far off a click beside him is still for him, his name and his mark are his too; E from 4.5 m;
+## a boar, a body and a piece that lie by him do not take it from him; he looks up.
+func _clicks() -> void:
+	Mobs.peace = true
+	Sheet.set_level(8)
+	for who: String in ["odrin", "maela", "hettie", "bergit", "florian"]:
+		if not Folk.people.has(who): continue
+		var p: Person = Folk.people[who]
+		var hits := 0
+		var of := 0
+		var said := []
+		for far: float in [4.0, 12.0, 25.0]:
+			for side_: float in [0.4, -0.9]:
+				var a := p.home_yaw + side_
+				await tp(p.at.x + sin(a) * far, p.at.z + cos(a) * far, p.at.x, p.at.z)
+				await secs(1.5)
+				var clear := World.clear(View.cam.global_position, p.at + Vector3(0, p.tall * 0.55, 0)) >= 0.9
+				var right := View.cam.global_basis.x
+				for o: Array in [["his feet", right * 0.0 + Vector3(0, 0.15, 0)], ["his middle", Vector3(0, p.tall * 0.5, 0)], ["left of him", right * -0.55 + Vector3(0, p.tall * 0.6, 0)], ["right of him", right * 0.55 + Vector3(0, p.tall * 0.4, 0)], ["over his head", Vector3(0, p.tall + 0.35, 0)]]:
+					var g := View.cam.unproject_position(p.at + o[1])
+					if not clear: continue
+					of += 1
+					if Does._person(g).get("id", "") == who: hits += 1
+					else: said.append("%s at %.0f m: %s" % [o[0], far, str(Does._person(g).get("id", "nobody"))])
+		want(of > 0 and hits >= of * 0.9, "%s: %d of %d points round him are his%s" % [who, hits, of, " (%s)" % ", ".join(said) if said else ""])
+		var y := p.home_yaw
+		await tp(p.at.x + sin(y) * 4.4, p.at.z + cos(y) * 4.4, p.at.x, p.at.z)
+		await secs(1.2)
+		want(Folk.near().get("id", "") == who, "E from %.1f m is for %s: %s" % [p.d, who, str(Folk.near().get("do", ""))])
+		var m := Trial.mob("goblin_scavenger", 2.0, 8)      # one walks up beside him, and one lies there
+		m.at = p.at + Vector3(cos(y), 0, -sin(y)) * 1.1
+		await step(2)
+		m.at = p.at + Vector3(cos(y), 0, -sin(y)) * 1.1
+		var u := Does.under(View.cam.unproject_position(p.at + Vector3(0, p.tall * 0.5, 0)))
+		want(u == null and Folk.near().get("id", "") == who, "with a goblin beside him a click on him is for him (%s)" % ("him" if u == null else u.name))
+		want(Does.under(View.cam.unproject_position(m.chest())) == m, "and one on the goblin is for the goblin")
+		m.hp = 1.0
+		Combat.fell(m, Combat.hero, {"id": "w_attack"})
+		Combat.hero.in_fight = false
+		await secs(1.5)
+		key(KEY_E)
+		await step(2)
+		key(KEY_E, false)
+		await secs(0.6)
+		want(Folk.with == who, "beside a body E still speaks to %s (%s)" % [who, Folk.with])
+		var to_him := absf(angle_difference(p.yaw, atan2(hero().at.x - p.at.x, hero().at.z - p.at.z)))
+		want(to_him < 0.35 or p.row.get("way", "") == "sit", "he has turned to him (%.0f degrees off)" % rad_to_deg(to_him))
+		await pic("speaks_" + who)
+		await _shut()
+		Mobs.clear()
 	Mobs.peace = false
 
 ## The fastest of them where it is hard: through a town and its gates, along water and into it, up and down what is steep, a door. The land must be there, his feet on it, and the eye behind him.

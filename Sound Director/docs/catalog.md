@@ -18,3 +18,4 @@ All of it lies as the game wants it in `out\game\sounds\`. **Delivered** means m
 | Nine weathers, thunder near and far | `sfx\zw\weather.py` | `out\drop-12-weather\` | delivered 2026-12-30 |
 | Under the water, the sunken chest, the elixir | `sfx\zw\water.py` | `out\drop-13-water\` | delivered 2026-12-30 |
 | All of it together: seven moments of the landed game | `tools\mix\`, `mix.json` | `out\drop-14-together\` | delivered 2026-12-30 |
+| The great crystal calls her | `sfx\zw\dawn.py` | `out\drop-15-the-great-one-calls\` | delivered 2026-12-30 |

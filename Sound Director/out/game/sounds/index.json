@@ -1131,7 +1131,8 @@
   "weather_stars": {"f": ["weather_stars_0.ogg"], "g": 0.1173, "bus": "World", "loop": 1},
   "weather_storm": {"f": ["weather_storm_0.ogg"], "g": 0.2722, "bus": "World", "loop": 1},
   "breath_out": {"f": ["breath_out_0.ogg", "breath_out_1.ogg", "breath_out_2.ogg"], "g": 0.1963, "spread": 0.03},
-  "swim_under": {"f": ["swim_under_0.ogg", "swim_under_1.ogg", "swim_under_2.ogg", "swim_under_3.ogg", "swim_under_4.ogg", "swim_under_5.ogg", "swim_under_6.ogg", "swim_under_7.ogg"], "g": 0.2318, "spread": 0.08}
+  "swim_under": {"f": ["swim_under_0.ogg", "swim_under_1.ogg", "swim_under_2.ogg", "swim_under_3.ogg", "swim_under_4.ogg", "swim_under_5.ogg", "swim_under_6.ogg", "swim_under_7.ogg"], "g": 0.2318, "spread": 0.08},
+  "dawn_calls": {"f": ["dawn_calls_0.ogg"], "g": 1.0, "spread": 0.0, "far": 40}
  },
  "music": {
   "title": {"f": ["music_title_0.ogg"], "g": 0.8811, "name": "The Zite", "loop": 1},

@@ -55,5 +55,13 @@ def f(i, r): return hall(mix((lit("A4", r), .06, -1), (note("glasses", "A5", .7,
 @snd("dawn_lit_thunder", 1, -24, far=40, spread=.0, what="The crystal of thunder is lit: E, deep, men's voices and a drum far off")
 def f(i, r): return hall(mix((lit("E4", r), .06, -1), (note("choirm", "E3", .8, 3.0), .08, 0), (note("choirm", "E4", .7, 3.0), .1, -5), (strike(lowpass(skin("warsoft", 0), 300)[:SR], .4), 0, 0), (arcs(.5, r, 22, 1500, 8000, lambda u: u ** 1.5), .02, -12)), 2.6, -9, 5000)
 
+# The great one calls her who stands with her back to it, twice, 1.4 s apart, while the song goes on. D, where the call of the Zite begins; a bell whose overtones are octaves and fifths only:
+# a bell of bronze has a minor third in it and sounds like a warning, and a major one would be the F sharp that the stair keeps back. Dull at the top and with much room: it comes from behind.
+KIND = [(.5, -13), (1, -5), (1.5, -12), (2, 0), (3, -7), (4, -4), (6, -12), (8, -15), (12, -24)]
+@snd("dawn_calls", 1, -21.5, far=40, spread=.0, what="The great crystal calls her: one deep, kind note, a very large bell of glass")
+def f(i, r):
+    x = mix((modes(HZ("D3"), 2.4, r, KIND, 3.4, beat=.0015, soft=.16), .03, 0), (note("glasses", "D4", .8, 2.0), .0, -4), (note("glasses", "D5", .7, 2.0), .02, -10), (note("choirm", "D3", .6, 1.6), .0, -10))
+    return env(hall(lowpass(x, 5200), 1.3, -9, 3600), (0, 0), (.9, 0), (1.4, -7), (1.75, -18), (1.98, -60))[:int(1.98 * SR)]
+
 
 if __name__ == "__main__": import kit; kit.FLAT = True; kit.run()

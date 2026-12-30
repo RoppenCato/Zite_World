@@ -389,6 +389,7 @@ static func gain(n: float) -> float:
 
 static func _began(src: Unit, dst: Unit) -> void:
 	if src != hero and dst != hero and (src == null or src.foe): return
+	if dst.has_method("lives_on"): return      # a crystal is nobody to fight with
 	_fight = 0.0
 	if src: src.in_fight = true
 	dst.in_fight = true

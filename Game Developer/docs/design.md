@@ -221,7 +221,7 @@ Shared wait between skills 1.3 s (haste shortens it, never under 0.9). Rank n of
 
 | Id | Name | Learnt at (ranks) | Cost | Wait | What it does |
 | --- | --- | --- | --- | --- | --- |
-| `w_attack` | Attack | 1 | | swing | swings by the weapon's speed while in reach |
+| `w_attack` | Attack | 1 | | swing | with the left mouse button, by the weapon's speed |
 | `w_crushing_blow` | Crushing Blow | 1 8 16 24 32 40 48 56 | 15 | | instant: weapon and more |
 | `w_war_cry` | War Cry | 2 12 22 32 42 52 | 10 | | more strength, 5 min |
 | `w_charge` | Charge | 4 26 46 | gives 15 | 10 | 6 to 25 m: rushes in, dazes 1.2 s |
@@ -248,7 +248,7 @@ Talent-given: `w_mortal_wound` (Warlord), `w_blood_frenzy` (Berserker), `w_shiel
 
 | Id | Name | Learnt at (ranks) | Cast | Wait | What it does |
 | --- | --- | --- | --- | --- | --- |
-| `m_wand` | Spark | 1 | swing | | a small bolt by itself when nothing is cast (costs nothing) |
+| `m_wand` | Spark | 1 | swing | | a small bolt with the left mouse button (costs nothing) |
 | `m_fireball` | Fireball | 1 7 13 19 25 31 37 43 49 55 | 2.0 | | strikes and burns 6 s |
 | `m_frostbolt` | Frostbolt | 2 9 15 21 27 33 39 45 51 57 | 1.8 | | strikes and slows 40 % for 5 s |
 | `m_thunderbolt` | Thunderbolt | 4 11 17 23 29 35 41 47 53 59 | 1.8 | | crits more; a crit jumps to two more; gives a Static Charge |
@@ -342,5 +342,5 @@ Every zone ends with its lair bosses. The thread: the splinter glows; each zone'
 
 ## 8. Keys
 
-WASD move (A and D sidestep), mouse: a free cursor; left or right button held turns the eye; click takes a target, right click attacks or talks; wheel zooms. **Tab** next enemy, **1-9, 0, -, =** first bar, **Shift + the same** second bar, **Space** jump, **Q** dodge (6 s wait), **E** use or talk, **F** nearest target and attack, **R** run by itself, **Z** mount, **X** sit,
-**B** bags, **C** character, **P** spellbook, **N** talents, **L** quests, **M** map, **V** name plates, **H** Homeward Charm, **Esc** lets go of the target, then the menu, **F8** a report by voice, **F11** full screen.
+WASD move (A and D sidestep), mouse: a free cursor; the left button strikes, clicked or held (Robin, 2026-12-30); the right one held turns him and the eye, clicked it talks, takes or chooses an enemy; the wheel zooms, held and drawn it turns the eye alone. **Tab** next enemy, **1-9, 0, -, =** first bar, **Shift + the same** second bar, **Space** jump, **Q** dodge (3 s wait: Robin, 2026-12-30), **E** use or talk, **F** nearest target and attack, **R** or mouse4 run by itself, **Z** mount, **X** sit,
+**B** the bag, **Shift + B** all bags, **Shift** over a thing: what he wears beside it, **C** character, **P** spellbook, **N** talents, **L** quests, **M** map, **V** name plates, **H** Homeward Charm, **Esc** lets go of the target, then the menu, **F8** a report by voice, **F11** full screen.

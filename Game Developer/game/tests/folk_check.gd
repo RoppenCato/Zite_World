@@ -150,6 +150,7 @@ func _quests() -> void:
 					Sheet.cls = c
 					var i := Quests.make(s, id)
 					want(i.kind != "material" and int(i.level) <= int(r.level) + 1, "%s gives a %s a true thing he can use: %s (%d)" % [id, c, i.name, i.level])
+					want(str(i.get("cls", "")) in ["", c], "%s: what a %s gets there is for him: %s" % [id, c, i.name])
 	want(Waits.rows().map(func(id: String) -> String: return T[id].brings) == Mounts.ALL.keys(), "each mount comes to him by a quest of its own: %s" % str(Waits.rows()))
 	frag.sort()
 	want(frag == [1, 2, 3, 4, 5, 6, 7, 8], "eight pieces, each once: %s" % str(frag))

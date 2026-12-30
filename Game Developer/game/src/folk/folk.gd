@@ -7,7 +7,7 @@ extends RefCounted
 ## rising), passer.gd (who has somewhere to go), streets.gd (the ways of a town, found by themselves), lent.gd (their movements), carried.gd (what they carry), mounts.gd, waits.gd (the mounts that come to him), finds.gd (things to gather, chests, herbs), glow.gd (their light).
 
 const AHEAD := 200.0             ## metres: whoever lives nearer is read beside the game
-const REACH := 3.4
+const REACH := 4.6               ## so near E speaks to him, and a click a step farther
 
 static var list: Array[Dictionary] = []                      ## those near: {"id", "name", "words", "at", "yaw", "tall", "node", "mark" ("!" "?" ""), "dim", "line", "kind", "d", "hub"}
 static var with := ""                                        ## whom he speaks with
@@ -15,6 +15,7 @@ static var people := {}                                      ## id -> Person, al
 static var _of := {}                                         ## id -> row
 static var _root: Node3D
 static var _near := {}
+static var _pointed := ""        ## whom the pointer is on
 static var _marked := 0.0
 static var _about: Array[Person] = []                         ## those within AHEAD of him: nobody else is looked at every frame
 static var _from := Vector3.INF
@@ -33,6 +34,7 @@ static func start(main: Node3D) -> void:
 	people = {}
 	_of = {}
 	_near = {}
+	_pointed = ""
 	_about.clear()
 	_from = Vector3.INF
 	_to_come = []
@@ -159,6 +161,7 @@ static func tick(dt: float) -> void:
 	DawnScene.tick(dt, h.at)
 	_places(dt, h.at)
 	if with != "" and (Ui.panel == "" or people.has(with) and people[with].d > REACH + 3.0): _part()
+	_points(dt)
 	_near = _nearest(h)
 	_prompt()
 	if _plate_them: _plates()
@@ -194,6 +197,17 @@ static func _ends(id: String) -> bool:
 				for n: String in (v.values() if v is Dictionary else [v]): _enders[n] = true
 	return _enders.has(id)
 
+static var _point := 0.0
+static func _points(dt: float) -> void:
+	_point -= dt
+	if _point > 0.0: return
+	_point = 0.1
+	_pointed = ""
+	var c := View.cam
+	if c == null or Ui.panel != "" or Main.it.hands.steer or not list.any(func(q: Dictionary) -> bool: return q.d < REACH): return
+	var m: Vector2 = Main.it.hands.mouse
+	_pointed = str(under(c.project_ray_origin(m), c.project_ray_normal(m)).get("id", ""))
+
 static func _nearest(h: Hero) -> Dictionary:
 	if h.down or Mounts.on != "" and h.v.length() > 1.0: return {}
 	var best := {}
@@ -206,6 +220,8 @@ static func _nearest(h: Hero) -> Dictionary:
 		var w := way.length() - 1.2 * look.dot(way.normalized())      # what he faces goes before what is behind him
 		if q.kind == "waystone": w -= 1.8      # from its edge: it is wide
 		elif q.kind == "person":
+			if way.length() > 0.1 and look.dot(way.normalized()) > 0.6: w -= 1.4      # whom he looks at he means, whatever lies about ("it should be easy to ... interact with them", Robin)
+			if q.id == _pointed: w -= 3.0      # and whom the pointer is on above all
 			if q.mark != "" and not q.dim: w -= 0.8
 			elif people[q.id].row.does.is_empty(): w += 1.2      # who only passes by does not take the key from a stone or a chest
 		if w >= least: continue
@@ -242,6 +258,7 @@ static func near() -> Dictionary: return _near               ## whom E would spe
 static func speak(id: String) -> void:
 	if people.has(id):
 		if people[id].d > REACH + 2.0: return
+		if not Hero.it.moves(): Hero.it.turn(people[id].at)
 		if people[id] is Passer:      # he has somewhere to go: a word, and on
 			if people[id].line == "": people[id]._speak_up()
 			return
@@ -253,19 +270,33 @@ static func speak(id: String) -> void:
 	elif id.begins_with("wait "): Waits.touch()
 	else: Finds.touch(id)
 
-## The one the pointer is on: from the eye along dir. An entry of the list, or {}.
+## The one the pointer is on: from the eye along dir. An entry of the list, or {}. He is wider than he looks, the more so the farther off, and his name and his mark are his too; of several the one whose middle it is nearest to,
+## and who only passes by gives way to who has something to say. pointed_off: how far from his middle, 0 to 1.
+static var pointed_off := 1.0
 static func under(from: Vector3, dir: Vector3) -> Dictionary:
 	var best := {}
-	var least := 60.0
+	var least := INF
+	pointed_off = 1.0
 	for q in list:
-		var c: Vector3 = q.at + Vector3(0, q.tall * 0.5, 0) - from
-		var t := c.dot(dir)
-		if t < 0.0 or t > least: continue
-		var off := c - dir * t
-		if Vector2(off.x, off.z).length() < 0.55 and absf(off.y) < q.tall * 0.6:
-			least = t
-			best = q
+		if not q.get("at") is Vector3 or q.get("kind", "person") != "person": continue
+		var c: Vector3 = q.at - from
+		var far := c.dot(dir)
+		if far < 0.0 or far > 60.0 or (c - dir * far).length() > 5.0: continue
+		var top := float(q.tall) + (0.75 if q.mark != "" else 0.3)
+		var p := Geometry3D.get_closest_points_between_segments(from, from + dir * 65.0, q.at + Vector3(0, 0.3, 0), q.at + Vector3(0, top, 0))
+		var off := p[0].distance_to(p[1]) / minf(0.62 + 0.02 * far, 1.3)
+		if off > 1.0: continue
+		var w := off + 0.05 * far + (0.6 if people[q.id] is Passer else 0.0)
+		if w >= least or World.clear(from, q.at + Vector3(0, q.tall * 0.55, 0)) < 0.9 and World.clear(from, q.at + Vector3(0, q.tall * 0.95, 0)) < 0.9: continue
+		least = w
+		best = q
+		pointed_off = off
 	return best
+
+## Whether a click there is for one of the people rather than for this one who stands by: never in a fight, and else whoever's middle the pointer is nearer to. off: how far it is from that one's middle, 0 to 1.
+static func rather(from: Vector3, dir: Vector3, u: Unit, off: float) -> bool:
+	if Combat.hero.in_fight or u.in_fight or u == Combat.target: return false
+	return not under(from, dir).is_empty() and pointed_off < off
 
 static func waystones() -> Array: return Stones.all()        ## [{"id", "name", "at", "known": bool, "levels": [a, b]}]
 static func travel(id: String) -> void: Stones.travel(id)

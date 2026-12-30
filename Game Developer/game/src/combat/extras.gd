@@ -523,7 +523,7 @@ static func _drink(id: String, n: String) -> bool:
 		Combat.lay(h, u.aura)
 	_wait(id, float(u.get("wait", 60.0)))
 	Feel.gleam("potion_cast", {"unit": h, "school": "nature" if u.has("heal") else "frost"}, 0.9)
-	Feel.sound("potion", null, 1.0, 1.0, "pop")
+	Feel.sound("elixir" if n.begins_with("elixir") else "potion", null, 1.0, 1.0, "pop")
 	Bus.it.used.emit(id)
 	return true
 

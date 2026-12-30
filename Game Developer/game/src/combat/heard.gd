@@ -9,7 +9,8 @@ extends RefCounted
 const LIKE := {
 	"m_wand_cast": "m_wand", "m_meteor_fly": "m_meteor_fall", "m_crystal_tomb_hit": "m_crystal_tomb_end", "m_chain_lightning_go": "m_thunderbolt_go", "m_cinderbrand_hit": "m_cinderbrand", "m_hush_hit": "m_hush", "m_wildfire_hit": "m_wildfire",
 	"m_discharge_hit": "m_discharge", "m_phoenix_rise": "m_phoenix_end", "m_ice_lance_hit": "m_frostbolt_hit", "conflagration": "m_wildfire", "flashover": "m_discharge", "rime_mirror": "m_frost_ring", "absolute_zero": "shatter", "thundering_hit": "proc_thundering",
-	"potion": "potion_drink", "w_earthshaker_cast": "swing_heavy", "w_earthshaker_hit": "w_earthshaker", "w_faultline_cast": "swing_heavy", "w_faultline_hit": "w_faultline", "hot_streak": "static_full", "volley_hit": "arrow_hit", "zite_wave": "m_kindled_mind"}
+	"dive_in": "water_dive", "dive_out": "water_rise", "breath_low": "water_low", "breath_out": "water_low", "hero_gasp": "water_breath",
+	"potion": "potion_drink", "elixir": "elixir_drink", "w_earthshaker_cast": "swing_heavy", "w_earthshaker_hit": "w_earthshaker", "w_faultline_cast": "swing_heavy", "w_faultline_hit": "w_faultline", "hot_streak": "static_full", "volley_hit": "arrow_hit", "zite_wave": "m_kindled_mind"}
 const RACES := {"slime": "slime", "undead": "bone", "elemental": "stone", "construct": "stone", "plant": "wood", "shadow": "ghost"}
 ## Those whose race says it wrongly.
 const MADE := {"dummy": "wood", "mummy": "flesh", "mummy_priest": "flesh", "drowned_dead": "flesh", "frost_wraith": "ghost", "dark_knight": "armour", "sand_spirit": "ghost", "water_elemental": "slime", "forest_sprite": "wood", "stone_golem": "stone"}

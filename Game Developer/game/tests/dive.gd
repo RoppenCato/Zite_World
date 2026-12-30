@@ -130,6 +130,7 @@ func _looks() -> void:
 func _breath() -> void:
 	await _there()
 	var hp := Combat.hero.hp
+	Snd.heard.clear()
 	hold("dive")
 	var t := 0.0
 	while not hero().spent and t < 30.0:
@@ -149,6 +150,9 @@ func _breath() -> void:
 	let("dive")
 	await secs(1.8)
 	want(Combat.hero.hp >= hp and not Combat.hero.dead, "nobody drowns")
+	if not Snd.muted:
+		var L_ := ["water_dive", "water_low", "water_rise", "water_breath"].filter(func(n: String) -> bool: return not n in Snd.heard)
+		want(L_.is_empty() and Snd.it.beds.has("water_under"), "heard: the plunge, his heart, the water off him, the first breath (missing: %s)" % ", ".join(L_))
 	want(hero().breath == Hero.BREATH and not hero().spent, "and he has his breath again (%.1f)" % hero().breath)
 
 func _gills() -> void:

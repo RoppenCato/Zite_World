@@ -66,7 +66,7 @@ An effect that goes on until it is stopped (`_cast _aura _loop`) is either kept 
 
 Taken by walking onto it (`TREAD`), E, F when there is nobody to strike, or a click up to 9 m. Bags full: it stays and says so once. Kept with the save ("drops"). Further off than 80 m, rare and better come into his bag as soon as there is room (until then a star on the map); ordinary ones go after 10 minutes at the latest.
 
-Names are drawn by `Drops.Names` under the boards, none over another. Effects `drop_fly loot_glow drop_taken`; sounds `drop_<rarity> drop_land`, and `loot_<rarity>` as it goes into the bag. To see it: `drop legendary`, `drop epic 6 boss` in play=; Try.bat: the first five he fells give one of each colour.
+Names are drawn by `Drops.Names` under the boards, none over another; while a boss speaks (`UiHud.words_now`) they go over or under his words. Effects `drop_fly loot_glow drop_taken`; sounds `drop_<rarity> drop_land`, and `loot_<rarity>` as it goes into the bag. To see it: `drop legendary`, `drop epic 6 boss` in play=; Try.bat: the first five he fells give one of each colour.
 
 ## What the elixirs do to him (`combat/brews.gd`)
 

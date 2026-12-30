@@ -322,6 +322,9 @@ func words_band(s: Rect2) -> Rect2:
 	var foot := bars.rect(12).position.y - (86.0 if Sheet.cls == "magician" else 38.0)      # over her cast and charges; the warrior has neither
 	return Rect2(s.get_center().x - 470.0, foot - 26.0 * l - 4.0, 940.0, 26.0 * l + 8.0)
 
+## Where they stand now; no size: nobody speaks. A name of what lies on the ground keeps off it (Drops).
+func words_now() -> Rect2: return words_band(Ui.stage()) if _told else Rect2()
+
 func _boss_words(mid: float, s: Rect2) -> void:
 	if _told.is_empty(): return
 	var a := clampf(_told.t * 6.0, 0.0, 1.0) * clampf((float(_told.for) - _told.t) * 2.0, 0.0, 1.0)

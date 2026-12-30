@@ -396,7 +396,7 @@ class Names extends Control:
 	var l := []                            ## [words, where, size, colour]
 	func _draw() -> void: for q: Array in l: UiLook.write(self, q[0], q[1], q[2], q[3], UiLook.strong, 0.5, 3.0)
 
-## The nearest first; one that would lie on another's goes up over it.
+## The nearest first; one that would lie on another's goes up over it. What a boss says is read before any of them: a name goes over or under his words, whichever is nearer.
 static func _tags(dt: float) -> void:
 	_tag_at.clear()
 	_names.l = []
@@ -404,7 +404,9 @@ static func _tags(dt: float) -> void:
 	var c := View.cam
 	var l := list.filter(func(q: Piece) -> bool: return q.lain >= 0.0 and q.node != null)
 	l.sort_custom(func(a: Piece, b: Piece) -> bool: return a.node.position.distance_squared_to(c.global_position) < b.node.position.distance_squared_to(c.global_position))
+	var words := Ui.it.hud.words_now()
 	var took: Array[Rect2] = []
+	if words.has_area(): took.append(words)
 	for q: Piece in l:
 		q.shown = move_toward(q.shown, 1.0 if not hide and q.to.distance_to(Hero.it.at) < TAG * (1.0 if q.rank < 3 else 1.6) else 0.0, dt * 4.0)
 		if q.shown <= 0.0: continue
@@ -413,6 +415,9 @@ static func _tags(dt: float) -> void:
 		var size := 16 + q.rank
 		var w := UiLook.wide(str(q.item.name), size, UiLook.strong)
 		var r := Rect2((p as Vector2) - Vector2(w * 0.5 + 5.0, size), Vector2(w + 10.0, size + 6.0))
+		if r.intersects(words) and r.get_center().y > words.get_center().y and Sheet.cls != "magician":      # under them, if nothing is there; hers are the charges and what she casts
+			var low := Rect2(Vector2(r.position.x, words.end.y + 1.0), r.size)
+			if not took.any(func(o: Rect2) -> bool: return o.intersects(low)): r = low
 		var i := 0
 		while i < took.size():      # up over whichever it would lie on, and from there all of them are asked again
 			if took[i].intersects(r):

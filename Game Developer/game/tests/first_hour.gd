@@ -191,7 +191,7 @@ func _title() -> void:
 		e.pressed = false
 		_send(e)
 		await secs(0.12)
-	await secs(0.5)
+	for i in 6: await get_tree().process_frame      # the field tells its text at a frame's end
 	want(m.name_ == NAMES[cls], "the name is typed by the keys ('%s')" % m.name_)
 	await secs(0.5)
 	await shot("ready to go")

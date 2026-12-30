@@ -5,7 +5,7 @@ const COLOURS := ["top", "mid", "hor", "far", "cloud", "under"]
 const LIGHTS := ["sun", "up", "side", "down"]
 const PAIRS := ["glow", "fog"]
 const NUMBERS := ["stars", "aurora", "rays"]
-const PLAIN := {"wind": 1.0, "clouds": 0.5, "high": 0.5, "moon": 1.0, "galaxy": 0.35, "sun_high": 58.0, "aurora_least": 0.0}
+const PLAIN := {"wind": 1.0, "clouds": 0.5, "high": 0.5, "moon": 1.0, "galaxy": 0.35, "sun_high": 58.0, "aurora_least": 0.0, "volume": 0.0025}
 static var _z := {}
 
 static func lin(c: Variant) -> Vector3:

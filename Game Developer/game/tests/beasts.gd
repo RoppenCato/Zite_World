@@ -263,7 +263,7 @@ func _search() -> void:
 	for item: String in ["warrior_hands_04", UiBeastLore.loot("green_slime").things[0].id, UiBeastLore.loot("skarn").own[0]]:
 		Ui.open("beasts", {"item": item})
 		await secs(0.5)
-		want(B.page == "find" and B.found.size() > 0, "%s: %d leave it" % [item, B.found.size()])
+		want(B.found.size() > 0 and B.page == ("one" if B.found.size() == 1 else "find") and B.thing == item, "%s: %d leave it, on the page '%s'" % [item, B.found.size(), B.page])
 		await _words("item " + item)
 		await pic("item_" + item)
 	want("skarn" in B.found.map(func(q: Dictionary) -> String: return q.id), "Skarn's own thing leads to Skarn")

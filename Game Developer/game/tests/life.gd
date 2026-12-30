@@ -28,6 +28,7 @@ func play() -> void:
 		Sheet.learn_all()
 	Bus.it.felled.connect(_felled)
 	Bus.it.got.connect(func(i: Dictionary, _n: int) -> void: if i.has("rarity") and i.has("slot"): found[i.rarity] = int(found.get(i.rarity, 0)) + 1)
+	Trial.watches = true      # he heeds the shapes on the ground
 	_grow()
 	while Sheet.level < to:
 		var was := Sheet.level
@@ -117,7 +118,7 @@ func _hunt() -> void:
 	var count := func(_a: Unit, b: Unit, _n: float, _h: Dictionary) -> void:
 		if b == Combat.hero: many[0] = maxi(many[0], Mobs.list.filter(func(u: Unit) -> bool: return not u.dead and u.foe and u.in_fight).size())
 	Bus.it.hit.connect(count)
-	var r := await fight(45.0)
+	var r := await bout(to, 45.0)
 	Bus.it.hit.disconnect(count)
 	least = minf(least, Combat.hero.share())
 	var K: Array = kinds.get_or_add("%s %+d" % [to.id, to.level - Sheet.level], [0, 0.0, 0.0, 0, 0])
@@ -137,6 +138,54 @@ func _hunt() -> void:
 		if not Mobs.take(c): break
 	_dress()
 	await step(6)
+
+## One whom he chose, and whoever comes to its help; then he breathes. He steers by the keys, steps out of the shapes on the ground (four of five, and not at once), drinks when it goes badly.
+func bout(first: Unit, most := 45.0) -> Dictionary:
+	var t := 0.0
+	var h := Combat.hero
+	var all: Array = Sheet.known.keys().filter(func(id: String) -> bool: return Rules.ability(id).kind != "passive" and not id in ["w_attack", "m_wand", "m_crystal_tomb", "m_blink", "m_wellspring"])
+	all.sort_custom(func(a: String, b: String) -> bool: return float(Does.num(a).cd) > float(Does.num(b).cd))
+	var warrior := Sheet.cls == "warrior"
+	var reach := 1.5 if warrior else 20.0
+	var reacts := 0.0
+	var heeds := true
+	Combat.aim_at(first)
+	while t < most and not hero().down:
+		var to := first if is_instance_valid(first) and not first.dead and first in Mobs.list else null
+		if to == null or not to.in_fight:      # somebody who is at him goes before one who still sleeps
+			for u in Mobs.list: if not u.dead and u.foe and u.in_fight and u.far(h) < 30.0 and (to == null or not to.in_fight or u.far(h) < to.far(h)): to = u
+		if to == null: break
+		if Combat.target != to: Combat.aim_at(to)
+		main.view.yaw = lerp_angle(main.view.yaw, atan2(to.at.x - h.at.x, to.at.z - h.at.z), 0.5)
+		var danger := Trial.danger(h.at) > 0.0
+		if not danger:
+			reacts = 0.0
+			heeds = randf() < 0.8
+		else: reacts += F
+		var go_ := Vector3.ZERO
+		if danger and heeds and reacts > 0.35: go_ = Trial.step(to.at + (h.at - to.at).normalized() * (reach + to.r))
+		elif to.far(h) > reach: go_ = (to.at - h.at).normalized()
+		_keys(go_)
+		if go_ == Vector3.ZERO or warrior:
+			if not Does.attacking: Combat.attack(true)
+			if roundi(t / F) % 6 == 0 and h.cast.is_empty():
+				if h.share() < 0.35: for p: String in ["potion_health_1", "potion_health_2", "potion_health_3", "potion_health_4"]: if Combat.use("potion:" + p): break
+				for id: String in all:
+					var N := Does.num(id)
+					if N.kind in ["cast", "channel"] and go_ != Vector3.ZERO or h.has(id) or N.aim == "round" and to.far(h) > 4.0: continue
+					if Does.soon(id) > 0.0 or Does.why_not(N, to): continue
+					if Combat.use(id, to.at if N.aim in ["place", "line"] else null): break
+		await step()
+		t += F
+	_keys(Vector3.ZERO)
+	return {"t": t}
+
+func _keys(way: Vector3) -> void:
+	var y := main.view.yaw
+	var f := way.x * sin(y) + way.z * cos(y)
+	var l := way.x * cos(y) - way.z * sin(y)
+	for q: Array in [["forward", f > 0.38], ["back", f < -0.38], ["left", l > 0.38], ["right", l < -0.38]]:
+		if Input.is_action_pressed(q[0]) != q[1]: hold(q[0], q[1])
 
 # ---- what he does with what he has ----
 

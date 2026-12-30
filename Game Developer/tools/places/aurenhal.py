@@ -37,6 +37,7 @@ def stone(edge, lo, ids, axis):
     G = [(a, 3.9) for a in axis]; mid = lambda i: (ramp[i]["f1"] + land_end[i]) / 2; open_ = [(mid(i), math.radians(land_end[i] - ramp[i]["f1"]) * edge(mid(i)) / 2 - .4) for i in ids]
     # the ground (2 m from point to point) runs out as far as edge + 2.6 below and falls from edge - 8 above: the walls' faces stand before it, slabs lie over it
     for d, y, q in ((1.9, lo, G), (-3.6, lo + 4, G + open_)): ring("terrace_wall", lambda f: edge(f) + d, 10, y, q); ring("terrace_walk", lambda f: edge(f) + d, 10, y, q, clear=False)
+    ring("wall_foot", lambda f: edge(f) + 1.9, 10, lo, [(a, 4.9) for a in axis], skip=climbs)
     ring("balustrade", lambda f: edge(f) - 3.4, 5, lo + 8, [(a, 4.2) for a in axis] + open_)
     k = 0
     for f in np.arange(0, 360, math.degrees(2.3 / edge(0))):      # the garden band
@@ -49,8 +50,8 @@ def stone(edge, lo, ids, axis):
 stone(r2, T1, "ad", [AX]); stone(r3, T2, "bc", [AX])
 STAIRS4 = [90.0, 180.0, 285.0, 0.0]
 def round_plaza():
-    for m, dr, step, y, w in (("terrace_wall", 1.9, 6.4, T3, 4.0), ("terrace_walk", 1.9, 6.4, T3, 4.0), ("balustrade", 2.1, 3.3, TOP, 4.3)):
-        L_ = {"terrace_wall": 10, "terrace_walk": 10, "balustrade": 5}[m]; n0 = len(L.things); ring(m, lambda f: r4(f) + dr, step, y, [(a, w) for a in STAIRS4], clear=m != "terrace_walk")
+    for m, dr, step, y, w in (("terrace_wall", 1.9, 6.4, T3, 4.0), ("terrace_walk", 1.9, 6.4, T3, 4.0), ("balustrade", 2.1, 3.3, TOP, 4.3), ("wall_foot", 1.9, 6.4, T3, 4.9)):
+        L_ = {"terrace_wall": 10, "wall_foot": 10, "terrace_walk": 10, "balustrade": 5}[m]; n0 = len(L.things); ring(m, lambda f: r4(f) + dr, step, y, [(a, w) for a in STAIRS4], clear=m != "terrace_walk")
         for t in L.things[n0:]: t["sx"] = round(t.get("sx", 1) * step / L_, 3)
         if m != "terrace_walk": L.occ[-(len(L.things) - n0):] = [L.foot(t) for t in L.things[n0:]]
 
@@ -77,6 +78,7 @@ def slope(q):
         if Y > lo + .1: L.put(A + "terrace_wall", m[0], m[1], yaw, Y=Y - 4, sx=w / 10)
         L.put(A + "balustrade", m[0], m[1], yaw, Y=y(b) + .02, sx=w / 5)
         o = P(R(c) + 1.7, c); wd = w * (R(c) + 1.7) / R(c)
+        L.put(A + "wall_foot", o[0], o[1], yaw, Y=lo, sx=wd / 10)
         if y(b) - lo > 1.6: L.put(A + "terrace_wall", o[0], o[1], yaw, Y=lo - 3.0, sx=wd / 10); L.put(CL + ["flowerbed_a", "rosebush_a", "flowerbed_b", "rosebush_b"][k % 4], o[0], o[1], k * 50, Y=lo + .95, s=.7, clear=False)
     a = f1 + .25; e = (r2 if lo == T1 else r3)(q["f1"]); r0, r1 = e - 6.0, R(f1) + .6; m = P((r0 + r1) / 2, a); w = r1 - r0
     for k in (0, 4): L.put(A + "terrace_wall", m[0], m[1], -a, Y=lo + k, sx=w / 10)      # looks along the way he came up

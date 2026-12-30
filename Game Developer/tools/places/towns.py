@@ -1194,6 +1194,17 @@ def _(m, i): w, h2 = "54548c", "9a98d4"; m.box(-4, -1.5, 0, 2, 15.5, 1.4, w, bev
 
 
 # ---------------------------------------------------------------- what the city's hill asked for besides (mine)
+@K("town/aurenhal/wall_foot", 900)
+def _(m, i):
+    """A bench of stone along the foot of a terrace wall, flower troughs on it: it covers the teeth where the ground's 2 m points run up to the wall."""
+    m.box(0, -1, 1.12, 10.05, 1.42, 1.18, "c9bdc2", bev=.05); m.box(0, .42, 1.14, 10.05, .1, 1.34, "eee4da", bev=.03); [m.box(x, -1, 1.72, .5, 1.42, .14, "ddd0cc", bev=.03) for x in (-5, -2.5, 0, 2.5)]
+    g = np.random.default_rng(11); GREEN = ["5f9a4e", "78b85c", "4f8a50", "8cc86a"]
+    for x, w, c in ((-3.4, 2.3, ["f7a0c8", "ffc8e0", "fff0f6"]), (2.6, 1.7, ["ffd45c", "fff2b0", "ff9e5c"])):
+        m.box(x, .5, .92, w, .26, .52, "cdbfc4", bev=.04)
+        for k in range(int(w / .3)): q = x - w / 2 + .2 + k * .3; m.leaves(q, .86, .92, .24, 6, GREEN, g, .17); m.leaves(q + .1, 1.0, .95, .2, 3, c, g, .12)
+    sb(m, 0, 1.13, 5.03, .66, -1, .5)
+
+
 @K("town/aurenhal/terrace_walk", 1500)
 def _(m, i): m.box(0, 3.55, -2.6, 10.05, .5, 3.4, "cdc1bf", bev=.04); [m.box(-4 + 2 * k, 4.05, -2.6, 1.86, .02, 3.1, ["cbbeba", "c2b4b4"][k % 2], bev=.006) for k in range(5)]; sb(m, 0, -2.6, 5.02, 1.7, 3.5, 4.06)
 

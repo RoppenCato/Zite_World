@@ -20,13 +20,15 @@ func fresh() -> void:
 	var L := _can()
 	var now := L.filter(func(q: Dictionary) -> bool: return Sheet.level >= int(q.level))
 	var later := L.filter(func(q: Dictionary) -> bool: return Sheet.level < int(q.level))
+	var m := Mounts.next()      # what else he may look forward to (Dale): when it is not far off any more, before all else
+	var soon: bool = m and int(m.level) - Sheet.level <= 10
+	if soon: _mount(m)
 	if now.is_empty(): note("You know all that can be taught to you now.").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for q: Dictionary in now: _row(q)
 	if later:
 		note("Later", "Small")
 		for q: Dictionary in later.slice(0, 8): _row(q)
-	var m := Mounts.next()      # what else he may look forward to (Dale)
-	if m: _mount(m)
+	if m and not soon: _mount(m)
 	foot_row()
 	for c in foot.get_children(): c.queue_free()
 	into = foot

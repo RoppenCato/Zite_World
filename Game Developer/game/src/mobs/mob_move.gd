@@ -1,7 +1,7 @@
 class_name MobMove
 extends RefCounted
 ## One thing a mob or a boss does that takes a while, can be seen coming and can be got away from. The kinds of it are in moves.gd; a boss writes his own with the same words. Owner: Curt.
-##   o: its row in data/minds.json: {"id", "kind", "every", "told", "hit" (in plain swings), "from": [least, most] metres, "school", "aura": {...}, "shove": m, "fx": name, "anim": movement, "rest": seconds open after it}
+##   o: its row in data/minds.json: {"id", "kind", "every", "told", "hit" (in plain swings), "from": [least, most] metres, "school", "aura": {...}, "shove": m, "fx": name, "anim": movement, "rest": seconds in which it does nothing after it, "open": seconds dazed after it, and every blow tells}
 ##   after(1.2, func(): ...)         something at that second of it
 ##   each = func(dt): ...            each frame
 ##   mark("circle", {...})           a red shape that ends with it

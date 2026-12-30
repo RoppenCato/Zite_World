@@ -401,6 +401,7 @@ func bout(first: Unit, most := 45.0) -> Dictionary:
 		elif not warrior and to.is_("root") and to.far(h) < 9.0 and h.cast.is_empty(): go_ = (h.at - to.at).normalized()      # it is frozen to the ground: away from it
 		elif to.far(h) > (reach if warrior or t < 5.0 else 28.0) or not warrior and to.far(h) > 4.0 and not Combat.sees(h, to): go_ = (to.at - h.at).normalized()      # he goes where he sees it
 		_keys(go_)
+		if go_ != Vector3.ZERO and danger and heeds and hero().dash_wait <= 0.0 and Trial.reds.any(func(r: Dictionary) -> bool: return not r.misses and r.until - Mobs.clock < 0.45): act("dodge")      # too late to walk: he dodges the way he goes
 		if go_ == Vector3.ZERO or warrior:
 			if not Does.attacking: Combat.attack(true)
 			if roundi(t / F) % 6 == 0 and h.cast.is_empty():
@@ -415,6 +416,7 @@ func bout(first: Unit, most := 45.0) -> Dictionary:
 		await step()
 		t += F
 	_keys(Vector3.ZERO)
+	Combat.attack(false)
 	return {"t": t}
 
 func _keys(way: Vector3) -> void:

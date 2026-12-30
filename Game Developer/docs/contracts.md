@@ -17,7 +17,7 @@ One owner a file. Need something in another's? Ask them, or ask Roland, GD; neve
 | **Curt** | mobs and bosses: where they stand, their minds, specials, lairs' fights, their figures and movements in the game | `src/mobs/`, `data/spawns.json` |
 | **Glenn** | everything on the glass | `src/ui/`, `ui/` |
 | **Stan** | every effect | `src/fx/`, `shaders/fx/`, `data/fx.json` |
-| **Vera** | the Book of Beasts | `src/ui/beasts*.gd` |
+| **Vera** | the Book of Beasts, the great map | `src/ui/beasts*.gd map.gd map_*.gd` |
 | **Dale** | people, quests, trainers, sellers, waystones, mounts, falling and rising | `src/folk/`, `data/npcs.json quests.json shops.json` |
 | **Percy, AD** (a studio) | hero, armour, weapons, mobs, bosses, people, mounts, nature, buildings, icons, map ornaments | delivers in `Art Director/out/<name>/`; Roland, GD copies to `models/`, `ui/icons/` |
 | **Melvin, SD** (a studio) | music, all sounds | delivers in `Sound Director/out/<name>/`; Roland, GD copies to `sounds/` |
@@ -72,7 +72,7 @@ Tables are `data/<name>.json`, read with `Data.table`. `_` begins a note. Ids fr
 - `zone.png` L8 1537: number of the zone in `zones.json`, borders wandering softly; `edge.png` L8: how far from a border.
 - `plants.bin` with `plants.json`: for every model id its places, sorted by blocks of 64 m: float32 x, y, z, yaw, scale, tint. `plants.json`: `{"models": {"nature/sunblossom/oak_a": {"far": 220, "solid": 0.5, "blocks": {"12_30": [first, count]}}}}`.
 - `grass.png` RGBA8 1537: which grass, how high, which flowers, how many.
-- `map.png` 2048: the land painted from above for the map board, as a storybook map; `roads.json` lines; `spots.json` level places found for camps, lairs, waystones, herbs, chests: `{"id", "kind", "x", "y", "z", "yaw", "r"}`.
+- `map.png` 2048: the land painted from above for the small map; `maps/` the painted pages of the great one with `maps.json`; `roads.json` lines; `spots.json` level places found for camps, lairs, waystones, herbs, chests: `{"id", "kind", "x", "y", "z", "yaw", "r"}`.
 - `places/<hub or lair>.json` (Chuck): `{"things": [{"m": "town/aurenhal/house_a", "x", "z", "y" (over the ground, 0 when not said), "yaw", "s", "solid": "box|round|no|walk", "light": {...}}]}`. Ross levels the ground there first (`flat` list in `tools/worldgen/`).
 
 ## 6. Models (Percy, AD delivers), `game/models/`

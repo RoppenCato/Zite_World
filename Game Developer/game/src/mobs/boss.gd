@@ -399,9 +399,9 @@ func _next_move(h: Unit) -> bool:
 		return true
 	return false
 
-func stop_move(broken: bool) -> void:
+func stop_move(broken: bool, opens := true) -> void:
 	var was: bool = move != null and not str(move.o.id) in ["bolt", "stone"]
-	super.stop_move(broken)
+	super.stop_move(broken, opens)
 	if was:
 		pause = maxf(pause, between / quick)
 		sealed(false)

@@ -104,7 +104,7 @@ func play() -> void:
 	Combat.attack(false)
 	await _strike("fire", "m_frostbolt")
 	want(not DawnScene.shines("fire") and DawnScene._hits.fire._said > 0.0, "the wrong spell does not light it, and it says so")
-	want(not Combat.hero.in_fight, "a crystal is no fight")
+	want(not Combat.hero.in_fight, "a crystal is no fight (in one: %s)" % str(Mobs.list.filter(func(u: Unit) -> bool: return u.in_fight).map(func(u: Unit) -> String: return "%s, %.0f m, after him %s" % [u.name, u.far(Combat.hero), u.target == Combat.hero])))
 	want(DawnScene._warm == 0.0, "the great one is dark")
 	_third = -1.0
 	await _light_all()

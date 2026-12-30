@@ -99,6 +99,7 @@ func _draw() -> void:
 	boxes.clear()
 	var shown := []
 	var fast: Dictionary = Ui.it.hud.fast() if _all else {}
+	if fast.has("quests") and fast.has("bars") and fast.bars.position.y - fast.quests.end.y < 40.0: fast.quests.end.y = fast.bars.position.y + 1.0      # no number fits between them
 	for q: Dictionary in _all:
 		var p: Variant
 		if q.has("unit"):
@@ -119,11 +120,17 @@ func _draw() -> void:
 		if mine:
 			x = -92.0 - absf(x) * 0.7
 			y = -float(K[2]) * up - 20.0
+			if Ui.it.hud.vitals.here > 0.5:      # what he loses falls from his bow, at its outer side
+				p = Ui.it.hud.vitals.edge()
+				x = -absf(x + 92.0) * 1.3
+				y = -float(K[2]) * up
 		else:
 			x = signf(x) * maxf(absf(x) * (0.7 + 0.5 * up), (float(q.wide) + float(_mid.get(q.who, [0.0])[0])) * 0.5 + 10.0)
-		var from := 0.5
+		var from := 1.0 if mine and Ui.it.hud.vitals.here > 0.5 else 0.5
 		var box: Variant = Ui.it.hud.plates.of.get(q.who)
 		if box and not mine:      # his name stands there: beside it, at the right, the left, and farther right
+			var more := maxf(0.0, (176.0 - box.size.x) * 0.5)      # whom he has chosen has no name there: as far out all the same, others' names lie round it
+			box = (box as Rect2).grow_individual(more, 0.0, more, 0.0)
 			p = Vector2(box.end.x + 12.0 if q.lane != 1 else box.position.x - 12.0, box.get_center().y + 30.0)
 			x = (maxf(54.0, float(_mid.get(q.who, [0.0])[0]) + 10.0) if q.lane == 2 else 0.0) + 10.0 * up * (1.0 if q.lane != 1 else -1.0)
 			from = 0.0 if q.lane != 1 else 1.0
@@ -136,9 +143,10 @@ func _draw() -> void:
 		var off := _keeps_off(q, r, fast)
 		var was: Vector2 = q.get("off", Vector2.ZERO)
 		q.off = Vector2(off.x if off.x != 0.0 else move_toward(was.x, 0.0, 500.0 * _dt), off.y if off.y != 0.0 else move_toward(was.y, 0.0, 500.0 * _dt))
+		if q.off != off and fast.values().any(func(z: Rect2) -> bool: return z.intersects(Rect2(r.position + q.off, r.size))): q.off = was      # its way back leads over one of them: it stays out there
 		r.position += q.off
 		p = (p as Vector2) + q.off
-		var way := -1.0 if mine else 1.0      # what he takes himself falls: there the newer one stays over the older
+		var way := -1.0 if mine or off.y < 0.0 else 1.0      # what he takes himself falls: there the newer one stays over the older; so does one that is held over something
 		var by := _gives_way(r, boxes, way)      # the newer gives way to the older, whoever's it is, so nothing that is being read jumps
 		q.by = maxf(by, move_toward(q.get("by", 0.0), by, 120.0 * _dt))
 		y += q.by * way

@@ -1079,7 +1079,7 @@ func _fights(first: Unit) -> void:
 			for q: Unit in boss_.helpers: if is_instance_valid(q) and not q.dead and not q.out and q in Mobs.list and q.far(h) < 14.0 and (to == boss_ or q.far(h) < to.far(h)): to = q
 		doing = "%s: fights %s (level %d, %.0f%%)" % [was, to.name, to.level, to.share() * 100.0]
 		if Combat.target != to:
-			if warrior and to.far(h) < 12.0: act("attack")
+			if warrior and to.far(h) < 12.0: _strikes(true)
 			else: act("next")
 			await step(2)
 			if Combat.target != to: Combat.aim_at(to)
@@ -1099,18 +1099,12 @@ func _fights(first: Unit) -> void:
 		var go_ := Vector3.ZERO
 		if danger and heeds and reacts > 0.2: go_ = Trial.step(_inside(boss_, to.at + (h.at - to.at).normalized() * (reach + to.r)))
 		elif to.far(h) > reach or not Combat.sees(h, to): go_ = (to.at - h.at).normalized()
-		if hero().swim:      # a swimmer neither strikes nor casts (does.gd, _swing): out of the water with him, and there he turns round
-			if not _told.has("wet %d" % int(began)): note("a fight in the water with %s at %.0f, %.0f: he swims ashore" % [to.name, h.at.x, h.at.z])
-			_told["wet %d" % int(began)] = true
-			go_ = _ashore(h.at)
 		_keys(go_)
 		# what lands in half a second he rolls away from, as anybody does who has found the key
 		if danger and heeds and reacts > 0.2 and go_ != Vector3.ZERO and hero().dash_wait <= 0.0 and Trial.reds.any(func(r: Dictionary) -> bool: return not r.misses and r.until - Mobs.clock < 0.5): act("dodge")
 		pressed -= F
 		if pressed <= 0.0 and h.cast.is_empty() and (go_ == Vector3.ZERO or warrior):
-			if warrior and not Does.attacking and to.far(h) < 12.0:
-				act("attack")
-				pressed = 0.2
+			if to.far(h) < (12.0 if warrior else 26.0): _strikes(true)      # he holds it, as one holds mouse1 (Robin, 2026-12-30: nobody strikes by himself any more)
 			if h.share() < 0.35 and _drinks() >= 0:
 				_presses(_drinks())
 				pressed = 0.4
@@ -1134,16 +1128,12 @@ func _fights(first: Unit) -> void:
 			_met[key_] = true
 			await shot("in the midst of it")
 	_keys(Vector3.ZERO)
+	_strikes(false)
 	doing = was
 	if t >= 89.0: note("a fight with %s has no end (%.0f%% left, %.0f m off)" % [to.name, to.share() * 100.0, to.far(h)])
 	elif played - began > 25.0: note("a fight of %.0f s with %s, he has %.0f%% left" % [played - began, to.name if to else "?", h.share() * 100.0])
 
-## The way to the nearest place where he can stand.
-func _ashore(p: Vector3) -> Vector3:
-	for r in range(2, 60, 2): for i in 16:
-		var q := p + Vector3(sin(i * TAU / 16.0), 0, cos(i * TAU / 16.0)) * r
-		if World.water(q.x, q.z) < World.height(q.x, q.z) + 0.5: return (q - p).normalized()
-	return Vector3.ZERO
+func _strikes(on: bool) -> void: if Input.is_action_pressed("attack") != on: hold("attack", on)
 
 ## In a lair he stays in the lair: once outside, the boss goes home and is whole again.
 func _inside(b: Boss, p: Vector3) -> Vector3:

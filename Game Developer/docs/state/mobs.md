@@ -83,6 +83,27 @@ From level 20 on every boss has more health by its level, strikes 1.1 times as h
 | `nyxaroth` | 59 | 3 of 5, 136 s (eb9b0ccb) | breath_lanes, tail_sweep, plain blows | 4 of 5, 148 s (820f2514) | breath_lanes, darkness, plain blows |
 | `zithrael` | 60 | 6 of 10, 200 s (eb9b0ccb) | great_cleave, plain blows, falling_sky | 4 of 5, 239 s (820f2514) | plain blows, falling_sky, great_cleave |
 
+**The round after gear, scrolls, elixirs and the dawnling** (6b2da842, `n=3`, headless; no boss was changed since the table above). The heroes of the first two columns are plain, as above. Those of the last two (`adds=1`) have five sure scrolls on every piece, the elixir of might of their level and, from 30 on, the dawnling. Won of three (of eleven where the first three looked odd and eight more were fought), mean time:
+
+| Boss | Warrior | Magician | Warrior, `adds=1` | Magician, `adds=1` |
+| --- | --- | --- | --- | --- |
+| `gorrok` | 3, 96 s | 3, 94 s | 3, 87 s | 3, 87 s |
+| `skarn` | 3, 123 s | 3, 162 s | 9 of 11, 106 s | 3, 109 s |
+| `vyrathax` | 3, 95 s | 6 of 11, 115 s | 3, 91 s | 3, 123 s |
+| `sekhar` | 2, 110 s | 3, 118 s | 3, 103 s | 2, 111 s |
+| `ankhamet` | 2, 115 s | 3, 104 s | 3, 123 s | 3, 77 s |
+| `mother_murkroot` | 3, 157 s | 3, 84 s | 1, 139 s | 3, 71 s |
+| `mawgrim` | 2, 119 s | 3, 108 s | 3, 117 s | 3, 85 s |
+| `hrimgar` | 3, 120 s | 3, 141 s | 3, 110 s | 3, 107 s |
+| `isolde` | 2, 145 s | 2, 122 s | 3, 140 s | 3, 103 s |
+| `dreadmoor` | 2, 120 s | 8 of 11, 111 s | 3, 109 s | 3, 86 s |
+| `thalassor` | 3, 126 s | 7 of 11, 130 s | 3, 126 s | 7 of 11, 91 s |
+| `morvane` | 3, 144 s | 2, 160 s | 3, 127 s | 3, 102 s |
+| `nyxaroth` | 2, 137 s | 3, 163 s | 3, 139 s | 3, 117 s |
+| `zithrael` | 3, 189 s | 2, 245 s | 3, 172 s | 3, 183 s |
+
+What hurts them most is what the table above says. Hardest: Thalassor for her (his sea_breath), Vyrathax for her without the additions, Mother Murkroot for him (6 of 11 over this table and the one above). The first five were won by all, 30 of 30, in 17 to 76 s: with this player they are too easy, `first_bosses` is their measure (Elderbark there: warrior 5 of 6, 79 s, magician 6 of 6, 90 s; Vexweave 6 of 6, 88 s, and 4 of 6, 82 s). The magician in uncommon things of the tier, with every skill, burns Elderbark down in 17 s. From 20 on the additions make her fights about a fifth shorter (132 to 103 s) and his a little (128 to 120 s); the dawnling is 6 to 11 % of her harm.
+
 Before the points and `boss_more`: **nine of ten warnings** (65ca839, two tries each, both classes): 76 of 76 won. **None heeded**, striking and drinking all the same (two tries each): Gorrok, Ankhamet, Hrimgar and Zithrael always fell him; Thalassor lost once in four. King Gloop as he is now (85ac38a): the heedless warrior wins 1 of 5; the heedless magician was not tried again on these numbers.
 
 ## The rare ones

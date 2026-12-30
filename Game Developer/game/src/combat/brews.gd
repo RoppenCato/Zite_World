@@ -5,7 +5,7 @@ extends Node3D
 
 const MANY := 16
 static var STRONG := 4.5         ## how bright it is on the ground
-const HIS := 1 << 18           ## while he shines he, his gear and his mount lie on this layer alone: his light is for the ground, and he has a lamp of his own, a tenth of it
+const HIS := 1 << 19           ## while he shines he, his gear and his mount lie on this layer alone: his light is for the ground, and he has a lamp of his own, a tenth of it
 const SECS := 1.2              ## so long until they are all there, and until they are gone
 
 static var it: Brews

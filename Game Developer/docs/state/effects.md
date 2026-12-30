@@ -49,7 +49,8 @@ Owner: Stan. `game/src/fx/`, `game/data/fx.json` (368 rows), `game/shaders/`. Ev
 - `dawn_answer {at, school, to}` as each small crystal is lit.
 - `dawn_light {at, from, opens, falls, left}` is a scene of 46 seconds on the times of the song `dawn_opens`; the head of the file says what it calls and when. `src/folk/dawn.gd` (Dale) plays both.
 - The sky follows two numbers, `Fx.gold` and `Fx.hush`; `sky.gd` reads them, and they glide back whatever ends the scene.
-- Its waves over the land are light, not paint (`front.gdshader`): they brighten what stands there, him too. **Not yet seen by anybody (30 December):** the waves were remade while no picture could be taken.
+- Its waves over the land are light, not paint (`front.gdshader`): they brighten what stands there, him too. The rings close to him are made of the same (`_ring`).
+- `dawnling_first`: the warm rim, the small sun behind it and the glints of the little dragon on its first rounds, put on by `dawn_light` until the song ends.
 - `"hole"` in `e.ground(...)`: so many metres round the middle stay free, where a stone stands.
 - If he goes 120 m away before the small one falls, it says `left`, ends, and can be played again.
 - `sh tools/play.sh daybreak C:/folder [only=answers,scene,left] [clock=7.5] [back=1]`: the light alone, on the stair. The quest whole: `dawn`, Dale's.
@@ -62,6 +63,7 @@ Owner: Stan. `game/src/fx/`, `game/data/fx.json` (368 rows), `game/shaders/`. Ev
 
 ## What it costs
 
+- The dawn scene at 3440x1440: its lights at most 0.6 ms, the whole picture 5.6 (`W=3440 H=1440 sh tools/play.sh daybreak C:/folder cost=1`, 30 December). A test that measures the card sets `real = true`: else only every thirtieth step is drawn.
 At 3440x1440 with 60 effects alive: 0.5 to 0.6 ms on the card spread before the hero, 1.8 to 2.2 ms all close to the eye; 0.6 to 1.0 ms of our own code. Measured in the gallery on 2026-12-30.
 
 ## How it is tested

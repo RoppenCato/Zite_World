@@ -8,6 +8,7 @@ Every window is out of sight and silent, and a player's saves are never touched.
 | Every script and shader parses; new pictures and sounds are taken in | `sh tools/check.sh` | 20 s |
 | One test | `sh tools/play.sh walk C:/folder` | 5 to 40 s |
 | All tests marked `## ALL` | `sh tools/all.sh C:/folder` (`AT_ONCE=2`) | 2 min |
+| Without a screen, while somebody plays | `sh tools/silent.sh C:/folder` (26 tests, three at once; left out: what needs a drawn picture) | 15 min |
 | A picture of a place | `sh tools/run.sh looks="a:start/b:0,0,45,10" out=C:/folder clock=20 world=snow` | 8 s |
 | Pictures of something happening | `sh tools/run.sh play="tp 0,0; foe wolf 3; act strike; strip blow 8,4" out=C:/folder` | 8 s |
 | A fight, a stroke from beside him | `sh tools/run.sh play="foe wolf 5; fight 20 well; foes; side 1.6,0.3,3.6; act strike; strip s 8,2" out=C:/folder` | 8 s |

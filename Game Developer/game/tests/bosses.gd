@@ -242,6 +242,33 @@ func truly(id: String, at: Vector3) -> void:
 		if tree: for l: String in Plays.told(tree): say("   %s %s, %s: %s" % [id, cls, tree, l])
 		say("   %s %s, worst blow %s; came: %s; hurt by: %s" % [id, cls, _heaviest(), ", ".join(_came.keys().map(func(k: String) -> String: return "%s %d" % [k, _came[k]])), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k, sums[k]]))])
 
+## adds=1 (or adds=dragon,elixir,scrolls): what Robin added on 2026-12-30, the most anyone has of it without luck: five sure scrolls on every piece, the elixir of might of his level, and from 30 on the dawnling beside her.
+func _adds(cls: String, size: int) -> void:
+	var w := str(Main.args.adds)
+	if w == "1": w = "dragon,elixir,scrolls"
+	var took := 0
+	if "scrolls" in w:
+		for slot: String in Sheet.gear.keys():
+			if not Items.takes_scrolls(Sheet.gear[slot]): continue
+			var id := "scroll_%s_sure_%d" % ["might" if slot == "weapon" else "heart", size]
+			for i in 5:
+				Sheet.give(Items.make(id))
+				for k in Sheet.bag.size():
+					if Sheet.bag[k].is_empty() or Sheet.bag[k].item.id != id: continue
+					if Sheet.scroll(k, {"gear": slot}).get("took", false): took += 1
+					break
+	var drank := ""
+	if "elixir" in w and Sheet.level >= 10:
+		drank = "elixir_might_%d" % (3 if Sheet.level >= 50 else 2 if Sheet.level >= 30 else 1)
+		Sheet.give(Items.make(drank))
+		if not Combat.use("item:" + drank): say("!! %s is not drunk" % drank)
+	if "dragon" in w and cls == "magician" and Sheet.level >= 30:
+		Sheet.gain_skill("m_dragon")
+		if not Dawnling.out: Dawnling.calls()
+	Combat.hero.hp = Combat.hero.hp_max
+	if not _said: say("   with %d scrolls, %s%s" % [took, drank if drank else "no elixir", ", the dawnling" if cls == "magician" and Dawnling.out and Dawnling.known() else ""])
+	_said = true
+
 ## gear=real: what a hero has on who comes there by playing, after what Ross's heroes wore at level 6 and 7: he a mace and a shield, she a staff, the weapon of the own tier, some pieces of it, the others plain ones of the tier before.
 ## At 6 that makes 342 health for him and 261 for her, as in Ross's hours. In the first level of a tier only the weapon is new.
 const OWN := {"warrior": ["weapon", "feet", "hands", "head", "legs", "chest", "shoulders", "offhand"], "magician": ["weapon", "feet", "hands", "legs", "head", "chest", "shoulders"]}
@@ -306,6 +333,7 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	h.auras.clear()
 	h.dead = false
 	h.hp = h.hp_max
+	if Main.args.has("adds"): _adds(cls, pot)
 	taken = 0.0
 	by = {}
 	for q in ["w_war_cry", "m_kindled_mind"]: if Sheet.known.has(q): Combat.use(q)
@@ -331,7 +359,7 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	var mid: Vector3 = (b as Boss).middle() if boss else b.at
 	var room: float = float((b as Boss).lair.r) if boss else 45.0
 	var most := int(Main.args.get("potions", "3"))
-	var all: Array = Sheet.known.keys().filter(func(k: String) -> bool: return Rules.ability(k).kind != "passive" and not k in ["w_attack", "m_wand", "m_crystal_tomb", "m_blink", "m_wellspring", "w_pommel", "m_hush", "w_war_cry", "m_kindled_mind", "w_skyfall", "w_charge", "w_hamstring"])
+	var all: Array = Sheet.known.keys().filter(func(k: String) -> bool: return Rules.ability(k).kind != "passive" and not k in ["w_attack", "m_wand", "m_dragon", "m_crystal_tomb", "m_blink", "m_wellspring", "w_pommel", "m_hush", "w_war_cry", "m_kindled_mind", "w_skyfall", "w_charge", "w_hamstring"])
 	all.sort_custom(func(x: String, y: String) -> bool: return float(Does.num(x).cd) > float(Does.num(y).cd))
 	if not old: for q in ["m_wellspring", "w_war_cry"]: if Sheet.known.has(q): all.append(q)
 	var t := 0.0

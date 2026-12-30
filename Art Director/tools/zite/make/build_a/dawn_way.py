@@ -126,4 +126,79 @@ def _():
     m = [gilt(turn([(2.04, .030), (1.98, .050), (1.78, .050), (1.72, .030)], 40, 'gold'), 0), glow(turn([(1.72, .040), (1.0, .046), (.0, .048)], 32, '#ffcf52'), None, .62)]; dye(m[1], '#ff8a4a', ss(.7, 1.72, np.hypot(m[1].p[:, 0], m[1].p[:, 1])) * .85)
     k = [gilt(at(at(slab(np.array([(-.10, .62), (.10, .62), (.01, 1.52), (-.01, 1.52)]), .012, .003, 'gold'), (0, 0, 0), (90, 0, 0)), (0, 0, .052), (0, 0, i * 30)), 0) for i in range(12)] + [gilt(turn([(.50, .046), (.46, .056), (.0, .058)], 24, 'gold'), 0)]
     return done([b, s] + m + k, reach=.10, ao=.25)
+# ---------------------------------------------------------------- where the way arrives: the landing and the two needles
+def lie(Q):
+    """flat pictures: Q of (points [(x, y, z)] against the clock from outside, colour), fans round their first point"""
+    P, F, K = [], [], []
+    for q, c in Q: k = len(P); P += [tuple(v) for v in q]; F += [(k, k + i, k + i + 1) for i in range(1, len(q) - 1)]; K += [C(c) if isinstance(c, str) else c] * len(q)
+    s = Skin(np.array(P, float), np.array(F)); s.c = np.array(K); s.normals(); return s
+MID, R0 = (12.9, .70), 10.60      # the round floor's middle as the landing sees it, and where its edge is
+def trod(x, y):
+    """how much the stone is worn: a hollow from the last step (south, -y) round to the floor (east, +x)"""
+    x, y = np.asarray(x, float), np.asarray(y, float); d = np.abs(np.hypot(x - 2.75, y + 2.75) - 3.45); return np.exp(-(d / .62) ** 2)
+@make('dawn_landing')
+def _():
+    """three great slabs that carry the rings of the round floor on outwards: out here it is still day-coloured stone, at the floor's edge the night begins. All who came up have trodden a hollow in them; gold stars lead along it. Top at nought."""
+    L = []; cold = C('#4a62c8'); g = rng(5); py = lambda v: -2.42 + 4.80 * v; on = lambda r, y: MID[0] - math.sqrt(r * r - (y - MID[1]) ** 2)
+    top = lambda x, y: float(-.028 * trod(x, y))
+    for j, (r0, r1, k, c) in enumerate(((R0, 12.06, .92, PALE), (12.09, 13.62, .60, SAND), (13.65, None, .16, PALE))):
+        U = np.r_[0, .012, np.linspace(.12, .88, 8), .988, 1]; W = np.r_[0, .035, .36, .68, .965, 1]; X = np.zeros((len(U), len(W))); Y = X.copy(); tilt = g.uniform(-.004, .004)
+        for a, u in enumerate(U):
+            y = py(u); e0 = on(r0, y); e1 = on(r1, y) if r1 else -2.62
+            for b, w in enumerate(W): X[a, b] = e0 + (e1 - e0) * w; Y[a, b] = y + .02 * math.sin(j * 2 + w * 5) * (u in (0, 1))
+        rim_ = np.zeros_like(X); rim_[[0, -1]] = 1; rim_[:, [0, -1]] = 1; Z = -.028 * trod(X, Y) - .034 * rim_ + tilt * (Y / 2.4) - .002 * j; n, m = X.shape; P = np.stack([X, Y, Z], -1).reshape(-1, 3); i, q = np.meshgrid(np.arange(n - 1), np.arange(m - 1), indexing='ij'); a = (i * m + q).ravel()
+        f = [np.stack([a, a + 1, a + m], 1), np.stack([a + 1, a + m + 1, a + m], 1)]; edge = np.r_[np.arange(m), np.arange(1, n) * m + m - 1, (n - 1) * m + np.arange(m - 2, -1, -1), np.arange(n - 2, 0, -1) * m]; low = P[edge].copy(); low[:, 2] = -.44; o = len(P); t = np.arange(len(edge)); t2 = np.roll(t, -1); f += [np.stack([edge[t], o + t, edge[t2]], 1), np.stack([edge[t2], o + t, o + t2], 1)]
+        s = Skin(np.concatenate([P, low]), np.concatenate(f)); v = s.p[s.f]; nz = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]); mid = v.mean(1); cc = P.mean(0); wrong = np.where(np.abs(nz[:, 2]) > np.hypot(nz[:, 0], nz[:, 1]), nz[:, 2] < 0, ((mid - cc)[:, :2] * nz[:, :2]).sum(1) < 0)
+        if wrong.any(): s.f[wrong] = s.f[wrong][:, ::-1]
+        s.c = np.broadcast_to(C(c), s.p.shape).copy(); s = crisp(s, 30); x, y, z = s.p.T; far = np.hypot(x - MID[0], y - MID[1]); dye(s, tone(C(c), .93, 1.12), (1 - trod(x, y)) * .5 * (z > -.07)); dye(s, '#fff6e0', trod(x, y) * .75 * (z > -.07)); dye(s, cold, k * ss(15.0, 10.6, far) ** .7 * (1 - .45 * trod(x, y))); dye(s, DEEP, ss(-.05, -.44, z) * .55); L.append(s)
+    # the edge of the floor: a band of lapis and gold let into the first slab
+    A = np.linspace(-.262, .150, 25); up = lambda x, y, h=.007: (x, y, top(x, y) + h); pol = lambda r, a: (MID[0] - math.cos(a) * r, MID[1] + math.sin(a) * r); Q = []
+    for i, (a, b) in enumerate(zip(A[:-1], A[1:])): e = .0016; Q.append(([up(*pol(r, t)) for r, t in ((10.72, a + e), (10.72, b - e), (10.98, b - e), (10.98, a + e))], (LAPIS, GOLDC, SKY)[i % 3 if i % 2 else 0]))
+    # the stars: small ones where one steps on, great ones where the night begins; a few that nobody trod on
+    S = [(2.75 - math.cos(t) * 3.45, -2.75 + math.sin(t) * 3.45 + .16 * (-1) ** i, .075 + .012 * i) for i, t in enumerate(np.linspace(.12, 1.20, 9))] + [(x, y, .05) for x, y in ((1.45, 1.75), (.62, 1.95), (1.75, -1.2), (.9, -.75), (-.35, 1.7), (-1.2, 1.35), (.35, -1.7), (1.3, -2.0))]
+    for x, y, r in S:
+        t0 = g.uniform(0, 1.5); n = 4 if r < .06 else 5; O = [(x + math.cos(t0 + q * math.pi / n) * r * (1 if q % 2 == 0 else .42), y + math.sin(t0 + q * math.pi / n) * r * (1 if q % 2 == 0 else .42)) for q in range(2 * n)]
+        for q in range(2 * n): Q.append(([up(x, y, .012), up(*O[q]), up(*O[(q + 1) % (2 * n)])], tone(C(GOLDC), 1.08 if q % 2 else .90)))
+    s = lie(Q); turnd = s.n[:, 2] < 0
+    if turnd.any(): w = turnd[s.f[:, 0]]; s.f[w] = s.f[w][:, ::-1]; s.normals()
+    stars = s
+    # what carries them: two courses of great stones, seen from the way below
+    L.append(box((4.7, 4.5, 1.05), .02, DEEP, at_=(-.15, 0, -.96)))
+    for q, z in enumerate((-.69, -1.21)):
+        for i, (y, w) in enumerate(((-1.62, 1.50), (.02, 1.66), (1.66, 1.50)) if q == 0 else ((-1.25, 2.2), (1.15, 2.4))): L.append(st((.46, w, .50), (-2.40 - .05 * q, y, z), (SAND, PALE)[(i + q) % 2], 90 + q * 5 + i, (0, 0, (-1) ** i * .8), .05, .02, cuts=(1, 1, 1)))
+        for sg in (-1, 1): L += [st((w, .42, .50), (x, sg * (2.16 + .04 * q), z), (PALE, SAND)[(i + q) % 2], 100 + q * 7 + i + sg * 3, (0, 0, (-1) ** i * .6), .05, .02, cuts=(1, 1, 1)) for i, (x, w) in enumerate(((-1.45, 1.4), (.02, 1.5), (1.50, 1.4)) if q == 0 else ((-1.1, 2.0), (1.05, 2.2)))]
+    # the kerb towards the drop, and round its corner: hewn stones, lapis on them, one cap slipped; posts as the rail's
+    K = [(-1.36, 1.50, 0), (.10, 1.36, 0), (1.42, 1.22, 0)]
+    for i, (y, w, _) in enumerate(K): L += [st((.38, w, .72), (-2.72, y, .0), (SAND, PALE, SAND)[i], 120 + i, (0, 0, (-1) ** i * .7), .05, .016, cuts=(1, 1, 1)), st((.46, w * .985, .10), (-2.72 - .03 * (i == 1), y, .41 - .012 * (i == 1)), LAPIS, 124 + i, (0, (0, -3.2, 0)[i], (.6, -2.4, 0)[i]), .028, .006, cuts=(1, 2, 1))]
+    L += [st((1.28, .38, .72), (-1.90, 2.28, 0), PALE, 128, (0, 0, .5), .05, .016, cuts=(1, 1, 1)), st((1.26, .46, .10), (-1.90, 2.28, .41), LAPIS, 129, (0, 0, .5), .028, .006, cuts=(2, 1, 1)), st((.24, .32, .54), (-1.17, 2.28, .0), SAND, 130, (0, 3, 0), .06, .02, cuts=(1, 1, 1))]
+    for y in (-2.28, 2.28): L += [st((.44, .44, .92), (-2.72, y, .02), SAND, 132 + int(y), bev=.05, cuts=(1, 1, 1)), st((.30, .30, .34), (-2.72, y, .63), PALE, 134 + int(y), bev=.035, wob=.006, top=.88, cuts=(1, 1, 1)), st((.36, .36, .08), (-2.72, y, .83), LAPIS, 136, bev=.025, wob=0, cuts=(1, 1, 1)), gold(at(turn([(.0, 0), (.12, .02), (.145, .06), (.09, .13), (.03, .17), (.0, .20)], 9, 'gold'), (-2.72, y, .865)))]
+    for i, (y, c) in enumerate(((-1.05, CORAL_), (-.72, GOLDC), (1.02, CORAL_), (1.35, GOLDC), (1.68, CORAL_))): L.append(bx((.016, .20, .085), (-2.525, y, .24), c))      # tiles on its inner side; some fell out
+    # stones set on one another by those who came up, one each
+    z = .47
+    for i, r in enumerate((.17, .135, .10, .07)): h = r * .58; L.append(at(wobble(ball((0, 0, 0), (r, r * .82, h), (PALE, '#ff9a78', SAND, '#8aa0e8')[i], 8, 5), .02, 3, 7 + i), (-2.70 + .02 * (-1) ** i, 1.72 + .015 * i, z + h * .92), (4 * (-1) ** i, 3, i * 50))); z += h * 1.78
+    L += [ball((-2.26, 1.80, -.05), (.62, .52, .15), '#f2cd8c', 10, 5), ball((-2.36, -.35, -.05), (.24, .9, .10), '#f2cd8c', 8, 5), grass([(-2.36, 1.5, .03), (-1.2, 2.02, -.03), (-.76, -1.95, -.05), (.62, 2.2, -.05), (-2.42, -1.1, .0)], .22, 9, 5)]
+    return fuse([done(L, reach=.25), stars])      # the stars and the band last: else they lay a dark smudge on the stone under them
+@make('dawn_needle')
+def _():
+    """the mountain once more, 12 m high and slim: a stair of small steps winds round it as the real one winds round the rock, blue as night at its foot, gold at its head; there leaves of gold open round a splinter of light. Front (-y) and back alike."""
+    L = [st((1.90, 1.90, 1.52), (0, 0, -.44), SAND, 140, bev=.10, wob=.02, cuts=(1, 1, 1)), st((1.58, 1.58, .20), (0, 0, .42), PALE, 141, (0, 0, .8), .05, .012, cuts=(1, 1, 1))]; wide = lambda z: 1.20 - .40 * (z - .5) / 9.2; z = .50; g = rng(8)
+    for i, h in enumerate((2.35, 1.75, 2.05, 1.50, 1.55)): L.append(st((wide(z), wide(z), h + .01), (g.uniform(-.012, .012), g.uniform(-.012, .012), z + h / 2), (PALE, SAND)[i % 2], 142 + i, (0, 0, g.uniform(-.8, .8)), .055, .014, wide(z + h) / wide(z), (1, 1, 1))); z += h
+    # the stair: three times round, up to the left as one looks at it, as the way itself goes
+    col = lambda t: mix(C(LAPIS), C('#8a4ac8'), ss(.10, .38, t)) if t < .40 else mix(C('#8a4ac8'), C(CORAL_), ss(.38, .62, t)) if t < .64 else mix(C(CORAL_), C(GOLDC), ss(.62, .86, t)); N = 12; rise = 8.86 / (N * 4); gone = (9, 22, 23)
+    for k in range(N * 4):
+        side, i = divmod(k, 4); zt = .74 + rise * (k + 1); h = rise + .20; w = wide(zt - h / 2); u = (1.5 - i) * w / 4; ex = .08 if i in (0, 3) else 0
+        if k in gone: q = lie([([(u + a * w / 8, -w / 2 - .012, zt - h / 2 + b * h / 2) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], DEEP)])
+        else:
+            q = bx((w / 4 + ex, .17, h), (u + (ex / 2 if i == 0 else -ex / 2 if i == 3 else 0), -w / 2 + .005, zt - h / 2), col(k / (N * 4))); back = q.p[:, 1].max(); q.f = q.f[~(np.abs(q.p[q.f][:, :, 1] - back) < 1e-6).all(1)]; q = crisp(q, 20); dye(q, '#fff4d8', (q.n[:, 2] > .7) * .55); dye(q, '#241a5a', (q.n[:, 2] < -.7) * .5)
+        L.append(at(q, (0, 0, 0), (0, 0, -90 * side)))
+    # a sun on the front, one on the back, where the stair leaves room; under the front one a notch for everyone who came up
+    for zs, a in ((2.62, 0), (4.22, 180)): w = wide(zs) / 2; r = .23; d = gilt(at(turn([(r, 0), (r * .84, .035), (0, .055)], 12, 'gold'), (0, -w - .004, zs), (90, 0, 0))); rays = lie([([(math.cos(t - .11) * r * 1.16, -w - .016, zs + math.sin(t - .11) * r * 1.16), (math.cos(t + .11) * r * 1.16, -w - .016, zs + math.sin(t + .11) * r * 1.16), (math.cos(t) * r * k, -w - .010, zs + math.sin(t) * r * k)][::1], GOLDC) for t, k in ((q / 12 * TAU + math.pi / 2, 1.85 if q % 2 == 0 else 1.5) for q in range(12))]); L += [at(q, (0, 0, 0), (0, 0, a)) for q in (d, rays)]
+    n = lie([([(-.36 + i * .062 + (i // 5) * .035 + a * .010, -wide(1.9) / 2 - .012, 1.92 - j * .17 + b * .055) for a, b in ((-1, -1), (1, -1), (1.6, 1), (-.4, 1))], '#a4684e') for j in range(2) for i in range(8 if j == 0 else 3)]); L.append(n)
+    # the head: a collar of lapis and gold, four leaves of gold and four of coral, a splinter that shines
+    L += [st((.96, .96, .22), (0, 0, 9.80), LAPIS, 150, bev=.05, wob=0, cuts=(1, 1, 1)), gold(at(box((.88, .88, .20), .05, 'gold'), (0, 0, 10.0)))]
+    for i in range(8):
+        big = i % 2 == 0; a = i / 8 * TAU + math.pi / 4; k = 1 if big else .74; M = np.array([[(lambda r, z, w: V(math.cos(a) * r - math.sin(a) * w * u, math.sin(a) * r + math.cos(a) * w * u, z + .03 * abs(u)))(*q) for q in ((.30, 10.06, .20), (.50 * k + .06, 10.06 + .42 * k, .27 * k), (.56 * k + .05, 10.06 + .88 * k, .17 * k), (.62 * k + .05, 10.06 + 1.30 * k, .006))] for u in (-1, 0, 1)]); M = M if big else M[[0, 2]]; q = cloth(M, GOLDC if big else CORAL_, .035); q.normals(); t = ss(10.0, 11.3, q.p[:, 2]); dye(q, '#e8802e' if big else '#d84a5a', (1 - t) * .55); dye(q, '#fff0a8', t * .6 * big); inn = -(q.n[:, 0] * math.cos(a) + q.n[:, 1] * math.sin(a)); dye(q, '#ffe9a0', ss(.1, .8, inn) * .6); q = glow(q, None, .5); q.a = np.clip(1 - (.25 + .55 * t) * (1 if big else .7), 0, 1); L.append(q)
+    c = gem(2.06, .37, 5, '#ffb84a', .55, .72, (0, 0), 5, .3, .30, 0); dye(c, '#ffe9a0', ss(.5, 1.9, c.p[:, 2]) * .8); L.append(glow(at(c, (0, 0, 10.05)), None, .03))
+    L += [ball((.62, .92, .02), (.86, .50, .24), '#f2cd8c', 7, 4), ball((-.98, .30, .0), (.42, .80, .20), '#f2cd8c', 6, 4), grass([(-.98, -.86, .06)], .30, 11, 5)]
+    return done(L, reach=.4)
 if __name__ == '__main__': run('ruins/goldsands')

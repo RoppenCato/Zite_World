@@ -7,7 +7,11 @@ const LOW := 10.0 + 24.0 + R * 2.0 + 34.0        ## where it ends, for what stan
 
 var _t := 0.0
 var _seen := 130.0                                ## metres from its middle to its edge
+var _wide := 130.0                                ## the same as he wants it, out in the land; in a town it goes nearer by itself, for there the signs stand close
+var _town := 78.0                                 ## and there
 var _over := false
+var _off := PackedVector2Array()                  ## how far each of the near marks is pushed from where it is
+var _off_of := 0
 
 func start() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -15,6 +19,8 @@ func start() -> void:
 
 func tick(dt: float) -> void:
 	_t += dt
+	_seen = lerpf(_seen, _town if Ui.place.hub else _wide, 1.0 - exp(-6.0 * dt))
+	if absf(_seen - (_town if Ui.place.hub else _wide)) < 0.5: _seen = _town if Ui.place.hub else _wide
 	queue_redraw()
 
 func _mid() -> Vector2:
@@ -41,20 +47,25 @@ func _draw() -> void:
 		u.append(c + d * k)
 	draw_polygon(p, PackedColorArray([Color(0.92, 0.94, 1.0)]), u, t)
 	var px := R / _seen
-	for q: Dictionary in UiMap.marks():
+	for f in Folk.list: if not UiMap.serves(Folk.people[f.id]): _dot(m, h, f.at, px, Color("8fe07a"), 2.6)
+	for f in Mobs.list:
+		if not f.dead and f.at.distance_to(h.at) < 60.0: _dot(m, h, f.at, px, UiLook.hue("foe") if f != Combat.target else UiLook.hue("crit"), 2.6 if f != Combat.target else 3.6)
+	var L := UiMap.marks()
+	var near := L.filter(func(q: Dictionary) -> bool: return q.kind != "area" and Vector2(q.at.x - h.at.x, q.at.z - h.at.z).length() * px < R + 30.0)
+	_spread(near, px)
+	for q: Dictionary in L:
 		var at: Vector3 = q.at
 		var d := Vector2(at.x - h.at.x, at.z - h.at.z) * px
 		if q.kind == "area":
 			var r := float(q.get("r", 0.0)) * px
 			if d.length() < R + r: _area(m, d, r)
 			continue
+		var i := near.find(q)
+		if i >= 0: d += _off[i]
 		if d.length() > R - 9.0:
 			if q.get("dim", false) or not (q.kind == "?" or q.kind == "waystone" and d.length() < R * 3.0): continue      # its rim shows the way to what can be handed in, not every quest of the land
 			d = d.normalized() * (R - 9.0)
-		UiMap.draw_mark(self, q, m + d, 0.82)
-	for f in Folk.list: if not UiMap.serves(Folk.people[f.id]): _dot(m, h, f.at, px, Color("8fe07a"), 2.6)
-	for f in Mobs.list:
-		if not f.dead and f.at.distance_to(h.at) < 60.0: _dot(m, h, f.at, px, UiLook.hue("foe") if f != Combat.target else UiLook.hue("crit"), 2.6 if f != Combat.target else 3.6)
+		UiMap.draw_mark(self, q, m + d, 0.74 if q.kind in UiMap.SERVES else 0.82)
 	UiMap.draw_him(self, m, h.yaw, 0.9)
 	UiLook.put(self, "ring", m, R * 240.0 / 106.0)
 	UiLook.write(self, "N", m + Vector2(0, -R + 14.0), 13, UiLook.hue("head"), UiLook.strong, 0.5, 2.5)
@@ -63,6 +74,16 @@ func _draw() -> void:
 	UiLook.lay(self, "plate", Rect2(b.x - 42.0, b.y - 12.0, 84.0, 24.0))
 	Icons.draw_sign(self, "sun" if hour > 6.0 and hour < 20.0 else "moon", b - Vector2(25, 0), 17.0, Color("ffd76a") if hour > 6.0 and hour < 20.0 else Color("bcd0ff"))
 	UiLook.write(self, "%02d:%02d" % [int(hour), int(fposmod(hour, 1.0) * 60.0)], b + Vector2(10, 5), 15, UiLook.hue("hud"), UiLook.strong, 0.5, 1.5)
+
+## Reckoned on the ground and not on the glass, and only when others are near: so they stand still while he walks.
+func _spread(near: Array, px: float) -> void:
+	var P := PackedVector2Array()
+	for q: Dictionary in near: P.append(Vector2(q.at.x, q.at.z) * px)
+	var key := hash(P)
+	if key == _off_of and _off.size() == P.size(): return
+	_off_of = key
+	_off = UiMap.apart(P, near.map(func(q: Dictionary) -> bool: return not q.kind in UiMap.SERVES), 17.5)
+	for i in P.size(): _off[i] -= P[i]
 
 func _dot(m: Vector2, h: Hero, at: Vector3, px: float, c: Color, r: float) -> void:
 	var d := Vector2(at.x - h.at.x, at.z - h.at.z) * px
@@ -85,10 +106,14 @@ func _area(m: Vector2, d: Vector2, r: float) -> void:
 		p.append(p[0])
 		draw_polyline(p, Color(1.0, 0.88, 0.45, 0.9), 1.6, true)
 
+func _zoom(by: float) -> void:
+	if Ui.place.hub: _town = clampf(_town * by, 45.0, 400.0)
+	else: _wide = clampf(_wide * by, 60.0, 400.0)
+
 func _gui_input(e: InputEvent) -> void:
 	if not e is InputEventMouseButton or not e.pressed: return
 	accept_event()
 	match e.button_index:
-		MOUSE_BUTTON_WHEEL_UP: _seen = maxf(60.0, _seen / 1.25)
-		MOUSE_BUTTON_WHEEL_DOWN: _seen = minf(400.0, _seen * 1.25)
+		MOUSE_BUTTON_WHEEL_UP: _zoom(1.0 / 1.25)
+		MOUSE_BUTTON_WHEEL_DOWN: _zoom(1.25)
 		MOUSE_BUTTON_LEFT: Ui.open("map")

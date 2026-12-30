@@ -8,10 +8,14 @@ var _i := 0
 func make() -> void:
 	wide = 420.0
 	dark = 0.15
-	high = 0.70
+	high = 0.62
+
 
 func fresh() -> void:
 	clear()
+	# beside it and never over it: she looks at it while she thinks. On the left, unless it is there itself
+	var q: Variant = UiHud.on_glass(Dawnling.it.at) if Dawnling.it else null
+	place = "right" if q is Vector2 and q.x < Ui.size().x * 0.36 else "left"
 	gap(4)
 	note("It looks at you as if you were the one who is late.\nWhat will you call it?" if Dawnling.named == "" else "A name is only a coat, says Emrys. What shall it wear today?").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	gap(4)

@@ -68,18 +68,16 @@ def f(i, r): return mix(*[(strike(highpass(ref("impactMetal_light_00%d" % j, r=1
 @snd("ui_loot_open", 3, -28, what="He bends to what is left behind")
 def f(i, r): return mix((ref(["handleSmallLeather", "clothBelt", "handleSmallLeather2"][i], lo=150, hi=5500), 0, 0), (cloth(i), .05, -4))
 def _bag(i): return mix((cloth(i, 1.1), 0, 0), (strike(ref("impactSoft_heavy_00%d" % (i % 5), r=1.5), .04), .04, -4))
-@snd("loot_common", 3, -30, what="A thing is taken, plain")
-def f(i, r): return mix((_bag(i), 0, 0), (celesta("D5", .7, .6, r), .03, -9))
-@snd("loot_uncommon", 3, -27.5, what="Uncommon: two glasses")
-def f(i, r): return mix((_bag(i), 0, -5), (run_(["D5", "A5"], .07, 1.0, None, r), .03, 0))
-@snd("loot_rare", 2, -25, what="Rare: three, a harp under them")
-def f(i, r): return hall(mix((_bag(i), 0, -7), (run_(["D5", "A5", "E6"], .08, 1.3, None, r), .03, 0), (run_(["D4", "A4", "D5"], .08, 1.4, "harp", r), .03, -3), (dust(.6, r, 8), .25, -13)), .9, -14)
-@snd("loot_epic", 1, -22.5, what="Epic: the whole call, harp and glass, and it shines on")
-def f(i, r): return hall(mix((_bag(1), 0, -9), (run_(CALL, .1, 1.8, None, r), .04, 0), (run_(["D4", "A4", "E5", "F#5"], .1, 1.9, "harp", r), .04, -2), (mix(*[(note("horn", n, .45, 1.3), 0, 0) for n in ("D3", "A3", "F#4")]), .34, -10), (dust(1.2, r, 22), .4, -10)), 1.3, -11)
-@snd("loot_legendary", 1, -19, what="Legendary: the call twice, strings and horns under it, a bell; the greatest joy of the five")
-def f(i, r):
-    ch = mix(*[(note("violins", n, .7, 2.2), 0, -1) for n in ("D4", "A4", "F#5")], *[(note("horn", n, .7, 1.9), 0, -2) for n in ("D3", "A3", "D4")])
-    return hall(mix((run_(CALL, .11, 2.2, None, r), 0, 0), (run_(["D4", "A4", "E5", "F#5"], .11, 2.2, "harp", r), 0, -1), (ch, .42, -3), (run_(["D6", "E6", "F#6", "A6", "D7"], .1, 1.8, None, r), .85, -4), (modes(BD.hz(50), 2.4, r, BELL, 1.3), .42, -9), (dust(2.0, r, 46), .4, -9), (lowpass(skin("bdrum", 0), 200)[:SR], .42, -8)), 1.8, -10)
+@snd("loot_common", 3, -31, what="A thing is taken, plain")
+def f(i, r): return mix((_bag(i), 0, 0), (celesta("D5", .7, .6, r), .03, -10))
+@snd("loot_uncommon", 3, -29, what="Uncommon is taken: the two notes of its drop come home")
+def f(i, r): return mix((_bag(i), 0, -4), (run_(["A4", "D5"], .075, 1.0, "harp", r), .03, 0), (celesta("D5", .9, .55, r), .105, -7))
+@snd("loot_rare", 2, -27, what="Rare is taken: the glitter comes down into the hand")
+def f(i, r): return hall(mix((_bag(i), 0, -5), (run_(["E6", "D6"], .1, 1.2, None, r), .03, -1), (run_(["A4", "D4"], .1, 1.4, "harp", r), .03, 0), (dust(.4, r, 5), .05, -15)), .8, -14)
+@snd("loot_epic", 2, -25, what="Epic is taken: the call goes home, warm and near")
+def f(i, r): return hall(mix((_bag(i), 0, -6), (run_(["F#6", "E6", "D6"], .1, 1.5, None, r), .03, -2), (run_(["F#5", "A4", "D4"], .1, 1.7, "harp", r), .03, 0), (mix(*[(note("horn", n, .4, 1.0), 0, 0) for n in ("D3", "A3", "D4")]), .22, -8), (dust(.5, r, 8), .1, -14)), 1.0, -12)
+@snd("loot_legendary", 1, -22, what="Legendary is taken: his now. The call goes home over a held chord and a low bell")
+def f(i, r): return hall(mix((_bag(1), 0, -8), (run_(["A6", "F#6", "E6", "D6"], .12, 1.9, None, r), .03, -2), (run_(["A5", "F#5", "A4", "D4"], .12, 2.1, "harp", r), .03, 0), (mix(*[(note("violins", n, .5, 1.7), 0, -3) for n in ("D4", "F#4", "A4")], *[(note("horn", n, .55, 1.6), 0, 0) for n in ("D3", "A3")]), .39, -5), (modes(BD.hz(50), 2.2, r, BELL, 1.1), .39, -9), (dust(1.0, r, 14), .3, -13)), 1.5, -10)
 
 
 # ---------------------------------------------------------------- the joys of the road

@@ -202,7 +202,7 @@ func _cell(board: String, i: int, which := 0) -> Vector2:
 	return c.get_global_transform() * c.rect(i).get_center()
 
 func _place(id: String) -> int:
-	for i in Sheet.BAG: if UiBagTools.item(i).get("id", "") == id: return i
+	for i in Sheet.bag.size(): if UiBagTools.item(i).get("id", "") == id: return i
 	return -1
 
 func _row(board: String, words: String) -> Button:

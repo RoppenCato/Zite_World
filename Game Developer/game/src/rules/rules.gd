@@ -8,6 +8,8 @@ extends RefCounted
 ##   against(amount, how, src, dst)             what of a blow comes through: level, armour, resistance, shield arm, talents: {"amount", "blocked"}
 ##   mob(id, level, rank)                       what a mob or boss of that level has
 ##   xp_to xp_for quest_xp quest_coins coins    what is given, what is asked
+##   use_of(id) "aura", "lasts"                 an elixir: its aura whole, as Combat.lay wants it
+##   dragon(school)                             the little dragon's breath
 ##   hook(id)                                   a talent or trinket that Combat plays itself: {} when he has it not, else its numbers
 ##   element() use_of(id) charges_most()        the weapon's fire, frost or thunder; what a trinket or potion does; how many Static Charges he can hold
 
@@ -384,7 +386,36 @@ static func use_of(id: String) -> Dictionary:
 		u.wait = float(u.wait) - float(b.wait)
 	if u.has("heal_par"): u.heal = roundf(curve("par_hp", l) * float(u.heal_par) * more)
 	if u.has("mana_par"): u.mana = roundf(curve("par_mana", l) * float(u.mana_par) * more)
+	if u.has("aura"): u.aura = _brew(id, g, u)
 	return u
+
+## What an elixir lays on him, whole as Combat.lay wants it. "good": out of which bottle; "keeps": it stays through a save.
+static func _brew(id: String, g: Dictionary, u: Dictionary) -> Dictionary:
+	var a := {"name": g.name, "icon": g.get("icon", id), "school": "nature", "bad": false, "stacks": 1, "most": 1, "of": float(u.lasts), "good": id}
+	a.merge(u.aura, true)
+	if a.has("stats") and a.stats.has("main_pct"):
+		var st: Dictionary = a.stats.duplicate()
+		st["strength_pct" if Sheet.cls == "warrior" else "intellect_pct"] = st.main_pct
+		st.erase("main_pct")
+		a.stats = st
+	return a
+
+## The little dragon's breath for the school its friend last cast: {"min", "max", "crit", "crit_mult", "every" (seconds from breath to breath), "range", "school", "lays": [auras for whom it strikes], "jump": {} or {"n", "r", "share"}}.
+## One breath rolled: strike(dragon(school), whom, dice). {} when he has not befriended it.
+static func dragon(school := "fire") -> Dictionary:
+	if int(Sheet.known.get("m_dragon", 0)) <= 0: return {}
+	var n := numbers("m_dragon")
+	var o := {"id": "m_dragon", "name": n.name, "icon": n.icon, "kind": "instant", "school": school, "min": n.goes.min, "max": n.goes.max, "crit": n.crit, "crit_mult": n.crit_mult, "ifs": [], "every": float(n.goes.every), "range": n.range, "lays": [], "jump": {}}
+	var B: Dictionary = ability("m_dragon").breath.get(school, {})
+	if B.has("jump"): o.jump = (B.jump as Dictionary).duplicate()
+	if B.has("lays"):
+		var a: Dictionary = {"name": n.name, "icon": n.icon, "school": school, "bad": true, "stacks": 1, "most": 1, "from": "m_dragon"}
+		a.merge(B.lays, true)
+		if a.has("share"):      # so much of the breath burns on
+			a.dot = (float(o.min) + float(o.max)) * 0.5 * float(a.share) / roundf(float(a.of) / float(a.tick))
+			a.erase("share")
+		o.lays.append(a)
+	return o
 
 # ---------------------------------------------------------------- words
 

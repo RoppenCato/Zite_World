@@ -58,6 +58,24 @@
 				"feet": ["Shoes", "Sandals", "Slippers", "Slippers", "Boots", "Sandals", "Sandals", "Boots", "Boots", "Slippers", "Boots", "Slippers", "Slippers"]
 			}
 		},
+		"made": {
+			"warrior": {"head": "Helm", "shoulders": "Shoulders", "chest": "Breastplate", "hands": "Gauntlets", "legs": "Greaves", "feet": "Boots", "sword": "Sword", "greatsword": "Greatsword", "shield": "Shield", "of": ["Millwright", "Lantern Watch", "Old Bark", "Dwarf Forge", "Caravan", "Oasis Guard", "Stilt Walker", "Hearthfire", "Long Winter", "Shipwright", "Last Lamp", "Zite Hammer"]},
+			"magician": {"head": "Hat", "shoulders": "Mantle", "chest": "Robe", "hands": "Gloves", "legs": "Skirts", "feet": "Slippers", "staff": "Staff", "wand": "Wand", "orb": "Orb", "of": ["Wheatsheaf", "Lantern Silk", "Mushroom Felt", "Mountain Wool", "Palm Silk", "Carpet Weaver", "Reed Thread", "Reindeer Down", "Glacier Wool", "Sailcloth", "Star Thread", "Zite Loom"]}},
+		"_made": "what a smith, a tailor or a scribe makes, tiers 1 to 12: Items._made; what it takes: recipes.json",
+		"scrolls": {"places": 5, "sizes": [1, 12, 22, 32, 42, 52],
+			"kinds": {
+				"might": {"name": "Might", "on": "weapon", "adds": "dps", "each": 0.02, "what": "harm"},
+				"fortune": {"name": "Fortune", "on": "weapon", "adds": "crit", "each": 0.3, "what": "critical chance"},
+				"heart": {"name": "Heart", "on": "armour", "adds": "main", "each": 0.07, "what": "Strength or Intellect"},
+				"vigour": {"name": "Vigour", "on": "armour", "adds": "stamina", "each": 0.07, "what": "Stamina"},
+				"stone": {"name": "Stone", "on": "armour", "adds": "armour", "each": 0.012, "what": "armour"},
+				"wind": {"name": "Wind", "on": "armour", "adds": "haste", "each": 0.1, "what": "haste"}},
+			"strengths": {
+				"sure": {"name": "Sure", "plus": 1, "takes": 1.0, "rarity": "common", "price": 6, "text": "Lay it on {on}: a little more {what}. It always takes."},
+				"bold": {"name": "Bold", "plus": 2, "takes": 0.6, "rarity": "uncommon", "price": 10, "text": "Lay it on {on}: more {what}. It takes three times of five; if it fails, the place is used up and the piece is none the worse."},
+				"mad": {"name": "Mad", "plus": 6, "takes": 0.1, "rarity": "rare", "price": 14, "text": "Lay it on {on}: a great deal more {what}. It takes one time in ten; if it fails, the place is used up and the piece is none the worse."}},
+			"clean": {"name": "Clean Page", "price": 40, "text": "Lay it on a piece on which a scroll has failed: one of the lost places is free again."}},
+		"_scrolls": "each: what one `plus` adds, for main, stamina, armour and dps at tier 0 (grows with the piece's tier; dps and armour as a share), for crit and haste in percent at every tier. sizes: the level each size begins at. price: in kills of its level",
 		"elements": {
 			"flaming": {"name": "Flaming", "school": "fire", "of": 4, "tick": 1, "per": 0.5, "text": "Blows set the foe on fire: {dot} harm over 4 s."},
 			"frozen": {"name": "Frozen", "school": "frost", "slow": 0.3, "of": 3, "harm": 0.04, "freeze": 0.06, "freeze_for": 1.5, "every": 8, "text": "Blows carry frost: {v} % more harm, foes are slowed by 30 %, and now and then frozen fast for 1.5 s."},

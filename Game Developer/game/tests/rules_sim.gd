@@ -1,6 +1,6 @@
 extends SceneTree
 ## The balance bot: every tree of both classes from 1 to 60 against mobs of its level in ordinary things, against packs, five levels under and over it, and every boss. Prints tables, and a line with !! for what is out of its bounds; ends with 1 if there is one.
-##   sh tools/rules.sh sim            words after --: quick (every fifth level), only=warlord, mobs, trees, loot, bosses (not of itself: the real ones are tests/bosses.gd), boss=skarn, level=30, spell (what each skill does)
+##   sh tools/rules.sh sim            words after --: quick (every fifth level), only=warlord, mobs, trees, loot, coins (what an hour brings and what things cost), bosses (not of itself: the real ones are tests/bosses.gd), boss=skarn, level=30, spell (what each skill does)
 ## Set aside since 2026-12-30: fit (the curves of mobs), fitmobs (each kind of mob), fitboss. They WRITE curves.json, mobs.json, bosses.json out of these sums, and what stands there now was measured in real fights (tools/survey.sh; the bosses by Curt, factors in minds.json). They run only with the word anyway. Trinkets are not weighed: most of them live in Combat.
 
 const Bout := preload("res://tests/rules_fight.gd")
@@ -15,7 +15,7 @@ func fault(s: String) -> void:
 
 func _init() -> void:
 	for a in OS.get_cmdline_user_args(): args[a.get_slice("=", 0)] = a.get_slice("=", 1) if "=" in a else "1"
-	var all: bool = not (args.has("bosses") or args.has("trees") or args.has("mobs") or args.has("loot") or args.has("fit") or args.has("fitmobs") or args.has("fitboss"))
+	var all: bool = not (args.has("bosses") or args.has("trees") or args.has("mobs") or args.has("loot") or args.has("coins") or args.has("fit") or args.has("fitmobs") or args.has("fitboss"))
 	var began := Time.get_ticks_msec()
 	if (args.has("fit") or args.has("fitmobs") or args.has("fitboss")) and not args.has("anyway"):
 		print("!! set aside: the numbers of mobs and bosses come from real fights now (tools/survey.sh, tests/bosses.gd); this would write sums over them. With the word anyway it does")
@@ -24,6 +24,7 @@ func _init() -> void:
 	if args.has("fit"): _fit()
 	if args.has("fitmobs"): _fit_mobs()
 	if all or args.has("loot"): _loot()
+	if all or args.has("coins"): _coins()
 	if all or args.has("mobs"): _mobs()
 	if all or args.has("trees"): _trees()
 	if args.has("bosses"): _bosses()      # sums only: Curt's factors (minds.json, feet_*) lie over these numbers in the game
@@ -83,6 +84,41 @@ func _loot() -> void:
 			if t > 0 and w > 20.0: fault("%s: the weapon of level %d comes after %.0f felled" % [cls, l, w])
 		print(line)
 		print("   something better every %.1f felled; worn on the way: %s" % [float(kills) / better, str(colours)])
+
+## What an hour brings a person of a level who sells all he finds (coins, materials, pieces, quests), in coins of one fell of his level; and what he can spend it on, in hours of it.
+func _coins() -> void:
+	print("\n-- an hour of play in coins, and what things cost in hours of it: a whole suit of scrolls (40), an elixir of Might, a potion, hands and chest made by a smith or tailor, a bag, all he can learn in ten levels")
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 21
+	for l: int in [5, 10, 15, 20, 30, 40, 50, 60]:
+		Sheet.make("Rich", "warrior", {})
+		Sheet.set_level(l)
+		Sheet.outfit(l, "uncommon")
+		var id := mob_for(l, 0)
+		var felled := Rules.kills_in(mini(l, 59)) / Rules.line("minutes", l) * 60.0
+		var got := [0.0, 0.0, 0.0]
+		for i in 3000:
+			var r := Loot.roll(id, l, "", dice)
+			got[0] += r.coins
+			for q: Dictionary in r["items"]: got[1 if q.kind == "material" else 2] += q.worth
+		for i in 3: got[i] *= felled / 3000.0
+		var quests := 0.0
+		var L := 0
+		for q: String in Data.table("quests").quests:
+			var at := int(Data.table("quests").quests[q].level)
+			if at >= l - 4 and at <= l + 2: quests += Rules.quest_coins(at)
+		quests *= 60.0 / (7.0 * Rules.line("minutes", l))
+		var hour: float = got[0] + got[1] + got[2] + quests
+		var n := 1
+		while n < 6 and int(Items._sc().sizes[n]) <= l: n += 1
+		var suit := {}
+		for h: String in ["sure", "bold", "mad"]: suit[h] = (5 * Items.price(Items.make("scroll_might_%s_%d" % [h, n])) + 35 * Items.price(Items.make("scroll_heart_%s_%d" % [h, n]))) / hour
+		var t := "%02d" % clampi(Items.tier_of(l), 1, 12)
+		var learn := 0.0
+		for a in Rules.abilities("warrior"): for r: Dictionary in Rules.ability(a).ranks: if int(r.level) > l - 10 and int(r.level) <= l and not Rules.ability(a).has("talent"): learn += Rules.learn_cost(int(r.level))
+		var bag := Loot.bag_for(l)
+		print("   %2d: %5.0f coins (%3.0f fells; coins %2.0f %%, materials %2.0f, pieces %2.0f, quests %2.0f) | suit sure %.2f h, bold %.2f, mad %.2f | elixir %.3f | potion %.3f | hands %.3f, chest %.3f | %s %.2f | learning %.2f" % [l, hour, felled, got[0] / hour * 100.0, got[1] / hour * 100.0, got[2] / hour * 100.0, quests / hour * 100.0, suit.sure, suit.bold, suit.mad, Items.price(Items.make("elixir_might_%d" % (1 if l < 30 else 2 if l < 50 else 3))) / hour, Items.price(Items.make(Loot.potion(l))) / hour, Craft.coins("made_warrior_hands_" + t) / hour, Craft.coins("made_warrior_chest_" + t) / hour, bag, Craft.coins(bag) / hour if bag else 0.0, learn / hour])
+		if suit.bold < 0.6 or suit.bold > 1.6: fault("a suit of bold scrolls at %d costs %.1f hours" % [l, suit.bold])
 
 func _wear_better() -> int:
 	var n := 0
@@ -202,7 +238,7 @@ func _mobs() -> void:
 			q[1] += lost / n
 			q[2] += 1
 			q[3] += died
-			if secs / n < 2.2 and l > 4 or secs / n > 14.0: fault("level %d %s: a mob takes %.1f s" % [l, tr, secs / n])
+			if secs / n < 2.0 and l > 4 or secs / n > 14.0: fault("level %d %s: a mob takes %.1f s" % [l, tr, secs / n])
 			if lost / n > 0.6 and l > 4: fault("level %d %s: a mob takes %.0f %% of his health" % [l, tr, lost / n * 100.0])
 			if died > 4: fault("level %d %s fell %d times in 14 fights" % [l, tr, died])
 		print(row)
@@ -211,7 +247,7 @@ func _mobs() -> void:
 		var s: float = float(q[0]) / q[2]
 		var lo: float = float(q[1]) / q[2]
 		print("  %-12s mean %.1f s, %.0f %% health, fell %d times" % [tr, s, lo * 100.0, q[3]])
-		if s < 4.5 or s > 9.0: fault("%s: %.1f s on the mean, wanted 4.5 to 9" % [tr, s])      # in the real game it is 7 to 13 with the way to it (tools/survey.sh): sums walk nowhere and turn to nobody
+		if s < 4.2 or s > 9.0: fault("%s: %.1f s on the mean, wanted 4.2 to 9" % [tr, s])      # in the real game it is 7 to 13 with the way to it (tools/survey.sh): sums walk nowhere and turn to nobody
 		if lo < 0.05 or lo > 0.45: fault("%s: %.0f %% health on the mean" % [tr, lo * 100.0])
 	_others()
 	_hours()

@@ -19,6 +19,7 @@ static var clock := 0.0
 static var beat := 0
 static var lawless := false               ## they fight in hubs too (tests in a land without zones)
 static var peace := false
+static var at_him := -99.0   ## when one of those who come one at a time was last at him
 static var told := -9.0      ## when the last special began: two never begin in the same moment
 static var took := 0.0       ## milliseconds of the last tick
 static var _kinds := {}
@@ -32,6 +33,7 @@ static func start(main: Node3D) -> void:
 	beat = 0
 	peace = false
 	told = -9.0
+	at_him = -99.0
 	_kinds.clear()
 	_later.clear()
 	_hub = ""
@@ -261,7 +263,7 @@ static func _on_felled(unit: Unit, by: Unit) -> void:
 static func _on_broken(unit: Unit, _id: String, _why: String) -> void:
 	if unit is Mob and unit.move and unit.move.is_cast: unit.stop_move(true)
 
-## One has fallen: his coins at once, the rest lies on it until he takes it.
+## One has fallen: his coins at once; weapons, armour, trinkets and bags spring out of it (Drops, Neil), the rest lies on it until he takes it.
 static func fallen(m: Mob, by: Unit) -> void:
 	if not m.spot_.is_empty(): Camps.fell(m)
 	if m.owner_ or by and by.foe: return
@@ -269,7 +271,9 @@ static func fallen(m: Mob, by: Unit) -> void:
 	dice.randomize()
 	var got := Loot.roll(m.id, m.level, m.rank, dice)
 	if int(got.get("coins", 0)) > 0: Sheet.gain_coins(int(got.coins))
-	m.gift = {"items": (got.get("items", []) as Array).duplicate()}
+	var all: Array = got.get("items", [])
+	m.gift = {"items": all.filter(func(q: Dictionary) -> bool: return not Drops.belongs(q.item if q.has("item") else q))}
+	Drops.lay(m.at, all, m.rank == "boss", m.r, m.tall, clampf((m.fig.long("death") if m.fig and m.fig.has("death") else 0.8) * 0.6, 0.45, 2.2))
 	if m.has_gift(): later(0.9, func() -> void: if m.has_gift() and m.gone <= 0.0: m.glow(true))
 
 static func corpse(at: Vector3, reach := 4.0) -> Unit:

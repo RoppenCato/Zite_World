@@ -15,6 +15,7 @@ def meta(): return {os.path.basename(p)[:-5]: json.load(open(p, encoding="utf-8"
 def main():
     M = meta(); game = json.load(open(os.path.join(GD, "game", "sounds", "index.json"), encoding="utf-8")); S, U = dict(game["sounds"]), dict(game["music"])
     for n, m in M.items(): (U if m.get("music") else S)[m.get("key", n)] = m["index"]
+    for k in ("snow", "dark_forest", "coast", "cave"): U.pop(k, None)      # the starter's: every zone has its own song now, and nobody asks for these
     mix(S, U, M)
     kin(S, table("minds"), M)
     miss = [f for d in (S, U) for e in d.values() for f in e["f"] if not os.path.exists(os.path.join(OUT, f)) and not os.path.exists(os.path.join(GD, "game", "sounds", f))]

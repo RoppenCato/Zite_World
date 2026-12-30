@@ -52,8 +52,16 @@ static func _calm(m: Mob, dt: float) -> void:
 			m.stuck = 0.0
 		else: m.goto(m._goal, m.K.walk, dt)
 
+## In a beginner's land one at a time turns on him (`one` in spawns.json; Roland, GD after Ross's find 37): who lives there leaves him alone while another is at him, and BREATH seconds after.
+const BREATH := 8.0
+static func _taken(m: Mob) -> bool: return Mobs.clock - Mobs.at_him < BREATH or _another(m)
+static func _another(m: Mob) -> bool:
+	for u in Mobs.list: if u != m and u is Mob and u.in_fight and not u.dead and (u as Mob).d < 30.0: return true
+	return false
+
 ## Whether it notices him: near, before it rather than behind it, not through a hill, and less the lower it is.
 static func _sees(m: Mob, dt: float) -> bool:
+	if m.one and _taken(m): return false
 	m._eyes -= dt
 	if m._eyes > 0.0 or not Mobs.fair() or m.quiet or not Mobs.may_ask(-m._eyes): return false
 	m._eyes = 0.22 + m.rng.randf() * 0.1
@@ -125,6 +133,7 @@ static func _waits(m: Mob, dt: float) -> void:
 
 static func _fights(m: Mob, dt: float) -> void:
 	var h := m.him()
+	if m.one: Mobs.at_him = Mobs.clock
 	m.fig.hides(false)
 	if _gives_up(m, h):
 		go_home(m)
@@ -152,6 +161,7 @@ static func _gives_up(m: Mob, h: Unit) -> bool:
 ## Its special, if one is ready and fits where he stands.
 static func _special(m: Mob, h: Unit) -> bool:
 	if m.pause > 0.0 or not m.blow.is_empty() or Mobs.clock - Mobs.told < GAP or Mobs.busy() >= TOLD_AT_ONCE: return false
+	if m.one and _another(m): return false      # and none charges while another is on him
 	for s: Dictionary in m.specials:
 		if m.cd[s.id] > 0.0 or not may_aim(m, s): continue
 		if start(m, s, h): return true

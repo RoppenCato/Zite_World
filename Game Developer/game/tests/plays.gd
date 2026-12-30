@@ -7,7 +7,7 @@ extends RefCounted
 const MAIN := {"warrior": "berserker", "magician": "pyromancer"}
 const SECOND := {"warlord": "berserker", "berserker": "warlord", "guardian": "berserker", "pyromancer": "cryomancer", "cryomancer": "pyromancer", "stormweaver": "pyromancer"}
 const FILL := {"pyromancer": "m_fireball", "cryomancer": "m_frostbolt", "stormweaver": "m_thunderbolt"}
-const LATE := {"w_second_wind": 0.5, "w_iron_skin": 0.5, "w_aegis": 0.6}      ## what he keeps until he has no more health than that
+const LATE := {"w_second_wind": 0.5, "w_iron_skin": 0.5, "w_aegis": 0.75}      ## what he keeps until he has no more health than that
 const NEVER := ["w_attack", "m_wand", "m_crystal_tomb", "m_blink", "w_hamstring"]
 
 ## The tree that was asked for with tree=, or the main one of the class; "" for tree=none: no points at all.

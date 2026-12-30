@@ -179,6 +179,7 @@ func _anew(t: String, level: int) -> void:
 	Extras._waits.clear()
 	kinds.clear()
 	places.clear()
+	kills = 0      # he is there already: the first way does not count
 	Combat.hero.auras.clear()
 	Combat.hero.hp = Combat.hero.hp_max
 	if Combat.hero.power_kind == "mana": Combat.hero.power = Combat.hero.power_max

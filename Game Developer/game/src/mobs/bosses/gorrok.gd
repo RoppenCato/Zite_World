@@ -15,7 +15,7 @@ func do_throw_rock(v: MobMove) -> void:
 				v.sound()
 				v.after(s + 1.75, func() -> void:
 					v.fx("", {"at": p, "r": 3.4})
-					Snd.at("%s_throw_rock_land" % id, p, 1.2)
+					Mobs.heard("%s_throw_rock_land" % id, p, 1.2)
 					v.hit_circle(p, 3.4))))
 	v.after(n * 1.0 + 1.0, v.done)
 

@@ -43,9 +43,9 @@ def turban(p, col='violet', z=1.768, tilt=7, k=1.0, jewel='gold', plume=None, ro
 def potcap(p, z=1.772, tilt=4, kind='copper', yaw=28):
     """a saucepan for a helmet, its handle out behind"""
     prof = [(.128, 0), (.138, .004), (.136, .012), (.128, .016), (.124, .090), (.112, .108), (.060, .116), (0, .118)]; s = crisp(turn(prof, 16, 'steel', (1.0, 1.14)), 40); s = metal(s, kind); h = fuse([metal(pipe([(0, .13, .055), (0, .22, .070), (0, .33, .066)], [.014, .010, .012], 6, 4, 'iron'), 'iron'), metal(ball((0, .345, .066), (.020, .022, .010), 'iron', 6, 4), 'iron')]); q = fuse([s, at(h, (0, 0, 0), (0, 0, yaw))]); p.under(z, tilt); return [(at(q, (0, .012, z - .012), R(-tilt, 6, 0)), 'Head')]
-def veilhat(p, col='#ffe9a8', veil='#fff8e2', z=1.775, net='#c9b8e0', band_='orange'):
+def veilhat(p, col='#ffe9a8', veil='#fff8e2', z=1.775, net='#c9b8e0', band_='orange', tilt=5):
     """a beekeeper's hat: round brim, the net thrown up before and hanging behind to the shoulders"""
-    o = straw(p, (.285, .285), col, band_, z, 5, .125, .004, .018); n = 22; a0 = 58; th = np.linspace(a0, 360 - a0, n); Z = [z - .020, z - .10, z - .19, z - .27, z - .335]; R_ = [(.270, .268), (.262, .262), (.245, .240), (.222, .212), (.200, .192)]; P = []
+    o = straw(p, (.285, .285), col, band_, z, tilt, .125, .004, .018); n = 22; a0 = 58; th = np.linspace(a0, 360 - a0, n); Z = [z - .020, z - .10, z - .19, z - .27, z - .335]; R_ = [(.270, .268), (.262, .262), (.245, .240), (.222, .212), (.200, .192)]; P = []
     for (rx, ry), zz in zip(R_, Z): w = 1 + .025 * np.cos(rad(th) * 9) * (z - zz) * 6; P.append(np.stack([np.sin(rad(th)) * rx * w, .014 - np.cos(rad(th)) * ry * w, np.full(n, zz) - (0) * th], 1))
     P = np.array(P); N = Net(P, 'Head', False, False, None); N.up = False; c = P.mean((0, 1)); N._n = None; N.up = bool(((N.N * (P - c)).sum(-1)).mean() < 0); N._n = None; m, k = N.m - 1, N.nc; q = N.skin(veil, None, None, fold=0, hem=.006, lining=None); s, W = q[0]; s2 = subdivide_part(s); s2.k[:] = .7; o.append((s2, 'Head')); o.append(q[1])
     r = pipe([(math.sin(rad(a)) * .262, .014 - math.cos(rad(a)) * .262, z + .016 + .012 * math.cos(rad(a * 6))) for a in np.linspace(-62, 62, 11)], [.012, .026, .030, .031, .030, .031, .030, .031, .030, .026, .012], 6, 14, veil); r.k[:] = .6; o.append((r, 'Head')); p.veil = N; return o
@@ -207,11 +207,18 @@ def walrus(p, col='white', big=1.0):
     for x in (1, -1):
         for i, (dx, dz, r) in enumerate(((.050, -.040, .0125), (.040, -.052, .0115), (.024, -.050, .0100))): s = pipe([(x * .003, -.112, 1.6115 - .002 * i), (x * dx * .45 * big, -.112 - .004 * (2 - i), 1.6085 - .004 * i), (x * dx * .85 * big, -.100, 1.6085 + dz * .45 * big), (x * dx * 1.05 * big, -.092, 1.6085 + dz * big)], [r * .75, r * big, r * .95 * big, r * .25], 6, 6, col); dye(s, dusky(C(col), .45), ss(.0, -.8, s.normals()[:, 2]) * .6); o.append(s)
     s = fuse(o); p.done.append(('beard', s, p.m.solid(s, 'Head'))); return p
-def fluff(p, col='#c9a184', tip='#fff0dc', r=.050, wide=.122, z=1.488, n=46, seed=3, ln=.058):
-    """a thick collar of fur round neck and shoulders"""
-    s = scarf(p, col, r, z, seg=15, n=6, wide=wide, seed=seed)[0]; g = rng(seed); a = g.permutation(n) / n * TAU; o = []
-    for i, t in enumerate(a): u = V(math.sin(t), -math.cos(t), 0); e = rad(-52 + 100 * ((i * .618) % 1)); d = u * math.cos(e) + V(0, 0, math.sin(e)); q = V(0, .018, z - .022 * math.cos(t)) + u * (wide - .004) + d * r * .72; k = g.uniform(.8, 1.25); f = turn([(.026 * k, 0), (.020 * k, .022 * k), (0, ln * k)], 4, col); dye(f, tip, ss(.008, ln * .8, f.p[:, 2])); o.append(at(f, q, aim(unit(d + V(0, 0, -.75))) @ R(0, 0, i * 40)))
-    f = fuse([s[0], *o]); f.k[:] = .5; return [(f, s[1])]
+def fluff(p, col='#c9a184', tip='#fff0dc', r=.050, wide=.122, z=1.488, n=46, seed=3, ln=.058, low=(4, 36, -2)):
+    """a thick collar of fur round neck and shoulders: round soft locks in three rows, each lying down over the next. low: how far down it comes before, at the side, behind (degrees, as yoke's); ln: a lock's length"""
+    g = rng(seed); y = yoke(p.c, *low, 66, (.030, .034), (.034, .040), n=24, m=5, k=0, amp=0); u_, W_ = lst(y.skin(dusky(C(col), .35), fold=0))[0]; o = [(u_, W_)]; big = r / .050
+    for row, (t, m, k) in enumerate(((3.30, .46, 1.0), (1.95, .38, 1.0), (.75, .30, .92))):
+        m = max(9, int(round(n * m)))
+        for i in range(m):
+            th = (i + .5 * (row % 2) + g.uniform(-.14, .14)) / m * 360; q, nn = p_on(y, th, t); q2, _ = p_on(y, th, max(0, t - .5)); d = unit(q - q2); s = np.cross(d, nn); w = g.uniform(.88, 1.12) * k * big; l = ln * 1.22 * w; sw = s * g.uniform(-.012, .012); dn = V(0, 0, -1)
+            E_ = ((-.42, .62, -.004, 0), (.10, 1.0, .019 * w, 0), (.55, .92, .021 * w, .12), (.88, .52, .012, .36), (1.0, .10, .000, .52)); pt = [q + d * l * e + dn * l * z + s * (x * .040 * w * k_) + nn * (h - (.017 * w if x else 0)) + sw * max(e, 0) for e, k_, h, z in E_ for x in (-1, 0, 1)]; F_ = [t_ for r_ in range(4) for c_ in range(2) for t_ in ((r_ * 3 + c_, r_ * 3 + c_ + 1, r_ * 3 + c_ + 4), (r_ * 3 + c_, r_ * 3 + c_ + 4, r_ * 3 + c_ + 3))]
+            f = Skin(np.array(pt), np.array(F_)); f = f if (f.normals() @ nn).mean() > 0 else Skin(np.array(pt), np.array(F_)[:, ::-1]); f.n = None; f.normals(); paint_(f, col); e = np.repeat([q_[0] for q_ in E_], 3); dye(f, tip, ss(.05, .95, e) * .92); w_ = p.m.solid(u_, 'Spine2') if isinstance(W_, str) else W_
+            j = int(np.argmin(((u_.p - q) ** 2).sum(1))); o.append((f, np.repeat(w_[:, j:j + 1], len(f.p), 1)))
+    for f, _ in o: f.k[:] = .35
+    return o
 def diamond(r=.05, col='cream', k=1.4): return slab([(0, -r * k), (r, 0), (0, r * k), (-r, 0)], .008, .002, col)
 def flat_collar(p, col, front=20, side=46, back=16, out=(.034, .040), n=26, open_=14, hem=None):
     """a turned-down collar lying on the shoulders"""

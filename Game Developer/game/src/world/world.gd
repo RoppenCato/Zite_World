@@ -183,9 +183,8 @@ static func _places() -> void:
 	if FileAccess.file_exists(f):
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(f))
 		if d is Dictionary: for q: Dictionary in d.spots: _spots[str(q.id)] = q
-	if not _spots.has("start"):
-		var h: Dictionary = _spots.get("hearthglade", {"x": 0.0, "z": 0.0})
-		_spots.start = {"id": "start", "kind": "start", "x": float(h.x) - 7.0, "z": float(h.z) + 26.0, "yaw": PI}
+	var st: Dictionary = Zones.start()      # where he wakes: data/zones.json
+	_spots.start = {"id": "start", "kind": "start", "x": float(st.x), "z": float(st.z), "yaw": float(st.get("yaw", PI))}
 
 static func spot(name: String) -> Vector3:
 	if _seen.has(name): return _seen[name]

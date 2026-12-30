@@ -166,6 +166,7 @@ func ahead(m: float, a := yaw) -> Vector3:
 
 ## dt may be the time of several frames for one that is far off.
 func tick(dt: float) -> void:
+	if fig == null: return      # taken away in this very frame
 	var h := him()
 	d = far(h)
 	t += dt
@@ -413,7 +414,7 @@ func hurt_him(much: float, what: String, school := "physical", o := {}) -> float
 
 ## Told by Mobs when Bus.hit names it.
 func struck(src: Unit, amount: float, how: Dictionary) -> void:
-	if st == "dead" or st == "down": return
+	if st == "dead" or st == "down" or fig == null: return
 	var hard := amount / maxf(1.0, hp_max)
 	if lives > 0 and hp <= 1.5:
 		goes_down()
@@ -426,10 +427,10 @@ func struck(src: Unit, amount: float, how: Dictionary) -> void:
 		var u := (at - src.at) * Vector3(1, 0, 1)
 		if u.length() > 0.05: vel += Vector2(u.normalized().x, u.normalized().z) * (4.0 if how.get("crit", false) else 2.5) / maxf(0.6, K.scale)
 		held = 0.12
-		if blow.is_empty() and fig: fig.one("hit", 0.4)
+		if blow.is_empty(): fig.one("hit", 0.4)
 		_hurt = 0.9
 	elif _hurt <= 0.0 and blow.is_empty() and move == null:
-		if fig: fig.nudge()
+		fig.nudge()
 		_hurt = 0.35
 	grudge = 8.0
 	Minds.roused(self, src)
@@ -539,6 +540,10 @@ func free_all() -> void:
 	for q: Fx.Handle in [_aura, _mend]: if q: q.stop()
 	if fig and is_instance_valid(fig): fig.queue_free()
 	fig = null
+	if not dead:      # nobody felled it, but it is not there any more: a bolt still on its way and what burns on it find nobody
+		dead = true
+		auras.clear()
+		cast = {}
 	node = null
 
 # ---------------------------------------------------------------- how it is seen

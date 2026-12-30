@@ -22,6 +22,7 @@ func play() -> void:
 			var k := str(how.get("id", "?"))
 			used[k] = int(used.get(k, 0)) + 1)
 	var who: Array = str(Main.args.who).split(",") if Main.args.has("who") else Array(Data.table("minds").keys()).filter(func(k: String) -> bool: return not k.begins_with("_") and not Mobs.is_boss(k) and not Mobs.kind(k).post)
+	await taken_away()
 	for id: String in who: await one(id, at)
 
 func one(id: String, at: Vector3) -> void:
@@ -99,3 +100,21 @@ func one(id: String, at: Vector3) -> void:
 			m.gift = {}      # his bags are full after a while
 		await secs(12.0)
 		if m in Mobs.list: say("!! %s still lies there" % id)
+
+## One that is taken away (its camp let it go, he was carried off) while something burns on it and a bolt is under way: nobody is struck, nobody falls.
+func taken_away() -> void:
+	warrior(8)
+	var fell := [0]
+	var count := func(_u: Unit, _by: Unit) -> void: fell[0] += 1
+	Bus.it.felled.connect(count)
+	for id: String in ["forest_sprite", "meadow_wolf"]:
+		var m := Trial.mob(id, 6.0) as Mob
+		await secs(0.3)
+		Combat.lay(m, {"id": "burn", "of": 5.0, "tick": 0.2, "dot": 1.0, "bad": true, "src": Combat.hero, "school": "fire"})
+		await secs(0.5)
+		Mobs.remove(m)
+		for q: Dictionary in [{"id": "late"}, {"id": "late", "dot": true}, {"id": "late", "crit": true}]: Combat.harm(Combat.hero, m, 9999.0, q)
+		m.struck(Combat.hero, 5.0, {"crit": true})
+		await secs(1.0)
+	Bus.it.felled.disconnect(count)
+	want(fell[0] == 0 and Mobs.list.filter(func(u: Unit) -> bool: return u is Mob).is_empty(), "what is taken away is struck by nobody and falls for nobody")

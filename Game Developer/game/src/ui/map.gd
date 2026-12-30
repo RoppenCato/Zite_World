@@ -61,9 +61,11 @@ static func _paint() -> Texture2D:
 static var lands := {}                ## the lands he has set foot in
 static func start() -> void:
 	lands = {}
-	Save.keep("lands", func() -> Dictionary: return {"in": lands.keys()}, func(d: Dictionary) -> void:
+	UiPages.anew()
+	Save.keep("lands", func() -> Dictionary: return {"in": lands.keys(), "seen": UiPages.give()}, func(d: Dictionary) -> void:
 		lands = {}
-		for id: String in d.get("in", []): lands[id] = true)
+		for id: String in d.get("in", []): lands[id] = true
+		UiPages.take(str(d.get("seen", "")), d.has("in") and not d.has("seen")))
 
 ## A game from before this was kept: he has been where he knows a hub.
 static func been(land: String) -> bool: return lands.has(land) or Zones.hubs().any(func(h: Dictionary) -> bool: return h.zone == land and (Stones.known.has(h.id) or Stones.been.has(h.id)))
@@ -84,8 +86,8 @@ static func marks(all := false) -> Array:
 	return o
 
 ## In the town he is in: who teaches him, sells, keeps an inn, a stable or the board of bounties has a sign on both maps (Ross: in Aurenhal nobody could find them).
-static func serves(f: Person) -> String:
-	if f.row.hub != Ui.place.hub: return ""
+static func serves(f: Person, hub := "") -> String:
+	if f.row.hub != (hub if hub else Ui.place.hub): return ""
 	for d: String in ["stable", "train", "bounty", "inn"]: if d in f.row.does and (d != "train" or f.row.cls == Sheet.cls): return d
 	if f.row.get("craft", ""): return f.row.craft
 	if not "sell" in f.row.does: return ""
@@ -155,7 +157,15 @@ static func draw_mark(c: CanvasItem, m: Dictionary, at: Vector2, s := 1.0) -> vo
 		c.draw_circle(at, 12.0 * s, Color("e8c36a"), true, -1.0, true)
 		c.draw_circle(at, 10.6 * s, Color("1c2456"), true, -1.0, true)
 		return Icons.draw_sign(c, SIGN[k], at, 18.0 * s, hue)
+	var own := flat(SIGN.get(k, "star") + ("_grey" if m.get("dim", false) else ""))
+	if own: return c.draw_texture_rect(own, Rect2(at - Vector2(13.0, 13.0) * s, Vector2(26.0, 26.0) * s), false)
 	Icons.draw_sign(c, SIGN.get(k, "star"), at, 21.0 * s, hue)
+
+## Percy, AD's ! and ? for the maps, flat and with a dark edge, in their own colours; null for the others.
+static var _flats := {}
+static func flat(n: String) -> Texture2D:
+	if not _flats.has(n): _flats[n] = UiLook.smooth("res://ui/marks/%s_small.png" % n) if ResourceLoader.exists("res://ui/marks/%s_small.png" % n) else null
+	return _flats[n]
 
 ## He himself: a small golden arrow that points where he looks.
 static func draw_him(c: CanvasItem, at: Vector2, yaw: float, s := 1.0) -> void:

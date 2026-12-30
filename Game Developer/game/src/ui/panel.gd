@@ -18,6 +18,8 @@ extends PanelContainer
 
 const TOP := 112.0             ## under his frames
 const LOW := 142.0             ## over his bars
+const BY_HIM := 40.0           ## so far left of the middle ends a board that stands near it
+const MIDDLE := 170.0          ## so far to either side of the middle boards that open together leave free: there he runs
 
 var heading := ""
 var wide := 560.0
@@ -32,6 +34,7 @@ var shuts := "close"
 var bare := false              ## no glass under it
 var crest := true              ## the crystal over it
 var high := -1.0               ## a mid one: where its middle stands, as a share of the glass; under nought: a little over the middle
+var near := false              ## a left one: not at the edge of the glass but beside the middle, where he and whoever he speaks with stand
 var deep := false              ## it may reach down to the foot of the glass where it stands beside the bars and not over them
 var foot: Control              ## what stands under all that rolls: put there with into = foot_row()
 
@@ -98,8 +101,9 @@ func fit() -> void:
 	var top := 34.0 if pauses or place == "mid" else TOP
 	var low := 20.0 if pauses else LOW
 	if place == "right" and not pauses: top = UiMini.LOW + 12.0      # under the small map
+	if near: top = 60.0
 	if g.size.y < 800.0 and not pauses: top = 34.0
-	if deep and place == "left" and g.position.x + edge + w + 6.0 < Ui.it.hud.bars.rect(12).position.x: low = 20.0
+	if deep and (place == "left" and not near and g.position.x + edge + w + 6.0 < Ui.it.hud.bars.rect(12).position.x or place == "right" and g.end.x - edge - w - 6.0 > Ui.it.hud.bars.areas()[1].end.x): low = 20.0
 	var room := g.size.y - top - low - pad.y - (_head.get_combined_minimum_size().y + 10.0 if _head.visible else 0.0) - (foot.get_combined_minimum_size().y + 10.0 if foot and foot.visible else 0.0)
 	var rolls := need > room + 0.5
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if rolls else ScrollContainer.SCROLL_MODE_DISABLED      # a bar that comes by itself makes the words narrower, so longer, and stays for ever
@@ -110,6 +114,9 @@ func fit() -> void:
 	if size != s: size = s
 	var x := lerpf(g.position.x + edge, g.end.x - edge - s.x, {"left": 0.0, "mid": 0.5, "right": 1.0}[place])
 	var y := top if place != "mid" else top + maxf(0.0, (g.size.y - top - low - s.y) * 0.45)
+	if near:
+		x = maxf(g.position.x + edge, g.get_center().x - BY_HIM - s.x)
+		y += maxf(0.0, (g.size.y - top - low - s.y) * 0.4)
 	if high >= 0.0: y = clampf(g.size.y * high - s.y * 0.5, 14.0, maxf(14.0, g.size.y - s.y - 14.0))
 	position = Vector2(x, y).round()
 

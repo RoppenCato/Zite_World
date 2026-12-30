@@ -90,7 +90,6 @@ static func aim_at(u: Unit) -> void:
 	target = u
 	hero.target = u
 	Bus.it.target_changed.emit(u)
-	if u == null: Does.attacking = false
 
 ## Tab: the next enemy before him, the nearest first; when all have been chosen, from the first again.
 static func next_target() -> void:
@@ -120,7 +119,7 @@ static func before(r: float, arc := 1.05) -> Array[Unit]:
 	l.sort_custom(func(a: Unit, b: Unit) -> bool: return a.far(hero) < b.far(hero))
 	return l
 
-static func attack(on := true) -> void: Does.attack(on)      ## he strikes his target by himself from now on, or stops
+static func attack(on := true) -> void: Does.attack(on)      ## he strikes from now on as if mouse1 were held, or stops
 static func use(id: String, where: Variant = null) -> bool: return Does.use(id, where)      ## an ability, "item:<trinket id>", "potion:<id>", "mount:<id>", "home". Refuses with Bus.refused
 ## How a thing on the bar stands: {"left", "of" (seconds of its wait), "can": bool, "why": "", "near": bool (in reach), "charges": 0, "glow": bool (it is his moment)}
 static func ready(id: String) -> Dictionary: return Does.ready(id)

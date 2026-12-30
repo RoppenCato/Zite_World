@@ -416,12 +416,12 @@ func _stones() -> void:
 	Ui.open("map")
 	await secs(0.6)
 	var M: Variant = Ui.get_panel("map")._pic
-	want(M._side() >= M.size.x - 1.0, "the map fills its board (%.0f of %.0f)" % [M._side(), M.size.x])
+	want(M.page == "sunblossom", "the map opens on the land he is in (%s)" % M.page)
 	var h := Main.it.hero
-	var p: Vector2 = M._on(UiMap.uv(at.call(false, "millbrook").at.x, at.call(false, "millbrook").at.z))
+	var p: Vector2 = M.on(Vector2(Zones.one("millbrook").x, Zones.one("millbrook").z))
 	mouse(M.get_global_rect().position + p)
 	await secs(0.3)
-	want(M._over.get("unlit", false), "under the pointer is the unlit stone (%s)" % [M._over.get("words", "")])
+	want(M._over.get("id", "") == "millbrook" and not M._over.lit, "under the pointer is the town with its unlit stone (%s)" % [M._over.get("text", "")])
 	await pic("stones_great")
 	Ui.close()
 	UiMap.lands.moonwhisper = true
@@ -437,10 +437,10 @@ func _stones() -> void:
 	await pic("stones_small_lit")
 	Ui.open("map", {"travel": true})
 	await secs(0.6)
-	want(M._near <= M._least() + 0.01, "to travel he sees the whole land")
+	want(M.page == "world", "to travel he sees the whole land")
 	await pic("stones_travel")
 	var was := h.at
-	click(M.get_global_rect().position + M._on(UiMap.uv(at.call(false, "lanternroot").at.x, at.call(false, "lanternroot").at.z)))
+	click(M.get_global_rect().position + M.on(Vector2(Zones.one("lanternroot").x, Zones.one("lanternroot").z)))
 	await secs(0.4)
 	want("map" in Ui.shown and h.at.distance_to(was) < 3.0, "a click on an unlit stone brings him nowhere")
 	Ui.close()
@@ -587,10 +587,9 @@ func _dragon() -> void:
 	await secs(0.4)
 	var M: Variant = Ui.get_panel("map")._pic
 	var all := UiMap.marks().filter(func(q: Dictionary) -> bool: return q.get("id", "") == "gs_made")
-	var at := UiMap.uv(h.at.x, h.at.z)
-	var least := INF
-	for q: Dictionary in all: least = minf(least, UiMap.uv(q.at.x, q.at.z).distance_to(at))
-	want(all.size() > 1 and M._aim.distance_to(at) < least + 0.03, "the map opens on the nearest of %d places (%.3f of the land away, the nearest %.3f)" % [all.size(), M._aim.distance_to(at), least])
+	var first: Dictionary = all[0]
+	for q: Dictionary in all: if h.at.distance_to(q.at) - q.r < h.at.distance_to(first.at) - first.r: first = q
+	want(all.size() > 1 and M.page == UiPages.at(first.at.x, first.at.z), "the map opens on the page of the nearest of %d places (%s)" % [all.size(), M.page])
 	await pic("dragon_map")
 	Ui.close()
 	Quests.log = []
@@ -634,8 +633,9 @@ func _elixirs() -> void:
 	await pic("elixirs")
 	var F: Control = Ui.it.hud.frames
 	var S: Array = F._spots.filter(func(s: Array) -> bool: return s[0].size == Vector2(F.AURA, F.AURA))
-	want(S.size() >= 5 and S[0][1].call().title == h.auras.filter(func(a: Dictionary) -> bool: return a.has("good"))[0].name, "they stand first in the row")
-	mouse(F.get_global_transform() * S[0][0].get_center())
+	var brews: Array = h.auras.filter(func(a: Dictionary) -> bool: return a.has("good")).map(func(a: Dictionary) -> String: return a.name)
+	want(S.size() >= 5 and S.slice(-brews.size()).all(func(s: Array) -> bool: return s[1].call().title in brews), "they stand last in the row under his bow, farthest out, and push nothing about")
+	mouse(F.get_global_transform() * S[-1][0].get_center())
 	await secs(0.3)
 	await pic("elixir_card")
 	for id: String in ["scroll_heart_bold_5", "scroll_clean", "scroll_wind_sure_5", "junk_slime_1", "elixir_vigour_2"]:

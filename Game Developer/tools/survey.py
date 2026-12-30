@@ -36,8 +36,8 @@ def curve(P,x):
     for (a,p),(b,q) in zip(P,P[1:]):
         if x<=b: return p+(q-p)*max(0,x-a)/(b-a)
     return P[-1][1]
-def want_c(l): return curve([(1,4),(3,9),(4,11),(6,14),(9,19),(12,23),(60,23)],l)      # the mean of both classes; the first zone the gentlest of all, from 12 on 20 to 35 for the warrior
-def want_t(l): return curve([(1,6),(3,7.5),(8,10.5),(60,11.5)],l)      # with the way to it
+def want_c(l): return curve([(1,8),(2,12),(3,16),(4,20),(6,24),(9,28),(12,31),(60,31)],l)      # the mean of both classes: 25 to 40 % (Robin, 2026-12-30: far too easy before); at level 1 kinder, never free
+def want_t(l): return curve([(1,7.5),(3,9),(8,11),(60,12)],l)      # 9 to 13 s, with the way to it
 K=defaultdict(lambda:defaultdict(list)); L=defaultdict(dict)
 for n in names:
   for f in glob.glob(f'{n}/*/life.txt'):
@@ -80,7 +80,7 @@ if E: print(f'elites and rares: {sum(x[1] for x in E)} fights, {sum(x[1]*x[2] fo
 print('not met:',[k for k in M if isinstance(M[k],dict) and 'hp' in M[k] and 'rank' not in M[k] and k not in new])
 if 'write' in sys.argv:
     for k in M:
-        if isinstance(M[k],dict) and M[k].get('like') in new: q=M[k]['like']; p=M[q]['pack']; new[k]=(round(new[q][0]*p,2),round(new[q][1]*p,2))
+        if isinstance(M[k],dict) and M[k].get('like') in new and 'rank' not in M[k]: q=M[k]['like']; p=M[q]['pack']; new[k]=(round(new[q][0]*p,2),round(new[q][1]*p,2))
     out=[]
     for line in open(G+'mobs.json',encoding='utf8').read().split('\n'):
         m=re.match(r'\t"(\w+)": ',line)

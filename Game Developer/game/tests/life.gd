@@ -415,6 +415,7 @@ func bout(first: Unit, most := 45.0) -> Dictionary:
 		await step()
 		t += F
 	_keys(Vector3.ZERO)
+	Combat.attack(false)
 	return {"t": t}
 
 func _keys(way: Vector3) -> void:

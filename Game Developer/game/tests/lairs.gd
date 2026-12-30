@@ -1,12 +1,12 @@
 extends Bot
-## The eye as far off as the wheel goes, in narrow places: four ways round in each of places=silk_cathedral,colossus_vault,throne_of_night,aurenhal; off=19.5. What stops it, and pictures: is he to be seen, and the head of whoever stands there?
+## The eye as far off as the wheel goes, in narrow places: four ways round in each of places=silk_cathedral,colossus_vault,throne_of_night,aurenhal; off=19.5, down=0.22 (how far it looks down). What stops it, and pictures: is he to be seen, and the head of whoever stands there?
 
 func play() -> void:
 	Save.began = true
 	magician(60)
 	Combat.lay(Combat.hero, {"id": "walker", "undying": true, "hidden": true})
 	var V := main.view
-	V.pitch = 0.22
+	V.pitch = float(Main.args.get("down", 0.22))
 	for n: String in str(Main.args.get("places", "silk_cathedral,colossus_vault,throne_of_night,aurenhal")).split(","):
 		if World._spots.get(n, {}).get("kind", "") == "lair":
 			var boss := ""

@@ -20,7 +20,7 @@ const QUICK := 16.0         ## and it never goes in or out faster than so many m
 static var cam: Camera3D
 
 var yaw := 0.0
-var pitch := 0.36
+var pitch := 0.24            ## how far it looks down as he begins: the flattest at which a goblin and a boar show their heads past him (tests/foe.gd)
 var want := 9.0             ## how far off the player has set it, how far it would be now, how far it can be
 var far := 8.0
 var got := 8.0

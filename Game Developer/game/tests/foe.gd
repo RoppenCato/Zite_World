@@ -1,6 +1,6 @@
 extends Bot
 ## he and his foe at the player's eye: what of a goblin and a boar is to be seen past him, both classes, at close quarters. out=C:/folder gives foe.png: a row for each class and creature, a column for each way the eye can stand.
-## off=9 how far; ways=0:0:0.3,0.12:0.10:0.36 (to his right and higher for each metre it is off, how far it looks down)
+## off=9 how far; near=3 the foe before him; ways=0:0:0.3,0.12:0.10:0.24 (to his right and higher for each metre it is off, how far it looks down)
 
 func play() -> void:
 	Save.began = true
@@ -30,7 +30,7 @@ func play() -> void:
 				if hero().yaw != V.yaw: V.yaw = hero().yaw
 				Combat.hero.hp = Combat.hero.hp_max
 				for j in 12:      # it stays where it is, before him
-					m.at = hero().at + Vector3(sin(hero().yaw), 0, cos(hero().yaw)) * 2.2
+					m.at = hero().at + Vector3(sin(hero().yaw), 0, cos(hero().yaw)) * float(Main.args.get("near", 3.0))
 					m.at.y = World.height(m.at.x, m.at.z)
 					await step(3)
 				await RenderingServer.frame_post_draw

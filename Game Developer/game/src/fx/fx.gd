@@ -126,8 +126,6 @@ func _ready() -> void:
 	floor_ = null
 	FxMesh.fresh()
 	_scenario = get_world_3d().scenario
-	for g: Array in [["fxT", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, clock], ["fxHB", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 1, 1)], ["fxH", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, null]]:
-		if not RenderingServer.global_shader_parameter_get_list().has(StringName(g[0])): RenderingServer.global_shader_parameter_add(g[0], g[1], g[2])
 	_land()
 	if not World.on_built.has(_land): World.on_built.append(_land)
 	for k: String in TEX: _tex[k] = load("res://world/fx/%s.png" % TEX[k])

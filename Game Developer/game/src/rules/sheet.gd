@@ -99,11 +99,13 @@ static func auras() -> Array[Dictionary]:
 static var _stats := {}
 static var _stats_at := -1
 static var _charges := 0
+static var trial_charges := -1               ## the balance bot's own count of Static Charges; -1: Combat's
 ## {"hp", "mana", "strength", "intellect", "stamina", "crit", "haste" (percent), "armour", "dps": [least, most, seconds] of one swing, "run": times his pace} and
 ## "power" (harm a second out of weapon and Strength or Intellect: every skill is reckoned from it), "crit_mult", "leech", "guard", "guard_spell", "luck" (percent), "block": {"chance" percent, "share"}, "held": the share of a plain blow his armour takes off at his level,
 ## "swing_haste", "rage_swing", "rage_taken", "ebb" (percent, warriors), "regen": {"fight", "calm", "calm_after", "mana_fight", "mana_calm"} (shares a second), "reach" (metres more).
 static func stats() -> Dictionary:
-	var ch := Combat.charges() if talent("surge") > 0 else 0
+	var ch := 0
+	if talent("surge") > 0: ch = Combat.charges() if trial_charges < 0 else trial_charges
 	if _stats_at == stamp and ch == _charges: return _stats
 	if ch != _charges: stamp += 1
 	_charges = ch

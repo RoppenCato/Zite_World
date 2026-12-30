@@ -155,8 +155,8 @@ def arc_(cx, cz, r, a0, a1, n): return [(cx + math.cos(math.radians(a)) * r, cz 
 def grave_a(): b = slabbed([(-.42, -.6), (.42, -.6), (.44, .72)] + arc_(0, .72, .44, 12, 168, 7) + [(-.44, .72)], .22, 591, lean=(-9, 5, 6)); return fuse([b, runes(b, [(-.02, .80)], .38, GREEN, .08, .15, seed=41), rock_step((0, -.12, 0), 5), small(.48, -.36, .24, .085, 0), skirt(b, 6, 1, .30, TUFT, [head('star', .10, '#e8d8ff', 'amber', 1, n=5)], 3, (180, 380))])
 def rock_step(p, seed): return at(rock((1.15, .62, .26), seed, STONE, 110, 7, .06, MOSS, .5, .4, light=SLIGHT), p)
 MAKE['grave_a'] = grave_a
-def grave_b():      # a tall stone that carries the moon: her two horns nearly close, and a leaf of light grows in the bowl
-    M, m = (0, .98), (.055, 1.065); o = [(-.20, -.6), (.20, -.6), (.17, 0), (.135, .60)] + arc_(*M, .40, -68, 46, 8) + arc_(*m, .285, 44, -262, 16)[1:-1] + arc_(*M, .40, 92, 248, 11) + [(-.135, .60), (-.17, 0)]; T = (4, -6, -7)
+def grave_b():      # a tall stone that carries a ring, as thick all round, worn through at the top (no crescent: that is a real faith's sign on a grave); a leaf of light grows in it
+    M = (0, .98); o = [(-.20, -.6), (.20, -.6), (.17, 0), (.135, .60)] + arc_(*M, .40, -68, 66, 8) + arc_(*M, .265, 58, -232, 16) + arc_(*M, .40, 108, 248, 11) + [(-.135, .60), (-.17, 0)]; T = (4, -6, -7)
     b = slabbed(o, .21, 593, .03, 1, T); e = at(rune(3, .40, .10, VIOLET, .10, .04), (.02, 0, .775)); L = [b, at(e, (0, 0, 0), T), rock_step((0, -.05, 0), 6)]; g = rng(4)
     for i in range(12): a = i / 12 * TAU; p = at(Skin(np.array([[math.cos(a) * .20, -.17, .36 + math.sin(a) * .19]]), np.zeros((0, 3), int)), (0, 0, 0), T).p[0]; L.append(kites([p], [V(-math.sin(a) + .5 * math.cos(a) * (-1) ** i, -.25, math.cos(a) + .5 * math.sin(a) * (-1) ** i)], [(0, -1, .4)], .13, .18, '#2f7a56', '#a8cc58', .5, .15, .1)); L += [at(head('star', .075, ('#f0dcff', '#ffe08a')[i % 2], 'amber', i, n=5), p + V(0, -.04, 0), (80, 0, 0))] if i % 4 == 1 or i == 7 else []
     return fuse(L + [skirt(b, 5, 2, .30, TUFT)])

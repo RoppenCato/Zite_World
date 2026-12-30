@@ -32,6 +32,7 @@ var shuts := "close"
 var bare := false              ## no glass under it
 var crest := true              ## the crystal over it
 var high := -1.0               ## a mid one: where its middle stands, as a share of the glass; under nought: a little over the middle
+var deep := false              ## it may reach down to the foot of the glass where it stands beside the bars and not over them
 var foot: Control              ## what stands under all that rolls: put there with into = foot_row()
 
 var what: Variant = null       ## what it was opened with
@@ -97,8 +98,10 @@ func fit() -> void:
 	var low := 20.0 if pauses else LOW
 	if place == "right" and not pauses: top = UiMini.LOW + 12.0      # under the small map
 	if g.size.y < 800.0 and not pauses: top = 34.0
+	if deep and place == "left" and g.position.x + edge + w + 6.0 < Ui.it.hud.bars.rect(12).position.x: low = 20.0
 	var room := g.size.y - top - low - pad.y - (_head.get_combined_minimum_size().y + 10.0 if _head.visible else 0.0) - (foot.get_combined_minimum_size().y + 10.0 if foot and foot.visible else 0.0)
 	var rolls := need > room + 0.5
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if rolls else ScrollContainer.SCROLL_MODE_DISABLED      # a bar that comes by itself makes the words narrower, so longer, and stays for ever
 	_scroll.custom_minimum_size = Vector2(w - pad.x, clampf(maxf(need, tall), 0.0, room))
 	body.custom_minimum_size.x = w - pad.x - (16.0 if rolls else 0.0)
 	var s := get_combined_minimum_size()

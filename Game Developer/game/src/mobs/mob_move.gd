@@ -82,7 +82,24 @@ static func turn(h: Fx.Handle, yaw: float) -> void:
 static func reach(h: Fx.Handle, from: Vector3, to: Vector3) -> void: if h: h.reach(from, to)
 
 ## It draws back for so long and strikes then: the movement told so that the blow falls when the shape is full.
-func tell(secs: float, clip := "") -> void: m.fig.tell(clip if clip else str(o.get("anim", o.id)), secs, float(m.K.lands))
+func tell(secs: float, clip := "") -> void: m.fig.tell(clip if clip else str(o.get("anim", o.id)), secs)
+## The movement that bears the name of this special, or the one given while there is none.
+func own(clip: String) -> String: return str(o.id) if m.fig.has(str(o.id)) else clip
+
+## So long before the blow a shape stops following him: he can still walk out of it, `metres` from its middle to its edge, a third of a second after he has seen that it stands (five metres a second). Never more than two thirds of the warning.
+func locks(metres: float, of: float) -> float: return float(o.locks) if o.has("locks") else clampf(0.33 + (metres + 0.25) / 5.0, 0.35, of * 0.66)
+
+## Its hands while it casts: held where they are full until the bar is done. One that has a movement of its own for this (`anim`, with its moment in `when`) ends in that.
+func casts(secs: float) -> void:
+	var its := str(o.get("anim", o.id))
+	if its == "cast" or not m.fig.has(its):
+		m.fig.holds("cast")
+		return
+	var w := m.fig.blow_at(its)
+	if secs > w + 0.35:
+		m.fig.holds("cast")
+		after(secs - w, func() -> void: m.fig.one(its, m.fig.long(its)))
+	else: m.fig.meets(its, secs)
 
 func cast(secs: float, what: String, then: Callable, can_break := true, channel := false) -> void:
 	is_cast = can_break

@@ -36,7 +36,7 @@ func do_sword_wave(v: MobMove) -> void:
 			var a := yaw_to(him().at)
 			yaw = a
 			face = a
-			v.tell(1.2, "attack")
+			v.tell(1.2, "sword_wave" if fig.has("sword_wave") else "attack")
 			for i in 3:
 				var b := a + (i - 1) * 0.42 + (0.21 if w == 1 else 0.0)
 				v.mark("line", {"at": at, "yaw": b, "long": 30.0, "wide": 2.8, "t": 1.2})
@@ -48,10 +48,11 @@ func do_sword_wave(v: MobMove) -> void:
 	v.after((n - 1) * 1.5 + 2.0, v.done)
 
 func do_falling_sky(v: MobMove) -> void:
-	fig.keep("cast")
 	v.sound("tell")
 	v.light("_cast", {"t": 2.0})
 	var e := rain(v, 9 if act == 1 else 7, 3.4, 1.7, 0.42, 6.0)
+	if fig.has("falling_sky"): fig.through("falling_sky", [1.2, e + 1.7, e + 2.2], [1.3, 2.8, 3.22])      # the sword to the sky, and into the ground with the great one
+	else: fig.holds("cast")
 	v.after(e, func() -> void:      # and one great one: leave the middle of it
 		var s := v.t
 		var p := MobMove.ground(him().at)
@@ -65,17 +66,17 @@ func do_falling_sky(v: MobMove) -> void:
 
 func do_night_lances(v: MobMove) -> void:
 	v.sound("tell")
-	fig.keep("cast")
 	var a := rng.randf() * TAU
 	for w in 3:
 		v.after(w * 1.5, func() -> void:
+			v.tell(1.35, v.own("sword_wave" if fig.has("sword_wave") else "cast"))
 			var n := 9
 			var free: Array = range(n).filter(func(i: int) -> bool: return i % 2 == w % 2)
 			lanes(v, middle(), a + (PI * 0.5 if w == 1 else 0.0 if w == 0 else PI * 0.25), n, (float(lair.r) * 2.0 + 4.0) / n, free, 1.6))
 	v.after(3.0 + 1.6 + 0.4, v.done)
 
 func do_heartbeat(v: MobMove) -> void:
-	fig.keep("cast")
+	if not fig.has("heartbeat") or not fig.breathes("heartbeat", 1.3, 4.3): fig.holds("cast")
 	v.sound("tell")
 	v.light("_cast", {"t": 5.0})
 	for w in 4:      # near is safe, then far, then near again

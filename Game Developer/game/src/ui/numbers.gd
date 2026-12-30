@@ -103,4 +103,10 @@ func _draw() -> void:
 				y = -float(K[2]) * up - 20.0
 			else: x *= 0.7 + 0.5 * up
 			var size_ := roundi(float(K[0]) * pop)
-			UiLook.write(self, q.text, p + Vector2(x, y), size_, Color(q.hue, a), UiLook.strong, 0.5, 3.0 if size_ < 28 else 4.0)
+			var from := 0.5
+			var box: Variant = Ui.it.hud.plates.of.get(q.who)
+			if box and not q.get("mine", false):      # his name stands there: beside it, at the right, the left, and farther right
+				p = Vector2(box.end.x + 12.0 if q.lane != 1 else box.position.x - 12.0, box.get_center().y + 30.0)
+				x = (54.0 if q.lane == 2 else 0.0) + 10.0 * up * (1.0 if q.lane != 1 else -1.0)
+				from = 0.0 if q.lane != 1 else 1.0
+			UiLook.write(self, q.text, p + Vector2(x, y), size_, Color(q.hue, a), UiLook.strong, from, 3.0 if size_ < 28 else 4.0)

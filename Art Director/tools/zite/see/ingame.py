@@ -3,11 +3,23 @@
     python tools/zite/see/ingame.py <name> mobs wild_boar:7 harpy ...            the creature before him where he stands (:metres)
     python tools/zite/see/ingame.py <name> play "words; snap a; snap b"          anything (game/src/shot.gd says the words)
     python tools/zite/see/ingame.py <name> looks "a:x,z,yaw,pitch,far/b:..."
+    python tools/zite/see/ingame.py sync                                         a copy of the game in work/play with this studio's out/game laid over it; MINE=1 before a command takes the pictures there
 More: W=640 H=400 COLS=3 T=280 before it; what stands last and has a '=' goes to the game as it is (clock=22 hud=0).
 Pictures in work/game/<name>/, the sheet in work/game/<name>.png"""
 import os, subprocess, sys, glob
 from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); AD = os.path.abspath(os.path.join(HERE, '..', '..', '..')); GD = os.path.join(os.path.dirname(AD), 'Game Developer')
+PLAY = os.path.join(AD, 'work', 'play'); sh = r'C:\Program Files\Git\bin\sh.exe'; sh = sh if os.path.exists(sh) else 'sh'
+if sys.argv[1] == 'sync':
+    import shutil
+    for d in ('game', 'tools'): r = subprocess.run(['robocopy', os.path.join(GD, d), os.path.join(PLAY, d), '/MIR', '/NFL', '/NDL', '/NJH', '/NP', '/R:1', '/W:1'], capture_output=True, text=True, errors='replace'); print(d, 'copied' if r.returncode < 8 else r.stdout[-600:])
+    n = 0; O = os.path.join(AD, 'out', 'game')
+    for q, _, F in os.walk(O):
+        for f in F:
+            x = os.path.join(q, f); y = os.path.join(PLAY, 'game', os.path.relpath(x, O))
+            if not os.path.exists(y) or open(x, 'rb').read() != open(y, 'rb').read(): os.makedirs(os.path.dirname(y), exist_ok=True); shutil.copyfile(x, y); n += 1; print('  newer here:', os.path.relpath(x, O)) if n <= 40 else None
+    r = subprocess.run([sh, '-c', '. tools/godot.sh; "$G" --path game --headless --import 2>&1 | grep -i error | head -5'], cwd=PLAY, capture_output=True, text=True, errors='replace'); print(n, 'files of ours laid over it', r.stdout[-800:]); sys.exit()
+if os.environ.get('MINE'): GD = PLAY
 name, kind, *a = sys.argv[1:]; extra = [q for q in a if '=' in q and ' ' not in q]; a = [q for q in a if q not in extra]; out = os.path.join(AD, 'work', 'game', name); os.makedirs(out, exist_ok=True)
 for f in glob.glob(out + '/*.png'): os.remove(f)
 W, H, COLS = int(os.environ.get('W', 640)), int(os.environ.get('H', 400)), int(os.environ.get('COLS', 3))
@@ -23,7 +35,6 @@ elif kind == 'mobs':
     arg = 'play=' + '; '.join(w)
 elif kind == 'play': arg = 'play=' + a[0]; order = [q.split()[1] for q in a[0].split(';') if q.strip().startswith(('snap ', 'strip '))]
 else: arg = 'looks=' + a[0]; order = [q.split(':')[0] for q in a[0].split('/') if q]
-sh = r'C:\Program Files\Git\bin\sh.exe'; sh = sh if os.path.exists(sh) else 'sh'
 r = subprocess.run([sh, 'tools/run.sh', arg, 'out=' + out.replace('\\', '/'), *extra], cwd=GD, env={**os.environ, 'W': str(W), 'H': str(H), 'T': os.environ.get('T', '280')}, capture_output=True, text=True, encoding='utf8', errors='replace')
 print('\n'.join(l for l in (r.stdout + r.stderr).split('\n') if '!!' in l or 'BOT' in l or 'ERROR' in l)[:3000])
 P = [(o, os.path.join(out, o + '.png')) for o in order]; P = [(o, p) for o, p in P if os.path.exists(p)]; print(len(P), 'of', len(order), 'pictures')

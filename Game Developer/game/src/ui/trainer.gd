@@ -56,7 +56,7 @@ func _row(q: Dictionary) -> void:
 		var s := UiLook.num(int(q.cost))
 		UiLook.write(b, s, Vector2(b.size.x - 16, 35), 17, UiLook.hue("dim" if not can else "bad" if poor else "coin"), UiLook.strong, 1.0)
 		UiCoins.coin(b, Vector2(b.size.x - 28 - UiLook.wide(s, 17, UiLook.strong), 29), 19.0))
-	b.mouse_entered.connect(func() -> void: Ui.it.tip.lay(UiCard.ability(q.id, int(q.rank)), b))
+	b.mouse_entered.connect(func() -> void: Ui.it.tip.lay(UiCard.ability(q.id, int(q.rank)), b, self))
 	b.mouse_exited.connect(func() -> void: Ui.it.tip.away(b))
 
 func _learn(q: Dictionary) -> void:

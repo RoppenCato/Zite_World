@@ -4,7 +4,7 @@ A classic role-playing world for one player on a computer: one land without bord
 
 ## To play
 
-Double-click **`Play.bat`**. It needs the free Godot program (4.8, godotengine.org): in `engine\` here or one folder up, or in `C:\dev\Baldr\engine`.
+Double-click **`Play.bat`**. It needs the free Godot program (4.8, godotengine.org): in `engine\` here or one folder up; on Robin's computer it finds the one in `C:\dev\SG 3D\engine`. The first start on a new computer reads everything in and takes some minutes.
 
 | Keys | |
 | --- | --- |

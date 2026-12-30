@@ -132,7 +132,7 @@ static func stats() -> Dictionary:
 	var s := {"strength": 0.0, "intellect": 0.0, "stamina": 0.0, "armour": 0.0, "crit": float(T.crit), "haste": 0.0, "crit_harm": 0.0, "leech": 0.0, "guard": 0.0, "guard_spell": 0.0, "luck": 0.0, "run": 0.0, "swing_haste": 0.0, "rage_swing": 0.0, "rage_taken": 0.0, "ebb": 0.0, "reach": 0.0, "block": 0.0, "mana_fight": 0.0, "mend": 0.0,
 		"strength_pct": 0.0, "intellect_pct": 0.0, "stamina_pct": 0.0, "armour_pct": 0.0, "hp_pct": 0.0}
 	for k: String in C.base: s[k] += float(C.base[k][0]) * pow(float(C.base[k][1]), level - 1)
-	var dps := 1.0
+	var dps := Rules.his_harm()      # bare hands
 	var speed := 2.0
 	for slot: String in gear:
 		var i: Dictionary = gear[slot]
@@ -152,7 +152,7 @@ static func stats() -> Dictionary:
 	for k: String in ["strength", "intellect", "stamina", "armour"]: s[k] = roundf(s[k] * (1.0 + s[k + "_pct"] / 100.0))
 	var o := {"hp": roundf((float(C.hp[0]) * pow(float(C.hp[1]), level - 1) + s.stamina * float(T.hp_each)) * (1.0 + s.hp_pct / 100.0)), "mana": 0.0}
 	if C.power == "mana": o.mana = roundf(float(C.mana[0]) * pow(float(C.mana[1]), level - 1) + s.intellect * float(T.mana_each))
-	o.power = dps + float(s[C.main]) * float(T.power_each)
+	o.power = dps + float(s[C.main]) * float(T.power_each) * Rules.his_harm()      # the weapon has it in its own numbers
 	o.crit_mult = float(T.crit_mult) + s.crit_harm / 100.0
 	o.run = 1.0 + s.run / 100.0
 	o.dps = [o.power * speed * 0.8, o.power * speed * 1.2, speed]

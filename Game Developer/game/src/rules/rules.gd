@@ -282,7 +282,8 @@ static func against(amount: float, how: Dictionary, src: Unit, dst: Unit, dice: 
 				if k == "all" or k == by and not bleed or k == "bleed" and bleed: takes += float(t[k]) * float(a.get("stacks", 1))
 	if me:
 		var S := Sheet.stats()
-		if by == "physical" and not bleed: x *= share_through(S.armour * maxf(0.0, arm), from)
+		if by == "physical" and not bleed or is_steel(src, str(how.get("id", ""))): x *= share_through(S.armour * maxf(0.0, arm), from)
+		if src and src.rank == "boss" and how.get("id", "") == "swing": x *= on_cloth(src.id)
 		x *= 1.0 - minf(60.0, S.guard) / 100.0
 		if by != "physical": x *= 1.0 - minf(60.0, S.guard_spell) / 100.0
 		for a in dst.auras: if a.has("guard"): x *= 1.0 - float(a.guard)
@@ -300,6 +301,12 @@ static func against(amount: float, how: Dictionary, src: Unit, dst: Unit, dice: 
 			blocked = x * B.share
 			x -= blocked
 	return {"amount": maxf(0.0, x), "blocked": blocked}
+
+## How much of a boss's plain blow meets a magician: `cloth` in its row of data/bosses.json, 1 where nothing stands. She has neither mail nor shield nor anything that mends her, and it is at her nearly as long as at a warrior.
+static func on_cloth(boss: String) -> float: return float(_row(boss).get("cloth", 1.0)) if Sheet.cls == "magician" else 1.0
+
+## Whether a blow of a boss comes from a blade though it has a school of its own: `steel` in its row of data/bosses.json names them. Armour holds them off as any other blow of steel.
+static func is_steel(src: Unit, what: String) -> bool: return src != null and src.rank == "boss" and what in _row(src.id).get("steel", [])
 
 ## What comes through so much armour, struck by somebody of a level.
 static func share_through(armour: float, from_level: int) -> float:

@@ -355,6 +355,33 @@ func _loot() -> void:
 		if Data.table("mobs")[m] is Dictionary and Data.table("mobs")[m].get("rank", "") == "rare": want(Loot.roll(m, 20, "rare", dice).items.any(func(q: Dictionary) -> bool: return q.rarity in ["rare", "epic", "legendary"]), "%s leaves something rare" % m)
 
 func _save() -> void:
+	# a boss's plain blow on a magician (cloth in bosses.json): only that blow, only on her, only of a boss
+	var me := Unit.new()
+	me.id = "hero"
+	me.level = 13
+	var spider := Unit.new()
+	spider.id = "vexweave"
+	spider.level = 13
+	var blow := {"id": "swing", "school": "nature"}
+	for c: String in ["warrior", "magician"]:
+		Sheet.make("Test", c, {})
+		spider.rank = ""
+		var bare: float = Rules.against(100.0, blow, spider, me).amount
+		var told: float = Rules.against(100.0, {"id": "vexweave_venom", "school": "nature"}, spider, me).amount
+		spider.rank = "boss"
+		var much: float = float(Data.table("bosses").vexweave.cloth) if c == "magician" else 1.0
+		want(much > 0.3 and is_equal_approx(Rules.against(100.0, blow, spider, me).amount, bare * much), "a boss's plain blow on a %s is %.2f of itself" % [c, much])
+		want(is_equal_approx(Rules.against(100.0, {"id": "vexweave_venom", "school": "nature"}, spider, me).amount, told), "and what it tells beforehand is whole on a %s" % c)
+	# Zithrael's sword is steel though it is black: mail holds it off, his sky it does not
+	Sheet.make("Test", "warrior", {})
+	Sheet.outfit(60, "uncommon", false)
+	me.level = 60
+	var king := Unit.new()
+	king.id = "zithrael"
+	king.level = 60
+	king.rank = "boss"
+	var sky: float = Rules.against(100.0, {"id": "zithrael_falling_sky", "school": "shadow"}, king, me).amount
+	for w: String in ["swing", "zithrael_great_cleave"]: want(Rules.against(100.0, {"id": w, "school": "shadow"}, king, me).amount < sky * 0.8, "mail counts against Zithrael's %s" % w)
 	Sheet.make("Kept", "magician", {"sex": "f", "hair": 3})
 	Sheet.set_level(35)
 	Sheet.learn_all()

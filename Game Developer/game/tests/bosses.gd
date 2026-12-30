@@ -5,6 +5,7 @@ extends Bot
 ## times_hp=1.0,1.8 times_told=1.0,1.1: to try them harder without touching a table: one factor for each of who=, on its health, and on what is told and what flies (the last goes for all that follow).
 ## how=real takes whoever is no boss too, in the middle of its area (who=rare_dewdrop,rare_khepri potions=0), and several at once, side by side and one pack (who=drowned_dead+bone_archer).
 ## under=3: he is so many levels below them (-2: over).      gear=common: what he wears; gear=real: what he really has on when he comes there by playing, and the hands of one who is new to it: a key in a third of a second, whatever is ready.
+## leaves=1: he leaves its helpers standing and strikes only at the boss (are Elderbark's saplings still worth felling?).
 ## all=1: everything at once: five bold scrolls on each piece, two elixirs, the dragon, and trk=trk_hollow_acorn,trk_honey_jar (Norm; tests/plays.gd). gear=rare beside it, and once more without all, to compare.
 ## sh tools/play.sh bosses C:/folder [who=king_gloop] [how=well] [cls=near|far] [pics=1] [dps=1.0]      Owner: Curt.
 
@@ -19,6 +20,10 @@ var _since := 0.0
 var _came := {}
 var _said := false
 var _worst := {}          ## the heaviest single blow of each kind, a share of his health
+var _met := {}      ## how often each thing met him, in all the tries together (Norm: why he falls)
+var _near := 0.0
+var _back := 0.0      ## what the boss gave itself back, times its health
+var _dry := 0.0
 
 func play() -> void:
 	Save.began = true
@@ -34,9 +39,11 @@ func play() -> void:
 			taken += n
 			var k := str(how.get("id", "?"))
 			by[k] = float(by.get(k, 0.0)) + n
+			_met[k] = int(_met.get(k, 0)) + 1
 			_worst[k] = maxf(float(_worst.get(k, 0.0)), n / u.hp_max)
 			if Main.args.has("trace"): say("      %.1f s: %s %.3f of him; danger where he stands %.1f, he goes %.1f m/s, %.1f m from him, reds %s" % [_since, k, n / u.hp_max, Trial.danger(u.at), hero().speed, u.at.distance_to(s.at), Trial.reds.map(func(r: Dictionary) -> String: return "%s%s in %.1f" % [r.shape, " (not seen)" if r.misses else "", r.until - Mobs.clock])]))
 	Bus.it.boss_act.connect(func(_u: Unit, n: int) -> void: acts = n)
+	Bus.it.healed.connect(func(_s: Unit, u: Unit, n: float, _how: Dictionary) -> void: if u is Boss: _back += n / u.hp_max)
 	Bus.it.boss_ended.connect(func(u: Unit, won: bool) -> void:
 		ends.append([u.id, won])
 		if not won: gave_up += 1)
@@ -230,6 +237,10 @@ func truly(id: String, at: Vector3) -> void:
 		var n := int(Main.args.get("n", "4"))
 		_came = {}
 		_worst = {}
+		_met = {}
+		_near = 0.0
+		_back = 0.0
+		_dry = 0.0
 		for i in n:
 			var o := await _bout(id, at, cls)
 			won += 1 if o.won else 0
@@ -241,6 +252,7 @@ func truly(id: String, at: Vector3) -> void:
 		say("%-16s %-8s won %d of %d, %.0f s, cost him %.2f of his health (one plain blow is %.3f of him): %s; hurt by %s" % [id, cls, won, n, secs_ / n, sums.values().reduce(func(x: float, y: float) -> float: return x + y, 0.0), one_blow, " | ".join(lines), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k.trim_prefix(id + "_"), sums[k]]))])
 
 		if tree: for l: String in Plays.told(tree): say("   %s %s, %s: %s" % [id, cls, tree, l])
+		say("   %s %s, why: met him a minute (each so much of him): %s; it was at him %.0f %% of the time, no mana for %.0f %%; it got back %.2f of its health a try" % [id, cls, ", ".join(list.slice(0, 6).map(func(k: String) -> String: return "%s %.1f (%.3f)" % [k.trim_prefix(id + "_"), _met.get(k, 0) * 60.0 / maxf(1.0, secs_), sums[k] * n / maxf(1.0, _met.get(k, 0))])), _near * 100.0 / maxf(1.0, secs_), _dry * 100.0 / maxf(1.0, secs_), _back / n])
 		say("   %s %s, worst blow %s; came: %s; hurt by: %s" % [id, cls, _heaviest(), ", ".join(_came.keys().map(func(k: String) -> String: return "%s %d" % [k, _came[k]])), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k, sums[k]]))])
 
 ## adds=1 (or adds=dragon,elixir,scrolls): what Robin added on 2026-12-30, the most anyone has of it without luck: five sure scrolls on every piece, the elixir of might of his level, and from 30 on the dawnling beside her.
@@ -276,7 +288,7 @@ const OWN := {"warrior": ["weapon", "feet", "hands", "head", "legs", "chest", "s
 const MANY := {"warrior": [1, 4, 4, 5, 6], "magician": [1, 3, 3, 4, 5]}      ## how many of them, when the tier has been open for 0, 1, 2 ... levels
 static func as_he_comes() -> String:
 	var t := Items.tier_of(Sheet.level)
-	var n: int = MANY[Sheet.cls][Sheet.level % 5]
+	var n: int = int(Main.args.get("pieces", MANY[Sheet.cls][Sheet.level % 5]))      # pieces=5: so many of his own tier; at 60 no level comes any more, only pieces
 	var l: Array = OWN[Sheet.cls]
 	Sheet.gear.erase("offhand")
 	for i in l.size():
@@ -285,7 +297,7 @@ static func as_he_comes() -> String:
 		Sheet.gear[l[i]] = Items.make("%s_%02d" % [kind, tier], "uncommon" if i < n else "common")
 	Sheet._changed()
 	Combat.hero.hp = Combat.hero.hp_max
-	return "(as he really comes at level %d: %.0f health; %s)" % [Sheet.level, Combat.hero.hp_max, ", ".join(Sheet.gear.values().map(func(q: Dictionary) -> String: return "%s (%s)" % [q.name, q.rarity]))]
+	return "(as he really comes at level %d: %.0f health, %.0f %% of a blow of steel comes through; %s)" % [Sheet.level, Combat.hero.hp_max, Rules.share_through(Sheet.stats().armour, Sheet.level) * 100.0, ", ".join(Sheet.gear.values().map(func(q: Dictionary) -> String: return "%s (%s)" % [q.name, q.rarity]))]
 
 ## The heaviest single blow he took: which, and what share of his health.
 func _heaviest() -> String:
@@ -380,6 +392,8 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 		t += F
 		tick += 1
 		_since = t
+		if b.far(h) <= float(b.K.reach) + 0.7: _near += F      # struck by plain blows, as mob.gd asks it
+		if h.power_kind == "mana" and h.power < h.power_max * 0.05: _dry += F
 		up = up.filter(func(q: Variant) -> bool: return is_instance_valid(q) and not q.dead)
 		if up.is_empty(): break
 		for q: Mob in up:      # which of their moves came, and how often, in all the tries together
@@ -393,7 +407,7 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 				_on = up[0]
 			u = _on
 		if Main.args.has("trace") and fmod(t, 3.0) < F: say("  t %.0f: %s" % [t, "; ".join(up.map(func(q: Mob) -> String: return "%s %s %s hp %.2f, %.0f m from him, sees %s, lost %.1f, stuck %.1f, %.0f m from home, vel %.1f" % [q.id, q.st, q.move.o.id if q.move else "-", q.share(), q.d, q.sees_him(), q.lost, q.stuck, q.flat(q.home), q.vel.length()]))])
-		if boss: for q in (b as Boss).helpers: if is_instance_valid(q) and not q.dead and not q.out and (u == b or q.far(h) < u.far(h)): u = q
+		if boss and not Main.args.has("leaves"): for q in (b as Boss).helpers: if is_instance_valid(q) and not q.dead and not q.out and (u == b or q.far(h) < u.far(h)): u = q
 		if u.is_("gone") or u.is_("sealed"): u = b
 		if Combat.target != u and not u.is_("gone"): Combat.aim_at(u)
 		if tick % 3 == 0:

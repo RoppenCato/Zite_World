@@ -31,7 +31,7 @@ func do_saplings(v: MobMove) -> void:
 	v.after(1.2, func() -> void:
 		var a0 := rng.randf() * TAU
 		for i in (2 if act == 0 else 3) - alive(helpers).size():
-			var q := helper("sapling", on_floor(a0 + TAU * i / 3.0, float(lair.r) * 0.5), level, {"hp": 0.02})
+			var q := helper("sapling", on_floor(a0 + TAU * i / 3.0, float(lair.r) * 0.5), level, {"hp": 0.012})
 			link(q, "saplings")
 		v.after(1.6, v.done))
 
@@ -40,7 +40,7 @@ func while_fighting(dt: float) -> void:
 	if _beat > 0.0: return
 	_beat = 1.0
 	var n := alive(helpers).size()
-	if n > 0 and share() < 1.0: Combat.heal(self, self, hp_max * 0.004 * n, {"id": "elderbark_saplings", "school": "nature"})
+	if n > 0 and share() < 1.0: Combat.heal(self, self, hp_max * 0.0036 * n, {"id": "elderbark_saplings", "school": "nature"})
 
 func on_act(_n: int) -> void:
 	special("blue_fire").lasts = 4.0

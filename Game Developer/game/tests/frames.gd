@@ -3,7 +3,6 @@ extends Bot
 ##     W=3440 H=1440 sh tools/play.sh frames C:/folder        kinds=meadow,snow  spots=start,far        Measure with the card free, and nothing else running
 
 func play() -> void:
-	Foes.peace = true
 	Save.began = true
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
@@ -26,12 +25,9 @@ func play() -> void:
 		hold("forward")
 		tell("%s, running" % k, await live(6.0))
 		let("forward")
-		Foes.peace = false
-		for i in 8: Foes.add("swordsman", hero().at + Vector3(sin(i * 0.8), 0, cos(i * 0.8)) * 7.0)
+		for i in 8: Combat.dummy(hero().at + Vector3(sin(i * 0.8), 0, cos(i * 0.8)) * 7.0, 1)
 		hero().stats.hp = 1.0
 		tell("%s, eight swordsmen" % k, await live(5.0, true))
-		Foes.clear()
-		Foes.peace = true
 
 ## Real frames for so long: [whole, card, processor, ours] in ms.
 func live(secs_: float, strikes := false) -> Array:
@@ -45,7 +41,7 @@ func live(secs_: float, strikes := false) -> Array:
 		was = now
 		if strikes:
 			hero().hp = hero().hp_max
-			if randf() < 0.05: act("strike")
+			if randf() < 0.05: act("attack")
 		Input.flush_buffered_events()
 		main.hands.read(dt)
 		main.step(dt)

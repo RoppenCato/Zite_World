@@ -5,7 +5,10 @@ func do_sun_beams(v: MobMove) -> void:
 	at = at.move_toward(MobMove.ground(middle()), 0.0)
 	v.light("_cast", {"t": 1.8})
 	v.sound("tell")
-	fig.holds(v.own("cast"))
+	if fig.has("sun_beams"):
+		v.tell(1.8, "sun_beams")
+		v.after(1.8 + fig.long("sun_beams") * 0.5, func() -> void: fig.keep("cast"))
+	else: fig.holds("cast")
 	var way_ := 1.0 if rng.randf() < 0.5 else -1.0
 	if act == 0: spokes(v, 4, 6.5, 0.5 * way_, 1.9, 0.0, -1.0, 1.8)
 	else:

@@ -101,9 +101,13 @@ if __name__ == '__main__':
         for f in sorted(sum([glob.glob(a) for a in sys.argv[1:]], [])): print(os.path.basename(f)[:-4], json.dumps(measure(f)))
         sys.exit()
     game = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game'); rows = {}
+    his = os.path.join(game, 'models', 'mobs', 'paces.json')      # what Percy, AD built each walk and run for goes before what is measured
+    his = json.load(open(his, encoding='utf8')) if os.path.exists(his) else {}
     for d in ['mobs', 'bosses']:
         for f in sorted(glob.glob(os.path.join(game, 'models', d, '*.glb'))):
-            q = measure(f); rows[os.path.basename(f)[:-4]] = {k: q[k] for k in ('tall', 'broad', 'feet')}
+            q = measure(f); k = os.path.basename(f)[:-4]; a = his.get(k)
+            if isinstance(a, list): q['feet'].update({n: v for n, v in zip(('walk', 'run'), a) if n in q['span']})
+            rows[k] = {n: q[n] for n in ('tall', 'broad', 'feet')}
     with open(os.path.join(game, 'data', 'mob_figures.json'), 'w', encoding='utf8', newline='\n') as o:
-        o.write('{\n\t"_": "Made by tools/mob_figures.py from the models: do not write here. tall, broad: metres; feet: the speed in m/s at which the feet of a movement hold still.",\n' + ',\n'.join('\t"%s": %s' % (k, json.dumps(v)) for k, v in rows.items()) + '\n}\n')
+        o.write('{\n\t"_": "Made by tools/mob_figures.py from the models: do not write here. tall, broad: metres; feet: the speed in m/s at which the feet of a movement hold still (walk and run: models/mobs/paces.json, by Percy, AD, where he gives it).",\n' + ',\n'.join('\t"%s": %s' % (k, json.dumps(v)) for k, v in rows.items()) + '\n}\n')
     print('%d creatures measured' % len(rows))

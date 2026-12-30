@@ -614,7 +614,7 @@ class Drain extends MobMove:
 	var bites := 0.5
 	var on := false
 	func begin() -> void:
-		m.fig.holds("cast")
+		m.fig.holds(own("cast"))
 		light("_cast", {"t": told()})
 		sound("tell")
 		cast(told(), str(o.get("name", "Grip")), func() -> void:
@@ -699,7 +699,8 @@ class Heal extends MobMove:
 				who = q
 		return who != null
 	func begin() -> void:
-		m.fig.holds(str(o.get("anim", "cast")))
+		if m.fig.noted(own("cast")): m.fig.holds(own("cast"))      # held as long as the bar runs
+		else: casts(float(o.get("cast", 2.2)))
 		light("_cast", {"t": o.get("cast", 2.2)})
 		sound("cast")
 		cast(float(o.get("cast", 2.2)), str(o.get("name", "Mend")), func() -> void:

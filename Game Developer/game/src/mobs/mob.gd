@@ -566,7 +566,7 @@ func _lie(dt: float) -> void:
 		var p := _stands(at + Vector3(vel.x, 0, vel.y) * dt, at)
 		if p != Vector3.INF: at = p
 	var full := has_gift()
-	if gone <= 0.0 and (t > (LIES_FULL if full else float(K.get("lies", LIES))) or d > 90.0 and t > 3.0):
+	if gone <= 0.0 and (t > (LIES_FULL if full else maxf(float(K.get("lies", LIES)), fig.long("death") + 2.0 if fig and fig.has("death") else 0.0)) or d > 90.0 and t > 3.0):
 		gone = 0.001
 		if _glow: _glow.stop()
 		Fx.play("mob_die", {"at": at, "r": r, "tint": Color(K.colour), "school": K.school})

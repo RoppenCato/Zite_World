@@ -23,6 +23,7 @@ var speed := 0.0
 var aside := 0.0
 var lift := 0.0
 var phase := 0.0
+var waits := ""              ## while it stands about it holds the first pose of this: Sekhar is a ruin in the sand, Ankhamet a closed coffin
 var flees := false           ## it runs for its life, and has a way of its own for that
 var hop := -1.0              ## a slime: how far it is in its leap
 var _one := {}               ## {clip, t, of, at (0: even), lands, hold}
@@ -81,7 +82,8 @@ func moment(c: String) -> Array:
 	if w is Array: return [float(w[0]), float(w[1])]
 	var a: float = float(w) if w != null else _span(c) * float(K.get("lands", 0.45))
 	return [a, a]
-func _noted(c: String) -> bool:
+## Whether the moment of this movement is known (from a time when it was as long as it is now).
+func noted(c: String) -> bool:
 	var plain := c.trim_suffix(form) if form != "" else c
 	return (K.get("when", {}) as Dictionary).has(plain) and absf(float((K.get("of", {}) as Dictionary).get(plain, _span(c))) - _span(c)) <= 0.04
 func long(n: String) -> float: return _span(find(n))
@@ -115,7 +117,7 @@ func breathes(n: String, secs: float, lasts: float) -> bool:
 func holds(n: String) -> void:
 	var c := find(n)
 	if c == "" or _dead: return
-	if not _noted(c):
+	if not noted(c):
 		keep(n)
 		return
 	var w := moment(c)
@@ -128,7 +130,7 @@ func comes_up(n: String, secs: float, from: float, blow: float) -> void:
 	_one = {"clip": c, "t": 0.0, "of": secs + maxf(0.3, _span(c) - blow), "at": 0.0, "hold": false, "new": true, "x": [from, blow, _span(c)], "y": [0.0, secs, secs + maxf(0.3, _span(c) - blow)]}
 ## It hangs on and goes on with what is held, at once.
 func hangs(n: String) -> bool:
-	if not _has(n) or not _noted(n): return false
+	if not _has(n) or not noted(n): return false
 	var w := moment(n)
 	_kept = ""
 	_one = {"clip": n, "t": w[0], "of": _span(n), "at": 0.0, "hold": false, "new": true, "sway": w}
@@ -154,7 +156,7 @@ func hides(on: bool) -> void: _hides = on
 func die(_from: Vector3) -> void:
 	_kept = ""
 	_one = {}
-	one("death", minf(1.6, _span("death")) if _has("death") else 0.7, true)
+	one("death", _span(find("death")) if find("death") != "" else 0.7, true)
 	_dead = true
 
 # ---------------------------------------------------------------- one frame
@@ -189,6 +191,9 @@ func step(dt: float) -> void:
 	if _kept != "":
 		phase = fposmod(phase + dt * _kept_rate / _span(_kept), 1.0)
 		_pose(_kept, phase, 0.16, dt)
+		return
+	if waits != "" and speed < 0.25 and _has(waits):
+		_pose(waits, 0.0, 0.3, dt)
 		return
 	if dazed or speed < 0.25:
 		var c := find("dazed") if dazed and _has("dazed") else find("idle")

@@ -14,7 +14,7 @@ extends Mob
 
 const NOTICES := 0.85        ## he sees one who comes so far into his lair (a part of its radius)
 const LETS_GO := 20.0        ## so far beyond his lair he does not follow
-const ENTERS := 2.4
+const ENTERS := 2.4          ## an entrance, where the model has none of its own
 const ANGRY := 300.0         ## seconds; then he strikes harder and harder
 
 var lair := {}
@@ -301,12 +301,13 @@ func thinks(dt: float) -> void:
 	match st:
 		"calm":
 			face = home_yaw
+			fig.waits = "" if began else "enter"
 			turn = 2.0
 			if quiet or not Mobs.fair() or h.dead: return
 			if Vector2(h.at.x - lair.at.x, h.at.z - lair.at.z).length() < float(lair.r) * NOTICES and absf(h.at.y - at.y) < 9.0: _enters()
 		"warn":
 			face = yaw_to(h.at)
-			if t > ENTERS:
+			if t > enters():
 				set_st("fight")
 				pause = 0.6
 				swing_t = 0.5
@@ -315,6 +316,7 @@ func thinks(dt: float) -> void:
 			if st == "calm": face = home_yaw
 		_: _fight(dt, h)
 
+func enters() -> float: return clampf(fig.long("enter"), 1.6, 4.0) if fig.has("enter") else ENTERS
 func _enters() -> void:
 	if began: return
 	began = true
@@ -324,7 +326,8 @@ func _enters() -> void:
 	fight_t = 0.0
 	away_t = 0.0
 	angry = 0
-	fig.one("enter" if fig.has("enter") else "cast", ENTERS)
+	fig.waits = ""
+	fig.one("enter" if fig.has("enter") else "cast", enters())
 	Fx.play("boss_enter", {"at": at, "r": r * 2.0, "school": K.school})
 	Snd.at("%s_call" % id, at, 1.6)
 	Bus.it.boss_began.emit(self)

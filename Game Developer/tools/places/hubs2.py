@@ -228,7 +228,10 @@ def gullsrest():
         for k in range(n): L.put(T + "jetty", x0 + 4 + 8 * k, z, 0, Y=3.6); L.put("props/lamp_a", x0 + 2 + 8 * k, z + 1.0, 180, Y=3.6, clear=False, solid="no") if k % 2 else None
         L.goals.append((x0 + 8 * n - 2, z, 3.6, "the end of the jetty")); L.put(T + "bollard", x0 + 8 * n - 1, z + 1.0, 0, Y=3.6, clear=False, solid="no")
     x0 = q(-856); L.put(T + "ship", x0 + 19, -849.6, 90, Y=.25, bob=.12, clear=False); L.spot("dock", x0 + 5, -856, 90, Y=3.6)
-    for x, z, y in ((x0 + 10, -832.2, 85), (x0 + 16, -823.8, 100), (x0 + 6, -871, 20), (x0 + 13, -861.4, 95)): L.put(T + ("boat_a" if int(x + z) % 2 else "boat_b"), x, z, y, Y=.05, bob=.09)
+    for x, z, y in ((x0 + 9, -834.6, 85), (x0 + 16, -823.8, 100), (x0 + 14, -872, 20), (x0 + 13, -862.6, 95)): L.put(T + ("boat_a" if int(x + z) % 2 else "boat_b"), x, z, y, Y=.05, bob=.09)
+    # out of the water again (Ross swam here for ninety seconds): steps down the quay, by the light's pier, between the jetties and in the south, and at the end of each jetty; two lamps on painted posts tell them from the water
+    for x, z, y in ((888.95, -817.9, 180), (884.95, -840.6, 0), (890.95, -865.6, 180)): L.put(T + "sea_stair", x, z, y, Y=3.62, clear=False)
+    for x, z, y in ((908.4, -858.35, 90), (898.6, -830.35, 90)): L.put(T + "jetty_stair", x, z, y, Y=3.6, clear=False)
     L.put(T + "crane", q(-842) - 4.6, -842, 90); L.spot("harbour", q(-850) - 6.4, -851.6, 250); goods(L, q(-847) - 5.0, -847.5, 7, 1.8); goods(L, q(-864) - 5.2, -864, 7, 1.8); L.put(T + "net_rack", q(-870) - 5, -870, 90); L.put("props/fish_rack_a", q(-820) - 5, -820, 90); L.put(T + "net_rack", q(-816) - 6, -815.4, 80)
     # the light on the point
     best = max(((x, z) for x in range(872, 912, 2) for z in range(-812, -770, 2) if all(3.0 < high(x + a, z + b) < 9 and abs(high(x + a, z + b) - high(x, z)) < 1.0 and not wet(x + a, z + b) for a in (-7, 0, 7) for b in (-7, 0, 7)) and not L.near(x, z, 8)), key=lambda p: p[0] + .3 * p[1], default=(884, -801)); lx, lz = best; ly = high(lx, lz); print("   the light at", best, ly)

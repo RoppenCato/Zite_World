@@ -130,7 +130,7 @@ def area(S, P, st=.15):
 
 
 MORE = {"town/emberhall/great_hall": [["r", -4.0, 7.8, .85, -1, 4.2], ["r", 4.0, 7.8, .85, -1, 4.2]],      # what he has added to a house of mine: the two totems before the bear's mouth
-        "town/copperdig/mine_entrance": [["b", 0, 1.3, 0, 2.3, 1.4, 4.1, 6.6], ["b", 0, -1.4, 0, 2.3, 1.7, 6.6, 7.6], ["b", 0, -4.1, 0, 2.3, 1.2, 3.6, 7.5], ["b", 0, -2.99, 0, 2.34, .27, -2, 7.5]],      # what hangs over his head there, and its back wall, which was thinner than what stops the eye (0.4 m, places.gd)
+        "town/copperdig/mine_entrance": [["b", 0, 1.3, 0, 2.3, 1.4, 4.1, 6.6], ["b", 0, -1.4, 0, 2.3, 1.7, 6.6, 7.6], ["b", 0, -4.01, 0, 2.34, 1.29, -2, 7.5]],      # what hangs over his head there, and the hill behind its back wall, from the ground up: it was open for two metres and the eye went in (Neil)
         "town/saffra/cushions": [["r", 0, 0, .55, 0, .5]],      # the tea table in their middle: nobody stands in it
         "town/anvilrest/great_bell": [["b", 0, 0, 0, 2.75, 1.2, 4.9, 6.1], ["r", 0, 0, 1.25, 2.3, 4.9]]}
 

@@ -309,6 +309,12 @@ func _loot() -> void:
 			var hot: String = Items.make(w, "rare", null, "flaming").name
 			want(hot == "The Flaming " + str(the.name).trim_prefix("The "), "the article stays in front: %s" % hot)
 	want(is_equal_approx(Rules.against(100.0, {}, null, u).amount, 1.5 * float(Rules.against(100.0, {}, null, plain).amount)), "takes as a bare number is taken as all harm")
+	var ice := Unit.new()
+	ice.id = "ice_elemental"
+	ice.level = 43
+	var cold: float = Rules.against(100.0, {"school": "frost"}, null, ice).amount
+	ice.resist = Data.table("mobs").ice_elemental.resist
+	want(is_equal_approx(cold, float(Rules.against(100.0, {"school": "frost"}, null, ice).amount) * (1.0 - float(ice.resist.frost))), "one that brings its resistance with it is not reckoned twice")
 	var got := 0
 	var his := 0
 	var dry := 0

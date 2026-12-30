@@ -414,7 +414,7 @@ func bolt(a: Vector3, b: Vector3, w: float, secs: float, p := {}) -> Part:
 ## The band behind what moves: 0 fire 1 light 2 crackling 3 steel 4 smoke.   p: on, w, life, blade (true: from the hand to the weapon's tip), low (that far from the tip it begins, 0..1)
 func trail(kind: int, w: float, life: float, p := {}) -> Dictionary:
 	var s := fx.take_trail(self)
-	var q := {"slot": s, "life": life, "a": [], "b": [], "on": p.get("on", ""), "at": p.get("at", Vector3.ZERO), "blade": p.get("blade", false), "low": p.get("low", 0.35), "live": true, "last": Vector3.INF, "gone": 0.0, "f": p.get("f", Callable())}
+	var q := {"slot": s, "life": life, "a": [], "b": [], "on": p.get("on", ""), "at": p.get("at", Vector3.ZERO), "blade": p.get("blade", false), "low": p.get("low", 0.35), "live": true, "last": Vector3.INF, "gone": 0.0, "ends": p.get("secs", INF), "f": p.get("f", Callable())}
 	var c: Array = fx._pal(p.c) if p.has("c") else pal
 	var c0: Vector4 = c[0]; var c1: Vector4 = c[1]; var c2: Vector4 = c[2]
 	c0.w = p.get("hot", c0.w); c1.w = p.get("add", c1.w); c2.w = p.get("a", 1.0)
@@ -430,6 +430,7 @@ func trail(kind: int, w: float, life: float, p := {}) -> Dictionary:
 func _follow(q: Dictionary) -> void:
 	var a: Array = q.a
 	var b: Array = q.b
+	if q.live and t > float(q.ends): q.live = false
 	if q.live:
 		var p: Vector3
 		var tip := Vector3.ZERO

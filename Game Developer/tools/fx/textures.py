@@ -173,12 +173,17 @@ cell(np.where(k > 0, f, 0), ss(0, 0.03, k))
 rr = np.exp(-((rad - 0.74) / 0.055) ** 2)
 shine = np.exp(-(((X + 0.32) / 0.16) ** 2 + ((Y - 0.36) / 0.10) ** 2))
 cell(np.clip(rr * 0.9 + shine, 0, 1), np.clip(rr + 0.16 * ss(0.80, 0.70, rad) + shine, 0, 1))
-# 13 a sign of no known writing
+# 13 four signs of no known writing (the shader takes one of the four)
 im = Image.new("L", (S * 4, S * 4)); dr = ImageDraw.Draw(im)
-P = lambda q: [((a + 1) * S * 2, (1 - b) * S * 2) for a, b in q]
-for q in ([(-0.05, -0.75), (-0.05, 0.75)], [(-0.05, 0.62), (0.42, 0.24), (-0.05, -0.08)], [(-0.05, -0.08), (-0.46, -0.44)], [(0.10, -0.38), (0.44, -0.66)]): dr.line(P(q), fill=255, width=74, joint="curve")
+SIGNS = (([(-.05, -.75), (-.05, .55), (.38, .75)], [(-.42, .18), (.40, -.12)], [(-.05, -.75), (.30, -.50)]),
+         ([(-.45, .62), (0., .20), (.45, .62)], [(0., .20), (0., -.75)], [(-.36, -.30), (.36, -.30)]),
+         ([(.10, .75), (-.40, .10), (.36, -.18), (-.12, -.75)], [(.34, .52), (.44, .40)]),
+         ([(-.30, -.70), (-.30, .45), (.05, .75), (.40, .45), (.40, .05)], [(-.30, -.10), (.12, -.10)], [(.28, -.42), (.40, -.62)]))
+for i, sg_ in enumerate(SIGNS):
+    ox, oy = (i % 2 - .5), (.5 - i // 2)
+    for q in sg_: dr.line([((a * .46 + ox + 1) * S * 2, (1 - b * .46 - oy) * S * 2) for a, b in q], fill=255, width=38, joint="curve")
 sg = np.asarray(im.resize((S, S), Image.LANCZOS)) / 255.0
-gs = blur(sg, 9, False)
+gs = blur(sg, 5, False)
 cell(np.clip(sg * 0.95 + gs * 0.3, 0, 1), np.clip(sg + gs * 0.8, 0, 1))
 # 14 a feather
 h = (Y + 0.92) / 1.84

@@ -10,7 +10,7 @@ var rose := -9.0                           ## when he last stood up from a fall 
 ## A ribbon that winds up about him.  a: where it begins (radians), turns, high, secs, wide: how far from him
 func _winds(e: FxOne, a: float, turns: float, high: float, secs: float, wide: float, w: float, p := {}) -> void:
 	var on: String = p.get("on", "feet")
-	e.trail(1, w, p.get("life", 0.55), {"f": func() -> Vector3:
+	e.trail(1, w, p.get("life", 0.55), {"secs": secs * 0.8, "f": func() -> Vector3:
 		var u := minf(e.t / secs, 1.0)
 		var b := a + turns * TAU * (1.0 - (1.0 - u) * (1.0 - u))
 		return e.place(on) + Vector3(sin(b) * wide * (1.0 - 0.55 * u), 0.1 + high * u * u * (1.5 - 0.5 * u), cos(b) * wide * (1.0 - 0.55 * u)) * e.k}.merged(p))
@@ -24,7 +24,7 @@ func level_up(e: FxOne) -> void:
 	e.ground(11, 4.6, 2.6, {"on": "feet", "grow": 0.3, "a": 0.8})
 	e.ground(0, 4.4, 3.4, {"on": "feet", "a": 0.7})
 	for i in 3: e.ground(2, 5.2 + 1.3 * i, 0.9, {"on": "feet", "d": 0.16 * i, "a": 0.95 - 0.22 * i})
-	e.shell("tube", 1, Vector3(0.80, 11.0, 0.80), 2.3, {"on": "feet", "s0": 0.35, "s1": 1.0, "foot": 0.01, "top": 0.92, "flow": 1.7, "fine": 2.4, "hot": 1.6, "a": 0.85})
+	e.shell("tube", 1, Vector3(0.80, 11.0, 0.80), 2.3, {"on": "feet", "s0": 0.35, "s1": 1.0, "foot": 0.01, "top": 0.92, "flow": 1.7, "fine": 2.4, "hot": 1.25, "a": 0.72})
 	e.shell("tube", 1, Vector3(1.55, 6.0, 1.55), 2.6, {"on": "feet", "d": 0.08, "s0": 0.45, "s1": 1.0, "foot": 0.02, "top": 0.95, "flow": 1.1, "fine": 3.4, "a": 0.42, "c": "petal"})
 	e.flare(1, 0.4, 1.9, 0.38, {"on": "mid", "near": 0.7, "rays": 11.0, "a": 0.9})
 	for i in 3: _winds(e, i * TAU / 3.0, 2.2, 4.6 + 0.5 * i, 1.5, 1.7, 0.16, {"c": "petal" if i == 1 else e.school, "life": 0.7})
@@ -239,8 +239,8 @@ func portal_evernight(e: FxOne) -> void:
 	var r := e.num("r", 2.4)
 	var up := Vector3(0, r * 1.15, 0)
 	var flat := Vector3(PI / 2.0, 0, 0)
-	e.shell("dome", 6, Vector3(r, r * 0.16, r * 1.12), 0.0, {"at": up, "tilt": flat, "s0": 0.3, "a": 0.95, "fine": 1.6, "rim": 2.4, "foot": 0.0, "top": 0.0})
-	e.shell("dome", 6, Vector3(r, r * 0.16, r * 1.12), 0.0, {"at": up, "tilt": -flat, "s0": 0.3, "a": 0.95, "fine": 1.6, "rim": 2.4, "foot": 0.0, "top": 0.0})
+	e.shell("dome", 6, Vector3(r, r * 0.16, r * 1.12), 0.0, {"at": up, "tilt": flat, "s0": 0.3, "add": 0.0, "eat": 0.42, "fine": 1.6, "rim": 2.4, "foot": 0.0, "top": 0.0})
+	e.shell("dome", 6, Vector3(r, r * 0.16, r * 1.12), 0.0, {"at": up, "tilt": -flat, "s0": 0.3, "add": 0.0, "eat": 0.42, "fine": 1.6, "rim": 2.4, "foot": 0.0, "top": 0.0})
 	e.shell("tube", 1, Vector3(r * 1.04, 0.30, r * 1.16), 0.0, {"at": up - Vector3(0, 0, 0.15), "tilt": flat, "foot": 0.2, "top": 0.8, "flow": 0.8, "fine": 3.0, "a": 0.9})
 	for i in 3: e.trail(1, 0.16 - 0.03 * i, 1.0, {"c": "night" if i == 1 else "arcane", "f": func() -> Vector3:
 		var a := e.t * (1.5 + 0.3 * i) + TAU * i / 3.0
@@ -285,7 +285,7 @@ func magic_lamp(e: FxOne) -> void:
 ## Smoke of a chimney.  {at, scale}
 func chimney(e: FxOne) -> void:
 	e.hold(2.0)
-	e.puff(12, -6.0, "c9c4cc", {"r0": 0.08, "r1": 0.9, "ball": 0.0, "rise": 4.6, "wob": 0.3, "s0": 0.22, "s1": 1.1, "a": 0.30})
+	e.puff(32, -6.5, "c9c4cc", {"r0": 0.06, "r1": 0.7, "ball": 0.0, "rise": 4.8, "wob": 0.25, "s0": 0.20, "s1": 1.0, "a": 0.30})
 
 # ---------------------------------------------------------------- his trinkets
 

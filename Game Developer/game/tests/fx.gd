@@ -2,6 +2,7 @@ extends Bot
 ## The effects, each by itself on a plain stage, in the evening and by day, six moments of its life in a row: sheets of pictures to look at.
 ##   sh tools/play.sh fx C:/folder only=m_fireball_hit,m_meteor_       names, or how they begin        rows=3 (effects a sheet)  shots=6  day=0 (evening alone)  far=9 (metres from the hero)  lv=60  secs=0.5 (only so much of its life)  crit=1  near=0 (from where he sees it in the game; else closer)
 ##   sh tools/play.sh fx C:/folder cost=1                              what sixty at once cost: W=3440 H=1440 before it
+##   sh tools/play.sh fx C:/folder only=loot_glow@rarity=4&scale=2     with more said to it
 ## ARGS W=640 H=360 most=600
 const Y := 400.0
 
@@ -16,6 +17,7 @@ class Dummy extends Unit:
 		return chest()
 
 var cam: Camera3D
+var with_ := ""      # what else this one is told
 var stage: Node3D
 var a := Dummy.new()
 var b := Dummy.new()
@@ -39,7 +41,7 @@ func play() -> void:
 		var hh := strips[0].get_height()
 		var sheet := Image.create_empty(w, hh * strips.size(), false, strips[0].get_format())
 		for j in strips.size(): sheet.blit_rect(strips[j], Rect2i(0, 0, w, hh), Vector2i(0, j * hh))
-		sheet.save_jpg(out.path_join("fx_%s.jpg" % some[0]), 0.90)
+		sheet.save_jpg(out.path_join("fx_%s.jpg" % (some[0] as String).validate_filename().replace("&", "_")), 0.90)
 		say("fx_%s.jpg: %s" % [some[0], ", ".join(some)])
 
 func _stage() -> void:
@@ -160,9 +162,12 @@ func _begin(id: String) -> Array:
 			_: o[k] = at[k]
 	if Main.args.has("secs"): secs = float(Main.args.secs)
 	if Main.args.has("crit"): o.crit = true
+	for q: String in with_.split("&", false): o[q.get_slice("=", 0)] = float(q.get_slice("=", 1)) if q.get_slice("=", 1).is_valid_float() else q.get_slice("=", 1)
 	return [o.merged(lv), secs, stops]
 
 func _strip(id: String, hour: float) -> Image:
+	with_ = id.get_slice("@", 1) if id.contains("@") else ""
+	id = id.get_slice("@", 0)
 	World.at_hour(hour)
 	Fx.it.clear()
 	var show_ := _show(id)

@@ -14,7 +14,7 @@ void vertex(){
 	float f=UV.x*float(max(n-1,1)); int i=min(int(f),max(n-2,0)); float t=f-float(i); vec4 p=cr(at(i-1),at(i),at(i+1),at(i+2),t), w=cr(at(i-1),at(i),at(i+1),at(i+2),min(t+.06,1.1)); vK=clamp((fxT-p.w)/K.z,0.,1.); q=vec2(UV.x,UV.y*2.-1.); vL=mix(bt(i).w,bt(i+1).w,t);
 	if(n<2||fxT>when.w+when.z+K.z) VERTEX=vec3(0.,0.,9.);
 	else if(blade){ vec4 e=cr(bt(i-1),bt(i),bt(i+1),bt(i+2),t); vec3 v=(VIEW_MATRIX*vec4(p.xyz,1.)).xyz, x=(VIEW_MATRIX*vec4(e.xyz,1.)).xyz, x2=(VIEW_MATRIX*vec4(cr(bt(i-1),bt(i),bt(i+1),bt(i+2),min(t+.06,1.1)).xyz,1.)).xyz; vec3 y=mix(v,x,UV.y); vec2 g=normalize((x2-x).xy+vec2(1e-5,0.)), c=vec2(-g.y,g.x); float has=abs(dot((x-v).xy,c)); y.xy+=c*(UV.y-.5)*max(K.y*(1.-vK)-has,0.)*sign(dot((x-v).xy,c)+1e-5); y.z+=.03; VERTEX=y; }
-	else { vec3 v=(VIEW_MATRIX*vec4(p.xyz,1.)).xyz, x=(VIEW_MATRIX*vec4(w.xyz,1.)).xyz; vec3 c=normalize(cross(x-v,-v)+vec3(1e-6)); float wide=K.y*(K.x>3.5?mix(1.,2.2,vK):(1.-vK*.75)); wide*=min(1.,bt(n-1).w/(K.y*4.))*smoothstep(-.02,.12,UV.x); VERTEX=v+c*q.y*wide; }
+	else { vec3 v=(VIEW_MATRIX*vec4(p.xyz,1.)).xyz, x=(VIEW_MATRIX*vec4(w.xyz,1.)).xyz; vec3 c=normalize(cross(x-v,-v)+vec3(1e-6)); float wide=K.y*(K.x>3.5?mix(1.,2.2,vK):(1.-vK*.75)); wide*=min(1.,bt(n-1).w/(K.y*4.))*smoothstep(-.02,.12,UV.x); if(K.x>.5&&K.x<1.5) wide*=sqrt(clamp((1.-UV.x)*float(max(n-1,1))*.45,0.,1.)); VERTEX=v+c*q.y*wide; }
 }
 void fragment(){
 	float y=abs(q.y), T=fxT, d, v, o=1.-vK; int k=int(K.x+.5); vec2 w=vec2(vL*.26,q.y*max(K.y,.12)*.5+K.w);

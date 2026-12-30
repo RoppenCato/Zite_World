@@ -391,7 +391,7 @@ func nyxaroth_darkness(e: FxOne) -> void:
 func nyxaroth_wing_gust(e: FxOne) -> void:
 	var r := e.wide(20.0)
 	var a := e.num("wide", 1.5) * 0.5
-	for i in 4: e.slash(-a, a, r * 0.13, r * 0.30, 0.75, {"at": Vector3(0, 0.6 + 0.5 * i, 0.5), "d": 0.08 * i, "run": 0.35, "tail": 1.6, "grows": 3.2, "stand": 1.1, "crescent": true, "tilt": Vector3(-0.05 * i, 0, 0.07 * (i - 1.5)), "a": 0.9})
+	for i in 2: e.slash(-a, a, r * 0.13, r * 0.30, 0.7, {"at": Vector3(0, 0.5 + 0.9 * i, 0.5), "d": 0.12 * i, "run": 0.35, "tail": 1.6, "grows": 3.2, "tilt": Vector3(0, 0, 0.10 * (i - 0.5)), "a": 0.45})
 	for i in 2: e.puff(32, 1.2, "d8d8e0", {"at": Vector3(0, 0.5, 0.5), "d": 0.10 * i, "r0": 1.0, "r1": r * (0.7 + 0.25 * i), "dir": Vector3(0, 0.10, 1), "tight": 1.0 - a / 1.7, "ball": 0.3, "rise": 0.8, "s0": 0.5, "s1": 1.9, "a": 0.30})
 	e.swarm(72, 1, 0.7, {"at": Vector3(0, 1.0, 0.5), "r0": 1.0, "r1": r * 1.1, "dir": Vector3(0, 0.05, 1), "tight": 1.0 - a / 1.7, "ball": 0.2, "s0": 0.10, "s1": 0.05, "stretch": 2.6})
 	e.bits(32, 10, 1.3, "8a8a5a", {"at": Vector3(0, 0.4, 1.0), "r0": 1.0, "r1": r, "dir": Vector3(0, 0.15, 1), "tight": 1.0 - a / 1.7, "ball": 0.2, "fall": 1.5, "s0": 0.16, "s1": 0.12})

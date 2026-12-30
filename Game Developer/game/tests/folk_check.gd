@@ -119,7 +119,7 @@ func _quests() -> void:
 				for c: String in ["warrior", "magician"]:
 					Sheet.cls = c
 					var i := Quests.make(s, id)
-					want(i.kind != "junk" and int(i.level) <= int(r.level) + 1, "%s gives a %s a true thing he can use: %s (%d)" % [id, c, i.name, i.level])
+					want(i.kind != "material" and int(i.level) <= int(r.level) + 1, "%s gives a %s a true thing he can use: %s (%d)" % [id, c, i.name, i.level])
 	frag.sort()
 	want(frag == [1, 2, 3, 4, 5, 6, 7, 8], "eight pieces, each once: %s" % str(frag))
 
@@ -160,7 +160,7 @@ func _do(id: String, i: int) -> int:
 		"talk": Quests.spoken(Quests.mine(t.of))
 		"do":
 			match t.of:
-				"wear": for b in Sheet.BAG: if not Sheet.bag[b].is_empty() and Sheet.bag[b].item.slot and Sheet.why_not(Sheet.bag[b].item) == "" and open.call(): Sheet.wear(b)
+				"wear": for b in Sheet.bag.size(): if not Sheet.bag[b].is_empty() and Sheet.bag[b].item.slot and Sheet.why_not(Sheet.bag[b].item) == "" and open.call(): Sheet.wear(b)
 				"learn": for q: Dictionary in Sheet.can_learn(60): if q.ok and open.call() and (not t.has("what") or Quests.mine(t.what) == q.id): Sheet.learn(q.id, int(q.rank))
 				"talent": for tr: String in Talents.rows(): if open.call(): Sheet.put_talent(tr)
 				"mount": Bus.it.mounted.emit(str(t.get("what", "mount_moonstag")))
@@ -178,7 +178,7 @@ func _whole(id: String) -> int:
 	if want(Quests.state(id) == "ready", "%s can be done: %s" % [id, str(Quests.entry(id))]):
 		Quests.finish(id, 0)
 		want(Quests.state(id) != "ready" or id.begins_with("b."), "%s can be handed in" % id)
-		for b in Sheet.BAG: if not Sheet.bag[b].is_empty() and Sheet.bag[b].item.slot: Sheet.bag[b] = {}      # nobody's bag is full here
+		for b in Sheet.bag.size(): if not Sheet.bag[b].is_empty() and Sheet.bag[b].item.slot: Sheet.bag[b] = {}      # nobody's bag is full here
 	return n
 
 func _through(c: String) -> void:
@@ -305,12 +305,12 @@ func _stalls() -> void:
 				if not "sell" in r.does: continue
 				var W := Trade.wares(Data.table("shops")[r.shop])
 				want(not W.is_empty() or Data.table("shops")[r.shop].has("for"), "%s has something for a %s of %d" % [r.id, c, l])
-				for w: Dictionary in W: want(int(w.cost) > int(w.item.worth) and w.item.kind != "junk", "%s asks more than he pays: %s" % [r.id, w.item.id])
+				for w: Dictionary in W: want(int(w.cost) > int(w.item.worth) and w.item.kind != "material", "%s asks more than he pays: %s" % [r.id, w.item.id])
 	Trade.now = {"npc": "", "sells": Trade.wares(Data.table("shops").camp), "back": Trade.back}
 	var had := Sheet.coins
 	want(Trade.buy(0) == "" and Sheet.coins < had, "he can buy")
 	var place := -1
-	for b in Sheet.BAG: if not Sheet.bag[b].is_empty() and Sheet.bag[b].item.id == Trade.now.sells[0].item.id: place = b
+	for b in Sheet.bag.size(): if not Sheet.bag[b].is_empty() and Sheet.bag[b].item.id == Trade.now.sells[0].item.id: place = b
 	had = Sheet.coins
 	want(Trade.sell(place, 1) == "" and Sheet.coins > had, "he can sell")
 	want(Trade.back.size() == 1 and Trade.buy_back(0) == "" and Sheet.coins == had and Trade.back.is_empty(), "he can have it back for the same")

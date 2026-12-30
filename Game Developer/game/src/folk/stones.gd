@@ -119,7 +119,7 @@ static func travel(id: String) -> void:
 	light.add_child(Glow.ring(HUE, 1.7))
 	light.get_child(2).position.y = 0.06
 	Fx.play("waystone_go", {"at": h.at, "unit": Combat.hero})
-	Snd.play("waystone_travel")
+	Snd.play("waystone_go")
 	h.fixed = {"x": h.at.x, "y": h.at.y, "z": h.at.z, "yaw": h.yaw, "clip": "idle"}
 	_go = {"to": id, "t": 0.0, "light": light, "set": false}
 
@@ -166,7 +166,8 @@ static func home() -> void:
 		Bus.it.refused.emit("Not while you are fighting")
 		return
 	Mounts.off()
-	if Casting.begin("home", "Homeward Charm", CAST, func() -> void: _homeward(), true): Fx.play("home_cast", {"unit": Combat.hero, "t": CAST})
+	if Hero.it.moves() or not Hero.it.ground: Bus.it.refused.emit("Stand still for it")
+	else: Combat.cast_free("homeward", CAST, _homeward, {"name": "Homeward Charm", "icon": "homeward_charm"})
 
 static func _homeward() -> void:
 	_wait = CHARM
@@ -201,17 +202,11 @@ static func rise() -> void:
 	if _lies < 0.0: return
 	_lies = -1.0
 	var id := nearest(Hero.it.at)
-	var u := Combat.hero
-	if u:
-		u.dead = false
-		u.hp = u.hp_max
-		u.power = u.power_max if u.power_kind == "mana" else 0.0
-		u.auras.clear()
-		u.in_fight = false
-	Hero.it.rise(before(id))
+	Combat.rise(before(id))      # it tells Bus.rose
+	var s := spot(id)
+	Hero.it.place(Hero.it.at, atan2(Hero.it.at.x - s.x, Hero.it.at.z - s.z))
 	Main.it.view.yaw = Hero.it.yaw
-	Fx.play("waystone_come", {"at": Hero.it.at, "unit": u})
-	Bus.it.rose.emit()
+	Fx.play("waystone_come", {"at": Hero.it.at, "unit": Combat.hero})
 
 # ---- once a frame ----
 
@@ -227,6 +222,8 @@ static func tick(dt: float) -> void:
 			if _lies == 0.0: rise()
 	_was_down = Hero.it.down
 	var e := Hero.it.at
+	var least := INF
+	var hums := ""
 	for h: Dictionary in Zones.hubs():
 		var d := Vector2(float(h.x) - e.x, float(h.z) - e.z).length()
 		if _nodes.has(h.id):
@@ -234,8 +231,14 @@ static func tick(dt: float) -> void:
 				World.gone(_nodes[h.id].wall)
 				_nodes[h.id].node.queue_free()
 				_nodes.erase(h.id)
-			else: _shine(_nodes[h.id], h.id, dt, e)
+			else:
+				_shine(_nodes[h.id], h.id, dt, e)
+				if d < least:
+					least = d
+					hums = h.id
 		elif d < MAKE + 210.0: _make(h.id)
+	var far := e.distance_to(_nodes[hums].node.position) if hums else INF
+	Snd.bed("waystone_loop", (1.0 - smoothstep(3.0, 26.0, far)) * (0.7 if known.has(hums) else 0.35), _nodes[hums].node.position if hums else null)
 
 static func _make(hub: String) -> void:
 	var n := Node3D.new()

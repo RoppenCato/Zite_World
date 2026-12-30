@@ -1,0 +1,12 @@
+"""Many looks at the hero in one go (Godot is started once): python see.py file.glb out.png rows.. [views="0:2 -38:4 90:2"] [cell=440] [high=.42] [mid=1.665] [clip=idle] [t=0] [skin=ffffff] [eye=4f9fd0] [hair=7a4a2a] [across=1]
+A row: the numbers face,hair,beard (0 none), e.g. 1,3,0 ; more meshes and own colours: 2,4,1,skin=a8623c,hair=2a1f2a,+hat,-under.  across=n: so many rows side by side."""
+import sys, os, tempfile
+sys.path.insert(0, 'C:/dev/Zite World/Art Director/tools/zite'); import look
+a = [q for q in sys.argv[1:]]; key = ('views', 'cell', 'high', 'mid', 'clip', 't', 'skin', 'eye', 'hair', 'across', 'night', 'side'); K = {q.split('=', 1)[0]: q.split('=', 1)[1] for q in a if q.split('=', 1)[0] in key and ',' not in q}; A = [q for q in a if not (q.split('=', 1)[0] in key and ',' not in q)]
+glb, out, rows = os.path.abspath(A[0]).replace('\\', '/'), A[1], A[2:]; V = K.get('views', '0:2 -38:4 90:2').split(); w, h = (int(x) for x in (K.get('cell', '440') + 'x' + K.get('cell', '440')).split('x')[:2]) if 'x' not in K.get('cell', '440') else (int(x) for x in K['cell'].split('x')); tmp = tempfile.mkdtemp().replace('\\', '/'); J, cells = [], []
+for r in rows:
+    p = r.split(','); n = [int(x) for x in p if x.isdigit()] + [0, 0]; o = {**K, **{q.split('=')[0]: q.split('=')[1] for q in p if '=' in q}}; W = ['body', 'under'] + ['%s_%d' % (k, n[0]) for k in ('face', 'eyes', 'iris', 'brows')] + (['hair_%d' % n[1]] if n[1] else []) + (['beard_%d' % n[2]] if n[2] else []) + [q[1:] for q in p if q[0] == '+']; W = [q for q in W if '-' + q not in p]
+    sk, ha, ey = o.get('skin', 'ffffff'), o.get('hair', '7a4a2a'), o.get('eye', '4f9fd0'); D = {q: sk if q[:4] in ('body', 'face') else ey if q[:4] == 'iris' else ha for q in W if q[:4] in ('body', 'face', 'iris', 'brow', 'hair', 'bear')}; S = []
+    for v in V: f = '%s/%03d.png' % (tmp, len(cells)); cells.append((f, r if v == V[0] else '')); y, pt = look.view(v); S.append({'file': f, 'clip': K.get('clip', ''), 't': float(K.get('t', 0)), 'yaw': y, 'pitch': pt, 'high': float(K.get('high', .42)), 'mid': float(K.get('mid', 1.665)), 'side': float(K.get('side', 0)), 'root': False})
+    J.append({'glb': glb, 'w': w, 'h': h, 'wear': W, 'drop': [], 'over': '', 'dye': D, 'far': [], 'hold': {}, 'night': float(K.get('night', 0)), 'clear': False, 'air': False, 'post': False, 'lift': False, 'shots': S})
+look.take(J); look.lay(cells, len(V) * int(K.get('across', 1)), out, w, h)

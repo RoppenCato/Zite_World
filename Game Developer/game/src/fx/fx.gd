@@ -126,8 +126,6 @@ func _ready() -> void:
 	floor_ = null
 	FxMesh.fresh()
 	_scenario = get_world_3d().scenario
-	for g: Array in [["fxT", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, clock], ["fxHB", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 1, 1)], ["fxH", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, null]]:
-		if not RenderingServer.global_shader_parameter_get_list().has(StringName(g[0])): RenderingServer.global_shader_parameter_add(g[0], g[1], g[2])
 	_land()
 	if not World.on_built.has(_land): World.on_built.append(_land)
 	for k: String in TEX: _tex[k] = load("res://world/fx/%s.png" % TEX[k])
@@ -258,13 +256,19 @@ func _guess(id: String) -> Dictionary:
 	return {"do": kind, "school": school_of(stem)}
 
 func school_of(stem: String) -> String:
-	var of: Dictionary = Data.table("fx").of
-	if of.has(stem): return of[stem]
-	for q: String in of: if stem.begins_with(q): return of[q]
+	var s := own_school(stem)
+	if s != "": return s
 	if ResourceLoader.exists("res://data/abilities.json") or FileAccess.file_exists("res://data/abilities.json"):
 		var a: Dictionary = Rules.ability(stem)
 		if a.has("school"): return a.school
 	return "physical"
+
+## A school that a name has by itself: "m_blink" is holy by its harm and blue to look at.
+func own_school(id: String) -> String:
+	var of: Dictionary = Data.table("fx").of
+	if of.has(id): return of[id]
+	for q: String in of: if id.begins_with(q): return of[q]
+	return ""
 
 ## The three colours of a school: the heart, the body, the rim, linear, with how bright, how much light, how thick.
 func _pal(school: String) -> Array:
@@ -349,7 +353,7 @@ func _light(_dt: float) -> void:
 			_lit.remove_at(i)
 			continue
 		if t < 0.0: continue
-		if q.has("one"): q.at = q.one.place(q.on) + q.off
+		if q.has("one"): q.at = q.one.place(q.on) + q.one._basis * (q.off as Vector3)
 		var k: float = smoothstep(0.0, 0.10, t)
 		if q.t > 0.0: k *= pow(1.0 - t / q.t, 1.4)
 		else: k *= 0.90 + 0.07 * sin(clock * 7.3 + q.n * 40.0) + 0.05 * sin(clock * 11.9 + q.n * 90.0)

@@ -2,11 +2,15 @@ extends Bot
 ## Pictures from the command line, for whoever wants to see one thing now:
 ##     sh tools/run.sh looks="a:0,0,45,10/b:start/c:house,90" out=C:/folder clock=20 world=snow        name:x,z[,way he looks and the eye behind him, degrees[,how high the eye looks[,how far off]]], or a place's name instead of x,z
 ##     sh tools/run.sh play="tp 0,0; hold forward; secs 1; act jump; secs 0.2; snap up; foe wolf 4; strip blow 8,3; open bag; snap bag" out=C:/folder
-## In play= : tp x,z | go x,z | look degrees | hold act | let act | act act | key K | secs s | foe kind metres [metres to his left] [still] | foes (what each is about) | clear | fight secs well (or mash, stand) | aim secs | skill stroke | wield weapon shield away | give thing n | open board | shut | say words | snap name | strip name pictures,frames between | side 1.6,0.3,3.6 (the pictures are taken from beside him: Bot.side; side off) | tell | hud off | hub hearthglade (or somebody's id: he stands before him) | quest sb_drops [ready, done, or the number of a task]
+## In play= : tp x,z | go x,z | look degrees | hold act | let act | act act | key K | secs s | open board | shut | say words | snap name | strip name pictures,frames between | side 1.6,0.3,3.6 (the pictures are taken from beside him: Bot.side; side off) | tell | hud off | give thing n | hub hearthglade (or somebody's id: he stands before him) | quest sb_drops [ready, done, or the number of a task]
+##   who he is: cls magician | lvl 40 | gear 40 epic [one] [flaming] (one: one hand and a shield, or a wand and an orb) | learn all | talent name points
+##   the fight: dummy metres [metres to his left] [level] | target boar 6 (a mob so far before him, or `target dummy 6`, or `target near`, `target none`) | use w_cyclone [here|target] | attack | fight secs | rage n | mobs (what each is about) | clear
+##   who lives here: mob wild_boar 8 [level] [elite] | boss skarn [metres] (he stands at the edge of its lair; with metres: it comes before him where he is) | area dewdrop_glade (he is there) (Curt)
 ## W= and H= the size, hud=0 nothing on the glass, theme= and clock= as ever.
 
 func play() -> void:
 	Save.began = true
+	if not Sheet.made: Sheet.make("Wanderer", str(Main.args.get("cls", "warrior")), {})
 	if Main.args.get("hud") == "0": Ui.it.hud.unseen = true
 	if out == "": out = ProjectSettings.globalize_path("user://")
 	if Main.args.has("looks"):
@@ -51,24 +55,48 @@ func do(q: String) -> void:
 			real = true
 			await secs(float(x))
 			real = false
-		"foe":
-			var f := Vector3(sin(main.view.yaw), 0, cos(main.view.yaw))
-			var left := float(w[3]) if w.size() > 3 and w[3].is_valid_float() else 0.0
-			Foes.add(x, hero().at + f * float(w[2] if w.size() > 2 else "4") + Vector3(f.z, 0, -f.x) * left, {"yaw": main.view.yaw + PI, "still": w[-1] == "still"})
-		"foes": for b in Foes.list: say("%s: %s, health %.0f, %.1f m from him, %.1f m/s, guard %.1f" % [b.name_, b.st if b.alive else "dead", b.hp, b.d, b.v, maxf(0.0, b.up)])
-		"clear": Foes.clear()
+		"cls": Sheet.make(Sheet.name, x, Sheet.look)
+		"lvl": Sheet.set_level(int(x))
+		"gear": Sheet.outfit(int(x), w[2] if w.size() > 2 else "common", not "one" in w, w[-1] if w[-1] in ["flaming", "frozen", "thundering"] else "")
+		"learn": Sheet.learn_all()
+		"talent":
+			Sheet.points[x] = int(w[2]) if w.size() > 2 else 1
+			Sheet._talents()
+		"dummy": Combat.dummy(_before(float(x), float(w[2]) if w.size() > 2 else 0.0), int(w[3]) if w.size() > 3 else Sheet.level)
+		"target":
+			if x == "none": Combat.aim_at(null)
+			elif x == "near": Combat.aim_at(Combat.nearest(60.0))
+			else:
+				var p := _before(float(w[2]) if w.size() > 2 else 6.0, float(w[3]) if w.size() > 3 else 0.0)
+				var u := Combat.dummy(p, Sheet.level) if x == "dummy" else Mobs.spawn(x, p, Sheet.level)
+				if u: Combat.aim_at(u)
+				else: say("!! no mob '%s'" % x)
+		"use":
+			var at: Variant = null
+			if w.size() > 2 and w[2] == "here": at = hero().at
+			elif w.size() > 2 and w[2] == "target" and Combat.target: at = Combat.target.at
+			if not Combat.use(x, at): say("he could not use %s: %s" % [x, Combat.ready(x).why])
+		"attack": Combat.attack(true)
+		"rage": Combat.gain(float(x))
 		"fight":
 			real = Main.args.has("out")
-			say("fight: %s %s" % [await fight(float(x), w[2] if w.size() > 2 else "well"), Fight.tally])
+			say("fight: %s" % str(await fight(float(x))))
 			real = false
-		"aim": await aim(float(x))
-		"skill": Fight.skill(x)
+		"mobs": for u in Mobs.list + Combat.others: say("%s: level %d, health %.0f of %.0f, %.1f m from him%s" % [u.name if u.name else u.id, u.level, u.hp, u.hp_max, u.far(Combat.hero), ", dead" if u.dead else ""])
+		"clear":
+			Mobs.clear()
+			for u in Combat.others.duplicate(): if u.has_method("gone"): u.call("gone")
 		"side": side = [] if x == "off" else Array(x.split_floats(","))
+		"mob":      # mob <id> <metres> [level] [elite]; boss <id> [metres]; area <id>: he stands among them (Curt)
+			if Trial.mob(x, float(w[2]) if w.size() > 2 else 8.0, int(w[3]) if w.size() > 3 else 0, w[4] if w.size() > 4 else "") == null: say("!! no mob '%s'" % x)
+		"boss": if Trial.boss(x, float(w[2]) if w.size() > 2 else 0.0) == null: say("!! no boss '%s'" % x)
+		"area":
+			if not Trial.area(x): say("!! no area '%s'" % x)
+			await secs(1.0)
 		"tell":
 			var h := hero()
-			say("he is at %.2f, %.2f, %.2f, %.2f m/s, doing %s, health %.0f, breath %.0f, the eye %.2f off" % [h.at.x, h.at.y, h.at.z, Vector2(h.v.x, h.v.z).length(), h.one.get("name", h.clip), h.hp, h.breath, main.view.got])
-		"wield": hero().wield(x, w[2] if w.size() > 2 and w[2] != "away" else "", w[-1] == "away")
-		"give": Bag.give({"it": x}, int(w[2]) if w.size() > 2 else 1, false)
+			say("%s: at %.2f, %.2f, %.2f, %.2f m/s, doing %s, health %.0f, %s %.0f, the eye %.2f off" % [Sheet.about(), h.at.x, h.at.y, h.at.z, Vector2(h.v.x, h.v.z).length(), h.one.get("deed", h.one.get("name", h.clip)), h.hp, Combat.hero.power_kind, Combat.hero.power, main.view.got])
+		"give": Sheet.give(Items.make(x), int(w[2]) if w.size() > 2 else 1)
 		"open": Ui.open(x)
 		"shut": Ui.close()
 		"say": Ui.say(q.trim_prefix("say "))
@@ -80,6 +108,12 @@ func do(q: String) -> void:
 		"snap": await pic(x)
 		"strip": await strip(x, int(w[2].get_slice(",", 0)), int(w[2].get_slice(",", 1)))
 		_: say("!! shot.gd does not know '%s'" % q)
+
+## A place so far before him, so far to his left, on the ground.
+func _before(m: float, left := 0.0) -> Vector3:
+	var f := Vector3(sin(main.view.yaw), 0, cos(main.view.yaw))
+	var p := hero().at + f * m + Vector3(f.z, 0, -f.x) * left
+	return Vector3(p.x, World.floor_at(p.x, p.z, hero().at.y + 2.0), p.z)
 
 ## A row of pictures, so many frames of 1/30 s between them, four in a line: how something moves.
 func strip(n: String, many: int, between: int) -> void:

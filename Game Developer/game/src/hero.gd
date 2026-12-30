@@ -1,46 +1,37 @@
 class_name Hero
 extends Node3D
-## He whom the player moves: how he goes, turns, jumps, dodges and swims, what he wears and holds, his health and breath, and how all of it looks.
+## He whom the player moves: how he goes, turns, jumps, dodges, swims, leaps and rides, what he wears and holds, and how all of it looks. Owner: Neil.
 ##   - the keys answer in the same frame: full speed at once, a dead stop at once; only the body's turning and the movements are eased, never where he is;
-##   - he runs the way the keys point from where the player looks, and turns that way; when `facing` he keeps his face to what he looks at and his legs go any way;
+##   - he runs the way the keys point from where the eye looks, and turns that way; with the right button held he faces where the eye looks and his legs go any way;
 ##   - a jump is a clean arc that keeps the way it began, and he lands running; he keeps to the ground going downhill and slides along what he meets.
-## He reads Main.it.hands, never the keyboard. What he strikes and who strikes him is src/fight.gd's: it sets `stance`, `reach`, `facing` ... anew each frame before `tick`.
+## He reads Main.it.hands, never the keyboard. What he does in a fight comes from src/combat/ (`act` through body/moves.gd, `carry`, `leap`, `rush_to`, `whirl`, `grow`); his health is Combat.hero's.
 ##
-## **Numbers to turn:** MOVE (his speeds, the jump), DASH_T, STEEP. They were played for weeks and changed by feel: run 6.1 and sprint 8.4 "felt like i was running way too fast" (Robin, 2026-12-28).
-## **For other systems** (a role-playing kit, clothes, a potion): `stats.run = 1.1` multiplies one of his numbers, `adds.append(func(name): return 3.0 if name == "armour" else 0.0)` adds points to it;
-## the signals below tell what happens to him.
+## **Numbers to turn:** MOVE (his speeds, the jump), DASH_T, DASH_WAIT, STEEP. The run: 6.1 "felt like i was running way too fast" (Robin, 2026-12-28); 5.4 here.
+## **For others:** Hero.it.ride(node, 1.6) puts him on a mount (a child `seat` of it is where he sits), ride(null) off it; Hero.it.dress_sheet() shows what Sheet.gear holds (it comes by itself on Bus.worn);
+## Hero.it.spot("tip" "hand_r" "hand_l" "chest" "head" "feet") is where things leave him; Hero.it.place(at, yaw) sets him down.
 
-signal struck(foe: Foe, n: float)        ## he hit somebody for so much
-signal hurt_by(foe: Foe, n: float)       ## somebody (or null) hit him for so much
 signal died
 signal rose
 
-const MOVE := {"guard": 2.2, "dash": 11.5, "run": 4.4, "sprint": 6.8, "walk": 1.6, "back": 3.0, "sneak": 1.6, "swim": 2.9, "g": 17.6, "jump": 7.0, "r": 0.32}
+const MOVE := {"dash": 11.5, "run": 5.4, "walk": 1.6, "back": 3.9, "swim": 3.2, "g": 17.6, "jump": 7.0, "r": 0.32}
 const RUNS := 3.6                ## from this on he runs, and is heard running
-const SPRINTS := 5.8             ## and from this on he sprints: breath, a long stride, his body forward
+const SPRINTS := 6.6             ## and from this on he goes with a long stride, his body forward: something makes him quicker
 const DASH_T := 0.34             ## how long the dodge carries him
+const DASH_WAIT := 6.0           ## and how long until the next
 const STEEP := 1.45              ## steeper than this he does not get up: a slope over his whole next PACE; a ledge within it he steps up on
 const PACE := 0.8
 const LEDGE := 0.45
-const BREATH := {"sprint": 7.0, "back": 26.0, "waits": 0.7, "least": 4.0, "again": 25.0}     ## a second of sprinting; how fast it comes back and after how long; less than `least`: he cannot strike; empty he does not run until `again`
-const MEND := {"waits": 8.0, "back": 0.45}      ## unhurt so long, his health comes back so much a second
 ## Where in its round each of these begins, so that one passes into the other on the same foot.
 const GO := {"walk": 0.98, "jog": 0.95, "run": 0.94}
-const SIDE_ON := 1.25            ## the archer's hips on the move, off the way to his mark, in radians; standing 1.58
-const TIPS := 0.085              ## and so far he leans the way he goes
 
 static var it: Hero
 
 # ---- how he is
-var hp := 100.0
-var hp_max := 100.0
-var breath := 100.0
-var breath_max := 100.0
+var hp: float:                   ## the fight's (Combat.hero); here for whoever asks the figure
+	get: return Combat.hero.hp if Combat.hero else 100.0
+var hp_max: float:
+	get: return Combat.hero.hp_max if Combat.hero else 100.0
 var down := false                ## he has fallen
-var stats := {}                  ## what multiplies his numbers: run, blow, breath, haste, mend (1 when not said)
-var adds: Array[Callable] = []   ## func(name: String) -> float: points on top: blow, armour
-var _spent := 9.0                ## since he last spent breath
-var _hurt := 9.0                 ## since he was last hurt
 
 # ---- where he is
 var at := Vector3.ZERO           ## his feet
@@ -55,10 +46,9 @@ var speed := 0.0                 ## how fast he means to go
 var clip := "idle"               ## what his legs do
 var deck := -INF                 ## the top of what he stands on, when it is not the ground itself
 
-# ---- what others set
-var facing := false              ## he keeps his face where the player looks, or to `face_to`
-var face_to: Variant = null      ## the way he turns for a blow or a guard
-var turn_to: Variant = null      ## the way he turns while an act goes on
+# ---- what the fight sets
+var face_to: Variant = null      ## the way he turns while he stands: whom he strikes, where he casts. Told anew each frame
+var turn_to: Variant = null      ## the way he turns while an act goes on, wherever he goes
 var stance: Body.Pose = null     ## a pose held: Strokes.POSE.wall ...
 var reach := {"R": null, "L": null}   ## a hand led somewhere (Stance)
 var hold := {}                   ## a movement held by the body: {name, rate, at (a place in it), full (the legs too, when he stands), k}
@@ -66,28 +56,31 @@ var twist := 0.0
 var pitch := 0.0
 var look: Variant = null         ## what he looks at, a place in the world
 var alert := false               ## something near means him harm
-var guarding := false            ## the guard is up
 var shove: Variant = null        ## what pushes him, metres a second
-var step: Variant = null         ## he is carried so for a moment: {x, z, t}
 var fixed: Variant = null        ## he sits, lies or rides: {x, y, z, yaw, clip, rate, tilt, roll, lie, look}; null: he goes free
 var one := {}                    ## the act under way (`act`)
 var dash := {}
-var spring := 0.0                 ## the next jump goes up this fast instead of MOVE.jump (Fight.leap)
+var dash_wait := 0.0             ## seconds until he may dodge again
+var rush := {}                   ## he runs at somebody by himself: {to, speed, t, on, r}
+var flight := {}                 ## he is carried through the air or over the ground: {t, of, v, y0, y1, high, on, his}
+var whirls := 0.0                ## seconds he still spins
+var grown := 1.0                 ## how large he is
+var grows := 1.0                 ## and will be
+var mount: Node3D                ## what he rides
+var breath := 100.0              ## read by the old bars until Glenn's new ones are in; goes with them
+var breath_max := 100.0
+var gone := 0.0                  ## 0 to 1: he is not to be seen (between the two places of a blink)
 var aloud := true                ## his feet are heard
 
 # ---- his gear
 var fig: Fig
 var body: Body
-var wear := []                   ## the names of what he has on (data/wear.json)
-var weapon := ""                 ## the name of what he fights with (data/weapons.json); "": his fists
-var shield := ""                 ## the shape of his shield; "": none
-var put_away := false            ## the weapon hangs at his belt
-var in_hand := {}                ## what is where: "R", "L", "arm", "back", "shieldBack", "hip", "quiverHip", "shaft"
+var grip := ""                   ## what is in his hands, as data/moves.json says it: 1h 2h staff wand, "" nothing
+var in_hand := {}                ## what is where: "R", "L", "arm" (the shield)
 var held := {}                   ## and the thing itself
-var sling: Sling                 ## the shield on its way between his arm and his back
+var tip := Vector3(0, 0.95, 0)   ## the end of his weapon, in its own measure
 var hang: Hang
 var palm := {"R": "open", "L": "open"}
-var bow_q := Quaternion()        ## how the archer's chest stands to his mark
 
 # ---- how he is shown
 var real := 0.0
@@ -112,10 +105,13 @@ var stuck := 0.0
 var got := 1.0
 var _arc := 0.0                  ## how far on its way his leap is: 0.5 at the top, 1 as he meets the ground
 var _bow := 0.0
+var _spun := 0.0                 ## how far round the whirl has him
+var _spin_v := 0.0
+var _pace := 1.0                 ## how fast the mount is
+var _sits := false
+var _worn := {}                  ## slot -> what is shown there
 var _long := 1.0
 var _tipped := 0.0               ## his hips tipped forward for the sprint, in degrees
-var _sidles := 0.0               ## he goes with the bow drawn: sideways, 0 to 1
-var _tips := Vector3.ZERO
 var _glance := 0.0
 var _wing := 0.0
 var _bend := 0.0
@@ -132,40 +128,45 @@ var _key0: Variant = null
 var _fresh := 0.0
 var _hot := false
 var _both := false
-var _up := 0.0                   ## how long the shield has been up
 var _shown := Body.Pose.new()    ## the pose of a stroke, or of the air
 
 func start(where: Vector3, way := 0.0) -> void:
 	it = self
-	fig = Fig.person({"file": "hero"})
+	_figure(_file())
+	Moves.start()
+	dress_sheet()
+	place(where, way)
+	if not Bus.it.worn.is_connected(_wears): Bus.it.worn.connect(_wears)
+	if not Bus.it.made.is_connected(dress_sheet): Bus.it.made.connect(dress_sheet)
+
+## Percy's hero, him or her; until they are there the starter's.
+static func _file() -> String:
+	var f := "hero/hero_" + Heard.sex()
+	return f if Fig.has(f) else "hero"
+
+func _figure(file: String) -> void:
+	if fig: fig.queue_free()
+	in_hand = {}
+	held = {}
+	fig = Fig.person({"file": file})
 	fig.split()
 	add_child(fig)
 	fig.top_level = true
-	for n: String in fig.S.meshes: fig.put_on(n, fig.S)
+	if file == "hero": for n: String in fig.S.meshes: fig.put_on(n, fig.S)
 	for n: String in ["R", "L", "arm"]: fig.place(n)
 	body = Body.new(fig)
 	fig.body = body
 	fig.over = true
-	sling = Sling.new(fig)
 	hang = Hang.new(fig)
+	fig.position = at
 	_out_of_the_movements()
-	dress(["tunic", "trousers", "shoes"])
-	place(where, way)
 
 func _out_of_the_movements() -> void:
 	# the movement of being struck staggers off two metres on its own: the shove carries him, not the movement
-	var c: Fig.Clip = fig.S.clips.hit
-	if not c.has_meta("calm"):
+	var c: Fig.Clip = fig.S.clips.get("hit")
+	if c and not c.has_meta("calm"):
 		c.set_meta("calm", true)
 		for i in c.p.size(): c.p[i] = c.p[0].lerp(c.p[i], 0.12)
-	# how the archer's chest stands to his mark: it is held there whatever his legs do
-	c = fig.S.clips.bow_draw
-	var o := int((c.n - 1) * 0.97) * fig.S.own
-	var q := Quaternion()
-	for i in [Body.HIPS, Body.SPINE, Body.SPINE1, Body.SPINE2]:
-		var w := c.q[o + i]
-		q *= Quaternion(w.x, w.y, w.z, w.w)
-	bow_q = (q * body.back[Body.SPINE2]).normalized()
 
 ## Set down somewhere else, at once.
 func place(to: Vector3, way := yaw) -> void:
@@ -176,58 +177,144 @@ func place(to: Vector3, way := yaw) -> void:
 	yaw = way
 	ground = true
 	dash = {}
-	step = null
+	flight = {}
+	rush = {}
 	shove = null
 	body.foot_l.away = true
 	body.foot_r.away = true
 
-# ---------------------------------------------------------------- health and breath
+# ---------------------------------------------------------------- what the fight does to him
 
-func stat(n: String) -> float: return float(stats.get(n, 1.0))
-
-func more(n: String) -> float:
-	var s := 0.0
-	for f in adds: if f.is_valid(): s += float(f.call(n))
-	return s
-
-## He takes a blow for n from that place. How it looks and what a guard does to it is Fight's.
-func hurt(n: float, from: Vector3) -> void: Fight.hit(null, n, from)
-
-func heal(n: float) -> void: hp = minf(hp_max, hp + n)
-
-## Spends breath; false when he has not enough left for it.
-func tire(n: float) -> bool:
-	if breath < BREATH.least: return false
-	breath = maxf(0.0, breath - n / stat("breath"))
-	_spent = 0.0
-	if breath <= 0.0: Main.it.hands.wind = false
-	return true
-
-## Up again where he is set, whole.
+## Up again where he is set.
 func rise(where := World.spot("start")) -> void:
 	down = false
-	hp = hp_max
-	breath = breath_max
 	one = {}
+	fig.melt(0.0)
 	place(where)
+	if Combat.hero and Combat.hero.dead: Combat.rise(where)
 	rose.emit()
 
-func _breathe(dt: float, runs: bool) -> void:
-	_spent += dt
-	_hurt += dt
-	if runs:
-		breath = maxf(0.0, breath - BREATH.sprint * dt / stat("breath"))
-		_spent = 0.0
-		if breath <= 0.0: Main.it.hands.wind = false
-	elif _spent > BREATH.waits: breath = minf(breath_max, breath + BREATH.back * dt)
-	if breath > BREATH.again: Main.it.hands.wind = true
-	if _hurt > MEND.waits and not down: heal(MEND.back * hp_max / 100.0 * stat("mend") * dt)
+func falls() -> void:
+	if down: return
+	down = true
+	ride(null)
+	whirls = 0.0
+	rush = {}
+	flight = {}
+	one = {}
+	_sits = false
+	fixed = null
+	act("death", {"dur": 1.3, "hit": 0.5, "root": true, "stay": true, "k": 16.0, "on": func() -> void: Snd.play("fall", 1.0)})
+	Heard.play("hero_%s_death" % Heard.sex(), null, 1.0, 1.0, "shout_die")
+	died.emit()
+
+## A blow has met him: his body gives, and when it was a hard one he reels. He keeps his keys: nothing of it holds him.
+func struck(src: Unit, n: float, how: Dictionary) -> void:
+	if down or n <= 0.0: return
+	var part := n / hp_max
+	if how.dot:
+		if part > 0.03 and one.is_empty(): fig.flash(0.10)
+		return
+	var from: Vector3 = how.get("from", src.at if src else at)
+	var u := Vector3(at.x - from.x, 0, at.z - from.z)
+	u = u.normalized() if u.length() > 0.05 else -Vector3(sin(yaw), 0, cos(yaw))
+	body.knock(u.x, u.z, clampf(0.55 + part * 6.0, 0.55, 2.0))
+	fig.flash(clampf(0.16 + part, 0.16, 0.34))
+	if part > 0.10 and one.is_empty() and ground and not swim and whirls <= 0.0 and Combat.hero.cast.is_empty():
+		act("idle", {"track": "flinch", "dur": 0.34, "hit": 0.5, "hurt": true, "soft": true, "side": 1.0 if u.dot(Vector3(cos(yaw), 0, -sin(yaw))) > 0.0 else -1.0})
+
+func busy() -> bool: return not one.is_empty() and (one.has("deed") or one.has("root")) or not rush.is_empty() or not flight.is_empty() and flight.his
+func free_hands() -> bool: return not (down or swim or fixed != null)
+func moves() -> bool: return Main.it.hands.run.length() > 0.05 or not rush.is_empty() or not flight.is_empty()
+func way() -> float: return yaw if Main.it.hands.steer or not moves() else atan2(v.x, v.z) if Vector2(v.x, v.z).length() > 0.5 else yaw
+func turn(to: Vector3) -> void: if Vector2(to.x - at.x, to.z - at.z).length() > 0.1: face_to = atan2(to.x - at.x, to.z - at.z)
+
+## The act under way gives way to another; what it was for is done all the same, if it was so far that it would have been.
+func finish() -> void:
+	var o := one
+	if o.is_empty(): return
+	one = {}
+	if not o.get("did") and o.get("on") and o.has("deed"):
+		o.did = true
+		o.on.call()
+
+## He is carried over the ground (up: thrown up at so many metres a second) to a place, stopped by walls. his: it is his own deed, and `on` is called when his feet are down.
+func carry(to: Vector3, secs: float, up := 0.0) -> void: _fly(to, maxf(secs, 2.0 * up / float(MOVE.g)), up * up / (2.0 * float(MOVE.g)), Callable(), false)
+func leap(to: Vector3, secs: float, high: float, on := Callable()) -> void:
+	_fly(to, secs, high, on, true)
+	yaw = atan2(to.x - at.x, to.z - at.z) if Vector2(to.x - at.x, to.z - at.z).length() > 0.3 else yaw
+	Snd.play("jump", 1.0, 0.85)
+
+func _fly(to: Vector3, secs: float, high: float, on: Callable, his: bool) -> void:
+	ride(null)
+	rush = {}
+	dash = {}
+	secs = maxf(0.05, secs)
+	flight = {"t": 0.0, "of": secs, "v": Vector3(to.x - at.x, 0, to.z - at.z) / secs, "y0": at.y, "high": high, "to": to, "on": on, "his": his}
+	jumped = his and high > 0.3
+	leapt = 1.0
+	_arc = 0.0
+	air = 0.0
+	if high > 0.05: ground = false
+
+## He runs at somebody by himself, over the ground, until he is within r of them; then `on` is called with true, or with false when something stopped him.
+func rush_to(to: Unit, speed: float, r: float, on: Callable) -> void: rush = {"to": to, "speed": speed, "r": r, "t": 0.0, "on": on, "stuck": 0.0}
+
+func whirl(secs: float) -> void:
+	if whirls <= 0.0: _spin_v = 9.0
+	whirls = maxf(whirls, secs)
+
+func grow(to: float) -> void: grows = to
+
+func sit(on := true) -> void:
+	if on == _sits: return
+	if on and (down or swim or mount or not ground or moves()): return
+	_sits = on
+	fixed = {"x": at.x, "y": at.y, "z": at.z, "yaw": yaw, "clip": "sit_ground"} if on else null
+
+func sits() -> bool: return _sits
+
+## On a mount: `node` stands in the world already and goes where he goes; its child `seat` is where he sits. pace: his run times this. null: off it.
+func ride(node: Node3D, pace := 1.6) -> void:
+	if mount == node: return
+	if mount and is_instance_valid(mount): mount.queue_free()
+	mount = node
+	_pace = pace
+	if node == null: return
+	sit(false)
+	finish()
+	if node.get_parent() == null: get_parent().add_child(node)
+	node.global_position = at
+
+# ---------------------------------------------------------------- where things leave him
+
+## The blade as it is now, from the hand to its point.
+func blade() -> Array:
+	var g: Node3D = held.get("R")
+	if g == null: return [spot("hand_r"), spot("hand_r") + Vector3(sin(yaw), 0, cos(yaw)) * 0.2]
+	var T := g.global_transform
+	return [T * (tip * 0.12), T * tip]
+
+func spot(what: String) -> Vector3:
+	match what:
+		"tip", "weapon":
+			if held.has("R"): return blade()[1]
+			return spot("hand_r")
+		"grip": return blade()[0] if held.has("R") else spot("hand_r")
+		"hand_r", "hand": return fig.place("R").global_position if fig.place("R") else at + Vector3(0, 1.1, 0)
+		"hand_l", "orb":
+			var g := fig.place("L")
+			return g.global_position + Vector3(0, 0.10 if held.has("L") else 0.0, 0) if g else at + Vector3(0, 1.1, 0)
+		"head", "mouth": return fig.bone("Head").origin
+		"feet": return at
+	return at + Vector3(0, 1.2 * grown, 0)
+
+func both() -> bool: return grip == "2h"
 
 # ---------------------------------------------------------------- what he wears and holds
 
 ## The names of what he has on, rows of data/wear.json ({on: meshes, off: meshes it hides, sleeve, tint}). Nothing: his shirt and shorts. dye: {name: Color}.
 func dress(names: Array, dye := {}) -> void:
-	wear = names
 	var on := {}
 	for n: String in ["shirt", "bare", "wrap", "shorts", "legs", "feet", "body", "face"]: on[n] = true
 	fig.sleeve = 0.0
@@ -244,73 +331,158 @@ func dress(names: Array, dye := {}) -> void:
 	hang.sleeve = fig.sleeve
 	fists()
 
-## What he fights with, a row of data/weapons.json; with: the shape of his shield, or "". Put away it hangs at his belt and the shield on his back.
-func wield(n: String, with := shield, away := false) -> void:
-	if n == weapon and with == shield and away == put_away and not in_hand.is_empty(): return
-	var at_once := in_hand.is_empty() or Main.it.clock < 0.1 or not one.is_empty() or fixed != null or swim or not dash.is_empty() or down
-	weapon = n
-	shield = with
-	put_away = away
-	if at_once: _in_hand()
-	else:
-		Snd.play("lay" if away else "draw", 0.4)
-		act("idle", {"track": "draw", "dur": 0.38, "hit": 0.40, "soft": true, "body": 0.0, "chest": 0.6, "slow": 1.0, "on": _in_hand})
+func _wears(_slot: String, _item: Dictionary) -> void: dress_sheet()
 
-## What he bears is put where it belongs: in his hands, on his arm, at his hip, on his back.
-func _in_hand() -> void:
-	var n := weapon
-	var with := shield
-	var away := put_away
-	var K: Dictionary = Fight.row(n)
-	var shape: String = K.get("shape", "")
-	var bow: bool = K.get("hand") == "bow"
-	var sheath: String = K.get("sheath", "")
-	var both: bool = bow or K.get("both", false)
-	give("R", "" if away or bow else shape)
-	give("L", shape if bow and not away else "")
-	give("arm", with if not both and not away else "")
-	give("shieldBack", with if both or away else "")
-	give("back", "quiver" if bow and with == "" else "")
-	give("quiverHip", "quiver" if bow and with != "" else "")
-	var shaft: bool = K.get("hand") == "spear"
-	give("shaft", shape if away and shaft else "")
-	give("hip", "" if shape == "" or bow or shaft else (shape + "+" + sheath if sheath else shape) if away else sheath)
+## What Sheet.gear holds, on him and in his hands. Until there is a sheet: a sword and a shield, or a staff.
+func dress_sheet() -> void:
+	if fig.S.name != _file(): _figure(_file())
+	if fig.S.name == "hero": dress(["tunic", "trousers", "shoes"], {"tunic": Color("c98d6a") if Sheet.cls == "warrior" else Color("7f8fd8")})
+	else: _clothe()
+	var W: Dictionary = Sheet.gear.get("weapon", {})
+	var O: Dictionary = Sheet.gear.get("offhand", {})
+	if W.is_empty() and not Sheet.made:
+		W = {"kind": "sword"} if Sheet.cls == "warrior" else {"kind": "staff"}
+		if Sheet.cls == "warrior": O = {"kind": "shield"}
+	wield(W, O)
 
-## A thing put in a hand ("R", "L"), on the arm ("arm", the shield), or hung on him: "back" and "quiverHip" (the quiver), "shieldBack", "hip" ("sword+scabbard": a blade in its scabbard). "" empties it.
-func give(where: String, n: String) -> void:
+const WORN := ["head", "shoulders", "chest", "hands", "legs", "feet"]
+static var _heads := {}                ## models/armor/heads.json: which hats and helmets hide his hair or his beard
+
+## Percy's hero: his own face, hair and beard in their colours, and of every piece of armour the mesh made for his body or hers (armor/warrior_04.glb: chest_m, chest_f ..). A piece that is not made yet: the nearest lower tier's.
+func _clothe() -> void:
+	var L := Sheet.look
+	var x := Heard.sex()
+	var D := _dyes()
+	var skin: Color = D.SKIN[int(L.get("skin", 1)) % D.SKIN.size()]
+	var hue: Color = D.HAIR[int(L.get("hair_colour", 1)) % D.HAIR.size()]
+	var face := "_%d" % (int(L.get("face", 0)) + 1)
+	var on := {"body": skin, "face" + face: skin, "eyes" + face: Color.WHITE, "iris" + face: D.EYES[int(L.get("eyes", 2)) % D.EYES.size()], "brows" + face: hue.darkened(0.15)}
+	if _heads.is_empty():
+		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://models/armor/heads.json")) if FileAccess.file_exists("res://models/armor/heads.json") else null
+		_heads = j if j is Dictionary else {"": {}}
+	var bare := {"head": true, "chest": true, "legs": true}
+	var hides := {}
+	for slot: String in WORN:
+		var q: Dictionary = Sheet.gear.get(slot, {})
+		if q.is_empty(): continue
+		var f := _piece(str(q.get("model", "")), "%s_%s" % [slot, x])
+		if f == "": continue
+		var n := f.get_file() + " " + slot
+		if not fig.parts.has(n):
+			var from := Fig.src(f)
+			var m := MeshInstance3D.new()
+			m.name = n
+			m.mesh = from.meshes["%s_%s" % [slot, x]]
+			m.skin = Fig.bound(from, fig.S)
+			m.material_override = Fig.material()
+			fig.sk.add_child(m)
+			m.skeleton = NodePath("..")
+			fig.parts[n] = m
+		on[n] = Color.WHITE
+		bare.erase(slot)
+		if slot == "head": hides = _heads.get(f.get_file(), {})
+	if bare.has("chest") or bare.has("legs"): on["under"] = Color.WHITE
+	if not hides.get("hides_hair", false): on["hair_%d" % (int(L.get("hair", 0)) + 1)] = hue
+	if x == "m" and int(L.get("beard", 0)) > 0 and not hides.get("hides_beard", false): on["beard_%d" % int(L.beard)] = hue
+	for n: String in on:
+		if not fig.parts.has(n): fig.put_on(n, fig.S)
+		fig.tint(n, on[n])
+	for n: String in fig.parts: fig.parts[n].visible = on.has(n)
+
+## The file a piece is in, or "": models/armor/<class>_<tier>.
+static func _piece(model: String, mesh: String) -> String:
+	var k := model.rfind("_")
+	if k < 0: return ""
+	for t in range(int(model.substr(k + 1)), -1, -1):
+		var f := "armor/%s_%02d" % [model.left(k), t]
+		if Fig.has(f) and Fig.src(f).meshes.has(mesh): return f
+	return ""
+
+## The colours of skin, hair and eyes stand where he is made (Glenn, src/ui/looks.gd).
+static func _dyes() -> Dictionary:
+	if ResourceLoader.exists("res://src/ui/looks.gd"): return (load("res://src/ui/looks.gd") as GDScript).get_script_constant_map()
+	return {"SKIN": [Color("f7d9c4"), Color("eebf9b"), Color("d99f74"), Color("b87a4f"), Color("8a5636"), Color("5d3925")], "HAIR": [Color("2a2326"), Color("5a3a26"), Color("8e5a30"), Color("c4833c"), Color("eac46a")], "EYES": [Color("6b4a2e"), Color("4d8a4a"), Color("4a86d0")]}
+
+const GRIPS := {"sword": "1h", "axe": "1h", "mace": "1h", "greatsword": "2h", "greataxe": "2h", "greatmace": "2h", "staff": "staff", "wand": "wand"}
+## The starter's shapes stand in for the weapons Percy, AD has not made yet: [shape, how large].
+const SHAPES := {"sword": ["sword", 1.0], "axe": ["axe", 1.0], "mace": ["club", 1.0], "greatsword": ["sword", 1.45], "greataxe": ["axe", 1.5], "greatmace": ["club", 1.5], "staff": ["staff", 1.0], "shield": ["shield", 1.0], "orb": ["", 1.0], "wand": ["", 1.0]}
+
+## Items as Items.make gives them ({kind, model, element ..}); {} is nothing.
+func wield(w: Dictionary, o := {}) -> void:
+	var k := str(w.get("kind", ""))
+	grip = GRIPS.get(k, "")
+	_give("R", w)
+	_give("arm", o if o.get("kind") == "shield" and grip != "2h" and grip != "staff" else {})
+	_give("L", o if o.get("kind") == "orb" and grip != "2h" and grip != "staff" else {})
+	fists()
+	Extras.glow(str(w.get("element", "")))
+
+func _give(where: String, q: Dictionary) -> void:
+	var n := str(q.get("model", q.get("kind", "")))
 	if in_hand.get(where, "") == n: return
 	if n: in_hand[where] = n
 	else: in_hand.erase(where)
-	if where in ["arm", "shieldBack", "back", "quiverHip"]:      # hung on him by the sling, that carries them from one place to the other
-		fists()
-		return
-	var m := fig.hold(where, n)
+	var m := _thing(q) if n else null
+	fig.hold(where, m)
 	if m: held[where] = m
 	else: held.erase(where)
-	if where == "hip":
-		fig.parts.loop.visible = n != "" and not n.contains("scabbard")
-		if m and not n.contains("scabbard"):      # what is heavy at its end hangs by its head, the haft down
-			m.transform = Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, (m as MeshInstance3D).mesh.get_aabb().end.y - 0.03, 0))
-	fists()
+	if where != "R" or m == null: return
+	var t := m.find_child("tip", true, false) as Node3D
+	tip = Vector3(0, 0.9, 0)
+	if t: tip = m.transform * _within(t, m)
+	else:
+		for c: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false) + ([m] if m is MeshInstance3D else []): if c.mesh: tip = Vector3(0, c.mesh.get_aabb().end.y * c.scale.y, 0)
+
+static func _within(n: Node3D, root: Node3D) -> Vector3:
+	var T := Transform3D.IDENTITY
+	var q: Node = n
+	while q and q != root:
+		T = (q as Node3D).transform * T
+		q = q.get_parent()
+	return T.origin
+
+func _thing(q: Dictionary) -> Node3D:
+	var id := "weapons/" + str(q.get("model", ""))
+	if q.has("model") and Models.has(id): return Models.make(id)
+	var k := str(q.get("kind", ""))
+	var S: Array = SHAPES.get(k, ["sword", 1.0])
+	var holds := Node3D.new()
+	if S[0]:
+		var m := Fig.thing(S[0])
+		m.scale = Vector3.ONE * S[1]
+		holds.add_child(m)
+		return holds
+	var g := StandardMaterial3D.new()
+	var m := MeshInstance3D.new()
+	if k == "wand":
+		var c := CylinderMesh.new()
+		c.top_radius = 0.012
+		c.bottom_radius = 0.018
+		c.height = 0.5
+		m.mesh = c
+		m.position.y = 0.17
+		g.albedo_color = Color("6e4a2c")
+	else:
+		var b := SphereMesh.new()
+		b.radius = 0.075
+		b.height = 0.15
+		m.mesh = b
+		m.position.y = 0.13
+		g.albedo_color = Color("8fd0ff")
+		g.emission_enabled = true
+		g.emission = Color("5fb4ff")
+	m.material_override = g
+	holds.add_child(m)
+	return holds
 
 func bears() -> bool: return in_hand.has("arm")
-
-func _stow(dt: float) -> void:
-	var S := sling
-	var back := in_hand.has("shieldBack")
-	S.want(S.shield, in_hand.get("arm", in_hand.get("shieldBack", "")), back, dt, Sling.TO_BACK if back else Sling.AT_ONCE if guarding or alert else Sling.TO_ARM)
-	var q: String = in_hand.get("back", in_hand.get("quiverHip", ""))
-	S.want(S.quiver, q, in_hand.has("quiverHip"), dt, Sling.TO_BACK)
-	fig.parts.baldric.visible = q != "" and S.quiver.u < 0.5
 
 ## Each hand has three shapes, one shown: round what it holds, or as `palm` says ("open", "loose", "fist").
 func fists() -> void:
 	for s in ["R", "L"]:
-		var full: bool = in_hand.has(s) or s == "L" and (bears() or _both or sling.busy())
+		var full: bool = in_hand.has(s) or s == "L" and (bears() or _both)
 		var k: String = "fist" if full else palm[s]
-		fig.parts["arm" + s].visible = k == "open"
-		fig.parts["loose" + s].visible = k == "loose"
-		fig.parts["fist" + s].visible = k == "fist"
+		for q: Array in [["arm", "open"], ["loose", "loose"], ["fist", "fist"]]: if fig.parts.has(q[0] + s): fig.parts[q[0] + s].visible = k == q[1]
 
 func grasp(s: String, k: String) -> void:
 	if palm[s] == k: return
@@ -338,68 +510,83 @@ func _under(x: float, z: float) -> float: return World.floor_at(x, z, at.y + 0.2
 
 func tick(dt: float) -> void:
 	var I: Hands = Main.it.hands
-	real = dt / 0.03 if dt < 0.0016 else dt    # a blow that lands holds his time an instant (src/fight.gd)
+	var U := Combat.hero
+	real = dt / 0.03 if dt < 0.0016 else dt    # a blow that lands holds his time an instant (Feel.flow)
+	dash_wait = maxf(0.0, dash_wait - dt)
+	alert = U.in_fight
+	if absf(grown - grows) > 0.001:
+		grown = toward(grown, grows, 7.0, dt)
+		fig.size = grown
+		fig.scale = Vector3.ONE * grown
+	if _sits and (I.run.length() > 0.05 or I.jump or alert or not one.is_empty()): sit(false)
+	Moves.carry(self, dt)
 	if fixed != null:
-		_breathe(dt, false)
 		_fixed(dt)
 		return
+	var frog := U.is_("frog")
+	var fear := U.is_("fear")
+	var may := not down and U.can_move() and not U.is_("still")
+	if not may or not one.is_empty() and is_("root") and one.get("t", 0.0) < one.dur * (one.hit + 0.25): I.run = Vector2.ZERO
+	if not may or frog: I.jump = false
 	var fwd := I.run.y
 	var side := I.run.x
 	var push := minf(1.0, I.run.length())
-	var moves := push > 0.05
+	var moves := push > 0.05 or fear and may
 	var eye: float = Main.it.view.yaw
-	var face: bool = facing or is_("face") or turn_to != null and not one.is_empty() or Main.it.view.eyes and not swim      # through his own eyes he goes sideways and does not turn away
-	var rooted: bool = is_("root") or down
-	if rooted: I.jump = false
+	var face: bool = I.steer and not fear and not swim
 	var g0 := World.height(at.x, at.z)
 	var lv := World.water(at.x, at.z)
 	var dry := deck > g0 + 0.05 and deck > lv - 0.05
 	wet = 0.0 if dry else maxf(0.0, lv - g0)
 	var sea := wet > (0.90 if swim else 1.22) and at.y < lv - 0.6
-	if I.sneak and (I.sprint or sea): I.sneak = false
+	if sea and mount: ride(null)
 	var back := fwd < -0.01 and face
-	var runs: bool = I.sprint and I.wind and moves
-	var base: float = MOVE.swim if sea else MOVE.sneak if I.sneak else MOVE.guard if facing else MOVE.back if back else MOVE.walk if I.walk and not I.sprint else MOVE.sprint if runs else MOVE.run
-	if push < 0.92 and base > MOVE.walk: base = lerpf(MOVE.walk, base, clampf((push - 0.35) / 0.57, 0.0, 1.0))      # a stick pushed half way
-	var sp := base * float(one.get("slow", 1.0)) * stat("run") if moves else 0.0
-	if rooted: sp = 0.0
+	var base: float = MOVE.swim if sea else MOVE.back if back else MOVE.run
+	if push < 0.92 and base > MOVE.walk and not fear: base = lerpf(MOVE.walk, base, clampf((push - 0.35) / 0.57, 0.0, 1.0))      # a stick pushed half way
+	base *= U.pace() * float(Combat.stats().get("run", 1.0)) * (_pace if mount else 1.0) * (0.36 if frog else 1.0)
+	var sp := base * float(one.get("slow", 1.0)) if moves else 0.0
 	if not sea and wet > 0.35: sp *= 1.0 - 0.45 * minf(1.0, (wet - 0.35) / 0.8)
 	var w := Vector3.ZERO
-	if sp > 0.0: w = (Vector3(sin(eye), 0, cos(eye)) * fwd + Vector3(-cos(eye), 0, sin(eye)) * side).normalized()
+	if sp > 0.0: w = _afraid(U) if fear else (Vector3(sin(eye), 0, cos(eye)) * fwd + Vector3(-cos(eye), 0, sin(eye)) * side).normalized()
+	if frog and sp > 0.0 and ground: v.y = 0.0
 	var rises := (World.height(at.x + w.x * PACE, at.z + w.z * PACE) - g0) / PACE if sp > 0.0 and ground and not dry and not sea else 0.0
 	hill = toward(hill, clampf(rises, -1.6, 1.6), 9.0, dt)
 	sp *= 1.0 - 0.38 * smoothstep(0.85, STEEP, hill)      # the steepest he takes with shorter strides, not at a stop
 	w *= sp
 	var meant := w
-	# the dash: a third of a second the way the keys point, or back from what he faces
-	if I.dodge and ground and not sea and dash.is_empty() and not rooted and Fight.may_dash(self):
-		var a := atan2(w.x, w.z) if sp > 0.0 else yaw + PI
-		dash = {"t": 0.0, "x": sin(a), "z": cos(a), "back": sp == 0.0, "hop": sp == 0.0 or face and cos(a - yaw) < 0.4}
-		one = {}
-		I.sneak = false
+	# the dodge: a third of a second the way the keys point, or back from what he faces
+	if I.dodge and may and ground and not sea and dash.is_empty() and flight.is_empty() and rush.is_empty() and not mount:
+		if dash_wait > 0.0: Does.no("Not ready yet")
+		else:
+			var a := atan2(w.x, w.z) if sp > 0.0 else yaw + PI
+			dash = {"t": 0.0, "x": sin(a), "z": cos(a), "back": sp == 0.0, "hop": sp == 0.0 or face and cos(a - yaw) < 0.4}
+			dash_wait = DASH_WAIT * Extras.dodge_wait()
+			finish()
+			Does.broken("moved")
+			Extras.dodged()
+			Heard.play("dodge", null, 1.0, 1.0, "dash")
+			Bits.cloud(at, 0.7)
 	I.dodge = false
 	if not dash.is_empty():
 		dash.t += dt
 		if dash.t > DASH_T: dash = {}
 		else: w = Vector3(dash.x, 0, dash.z) * MOVE.dash * (1.0 - 0.62 * dash.t / DASH_T)
-	if step != null:
-		step.t -= dt
-		if not dash.is_empty() or step.t < -dt: step = null
-		else: w = Vector3(step.x, 0, step.z)
+	if not rush.is_empty(): w = _rushes(dt)
 	if shove != null:
 		w += Vector3(shove.x, 0, shove.z)
 		shove *= exp(-7.0 * dt)
 		if shove.length() < 0.2: shove = null
+	var flies := not flight.is_empty()
+	if flies: w = flight.v
 	_turn(dt, face, w, sp, eye)
-	if ground or swim or step != null:      # (a blow struck in the air carries him to whom it is meant for)
+	if ground or swim or flies:
 		v.x = w.x
 		v.z = w.z
 	elif still:      # a jump keeps the way it began; a jump on the spot may be nudged
 		v.x = w.x * 0.45
 		v.z = w.z * 0.45
-	if I.jump and (ground or swim):
-		v.y = 4.2 if swim else spring if spring > 0.0 else float(MOVE.jump)
-		spring = 0.0
+	if I.jump and (ground or swim) and not flies and rush.is_empty():
+		v.y = 4.2 if swim else float(MOVE.jump)
 		ground = false
 		still = sp == 0.0
 		air = 0.0
@@ -407,23 +594,92 @@ func tick(dt: float) -> void:
 		leapt = minf(1.25, Vector2(w.x, w.z).length() / float(MOVE.run))
 		_arc = 0.0
 		lead = -1.0 if gait > 0.25 and gait < 0.75 else 1.0
-		I.sneak = false
+		Does.broken("moved")
 		Snd.play("jump", 0.8)
+		if randf() < 0.4: Heard.play("hero_%s_jump" % Heard.sex(), null, 0.5)
 	I.jump = false
 	var was := at
 	_go(dt, dry)
-	_stand(dt, Vector2(v.x, v.z).length() * dt)
+	if flies: _carried(dt)
+	else: _stand(dt, Vector2(v.x, v.z).length() * dt)
 	_steps(dt, sp)
-	_breathe(dt, runs and sp > RUNS and got > 1.0 and ground)
+	_whirls(dt)
 	_show(dt, I, face, back, fwd, side, moves, sp, was, meant)
+	face_to = null
+
+## In fear he runs from whoever frightened him, a little to and fro.
+func _afraid(U: Unit) -> Vector3:
+	var from := at - Vector3(sin(yaw), 0, cos(yaw))
+	for a in U.auras: if a.get("fear") and a.get("src"): from = (a.src as Unit).at
+	var u := Vector3(at.x - from.x, 0, at.z - from.z)
+	u = u.normalized() if u.length() > 0.1 else Vector3(sin(yaw), 0, cos(yaw))
+	return u.rotated(Vector3.UP, sin(Main.it.clock * 2.1) * 0.7)
+
+## Over the ground at somebody; a wall, deep water or an edge ends it.
+func _rushes(dt: float) -> Vector3:
+	var to: Unit = rush.to
+	rush.t += dt
+	var d := Vector3(to.at.x - at.x, 0, to.at.z - at.z)
+	var left := d.length() - to.r - 0.35 - float(rush.r)
+	var u := d.normalized()
+	var n := at + u * 0.8
+	var blocked: bool = World.water(n.x, n.z) - World.height(n.x, n.z) > 1.1 and World.floor_at(n.x, n.z, at.y) < World.water(n.x, n.z) - 0.6
+	if dt > 0.004: rush.stuck = float(rush.stuck) + dt if got < float(rush.speed) * 0.3 and rush.t > 0.12 else 0.0
+	if left <= 0.05 or to.dead or blocked or rush.stuck > 0.16 or rush.t > 2.5:
+		var on: Callable = rush.on
+		var there := left <= 0.3 and not to.dead
+		rush = {}
+		v = Vector3.ZERO
+		on.call(there)
+		return Vector3.ZERO
+	return u * minf(float(rush.speed), left / maxf(dt, 0.008))
+
+func _carried(dt: float) -> void:
+	var F := flight
+	F.t += dt
+	var u := clampf(F.t / F.of, 0.0, 1.0)
+	var fl := maxf(World.height(at.x, at.z), World.floor_at(at.x, at.z, at.y + 0.3))
+	fl = maxf(fl, World.water(at.x, at.z) - 1.18)
+	if F.high > 0.05:
+		var y1 := maxf(World.floor_at(F.to.x, F.to.z, maxf(F.to.y, F.y0) + 1.0), World.water(F.to.x, F.to.z) - 1.18)
+		at.y = maxf(lerpf(F.y0, y1, u) + 4.0 * float(F.high) * u * (1.0 - u), fl)
+		ground = false
+		air += dt
+		_arc = u
+	else: at.y = fl if at.y - fl < 1.2 else at.y - 8.0 * dt
+	if u < 1.0: return
+	flight = {}
+	v = Vector3.ZERO
+	if at.y - fl > 0.5:      # a wall stopped him on his way: he comes down where he is
+		ground = false
+		v.y = -4.0
+	else:
+		at.y = fl
+		ground = true
+		jumped = false
+		land = 1.0 if F.high > 0.4 else 0.0
+	if (F.on as Callable).is_valid(): F.on.call()
+
+## Round and round; when it is over the last turn is brought to its end.
+func _whirls(dt: float) -> void:
+	if whirls > 0.0:
+		whirls -= dt
+		_spin_v = toward(_spin_v, 14.5, 8.0, dt)
+		_spun += _spin_v * dt
+		if whirls <= 0.0: _spun = fposmod(_spun, TAU)
+	elif _spun > 0.0:
+		_spun += maxf(2.5, (TAU - _spun) * 9.0) * dt
+		if _spun >= TAU: _spun = 0.0
 
 func _turn(dt: float, face: bool, w: Vector3, sp: float, eye: float) -> void:
 	var to := yaw
 	if turn_to != null and not one.is_empty(): to = turn_to
-	elif face: to = face_to if face_to != null else eye
-	elif not dash.is_empty(): to = yaw if dash.back else atan2(w.x, w.z)
+	elif not rush.is_empty() or not flight.is_empty(): to = atan2(w.x, w.z) if w.length() > 0.5 and (not rush.is_empty() or flight.his) else yaw
+	elif not dash.is_empty(): to = eye if face else yaw if dash.back else atan2(w.x, w.z)
+	elif face: to = eye
 	elif sp > 0.0: to = atan2(w.x, w.z)
-	var d := angle_difference(yaw, to) * (1.0 - exp(-(34.0 if is_("blow") else 22.0 if face else 15.0) * dt))
+	elif face_to != null: to = face_to
+	var d := angle_difference(yaw, to) * (1.0 - exp(-(34.0 if is_("blow") and sp <= 0.0 else 26.0 if face else 15.0) * dt))
 	yaw = wrapf(yaw + d, -PI, PI)
 	if dt > 0.0: turned = toward(turned, d / dt, 8.0, dt)
 
@@ -521,13 +777,13 @@ func _steps(dt: float, sp: float) -> void:
 			if _side > 0.0: Snd.play("swim", 0.7)
 			Bits.ring(Vector3(at.x + sin(yaw) * 0.5, World.water(at.x, at.z) + 0.02, at.z + cos(yaw) * 0.5), 0.7, 0.6, 1.2)
 		return
-	if not ground or not dash.is_empty(): return
+	if not ground or not dash.is_empty() or mount: return
 	var q := Vector2(v.x, v.z).length()
 	_paces += q * dt
 	if _paces < (1.75 if q > 7.0 else 1.5 if q > 5.0 else 1.15 if q > 2.6 else 0.72): return
 	_paces = 0.0
 	_side = -_side
-	if aloud: Snd.foot("wood" if deck > World.height(at.x, at.z) + 0.05 else World.ground(at.x, at.z), 0.35 if Main.it.hands.sneak else 0.9)
+	if aloud: Snd.foot("wood" if deck > World.height(at.x, at.z) + 0.05 else World.ground(at.x, at.z), 0.9)
 
 # ---------------------------------------------------------------- how it looks
 
@@ -538,24 +794,13 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	var rev := back
 	if face and moves:
 		var a := -atan2(side, fwd)
-		if I.aim:      # from the hips up the archer stays as he stands, side on to his mark; his legs go every way from there
-			l = wrapf(a + SIDE_ON, -PI, PI)
-			rev = absf(l) > PI / 2.0
-			if rev: l = wrapf(l + PI, -PI, PI)
-			o = -SIDE_ON
-		else:
-			if face_to != null and sp > 0.0: a = angle_difference(yaw, atan2(meant.x, meant.z))    # he faces his foe, not where the player looks
-			rev = absf(a) > 1.6
-			if rev: a = wrapf(a + PI, -PI, PI)
-			o = clampf(a, -PI / 4.0, PI / 4.0)
-			l = a - o
+		rev = absf(a) > 1.6
+		if rev: a = wrapf(a + PI, -PI, PI)
+		o = clampf(a, -PI / 4.0, PI / 4.0)
+		l = a - o
 	if ground or not jumped:
 		off = toward(off, o, 11.0, dt)
 		leg = toward(leg, l, 11.0, dt)
-	var archer: bool = I.aim and stance != null and stance.by_q and ground and not swim
-	var sidles := archer and moves and sp > 0.0
-	_sidles = toward(_sidles, 1.0 if sidles else 0.0, 9.0, dt)
-	_tips = _tips.lerp(Vector3(-side, 0, fwd).normalized() * TIPS if sidles else Vector3.ZERO, 1.0 - exp(-7.0 * dt))
 	drawn = toward(drawn, at.y, 28.0, dt) if ground and not swim else at.y
 	drawn = clampf(drawn, at.y - 0.35, at.y + 0.35)
 	land = toward(land, 0.0, 9.0, dt)
@@ -563,7 +808,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	tilt = toward(tilt, (1.34 if sp > 0.0 else 0.10) if swim else 0.0, 6.0, dt)
 	lean = toward(lean, clampf(turned * -0.035, -0.20, 0.20) if sp > RUNS and ground and not face else 0.0, 7.0, dt)
 	var hopping: bool = not dash.is_empty() and dash.hop
-	var a := yaw + off
+	var a := yaw + off + _spun
 	var y := drawn - land * 0.05 + tilt * 0.77 - sink
 	if hopping: y += sin(PI * minf(1.0, dash.t / DASH_T)) * 0.15
 	var turn := Vector3(tilt, a, lean)
@@ -581,6 +826,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	fig.position = Vector3(at.x - sin(a) * tilt * 0.7, y, at.z - cos(a) * tilt * 0.7)
 	fig.rotation = turn
 	position = at
+	if mount: _rides()
 	# what his legs do is what he means to do, not what shoves him; and where a wall holds him he stands
 	if dt > 0.004: got = toward(got, Vector2(at.x - was.x, at.z - was.z).length() / dt, 14.0, dt)
 	if sp <= 0.2: stuck = 0.0
@@ -597,33 +843,30 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 		clip = "leap"
 		k = 18.0
 	elif speed > 0.2:
-		if I.sneak:
-			clip = "sneak_walk"
-			r = speed / 1.43 * way
-		elif speed < 2.6:
+		if speed < 2.6:
 			clip = "walk"
-			r = speed / 1.43 * way * (1.25 if rev or archer else 1.0)
+			r = speed / 1.43 * way * (1.25 if rev else 1.0)
 		elif speed < RUNS:
 			clip = "jog"
 			r = 24.0 / 30.0 * speed / 2.55 * way
 		else:
 			clip = "run"
-			r = 22.0 / 30.0 * speed / 3.77 * way
-	elif I.sneak: clip = "sneak"
+			r = 22.0 / 30.0 * minf(speed, 9.0) / 3.77 * way
 	stands = speed <= 0.2 and not swim and ground
 	fast = speed > SPRINTS and not face
 	backing = rev and clip == "walk"
 	_bend = 0.0
 	if swim or not ground or down: pass
-	elif I.sneak: _bend = 0.40 - (0.0 if speed > 0.2 else 0.012 * sin(body.t * 2.1))
+	elif whirls > 0.0 or not rush.is_empty(): pass
 	elif not dash.is_empty(): _bend = 0.28 if hopping else 0.0
 	elif is_("root"): pass
 	elif speed > SPRINTS and not face: _bend = 0.26
 	elif speed > RUNS and not face: _bend = 0.06
-	_clips(dt, r, k, sp > 0.2, I)
+	if mount: clip = _seat_clip()
+	_clips(dt, r, k, sp > 0.2)
 
 ## What his legs do and what his arms do: an act over all, else as the legs go; then his body over the movements (src/body/body.gd).
-func _clips(dt: float, r: float, k: float, moving: bool, I: Hands) -> void:
+func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 	var lo := clip
 	var up := clip
 	var rl := r
@@ -677,6 +920,10 @@ func _clips(dt: float, r: float, k: float, moving: bool, I: Hands) -> void:
 			var c := smoothstep(0.30, 1.0, (u - o.hit) / (1.0 - o.hit))
 			e = o.hit * (1.0 - 0.42 * c) if tracked else o.at - 0.17 * c
 		elif o.has("ease"): e = o.ease.call(u)
+		if o.get("ready", 0.0) > 0.0 and not flight.is_empty() and u >= o.ready and flight.of - flight.t > o.dur * (o.hit - o.ready):      # up over him, and held there while he falls
+			o.t = o.dur * o.ready
+			u = o.ready
+			e = u
 		if not o.get("did") and u >= o.hit:
 			o.did = true
 			if o.get("on"): o.on.call()
@@ -725,11 +972,9 @@ func _clips(dt: float, r: float, k: float, moving: bool, I: Hands) -> void:
 	L.advance(dt)
 	U.advance(dt)
 	fig.sample()
-	_pose(dt, o, acts, tracked, hopping, rest, I, lo, up)
+	_pose(dt, o, acts, tracked, hopping, rest, lo, up)
 	body.tick(dt)
 	fig.write()
-	sling.hang(sling.shield, "arm", "shieldBack", Sling.ROUND.shield)
-	sling.hang(sling.quiver, "back", "quiverHip", Sling.ROUND.quiver)
 	fig.pale(real)
 	hang.swing_hair(dt)
 	_face(dt)
@@ -748,14 +993,13 @@ func _aloft() -> float:
 	return _arc
 
 ## The pose laid over the movements, and all else that is asked of the body this frame.
-func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, rest: bool, I: Hands, lo: String, up: String) -> void:
+func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, rest: bool, lo: String, up: String) -> void:
 	var B := body
 	var F := fixed != null
-	_stow(dt)
 	var blow: bool = acts and o.get("blow", false)
 	var hurts: bool = acts and o.get("hurt", false)
-	var on_haft: bool = o.get("kind") == "spear" or stance != null and (stance.haft != 0.0 or stance.track != null and stance.track.two) or reach.L is Dictionary and reach.L.has("haft")
-	var two: bool = in_hand.has("R") and not in_hand.has("L") and not bears() and not sling.busy() and (o.track.two if tracked else on_haft)
+	var on_haft: bool = stance != null and (stance.haft != 0.0 or stance.track != null and stance.track.two) or reach.L is Dictionary and reach.L.has("haft")
+	var two: bool = in_hand.has("R") and not in_hand.has("L") and not bears() and (o.track.two if tracked else on_haft)
 	if two != _both:
 		_both = two
 		fists()
@@ -776,7 +1020,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		P.body = o.get("body", 1.0)
 		P.chest = o.get("chest", 1.0)
 		P.head = 1.0 if o.track.has_hd else -1.0
-		P.free = o.has("kick") or o.has("leap") and (not ground or o.q < 0.72)      # running too he gets his leg up; and in the air there is no ground to run on
+		P.free = o.has("kick") or is_("root") or o.get("ready", 0.0) > 0.0 and (not ground or o.q < 0.72)      # running too he gets his leg up; and in the air there is no ground to run on
 		P.sway = false
 		key = o
 	elif hopping and not acts:
@@ -789,12 +1033,11 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 		P.chest = 1.0 if free else 0.0
 		P.kh = 26.0
 		# what lies easy in his hand goes with the arm; a spear, a shield stay as they are carried
-		P.has_r = free and (reach.R == null or is_same(reach.R, Stance.LOW) or is_same(reach.R, Stance.HIGH))
+		P.has_r = free and (reach.R == null or is_same(reach.R, Moves.LOW) or is_same(reach.R, Moves.HIGH))
 		P.has_l = free and reach.L == null and not in_hand.has("L")
 		key = "free"
-	elif acts and not blow and o.name != "bow_shoot": P = null
+	elif acts and not blow: P = null
 	elif stance != null: P = stance
-	elif I.sneak and stands and not F: P = Strokes.POSE.crouch
 	elif land > 0.12 and stands and not F and not acts:
 		P = _free_pose(Strokes.POSE.crouch.v, 20.0, 20.0 * land + 6.0)
 		P.free = false
@@ -820,29 +1063,23 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	if hurts and tracked: spread = 1.1 * (1.0 - o.t / o.dur)
 	_wing = toward(_wing, spread, 40.0 if hurts else 14.0, maxf(dt, real) if hurts else dt)
 	_bow = toward(_bow, 0.0 if F or P != null and P.chest != 0.0 else _bend, 10.0, dt)
-	_long = toward(_long, 1.19 if fast else 0.8 if (backing or _sidles > 0.5) and speed > 0.2 else 1.0, 6.0 if fast else 9.0, dt)
+	_long = toward(_long, 1.19 if fast else 0.8 if backing and speed > 0.2 else 1.0, 6.0 if fast else 9.0, dt)
 	B.real = real
 	B.yaw = yaw
 	B.off = off
 	B.leg = 0.0 if F else leg
-	B.stand = stands and not F and not down and dash.is_empty() and not (acts and not tracked and o.get("root", false)) and not (I.sneak and P == null)
-	B.rigid2 = not dash.is_empty() and not hopping
-	B.rigid = F or down or swim or tilt > 0.05
+	B.stand = stands and not F and not down and dash.is_empty() and not (acts and not tracked and o.get("root", false)) and whirls <= 0.0 and _spun <= 0.0
+	B.rigid2 = not dash.is_empty() and not hopping or _spun > 0.0
+	B.rigid = F or down or swim or tilt > 0.05 or mount != null
 	if swim: B.nod = -0.62 if speed > 0.2 else -0.16
 	elif ground and not stands: B.dy = -0.11 * land      # his knees take it as he runs on
 	B.stride = _long
-	if lo in ["walk", "jog", "run", "sneak_walk"] and not (F or down or swim) and dash.is_empty() and ground:
+	if lo in ["walk", "jog", "run"] and not (F or down or swim) and dash.is_empty() and ground:
 		B.step = "sprint" if fast else lo
 		B.step_u = fig.low.act(lo).t / fig.span(lo)
-	B.step_up = up in ["walk", "jog", "run", "sneak_walk"]
-	B.alive = 0.0 if I.aim or P != null and P.by_q else 1.0
-	B.felt = dash.is_empty() and shove == null and step == null and not F and not down
-	if _sidles > 0.002:
-		B.toes = lerpf(1.0, 0.45, _sidles)
-		B.apart = 0.085 * _sidles
-		B.level = 0.9 * _sidles
-		B.dy -= 0.045 * _sidles      # his knees a little bent take up the steps: the bow glides
-	if _tips.length() > 0.001: B.tip = _tips
+	B.step_up = up in ["walk", "jog", "run"]
+	B.alive = 0.0 if P != null and P.by_q else 1.0
+	B.felt = dash.is_empty() and shove == null and flight.is_empty() and rush.is_empty() and not F and not down
 	B.glance = _glance
 	B.wing = _wing
 	if stands and P != null and (P.sway or P.by_q): B.poise = 1.0
@@ -861,18 +1098,10 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	B.puff = 1.8 if fast else 1.0
 	B.gait = gait
 	B.one_hand = not bears()
-	B.empty_l = B.one_hand and not in_hand.has("L") and reach.L == null and not sling.busy() and not F
+	B.empty_l = B.one_hand and not in_hand.has("L") and reach.L == null and not F
 	B.reach_r = reach.R if reach.R != null else {}
 	B.reach_l = reach.L if reach.L != null else {}
-	if bears() and not (F or down or swim): B.laden = 0.55 if alert or guarding else 1.15 if fast else 1.0
-	_up = _up + dt if guarding and in_hand.has("arm") else 0.0
-	if _up > 0.0 and is_same(P, Strokes.POSE.wall):
-		B.snap = _up
-		if _up >= Body.LOCK and _up - dt < Body.LOCK: Snd.play("shieldup", 1.0, randf_range(0.96, 1.05))      # it locks
-		if _up > Body.LOCK and _up < Body.LOCK + Body.RINGS and not F: B.dy -= 0.022 * sin((_up - Body.LOCK) / Body.RINGS * PI)      # his knees feel it
-	if sling.busy() and not guarding and not in_hand.has("L"):      # his hand goes up over the shoulder with it, or up to fetch it
-		B.busy_l = true
-		B.reach_l = Stance.over_shoulder(sling.shield.u, sling.shield.way)
+	if bears() and not (F or down or swim): B.laden = 0.55 if alert else 1.15 if fast else 1.0
 	if not (F or swim or down):
 		B.earth = _under
 		if not (aloft or hopping or tilt > 0.05): B.floor_at = _under
@@ -897,9 +1126,8 @@ func _free_pose(v_: PackedVector4Array, k: float, kin: float) -> Body.Pose:
 ## Sitting, lying or riding: he is where he is put, and only his body moves. hero.fixed = {"x": 3, "y": 0, "z": 4, "yaw": 0, "clip": "sit_ground"}
 func _fixed(dt: float) -> void:
 	var F: Dictionary = fixed
-	var I: Hands = Main.it.hands
-	I.jump = false
-	I.dodge = false
+	Main.it.hands.jump = false
+	Main.it.hands.dodge = false
 	v = Vector3.ZERO
 	speed = 0.0
 	at = Vector3(F.x, F.y, F.z)
@@ -919,7 +1147,22 @@ func _fixed(dt: float) -> void:
 	clip = F.clip
 	hold = {"name": F.clip, "rate": F.get("rate", 1.0), "full": true, "k": F.get("k", 9.0)}
 	if F.has("at"): hold.at = F.at
-	_clips(dt, hold.rate, hold.k, false, I)
+	_clips(dt, hold.rate, hold.k, false)
+
+## On a mount: it goes where he goes, and he sits where its `seat` is.
+func _rides() -> void:
+	if not is_instance_valid(mount):
+		mount = null
+		return
+	mount.global_position = Vector3(at.x, drawn, at.z)
+	mount.rotation.y = yaw + off
+	var s := mount.find_child("seat", true, false) as Node3D
+	var p := s.global_position if s else at + Vector3(0, 1.1, 0)
+	fig.position = p - Vector3(0, fig.at.y * fig.size, 0)
+
+func _seat_clip() -> String:
+	var n := "ride_run" if speed > 0.4 else "ride_idle"
+	return n if fig.has_clip(n) else "sit"
 
 ## He blinks, his brows go down in a fight, his teeth show in a heavy blow and when he is hurt.
 func _face(dt: float) -> void:
@@ -931,7 +1174,8 @@ func _face(dt: float) -> void:
 	_lids = toward(_lids, 1.0, 8.0, dt) if shut else sin(PI * minf(1.0, -_wink / 0.16)) if _wink < 0.0 else 0.6 if hurts else 0.0
 	_brow = toward(_brow, 0.0 if shut else 1.0 if hurts else 0.9 if stance != null or is_("blow") or alert else 0.3 if fast else 0.0, 9.0, dt)
 	_grit = toward(_grit, 1.0 if not shut and (hurts or hard) else 0.0, 16.0, dt)
-	var m: MeshInstance3D = fig.parts.face
+	var m: MeshInstance3D = fig.parts.get("face")
+	if m == null: return
 	if m.get_blend_shape_count() > 2:
 		m.set_blend_shape_value(0, _lids)
 		m.set_blend_shape_value(1, _brow)

@@ -619,6 +619,7 @@ func _shows(dt: float) -> void:
 		up = Vector2(n.dot(Vector3(sin(yaw), 0, cos(yaw))), -n.dot(Vector3(cos(yaw), 0, -sin(yaw)))) * float(K.lies_on_slopes)
 	_lean = _lean.lerp(up, minf(1.0, dt * 8.0))
 	_place()
+	fig.flees = st == "flee"
 	fig.goes(Vector2(vel.length(), angle_difference(yaw, atan2(vel.x, vel.y)) if vel.length() > 0.3 else 0.0), air - hover)
 	# far off its movements are drawn less often
 	_late += dt

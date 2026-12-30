@@ -19,7 +19,25 @@ func play() -> void:
 func _snap(m: Mob, what: String) -> void:
 	look_at_(m.at.x, m.at.z)
 	side = [1.25, 0.2, clampf(m.d * 0.75 + m.tall * 1.3 + 1.5, 5.0, 24.0), m.d * 0.5]
+	of_ = m
 	await pic("%s_%s" % [one_, what])
+
+## The whole of the creature and him in one picture, however large it is: the eye stands to one side of both and looks at the middle of them.
+var of_: Mob
+func _aside() -> void:
+	if of_ == null or not is_instance_valid(of_): return
+	var h: Vector3 = hero().at
+	var high := maxf(2.0, of_.air + of_.tall)
+	var broad := of_.flat(h) + of_.r * 2.0 + 2.0
+	var far := clampf(maxf(high * 1.7, broad * 0.9), 4.5, 34.0)
+	var to := of_.at - h
+	var a := atan2(to.x, to.z) + 1.25
+	var at := (h + of_.at) * 0.5 + Vector3(0, high * 0.45, 0)
+	var from := at + Vector3(sin(a) * far, high * 0.06, cos(a) * far)
+	from.y = maxf(from.y, World.height(from.x, from.z) + 0.6)
+	View.cam.global_transform = Transform3D(Basis.looking_at(at - from), from)
+	View.cam.fov = 40.0
+	Fig.look_from(View.cam.global_transform)
 
 func _straw() -> void:
 	var h := Combat.hero

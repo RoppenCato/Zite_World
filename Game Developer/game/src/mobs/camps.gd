@@ -194,7 +194,7 @@ static func tick(dt: float) -> void:
 	if not _next.is_empty(): _one_comes(h)
 	if _t > 0.0 and _fresh < 0.9: return
 	_t = 0.25
-	var near := 0
+	var near := _next.size()      # who is on the way counts too
 	for u in Mobs.list: if u is Mob and not u.dead and u.d < 120.0: near += 1
 	for id: String in all:
 		var A: Dictionary = all[id]

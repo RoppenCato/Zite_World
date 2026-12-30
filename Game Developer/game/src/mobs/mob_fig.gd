@@ -23,6 +23,7 @@ var speed := 0.0
 var aside := 0.0
 var lift := 0.0
 var phase := 0.0
+var flees := false           ## it runs for its life, and has a way of its own for that
 var hop := -1.0              ## a slime: how far it is in its leap
 var _one := {}               ## {clip, t, of, at (0: even), lands, hold}
 var _kept := ""
@@ -213,6 +214,7 @@ func pace(n: String) -> float:
 	return maxf(0.1, float((K.get("paces", [1.4, 4.8]) as Array)[0 if c == "walk" else 1]))
 ## Of walk, trot and run the one that has to be hurried or slowed least; it does not change over for a little.
 func _gait(s: float) -> String:
+	if flees and _has("flee"): return "flee"
 	var best := ""
 	var least := 9.0
 	for q: String in ["walk", "trot", "run"]:

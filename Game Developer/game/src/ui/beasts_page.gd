@@ -70,10 +70,9 @@ static func _piece(id: String, plain: String) -> Dictionary: return UiCard.item(
 static func _own(id: String) -> Dictionary: return UiCard.item(UiBeastLore.thing(id), "Only from this one")
 
 static func _stuff(t: Dictionary) -> Dictionary:
-	var u := UiBeastLore.users(str(t.id))
 	var s := float(t.get("share", 0.0))
 	var often := "From one in %d" % maxi(1, roundi(1.0 / s)) if s > 0.0 and s < 0.95 else ""
-	return UiCard.item(UiBeastLore.thing(str(t.id)), often + ((". " if often else "") + "For the " + " and the ".join(u) if u else ""))
+	return UiCard.item(UiBeastLore.thing(str(t.id)), often)      # the card itself says who can use it
 
 ## The five colours, each with how many of a hundred pieces have it.
 class Odds_ extends Control:

@@ -4,7 +4,7 @@ extends RefCounted
 ##   start()                          once, by Ui, before a save is read
 ##   lands() all() row(id) levels(id) homes(id) line(id) race(id) named(id) -> ["Skarn", "the Crystal Colossus"]
 ##   felled(id) known(id)             Sheet's count;  news(): felled for the first time and not yet looked at in the book;  see(id): now he has
-##   loot(id)                         Loot.of for his class;  users(material) -> ["smith", "tailor"]
+##   loot(id)                         Loot.of for his class
 ##   find("gloves 20") find_item(id) -> [{"id", "things": [ids], "off": levels from his own}], the nearest to his level first
 ##   test("green_slime", 57)          so many felled, for a picture
 
@@ -167,9 +167,6 @@ static func pieces(id: String) -> Array:
 
 static func leans(id: String, gear: String) -> bool:
 	return (loot(id).get("leans", []) as Array).any(func(k: String) -> bool: return gear == k or gear.begins_with(k + "_") and gear.trim_prefix(k + "_").is_valid_int())
-
-## Which of the craftsmen can do something with a material.
-static func users(material: String) -> Array: return Craft.users(material)
 
 # ---------------------------------------------------------------- the search
 

@@ -366,7 +366,8 @@ def build(quick=False, say=print):
     ax_ = np.minimum(np.abs(X), np.abs(Z)); H = np.where((ds > 0) & (ax_ < 9), np.maximum(H, LAKE - .85 - 4 * (1 - ss(9, 4.5, ax_))), H)      # shallow under the bridges
     m = ss(24, 0, dh) * (q > 420); H = mix(H, hh + small, m)
     m = ss(12, -6, dl); H = mix(H, hl + small * .6, m)
-    m = ss(11, 0, dt - 2.6) * (dl > -6); H = mix(H, np.maximum(ht, .75) + small, m * .96)
+    out = ss(6, -10, C) * (4.5 * ss(-.1, .5, noise(X, Z, 17, 154)) + 1.5 * ss(0, .4, noise(X, Z, 7, 155)))      # through the sea on a bank that is now broad, now narrow
+    m = ss(11, 0, dt - 2.6 - out) * (dl > -6); H = mix(H, np.maximum(ht, .75) + small - .5 * ss(2, 9, dt) * (out > 0) * ss(6, -10, C), m * .96)
     m = ss(15, 0, dr - 3.6) * (q > 268); H = mix(H, np.maximum(hr, 1.0) + small, m * .97)
     keep_ = H
     H, L.pave, L.bare = (v.astype(f32) for v in flat.apply(H, X, Z)); L.flat = np.zeros((N, N), f32)

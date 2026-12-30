@@ -1,8 +1,8 @@
 extends Bot
 ## He walks every road and every trail of world/land/roads.json with his own legs, over the game's own ground and round what stands there, and says where he sticks, swims or falls. A bridge counts only when his feet were on its deck.
 ## At the end: to which hubs and lairs an unbroken way leads from Hearthglade.   29 km, so in parts at once:
-##     for p in 1 2 3; do T=560 MOST=540 sh tools/play.sh ways C:/folder/$p part=$p/3 & done; wait; sh tools/play.sh ways C:/folder sum=C:/folder/1,C:/folder/2,C:/folder/3
-##     only=troll,gorrok  these alone      jobs with FLAGS="--headless" are quicker      Owner: Ross
+##     for p in 1 2; do FLAGS="--headless" PLACES=2 T=1700 MOST=1680 sh tools/play.sh ways C:/folder/$p part=$p/2 & done; wait; sh tools/play.sh ways C:/folder/sum sum=C:/folder/1,C:/folder/2
+##     only=troll,gorrok  these alone      jump=1  he may jump where he sticks      trace=1  every step      Owner: Ross
 
 const LOOK := 4.0            ## so far ahead on the way he looks
 const SLACK := 9.0           ## ends of ways nearer than this to another way are joined
@@ -18,6 +18,7 @@ func play() -> void:
 	if Main.args.has("sum"):
 		for f: String in str(Main.args["sum"]).split(","): came.merge(JSON.parse_string(FileAccess.get_file_as_string(f + "/ways.json")))
 		return _tell()
+	if not FileAccess.get_file_as_string("res://src/main.gd").contains("Places.start("): Places.start(main)      # till the game sets up what is built, the test does
 	Camps.on = false
 	Mobs.clear()
 	Combat.lay(Combat.hero, {"id": "walker", "undying": true, "hidden": true})
@@ -68,19 +69,20 @@ func _walk(w: Dictionary) -> Array:
 		main.view.yaw = atan2(to.x - here.x, to.y - here.y) + ([0.0, 0.0, 0.9, -0.9, 1.4, -1.4][tried] if since > 0.9 else 0.0)
 		await step()
 		since += F
+		if Main.args.has("trace") and _n % 10 == 0: print("   %5.1f m  at %.1f, %.1f  y %.1f, the land %.1f%s%s" % [s, here.x, here.y, hero().at.y, World.height(hero().at.x, hero().at.z), "" if hero().ground else "  in the air", "  swims" if hero().swim else ""])
 		if s > best + 0.6:
 			best = s
 			since = 0.0
 			tried = 0
 		for b: Dictionary in bridges:
-			if absf(here.x - b.x) + absf(here.y - b.z) < 3.0 and hero().at.y > float(b.face) + 0.35: crossed[b.id] = true
+			if absf(here.x - b.x) + absf(here.y - b.z) < 3.0 and hero().ground and hero().deck > float(b.face) + 0.35: crossed[b.id] = true
 		var why := ""
 		if hero().swim: why = "he swims, the water is %.1f m deep" % (World.water(here.x, here.y) - World.height(here.x, here.y))
 		elif here.distance_to(_at(P, S, s)) > 14.0: why = "he was led %.0f m off the way" % here.distance_to(_at(P, S, s))
-		elif since > 1.9:      # as one does: a jump, a step to the side, the other side
+		elif since > 1.9:      # as one does: a step to the side, the other side. No jump: a road asks for none, and Main.args.jump shows what one can climb by it
 			since = 0.9
 			tried += 1
-			if tried == 1: act("jump")
+			if tried == 1 and Main.args.has("jump"): act("jump")
 			if tried > 5: why = _why(here, to)
 		if why == "": continue
 		var b_ := bridges.filter(func(b: Dictionary) -> bool: return here.distance_to(Vector2(b.x, b.z)) < float(b.half) + 16.0)

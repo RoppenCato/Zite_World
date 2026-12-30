@@ -54,7 +54,7 @@ TRAILS = [
     ("windmill", 3.0, [(-94, 1062), (-20, 1050), "windmill_fields", (150, 1072), "humming_meadow"]),
     ("bramble_up", 2.5, ["bramble_run", (165, 1200), "humming_meadow"]),
     ("tors", 3.0, [(-92, 1010), (-160, 1015), "goblin_tors"]),
-    ("tors_dew", 2.5, ["goblin_tors", (-255, 1140), (-235, 1205), "dewdrop_glade"]),
+    ("tors_dew", 2.5, ["goblin_tors", (-255, 1140), (-239, 1190), (-213, 1205), (-200, 1226), (-197, 1247), "dewdrop_glade"]),
     ("gloop", 3.5, ["dewdrop_glade", (-262, 1262), (-318, 1246), (-352, 1212), "gloop_grotto"]),
     ("bristle", 3.0, [(330, 988), "bristle_hollow", (388, 902), (418, 884), "bristle_den"]),
     ("honey", 3.0, ["humming_meadow", (318, 1150), (336, 1196), (318, 1238), (352, 1262), (392, 1246), "honeycomb_cliffs"]),

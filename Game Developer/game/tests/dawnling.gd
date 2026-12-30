@@ -189,18 +189,17 @@ func _hour() -> void:
 			await call(what)
 			let("forward")
 	watches = false
-	var F_ := F
-	var F := maxf(1.0, frames)
+	var n := maxf(1.0, frames)
 	var l := does.keys()
 	l.sort_custom(func(a: String, b: String) -> bool: return does[a] > does[b])
-	say("%.0f minutes with it (%d rounds): %s" % [frames * F_ / 60.0, rounds, ", ".join(l.map(func(k: String) -> String: return "%s %.1f %%" % [k, 100.0 * does[k] / F]))])
-	say("not there: %d frames; before him %.2f %%, before his target %.2f %%, at the eye %.2f %%, in a wall %.2f %%, under ground or water %d, left behind %d, sudden leaps %d; %s" % [gone, 100.0 * before_him / F, 100.0 * before_foe / maxf(1.0, foe_frames), 100.0 * in_eye / F, 100.0 * in_wall / F, under, far_, leaps, str(worst)])
+	say("%.0f minutes with it (%d rounds): %s" % [frames * F / 60.0, rounds, ", ".join(l.map(func(k: String) -> String: return "%s %.1f %%" % [k, 100.0 * does[k] / n]))])
+	say("not there: %d frames; before him %.2f %%, before his target %.2f %%, at the eye %.2f %%, in a wall %.2f %%, under ground or water %d, left behind %d, sudden leaps %d; %s" % [gone, 100.0 * before_him / n, 100.0 * before_foe / maxf(1.0, foe_frames), 100.0 * in_eye / n, 100.0 * in_wall / n, under, far_, leaps, str(worst)])
 	say("its share of the harm %.1f %% (%s); woke %d; was struck %d times" % [100.0 * its / maxf(1.0, his + its), str(by), woke, struck_it])
-	want(before_him < F * 0.01, "it does not stand before him")
+	want(before_him < n * 0.01, "it does not stand before him")
 	want(before_foe < maxf(1.0, foe_frames) * 0.02, "nor before whom he fights")
-	want(in_wall < F * 0.01 and under == 0, "it is in no wall, and over the ground and the water")
+	want(in_wall < n * 0.01 and under == 0, "it is in no wall, and over the ground and the water")
 	want(woke == 0 and struck_it == 0, "it wakes nobody and nobody strikes it")
-	want(leaps == 0 and far_ < F * 0.01, "it neither jumps nor stays behind")
+	want(leaps == 0 and far_ < n * 0.01, "it neither jumps nor stays behind")
 
 func _road() -> void:
 	for p: Vector2 in [Vector2(19, 1294), Vector2(-46, 1298), Vector2(19, 1294), Vector2(107, 1280)]: await go(p.x, p.y, 3.0, 40.0)

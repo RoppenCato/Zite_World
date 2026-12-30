@@ -1,19 +1,33 @@
 extends Bot
 ## Who lives where: every area filled (how many, on dry and level ground, off the roads, levels as the design says), every lair with its boss in it; nobody comes back before his eyes or beside him; and what forty awake cost.
 ## cost=1: only what they cost, in the budget of 2.5 ms a frame (Roland, GD), at places where many stand and with forty at him at once.
-## sh tools/play.sh camps C:/folder [quick=1] [area=dewdrop_glade] [cost=1]      Owner: Curt.
+## ride=1: in real time at a gallop through three lands (roads=hearthglade:millbrook,...): the longest frames, and whether somebody was made in them. With nomobs=1 the same ride without them, to know whose the hitch is.
+## sh tools/play.sh camps C:/folder [quick=1] [area=dewdrop_glade] [cost=1] [ride=1]      Owner: Curt.
 
 func play() -> void:
 	Save.began = true
 	Mobs.lawless = false
 	magician(60)
 	await secs(0.5)
+	if Main.args.has("ride"):
+		await ride()
+		return
 	if Main.args.has("cost"):
 		await cost()
 		return
 	var sum := 0
 	var few := []
-	var ids: Array = Camps.all.keys()
+	var ways: Array = Camps.all.keys().filter(func(k: String) -> bool: return Camps.all[k].has("line"))
+	var beside := {}
+	var by := 0
+	for id: String in ways:
+		for p: Dictionary in Camps.places(id):
+			by += 1
+			beside["%s %d" % [p.id, p.level]] = int(beside.get("%s %d" % [p.id, p.level], 0)) + 1
+			if Camps.road(p.x, p.z) < 10.0: say("!! %s stands %.0f m from the road at %.0f,%.0f" % [p.id, Camps.road(p.x, p.z), p.x, p.z])
+	say("beside the roads: %d in %d pieces, %s" % [by, ways.size(), beside])
+	if by < ways.size(): say("!! few beside the roads")
+	var ids: Array = Camps.all.keys().filter(func(k: String) -> bool: return not k in ways)
 	for id: String in ids:
 		if Main.args.has("area") and id != Main.args.area: continue
 		var A: Dictionary = Camps.all[id]
@@ -130,3 +144,48 @@ func _weigh(what: String) -> void:
 	for k: String in Mobs.parts: parts.append("%s %.2f" % [k, Mobs.parts[k] / 300000.0])
 	var line := "%-16s %.2f ms a frame (the middle one %.2f), one in twenty over %.2f, the worst %.2f; %s; within 60 m %d, 90 m %d, farther %d, awake %d" % [what, sum / 300.0, L[150], L[285], L[299], ", ".join(parts), near["60"], near["90"], near.far, near.awake]
 	say(("!! too dear: " if L[150] > DEAR or sum / 300.0 > DEAR * 1.4 else "") + line)
+
+func ride() -> void:
+	magician(60)
+	Combat.lay(Combat.hero, {"id": "straw", "undying": true, "hidden": true})
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	for w: String in str(Main.args.get("roads", "hearthglade:millbrook,anvilrest:copperdig,lastlight:fallen_abbey")).split(","):
+		var a := World.spot(w.split(":")[0])
+		var b := World.spot(w.split(":")[1])
+		await tp(a.x, a.z, b.x, b.z)
+		await secs(1.0)
+		for i in 60: await get_tree().process_frame
+		var d := (b - a) * Vector3(1, 0, 1)
+		var gone := 0.0
+		var all: Array = []
+		var was := Time.get_ticks_usec()
+		var made := 0
+		var known := {}
+		for u in Mobs.list: known[u.get_instance_id()] = true
+		while gone < d.length():
+			var now := Time.get_ticks_usec()
+			var whole := (now - was) / 1000.0
+			was = now
+			var dt := minf(whole / 1000.0, 0.1)
+			gone += 14.0 * dt
+			var p := a + d.normalized() * gone
+			hero().place(Vector3(p.x, maxf(World.height(p.x, p.z), World.water(p.x, p.z)), p.z), atan2(d.x, d.z))
+			Input.flush_buffered_events()
+			main.hands.read(dt)
+			var t0 := Time.get_ticks_usec()
+			main.step(dt)
+			var ours := (Time.get_ticks_usec() - t0) / 1000.0
+			var new_: Array = Mobs.list.filter(func(u: Unit) -> bool: return not known.has(u.get_instance_id())).map(func(u: Unit) -> String: return str(u.id))
+			for u in Mobs.list: known[u.get_instance_id()] = true
+			made += new_.size()
+			await get_tree().process_frame
+			all.append([(Time.get_ticks_usec() - now) / 1000.0, ours, Mobs.took, new_, gone])
+		var t: Array = all.map(func(q: Array) -> float: return q[0])
+		t.sort()
+		say("%-26s %d frames, %d made; the middle one %.1f ms, one in a hundred over %.1f, the longest %.1f" % [w, all.size(), made, t[t.size() / 2], t[int(t.size() * 0.99)], t[-1]])
+		var with_: Array = all.filter(func(q: Array) -> bool: return not q[3].is_empty()).map(func(q: Array) -> float: return q[0])
+		with_.sort()
+		if not with_.is_empty(): say("   the %d frames in which somebody was made: the middle one %.1f ms, the longest %.1f" % [with_.size(), with_[with_.size() / 2], with_[-1]])
+		all.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+		for q: Array in all.slice(0, 5): say("   %.0f ms (our code %.1f, the mobs %.1f) after %.0f m, made %s" % [q[0], q[1], q[2], q[4], q[3]])

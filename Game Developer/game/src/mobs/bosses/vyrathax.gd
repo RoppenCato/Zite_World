@@ -6,7 +6,7 @@ var _bolt := 0.0
 func do_dive(v: MobMove) -> void:
 	sealed(true)
 	v.sound("tell")
-	fig.keep("fly")
+	fig.keep("dive" if fig.has("dive") else "fly")
 	v.each = func(dt: float) -> void: aloft(dt, 11.0)
 	var n := 3 if act == 0 else 4
 	var a := rng.randf() * TAU
@@ -25,7 +25,7 @@ func super_swoops(v: MobMove, s: float, c: Vector3, yaw_: float, wide: float, be
 	super.swoops(v, s, c, yaw_, wide, before, high, secs, much, then)
 
 func do_lightning_rings(v: MobMove) -> void:
-	v.tell(1.2, "cast")
+	v.tell(1.2, v.own("cast"))
 	v.light("_cast", {"t": 1.2})
 	v.sound("tell")
 	v.after(rain(v, 5 if act == 0 else 8, 3.2, told_(1.4), 0.55, 6.0, -1.0, {"falls": false}) + 0.2, v.done)

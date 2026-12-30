@@ -14,7 +14,7 @@ extends Mob
 
 const NOTICES := 0.85        ## he sees one who comes so far into his lair (a part of its radius)
 const LETS_GO := 20.0        ## so far beyond his lair he does not follow
-const ENTERS := 2.4
+const ENTERS := 2.4          ## an entrance, where the model has none of its own
 const ANGRY := 300.0         ## seconds; then he strikes harder and harder
 
 var lair := {}
@@ -62,6 +62,7 @@ func _anew() -> void: for s: Dictionary in specials: cd[s.id] = float(s.get("fir
 
 func setup() -> void: pass                         ## he stands; before his figure is made
 func arena() -> void: pass                         ## what stands in his lair: stones, crystals
+func waiting() -> void: pass                       ## nobody has come yet
 func on_act(_n: int) -> void: pass                 ## 1: the second act begins
 func on_end(_won: bool) -> void: pass
 func while_fighting(_dt: float) -> void: pass      ## each frame, moves too
@@ -190,7 +191,7 @@ func rain(v: MobMove, n: int, r_: float, secs: float, gap: float, spread: float,
 			if i % 3 != 0 and spread > 0.0: p += Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * spread
 			p = MobMove.ground(p)
 			v.mark("circle", {"at": p, "r": r_, "t": secs})
-			if more.get("falls", true): v.fx("_fly", {"from": spot("hand_r") if more.get("throws", false) else p + Vector3(3, 16, 2), "to": p, "t": secs, "arc": 4.0 if more.get("throws", false) else 0.0})
+			if more.get("falls", true): v.fx("_fly", {"from": spot(more.throws if more.throws is String else "hand_r") if more.has("throws") else p + Vector3(3, 16, 2), "to": p, "t": secs, "arc": 4.0 if more.get("throws", false) else 0.0})
 			v.after(s + i * gap + secs, func() -> void:
 				v.fx("", {"at": p, "r": r_})
 				Mobs.heard("%s_%s_land" % [id, v.o.id], p, 1.0, 1.0, v.school())
@@ -223,7 +224,7 @@ func spokes(v: MobMove, n: int, secs: float, turns: float, wide := 1.6, long := 
 				var b := a + TAU * i / n
 				MobMove.reach(rays[i], chest(), end.call(b))
 				if bites[0] <= 0.0 and MobMove.in_line(him(), at, b, l, wide):
-					bites[0] = 0.8
+					bites[0] = 1.0
 					v.hit(much))
 	v.after(s + before + secs, func() -> void:
 		v.each = Callable()
@@ -301,12 +302,14 @@ func thinks(dt: float) -> void:
 	match st:
 		"calm":
 			face = home_yaw
+			fig.waits = "" if began else "enter"
+			waiting()
 			turn = 2.0
 			if quiet or not Mobs.fair() or h.dead: return
 			if Vector2(h.at.x - lair.at.x, h.at.z - lair.at.z).length() < float(lair.r) * NOTICES and absf(h.at.y - at.y) < 9.0: _enters()
 		"warn":
 			face = yaw_to(h.at)
-			if t > ENTERS:
+			if t > enters():
 				set_st("fight")
 				pause = 0.6
 				swing_t = 0.5
@@ -315,6 +318,7 @@ func thinks(dt: float) -> void:
 			if st == "calm": face = home_yaw
 		_: _fight(dt, h)
 
+func enters() -> float: return clampf(fig.long("enter"), 1.6, 4.0) if fig.has("enter") else ENTERS
 func _enters() -> void:
 	if began: return
 	began = true
@@ -324,7 +328,8 @@ func _enters() -> void:
 	fight_t = 0.0
 	away_t = 0.0
 	angry = 0
-	fig.one("enter" if fig.has("enter") else "cast", ENTERS)
+	fig.waits = ""
+	fig.one("enter" if fig.has("enter") else "cast", enters())
 	Fx.play("boss_enter", {"at": at, "r": r * 2.0, "school": K.school})
 	Snd.at("%s_call" % id, at, 1.6)
 	Bus.it.boss_began.emit(self)
@@ -388,6 +393,7 @@ func _next_act() -> void:
 	on_act(act)
 
 func gives_up() -> void:
+	fig.form = ""
 	Minds.go_home(self)
 	Bus.it.boss_ended.emit(self, false)
 	_tidy(false)

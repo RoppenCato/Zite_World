@@ -333,7 +333,7 @@ static func _goes_home(m: Mob, dt: float) -> void:
 		m._goes_to = false
 		return
 	m.goto(m.home, m.K.run * 1.35, dt)
-	if m.t > 12.0 or m.stuck > 3.0:      # it does not find home: where nobody sees it, it is set there
+	if m.t > 12.0 or m.stuck > 3.0 or m.t > 3.0 and m.d > 60.0:      # it does not find home, or is far from him: where nobody sees it, it is set there
 		if m.d > 22.0 or m.t > 25.0:
 			m.at = m.home
 			m.stuck = 0.0

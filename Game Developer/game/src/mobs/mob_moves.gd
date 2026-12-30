@@ -58,12 +58,13 @@ class Rush extends MobMove:
 	var did := false
 	var left := 1
 	var from := Vector3.ZERO
-	var locks := 0.3
 	var far := 15.0
 	func begin() -> void:
 		left = int(o.get("passes", 1))
 		_ready(told())
+	var _again := 1.2
 	func _ready(secs: float) -> void:
+		_again = secs
 		t = 0.0
 		runs = false
 		did = false
@@ -73,19 +74,20 @@ class Rush extends MobMove:
 		far = minf(float(o.get("long", 15.0)), m.room(m.at, yaw))
 		line = mark("line", {"at": m.at, "yaw": yaw, "long": long(), "wide": wide(), "t": secs})
 		light("_cast", {"t": secs})
-		m.fig.one(str(o.get("windup", "windup")), secs, true)
+		if o.has("strikes"): m.fig.tell(str(o.strikes), secs + clampf((m.d - 1.0) / float(o.get("run", 13.0)), 0.05, 0.5))      # one movement, and its blow falls where he stands
+		else: m.fig.one(str(o.get("windup", "windup")), secs, true)
 		sound("tell")
 		after(secs, _go)
 	func long() -> float: return far
 	func wide() -> float: return float(o.get("wide", 1.8))
 	func _go() -> void:
 		runs = true
-		m.fig.keep(str(o.get("anim", "run")), float(o.get("rate", 1.6)))
+		if not o.has("strikes"): m.fig.keep(str(o.get("anim", "run")), m.fig.rate_for(str(o.get("anim", "run")), float(o.get("run", 13.0))))
 		light("", {"yaw": yaw, "long": long(), "at": m.at})
 		sound()
 	func tick(dt: float) -> void:
 		if not runs:
-			if t < o.get("told", 1.2) - locks:
+			if t < _again - locks(wide() * 0.5, _again):
 				yaw = lerp_angle(yaw, m.yaw_to(him().at), minf(1.0, dt * 7.0))
 				MobMove.turn(line, yaw)
 				if o.get("backs", 0.0) > 0.0: m.go = -Vector2(sin(yaw), cos(yaw)) * o.backs
@@ -103,13 +105,13 @@ class Rush extends MobMove:
 			m.at.x = p.x
 			m.at.z = p.z
 			m.at.y = World.floor_at(p.x, p.z, m.at.y + 0.7) if m.hover <= 0.0 else maxf(World.height(p.x, p.z), World.water(p.x, p.z))
-		var got := m.flat(was)
+		var got := (m.at.x - was.x) * sin(yaw) + (m.at.z - was.z) * cos(yaw)      # how far on, not how far aside: he does not slide round a stone
 		went += v * dt
 		if not did and MobMove.in_line(him(), was, yaw, v * dt + m.r + 0.4, wide()):
 			did = true
 			hit()
 			fx("_hit", {"at": him().chest()})
-		if got < v * dt * 0.3 and went > 1.0:      # into a stone or a wall
+		if got < v * dt * 0.45 and went > 1.0:      # into a stone or a wall
 			if o.get("dazes", true) and m.hover <= 0.0:
 				_dazed()
 				return
@@ -141,13 +143,13 @@ class Leap extends MobMove:
 	func _jump() -> void:
 		flies = true
 		from = m.at
-		m.fig.one(str(o.get("anim", o.id)), air_time() + 0.35)
+		m.fig.meets(str(o.get("anim", o.id)), air_time())
 		sound()
 	func tick(dt: float) -> void:
 		if not flies:
 			m.turn = 10.0
 			m.face = m.yaw_to(to)
-			if t < told() - 0.35:      # it follows him until just before
+			if t < told() + air_time() - locks(r(), told() + air_time()):      # it follows him until just before
 				to = MobMove.ground(to.lerp(him().at, minf(1.0, dt * 9.0)))
 				MobMove.shift(ring, to)
 			return
@@ -179,7 +181,7 @@ class Line extends MobMove:
 		sound("tell")
 		after(told(), _goes)
 	func tick(dt: float) -> void:
-		if t < told() - float(o.get("locks", 0.4)):
+		if t < told() - locks(wide() * 0.5, told()):
 			yaw = lerp_angle(yaw, m.yaw_to(him().at), minf(1.0, dt * 8.0))
 			MobMove.turn(line, yaw)
 		m.turn = 10.0
@@ -209,19 +211,20 @@ class Volley extends MobMove:
 	func at_(i: int) -> float: return yaw + (i - (n() - 1) * 0.5) * apart()
 	func begin() -> void:
 		yaw = m.yaw_to(him().at)
-		for i in n(): lines.append(mark("line", {"at": m.at, "yaw": at_(i), "long": o.get("long", 22.0), "wide": o.get("wide", 1.3), "t": told()}))
+		var gap := float(o.get("gap", 0.0))      # one after the other, from one side to the other
+		for i in n(): lines.append(mark("line", {"at": m.at, "yaw": at_(i), "long": o.get("long", 22.0), "wide": o.get("wide", 1.3), "t": told() + i * gap}))
 		light("_cast", {"t": told()})
-		tell(told())
+		if gap > 0.0 and o.has("moments") and m.fig.has(str(o.get("anim", o.id))): m.fig.through(str(o.get("anim", o.id)), range(n()).map(func(i: int) -> float: return told() + i * gap), o.moments)
+		else: tell(told())
 		sound("tell")
-		after(told(), func() -> void:
-			sound()
-			var struck := false
-			for i in n():
-				var a := at_(i)
-				var to := MobMove.ground(m.at + Vector3(sin(a), 0, cos(a)) * float(o.get("long", 22.0)))
-				fx("_fly", {"from": m.spot("weapon"), "to": to + Vector3(0, 1.0, 0), "t": 0.35, "yaw": a})
-				if not struck: struck = hit_line(m.at, a, o.get("long", 22.0), o.get("wide", 1.3))
-			after(told() + 0.35, done))
+		var struck := [false]
+		for i in n(): after(told() + i * gap, func() -> void:
+			if i == 0 or gap > 0.0: sound()
+			var a := at_(i)
+			var to := MobMove.ground(m.at + Vector3(sin(a), 0, cos(a)) * float(o.get("long", 22.0)))
+			fx("_fly", {"from": m.spot("weapon"), "to": to + Vector3(0, 1.0, 0), "t": 0.35, "yaw": a})
+			if gap > 0.0 or not struck[0]: struck[0] = hit_line(m.at, a, o.get("long", 22.0), o.get("wide", 1.3)))
+		after(told() + (n() - 1) * gap + 0.35, done)
 	func tick(dt: float) -> void:
 		if t < told() - 0.4:
 			yaw = lerp_angle(yaw, m.yaw_to(him().at), minf(1.0, dt * 6.0))
@@ -234,7 +237,7 @@ class Volley extends MobMove:
 class Cone extends MobMove:
 	var yaw := 0.0
 	var h: Fx.Handle
-	var breath: Fx.Handle
+	var _breathes := false      ## the whole breath is one movement
 	func wide() -> float: return deg_to_rad(float(o.get("wide", 70.0)))
 	func r() -> float: return float(o.get("r", 6.0))
 	func off() -> float: return PI if o.get("behind", false) else 0.0
@@ -245,11 +248,12 @@ class Cone extends MobMove:
 		yaw = m.yaw if o.get("behind", false) else m.yaw_to(him().at)
 		h = mark("cone", {"at": m.at, "yaw": yaw + off(), "wide": wide(), "r": r(), "t": told()})
 		light("_cast", {"t": told()})
-		tell(told())
+		_breathes = float(o.get("lasts", 0.0)) > 0.0 and m.fig.breathes(str(o.get("anim", o.id)), told(), float(o.lasts))
+		if not _breathes: tell(told())
 		sound("tell")
 		after(told(), _strikes)
 	func tick(dt: float) -> void:
-		if t < told() - 0.35 and not o.get("behind", false):
+		if t < told() - locks(minf(m.d * tan(minf(1.2, wide() * 0.5)), 3.0), told()) and not o.get("behind", false):
 			yaw = lerp_angle(yaw, m.yaw_to(him().at), minf(1.0, dt * 6.0))
 			MobMove.turn(h, yaw + off())
 		m.face = yaw
@@ -264,7 +268,7 @@ class Cone extends MobMove:
 			if o.has("then"): _shards()
 			after(told() + 0.4, done)
 			return
-		m.fig.keep(str(o.get("holds", o.id)), 1.0)
+		if not _breathes: m.fig.keep(str(o.get("holds", o.id)), 1.0)
 		light("", q.merged({"t": lasts}))
 		var n := maxi(1, roundi(lasts / 0.4))
 		for i in n: after(told() + i * 0.4, func() -> void: hit_cone(m.at, yaw, wide(), r(), much() / n))
@@ -315,7 +319,7 @@ class Circle extends MobMove:
 
 class Ring extends MobMove:
 	func begin() -> void:
-		m.fig.tell(str(o.get("anim", "cast")), told(), 0.6)
+		m.fig.tell(str(o.get("anim", "cast")), told())
 		var r0 := float(o.get("r0", 3.0))
 		var r := float(o.get("r", 8.0))
 		mark("ring", {"at": m.at, "r0": r0, "r": r, "t": told()})
@@ -328,13 +332,15 @@ class Ring extends MobMove:
 			after(told() + 0.4, done))
 
 class Bomb extends MobMove:
+	var hand := 0.0      ## the second at which it leaves the hand
 	func begin() -> void:
 		var n := int(o.get("n", 1))
 		var gap := float(o.get("gap", 0.35))
-		tell(minf(told() * 0.5, 0.7))
+		hand = clampf(m.fig.blow_at(str(o.get("anim", o.id))), 0.3, told() * 0.6) if not o.get("rains", false) else 0.0
+		tell(maxf(hand, 0.4))
 		light("_cast", {"t": 0.6})
 		for i in n: after(i * gap, _one.bind(i, n))
-		after((n - 1) * gap + minf(told(), 0.9), done)
+		after((n - 1) * gap + maxf(minf(told(), 0.9), hand + 0.3), done)
 	func tick(_dt: float) -> void: m.face = m.yaw_to(him().at)
 	func _one(i: int, n: int) -> void:
 		var p := him().at if o.get("rains", false) or i == 0 else MobMove.where_he_goes(told())
@@ -343,11 +349,18 @@ class Bomb extends MobMove:
 		p = MobMove.ground(p)
 		var r := float(o.get("r", 2.6))
 		var secs := told()
-		sound()
-		# it falls where it was thrown though he who threw it be dead by then
-		MobMove.red("circle", {"at": p, "r": r, "t": secs, "school": school()})
-		if not o.get("rains", false): Fx.play(fx_name("_fly"), {"from": m.spot("hand_r"), "to": p, "t": secs, "arc": 3.0, "school": school()})
+		var red := MobMove.red("circle", {"at": p, "r": r, "t": secs, "school": school()})
+		if o.get("rains", false): sound()
+		else: Mobs.later(hand, func() -> void:
+			if m.dead: red.stop()      # it was never thrown
+			else:
+				sound()
+				Fx.play(fx_name("_fly"), {"from": m.spot("hand_r"), "to": p, "t": secs - hand, "arc": 3.0, "school": school()}))
+		var alive := [true]
+		Mobs.later(hand + 0.01, func() -> void: alive[0] = not m.dead)
+		# once thrown it falls, though he who threw it be dead by then
 		Mobs.later(secs, func() -> void:
+			if not alive[0]: return
 			fx("", {"at": p, "r": r})
 			Mobs.heard(tag() + "_land", p, 1.0, 1.0, school())
 			hit_circle(p, r)
@@ -375,15 +388,14 @@ class Shot extends MobMove:
 class Cast extends MobMove:
 	func begin() -> void:
 		var secs := float(o.get("cast", 2.0))
-		m.fig.keep("cast", 1.0)
+		casts(secs)
 		light("_cast", {"t": secs, "at": m.spot("hand_r")})
 		sound("cast")
 		cast(secs, str(o.get("name", o.id.capitalize())), _then, true)
 		if o.get("then", "bolt") == "wail": mark("circle", {"at": m.at, "r": o.get("r", 9.0), "t": secs})
 	func tick(_dt: float) -> void: m.face = m.yaw_to(him().at)
 	func _then() -> void:
-		m.fig.keep("")
-		m.fig.one("cast_go", 0.5)
+		m.fig.let_go()
 		sound()
 		match o.get("then", "bolt"):
 			"bolt":
@@ -408,7 +420,7 @@ class Follow extends MobMove:
 	func begin() -> void:
 		var r := float(o.get("r", 2.6))
 		var chase := float(o.get("chase", 1.8))
-		m.fig.tell(str(o.get("anim", "cast")), minf(0.9, chase), 0.6)
+		m.fig.tell(str(o.get("anim", "cast")), minf(0.9, chase))
 		light("_cast", {"t": chase})
 		sound("tell")
 		var h := MobMove.red("circle", {"at": him().at, "r": r, "t": chase + told(), "school": school()})
@@ -430,11 +442,12 @@ class Follow extends MobMove:
 class Whirl extends MobMove:
 	func begin() -> void:
 		var secs := float(o.get("cast", 1.4))
-		m.fig.keep("cast", 1.0)
+		casts(secs)
 		light("_cast", {"t": secs})
 		sound("cast")
 		cast(secs, str(o.get("name", o.id.capitalize())), func() -> void:
 			sound()
+			m.fig.let_go()
 			var n := int(o.get("n", 1))
 			for i in n:
 				var a := m.yaw + (i - (n - 1) * 0.5) * 0.9
@@ -448,6 +461,7 @@ class Whirl extends MobMove:
 
 class Blink extends MobMove:
 	var to := Vector3.ZERO
+	var goes := 0.0
 	func begin() -> void:
 		var h := him()
 		var back := bool(o.get("away", false))
@@ -455,11 +469,18 @@ class Blink extends MobMove:
 		var l := h.r + m.r + 0.7 if not back else 11.0
 		to = MobMove.ground((h.at if not back else m.at) + Vector3(sin(a), 0, cos(a)) * l)
 		if m._stands(to, to) == Vector3.INF: to = m.at
-		fx("_out", {"at": m.at + Vector3(0, 0.6, 0), "r": m.r * 1.5})
-		sound("out")
-		m.out = true
-		if not back: mark("circle", {"at": to, "r": m.r + 0.9, "t": 0.45})
-		after(0.45, _comes.bind(back))
+		var clip := str(o.get("anim", "blink"))
+		if m.fig.has(clip):
+			goes = m.fig.blow_at(clip) if clip == "blink" else 0.45
+			m.fig.meets(clip, goes)
+			sound("tell")
+		after(goes, func() -> void:
+			fx("_out", {"at": m.at + Vector3(0, 0.6, 0), "r": m.r * 1.5})
+			sound("out")
+			m.out = true)
+		if not back: mark("circle", {"at": to, "r": m.r + 0.9, "t": goes + 0.45})
+		goes += 0.45
+		after(goes, _comes.bind(back))
 	func _comes(back: bool) -> void:
 		m.out = false
 		m.at = to
@@ -475,17 +496,21 @@ class Blink extends MobMove:
 		var a := m.yaw
 		mark("cone", {"at": to, "yaw": a, "wide": 1.7, "r": r, "t": told()})
 		tell(told(), "attack2")
-		after(0.45 + told(), func() -> void:
+		after(goes + told(), func() -> void:
 			fx("", {"at": m.at, "yaw": a, "r": r})
 			hit_cone(m.at, a, 1.7, r)
-			after(0.75 + told(), done))
+			after(goes + 0.3 + told(), done))
 
 class Fade extends MobMove:
 	func begin() -> void:
-		fx("_out", {"at": m.at + Vector3(0, 0.6, 0), "r": m.r * 1.6})
+		var own := m.fig.has("fade")      # sinks into the ground, and comes up with the blow: one movement
+		var down: float = m.fig.moment("fade")[0] if own else 0.0
+		if own: m.fig.one("fade", m.fig.long("fade"))
 		sound("out")
-		m.out = true
-		var hides := float(o.get("hides", 1.6))
+		after(down, func() -> void:
+			fx("_out", {"at": m.at + Vector3(0, 0.6, 0), "r": m.r * 1.6})
+			m.out = true)
+		var hides := float(o.get("hides", 1.6)) + down
 		after(hides, func() -> void:
 			var h := him()
 			var a := h.yaw + PI + m.rng.randf_range(-0.5, 0.5)
@@ -497,7 +522,8 @@ class Fade extends MobMove:
 			light("_in", {"at": m.at, "r": m.r})
 			sound("tell")
 			after(hides + 0.15, func() -> void: m.out = false)
-			tell(told(), "attack2")
+			if own: m.fig.comes_up("fade", told(), float(m.fig.moment("fade")[1]), float(o.get("blow", 1.22)))
+			else: tell(told(), "attack2")
 			after(hides + told(), func() -> void:
 				fx("", {"at": m.ahead(1.4), "r": o.get("r", 2.6), "yaw": m.yaw})
 				hit_circle(m.ahead(1.4), o.get("r", 2.6))
@@ -518,10 +544,12 @@ class Beam extends MobMove:
 		line = mark("line", {"at": m.at, "yaw": a0, "long": long(), "wide": o.get("wide", 1.6), "t": told()})
 		Trial.sweep("line", {"at": m.at, "yaw": a0, "long": long(), "wide": o.get("wide", 1.6)}, way * arc() / secs(), told(), secs())
 		light("_cast", {"t": told()})
-		m.fig.tell(str(o.get("anim", "cast")), told(), 0.7)
+		var clip := str(o.get("anim", "cast"))
+		var whole: bool = o.get("holds", clip) == clip and m.fig.breathes(clip, told(), secs())
+		if not whole: m.fig.tell(clip, told())
 		sound("tell")
 		after(told(), func() -> void:
-			m.fig.keep(str(o.get("holds", "cast")), 1.0)
+			if not whole: m.fig.keep(str(o.get("holds", "cast")), 1.0)
 			ray = light("_beam", {"from": m.spot("mouth"), "to": _to(a0), "t": secs(), "unit": null})
 			sound())
 		after(told() + secs(), done)
@@ -541,7 +569,17 @@ class Beam extends MobMove:
 
 class Combo extends MobMove:
 	var n := 0
-	func begin() -> void: _next()
+	var whole := false
+	func begin() -> void:
+		whole = o.has("moments") and m.fig.has(str(o.id))
+		if whole:
+			var secs := []
+			var s := 0.0
+			for q: Dictionary in o.swings:
+				secs.append(s + float(q.told))
+				s += float(q.told) + float(q.get("rest", 0.12))
+			m.fig.through(str(o.id), secs, o.moments)
+		_next()
 	func _next() -> void:
 		var L: Array = o.swings
 		if n >= L.size() or him().dead:
@@ -561,7 +599,7 @@ class Combo extends MobMove:
 		var at := m.at + Vector3(sin(yaw), 0, cos(yaw)) * step_ * 0.4
 		if wide > 6.0: mark("circle", {"at": at, "r": q.r, "t": secs})
 		else: mark("cone", {"at": at, "yaw": yaw, "wide": wide, "r": q.r, "t": secs})
-		tell(secs, str(q.get("anim", "attack2" if n % 2 == 0 else "attack")))
+		if not whole: tell(secs, str(q.get("anim", "attack2" if n % 2 == 0 else "attack")))
 		after(s + secs, func() -> void:
 			fx("", {"at": at, "yaw": yaw, "wide": wide, "r": q.r, "n": n})
 			sound()
@@ -576,7 +614,7 @@ class Drain extends MobMove:
 	var bites := 0.5
 	var on := false
 	func begin() -> void:
-		m.fig.keep("cast", 1.0)
+		m.fig.holds(own("cast"))
 		light("_cast", {"t": told()})
 		sound("tell")
 		cast(told(), str(o.get("name", "Grip")), func() -> void:
@@ -615,7 +653,7 @@ class Latch extends MobMove:
 		var p := him().at
 		after(told(), func() -> void:
 			if not MobMove.in_circle(him(), p, 1.5) or m.d > 9.0:
-				m.fig.one(str(o.id), 0.5)
+				m.fig.one("attack", 0.7)
 				m.vel = Vector2(sin(m.yaw), cos(m.yaw)) * 7.0
 				after(told() + 0.6, done)
 				return
@@ -624,7 +662,7 @@ class Latch extends MobMove:
 			was = him().at
 			side = him().yaw + PI
 			sound()
-			m.fig.keep(str(o.id), 1.0)
+			if not m.fig.hangs(str(o.id)): m.fig.keep(str(o.id), 1.0)
 			hit(0.4)
 			after(told() + float(o.get("lasts", 5.0)), done))
 	func tick(dt: float) -> void:
@@ -640,7 +678,7 @@ class Latch extends MobMove:
 			done()
 			return
 		was = h.at
-		m.at = h.at + Vector3(sin(side), 0, cos(side)) * (h.r * 0.6 + 0.1)
+		m.at = h.at + Vector3(sin(side), 0, cos(side)) * (h.r * 0.5 + float(m.K.get("broad", 0.5)) * 0.4 * float(m.K.scale))      # its mouth at his back
 		m.air = 0.55
 		m.yaw = side + PI
 		bites -= dt
@@ -661,11 +699,13 @@ class Heal extends MobMove:
 				who = q
 		return who != null
 	func begin() -> void:
-		m.fig.keep("cast", 1.0)
+		if m.fig.noted(own("cast")): m.fig.holds(own("cast"))      # held as long as the bar runs
+		else: casts(float(o.get("cast", 2.2)))
 		light("_cast", {"t": o.get("cast", 2.2)})
 		sound("cast")
 		cast(float(o.get("cast", 2.2)), str(o.get("name", "Mend")), func() -> void:
 			sound()
+			m.fig.let_go()
 			if who == null or who.dead: who = m
 			if o.get("rains", false):
 				Lies.put({"at": who.at, "r": o.get("r", 5.0), "for": o.get("lasts", 6.0), "src": m, "id": o.id, "school": school(), "heals": o.get("each", 0.035), "every": 1.0, "fx": fx_name("_lie")})
@@ -678,7 +718,7 @@ class Heal extends MobMove:
 class Song extends MobMove:
 	var on := false
 	func begin() -> void:
-		m.fig.keep("cast", 1.0)
+		m.fig.holds("cast")
 		light("_cast", {"t": o.get("cast", 1.8)})
 		sound("cast")
 		cast(float(o.get("cast", 1.8)), str(o.get("name", "Song")), func() -> void:
@@ -695,7 +735,7 @@ class Song extends MobMove:
 	func _near() -> void:
 		var s := t
 		mark("circle", {"at": m.at, "r": o.get("r", 4.5), "t": told()})
-		m.fig.tell("attack2", told(), 0.5)
+		m.fig.tell("attack2", told())
 		after(s + told(), func() -> void:
 			fx("_hit", {"at": m.at, "r": o.get("r", 4.5)})
 			hit_circle(m.at, o.get("r", 4.5))

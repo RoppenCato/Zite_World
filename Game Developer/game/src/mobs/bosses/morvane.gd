@@ -12,12 +12,12 @@ func _next_move(h: Unit) -> bool:
 	return had
 
 func do_fire_turn(v: MobMove) -> void:
-	_calls(v, "fire")
+	_calls(v, "fire", 1.4)
 	var e := rain(v, 7 if act == 0 else 9, 3.0, 1.4, 0.42, 4.5, -1.0, {"lie": {"for": 6.0, "much": 0.5, "every": 0.7, "school": "fire"}})
 	v.after(e + 0.3, v.done)
 
 func do_frost_turn(v: MobMove) -> void:
-	_calls(v, "frost")
+	_calls(v, "frost", 3.0)
 	var secs := 3.0
 	v.mark("ring", {"at": at, "r0": 5.5, "r": 30.0, "t": secs})
 	v.after(secs, func() -> void:
@@ -33,7 +33,7 @@ func do_frost_turn(v: MobMove) -> void:
 				v.after(secs + 2.2, v.done)))
 
 func do_thunder_turn(v: MobMove) -> void:
-	_calls(v, "thunder")
+	_calls(v, "thunder", 2.6)
 	var secs := 2.6
 	v.mark("circle", {"at": at, "r": 13.0, "t": secs})
 	v.after(secs, func() -> void:
@@ -43,13 +43,14 @@ func do_thunder_turn(v: MobMove) -> void:
 	if act > 0: v.after(0.6, func() -> void: rain(v, 4, 2.6, 1.5, 0.5, 4.0, 2.0, {"falls": false}))
 	v.after(secs + (0.5 if act == 0 else 1.4), v.done)
 
-func _calls(v: MobMove, what: String) -> void:
-	fig.keep("cast")
+func _calls(v: MobMove, what: String, secs: float) -> void:
+	if fig.has(what + "_turn"): v.tell(secs, what + "_turn")
+	else: fig.holds("cast")
 	v.light("_cast", {"t": 2.0, "school": what})
 	v.sound("tell")
 
 func do_six_hands(v: MobMove) -> void:
-	fig.keep("cast")
+	fig.keep("six_hands" if fig.has("six_hands") else "cast")
 	v.sound("tell")
 	spokes(v, 6, 5.0, (0.42 if rng.randf() < 0.5 else -0.42) * (1.0 if act == 0 else 1.25), 1.6, 0.0, -1.0, 1.9)
 	v.after(7.2, v.done)

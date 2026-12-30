@@ -9,9 +9,9 @@ var _says: Label                ## the words of whoever gives it
 
 func make() -> void:
 	heading = "Quest"
-	wide = 474.0      # beside the bars: then every task stands whole on its page
+	wide = 540.0      # so wide that every task stands whole on its page over the bars
 	place = "left"
-	deep = true
+	near = true
 	pauses = false
 	sound = "page"
 

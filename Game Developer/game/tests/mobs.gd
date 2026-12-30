@@ -26,6 +26,7 @@ func play() -> void:
 		return
 	var who: Array = str(Main.args.who).split(",") if Main.args.has("who") else Array(Data.table("minds").keys()).filter(func(k: String) -> bool: return not k.begins_with("_") and not Mobs.is_boss(k) and not Mobs.kind(k).post)
 	await taken_away()
+	for id: String in Data.table("minds"): if not id.begins_with("_") and Trial.wears(id) != "": say("!! %s %s" % [id, Trial.wears(id)])
 	for id: String in who: await one(id, at)
 
 ## stones=1: in the ring of stones round the well of the Dewdrop Glade a stone lies between it and him: does it find its way round, and how soon? (Ross's find 27)

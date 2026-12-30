@@ -69,6 +69,7 @@ func _one(id: String, at: Vector3) -> void:
 	var big: float = Mobs.kind(id).r
 	var m := Mobs.spawn(id, Trial.before(2.0 + big), Trial.level_of(id)) as Mob
 	if m == null: return say("!! %s: nobody comes" % id)
+	if Trial.wears(id) != "" or Models.has("mobs/" + id) and not m.fig is MobFig.Glb: say("!! %s %s" % [id, Trial.wears(id) if Trial.wears(id) != "" else "is a stand-in, and there is a figure"])
 	m.quiet = true
 	m.yaw = m.yaw_to(h.at)
 	m.face = m.yaw

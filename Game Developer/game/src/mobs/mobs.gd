@@ -82,6 +82,9 @@ static func kind(id: String) -> Dictionary:
 		var mind: Dictionary = Data.table("minds").get(id, {})
 		var o: Dictionary = kind(mind.like) if mind.has("like") else PLAIN.duplicate(true)
 		o.merge(mind.duplicate(true), true)
+		if mind.has("like") and not mind.has("model") and Models.has("%s%s" % [o.get("folder", "bosses/" if o.get("boss", false) else "mobs/"), id]):      # a cousin's mind in a skin of its own: the copy came with the cousin's model in it
+			o.model = id
+			o.tint = ""
 		for f: String in ["mobs", "bosses"]:
 			var row: Dictionary = _table(f).get(id, {})
 			for k: String in row: if not k in MINE: o[k] = row[k]

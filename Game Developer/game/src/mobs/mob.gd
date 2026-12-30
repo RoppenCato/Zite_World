@@ -138,8 +138,8 @@ func dress() -> void:
 	node = fig
 	Mobs.it.add_child(fig)
 	fig.scale = Vector3.ONE * K.scale
-	if K.tint != "" and not (fig is MobFig.Glb and K.model == id):      # who has a figure of his own has his own colours
-		tint = Color(K.tint if K.tint != "" else "ffffff")
+	if K.tint != "":      # only who borrows another's figure (Mobs.kind)
+		tint = Color(K.tint)
 		fig.look(0.0, 0.0, tint)
 	_place()
 	if rank == "elite": _aura = Fx.play("elite_aura", {"unit": self, "r": r * 1.6})

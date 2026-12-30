@@ -98,14 +98,14 @@ g = rng(31)
 for i in range(9): a = i / 9 * TAU + .2; R_ = .33 + .05 * (i % 2); q = V(math.cos(a) * R_, math.sin(a) * R_ * .95 + .06, .30) * S_; o_ = V(math.cos(a), math.sin(a), 0) * S_; s = wisp([q, q + o_ * .05 - V(0, 0, .07) * S_, q + o_ * .13 - V(0, 0, .12) * S_, q + o_ * .22 - V(0, 0, .09) * S_ + V(0, .05, 0)], .042 * S_, '#5fe0cf', '#eafff4', .30, .6, 6, 7); add(s, robe(m, s, hz, (.40, .30), .16))
 m.one(L, reach=.18, sun=.36, low=.34)
 # ---------------------------------------------------------------- movements
-G0 = dict(hip=(.02, 0, -.05), pel=(2, -10, 0), sp=(4, 4, -3), hd=(-4, 8, 2), L=(.10, -.12, 0, 0, 20), R=(-.08, .12, 0, 0, -26), gat=(.31, -.34, -.36), gway=(-.16, -.72, .62), rh=(-.46, -.10, -.52), rp=(1, 0, 0), rf=(-.05, -.30, -1), re=(-.9, .5, -.2), ext=0, run=0, sail=0, hu=0, lamp=0, whl=0, bd=0, mst=0, out=0)
+G0 = dict(hip=(.02, 0, -.05), pel=(2, -10, 0), sp=(4, 4, -3), hd=(-4, 8, 2), L=(.10, -.12, 0, 0, 20), R=(-.08, .12, 0, 0, -26), gat=(.31, -.34, -.36), gway=(-.16, -.72, .62), rh=(-.46, -.10, -.52), rp=(1, 0, 0), rf=(-.05, -.30, -1), re=(-.9, .5, -.2), ext=0, run=0, sail=0, hu=0, lamp=0, whl=0, bd=0, mst=0, out=0, aim=0)
 def life(u, p, s, d=None, n=None, k=1.0, held=True):
     d = d or {}; w = (lambda q, a=0: S(u * n * q, a)) if n else (lambda q, a=0: S(s * .42 * q, a)); v = lambda q, z=0.0: float(d[q]) if q in d else z
     p.rot('mast', .8 * k * w(1, .1) + v('mst'), 0, 1.0 * k * w(1, .35)); b = v('sail'); p.rot('sailA', 4 + 3 * k * w(1) + b * .5, 2 * k * w(1, .3)); p.rot('sailB', 2 + 5 * k * w(1, -.14) + b * .5, 3 * k * w(1, .15)); p.rot('sailC', 1 + 7 * k * w(1, -.28) + b * .4, 4 * k * w(1, .0))
     p.rot('lamp', 7 * k * w(1, .2) - v('mst') * .8, 0, 8 * k * w(1, .45)); p.move('lamp', 0, 0, v('lamp') * S_); p.rot('heart', 6 * k * w(1, .3), 0, 7 * k * w(1, .05)); p.rot('beard', 5 * k * w(1, .2) + v('bd'), 0, 4 * k * w(1, .4)); p.rot('hull', -v('hu'), 0, 1.2 * k * w(1, .15)); p.turn('wheel', (0, 1, 0), 14 * w(1) + v('whl')); sh = [bump(u, .45 + .085 * i - .012, .45 + .085 * i + .012, .45 + .085 * i + .11) if v('run') > .3 else 0 for i in range(3)]
     for i in range(3): p.move('can%d' % i, *(CD * S_ * (.12 * v('run') - .20 * sh[i])))
     x = v('ext') * S_; p.move('anc', -x, 0, 0); [p.move('ln%d' % i, -x * (i + .6) / NL, 0, 0) for i in range(NL)]; p.rot('anc', 0, 0, 0)
-    if held and 'gat' in d: hold_at(m, p, 'gun', d['gat'], d['gway'], (0, .25, 1), hands=[(1, -.02)], poles={1: (.85, .35, -.6)})
+    if held and 'gat' in d: hold_at(m, p, 'gun', d['gat'], ahead(p, d), (0, .25, 1), hands=[(1, -.02)], poles={1: (.85, .35, -.6)})
 def idle(u, p):
     b = S(u * 2); c = math.cos(u * TAU); d = {**G0, 'hip': (.025 * c, 0, -.05 + .009 * b), 'pel': (2, -10, 3 * c), 'sp': (4 + 1.8 * b, 4 + 4 * S(u), -3 - 4 * c), 'hd': (-4 + 3 * S(u * 2, .1), 8 - 26 * bump(u, .10, .26, .44) + 14 * bump(u, .5, .66, .84), 2 + 5 * S(u)), 'gat': V(*G0['gat']) + V(0, 0, .012 * b), 'gway': V(*G0['gway']) + V(.05 * S(u), 0, 0), 'rh': V(*G0['rh']) + V(.02 * c, .03 * S(u, .1), .012 * b), 'rf': V(*G0['rf']) + V(.10 * S(u, .1), .10 * S(u, .2), 0), 'ext': .05 + .05 * S(u, .2), 'sail': 4 + 4 * S(u, .1)}
     pose(m, p, d, u, 0, also=lambda u, p, s, d: life(u, p, 0, d, 1, 1.2))
@@ -116,9 +116,9 @@ def gait(sw, k, run=False):
     return f
 m.lend('walk', 'walk', slow=1.45, crouch=.04, wide=.07, lean={'Spine1': 4}, also=gait(.10, 1.8)); m.lend('run', 'run', slow=1.30, crouch=.05, wide=.07, lean={'Spine1': 10, 'Neck': -8}, also=gait(.1, 2.4, True))
 # the pistol: levelled for a long moment along the line; at .45 it speaks
-AIM = dict(hip=(.02, -.03, -.09), pel=(2, -34, 0), sp=(0, -22, -2), hd=(-2, 52, 0), L=(.08, -.34, 0, 0, 8), R=(-.12, .22, 0, 0, -44), gat=(.30, -.66, -.02), gway=(.06, -1, .02), rh=(-.50, .16, -.40), rf=(-.3, .3, -1), hu=16)
-KICK = dict(hip=(.02, .05, -.06), sp=(-8, -30, -4), hd=(-4, 60, 0), gat=(.34, -.46, .16), gway=(.05, -.80, .62), sail=26, hu=24, bd=14)
-act(m, 'attack', 2.1, [(0, G0), (.14, dict(gat=(.40, -.30, .20), gway=(-.1, -.3, 1), hd=(0, 20, 0))), (.28, AIM), (.445, AIM), (.485, KICK), (.60, {**AIM, 'gat': (.31, -.60, .02), 'gway': (.06, -.96, .22), 'sail': 6}), (1, G0)], stop=('gat', 'gway'), also=life); m.clips['pistol'] = m.clips['attack']
+AIM = dict(aim=1, hip=(.02, -.03, -.09), pel=(2, -20, 0), sp=(0, -16, -2), hd=(-2, 34, 0), L=(.08, -.34, 0, 0, 8), R=(-.12, .22, 0, 0, -44), gat=(.58, -.54, .02), gway=(0, -1, .02), rh=(-.50, .16, -.40), rf=(-.3, .3, -1), hu=16)
+KICK = dict(hip=(.02, .05, -.06), sp=(-8, -22, -4), hd=(-4, 40, 0), gat=(.56, -.38, .22), gway=(0, -.80, .62), sail=26, hu=24, bd=14)
+act(m, 'attack', 2.1, [(0, G0), (.14, dict(gat=(.40, -.30, .20), gway=(-.1, -.3, 1), hd=(0, 20, 0))), (.28, AIM), (.445, AIM), (.485, KICK), (.60, {**AIM, 'gat': (.58, -.50, .06), 'gway': (0, -.96, .22), 'sail': 6}), (1, G0)], stop=('gat', 'gway'), also=life); m.clips['pistol'] = m.clips['attack']
 # the anchor let out on its chain and drawn round before him, wide
 act(m, 'attack2', 2.4, [(0, G0), (.16, dict(hip=(-.02, .04, -.10), pel=(0, -30, 0), sp=(2, -26, 4), hd=(0, 46, 0), rh=(-.58, .26, -.14), rf=(-.6, .8, -.2), rp=(.2, 0, 1), L=(.10, -.26, 0, 0, 10), R=(-.12, .24, 0, 0, -40), ext=.05)), (.30, dict(pel=(0, -42, 0), sp=(0, -40, 6), hd=(0, 66, 0), rh=(-.52, .40, .06), rf=(-.35, 1, .10), ext=.45, sail=-10)), (.45, dict(hip=(0, -.12, -.16), pel=(6, 14, 0), sp=(14, 16, -6), hd=(-8, -16, 0), rh=(-.20, -.62, -.10), rf=(-.10, -1, -.10), ext=1.05, sail=30, bd=16, gat=(.46, .02, -.26), gway=(.35, -.3, .9))), (.56, dict(pel=(4, 20, 0), sp=(12, 24, -6), hd=(-6, -34, 0), rh=(.22, -.54, -.16), rf=(1, -.70, -.05), rp=(0, -.4, 1), ext=.85, L=(.14, -.20, 0, 0, 26))), (.70, dict(rh=(.10, -.40, -.36), rf=(.7, -.5, -.6), ext=.20, sail=8)), (.84, dict(pel=(2, 6, 0), sp=(4, 6, 0), hd=(-4, 0, 0), rh=(-.36, -.26, -.48), rf=(-.05, -.5, -1), rp=(1, 0, 0), ext=.05)), (1, G0)], also=life)
 # an order given: the anchor up, and down upon whom it is meant for

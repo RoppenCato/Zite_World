@@ -29,6 +29,9 @@ def f(i, r): return lowpass(voice("lion_call", i + 3, .72, 1.4), 900)
 @snd("mount_starwyrm_idle", 2, -31, far=20, what="The starwyrm mutters")
 def f(i, r): return hall(lowpass(voice("dragon_growl", i + 1, 1.7, 1.6, 160), 2400), .9, -12)
 
+@snd("mount_cast", 2, -25, far=20, what="He calls his mount: two notes whistled, and light gathers for a second and a bit")
+def f(i, r): return hall(mix((note("flute", "D5", .75, .22), .02, 0), (note("flute", "A5", .8, .5), .24, 0), (twinkle(1.1, r, SWEET, 12, fall=.25, when=lambda u: np.sqrt(u)), .1, -13), (whoosh(1.1, r, (0, 300), (1.0, 1500), wide=1.2, pink=.8, up=.9), 0, -12)), 1.0, -12, 5200)
+
 import kit
 _K = kit._where()
 if __name__ == "__main__": run()

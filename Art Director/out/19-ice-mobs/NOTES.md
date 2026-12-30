@@ -14,9 +14,8 @@
 
 **For the game (Roland, GD)**
 - `minds.json` has `"anim": "attack2"` for frost_bite (ice_wolf, rare_snowmane), leap (rare_snowmane), snowball (yeti) and cleave (frost_giant). Take those out and the clips with the blows' own names play.
-- Every blow lands at .45 of its clip. Of the marsh creatures some do not yet (bone_archer attack, Mawgrim head_slam, latch, volley, great_hex): they are being timed again.
-- `cast` loops here; in the marsh creatures it plays once until they are built again.
+- Every blow lands at .45 of its clip, and `cast` goes round; the marsh creatures do so too now.
 
-**Weak:** the elemental's face is small from far (being mended). The giant's axe is hidden behind him from the left while he walks. The yeti's death slides .36 m.
+**Weak:** The giant's axe is hidden behind him from the left while he walks. Falling, the yeti moves .34 m and the giant .36 m from their place.
 **Not tested:** nothing seen in the game; movements judged from still moments only.
 **Origin:** made here by script (`tools/zite/make/mobs_c/`); walks and blows of the two-legged from Mixamo (Robin, 2026-12-29: may be used), the rest keyed by script.

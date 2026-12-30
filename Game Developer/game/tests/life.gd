@@ -1,9 +1,11 @@
 extends Bot
 ## Lives a whole life by itself: fells what is of his level where it lives, takes what it leaves, wears what is better, learns, puts his talents, and goes on to the next place; says for each level how long it took, how
-## near he came to falling and what he wears. Owner: Roland, GD. Not one of tools/all.sh: it takes minutes.
+## near he came to falling and what he wears. Owner: Norm. Not one of tools/all.sh: it takes minutes.
 ##     T=900 MOST=880 sh tools/play.sh life C:/folder class=warrior to=15        class=warrior|magician  from=1  to=60  tree=warlord ...  quests=0.72 (what quests give beside each kill)  boss=1 (the bosses of his level too)
+##     taste=10 by=2: he does not live from level to level: he is set to each second level in uncommon things of it (dress=rare: others) and fights ten times; kinds=1: each kind of mob by itself, and what struck him
 ## He is carried between areas; the way is reckoned at a run (5.4 m/s). What he cannot tell: whether it is fun.
 
+const LATE := {"w_second_wind": 0.5, "w_iron_skin": 0.5, "w_aegis": 0.45}      ## what he keeps until he has no more health than that
 const TREES := {"warrior": "berserker", "magician": "pyromancer"}
 var walked := 0.0        ## seconds of way he was carried
 var kills := 0
@@ -14,7 +16,10 @@ var level_kills := 0
 var worn := {}
 var found := {}
 var places := {}
-var kinds := {}          ## of each kind: [fights, seconds, share of his health lost, most foes at once, falls]
+var kinds := {}          ## of each kind: [fights, seconds, share of his health struck off him, most foes at once, falls, {what struck him: share}]
+var now := []            ## the row of kinds that is being filled,
+var many := 1            ## and how many were at him at once
+var sums := [0, 0.0, 0.0, 0]   ## of the level: fights, seconds, share struck off him, falls
 
 func play() -> void:
 	var cls := str(Main.args.get("class", "warrior"))
@@ -27,9 +32,13 @@ func play() -> void:
 		Sheet.outfit(from, "uncommon", true)
 		Sheet.learn_all()
 	Bus.it.felled.connect(_felled)
+	Bus.it.hit.connect(_hurt)
 	Bus.it.got.connect(func(i: Dictionary, _n: int) -> void: if i.has("rarity") and i.has("slot"): found[i.rarity] = int(found.get(i.rarity, 0)) + 1)
 	Trial.watches = true      # he heeds the shapes on the ground
 	_grow()
+	if Main.args.has("taste"):
+		await _taste(from, to)
+		return
 	while Sheet.level < to:
 		var was := Sheet.level
 		var t0 := played + walked
@@ -42,19 +51,79 @@ func play() -> void:
 			await _hunt()
 			if falls - fell > 6:
 				say("!! level %d: he falls again and again (%s)" % [was, _where()])
-				for k: String in kinds: say("      %-22s %2d fights, %4.1f s, costs %3.0f %%, %3.1f at once, %d falls" % [k, kinds[k][0], kinds[k][1] / kinds[k][0], kinds[k][2] / kinds[k][0] * 100.0, float(kinds[k][3]) / kinds[k][0], kinds[k][4]])
+				_kinds()
 				return
 		if Sheet.level == was: return say("!! level %d does not end: %d fights, xp %d of %d, %s" % [was, guard, Sheet.xp, Rules.xp_to(was), _where()])
 		if Main.args.has("kinds"):
-			for k: String in kinds: say("      %-22s %2d fights, %4.1f s, costs %3.0f %%, %3.1f at once, %d falls" % [k, kinds[k][0], kinds[k][1] / kinds[k][0], kinds[k][2] / kinds[k][0] * 100.0, float(kinds[k][3]) / kinds[k][0], kinds[k][4]])
-			kinds.clear()
+			_kinds()
+		kinds.clear()
+		_quests(was)
 		_grow()
 		var m := (played + walked - t0) / 60.0
-		say("level %2d in %4.1f min, %2d felled, %d falls, least health %2.0f %%, coins %d, %s" % [was, m, kills - level_kills, falls - fell, least * 100.0, Sheet.coins, _wears()])
+		say("level %2d in %4.1f min, %2d felled, %d falls, a fight %4.1f s and %2.0f %%, coins %d, %s" % [was, m, kills - level_kills, falls - fell, sums[1] / maxf(1.0, sums[0]), sums[2] / maxf(1.0, sums[0]) * 100.0, Sheet.coins, _wears()])
+		sums = [0, 0.0, 0.0, 0]
 	say("from %d to %d in %.1f hours; %d felled, %d falls; found %s" % [from, to, (played + walked) / 3600.0, kills, falls, str(found)])
 
+## Whatever strikes him, on the way to a fight, in it or after it, belongs to the one he set out for.
+func _hurt(_a: Unit, b: Unit, n: float, h: Dictionary) -> void:
+	if b != Combat.hero or now.is_empty(): return
+	many = maxi(many, Mobs.list.filter(func(u: Unit) -> bool: return not u.dead and u.foe and u.in_fight).size())
+	var part := n / b.hp_max
+	now[2] += part
+	sums[2] += part
+	now[5][h.id] = float(now[5].get(h.id, 0.0)) + part
+	if h.get("absorbed", 0.0) > 0.0: now[5]["(his shield took)"] = float(now[5].get("(his shield took)", 0.0)) + float(h.absorbed) / b.hp_max
+
+func _kinds() -> void:
+	for k: String in kinds:
+		var K: Array = kinds[k]
+		var by: Array = K[5].keys()
+		by.sort_custom(func(a: String, b: String) -> bool: return K[5][a] > K[5][b])
+		say("      %-22s %2d fights, %4.1f s, costs %3.0f %%, %3.1f at once, %d falls   (%s)" % [k, K[0], K[1] / K[0], K[2] / K[0] * 100.0, float(K[3]) / K[0], K[4], ", ".join(by.slice(0, 5).map(func(b: String) -> String: return "%s %.0f" % [b, K[5][b] / K[0] * 100.0]))])
+
+## Level by level a few fights each, in things of the level.
+func _taste(from: int, to: int) -> void:
+	var n := int(Main.args.taste)
+	for level in range(from, to + 1, int(Main.args.get("by", "1"))):
+		Sheet.set_level(level)
+		Sheet.outfit(level, str(Main.args.get("dress", "uncommon")), Main.args.get("hands", "2") == "2")
+		Sheet.learn_all()
+		_grow()
+		Sheet.give(Items.make(Loot.potion(level)), 5 - mini(5, Sheet.count(Loot.potion(level))))
+		kinds.clear()
+		sums = [0, 0.0, 0.0, 0]
+		var guard := 0
+		while int(sums[0]) < n and guard < n * 3:
+			guard += 1
+			Sheet.xp = 0
+			await _hunt()
+			if Sheet.level != level: Sheet.set_level(level)
+		say("level %2d: %4.1f s, %3.0f %% a fight, %d falls in %d" % [level, sums[1] / maxf(1.0, sums[0]), sums[2] / maxf(1.0, sums[0]) * 100.0, sums[3], sums[0]])
+		now = []
+		if Main.args.has("kinds"): _kinds()
+
+## The things the quests of a level give (their xp is in quests=): of what he may choose the better one. Those of bosses only with boss=1.
+func _quests(level: int) -> void:
+	for id: String in Data.table("quests").quests:
+		var q: Dictionary = Data.table("quests").quests[id]
+		if int(q.level) != level or not Main.args.has("boss") and q.tasks.any(func(t: Dictionary) -> bool: return t.kind == "boss"): continue
+		for g: Dictionary in q.get("with", []) + q.get("gift", []): Sheet.give(Quests.make(g, id), int(g.get("n", 1)))
+		var best := {}
+		var most := -INF
+		for c: Dictionary in Quests.picks(id):
+			var w := _worth(c) - (_worth(Sheet.gear.get(c.slot, {})) if c.get("slot", "") in Sheet.gear else 0.0)
+			if w > most:
+				most = w
+				best = c
+		if best: Sheet.give(best)
+		Sheet.gain_coins(Quests.coins(id))
+	_dress()
+
 func _felled(u: Unit, _by: Unit) -> void:
-	if u == Combat.hero: falls += 1
+	if u == Combat.hero:
+		falls += 1
+		sums[3] += 1
+		if now: now[4] += 1
 	elif u.foe:
 		kills += 1
 		var q := float(Main.args.get("quests", "0.72"))
@@ -104,29 +173,25 @@ func _hunt() -> void:
 		walked += 8.0
 		await secs(1.5)
 		return
-	if Combat.hero.share() < 0.55 or (Combat.hero.power_kind == "mana" and Combat.hero.power < Combat.hero.power_max * 0.35):
+	if Combat.hero.share() < 0.7 or (Combat.hero.power_kind == "mana" and Combat.hero.power < Combat.hero.power_max * 0.35):
 		await until(func() -> bool: return Combat.hero.share() > 0.9 and (Combat.hero.power_kind != "mana" or Combat.hero.power > Combat.hero.power_max * 0.85) or Combat.hero.in_fight, 40.0)
 	Combat.aim_at(to)
+	var K: Array = kinds.get_or_add("%s %+d" % [to.id, to.level - Sheet.level], [0, 0.0, 0.0, 0, 0, {}])
+	now = K
+	many = 1
 	var near := 6.0 if Sheet.cls == "warrior" else 24.0
 	await go(to.at.x, to.at.z, near + to.r, 25.0, func() -> bool: return Combat.hero.in_fight or hero().down)
 	if to.far(Combat.hero) > 40.0 and not Combat.hero.in_fight:      # he found no way
 		walked += 5.0
 		var p := to.at + Vector3(hero().at.x - to.at.x, 0, hero().at.z - to.at.z).normalized() * near
 		await tp(p.x, p.z)
-	var before := Combat.hero.share()
-	var many := [1]
-	var count := func(_a: Unit, b: Unit, _n: float, _h: Dictionary) -> void:
-		if b == Combat.hero: many[0] = maxi(many[0], Mobs.list.filter(func(u: Unit) -> bool: return not u.dead and u.foe and u.in_fight).size())
-	Bus.it.hit.connect(count)
 	var r := await bout(to, 45.0)
-	Bus.it.hit.disconnect(count)
 	least = minf(least, Combat.hero.share())
-	var K: Array = kinds.get_or_add("%s %+d" % [to.id, to.level - Sheet.level], [0, 0.0, 0.0, 0, 0])
 	K[0] += 1
 	K[1] += r.get("t", 0.0)
-	K[2] += before - (0.0 if hero().down else Combat.hero.share())
-	K[3] += many[0]
-	if hero().down: K[4] += 1
+	K[3] += many
+	sums[0] += 1
+	sums[1] += r.get("t", 0.0)
 	if r.get("t", 0.0) >= 44.0 and not to.dead:
 		say("!! level %d: %s (level %d) did not fall in 45 s, it has %.0f %% left, %.0f m off" % [Sheet.level, to.id, to.level, to.share() * 100.0, to.far(Combat.hero)])
 		Mobs.remove(to)
@@ -139,7 +204,7 @@ func _hunt() -> void:
 	_dress()
 	await step(6)
 
-## One whom he chose, and whoever comes to its help; then he breathes. He steers by the keys, steps out of the shapes on the ground (four of five, and not at once), drinks when it goes badly.
+## One whom he chose, and whoever comes to its help; then he breathes. He steers by the keys, steps out of the shapes on the ground (four of five, and not at once), drinks when it goes badly, keeps what saves him until then.
 func bout(first: Unit, most := 45.0) -> Dictionary:
 	var t := 0.0
 	var h := Combat.hero
@@ -164,13 +229,15 @@ func bout(first: Unit, most := 45.0) -> Dictionary:
 		else: reacts += F
 		var go_ := Vector3.ZERO
 		if danger and heeds and reacts > 0.35: go_ = Trial.step(to.at + (h.at - to.at).normalized() * (reach + to.r))
-		elif to.far(h) > reach: go_ = (to.at - h.at).normalized()
+		elif not warrior and to.is_("root") and to.far(h) < 9.0 and h.cast.is_empty(): go_ = (h.at - to.at).normalized()      # it is frozen to the ground: away from it
+		elif to.far(h) > reach or not warrior and to.far(h) > 4.0 and not Combat.sees(h, to): go_ = (to.at - h.at).normalized()      # he goes where he sees it
 		_keys(go_)
 		if go_ == Vector3.ZERO or warrior:
 			if not Does.attacking: Combat.attack(true)
 			if roundi(t / F) % 6 == 0 and h.cast.is_empty():
-				if h.share() < 0.35: for p: String in ["potion_health_1", "potion_health_2", "potion_health_3", "potion_health_4"]: if Combat.use("potion:" + p): break
+				if h.share() < 0.35: for k in range(Loot.size(Sheet.level), 0, -1): if Sheet.count("potion_health_%d" % k) and Combat.use("potion:potion_health_%d" % k): break
 				for id: String in all:
+					if h.share() > float(LATE.get(id, 1.0)): continue
 					var N := Does.num(id)
 					if N.kind in ["cast", "channel"] and go_ != Vector3.ZERO or h.has(id) or N.aim == "round" and to.far(h) > 4.0: continue
 					if Does.soon(id) > 0.0 or Does.why_not(N, to): continue
@@ -227,6 +294,8 @@ func _grow() -> void:
 		var why := Sheet.learn(q.id, int(q.rank))
 		if why: paid = false
 	if not paid: say("   level %d: not enough coins for all the trainer has" % Sheet.level)
+	var p := Loot.potion(Sheet.level)      # four potions of his size, if he can pay them
+	while Sheet.level > 3 and Sheet.count(p) < 4 and Sheet.buy(Items.make(p)) == "": pass
 	walked += 40.0
 	var name_ := str(Main.args.get("tree", TREES[Sheet.cls]))
 	for round_ in 60:

@@ -9,10 +9,16 @@ func _dragons() -> int: return Combat.others.filter(func(u: Unit) -> bool: retur
 func _talk(words: Array) -> void:
 	await _to_emrys()
 	for i in 40:
-		for w: String in words: if _there(w):
-			await press_on(w)
-			await step(8)
-			return
+		for w: String in words:
+			if _there(w):
+				await press_on(w)
+				await step(8)
+				return
+			for b: Button in Ui.it.find_children("*", "Button", true, false):      # a row of a talk draws its words itself
+				if b.is_visible_in_tree() and str(b.get_meta("words", "")) == w:
+					click(b.get_global_rect().get_center())
+					await step(8)
+					return
 		await step(2)
 	want(false, "one may choose %s on '%s'" % [str(words), Ui.panel])
 

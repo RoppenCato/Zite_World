@@ -47,7 +47,7 @@ dB; "over" is the music over the air of the place, then the loudest effects over
 
 ## Not done, not tested
 
-- `swim_under` was 10 dB under the music in the last recording, so I lifted it 5 dB afterwards. That is reckoned, not recorded (no room at the gate); in `storm-dive-legendary.mp3` the strokes are still the softer ones.
+- (Both done since, see drop 16.) `swim_under` was 10 dB under the music in the last recording, so I lifted it 5 dB afterwards. That is reckoned, not recorded (no room at the gate); in `storm-dive-legendary.mp3` the strokes are still the softer ones.
 - The rain lines were recorded at Gull's Rest, not again in Millbrook.
 - The old near sounds (a boar's cry, a wolf's bite) still stand at the ceiling (`max_db`): open since drop 9.
 - All sounds are 120.6 MB, budget 120. Deleting the four unused starter songs (`music_snow_0`, `_dark_0`, `_coast_0`, `_cave_0`) makes it about 118.

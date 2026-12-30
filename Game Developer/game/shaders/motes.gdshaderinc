@@ -62,6 +62,9 @@ void vertex(){
     else if(k==17){ float mean=on_land(p.xz)?textureLod(w_height,land_uv(p.xz),6.).r:g; size=mix(20.,58.,own); Y=U*.34; C=vec4(mix(w_fog.rgb,light*1.05,.70),1.); a*=.95*smoothstep(46.,105.,dist)*mix(.45,1.,smoothstep(-14.,12.,mean-g)); vB=own; }
     else if(k==18){ vec3 fall=normalize(vec3(w.x*ws*2.4,-15.,w.y*ws*2.4)); Y=-fall*5.; X=normalize(cross(fall,v))*1.5; size=1.; C=vec4(mix(w_fog.rgb,light,.45)*1.06,.5); a*=.34*smoothstep(9.,17.,dist); }
     if(k<8||k==11||k==12||k==14||k==15) a*=smoothstep(size*5.,size*11.,dist);      // the larger, the earlier it fades before the lens: nothing that floats is ever a sheet over the picture
+    if(k<=1||k==3||k==4||k==5||k==7||k==11||k==14||k==15){      // nothing flies large through the picture: so much of its height at most (a petal 15 points of 1440); and between the eye and the hero, and where he fights, there is little of it
+      float most=k==1||k==11?.0105:k==3?.0070:k==14?.045:k==15?.030:k==7?.0130:.0080; size=min(size,most*dist/PROJECTION_MATRIX[1][1]); a*=smoothstep(1.6,4.2,dist);
+      vec3 h=w_hero+vec3(0.,1.,0.)-w_eye; float l=dot(h,h), u=dot(e,h)/max(l,.01); if(l<900.&&u>0.) a*=mix(1.,mix(k==3||k==4?.45:.25,1.,smoothstep(1.3,3.4,length(e-h*u)/max(u,.05))),1.-smoothstep(1.15,1.6,u)); }
     vC=vec4(C.rgb,C.a); vA=a; if(a>.003){ at=p+(X*q.x-Y*q.y)*size; }
     vec4 air=air_from(p,w_eye); vC.rgb*=1.-air.a*(k==2||k==6||k==7||k>=12&&k<=16?.55:.9); }
   VERTEX=at; vec4 P=PROJECTION_MATRIX*(VIEW_MATRIX*vec4(at,1.)); POSITION=P; vZ=P.w; }

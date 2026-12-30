@@ -28,8 +28,8 @@
 	"boss_more": {
 		"from": 20, "over": 7, "level": 0.04, "most": 2.4, "blows": 1.1, "patience": 360,
 		"own": {
-			"skarn": {"hp": 1.45},
-			"mother_murkroot": {"hp": 2.0},
+			"gorrok": {"blows": 1.17}, "skarn": {"hp": 1.45, "blows": 1.17}, "ankhamet": {"blows": 1.16},
+			"mother_murkroot": {"hp": 2.0, "blows": 1.17},
 			"mawgrim": {"blows": 1.05},
 			"hrimgar": {"blows": 1.0},
 			"dreadmoor": {"blows": 1.2},

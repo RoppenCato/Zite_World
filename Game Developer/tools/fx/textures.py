@@ -173,12 +173,18 @@ cell(np.where(k > 0, f, 0), ss(0, 0.03, k))
 rr = np.exp(-((rad - 0.74) / 0.055) ** 2)
 shine = np.exp(-(((X + 0.32) / 0.16) ** 2 + ((Y - 0.36) / 0.10) ** 2))
 cell(np.clip(rr * 0.9 + shine, 0, 1), np.clip(rr + 0.16 * ss(0.80, 0.70, rad) + shine, 0, 1))
-# 13 a sign of no known writing
+# 13 four signs of no known writing (the shader takes one of the four)
 im = Image.new("L", (S * 4, S * 4)); dr = ImageDraw.Draw(im)
-P = lambda q: [((a + 1) * S * 2, (1 - b) * S * 2) for a, b in q]
-for q in ([(-0.05, -0.75), (-0.05, 0.75)], [(-0.05, 0.62), (0.42, 0.24), (-0.05, -0.08)], [(-0.05, -0.08), (-0.46, -0.44)], [(0.10, -0.38), (0.44, -0.66)]): dr.line(P(q), fill=255, width=74, joint="curve")
+bow = lambda x0, x1, y, h: [(x0 + (x1 - x0) * t, y + h * np.sin(np.pi * t)) for t in np.linspace(0, 1, 17)]
+SIGNS = ((bow(-.52, .52, 0., .40), bow(-.52, .52, 0., -.40), bow(-.10, .10, 0., .02), [(0., .56), (0., .80)], [(-.34, .46), (-.46, .64)], [(.34, .46), (.46, .64)]),      # an eye that shines
+         ([(-.45, .15), (0., .72), (.45, .15)], [(-.45, -.62), (0., -.05), (.45, -.62)], [(-.05, -.64), (.05, -.64)]),
+         ([(r * np.cos(b), r * np.sin(b)) for b in np.linspace(.6, 11.5, 60) for r in [.06 + .052 * b]], [(-.05, -.78), (.40, -.72)]),
+         ([(.34, .74), (-.22, .46), (-.40, -.12), (-.10, -.66), (.42, -.60)], [(.04, .10), (.34, -.12)]))
+for i, sg_ in enumerate(SIGNS):
+    ox, oy = (i % 2 - .5), (.5 - i // 2)
+    for q in sg_: dr.line([((a * .46 + ox + 1) * S * 2, (1 - b * .46 - oy) * S * 2) for a, b in q], fill=255, width=38, joint="curve")
 sg = np.asarray(im.resize((S, S), Image.LANCZOS)) / 255.0
-gs = blur(sg, 9, False)
+gs = blur(sg, 5, False)
 cell(np.clip(sg * 0.95 + gs * 0.3, 0, 1), np.clip(sg + gs * 0.8, 0, 1))
 # 14 a feather
 h = (Y + 0.92) / 1.84
@@ -262,9 +268,9 @@ def storm(d):
 def shield(d):
     ring(d, 0.98, 0.030); ring(d, 0.90, 0.007); ring(d, 0.66, 0.018); signs(d, 0.71, 0.86, 16, 7, 0.016, True)
     for k in range(2): poly(d, [(0.65, np.pi / 4 * (2 * i + k)) for i in range(4)], 0.016)
-    for i in range(4):
-        a = T * i / 4; poly(d, [(0.0, 0), (0.44, a)], 0.014, False); poly(d, [(0.44, a), (0.34, a + 0.32)], 0.014, False); poly(d, [(0.44, a), (0.34, a - 0.32)], 0.014, False)
-    ring(d, 0.20, 0.014)
+    for i in range(8):
+        a = T * (i + 0.5) / 8; poly(d, [(0.22, a), (0.35, a + 0.20), (0.46, a), (0.35, a - 0.20)], 0.014)
+    ring(d, 0.17, 0.014); dot(d, 0, 0, 0.05)
 def rose(d):
     ring(d, 0.98, 0.010); ring(d, 0.95, 0.004)
     for n, r, s in ((12, 0.46, 0.44), (8, 0.24, 0.22)):
@@ -290,7 +296,7 @@ def night(d):
     for i in range(3):
         a = np.pi / 2 + T * i / 3; cx, cy = pt(0.42, a); s = 0.21 * C
         d.ellipse([cx - s, cy - s, cx + s, cy + s], fill=255); ox, oy = pt(0.35, a); s *= 0.90; d.ellipse([ox - s, oy - s, ox + s, oy + s], fill=0)
-    poly(d, [(0.66, np.pi / 2 + T * i / 3) for i in range(3)], 0.007); poly(d, [(0.66, -np.pi / 2 + T * i / 3) for i in range(3)], 0.007)
+    poly(d, [(0.67, np.pi / 2 + T * (i * 4 % 9) / 9) for i in range(9)], 0.007)
     d.polygon([pt(0.16, 0), pt(0.07, np.pi / 2), pt(0.16, np.pi), pt(0.07, -np.pi / 2)], fill=255); dot(d, 0, 0, 0.0)
 save("runes_a.png", *[circle(f) for f in (arcane, sun, snow, storm)])
 save("runes_b.png", *[circle(f) for f in (shield, rose, wreath, night)])

@@ -29,6 +29,14 @@ static var _counted := {}
 static var _took := 0.0            ## rage of the last Headsman's Due
 static var _spark_fx: Fx.Handle
 
+static func let_go() -> void:
+	Does.spark(-1)
+	if _spark_fx: _spark_fx.stop()
+	if _ice_fx: _ice_fx.stop()
+	_spark_fx = null
+	_ice_fx = null
+	_ice = 0
+
 static func start() -> void:
 	_has = {}
 	_has_at = -1

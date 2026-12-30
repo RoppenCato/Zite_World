@@ -2,6 +2,7 @@ extends Bot
 ## The effects, each by itself on a plain stage, in the evening and by day, six moments of its life in a row: sheets of pictures to look at.
 ##   sh tools/play.sh fx C:/folder only=m_fireball_hit,m_meteor_       names, or how they begin        rows=3 (effects a sheet)  shots=6  day=0 (evening alone)  far=9 (metres from the hero)  lv=60  secs=0.5 (only so much of its life)  crit=1  near=0 (from where he sees it in the game; else closer)
 ##   sh tools/play.sh fx C:/folder cost=1                              what sixty at once cost: W=3440 H=1440 before it
+##   sh tools/play.sh fx C:/folder only=loot_glow@rarity=4&scale=2     with more said to it
 ## ARGS W=640 H=360 most=600
 const Y := 400.0
 
@@ -16,6 +17,7 @@ class Dummy extends Unit:
 		return chest()
 
 var cam: Camera3D
+var with_ := ""      # what else this one is told
 var stage: Node3D
 var a := Dummy.new()
 var b := Dummy.new()
@@ -39,7 +41,7 @@ func play() -> void:
 		var hh := strips[0].get_height()
 		var sheet := Image.create_empty(w, hh * strips.size(), false, strips[0].get_format())
 		for j in strips.size(): sheet.blit_rect(strips[j], Rect2i(0, 0, w, hh), Vector2i(0, j * hh))
-		sheet.save_jpg(out.path_join("fx_%s.jpg" % some[0]), 0.90)
+		sheet.save_jpg(out.path_join("fx_%s.jpg" % (some[0] as String).validate_filename().replace("&", "_")), 0.90)
 		say("fx_%s.jpg: %s" % [some[0], ", ".join(some)])
 
 func _stage() -> void:
@@ -103,9 +105,9 @@ func _place(far: float, near := true) -> void:
 		cam.position = Vector3(2.4, Y + 2.9, 3.4)
 		cam.look_at(Vector3(0.3, Y + 0.7, -far * 0.5))
 	else:      # as he sees it in the game
-		cam.fov = 54.0
+		cam.fov = float(Main.args.get("lens", "54"))
 		cam.position = Vector3(0.9, Y + 3.3, 7.4)
-		cam.look_at(Vector3(0.2, Y + 1.1, -far * 0.55))
+		cam.look_at(Vector3(0.2, Y + 1.1, -far * (0.55 if cam.fov > 45.0 else 0.95)))
 	cam.make_current()
 
 ## What each kind of name is given.
@@ -140,7 +142,7 @@ func _begin(id: String) -> Array:
 		_:
 			o = {"at": b.chest(), "unit": null}
 			o.erase("unit")
-	var at: Dictionary = Data.table("fx").get("show", {}).get(id, {})      # how it wants to be shown, when that differs
+	var at := _show(id)      # how it wants to be shown, when that differs
 	for k: String in at:
 		match k:
 			"secs": secs = at.secs
@@ -150,17 +152,25 @@ func _begin(id: String) -> Array:
 				o.unit = a if at.unit == "me" else b
 				o.erase("at")
 			"to": o.to = b if at.to == "foe" else a
-			"from": o.from = a if at.from == "me" else b
-			"near", "far": pass
+			"from": o.from = a.spot("weapon") if at.from == "me" else b.spot("mouth")
+			"near", "far", "runs", "sweeps": pass
+			"from_up": o.from = b.at + Vector3(3.0, float(at.from_up), 2.0)
+			"across":      # from one side of the picture to the other
+				o.from = Vector3(-float(at.across) * 0.5, Y + 1.4, b.at.z)
+				o.to = Vector3(float(at.across) * 0.5, Y + 1.4, b.at.z)
+			"tint", "colour": o[k] = Color(str(at[k]))
 			_: o[k] = at[k]
 	if Main.args.has("secs"): secs = float(Main.args.secs)
 	if Main.args.has("crit"): o.crit = true
+	for q: String in with_.split("&", false): o[q.get_slice("=", 0)] = float(q.get_slice("=", 1)) if q.get_slice("=", 1).is_valid_float() else q.get_slice("=", 1)
 	return [o.merged(lv), secs, stops]
 
 func _strip(id: String, hour: float) -> Image:
+	with_ = id.get_slice("@", 1) if id.contains("@") else ""
+	id = id.get_slice("@", 0)
 	World.at_hour(hour)
 	Fx.it.clear()
-	var show_: Dictionary = Data.table("fx").get("show", {}).get(id, {})
+	var show_ := _show(id)
 	_place(float(Main.args.get("far", show_.get("far", 7.0))), int(float(str(Main.args.get("near", show_.get("near", 1))))) == 1)
 	var g := _begin(id)
 	var o: Dictionary = g[0]
@@ -175,6 +185,15 @@ func _strip(id: String, hour: float) -> Image:
 	else: h = Fx.play(id, o)
 	var pics: Array[Image] = []
 	for f in frames + 1:
+		if show_.has("runs"):      # it runs by, from the left to the right
+			var w2 := (f * F - secs_of(g) * 0.45) * float(show_.runs)
+			var p := Vector3(w2, Y, b.at.z)
+			if o.has("unit"):
+				b.at = p
+				b.yaw = PI / 2.0
+				b.node.position = p
+			else: h.move(p)
+		if show_.has("sweeps"): h.reach(b.spot("mouth"), Vector3(lerpf(-7.0, 7.0, f / float(frames)), Y + 0.6, 2.0))
 		if g[2] > 0.0 and f == roundi(g[2] / F): h.stop()
 		var see := f in at
 		if see:
@@ -191,6 +210,14 @@ func _strip(id: String, hour: float) -> Image:
 		pics[i].resize(w, w * 9 / 16, Image.INTERPOLATE_LANCZOS)
 		s.blit_rect(pics[i], Rect2i(0, 0, w, w * 9 / 16), Vector2i(i * w, 0))
 	return s
+
+func secs_of(g: Array) -> float: return g[1]
+## How a name is shown: as the shape it is drawn as ("@slam"), with what it says itself.
+func _show(id: String) -> Dictionary:
+	var S: Dictionary = Data.table("fx").get("show", {})
+	var row: Dictionary = Data.table("fx").rows.get(id, {})
+	var d: Dictionary = S.get("@" + str(row.get("do", id)), {}).merged(S.get(row.get("like", ""), {}), true)
+	return d.merged(S.get(id, {}), true)
 
 func _go(n: int) -> void:
 	for i in n:

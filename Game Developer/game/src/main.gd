@@ -41,7 +41,7 @@ func _ready() -> void:
 	Folk.start(self)
 	Score.start()
 	World.on_built.append(_landed)
-	Save.keep("hero", func() -> Dictionary: return {"at": hero.at, "yaw": hero.yaw, "hp": hero.hp, "power": Combat.hero.power}, _stand)
+	Save.keep("hero", func() -> Dictionary: return {"at": hero.at, "yaw": hero.yaw, "hp": hero.hp if Save.began else 0.0, "power": Combat.hero.power}, _stand)
 	if args.has("bot"):
 		var test: GDScript = load("res://tests/%s.gd" % args.bot)
 		if test and test.can_instantiate(): add_child(test.new())

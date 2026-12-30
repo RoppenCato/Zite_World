@@ -13,7 +13,6 @@ func play() -> void:
 	var r := RegEx.create_from_string("Snd\\.(?:play|at|cut|bed)\\(\"([a-z_0-9]+)\"")
 	for f in _scripts("res://src"):
 		for m in r.search_all(FileAccess.get_file_as_string(f)): want_quiet(I.sounds.has(m.get_string(1)), "%s asks for '%s', and there is none" % [f, m.get_string(1)])
-	Foes.peace = true
 	Snd.heard.clear()
 	var s := World.spot("start")
 	await tp(s.x, s.z)

@@ -90,10 +90,11 @@ class Spell extends Control:
 		var hue := UiLook.hue("dim")
 		if rank == 0:
 			w = "From a talent" if a.has("talent") else "Level %d" % first
-			if not a.has("talent") and Sheet.level >= first:
+			if a.has("quest") and Sheet.level >= first: w = "From a quest: %s" % UiQuestTools.giver_of(id)
+			elif not a.has("talent") and Sheet.level >= first:
 				w = "At the trainer"
 				hue = UiLook.hue("good")
-		elif rank < ranks.size() and Sheet.level >= int(ranks[rank].get("level", 1)) and not a.has("talent"):
+		elif rank < ranks.size() and Sheet.level >= int(ranks[rank].get("level", 1)) and not a.has("talent") and not a.has("quest"):
 			w += ", the next at the trainer"
 			hue = UiLook.hue("good")
 		elif a.get("kind", "") == "passive": w += ", always at work"

@@ -11,6 +11,7 @@ var frames: UiFrames
 var bars: UiBars
 var track: UiTrack
 var mini: UiMini
+var still := false                  ## a scene plays (the little dragon comes out of its egg): whatever is to be told waits until it is over
 var fan: UiFanfare
 
 var _said: Array = []               ## {text, hue, t}
@@ -130,9 +131,25 @@ func _quest(id: String, state: String) -> void:
 
 func tick(dt: float) -> void:
 	_t += dt
+	still = DawnScene.phase != ""
 	var on: bool = not unseen and not "title" in Ui.shown and not "make" in Ui.shown and (Save.began or Main.args.has("quiet")) and Main.it.hero != null
 	visible = on or _said.size() > 0
 	for c: Control in [plates, numbers, track, mini, frames, bars, fan]: c.visible = on
+	if not still: _tells(dt)
+	if ask != "": _ask_was = ask
+	_ask_a = move_toward(_ask_a, 1.0 if ask != "" and Ui.panel == "" else 0.0, dt * 9.0)
+	if on:
+		plates.tick(dt)
+		numbers.tick(dt)
+		frames.tick(dt)
+		bars.tick(dt)
+		track.tick(dt)
+		mini.tick(dt)
+		fan.tick(dt)
+	queue_redraw()
+
+## The words, the names of places, what he got: each has its time.
+func _tells(dt: float) -> void:
 	for q: Dictionary in _said: if not _holds(q): q.t += dt
 	_said = _said.filter(func(q: Dictionary) -> bool: return q.t < 3.2)
 	for q: Dictionary in _got: q.t += dt
@@ -154,17 +171,6 @@ func tick(dt: float) -> void:
 	if _story and not Ui.pauses():
 		_story.t += dt
 		if _story.t > _story.for: _story = {}
-	if ask != "": _ask_was = ask
-	_ask_a = move_toward(_ask_a, 1.0 if ask != "" and Ui.panel == "" else 0.0, dt * 9.0)
-	if on:
-		plates.tick(dt)
-		numbers.tick(dt)
-		frames.tick(dt)
-		bars.tick(dt)
-		track.tick(dt)
-		mini.tick(dt)
-		fan.tick(dt)
-	queue_redraw()
 
 ## A place in the world on the glass, or null when it is behind the eye or far beside it.
 static func on_glass(p: Vector3) -> Variant:
@@ -172,6 +178,9 @@ static func on_glass(p: Vector3) -> Variant:
 	if c == null or c.is_position_behind(p): return null
 	var q := c.unproject_position(p)
 	return q if Rect2(Vector2.ZERO, Ui.size()).grow(80.0).has_point(q) else null
+
+## What can be struck and is no foe (a crystal of the Dawn Stair, the post in the yard): it has a name, no level and no life to be seen.
+static func thing(u: Unit) -> bool: return u.has_method("lives_on") or u is PracticeDummy and not (u as PracticeDummy).mortal
 
 ## The colour a level has beside his own: red orange yellow green grey.
 static func danger(l: int) -> Color:
@@ -182,19 +191,20 @@ func _draw() -> void:
 	if unseen: return
 	var s := Ui.stage()
 	var mid := s.get_center().x
-	if bars.visible:
+	if bars.visible and not still:
 		_places(mid, s)
 		_loot(s)
+	if bars.visible:
 		_prompt(mid, s)
 		_teach(mid, s)
-	_lines(mid, s)
+	if not still: _lines(mid, s)
 	if bars.visible: _boss_words(mid, s)
 	Report.draw(self, Ui.size().x)
 
 ## Where the name of a place stands now: no name over a head lies there.
 func place_area() -> Rect2:
 	var q := _head if _head else _sub
-	if q.is_empty() or fan.busy() and q == _head or _quiet > 0.9: return Rect2()
+	if still or q.is_empty() or fan.busy() and q == _head or _quiet > 0.9: return Rect2()
 	var big := q == _head
 	var s := Ui.stage()
 	var w := maxf(minf(760.0, UiLook.wide(q.text, 46 if big else 28, UiLook.title)), UiLook.wide(str(q.words), 19, UiLook.soft)) + 16.0
@@ -291,6 +301,7 @@ func _holds(q: Dictionary) -> bool: return q.hue in ["quest", "good"] and q.t < 
 func lines_area() -> Rect2:
 	var w := 0.0
 	var n := 0
+	if still: return Rect2()
 	for q: Dictionary in _said:
 		if _holds(q): continue
 		for l in UiLook.broken(q.text, 640.0, 20, UiLook.strong):

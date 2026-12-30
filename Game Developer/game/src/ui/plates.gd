@@ -93,7 +93,8 @@ func _foe(u: Unit, d: float, far: float) -> void:
 	var p: Variant = UiHud.on_glass(u.head() + Vector3(0, 0.32, 0))
 	if p == null: return
 	var hurt := u.hp < u.hp_max - 0.5 or u.in_fight
-	var bar: bool = u.foe and (aimed or hurt or Save.settings.get("plates", false))
+	var thing := UiHud.thing(u)
+	var bar: bool = u.foe and not thing and (aimed or hurt or Save.settings.get("plates", false))
 	if not aimed and not hurt and d > 20.0 and u.rank == "" and not Save.settings.get("plates", false): return
 	var a := clampf((far - d) / 5.0, 0.0, 1.0)
 	if not aimed: a *= 0.92
@@ -103,7 +104,7 @@ func _foe(u: Unit, d: float, far: float) -> void:
 	var s := 17 if aimed else 15
 	var c := UiHud.danger(u.level) if u.foe else UiLook.hue("good")
 	var w := (112.0 if aimed else 88.0) * (1.25 if great else 1.0)
-	var lw := UiLook.wide(str(u.level), s - 1, UiLook.strong)
+	var lw := UiLook.wide(str(u.level), s - 1, UiLook.strong) if not thing else -6.0
 	var nw := UiLook.wide(name_, s, UiLook.strong)
 	p = _free(p, maxf(w, nw + lw + 6.0), 46.0 if aimed else 28.0 if bar else 16.0, 24.0 if bar else 4.0)
 	if p == null: return
@@ -111,7 +112,7 @@ func _foe(u: Unit, d: float, far: float) -> void:
 	var x: float = p.x - (nw + lw + 6.0) * 0.5
 	var y: float = p.y - (12.0 if bar else 2.0)
 	if aimed: UiLook.put(self, "glow", Vector2(p.x, y + 2.0), w * 1.9, Color(1.0, 0.85, 0.4, 0.20 * a))
-	UiLook.write(self, str(u.level), Vector2(x, y), s - 1, Color(c, a), UiLook.strong, 0.0, 2.5)
+	if not thing: UiLook.write(self, str(u.level), Vector2(x, y), s - 1, Color(c, a), UiLook.strong, 0.0, 2.5)
 	UiLook.write(self, name_, Vector2(x + lw + 6.0, y), s, Color(1, 1, 1, a) if u.rank == "" else UiLook.hue("legendary" if u.rank == "boss" else "crit" if u.rank == "elite" else "rare", a).lightened(0.3), UiLook.strong, 0.0, 2.5)
 	if great: Icons.draw_sign(self, "crown" if u.rank != "rare" else "star", Vector2(x - 12.0, y - 5.0), 16.0, Color(UiLook.hue("metal"), a))
 	if not bar: return

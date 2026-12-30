@@ -76,6 +76,14 @@ static func picture(id: String) -> Array:
 ## All of them but this one are let go.
 static func only(id: String) -> void:
 	for q: String in _tex.keys(): if q != id: _tex.erase(q)
+	for q: String in _asked.keys():
+		if q == id or ResourceLoader.load_threaded_get_status(_file(q)) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
+		ResourceLoader.load_threaded_get(_file(q))      # else it is kept for whoever asked
+		_asked.erase(q)
+## He is in this page's land now: it is there when he opens the map, and the one before is let go.
+static func here(id: String) -> void:
+	if not "map" in Ui.shown: only(id)
+	ahead(id)
 
 # ---- what he has walked ----
 

@@ -120,3 +120,32 @@ My own, small and simple (`tools/places/small.py`); they serve until Percy, AD m
 ## Later: out of the water at Gull's Rest (Chuck)
 
 - `town/gullsrest/sea_stair`, `town/gullsrest/jetty_stair`: steps down into the harbour, of the quay's stone and of the jetty's wood, 2.6 and 2.2 m wide, the top at y 0, 7 m of steps down to a flat shelf 1.4 m long at y -4.6 (one metre under the water), two posts in red and white rings with a lamp beside its foot. They serve until Percy, AD makes finer ones; the shelf must stay as deep as it is.
+
+## Later: the tailor's and the scribe's stalls (Robin's additions, 2; Chuck)
+
+All have stand-ins of the right size (`tools/places/trades.py`). Used in every town from Millbrook on; the same loom and desk everywhere, the roof is the town's own.
+
+| Id | Size | What |
+| --- | --- | --- |
+| `props/loom_a` | 1.6 x 1.0 x 1.9 | a loom, what is being woven on it in bright stripes, a shuttle, two treadles; the weaver sits at +z |
+| `props/cloth_rolls` | 1.3 x 0.9 x 1.7 | bolts of cloth in all colours on two boards, one hanging down, a basket of yarn before it |
+| `props/scribe_desk` | 1.9 x 0.8 x 1.5 | he stands at -z: a slope with an open leaf, ink and a white quill, a small lamp with a green shade that shines; five rolls with ribbons lie to the buyer |
+| `props/scroll_rack` | 1.4 x 0.4 x 1.9 | lozenges full of rolls, a shining ball and two books on top |
+| `props/sign_tailor`, `props/sign_scribe` | 0.6 x 0.2 x 0.75 | hang from a beam, y 0 above: a spool with its needle; a roll with its quill |
+| `town/<hub>/booth` | 3.6 x 2.8 x 3.5 to 4.5 | the roof over them, open to +z, posts at x 1.6, z 1.2; under its front edge at least 2.3 m free, for it hangs before him who stands there. **millbrook** green shingles, blue posts, flower boxes on the eaves; **lanternroot** the cap of a great mushroom on four roots, shining below; **anvilrest** hewn stone and slates; **aurenhal** a turquoise and white tent roof that rises to a gold point; **saffra** orange and cream cloth over a high pole, carpets for a back wall; **stiltmere** reed on crooked poles, floats on a line; **emberhall** crossed beams, furs, snow; **gullsrest** a boat turned over upon four posts; **lastlight** night-blue canvas with stars sewn on, a shard for a lamp |
+
+## Later: the Dawn Stair in the Golden Sands (Robin's additions, 6; Chuck)
+
+Stand-ins in `tools/places/dawn.py`. The crystals are made; the others would be a gift. Sandstone, lapis, gold; the way up a mesa 60 m high, seen from the road to Gull's Rest.
+
+| Id | Size | What |
+| --- | --- | --- |
+| `ruins/goldsands/dawn_great`, `dawn_fire`, `dawn_frost`, `dawn_thunder` | 6.8 x 6.4 x 6.5; 2.6 x 2.6 x 2.3 | made (drop 40): each holds the meshes `dead` and `lit`; the great one has bones and opens |
+| `ruins/goldsands/dawn_shell` | 1.1 x 0.8 x 0.35 | made (drop 40): half an eggshell; the scene sets it down, nobody else |
+| `ruins/goldsands/dawn_step_a` to `_c` | 3.6 x 0.72 x 0.4 | one step, top at y 0, front to +z: whole, of two stones, broken |
+| `ruins/goldsands/dawn_rail` | 0.3 x 3 x 1.2 | two posts with a sun on each and a bronze rope, along z, joins end to end |
+| `ruins/goldsands/dawn_lamp` | 0.7 x 0.7 x 1.9 | a bowl on a pillar, a splinter of light in it |
+| `ruins/goldsands/dawn_shrine` | 4.4 x 1.7 x 3.5 | a niche with a small sun over a bowl of water, a seat at each side; its back to the rock |
+| `ruins/goldsands/dawn_gate` | 7.7 x 1.5 x 8.6 | two slender stones, the rising sun between them; way through 4.8 wide, 5.4 high |
+| `ruins/goldsands/dawn_needle` | 1.9 x 1.9 x 12 | two of them where one comes up to the top: slender, a gold point that shines by night; what one sees from the road |
+| `ruins/goldsands/dawn_floor` | 21 across, flat | rings of pale stone and lapis, a sun whose rays go to where the crystals stand |

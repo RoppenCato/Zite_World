@@ -57,6 +57,12 @@ static func tick(dt: float, M: Dictionary, jump: bool) -> void:
 			M[q] = c.lerp(grey, g)
 		M.glow_ *= 1.0 - g * 0.7
 		M.rays *= 1.0 - g * 0.6
+	var dust: float = now.sand      # a sandstorm takes the sky too
+	if dust > 0.004:
+		var c := (M.glow as Vector3).lerp(M.fog, 0.6) * Vector3(1.0, 0.80, 0.56) * 0.80
+		for q: Array in [["top", 0.80], ["mid", 0.88], ["hor", 0.92], ["far", 0.92], ["fog", 0.75], ["glow", 0.6], ["cloud", 0.8], ["under", 0.8]]: M[q[0]] = (M[q[0]] as Vector3).lerp(c, dust * q[1])
+	M.cloud *= 1.0 - 0.52 * now.storm - 0.22 * now.rain * (1.0 - now.storm)
+	M.under *= 1.0 - 0.35 * now.storm
 	M.fog_ = minf(M.fog_ * now.fog, maxf(M.fog_, 0.0065))
 	M.wind *= now.wind
 	M.clouds = minf(1.0, M.clouds + now.clouds)

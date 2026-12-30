@@ -24,6 +24,7 @@ class Kind:
 	var buf := PackedFloat32Array()
 
 static var it: Plants
+static var stood := false         ## what is solid is in Solid already (the picture was only made finer or coarser)
 static var kinds: Array[Kind] = []
 static var _wood := PackedFloat32Array()
 const W := 192
@@ -39,15 +40,16 @@ var mats: Array[ShaderMaterial] = []
 func start() -> void:
 	it = self
 	kinds = []
-	_wood = PackedFloat32Array()
-	_wood.resize(W * W)
+	if not stood:
+		_wood = PackedFloat32Array()
+		_wood.resize(W * W)
 	for f: String in ["plant_many", "crystal_many"]: mats.append(Shade.file("res://shaders/%s.gdshader" % f))
 	var js := Land.folder + "/plants.json"
 	if not FileAccess.file_exists(js): return
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(js))
 	var P := FileAccess.get_file_as_bytes(Land.folder + "/plants.bin").to_float32_array()
 	var L := World.level()
-	var fine: float = [0.42, 0.7, 1.0][L]
+	var fine: float = [0.42, 0.7, 1.15][L]
 	var n := 0
 	for id: String in d.models:
 		var q: Dictionary = d.models[id]
@@ -72,7 +74,8 @@ func start() -> void:
 		kinds.append(k)
 	var job := WorkerThreadPool.add_group_task(func(i: int) -> void: _fill(kinds[i], P), kinds.size(), -1, true)
 	WorkerThreadPool.wait_for_group_task_completion(job)
-	for k in kinds: if k.solid > 0.0: _stands(k)
+	if not stood: for k in kinds: if k.solid > 0.0: _stands(k)
+	stood = true
 	_index()
 	_far_blocks(n)
 	if n > 0 and DisplayServer.get_name() != "headless": _pictures(n)

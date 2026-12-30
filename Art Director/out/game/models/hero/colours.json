@@ -1,0 +1,113 @@
+{
+ "how": "sRGB hex, multiplied in linear light (Godot: Color(hex) as source_color). skin: body, face_n. hair: hair_n, beard_n, brows_n. eyes: iris_n. never: eyes_n, under",
+ "skin": [
+  {
+   "name": "porcelain",
+   "multiply": "#ffffff"
+  },
+  {
+   "name": "fair",
+   "multiply": "#fef0e3"
+  },
+  {
+   "name": "peach",
+   "multiply": "#f2deca"
+  },
+  {
+   "name": "golden",
+   "multiply": "#e0c4a5"
+  },
+  {
+   "name": "tan",
+   "multiply": "#c5a483"
+  },
+  {
+   "name": "bronze",
+   "multiply": "#9f7b61"
+  },
+  {
+   "name": "brown",
+   "multiply": "#815945"
+  },
+  {
+   "name": "deep",
+   "multiply": "#5d3f37"
+  }
+ ],
+ "hair": [
+  {
+   "name": "raven",
+   "multiply": "#393858"
+  },
+  {
+   "name": "dark brown",
+   "multiply": "#5b3d39"
+  },
+  {
+   "name": "chestnut",
+   "multiply": "#945f43"
+  },
+  {
+   "name": "auburn",
+   "multiply": "#bb5739"
+  },
+  {
+   "name": "copper",
+   "multiply": "#f87c3e"
+  },
+  {
+   "name": "honey",
+   "multiply": "#e2a960"
+  },
+  {
+   "name": "gold",
+   "multiply": "#ffec85"
+  },
+  {
+   "name": "platinum",
+   "multiply": "#ffffff"
+  },
+  {
+   "name": "silver",
+   "multiply": "#e9fbff"
+  },
+  {
+   "name": "moon violet",
+   "multiply": "#ab89ff"
+  }
+ ],
+ "eyes": [
+  {
+   "name": "sky",
+   "multiply": "#4f9fd8"
+  },
+  {
+   "name": "deep blue",
+   "multiply": "#3566c4"
+  },
+  {
+   "name": "leaf",
+   "multiply": "#55ad5c"
+  },
+  {
+   "name": "teal",
+   "multiply": "#2fb0a6"
+  },
+  {
+   "name": "hazel",
+   "multiply": "#a9793a"
+  },
+  {
+   "name": "brown",
+   "multiply": "#7c4a30"
+  },
+  {
+   "name": "amber",
+   "multiply": "#e09a30"
+  },
+  {
+   "name": "violet",
+   "multiply": "#9566dc"
+  }
+ ]
+}

@@ -166,6 +166,7 @@ func ahead(m: float, a := yaw) -> Vector3:
 
 ## dt may be the time of several frames for one that is far off.
 func tick(dt: float) -> void:
+	if fig == null: return      # taken away in this very frame
 	var h := him()
 	d = far(h)
 	t += dt
@@ -413,7 +414,7 @@ func hurt_him(much: float, what: String, school := "physical", o := {}) -> float
 
 ## Told by Mobs when Bus.hit names it.
 func struck(src: Unit, amount: float, how: Dictionary) -> void:
-	if st == "dead" or st == "down": return
+	if st == "dead" or st == "down" or fig == null: return
 	var hard := amount / maxf(1.0, hp_max)
 	if lives > 0 and hp <= 1.5:
 		goes_down()
@@ -478,7 +479,7 @@ func ran_into(_p: Vector3) -> void: dazes(2.0)
 func dazes(secs: float, takes := 0.25) -> void:
 	stop_move(false)
 	blow = {}
-	var a := {"id": "dazed", "name": "Dazed", "icon": "dazed", "of": secs, "left": secs, "stacks": 1, "stun": true, "takes": takes, "bad": true, "school": "physical", "text": "It ran into something. Strike!"}
+	var a := {"id": "dazed", "name": "Dazed", "icon": "dazed", "of": secs, "left": secs, "stacks": 1, "stun": true, "takes": {"all": takes}, "bad": true, "school": "physical", "text": "It ran into something. Strike!"}
 	auras.append(a)
 	Bus.it.aura_on.emit(self, a)
 	Fx.play("mob_dazed", {"unit": self, "t": secs})
@@ -539,6 +540,10 @@ func free_all() -> void:
 	for q: Fx.Handle in [_aura, _mend]: if q: q.stop()
 	if fig and is_instance_valid(fig): fig.queue_free()
 	fig = null
+	if not dead:      # nobody felled it, but it is not there any more: a bolt still on its way and what burns on it find nobody
+		dead = true
+		auras.clear()
+		cast = {}
 	node = null
 
 # ---------------------------------------------------------------- how it is seen

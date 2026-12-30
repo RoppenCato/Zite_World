@@ -14,7 +14,7 @@ const vec4 FORM[18]={vec4(0.),vec4(.42,.060,.05,0.),vec4(.50,.066,.35,0.),vec4(.
 void vertex(){
   vec4 own=CUSTOM0; vec2 r=root_of(VERTEX.xz,UV2); float d=distance(r,w_eye.xz), k=stands(own.r,d); vec4 G=vec4(0.); if(k>0.&&on_land(r)) G=texelFetch(w_grass,ivec2(land_uv(r)*w_land.z),0); int f=int(G.b*255./14.+.5);
   float here=G.a*smoothstep(.28,.62,textureLod(w_noise,r*.043+.3,0.).r)*1.5;
-  if(k>0.&&on_land(r)) here=max(here,.085*smoothstep(.05,.5,textureLod(w_tint,land_uv(r),0.).a));
+  if(k>0.) k*=smoothstep(.9,3.,distance(vec3(r.x,land_at(clamp(r,vec2(-w_land.x),vec2(w_land.x)))+.4,r.y),w_eye)); if(k>0.&&on_land(r)) here=max(here,.085*smoothstep(.05,.5,textureLod(w_tint,land_uv(r),0.).a));
   if(k<=0.||f<=0||f>17||own.g>here){ VERTEX=vec3(0.,-1e6,0.); vW=VERTEX; vN=vec3(0.,1.,0.); vC=vec3(0.); vOwn=0.; vT=0.; }
   else { vec4 F=FORM[f]; float y=land_at(r); vec3 bend=bent(r,own,.8), foot=trodden(r,y); float h=F.x*(.72+.5*own.b)*mix(.8,1.25,G.g)*k*foot.y*1.12; vec2 lean=bend.xy*.8+foot.xz; vec3 head=vec3(r.x,y,r.y)+vec3(lean.x*h,h*(1.-.25*min(dot(lean,lean),1.)),lean.y*h);
     float s=F.y*(.8+.5*own.a)*k*pow(left(d),-.55)*mix(1.,1.25,simple); vec3 p; vec3 n=vec3(0.,1.,0.); vec3 c; vec3 tint=paint(textureLod(w_tint,land_uv(r),0.).rgb);

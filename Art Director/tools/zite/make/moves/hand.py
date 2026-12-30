@@ -33,11 +33,62 @@ def whirl(v, a):
         if v[AT[h + 's']][0] < .5:
             for k in 'pfme': v[AT[h + k]] = M @ v[AT[h + k]]
 BOOK = {}
-def M(name, secs, keys, loop=False, base=None, more=None, hit=None, haft=None, turn=None, wear='body', lag=None, own=None, after=None, tall=None): BOOK[name] = dict(secs=secs, keys=keys, loop=loop, base=base, more=more, hit=hit, haft=haft, turn=turn, wear=wear, lag=lag, own=own, after=after, tall=tall)
+def M(name, secs, keys, loop=False, base=None, more=None, hit=None, haft=None, turn=None, wear='body', lag=None, own=None, after=None, tall=None, floor=False, lim=46): BOOK[name] = dict(secs=secs, keys=keys, loop=loop, base=base, more=more, hit=hit, haft=haft, turn=turn, wear=wear, lag=lag, own=own, after=after, tall=tall, floor=floor, lim=lim)
 def write(p, name):
     q = BOOK[name]
-    if q['own']: p.gap = p.turn = p.after = None; p.after = q['after']; q['own'](p); p.after = None; return
+    if q['own']: p.gap = p.turn = p.after = None; p.after = q['after']; q['own'](p); p.after = None; calmed(p, name, q['lim'], None, q['loop']); return
     p.gap, p.turn, p.after = q['haft'], q['turn'], q['after']; p.clip(name, q['secs'], q['keys'], q['loop'], q['base'], q['more'], q['lag'], q['tall']); p.gap = p.turn = p.after = None
+    calmed(p, name, q['lim'], q['haft'], q['loop'])
+    if q['floor']: raised(p, name)
+PAR_ = {'Spine': 'Hips', 'Spine1': 'Spine', 'Spine2': 'Spine1', 'Neck': 'Spine2', 'Head': 'Neck'}
+for _s in ('Left', 'Right'): PAR_.update({_s + 'Shoulder': 'Spine2', _s + 'Arm': _s + 'Shoulder', _s + 'ForeArm': _s + 'Arm', _s + 'Hand': _s + 'ForeArm', _s + 'UpLeg': 'Hips', _s + 'Leg': _s + 'UpLeg', _s + 'Foot': _s + 'Leg', _s + 'ToeBase': _s + 'Foot'})
+ROUND = {**{s + b: r for s in ('Left', 'Right') for b, r in (('UpLeg', .105), ('Leg', .062), ('Foot', .045), ('ToeBase', .016), ('Arm', .07), ('ForeArm', .045), ('Hand', .045))}, 'Hips': .115, 'Spine1': .115, 'Spine2': .115}      # how thick he is about each joint
+def raised(p, name):
+    """falls: wherever a joint would lie under the ground, all of him is lifted by so much"""
+    fr = p.f.done[name]; P0 = p.P0; need = []
+    for T, P in fr:
+        Q = {'Hips': P['Hips']}
+        for b in BONES[1:]: Q[b] = Q[PAR_[b]] + T[PAR_[b]] @ (P0[b] - P0[PAR_[b]])
+        hd = Q['Head'] + T['Head'] @ V(0, .115, .01); need.append(max(0, *(r - Q[b][1] for b, r in ROUND.items()), .125 - hd[1]))
+    n = np.array(need); w = np.pad(n, 3, 'edge'); w = np.max([w[i:len(w) - 2 + i] for i in range(3)], 0); w = np.convolve(w, [.25, .5, .25], 'same')[2:-2]; w = np.maximum(w, n)
+    for (T, P), k in zip(fr, w): P['Hips'] = P['Hips'] + V(0, k, 0)
+    if n.max() > .02: print('%16sheld up from the ground by at most %.0f cm at %.2f' % ('', n.max() * 100, n.argmax() / 30))
+def spread(R, lim, loop, mean, angle):
+    """a row of turns (or ways): where one is more than lim degrees from the one before it, the change is spread over its neighbours until it is not"""
+    n = len(R); R = list(R); at_ = (lambda i: i % n) if loop else (lambda i: min(n - 1, max(0, i)))
+    for _ in range(400):
+        d = np.array([angle(R[i], R[at_(i + 1)]) for i in range(n if loop else n - 1)]); hot = np.where(d > lim)[0]
+        if not len(hot): break
+        near = {at_(i + k) for i in hot for k in (-1, 0, 1, 2)} - (set() if loop else {0, n - 1}); R = [mean(R[at_(i - 1)], R[i], R[at_(i + 1)]) if i in near else R[i] for i in range(n)]
+    return R
+def _mid(a, b, c): return slerp(slerp(a, c, .5), b, .5)
+def _ang(a, b): return math.degrees(math.acos(np.clip((np.trace(a.T @ b) - 1) / 2, -1, 1)))
+def _along(x, loop):
+    """angles in degrees without the leap from 180 to -180"""
+    y = np.degrees(np.unwrap(np.radians(np.array(x)))); return y - 360 * round(float(np.median(y)) / 360)
+def calmed(p, name, lim, haft, loop):
+    """No arm snaps from one pose to the next. A hand that turns or an elbow that swings round more than lim degrees in one pose takes several for it; what is in the hand stays at its place, and with a haft the left hand stays on the shaft of the right one"""
+    fr = p.f.done[name]; P0 = p.P0; n = len(fr); Q = []
+    for T, P in fr:
+        q = {'Hips': P['Hips']}
+        for b in BONES[1:]: q[b] = q[PAR_[b]] + T[PAR_[b]] @ (P0[b] - P0[PAR_[b]])
+        Q.append(q)
+    shaft = None
+    for S, sg in (('Right', -1), ('Left', 1)):
+        sh, ar, fo, ha = S + 'Shoulder', S + 'Arm', S + 'ForeArm', S + 'Hand'; gp = V(sg * .108, -.031, .012); l1, l2 = np.linalg.norm(P0[fo] - P0[ar]), np.linalg.norm(P0[ha] - P0[fo]); C = [T['Spine2'] for T, _ in fr]
+        G = [Q[i][ha] + fr[i][0][ha] @ gp for i in range(n)]; H = spread([C[i].T @ fr[i][0][ha] for i in range(n)], lim, loop, _mid, _ang); H = [C[i] @ H[i] for i in range(n)]
+        if shaft: G = [g - b * k for g, b, k in shaft]
+        if S == 'Right' and haft: shaft = [(G[i], H[i] @ BR, haft(i / 30) if callable(haft) else haft) for i in range(n)]
+        A = [Q[i][ar] for i in range(n)]; W = [G[i] - H[i] @ gp for i in range(n)]; e = []
+        for i in range(n): ax = unit(W[i] - A[i]); q = Q[i][fo] - Q[i][ar]; q = q - ax * (q @ ax); e.append(C[i].T @ (unit(q) if np.linalg.norm(q) > .012 else (C[i] @ e[-1] if e else unit(np.cross(ax, V(1, 0, 0))))))
+        go = lambda a, b: least(a[1], b[1]) @ a[0]; e = [(e[i] - x * (e[i] @ x), x) for i, x in enumerate(C[i].T @ unit(W[i] - A[i]) for i in range(n))]; e = [(unit(a), x) for a, x in e]      # the elbow's way is carried along with the arm before it is compared
+        e = [a for a, _ in spread(e, lim * .8, loop, lambda a, b, c: (unit(go(a, b) + 2 * b[0] + go(c, b) + V(1e-4, 2e-4, 0)), b[1]), lambda a, b: math.degrees(math.acos(np.clip(go(a, b) @ b[0], -1, 1))))]
+        u0 = unit(P0[fo] - P0[ar]); d0 = unit(P0[ha] - P0[fo]); a0 = V(0, -sg, 0); base = []; t1 = []; low = []; t2 = []
+        for i in range(n):
+            E, w = joint(A[i], W[i], l1, l2, C[i] @ e[i]); ax = unit(np.cross(E - A[i], w - E)); d = unit(E - A[i]); B = fr[i][0][sh]; c = B @ u0; k = np.cross(c, d); st = (spin(unit(k), math.degrees(math.acos(np.clip(c @ d, -1, 1)))) if np.linalg.norm(k) > 1e-6 else np.eye(3)) @ B
+            base.append((d, st)); t1.append(twist_of(frame(E - A[i], ax) @ frame(u0, a0).T @ st.T, d)); d = unit(w - E); f = frame(w - E, ax) @ frame(d0, a0).T; low.append((d, f)); t2.append(twist_of(H[i] @ f.T, d))
+        t1, t2 = _along(t1, loop), _along(t2, loop)
+        for i in range(n): T = fr[i][0]; T[ar] = spin(base[i][0], t1[i] * .72) @ base[i][1]; T[fo] = spin(low[i][0], float(np.clip(t2[i], -110, 110)) * .5) @ low[i][1]; T[ha] = H[i]
 def D_of(frames):
     """[poses, 22, 3, 3] turns in the world, z up, and the hips"""
     return np.array([[C_.T @ T[n] @ C_ for n in N] for T, _ in frames]), np.array([P['Hips'] @ C_ for _, P in frames])

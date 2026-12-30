@@ -50,6 +50,6 @@ def scrape(u, p):      # paws the ground and snorts, lets out a squeal
     lid(p, 18 * bump(u, 0, .3, 1)); snail(p, u, 2, key(u, (0, 0), (.2, 1), (.8, 1), (1, 0))); g = key(u, (0, 0), (.15, 1), (.62, 1), (.70, 0), (1, 0)); c = key(u, (0, 0), (.64, 0), (.74, 1), (.88, 1), (1, 0)); w = (u / .62 * 3) % 1 if u < .62 else 0; pw = V(0, .20 * key(w, (0, -.6), (.35, -.8), (.75, 1), (1, -.6)), .13 * bump(w, .75, .92, 1.0) + .10 * bump(w, 0, .12, .35)) * g; p.rot('neck1', 20 * g - 28 * c); p.rot('neck2', 8 * g - 14 * c); p.rot('head', 6 * g - 8 * c); p.rot('jaw', 4 + 26 * c); p.move('hips', .03 * g, .04 * g, -.04 * g); p.rot('hips', 3 * g - 4 * c); b.tail_(p, u, 16, 40, turns=3); b.feet(p, {'fR': (0, pw[1], pw[2], 30 * g * (w > .3) * (w < .8))})
 b.clip('cast', 1.6, scrape, False); b.flinch(also=lambda u, p, s: (lid(p, 60 * bump(u, 0, .2, .9)), snail(p, u, 1, bump(u, 0, .2, 1))))
 def dead(u, p, s): a = key(u, (0, 0), (.25, .25), (.55, 1), (1, 1)); lid(p, 74 * key(u, (0, 0), (.1, .6), (.3, .2), (.6, 1), (1, 1))); snail(p, u, 1, bump(u, .05, .2, .9)); p.rot('chest', 0, -6 * a); p.rot('neck1', -8 * a, -12 * a); p.rot('head', 0, -8 * a)
-b.fall(also=dead); settle(b, 'death', 'hips', .05)
+b.fall(also=dead); lay(b, 'death', 'hips', .05); part(b, 'windup', 'cast', 0, 1.0)
 b.ram('rush', .36, .56, also=lambda u, p, s: (lid(p, 20), snail(p, u, 1, 1), p.rot('neck1', -16), p.rot('neck2', -6), p.rot('head', -4)))
 b.save(OUT)

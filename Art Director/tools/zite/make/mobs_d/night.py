@@ -95,6 +95,9 @@ class Wing:
                 U, _, V_ = np.linalg.svd(M[b]); T = U @ V_; q = ry(-flap * (1 if b == 'wing' else 1 + tip * .35 if b == 'fore' else 1 + tip)) @ rz(-sweep) @ T @ s.rest[b].T
                 par[b] = X @ q @ X if x < 0 else q; p._put(b + Q, par[pr].T @ par[b])
 # ---------------------------------------------------------------- cloth that is torn, books
+def hollow(s, k=.45):
+    """takes the lids out of a turned ring (turn() shuts what does not end at the middle)"""
+    r = np.linalg.norm(s.p[:, :2], axis=1); s.f = s.f[(r[s.f] > k * r.max()).all(1)]; s.n = None; return s
 def gown(rows, n=30, folds=9, deep=.10, col='#3b3aa6', lining='#7a3cc0', hem=.0, jag=.0, seed=0, thick=.012, open_=None, turn_=0.0, sub=2):
     """a skirt, a sleeve, a cape: rows [(z, half width x, half depth y, centre x, centre y)] from the top down; folds grow toward the hem (deep: part of the radius); hem: how unevenly long; jag: how deep it is torn (metres);
     open_=(from, to) degrees left open (0 is its left, 90 behind, -90 the front). s.v: 0 top .. 1 hem, s.ang the angle, s.inner the lining"""
@@ -149,3 +152,16 @@ def chain_w(m, s, names, zs, axis=2):
     z = s.p[:, axis]; W = np.zeros((len(m.order), len(z))); rest = np.ones(len(z)); dz = abs(zs[0] - zs[-1]) / max(1, len(zs) - 1) * .6
     for n, z0 in reversed(list(zip(names, zs))): t = ss(z0 + dz, z0 - dz, z) if n != names[0] else np.ones(len(z)); W[m.ix(n)] = rest * t; rest = rest * (1 - t)
     return W
+def vein(s, pts, w=.03, col='#c06bff', a=.08, seg=10, jag=.35, seed=0, lift=.006, ends=(.15, .0), smooth=False):
+    """a crack, a scar, a line of light that runs over a skin: through the places pts (brought onto the skin), w wide in its middle, jagged; .root for its weights"""
+    from mathutils.bvhtree import BVHTree
+    t = getattr(s, '_tree', None)
+    if t is None: t = s._tree = BVHTree.FromPolygons(s.p.tolist(), s.f.tolist())
+    g = rng(seed); P = np.asarray(pts, float); T = np.linspace(0, 1, seg + 1); Q = np.array([spline(P, u) for u in T]) if len(P) > 2 else P[0] + (P[-1] - P[0]) * T[:, None]; l = np.linalg.norm(np.diff(Q, axis=0), axis=1).mean(); D = unit(np.gradient(Q, axis=0)); p, n, root = [], [], []
+    for i, q in enumerate(Q):
+        loc, no, fi, _ = t.find_nearest(Vector(q)); no = np.array(no); side = unit(np.cross(D[i], no)); loc = np.array(loc)
+        if jag and 0 < i < seg: loc, no, fi, _ = t.find_nearest(Vector(loc + side * (l * jag * (1 if i % 2 else -1) * g.uniform(.4, 1)))); loc, no = np.array(loc), np.array(no)
+        k = np.interp(T[i], (0, .35, .65, 1), (ends[0], 1, .9, ends[1])) * g.uniform(.75, 1.2); p += [loc + no * lift - side * w * k * .5, loc + no * lift * 1.6, loc + no * lift + side * w * k * .5]; n += [no] * 3; root += [s.f[fi][0]] * 3
+    f = []
+    for i in range(seg): z = i * 3; f += [(z, z + 1, z + 4), (z, z + 4, z + 3), (z + 1, z + 2, z + 5), (z + 1, z + 5, z + 4)]
+    o = paint_(Skin(np.array(p), f), col); e = o.p[o.f[0]]; o.f = o.f if np.cross(e[1] - e[0], e[2] - e[0]) @ n[0] > 0 else o.f[:, ::-1]; o.n = np.array(n); o.a[:] = a; o.root = np.array(root); return o

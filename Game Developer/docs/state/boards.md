@@ -68,6 +68,12 @@ J, or the claw among the small buttons. `Ui.open("beasts")`; with `{"mob": id}` 
 - **The search** knows what people call things (`UiBeastLore.CALLED`); a number is the level of a piece. The nearest to his level first. While he writes the world stands still, or the letters would walk him.
 - **The pictures** are files, so that a page is there at once: `tests/beast_pics.gd` takes them, `tools/ui/beasts.py` trims them into `ui/beasts/`. **A new or changed creature needs a new picture**, a line in `data/beasts.json`, and `sh tools/play.sh beasts` says what is missing.
 
+## What he wears beside it, and the pointer
+
+- **While Shift is held over a thing one wears, what he wears in that place lies beside it** (Robin, 2026-12-30), each piece on a card of its own headed "You wear" (`UiCard.worn`): both trinkets, each with what gets better (green) and worse (red) for it; the sword and the shield for a weapon that takes both hands; the greatsword for a shield. Every card that `UiCard.item` makes can do it: bags, stalls, the makers, a quest's reward, the Book of Beasts. Shift and a click at a stall still buy five.
+- **A piece on the ground shows its card** when the pointer rests on it or its name (mine), so Shift works there too, before he takes it.
+- **The pointer** (`pointer.gd`, `UiPointer`; Percy, AD's drop 48) is a real one, given to the computer (`Input.set_custom_mouse_cursor`), so it is never a frame behind the hand: 48 on a window up to 1200 high, 64 above. It says what a click there does: the sword over a foe, the speech over somebody near enough to speak to, the glove over what can be taken (a piece, a fallen one that still has something, a chest, a herb, a waystone), the red cross over what is too far away; over boards the plain one. No picture taken by the game shows it: the computer draws it.
+
 ## He runs on under open boards
 
 (Robin, 2026-12-30.) No board but those that `pauses` stops him: WASD, jump, autorun and steering go on. `Ui._input` sees to the mouse before any board has it: as long as a button is held that went down in the world, the whole mouse is the hands' (`Hands`), also its letting go over a board. **The right button pressed on a board turns the eye too, unless the thing under it uses that button**: a control says so by `func takes_right(p: Vector2) -> bool` (the places of the bags, the spells in the book, the talents). New controls that use the right button need that line. `hands only=runs` checks seven boards.

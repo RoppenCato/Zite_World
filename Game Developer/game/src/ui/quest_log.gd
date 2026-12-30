@@ -48,7 +48,7 @@ func fresh() -> void:
 			if on: UiLook.lay(b, "line_on", Rect2(Vector2.ZERO, b.size))
 			UiLook.write(b, str(int(q[0].level)), Vector2(24, 21), 14, UiHud.danger(int(q[0].level)), UiLook.strong, 0.5)
 			UiLook.write_in(b, q[0].name, Vector2(42, 21), b.size.x - (74 if q[1].get("ready", false) else 50), 16, UiLook.hue("text"), UiLook.strong if on else UiLook.text, 0.0)
-			if q[1].get("ready", false): Icons.draw_sign(b, "ask", Vector2(b.size.x - 16, 16), 20.0, Color("ffd23c")))
+			if q[1].get("ready", false): b.draw_texture_rect(UiPlates.mark_pic("?", true), Rect2(b.size.x - 28, 4, 24, 24), false))
 	end()
 	var p := begin_page("Parch")
 	p.size_flags_stretch_ratio = 1.0

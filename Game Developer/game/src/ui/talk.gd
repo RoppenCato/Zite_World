@@ -1,7 +1,7 @@
 extends UiPanel
 ## Somebody speaks, and he may answer. what: {"who", "words", "text", "choices": [[words, deed, kind], ...]}; 1 to 9 choose as well. Owner: Glenn.
 
-const SIGN := {"quest_open": "mark", "quest_ready": "ask", "quest_taken": "ask", "train": "book", "sell": "coin", "inn": "home", "stable": "mount", "bounty": "scroll", "travel": "crystal", "bye": "", "": ""}
+const SIGN := {"train": "book", "sell": "coin", "inn": "home", "stable": "mount", "bounty": "scroll", "travel": "crystal", "bye": "", "": ""}
 
 var _all_: Array = []
 
@@ -34,7 +34,8 @@ func fresh() -> void:
 		b.custom_minimum_size = Vector2(0, 38)
 		b.draw.connect(func() -> void:
 			var h := b.size.y
-			if sign_: Icons.draw_sign(b, sign_, Vector2(23, h * 0.5), 23.0, Color("b9bfd0") if kind == "quest_taken" else Color("ffd23c") if kind.begins_with("quest") else UiLook.hue("crystal"))
+			if kind.begins_with("quest"): b.draw_texture_rect(UiPlates.mark_pic({"quest_open": "!", "quest_ready": "?"}.get(kind, "?-"), true), Rect2(9, h * 0.5 - 14, 28, 28), false)
+			elif sign_: Icons.draw_sign(b, sign_, Vector2(23, h * 0.5), 23.0, UiLook.hue("crystal"))
 			else: UiLook.put(b, "gem", Vector2(23, h * 0.5), 9.0, Color(0.7, 0.75, 1.0, 0.8))
 			UiLook.write_in(b, str(c[0]), Vector2(44, h * 0.5 + 6), b.size.x - 74, 17, UiLook.hue("text"), UiLook.text, 0.0)
 			if i < 9: UiLook.write(b, str(i + 1), Vector2(b.size.x - 14, h * 0.5 + 5), 13, UiLook.hue("dim", 0.7), UiLook.soft, 0.5))

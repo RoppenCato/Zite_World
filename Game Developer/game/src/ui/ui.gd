@@ -156,6 +156,7 @@ func fit() -> void:
 	if s.y < 50.0: return
 	unit = clampf(s.y / 900.0 * clampf(float(Save.settings.size), 0.7, 1.6), 0.5, minf(s.x / 1130.0, s.y / 690.0))
 	w.content_scale_factor = unit
+	UiPointer.fit(s.y)
 	_size = w.size
 
 static func size() -> Vector2: return Vector2(it.get_window().size) / unit
@@ -380,6 +381,7 @@ func _step(dt: float) -> void:
 			close()
 			open("over", {"fell": true})
 	hud.tick(dt)
+	UiPointer.tick(dt)
 	tip.tick()
 	UiScrolls.tick(dt)
 	Report.step(dt)

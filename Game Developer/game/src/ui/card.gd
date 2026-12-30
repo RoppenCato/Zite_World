@@ -2,12 +2,15 @@ class_name UiCard
 extends PanelContainer
 ## The card beside the pointer: a thing, an ability, a talent, an aura. Owner: Glenn.
 ##     {"title", "colour", "icon", "sub", "right" (beside the sub), "lines": [{"l", "r", "colour"}], "text", "compare": [{"stat", "by"}], "next": {"title", "text"}, "worth", "foot"}      any may be left out
+## A card of a thing one wears knows its item ("item"): while Shift is held what he wears in that place lies beside it, each piece on a card of its own (Robin, 2026-12-30).
 ## Made by:  UiCard.item(item, foot)   UiCard.ability(id, rank, foot)   UiCard.talent(row, colour)   UiCard.aura(a)   UiCard.words(title, text)
 
 const WIDE := 280.0
 
 var _box: VBoxContainer
 var _by: Object = null           ## whose card it is
+var _q := {}                     ## what it shows
+var _worn: Array[UiCard] = []    ## what he wears there, beside it
 var _out: Control = null         ## a board it stands beside and never over: there is a button one has to press next
 
 func _init() -> void:
@@ -25,15 +28,25 @@ func away(by: Object = null) -> void:
 	visible = false
 	_by = null
 	_out = null
+	_unworn()
 
 func lay(q: Dictionary, by: Object = null, out: Control = null) -> void:
 	if q.is_empty(): return away()
 	_by = by
 	_out = out
+	_q = q
+	_unworn()
+	_fill(q)
+	visible = true
+	size = Vector2.ZERO
+	tick()
+
+func _fill(q: Dictionary) -> void:
 	for c in _box.get_children():
 		_box.remove_child(c)
 		c.queue_free()
 	var colour: Color = q.get("colour", UiLook.hue("head"))
+	if q.get("over", ""): _line(str(q.over), UiLook.hue("accent"), UiLook.strong, UiLook.size - 3)
 	_line(str(q.get("title", "")), colour, UiLook.title, UiLook.size + 5)
 	if q.get("sub", "") or q.get("right", ""): _pair(str(q.get("sub", "")), str(q.get("right", "")), UiLook.hue("dim"), UiLook.size - 2)
 	for l: Variant in q.get("lines", []):
@@ -70,9 +83,6 @@ func lay(q: Dictionary, by: Object = null, out: Control = null) -> void:
 	if q.get("foot", ""):
 		_gap(3)
 		_line(str(q.foot), UiLook.hue("accent"), UiLook.soft, UiLook.size - 3)
-	visible = true
-	size = Vector2.ZERO
-	tick()
 
 static func num(v: float) -> String: return UiLook.num(v) if absf(v - roundf(v)) < 0.05 else "%.1f" % v
 
@@ -123,6 +133,69 @@ func tick() -> void:
 		var r := _out.get_global_rect()
 		p = Vector2(r.end.x + 8.0 if r.end.x + size.x + 14.0 < g.x else r.position.x - size.x - 8.0, (_by as Control).get_global_rect().position.y - 12.0)
 	position = p.clamp(Vector2(6, 6), (g - size - Vector2(6, 6)).max(Vector2(6, 6))).round()
+	if Input.is_key_pressed(KEY_SHIFT) and _q.get("item"): _beside(g)
+	else: _unworn()
+
+func _unworn() -> void:
+	for c in _worn: c.queue_free()
+	_worn.clear()
+
+## On that side of it where there is room, never over the thing he points at; a row that is too long pushes all of it along.
+func _beside(g: Vector2) -> void:
+	if _worn.is_empty():
+		for q in worn(_q.item):
+			var c := UiCard.new()
+			get_parent().add_child(c)
+			c._fill(q)
+			c.visible = true
+			_worn.append(c)
+	var w := 0.0
+	for c in _worn:
+		c.size = c.get_combined_minimum_size()
+		w += c.size.x + 6.0
+	var right := position.x > Ui.mouse_at.x
+	var x := position.x + size.x + 6.0
+	if not right: x = position.x - w
+	elif x + w > g.x and _out == null and Ui.mouse_at.x - 16.0 - w > 6.0: x = Ui.mouse_at.x - 16.0 - w
+	elif x + w > g.x:
+		position.x = maxf(6.0, g.x - 6.0 - w - size.x)
+		x = position.x + size.x + 6.0
+	if x < 6.0:
+		x = 6.0
+		position.x = x + w
+	for c in _worn:
+		c.position = Vector2(x, clampf(position.y, 6.0, maxf(6.0, g.y - 6.0 - c.size.y))).round()
+		x += c.size.x + 6.0
+
+## The cards of what he would take off for it: both trinkets, both hands for a weapon that needs them. None for what he wears already or another class wears.
+static func worn(i: Dictionary) -> Array[Dictionary]:
+	var L: Array[Dictionary] = []
+	if i.get("slot", "") == "" or i.cls and i.cls != Sheet.cls: return L
+	var S: Array = [i.slot]
+	if i.slot == "trinket": S = ["trinket1", "trinket2"]
+	elif i.slot == "weapon" and int(i.get("hands", 1)) == 2: S = ["weapon", "offhand"]
+	elif i.slot == "offhand" and int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2: S = ["weapon"]
+	for s: String in S:
+		var o: Dictionary = Sheet.gear.get(s, {})
+		if is_same(o, i): return []
+		if o.is_empty(): continue
+		var q := price(item(o), o, 0)
+		q.over = "You wear"
+		q.foot = ""
+		q.compare = against(i, o) if i.slot == "trinket" else []      # else it stands on the card beside it
+		q.beside = "If the new one takes its place"
+		L.append(q)
+	if L.is_empty(): L.append({"over": "You wear", "title": "Nothing there", "colour": UiLook.hue("dim")})
+	return L
+
+static func against(i: Dictionary, o: Dictionary) -> Array:
+	var L := []
+	var a := Items._sums(i)
+	var b := Items._sums(o)
+	for k: String in a.keys() + b.keys().filter(func(q: String) -> bool: return not a.has(q)):
+		var by := snappedf(float(a.get(k, 0.0)) - float(b.get(k, 0.0)), 0.1)
+		if absf(by) >= 0.05: L.append({"stat": Items.NAMES.get(k, k), "by": by})
+	return L
 
 # ---------------------------------------------------------------- whose card
 
@@ -152,6 +225,8 @@ static func item(i: Dictionary, foot := "", worth := -1) -> Dictionary:
 		q.lines = q.lines.duplicate()
 		q.lines[0] = first
 	q.worth = maxi(0, worth)      # Items.card says itself what it sells for
+	if i.get("slot", ""): q.item = i
+	if i.get("slot", "") == "offhand" and i.cls in ["", Sheet.cls] and int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2 and UiScrolls.place < 0: q.compare = against(i, Sheet.gear.weapon)      # what takes both hands goes for it
 	return q
 
 ## What a material is good for: who makes something of it that his class can use, a quest, or nothing but coins.

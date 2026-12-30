@@ -120,22 +120,15 @@ func _keys() -> void:
 	var H: UiHud = Ui.it.hud
 	var a := hero().at
 	await secs(0.4)
-	want(H._lesson().is_empty(), "nobody near: nothing is taught")
-	var m := Trial.mob("wild_boar", 9.0, 1)
+	var m := Trial.mob("wild_boar", 9.0, 1)      # the first steps themselves: glass only=taught (Glenn)
 	main.view.yaw = atan2(m.at.x - hero().at.x, m.at.z - hero().at.z)
 	await secs(0.3)
-	var l := H._lesson()
-	want(l.size() == 2 and l[0] == "Tab", "a foe near: how to choose it (%s)" % [l])
-	await pic("lesson_1")
 	tap(KEY_TAB)
 	await step(3)
-	l = H._lesson()
-	want(Combat.target == m and l.size() == 2 and "strike" in " ".join(l), "chosen: how to strike it (%s)" % [l])
-	await pic("lesson_2")
+	want(Combat.target == m, "the key for the next foe chooses it")
 	for i in 40:      # numbers beside the name
 		await fight(0.1)
 		if i in [12, 22, 34]: await pic("numbers_%d" % i)
-	want(H._lesson().is_empty(), "and then it is known")
 	Mobs.clear()
 
 func _quests() -> void:

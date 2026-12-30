@@ -2,7 +2,7 @@ extends Bot
 ## Lives a whole life by itself: fells what is of his level where it lives, takes what it leaves, wears what is better, learns, puts his talents, and goes on to the next place; says for each level how long it took, how
 ## near he came to falling and what he wears. Owner: Norm. Not one of tools/all.sh: it takes minutes.
 ##     T=900 MOST=880 sh tools/play.sh life C:/folder class=warrior to=15        class=warrior|magician  from=1  to=60  tree=warlord ...  quests=0.72 (what quests give beside each kill)  boss=1 (the bosses of his level too)
-##     taste=10: he does not live from level to level: he goes from area to area (those of the levels from= to=, or area=moonpool,silkwood), is set to its level in uncommon things of it (dress=rare: others) and fights ten times; kinds=1: each kind of mob by itself, and what struck him
+##     taste=10: he does not live from level to level: he goes from area to area (those of the levels from= to=, or area=moonpool,silkwood), is set to its level in uncommon things of it (dress=rare: others) and fights ten times; kinds=1: each kind of mob by itself, and what struck him; trace=1: a line each second
 ## He is carried between areas; the way is reckoned at a run (5.4 m/s). What he cannot tell: whether it is fun.
 
 const LATE := {"w_second_wind": 0.5, "w_iron_skin": 0.5, "w_aegis": 0.45}      ## what he keeps until he has no more health than that
@@ -19,6 +19,8 @@ var places := {}
 var kinds := {}          ## of each kind: [fights, seconds, share of his health struck off him, most foes at once, falls, {what struck him: share}]
 var only := {}           ## taste: he stays in this area
 var now := []            ## the row of kinds that is being filled,
+var set_out := [0.0, 1.0]      ## when, and with how much health,
+var last := []           ## what struck him since: "3.2 swing 12"
 var many := 1            ## and how many were at him at once
 var sums := [0, 0.0, 0.0, 0]   ## of the level: fights, seconds, share struck off him, falls
 
@@ -70,6 +72,7 @@ func _hurt(_a: Unit, b: Unit, n: float, h: Dictionary) -> void:
 	if b != Combat.hero or now.is_empty(): return
 	many = maxi(many, Mobs.list.filter(func(u: Unit) -> bool: return not u.dead and u.foe and u.in_fight).size())
 	var part := n / b.hp_max
+	last.append("%.1f %s %.0f" % [played - set_out[0], h.id, part * 100.0])
 	now[2] += part
 	sums[2] += part
 	now[5][h.id] = float(now[5].get(h.id, 0.0)) + part
@@ -137,6 +140,7 @@ func _quests(level: int) -> void:
 func _felled(u: Unit, _by: Unit) -> void:
 	if u == Combat.hero:
 		falls += 1
+		if Main.args.has("kinds") and now: say("   he fell: %.0f s after he set out with %.2f, %d at him, %s; potions left %d (waits %.0f s); %s" % [played - set_out[0], set_out[1], many, Mobs.list.filter(func(q: Unit) -> bool: return not q.dead and q.foe and q.in_fight).map(func(q: Unit) -> String: return "%s %+d %s %.2f" % [q.id, q.level - Sheet.level, q.rank, q.share()]), Sheet.count(Loot.potion(Sheet.level)), Does.wait_left("potion"), last.slice(-6)])
 		sums[3] += 1
 		if now: now[4] += 1
 	elif u.foe:
@@ -195,6 +199,8 @@ func _hunt() -> void:
 	var K: Array = kinds.get_or_add("%s %+d" % [to.id, to.level - Sheet.level], [0, 0.0, 0.0, 0, 0, {}])
 	now = K
 	many = 1
+	set_out = [played, Combat.hero.share()]
+	last.clear()
 	var near := 6.0 if Sheet.cls == "warrior" else 24.0
 	await go(to.at.x, to.at.z, near + to.r, 25.0, func() -> bool: return Combat.hero.in_fight or hero().down)
 	if to.far(Combat.hero) > 40.0 and not Combat.hero.in_fight:      # he found no way
@@ -258,6 +264,7 @@ func bout(first: Unit, most := 45.0) -> Dictionary:
 					if N.kind in ["cast", "channel"] and go_ != Vector3.ZERO or h.has(id) or N.aim == "round" and to.far(h) > 4.0: continue
 					if Does.soon(id) > 0.0 or Does.why_not(N, to): continue
 					if Combat.use(id, to.at if N.aim in ["place", "line"] else null): break
+		if Main.args.has("trace") and fmod(t, 1.0) < F and to is Mob: say("   %4.1f s: %s %s hp %.2f, %.1f m off, sees him %s, %s, swing in %.1f, does %s; he %.2f, casts %s" % [t, to.id, to.st, to.share(), to.far(h), to.sees_him(), to.auras.map(func(x: Dictionary) -> String: return str(x.id)), to.swing_t, to.move.o.id if to.move else "-", h.share(), h.cast.get("id", "-")])
 		await step()
 		t += F
 	_keys(Vector3.ZERO)

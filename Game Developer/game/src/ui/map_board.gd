@@ -1,6 +1,6 @@
 extends UiPanel
 ## The whole land on parchment: zones with their levels, hubs, the waystones he knows, where his quests lead, himself. The wheel goes nearer, a held button moves it. what: {"travel": true} at a waystone: a click on another one he knows
-## brings him there. {"quest": id} shows where one leads. Owner: Glenn.
+## brings him there. {"quest": id} shows where one leads. {"mob": id} rings the grounds of a creature, with its picture on them (Vera, from the Book of Beasts). Owner: Glenn.
 
 var _pic: Map_
 var _words: Label
@@ -23,7 +23,8 @@ func fresh() -> void:
 	_pic.custom_minimum_size.y = clampf(Ui.stage().size.y - 34.0 - LOW - 130.0, 380.0, 760.0)
 	_pic.travels = travels()
 	_pic.quest = str(what.quest) if what is Dictionary and what.has("quest") else ""
-	_words.text = "Click a waystone you know to travel there" if travels() else "The wheel goes nearer, a held button moves the map"
+	_pic.show_mob(str(what.mob) if what is Dictionary and what.has("mob") else "")
+	_words.text = _pic.told() if _pic.mob else "Click a waystone you know to travel there" if travels() else "The wheel goes nearer, a held button moves the map"
 	_pic.begin()
 
 func tick(_dt: float) -> void: _pic.queue_redraw()
@@ -31,6 +32,8 @@ func tick(_dt: float) -> void: _pic.queue_redraw()
 class Map_ extends Control:
 	var travels := false
 	var quest := ""
+	var mob := ""                   ## whose grounds are ringed
+	var _homes: Array = []
 	var _near := 1.0                ## 1: all of the land
 	var _mid := Vector2(0.5, 0.5)   ## the share of the picture in the middle
 	var _aim: Variant = null        ## what it was opened on, until he moves it
@@ -43,7 +46,7 @@ class Map_ extends Control:
 		resized.connect(func() -> void:      # it knows its own size only when it is laid out: then what it was opened on is in the middle again
 			if _aim != null:
 				_mid = _aim
-				if quest == "": _near = _least()      # first the whole land, then as near as he likes
+				if quest == "" and mob == "": _near = _least()      # first the whole land, then as near as he likes
 			_keep())
 		mouse_exited.connect(func() -> void:
 			_over = {}
@@ -58,6 +61,11 @@ class Map_ extends Control:
 				_mid = UiMap.uv(m.at.x, m.at.z)
 				break
 		if quest == "": _near = _least()
+		if _homes:
+			var box := Rect2(UiMap.uv(_homes[0].at.x, _homes[0].at.y), Vector2.ZERO)
+			for q: Dictionary in _homes: box = box.expand(UiMap.uv(q.at.x, q.at.y))
+			_near = clampf(0.42 / maxf(box.size.x, box.size.y), 1.3, 2.2) if box.size.length() > 0.0 else 2.2
+			_mid = box.get_center()
 		_aim = _mid
 		_keep()
 	func _least() -> float: return size.y / maxf(size.x * 0.80, size.y)      ## so far off that all of the land is seen
@@ -78,9 +86,14 @@ class Map_ extends Control:
 			if m.kind != "area": continue
 			var p := _on(UiMap.uv(m.at.x, m.at.z))
 			var rr := maxf(9.0, float(m.r) / UiMap.wide() * s)
-			var on: bool = quest == "" or m.get("id", "") == quest
+			var on: bool = (quest == "" or m.get("id", "") == quest) and mob == ""
 			draw_circle(p, rr, Color(1.0, 0.78, 0.18, 0.46 if on else 0.16), true, -1.0, true)      # gold, as on the small map: blue looked like a lake
 			draw_arc(p, rr, 0.0, TAU, 48, Color(0.42, 0.20, 0.03, 0.9 if on else 0.35), 2.5, true)
+		for h: Dictionary in _homes:
+			var p := _on(UiMap.uv(h.at.x, h.at.y))
+			var rr := maxf(12.0, float(h.r) / UiMap.wide() * s)
+			draw_circle(p, rr + 3.0 * sin(_t * 2.6), Color(1.0, 0.72, 0.14, 0.42), true, -1.0, true)
+			draw_arc(p, rr + 3.0 * sin(_t * 2.6), 0.0, TAU, 64, Color(0.42, 0.20, 0.03, 0.95), 3.0, true)
 		if _near < 2.3:
 			for z: Dictionary in Zones.zones():
 				var p := _on(UiMap.uv(z.x, z.z)) - Vector2(0, 24)
@@ -109,11 +122,37 @@ class Map_ extends Control:
 				UiLook.put(self, "gem", p - Vector2(0, 3), 18.0 if not on else 23.0)
 				continue
 			UiMap.draw_mark(self, m, p - Vector2(0, 6), k * 0.95)
+		for q: Dictionary in _homes:
+			var p := _on(UiMap.uv(q.at.x, q.at.y))
+			_face(p, clampf(float(q.r) / UiMap.wide() * s * 0.74, 24.0, 40.0))
+			_ink(q.area, p + Vector2(0, clampf(float(q.r) / UiMap.wide() * s * 0.74, 24.0, 40.0) + 21.0), 17, UiLook.strong, Color("51240a"))
 		var h := Main.it.hero
 		var me := _on(UiMap.uv(h.at.x, h.at.z))
 		UiLook.put(self, "glow", me, 60.0 + 6.0 * sin(_t * 3.0), Color(1.0, 0.9, 0.5, 0.65))
 		UiMap.draw_him(self, me, h.yaw, 1.25)
 		UiBox.nine(get_canvas_item(), "bar_rim", r)
+	func show_mob(id: String) -> void:
+		mob = id
+		_homes = UiBeastLore.homes(id) if id else []
+	func told() -> String:
+		return "%s: %s" % [str(UiBeastLore.row(mob).get("name", "")) if UiBeastLore.known(mob) else "???", ", ".join(_homes.map(func(q: Dictionary) -> String: return "%s in %s" % [q.area, Zones.one(q.zone).get("name", "")]))]
+	## Its picture in a golden ring; a dark shape until he has felled one.
+	func _face(p: Vector2, r: float) -> void:
+		var round_ := PackedVector2Array()
+		for i in 40: round_.append(Vector2.from_angle(TAU * i / 40.0))
+		draw_circle(p, r + 3.5, Color("3a2413"), true, -1.0, true)
+		draw_circle(p, r + 2.0, UiLook.hue("metal"), true, -1.0, true)
+		draw_circle(p, r, Color("8fa6dc") if UiBeastLore.known(mob) else Color("7d8cc4"), true, -1.0, true)
+		var t := UiBeastLore.pic(mob)
+		if t == null: return
+		var k := maxf(t.get_width(), t.get_height()) * 1.06
+		var uv := PackedVector2Array()
+		var at_ := PackedVector2Array()
+		for q in round_:      # what of the ring lies beyond the picture is left out
+			var u: Vector2 = (q * 0.5 * k + t.get_size() * 0.5).clamp(Vector2.ZERO, t.get_size())
+			uv.append(u / t.get_size())
+			at_.append(p + (u - t.get_size() * 0.5) / k * 2.0 * r)
+		draw_colored_polygon(at_, Color.WHITE if UiBeastLore.known(mob) else Color(0.07, 0.08, 0.22), uv, t)
 	## Marks that would lie upon each other are one: what can be handed in before what is new.
 	func _few() -> Array:
 		var o := []

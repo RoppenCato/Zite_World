@@ -23,4 +23,5 @@ for f in sorted(os.listdir(os.path.join(GAME, "world", "places"))):
                     dx, dz = B[p][0] - t["x"], B[p][2] - t["z"]; x, z = dx * c - dz * n, dx * n + dz * c; g = .25 + solid[p]
                     if b[0][0] * k - g < x < b[1][0] * k + g and b[0][2] * s - g < z < b[1][2] * s + g: hit.add(p)
     out[f] = hit; print("%-26s %4d plants inside things, %3d of them trunks and rocks   %s" % (f, len(hit), sum(solid[p] > 0 for p in hit), collections.Counter(kind[p].split("/")[-1] for p in hit).most_common(4)))
+hide = [i for x, z in ((-1037.8, -300.9), (1256.2, -1365.2)) for i in G[(int(x // 8), int(z // 8))] if solid[i] >= 0 and "pine" in kind[i].split("/")[-1] and math.hypot(B[i][0] - x, B[i][2] - z) < .5]; out["hides"] = set(hide); print(len(hide), "that hide something: a pine straight before the vault's gate, one before the wreck (Percy, AD)")
 json.dump({"count": len(B), "rows": sorted(int(p) for h in out.values() for p in h)}, open(os.path.join(GAME, "world", "places", "cut.json"), "w"))      # plants.gd leaves these out (Keith)

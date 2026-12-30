@@ -43,6 +43,7 @@ static func start(main: Node3D) -> void:
 	main.add_child(it)
 	Lies.clear()
 	Camps.start()
+	Dawnling.start(main)
 	if not Bus.it.hit.is_connected(_on_hit):
 		Bus.it.hit.connect(_on_hit)
 		Bus.it.felled.connect(_on_felled)
@@ -225,7 +226,9 @@ static func tick(dt: float) -> void:
 		if m.gone >= 1.0: remove(m)
 	if weighs: t1 = Time.get_ticks_usec()
 	Lies.tick(dt)
-	if weighs: weigh("lies", t1)
+	if weighs: t1 = weigh("lies", t1)
+	Dawnling.tick(dt)
+	if weighs: weigh("dawnling", t1)
 	took = (Time.get_ticks_usec() - t0) / 1000.0
 
 ## Nobody stands in anybody: each is moved out of those near it, a sixth of them each frame.
@@ -327,7 +330,12 @@ static func wake(unit: Unit, by: Unit = null) -> void:
 static func fair() -> bool: return not peace and not in_hub() and not him().dead
 static func in_hub() -> bool: return _hub != "" and not lawless
 ## How much further the eye of one carries, by the levels: far lower ones hardly mind him.
-static func dares(m: Mob) -> float: return clampf(1.0 + (m.level - hero_level()) * 0.07, 0.3, 1.4)
+static func dares(m: Mob) -> float: return clampf(1.0 + (m.level - hero_level()) * 0.07, 0.3, 1.4) * noticed()
+## What makes him small or quiet has him noticed from so much less far: the Tiny Tea ("seen": 0.5 on an aura of his).
+static func noticed() -> float:
+	var n := 1.0
+	for a in him().auras: if a.has("seen"): n *= float(a.seen)
+	return n
 static func hero_level() -> int: return maxi(him().level, Sheet.level)
 ## How many are about a special now.
 static func busy() -> int:

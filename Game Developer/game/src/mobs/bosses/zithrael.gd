@@ -40,6 +40,7 @@ func do_sword_wave(v: MobMove) -> void:
 			for i in 3:
 				var b := a + (i - 1) * 0.42 + (0.21 if w == 1 else 0.0)
 				v.mark("line", {"at": at, "yaw": b, "long": 30.0, "wide": 2.8, "t": 1.2})
+				Trial.sweep("line", {"at": at, "yaw": b, "long": 30.0, "wide": 2.8}, 0.0, 1.2, 1.2)
 				v.after(s + 1.2, func() -> void:
 					var f := Vector3(sin(b), 0, cos(b))
 					Lies.put({"at": at + f * 1.6, "r": 1.4, "for": 30.0 / 19.0, "way": Vector2(f.x, f.z) * 19.0, "every": 9.0, "src": self, "id": "sword_wave", "school": "shadow", "much": v.much(), "shove": 3.0, "fx": "%s_sword_wave_fly" % id, "test": func(q: Lies.One) -> bool: return MobMove.in_line(him(), q.at - f * 1.0, b, 2.0, 2.8)}))
@@ -79,7 +80,7 @@ func do_heartbeat(v: MobMove) -> void:
 	v.light("_cast", {"t": 5.0})
 	for w in 4:      # near is safe, then far, then near again
 		v.after(w * 1.35, func() -> void:
-			Snd.at("%s_heartbeat_tell" % id, at, 1.0)
+			Mobs.heard("%s_heartbeat_tell" % id, at, 1.0)
 			var L := [[5.0, 10.0], [15.0, 21.0]] if w % 2 == 0 else [[0.0, 5.0], [10.0, 15.0], [21.0, 27.0]]
 			for q: Array in L:
 				if q[0] <= 0.1: v.mark("circle", {"at": at, "r": q[1], "t": 1.5})

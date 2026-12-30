@@ -20,7 +20,7 @@
 			"water": ["#6fdcd0", "#1a74b4", 0.45, 0.0, 0.0],
 			"weather": {"clear": 0.72, "clouds": 0.16, "rain": 0.08, "mist": 0.04},
 			"ground": ["#b4a894", "#8f8478", "#ecd6a4", "#c49a66", "#eef2ff", "#7a6a48", "#c2b8a6", "#7a9a5a", 0.0],
-			"grass": {"root": 0.50, "tip": "#c8e85c", "much": 0.42, "high": 1.0, "glow": 0.0}, "flowers": ["#ff8fc4", "#fffbe8", "#ffd83c", "#b48cff"],
+			"grass": {"root": 0.42, "tip": "#a4cc54", "much": 0.42, "high": 1.0, "glow": 0.0}, "flowers": ["#ff8fc4", "#fffbe8", "#ffd83c", "#b48cff"],
 			"air": {"pollen": [1.0, 0.0], "petals": [0.35, 0.1], "fireflies": [0.0, 0.8]}, "grade": [1.10, 1.04, 1.0], "mist": [0.10, 0.0, 3.0], "wind": 1.0, "clouds": 0.55, "high": 0.4
 		},
 		"moonwhisper": {
@@ -29,15 +29,15 @@
 			"water": ["#38d8cc", "#142c60", 0.6, 0.85, 0.0],
 			"weather": {"clear": 0.6, "mist": 0.28, "rain": 0.12},
 			"ground": ["#7a7a9c", "#5c5c84", "#a89cb0", "#7c6880", "#d8dcff", "#3c5058", "#8488a4", "#3c8c94", 0.9],
-			"grass": {"root": 0.45, "tip": "#58e0cc", "much": 0.40, "high": 1.15, "glow": 0.55}, "flowers": ["#ff7ce0", "#6cf0ff", "#b88cff", "#fff0ff"],
-			"air": {"fireflies": [0.9, 1.0], "spores": [1.0, 1.0], "wisps": [0.15, 0.3]}, "grade": [1.14, 1.05, 1.0], "mist": [0.75, 0.0, 4.5], "wind": 0.55, "clouds": 0.4, "high": 0.5, "moon": 1.6
+			"grass": {"root": 0.75, "tip": "#58e0cc", "much": 0.52, "high": 1.15, "glow": 0.55}, "flowers": ["#ff7ce0", "#6cf0ff", "#b88cff", "#fff0ff"],
+			"air": {"fireflies": [0.9, 1.0], "spores": [1.0, 1.0], "wisps": [0.15, 0.3]}, "grade": [1.14, 1.05, 1.0], "mist": [0.75, 0.0, 4.5], "volume": 0.012, "wind": 0.55, "clouds": 0.4, "high": 0.5, "moon": 1.6
 		},
 		"dragonspine": {
-			"all": {"up": ["#7ca4ff", 1.05], "fog": ["#b4c4f8", 0.75], "top": "#1c5cd4"},
+			"all": {"side": ["#a8b4f0", 1.25], "up": ["#7ca4ff", 1.15], "fog": ["#b4c4f8", 0.75], "top": "#1c5cd4"},
 			"water": ["#7ce4ea", "#1c68ac", 0.4, 0.0, 0.0],
 			"weather": {"clear": 0.66, "clouds": 0.2, "snow": 0.14},
 			"ground": ["#a890b8", "#7c6c9c", "#d4c4b4", "#a48c84", "#f4f6ff", "#6c6470", "#aca4b8", "#d08cf0", 1.0],
-			"grass": {"root": 0.52, "tip": "#c4d870", "much": 0.34, "high": 0.75, "glow": 0.0}, "flowers": ["#d88cf0", "#ffffff", "#8cb4ff", "#ffb8d8"],
+			"grass": {"root": 0.66, "tip": "#b4c868", "much": 0.26, "high": 0.85, "glow": 0.0}, "flowers": ["#d88cf0", "#ffffff", "#8cb4ff", "#ffb8d8"],
 			"air": {"pollen": [0.3, 0.0], "snow": [0.10, 0.12]}, "grade": [1.10, 1.07, 1.0], "mist": [0.12, 0.0, 6.0], "wind": 1.3, "clouds": 0.6, "high": 0.7
 		},
 		"crownlands": {
@@ -46,7 +46,7 @@
 			"water": ["#74e8dc", "#1878bc", 0.35, 0.0, 0.0],
 			"weather": {"clear": 0.86, "clouds": 0.14},
 			"ground": ["#d4c8b4", "#b4a490", "#f0dcb0", "#dcb888", "#f4f4ff", "#887858", "#e4dccc", "#94b46c", 0.0],
-			"grass": {"root": 0.55, "tip": "#d4ec70", "much": 0.40, "high": 0.8, "glow": 0.0}, "flowers": ["#ff9ccc", "#ffffff", "#ffe070", "#c8a4ff"],
+			"grass": {"root": 0.48, "tip": "#bcd868", "much": 0.40, "high": 0.8, "glow": 0.0}, "flowers": ["#ff9ccc", "#ffffff", "#ffe070", "#c8a4ff"],
 			"air": {"petals": [1.0, 0.5], "pollen": [0.8, 0.0], "fireflies": [0.0, 0.5]}, "grade": [1.10, 1.03, 1.02], "mist": [0.05, 0.0, 3.0], "wind": 0.8, "clouds": 0.55, "high": 0.5
 		},
 		"goldsands": {
@@ -63,8 +63,8 @@
 			"water": ["#2c3818", "#080e0a", 2.8, 0.03, 0.0],
 			"weather": {"clear": 0.5, "mist": 0.3, "rain": 0.2},
 			"ground": ["#7c8474", "#5c6860", "#a49c74", "#8c7850", "#e0e8e0", "#4c4c34", "#808870", "#6c8c50", 0.2],
-			"grass": {"root": 0.32, "tip": "#a8a848", "much": 0.38, "high": 1.35, "glow": 0.0}, "flowers": ["#d884ff", "#f0ecac", "#8cffb8", "#ff9cc8"],
-			"air": {"mist": [1.0, 1.0], "wisps": [0.9, 1.0], "fireflies": [0.45, 0.8]}, "grade": [1.10, 1.08, 1.0], "mist": [0.95, -0.5, 3.0], "wind": 0.45, "clouds": 0.12, "high": 0.25
+			"grass": {"root": 0.32, "tip": "#94984c", "much": 0.38, "high": 1.35, "glow": 0.0}, "flowers": ["#d884ff", "#f0ecac", "#8cffb8", "#ff9cc8"],
+			"air": {"mist": [1.0, 1.0], "wisps": [0.9, 1.0], "fireflies": [0.45, 0.8]}, "grade": [1.10, 1.08, 1.0], "mist": [0.95, -0.5, 3.0], "volume": 0.014, "wind": 0.45, "clouds": 0.12, "high": 0.25
 		},
 		"frostfang": {
 			"clock": [[0, 0], [4.4, 4.4], [6.5, 6.4], [9, 7.4], [15, 7.6], [18.4, 18.6], [20.1, 20.1], [24, 24]],
@@ -81,7 +81,7 @@
 			"weather": {"clouds": 0.30, "clear": 0.22, "rain": 0.26, "storm": 0.22},
 			"ground": ["#889098", "#646c80", "#dcd0ac", "#a49478", "#f0f4ff", "#586050", "#989ca0", "#5c9c94", 0.1],
 			"grass": {"root": 0.50, "tip": "#a8d47c", "much": 0.36, "high": 1.1, "glow": 0.0}, "flowers": ["#ff9cc0", "#ffffff", "#ffe48c", "#a4c4ff"],
-			"air": {"mist": [0.3, 0.3], "leaves": [0.15, 0.1]}, "grade": [1.06, 1.08, 1.0], "mist": [0.15, 0.0, 5.0], "wind": 2.1, "clouds": 0.95, "high": 1.0
+			"air": {"mist": [0.3, 0.3], "leaves": [0.15, 0.1]}, "grade": [1.06, 1.08, 1.0], "mist": [0.15, 0.0, 5.0], "volume": 0.004, "wind": 2.1, "clouds": 0.95, "high": 1.0
 		},
 		"evernight": {
 			"clock": [[0, 0], [24, 0]],
@@ -90,7 +90,7 @@
 			"weather": {"clear": 0.85, "mist": 0.15},
 			"ground": ["#6c5c9c", "#483c78", "#8c7cac", "#6c5480", "#c8c0ff", "#3c2c58", "#7c70a4", "#7c48d8", 1.0],
 			"grass": {"root": 0.42, "tip": "#b86cff", "much": 0.46, "high": 1.1, "glow": 0.75}, "flowers": ["#6cd8ff", "#ff6ce0", "#c89cff", "#fff4ff"],
-			"air": {"embers": [0.35, 0.35], "wisps": [0.35, 0.35], "spores": [0.6, 0.6]}, "grade": [1.16, 1.06, 1.0], "mist": [0.7, 0.0, 3.5], "wind": 0.8, "clouds": 0.45, "high": 0.5
+			"air": {"embers": [0.35, 0.35], "wisps": [0.35, 0.35], "spores": [0.6, 0.6]}, "grade": [1.16, 1.06, 1.0], "mist": [0.7, 0.0, 3.5], "volume": 0.006, "wind": 0.8, "clouds": 0.45, "high": 0.5
 		}
 	}
 }

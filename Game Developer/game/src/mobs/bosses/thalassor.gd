@@ -15,7 +15,11 @@ func do_tidal_wave(v: MobMove) -> void:
 	var a := rng.randf() * TAU
 	var last_ := 0.0
 	for w in (1 if act == 0 else 2):
-		v.after(w * 3.2, func() -> void: surge(v, a + w * PI * 0.5, rng.randf_range(-0.55, 0.55) * R, 7.0 if act == 0 else 6.0, 11.0, 2.2))
+		v.after(w * 3.2, func() -> void:
+			var b := a + w * PI * 0.5
+			var u := him().at - middle()
+			var his := u.x * cos(b) - u.z * sin(b)      # the gap is a few steps to one side of him
+			surge(v, b, clampf(his + (9.0 if his < 0.0 else -9.0) * rng.randf_range(0.7, 1.2), -R + 5.0, R - 5.0), 7.0 if act == 0 else 6.0, 11.0, 2.2))
 		last_ = w * 3.2 + 2.2 + (R + 3.0) * 2.0 / 11.0
 	v.after(last_ + 0.2, v.done)
 

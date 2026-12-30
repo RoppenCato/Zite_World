@@ -47,5 +47,5 @@ func while_fighting(dt: float) -> void:
 				h.stop()
 				return
 			Fx.play("%s_storm" % id, {"at": p[0], "r": 2.8, "school": "thunder"})
-			Snd.at("%s_storm" % id, p[0])
+			Mobs.heard("%s_storm" % id, p[0])
 			if MobMove.in_circle(him(), p[0], 2.8): hurt_him(2.0, "storm", "thunder")})

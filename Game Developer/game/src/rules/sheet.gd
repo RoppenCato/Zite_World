@@ -17,22 +17,31 @@ static var level := 1
 static var xp := 0
 static var coins := 0
 static var gear := {}                        ## slot -> item
-static var bag: Array = []                   ## BAG places: {} or {"item": item, "n": 1}
+static var bag: Array = _blank(BAG, {})      ## BAG places: {} or {"item": item, "n": 1}
 static var known := {}                       ## ability id -> rank
 static var points := {}                      ## talent id -> points
-static var bar: Array = []                   ## 24 places: "" or an ability id, "item:<id>", "potion:<id>", "mount:<id>"
+static var bar: Array = _blank(BAR, "")      ## 24 places: "" or an ability id, "item:<id>", "potion:<id>", "mount:<id>"
 static var promise := {}                     ## what Loot owes him: "dry" kills without a piece, a trinket's id: 1 owed, 2 had
 static var stamp := 0                        ## goes up with every change that touches his numbers
 
-static func _static_init() -> void: start()
+static var _began := false
 
-## Once at the game's beginning (it does so by itself when anybody first asks for the sheet), and again without harm.
+## The game calls this at the start of every scene, after Save.load_settings(). The first time there is no hero yet, and Save is told of the sheet; again it does no harm: the hero stays who he is, and what a new game begins with stays as well.
+## Never out of a _static_init: Save's own statics may not stand yet, and then it forgets what it was told.
 static func start() -> void:
 	if not Bus.it.felled.is_connected(_felled): Bus.it.felled.connect(_felled)
 	if not Bus.it.aura_on.is_connected(_aura): Bus.it.aura_on.connect(_aura)
 	if not Bus.it.aura_off.is_connected(_aura): Bus.it.aura_off.connect(_aura)
+	if _began and Save.parts.has("sheet"): return
+	_began = true
 	_empty()
 	Save.keep("sheet", _give, _take, VERSION)
+	Save._remember("sheet")      # at once: a new game begins with nobody, also when a hero is made in this same frame
+
+static func _blank(n: int, what: Variant) -> Array:
+	var a := []
+	for i in n: a.append({} if what is Dictionary else what)
+	return a
 
 static func _empty() -> void:
 	made = false
@@ -43,17 +52,16 @@ static func _empty() -> void:
 	xp = 0
 	coins = 0
 	gear = {}
-	bag = []
-	for i in BAG: bag.append({})
+	bag = _blank(BAG, {})
 	known = {}
 	points = {}
-	bar = []
-	for i in BAR: bar.append("")
+	bar = _blank(BAR, "")
 	promise = {}
 	stamp += 1
 
 ## A new hero of level 1 with his first things.
 static func make(name_: String, cls_: String, look_: Dictionary) -> void:
+	if not _began: start()      # a test without the game
 	_empty()
 	name = name_
 	cls = cls_
@@ -266,8 +274,7 @@ static func sort_bag() -> void:
 	var K := ["mount", "charm", "quest", "trinket", "potion", "food", "drink", "junk"]
 	var key := func(p: Dictionary) -> String: return "%02d%02d%d%s" % [K.find(p.item.kind) if p.item.kind in K else 20 + SLOTS.find(p.item.slot), 20 - int(p.item.tier), 9 - Items.RARITY.find(p.item.rarity), p.item.id]
 	L.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return key.call(a) < key.call(b))
-	bag = []
-	for i in BAG: bag.append({})
+	bag = _blank(BAG, {})
 	for p: Dictionary in L: _lay_in(p.item, int(p.n))
 	Bus.it.got.emit({}, 0)
 
@@ -487,6 +494,13 @@ static func _take(d: Dictionary) -> void:
 	points = (d.get("points", {}) as Dictionary).duplicate()
 	for t: String in points.keys(): if not Talents.rows().has(t) or int(points[t]) > int(Talents.rows()[t].max): points.erase(t)      # a talent that is no more gives its points back
 	if points_free() < 0: points = {}
+	var again := true
+	while again:      # the trees have changed since: what no longer stands by the rules gives its points back, and only that
+		again = false
+		for t: String in points.keys():
+			if not Talents.holds(t):
+				points.erase(t)
+				again = true
 	var b: Array = d.get("bar", [])
 	for i in mini(BAR, b.size()): bar[i] = b[i]
 	promise = (d.get("promise", {}) as Dictionary).duplicate()

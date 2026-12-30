@@ -284,8 +284,8 @@ func _crown(top: Vector3, r: float, flat: float, many: int, lo: Color, hi: Color
 		puff(p, Vector3(q, q * minf(1.0, flat * 1.15), q), lo, hi, int(leaves * 0.72), size, crown, 0.6, glow)
 
 func _pine(h: float, r: float, lo: Color, hi: Color, bark: Color, snow: bool, lean := 0.0) -> void:
-	tube([Vector3(0, -0.6, 0), Vector3(lean * 0.4, h * 0.5, 0), Vector3(lean, h * 0.97, 0)], [r * 0.16, r * 0.10, 0.03], bark.darkened(0.2), bark, 7)
-	var n := int(h * 0.85)
+	tube([Vector3(0, -0.6, 0), Vector3(lean * 0.4, h * 0.5, 0), Vector3(lean, h * 0.97, 0)], [minf(r * 0.16, h * 0.045), minf(r * 0.10, h * 0.03), 0.02], bark.darkened(0.2), bark, 7)
+	var n := maxi(6, int(h * 0.85))
 	var white := col("#f0f6ff")
 	for i in n:
 		var t := float(i) / (n - 1)

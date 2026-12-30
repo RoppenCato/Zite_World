@@ -15,7 +15,7 @@ func _hatch(e: Mob) -> void:
 	if dead or not began or e.dead or not e in Mobs.list: return
 	helpers.erase(e)
 	Fx.play("%s_eggs_hatch" % id, {"at": e.at, "r": 1.0, "school": "nature"})
-	Snd.at("%s_eggs_hatch" % id, e.at)
+	Mobs.heard("%s_eggs_hatch" % id, e.at)
 	var p := e.at
 	Mobs.remove(e)
 	helper("giant_spider", p, level - 1, {"name": "Silk Daughter", "hp": 0.03, "scale": 0.6, "specials": [], "way": "melee"})
@@ -60,6 +60,6 @@ func do_drop(v: MobMove) -> void:
 	v.after(7.1, func() -> void:
 		air = 0.0
 		v.fx("_land", {"at": at, "r": 5.5})
-		Snd.at("%s_drop_land" % id, at, 1.4)
+		Mobs.heard("%s_drop_land" % id, at, 1.4)
 		v.hit_circle(at, 5.5)
 		v.after(7.6, v.done))

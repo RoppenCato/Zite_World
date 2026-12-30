@@ -99,6 +99,7 @@ func _draw() -> void:
 	boxes.clear()
 	var shown := []
 	var fast: Dictionary = Ui.it.hud.fast() if _all else {}
+	if fast.has("quests") and fast.has("bars") and fast.bars.position.y - fast.quests.end.y < 40.0: fast.quests.end.y = fast.bars.position.y + 1.0      # no number fits between them
 	for q: Dictionary in _all:
 		var p: Variant
 		if q.has("unit"):
@@ -140,9 +141,10 @@ func _draw() -> void:
 		var off := _keeps_off(q, r, fast)
 		var was: Vector2 = q.get("off", Vector2.ZERO)
 		q.off = Vector2(off.x if off.x != 0.0 else move_toward(was.x, 0.0, 500.0 * _dt), off.y if off.y != 0.0 else move_toward(was.y, 0.0, 500.0 * _dt))
+		if q.off != off and fast.values().any(func(z: Rect2) -> bool: return z.intersects(Rect2(r.position + q.off, r.size))): q.off = was      # its way back leads over one of them: it stays out there
 		r.position += q.off
 		p = (p as Vector2) + q.off
-		var way := -1.0 if mine else 1.0      # what he takes himself falls: there the newer one stays over the older
+		var way := -1.0 if mine or off.y < 0.0 else 1.0      # what he takes himself falls: there the newer one stays over the older; so does one that is held over something
 		var by := _gives_way(r, boxes, way)      # the newer gives way to the older, whoever's it is, so nothing that is being read jumps
 		q.by = maxf(by, move_toward(q.get("by", 0.0), by, 120.0 * _dt))
 		y += q.by * way

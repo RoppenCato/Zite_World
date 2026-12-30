@@ -6,7 +6,7 @@ const WIDE := 262.0                 ## the frame of whom he has chosen, and how 
 const ASIDE := 226.0
 const FACE := 64.0
 const AURA := 26.0
-const GAP := 4.0
+const GAP := 6.0
 
 var _was := {}                      ## bar -> what it still shows of what was lost
 var _me := UiPortrait.new(1.0)     ## his own face: kept for who asks for it (the tests); it stands nowhere on the glass now

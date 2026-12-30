@@ -67,12 +67,12 @@ func _people(eye: Vector3) -> void:
 		var room := false
 		if p != null and q[2]:
 			var r := _room(f, p)
-			room = f.get("mark", "") != "" or not took.any(func(o: Rect2) -> bool: return o.intersects(r))
+			room = not took.any(func(o: Rect2) -> bool: return o.intersects(r))
 			if Drops.covers(f.at, r) and f.get("mark", "") == "": room = false      # beside a piece that lies there he lets its name be read
 			if room and f.at.distance_to(eye) < PEOPLE: took.append(r)
 		var k := clampf(float(was.get(f.id, 0.0)) + (step if room else -step), 0.0, 1.0)
-		if k <= 0.0: continue
-		_seen[f.id] = k
+		if k > 0.0: _seen[f.id] = k
+		elif f.get("mark", "") == "": continue      # a mark is seen in any throng, the name under it only where there is room
 		_somebody(f, eye, k)
 
 ## What somebody's name takes with all that hangs on it, p the middle of its foot: what he is under it, his words or his mark over it.
@@ -81,7 +81,7 @@ func _room(f: Dictionary, p: Vector2, near := true) -> Rect2:
 	var w := UiLook.wide(str(f.get("name", "")), 16, UiLook.strong)
 	for q in l: w = maxf(w, UiLook.wide(q, 15, UiLook.text) + 24.0)
 	if l.is_empty() and f.get("words", ""): w = maxf(w, UiLook.wide(str(f.words), 13, UiLook.soft))
-	var up := (50.0 if f.get("mark", "") else 16.0) + (24.0 + 19.0 * l.size() if l else 0.0)
+	var up := (74.0 if f.get("mark", "") else 16.0) + (24.0 + 19.0 * l.size() if l else 0.0)
 	return Rect2(p.x - w * 0.5, p.y - up, w, up + (20.0 if l.is_empty() and f.get("words", "") else 4.0))
 
 ## Where a name may stand while the glass tells of a great moment: in a fight it steps down from under it, else it goes for that while (null).
@@ -167,6 +167,7 @@ func _somebody(f: Dictionary, eye: Vector3, much := 1.0) -> void:
 	var R := _room(f, p, a > 0.0)
 	p = _free(p, R.size.x, p.y - R.position.y, R.end.y - p.y)
 	if p == null: return
+	if a <= 0.0: boxes.pop_back()      # a mark alone is no name
 	if a > 0.0 and f.get("name", ""):
 		UiLook.write(self, f.name, p, 16, Color(UiLook.hue("good").lightened(0.25), a), UiLook.strong, 0.5, 2.5)
 		var by := Folk.near()      # who hears him now: the key stands beside his name, and a ring of gold under him (Stan)
@@ -175,7 +176,7 @@ func _somebody(f: Dictionary, eye: Vector3, much := 1.0) -> void:
 			UiLook.key(self, Ui.key_of("use"), p + Vector2(-UiLook.wide(f.name, 16, UiLook.strong) * 0.5 - kw * 0.5 - 7.0, -5.0), a)
 		if f.get("line", ""): _speech(p, str(f.line), a)
 		elif f.get("words", ""): UiLook.write(self, f.words, p + Vector2(0, 16), 13, UiLook.hue("hud", a * 0.9), UiLook.soft, 0.5, 2.0)
-	if mark: draw_mark(self, mark + ("-" if f.get("dim", false) else ""), p - Vector2(0, (32.0 if a > 0.3 else 14.0) + (0.0 if not f.get("line", "") else 24.0 + 19.0 * UiLook.broken(str(f.line), 260.0, 15, UiLook.text).size()) + sin(_t * 2.6) * 2.5), clampf(1.25 - d / 60.0, 0.5, 1.0), clampf((MARK - d) / 8.0, 0.0, 1.0))
+	if mark: draw_mark(self, mark + ("-" if f.get("dim", false) else ""), p - Vector2(0, (44.0 if a > 0.3 else 22.0) + (0.0 if not f.get("line", "") else 24.0 + 19.0 * UiLook.broken(str(f.line), 260.0, 15, UiLook.text).size()) + sin(_t * 2.6) * 2.5), clampf(1.25 - d / 60.0, 0.66, 1.0), clampf((MARK - d) / 8.0, 0.0, 1.0))
 
 ## What somebody says in passing, in a small bubble over the name.
 func _speech(p: Vector2, line: String, a: float) -> void:
@@ -186,8 +187,14 @@ func _speech(p: Vector2, line: String, a: float) -> void:
 	UiLook.lay(self, "plate", r, a)
 	for i in l.size(): UiLook.write(self, l[i], Vector2(p.x, r.position.y + 21.0 + i * 19.0), 15, UiLook.hue("hud", a), UiLook.text, 0.5)
 
-## The golden "!" and "?" (grey: not yet: "!-" "?-").
+static var _marks := {}
+## The golden "!" and "?" (grey: not yet: "!-" "?-"), Percy, AD's (ui/marks), in their own colours. small: the flat ones for a map.
+static func mark_pic(mark: String, small := false) -> Texture2D:
+	var n := ("mark" if mark.begins_with("!") else "ask") + ("_grey" if mark.ends_with("-") else "") + ("_small" if small else "")
+	if not _marks.has(n): _marks[n] = UiLook.smooth("res://ui/marks/%s.png" % n)
+	return _marks[n]
 static func draw_mark(c: CanvasItem, mark: String, at: Vector2, k := 1.0, a := 1.0) -> void:
 	var grey := mark.ends_with("-")
 	UiLook.put(c, "glow", at, 76.0 * k, Color(1.0, 0.75, 0.2, (0.0 if grey else 0.42) * a))
-	Icons.draw_sign(c, "mark" if mark.begins_with("!") else "ask", at, 38.0 * k, Color("c9cede" if grey else "ffd23c", a))
+	var w := (56.0 if grey else 64.0) * k
+	c.draw_texture_rect(mark_pic(mark), Rect2(at - Vector2(w, w) * 0.5, Vector2(w, w)), false, Color(1, 1, 1, a))

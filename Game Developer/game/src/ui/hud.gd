@@ -356,7 +356,8 @@ func fast() -> Dictionary:
 	if not bars.visible or unseen: return o
 	if track.area().has_area(): o.quests = track.area()
 	if mini.area().has_area(): o.map = mini.area()
-	for r in bars.areas(): o["bars %d" % o.size()] = r
+	var B := bars.areas()
+	o.bars = B.slice(1).reduce(func(a: Rect2, b: Rect2) -> Rect2: return a.merge(b), B[0])
 	var V := vitals.areas()
 	for i in V.size(): o["bows %d" % i] = V[i]
 	for i in frames._spots.size(): o["frame %d" % i] = frames._spots[i][0]

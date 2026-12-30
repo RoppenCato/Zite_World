@@ -57,7 +57,7 @@ func play() -> void:
 		elif u.id == "king_gloop":
 			gloop = true
 			note("KING GLOOP fell"))
-	Bus.it.refused.connect(func(why: String) -> void: note("refused: " + why))
+	Bus.it.refused.connect(_refused)
 	await _title()
 	await _wakes()
 	if Main.args.has("from"): _later(int(Main.args.from))
@@ -573,6 +573,9 @@ func _open(a: Vector2, b: Vector2) -> bool:
 		if World.water(p.x, p.y) > World.height(p.x, p.y) + 1.0 or World.normal(p.x, p.y).y < 0.72: return false
 	return true
 
+## So near he comes to a point of his way before he looks to the next.
+func _close(_p: Vector2) -> float: return 3.5
+
 ## There on foot, along the ways, turning the eye as a hand does. Who falls upon him is fought first. False: he did not come there.
 func _travels(x: float, z: float, r := 3.0, stop := Callable()) -> bool:
 	var t0 := played
@@ -588,7 +591,7 @@ func _travels(x: float, z: float, r := 3.0, stop := Callable()) -> bool:
 		while i < W.size():
 			var last := i == W.size() - 1
 			var d := dist(W[i].x, W[i].y)
-			if d < (r if last else 3.5):
+			if d < (r if last else _close(W[i])):
 				i += 1
 				best = INF
 				since = 0.0
@@ -618,6 +621,9 @@ func _travels(x: float, z: float, r := 3.0, stop := Callable()) -> bool:
 						while played - u < q[1] and not hero().down and not Combat.hero.in_fight:
 							main.view.yaw = lerp_angle(main.view.yaw, q[0], 0.2)
 							await step()
+					W = _way(Vector2(hero().at.x, hero().at.z), Vector2(x, z))
+					i = 0
+					continue
 			main.view.yaw = lerp_angle(main.view.yaw, to, 0.16)
 			await step()
 			if played - t0 > 420.0: break
@@ -733,9 +739,31 @@ func _loots() -> void:
 
 # ---------------------------------------------------------------- fighting by the keys
 
-func _can_drink() -> bool:
-	var o := Extras.ready("potion:potion_health_1", {"can": true})
-	return o.left <= 0.0 and o.can
+## The place on the bars where a healing potion lies that he can drink now, else -1.
+func _drinks() -> int:
+	for i in Sheet.bar.size():
+		if not str(Sheet.bar[i]).begins_with("potion:potion_health"): continue
+		var o := Extras.ready(str(Sheet.bar[i]), {"can": true})
+		if o.left <= 0.0 and o.can: return i
+	return -1
+
+var _key := ""
+var _nos := {}
+
+func _refused(why: String) -> void:
+	if played - float(_nos.get(why, -99.0)) > 20.0: note("refused: %s (%s)" % [why, _key])
+	_nos[why] = played
+
+func _presses(i: int) -> void:
+	_key = str(Sheet.bar[i])
+	act("bar_%d" % (i + 1) if i < 12 else "bar2_%d" % (i - 11))
+
+## In which order he tries what lies on his bars.
+func _order() -> Array:
+	var order := range(0, 9)
+	if cls != "warrior": order = range(8, -1, -1)
+	elif randf() < 0.5: order.reverse()
+	return order
 
 func _fights(first: Unit) -> void:
 	var h := Combat.hero
@@ -775,20 +803,17 @@ func _fights(first: Unit) -> void:
 			if warrior and not Does.attacking and to.far(h) < 12.0:
 				act("attack")
 				pressed = 0.2
-			if h.share() < 0.35 and _can_drink() and Sheet.bar[9] == "potion:potion_health_1":
-				act("bar_10")
+			if h.share() < 0.35 and _drinks() >= 0:
+				_presses(_drinks())
 				pressed = 0.4
 			else:
-				var order := range(0, 9)
-				if not warrior: order = range(8, -1, -1)
-				elif randf() < 0.5: order.reverse()
-				for i: int in order:
+				for i: int in _order():
 					var id := str(Sheet.bar[i])
 					if id == "" or ":" in id or Rules.ability(id).get("kind", "passive") == "passive" or h.has(id): continue
 					var N := Does.num(id)
-					if N.kind in ["cast", "channel"] and go_ != Vector3.ZERO or N.aim == "round" and to.far(h) > 4.0: continue
+					if N.kind in ["cast", "channel"] and go_ != Vector3.ZERO or N.aim == "round" and to.far(h) > 4.0 or h.at.distance_to(to.at) < float(N.min_range) + 0.3: continue
 					if Does.soon(id) > 0.0 or Does.why_not(N, to): continue
-					act("bar_%d" % (i + 1))
+					_presses(i)
 					await step()
 					if not Does.aims.is_empty():
 						var g: Variant = UiHud.on_glass(to.at)

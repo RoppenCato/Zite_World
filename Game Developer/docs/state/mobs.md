@@ -26,7 +26,9 @@ Owner: Curt. Code `game/src/mobs/`, tables `game/data/minds.json` (how each look
 - **Who has a figure of his own wears it** (`Mobs.kind`: `like` gives a rare one its cousin's mind, not its skin); `looks` and `mobs` say it when one does not.
 - **From behind a stone** (Ross's find 27): once struck, each comes round it in 2 to 3.6 s. Tab always chose it. A click did not where only its flank showed: that is mended (`Does.under`), and is likely what he met. That a slime stood there for 43 s and did not come was not found again.
 - **Coming back** after 60 to 100 s, never within 25 m of him, never before his eyes nearer than 85 m. Elites 4.5 % of the single ones from level 5. A rare one: the dice every 4 to 9 minutes he is about, 4 in 10, stays 15 minutes.
-- **Beside the roads** between the areas somebody stands every 45 to 75 m, 15 to 24 m off, of the kind that lives nearest (`wayside` in `spawns.json`), so that no way is empty; they do not notice who keeps to the road. In areas under level 8 the near side has only single ones.
+- **Beside the roads** between the areas somebody stands every 45 to 75 m, 15 to 24 m off, of the kind that lives nearest (`wayside` in `spawns.json`), so that no way is empty. Where a road leads through an area and nobody of it stands within 28 m for some 60 m, one of its own stands by the way, alone, 14 to 24 m off (Ross's find B11). So the longest lonely stretch outside the Crownlands is 119 m, 22 s on foot (`camps lonely=1`); the Crownlands have no beasts at all, up to 426 m from Millbrook to the city. In areas under level 8 the roads stay as they were, and the near side has only single ones.
+- **They wait their turn to aim** (`Minds.may_aim`, Roland, GD after Ross's find B8): at most two of a kind aim at him at once, bolts too, and only one of them with a red shape. Five archers about him: one fan of three lines at a time, each gets his turn (`mobs many=5`).
+- **Who shoots stands apart**: `apart` in `spawns.json` is the least way from one group to the next (24 m on Hunter's Rise, 20 m in the Sunken Graves, 13 m elsewhere), so that one can be had alone; pairs are the fewer there.
 - **Nobody stands in a trunk**: a body wider than a metre keeps 0.8 of its own width from what is solid, and one that rushes into a stone is dazed by it though he strikes it off the middle.
 - **A blow lights** a small one white; one over 3 m and every boss only round the edge, at most four times a second.
 - **Never in a hub**, nor within 26 m of one, nor within 11 m of a road.
@@ -39,7 +41,7 @@ Owner: Curt. Code `game/src/mobs/`, tables `game/data/minds.json` (how each look
 
 Real fights by the keys (`bosses how=real n=5 hand=0.7`): of the boss's level, all his things uncommon and of his tier, all skills, three potions. Tries won, the mean time, and in brackets the commit. The aim (Roland, GD): three of five or better for each class; 80 to 150 s for the first ones, 2 to 4 minutes for the last; what is told fells him, not the plain blows.
 
-Fought afresh by Roland, GD on one version (2026-12-30, 190 fights, 8cfce2b9); seven were too hard then (Ankhamet: the warrior won none) and were eased at the one blow that did it, in `hit` of their rows, and fought again. Five tries are few: a row of 3 of 5 may be 2 or 4 the next time.
+Fought afresh by Roland, GD on one version (2026-12-30, 190 fights, 8cfce2b9); seven were too hard then (Ankhamet: the warrior won none) and were eased at the one blow that did it, in `hit` of their rows, and fought again. Five tries are few: a row of 3 of 5 may be 2 or 4 the next time. **All of these heroes had not one talent point** (Norm, 2026-12-30): with the points of his level a player is stronger than this table, most of all late in the game. Norm measures how much.
 
 | Boss | Level | Warrior | what hurts him most | Magician | what hurts her most |
 | --- | --- | --- | --- | --- | --- |

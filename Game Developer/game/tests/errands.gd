@@ -1,5 +1,5 @@
 extends Bot
-## ALL he runs the errands of every hub on his own feet, by the real keys: from the road to each place where somebody stands, up the stairs and over the bridges       (hubs=hearthglade,millbrook   to=nest: one errand   see=1: a picture wherever he comes   trace=1   routes=C:/folder: other ways than those of tools/places/ways, which the layouts write)
+## ALL he runs the errands of every hub on his own feet, by the real keys: from the road to each place where somebody stands, up the stairs and over the bridges       (hubs=hearthglade,millbrook   to=nest,river: these alone   plain=1: W held and a little steering, as a person goes   see=1: a picture wherever he comes   trace=1   routes=C:/folder: other ways than those of tools/places/ways, which the layouts write)
 ## A hub without ways, ways of an older layout, a place no way leads to and a round on which he reaches nobody are faults: nothing passes without a step.
 
 func play() -> void:
@@ -26,7 +26,7 @@ func play() -> void:
 		var came := 0
 		walked = 0.0
 		for to: String in spots:
-			if just != "" and to != just: continue
+			if just != "" and to not in just.split(","): continue
 			n += 1
 			if ways.get(to) == null:
 				want(false, "%s: no way leads to %s" % [h, to])
@@ -50,6 +50,7 @@ func errand(h: String, to: String, way: Array) -> bool:
 	if float(way[0][2]) > World.height(way[0][0], way[0][1]) + 0.5:      # the way begins on boards, not on the ground under them
 		hero().place(Vector3(way[0][0], float(way[0][2]) + 0.05, way[0][1]), 0.0)
 		await step(4)
+	if Main.args.has("plain"): return await plain(h, to, way)
 	if to == "waystone": way = way.filter(func(p: Array) -> bool: return Vector2(p[0] - way[-1][0], p[1] - way[-1][1]).length() > 2.6)      # the stone itself stands there
 	if way.size() < 2: return true
 	var was: Array = way[0]
@@ -72,6 +73,49 @@ func errand(h: String, to: String, way: Array) -> bool:
 	if Main.args.has("see"): await pic("%s_%s" % [h, to])      # see=1: a picture wherever he comes
 	var end: Array = way[-1]
 	return want(absf(hero().at.y - float(end[2])) < 1.3, "%s: %s stands at %.1f, he came at %.1f" % [h, to, end[2], hero().at.y])
+
+## plain=1: as a person goes. W is held from the start to the end and never let go, no leap, no turning on the spot: the look drifts, not faster than a hand on the mouse, towards a point a little ahead on the way. Three times over: on the line, to its left and to its right (0.35 m).
+## Where he makes no metre in two seconds, or falls off, a person would stick or fall too: then the stair is wrong, not the bot.
+func plain(h: String, to: String, way: Array) -> bool:
+	var good := 0
+	for side_: float in [0.0, 0.35, -0.35]:
+		await tp(way[0][0], way[0][1])
+		if float(way[0][2]) > World.height(way[0][0], way[0][1]) + 0.5: hero().place(Vector3(way[0][0], float(way[0][2]) + 0.05, way[0][1]), 0.0)
+		look_at_(way[1][0], way[1][1])
+		await step(4)
+		var i := 0
+		var slow := 0.0
+		var mark := hero().at
+		var why := ""
+		hold("forward")
+		while true:
+			while i < way.size() - 1 and dist(way[i][0], way[i][1]) < 1.3 and absf(hero().at.y - float(way[i][2])) < 1.0: i += 1
+			if i == way.size() - 1 and dist(way[i][0], way[i][1]) < (2.8 if to == "waystone" else 0.9): break
+			var a: Array = way[maxi(i - 1, 0)]
+			var b: Array = way[i]
+			var along := Vector2(b[0] - a[0], b[1] - a[1]).normalized() if i > 0 else Vector2.ZERO
+			var off := Vector2(-along.y, along.x) * (side_ if i < way.size() - 3 else 0.0)
+			var want_ := atan2(b[0] + off.x - hero().at.x, b[1] + off.y - hero().at.z)
+			main.view.yaw += clampf(angle_difference(main.view.yaw, want_), -deg_to_rad(200) * F, deg_to_rad(200) * F)
+			await step()
+			slow += F
+			if slow >= 2.0:
+				if hero().at.distance_to(mark) < 1.0:
+					why = "sticks"
+					break
+				mark = hero().at
+				slow = 0.0
+			if hero().at.y < float(b[2]) - 1.6 and dist(b[0], b[1]) < 2.5:
+				why = "fell off"
+				break
+		let("forward")
+		for k in range(1, i + 1): walked += Vector2(way[k][0] - way[k - 1][0], way[k][1] - way[k - 1][1]).length()
+		if why == "": good += 1
+		else:
+			want(false, "%s, to %s, W held, %.2f m beside the line: he %s at %.1f, %.1f (%.2f high), the way goes on to %.1f, %.1f (%.2f high)" % [h, to, side_, why, hero().at.x, hero().at.z, hero().at.y, way[i][0], way[i][1], way[i][2]])
+			await pic("plain_%s_%s_%d" % [h, to, roundi(side_ * 100)])
+	say("%s, to %s with W held: %d of 3" % [h, to, good])
+	return good == 3
 
 ## A step on a stair: straight at the point, without the turns and leaps `go` makes when it is slow (they carry him over the rail).
 func climb(p: Array) -> bool:

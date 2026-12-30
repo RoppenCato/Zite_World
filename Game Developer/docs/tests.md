@@ -17,10 +17,10 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `saves` * | saved, left, gone on with; a broken save, one of a newer game | 30 s |
 | `sounds` * | every sound is there, opens, and is heard where it should | 30 s |
 | `monkey` * | presses everything at random: `minutes=10 seed=3` | 1 min |
-| `mobs` | every kind of mob: comes, strikes, uses its special, falls (`who=green_slime,wild_boar`); `stones=1`: from behind the six stones of the Dewdrop Glade: does Tab choose it, does a click wherever it shows, does it come round | 12 s a kind |
+| `mobs` | every kind of mob: comes, strikes, uses its special, falls (`who=green_slime,wild_boar`); `stones=1`: from behind the six stones of the Dewdrop Glade: does Tab choose it, does a click wherever it shows, does it come round; `many=5`: five of a kind about him: do at most two aim at once, does each get his turn | 12 s a kind |
 | `looks` | pictures of each beside the hero: standing, coming, in the very moment of its blow and of each special, lying. After every drop of creatures: `python tools/mob_figures.py`, then this with `who=` the new ones. `beside=1 clock=10 weather=clear`: one picture of each in its own land with its face to the eye, to be shown | 10 s a kind |
-| `camps` | every area and lair on the land: how many, where, coming back; `cost=1`: only what the mobs cost a frame (budget 2.5 ms, 40 near); `ride=1`: a gallop through three lands, whose the longest frames are and which part of the mobs' work (`nomobs=1`: the same without them) | 1 to 5 min |
-| `bosses` | every boss through all its acts, and home again when one flees (`who=skarn quick=1`); `how=real hand=0.8 n=4`: does a player win, in how long, what hurt him. `how=real potions=0 who=rare_khepri` takes any creature, in its own land | 20 s a boss; real: 20 s a fight |
+| `camps` | every area and lair on the land: how many, where, coming back; `cost=1`: only what the mobs cost a frame (budget 2.5 ms, 40 near); `ride=1`: a gallop through three lands, whose the longest frames are and which part of the mobs' work (`nomobs=1`: the same without them); `lonely=1`: on every road the longest stretch with nobody within 30 m | 1 to 5 min |
+| `bosses` | every boss through all its acts, and home again when one flees (`who=skarn quick=1`); `how=real hand=0.8 n=4`: does a player win, in how long, what hurt him. `how=real potions=0 who=rare_khepri` takes any creature, in its own land, and several at once (`who=drowned_dead+bone_archer`); `under=3`: he is three levels below them | 20 s a boss; real: 20 s a fight |
 | `tomb` | Isolde's tomb of ice stands round him, holds him, breaks under his own blows and lets him go; egg, sapling and crystal stand with their face to him | 20 s |
 | `sh tools/folk.sh` | every quest can be done, in order, by both classes; everybody and everything a quest names is there (4,800 looks) | 10 s |
 | `life` | **lives a whole life**: hunts what is of his level, wears, learns, goes on; tells for each level how it went. `class=warrior from=1 to=12 kinds=1`, with `T=580 MOST=560` before it | 1 min a level |
@@ -30,6 +30,8 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `faces` | the faces in the rings: every creature, boss and hat on sheets | 1 min |
 | `afar` | whoever shoots or casts harms one who stands at its full reach | 1 min |
 | `ways` | walks every road and trail on his own legs: where he sticks, swims or falls | 5 min |
+| `traps` | where one falls in and has no way out, whom nobody can get to, who stands in a wall: every town and lair, or `hub=aurenhal`; judged by a true fall and a true leap (`LIGHT=1 FLAGS=--headless T=600 MOST=580`) | 5 min |
+| `first_hour`, `beyond` | **be the player**: from the title on, or a trip of a hero of the right level (`trip=woods`, `city`, `marsh`, `peaks`, `night`); a picture every 17 s and a diary, `shots.txt`. Somebody has to look at them. How, and what they found: `docs/first-hour.md` | 12 to 30 min |
 | `steep` | no foothold on ground steeper than about 52 degrees | 1 min |
 | `frames` | frame time in every zone, in real time. The card must be free | 3 min |
 | `light`, `fx`, `kit`, `icons` | pictures: the light, every effect, every building, every icon | |

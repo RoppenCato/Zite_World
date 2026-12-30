@@ -37,6 +37,7 @@ class Mover:
 	var bob := 0.0
 	var beat := 0.0
 	var far := 100.0
+	var beam := false      ## it sends the lighthouse's light round
 	var node: Node3D
 
 class Words:
@@ -161,6 +162,7 @@ static func _lay(q: Dictionary, by: Dictionary) -> int:
 		v.far = far
 		v.beat = fposmod(x * 0.37 + z * 0.71, TAU)
 		v.bob = float(q.get("bob", 0.0))
+		v.beam = q.has("beam")
 		if q.has("spin"):
 			v.axis = {"x": Vector3.RIGHT, "y": Vector3.UP, "z": Vector3.BACK}[q.spin[0]]
 			v.rate = float(q.spin[1])
@@ -319,7 +321,9 @@ static func tick(dt: float, eye: Vector3) -> void:
 	for v in movers:
 		var far := eye.distance_to(v.at)
 		var on := far < v.far
-		if v.node == null and far < v.far * 1.06 + 8.0: v.node = _one(v.m, jump)      # like all else it is read beside the game, a little before it can be seen
+		if v.node == null and far < v.far * 1.06 + 8.0:      # like all else it is read beside the game, a little before it can be seen
+			v.node = _one(v.m, jump)
+			if v.beam and v.node: _beam(v.node)
 		if v.node == null: continue
 		v.node.visible = on
 		if not on: continue

@@ -52,7 +52,7 @@ func _draw() -> void:
 			if q.get("dim", false) or not (q.kind == "?" or q.kind == "waystone" and d.length() < R * 3.0): continue      # its rim shows the way to what can be handed in, not every quest of the land
 			d = d.normalized() * (R - 9.0)
 		UiMap.draw_mark(self, q, m + d, 0.82)
-	for f in Folk.list: _dot(m, h, f.at, px, Color("8fe07a"), 2.6)
+	for f in Folk.list: if not UiMap.serves(Folk.people[f.id]): _dot(m, h, f.at, px, Color("8fe07a"), 2.6)
 	for f in Mobs.list:
 		if not f.dead and f.at.distance_to(h.at) < 60.0: _dot(m, h, f.at, px, UiLook.hue("foe") if f != Combat.target else UiLook.hue("crit"), 2.6 if f != Combat.target else 3.6)
 	UiMap.draw_him(self, m, h.yaw, 0.9)
@@ -81,9 +81,9 @@ func _area(m: Vector2, d: Vector2, r: float) -> void:
 	for l in Geometry2D.intersect_polygons(a, b):
 		var p := PackedVector2Array()
 		for q in l: p.append(q + m)
-		if p.size() > 2: draw_colored_polygon(p, Color(0.30, 0.55, 1.0, 0.28))
+		if p.size() > 2: draw_colored_polygon(p, Color(1.0, 0.78, 0.25, 0.20))      # gold as the quests' signs are: in blue the marsh, the coast and the snow looked like one lake (Ross)
 		p.append(p[0])
-		draw_polyline(p, Color(0.75, 0.9, 1.0, 0.75), 1.4, true)
+		draw_polyline(p, Color(1.0, 0.88, 0.45, 0.9), 1.6, true)
 
 func _gui_input(e: InputEvent) -> void:
 	if not e is InputEventMouseButton or not e.pressed: return

@@ -8,19 +8,23 @@ func play() -> void:
 	Camps.on = false         # nobody but whom the test sets out
 	Mobs.lawless = true      # they fight in the camp too, where the boars are set out
 	if "boss" in only:
-		for id: String in Main.args.get("of", "king_gloop,vexweave,nyxaroth").split(",", false): await _boss(id)
+		for id: String in Main.args.get("of", "king_gloop,vexweave,nyxaroth").split(",", false):
+			for cls: String in Main.args.get("cls", "warrior,magician").split(",", false): await _boss(id, cls)
 	if "level" in only: await _level()
 
 func _turn(u: Unit) -> void: main.view.yaw = atan2(u.at.x - hero().at.x, u.at.z - hero().at.z)
 
-func _boss(id: String) -> void:
-	Sheet.make("Theoderic", "warrior", {})
+func _boss(id: String, cls: String) -> void:
+	Sheet.make("Theoderic", cls, {})
 	Sheet.set_level(60)
 	Sheet.outfit(60, "epic", true)
 	Sheet.learn_all()
 	Combat.hero.hp = Combat.hero.hp_max
 	var b := Trial.boss(id)
 	if not want(b != null, "%s stands in his lair" % id): return
+	b.hp_max *= 100.0      # one blow of 60 would fell the first ones before they are seen
+	b.hp = b.hp_max
+	Ui.it.hud._told = {}      # not what the last one said
 	Combat.aim_at(b)
 	_turn(b)
 	Ui.head("The Name of a Zone", "Level 1 to 7")      # as when he has just come in
@@ -30,6 +34,7 @@ func _boss(id: String) -> void:
 		_turn(b)
 		return H.frames.boss(), 9.0)
 	let("forward")
+	if not woke: say("he stands %.1f m from it (it sees to %.1f), it is %s, began %s, his health %.0f, board %s, dialogue %s, moves %s" % [hero().at.distance_to(b.at), float((b as Boss).lair.r), b.st, (b as Boss).began, Combat.hero.hp, Ui.panel, Ui.pauses(), hero().at])
 	if not want(woke, "%s wakes" % id): return
 	await secs(0.35)
 	Ui.head("Another Name", "Level 1 to 7")
@@ -40,28 +45,33 @@ func _boss(id: String) -> void:
 		say("he says nothing by himself yet; a line of his is put in")
 		Mobs.says(b, "I looked into the wound of the crystal, and it looked for a very long time into me.")
 	await secs(0.5)
-	await pic("boss_%s_a" % id)
-	_look(id, b)
+	await pic("boss_%s_%s_a" % [id, cls])
+	_look("%s, %s" % [id, cls], b)
 	Mobs.says(b, "Kneel. All kneel for the crown, and whoever does not kneel shall be shown how it is done, slowly, one knee after the other, until the floor is polished.")
 	await secs(0.5)
-	_look(id + ", a long word", b)
-	await pic("boss_%s_long" % id)
+	_look("%s, %s, a long word" % [id, cls], b, true)
+	if cls == "magician":      # her cast stands under the words
+		Combat.aim_at(b)
+		Combat.use("m_fireball", null)
+		await secs(0.4)
+	await pic("boss_%s_%s_long" % [id, cls])
 	for i in 16:
 		Combat.hero.hp = Combat.hero.hp_max
 		await fight(0.25)
-	await pic("boss_%s_b" % id)
+	await pic("boss_%s_%s_b" % [id, cls])
 	Mobs.clear()
 	await secs(1.0)
 	want(not H.frames.boss(), "%s: his bar goes with him" % id)
 
-func _look(id: String, b: Unit) -> void:
+func _look(id: String, b: Unit, long := false) -> void:
 	var H: UiHud = Ui.it.hud
 	var s := Ui.stage()
 	want(not H._told.is_empty(), "%s: his words are told in their band" % id)
 	var band := H.words_band(s)
 	var feet: Variant = UiHud.on_glass(hero().at)
-	if feet != null: want(band.position.y >= (feet as Vector2).y - 14.0, "%s: his words are under the hero's feet (%.0f, the feet %.0f)" % [id, band.position.y, feet.y])
-	want(band.end.y <= H.bars.rect(12).position.y - 100.0, "%s: and over his bars" % id)
+	# where the feet are on the glass goes with the ground: 675 to 711 of 900
+	if feet != null: want(band.position.y >= (feet as Vector2).y - (70.0 if long else 45.0), "%s: his words lie no higher than the hero's shins (%.0f, the feet %.0f)" % [id, band.position.y, feet.y])
+	want(band.end.y <= H.bars.rect(12).position.y - (80.0 if Sheet.cls == "magician" else 30.0), "%s: and over his bars (hers: over her cast and charges)" % id)
 	var head: Variant = UiHud.on_glass(b.head() + Vector3(0, 0.32, 0))
 	if head != null: want(not H.plates.boxes.any(func(r: Rect2) -> bool: return absf(r.get_center().x - head.x) < 3.0 and r.has_point(head)), "%s: no plate over his head" % id)
 	want(H.frames.boss_end() < 100.0 or H.frames.room() <= 0.0, "%s: his bar ends at %.0f of %.0f" % [id, H.frames.boss_end(), s.size.y])

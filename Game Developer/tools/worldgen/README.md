@@ -6,7 +6,7 @@ python tools/worldgen/bake.py look       and pictures for our own eyes into tool
 ```
 
 It ends with 1 and says what is wrong when a place or a way cannot be walked to, an area is not level and dry enough, a lair's floor is not level, a hub or an area reaches over its zone's border, or one could walk out of the world. Owner: Ross.
-**Order:** `plan.py` (the land as thought out: heights, roads, trails, rivers, coast, masses) → `land.py` (the shape) → `spots.py` (who can walk where; level places) → `plants.py` → `paint.py` (kinds of ground, colour, grass) → `picture.py` (the map). The little houses, castles, ships and peaks on it are drawn in `little.py`.
+**Order:** `plan.py` (the land as thought out: heights, roads, trails, rivers, coast, masses) → `land.py` (the shape) → `spots.py` (who can walk where; level places) → `plants.py` → `marsh.py` (the pools of the Mistveil, banks for the rivers' ends; by itself `python tools/worldgen/marsh.py [dry]` on the land that `bake.py keep` left in `out/`, and nobody else's plants move) → `paint.py` (kinds of ground, colour, grass) → `picture.py` (the map). The little houses, castles, ships and peaks on it are drawn in `little.py`; the ten hubs in `roofs.py`, from what stands in `world/places/<hub>.json`: after a town is changed, bake again or its map is the old one. **After every bake that changes the plants**: `python tools/places/overlap.py` (Chuck's; the game warns "cut.json is for another land" and leaves trees in houses until then).
 After the hills and before the rivers it works in Chuck's `tools/places/flat.json`. After a change there or in `game/data/zones.json`: bake again.
 
 ## The files, `game/world/land/`

@@ -1,7 +1,8 @@
 extends Bot
 ## Each boss fights a man of straw with par blows for its level through all its acts: does every move come, does every act, does it fall and lie, does it go home when one flees. how=stand: he only stands and strikes; how=well (as ever): he walks out of what he is told.
 ## how=real: he fights as a player does, by the keys, with his skills, three potions and his own health, and sees `hand` of ten things he is told (hand=0.7, a sensible one): does he win, in how long? n=4 times, cls=warrior|magician|both
-## how=real takes whoever is no boss too, in the middle of its area (who=rare_dewdrop,rare_khepri potions=0).
+## how=real takes whoever is no boss too, in the middle of its area (who=rare_dewdrop,rare_khepri potions=0), and several at once, side by side and one pack (who=drowned_dead+bone_archer).
+## under=3: he is so many levels below them.      gear=common: what he wears.
 ## sh tools/play.sh bosses C:/folder [who=king_gloop] [how=well] [cls=near|far] [pics=1] [dps=1.0]      Owner: Curt.
 
 var taken := 0.0
@@ -12,6 +13,7 @@ var one_blow := 0.0
 var gave_up := 0
 var _since := 0.0
 var _came := {}
+var _worst := {}          ## the heaviest single blow of each kind, a share of his health
 
 func play() -> void:
 	Save.began = true
@@ -27,6 +29,7 @@ func play() -> void:
 			taken += n
 			var k := str(how.get("id", "?"))
 			by[k] = float(by.get(k, 0.0)) + n
+			_worst[k] = maxf(float(_worst.get(k, 0.0)), n / u.hp_max)
 			if Main.args.has("trace"): say("      %.1f s: %s %.3f of him; danger where he stands %.1f, he goes %.1f m/s, %.1f m from him, reds %s" % [_since, k, n / u.hp_max, Trial.danger(u.at), hero().speed, u.at.distance_to(s.at), Trial.reds.map(func(r: Dictionary) -> String: return "%s%s in %.1f" % [r.shape, " (not seen)" if r.misses else "", r.until - Mobs.clock])]))
 	Bus.it.boss_act.connect(func(_u: Unit, n: int) -> void: acts = n)
 	Bus.it.boss_ended.connect(func(u: Unit, won: bool) -> void:
@@ -35,7 +38,7 @@ func play() -> void:
 	Bus.it.hit.connect(func(s: Unit, u: Unit, n: float, how: Dictionary) -> void: if u == Combat.hero and s is Mob and how.get("id") == "swing": one_blow = n / u.hp_max)
 	var who: Array = str(Main.args.who).split(",") if Main.args.has("who") else Array(Data.table("bosses").keys()).filter(func(k: String) -> bool: return not k.begins_with("_"))
 	for id: String in who:
-		if not Main.args.has("at"): at = Camps.lair(id).at if Mobs.is_boss(id) else _land_of(id)      # each on its own floor
+		if not Main.args.has("at"): at = Camps.lair(id).at if Mobs.is_boss(id) else _land_of(id.get_slice("+", 0))      # each on its own floor
 		if Main.args.get("how") == "real": await truly(id, at)
 		else: await one(id, at)
 
@@ -160,6 +163,7 @@ func truly(id: String, at: Vector3) -> void:
 		var sums := {}
 		var n := int(Main.args.get("n", "4"))
 		_came = {}
+		_worst = {}
 		for i in n:
 			var o := await _bout(id, at, cls)
 			won += 1 if o.won else 0
@@ -170,7 +174,13 @@ func truly(id: String, at: Vector3) -> void:
 		list.sort_custom(func(x: String, y: String) -> bool: return sums[x] > sums[y])
 		say("%-16s %-8s won %d of %d, %.0f s, cost him %.2f of his health (one plain blow is %.3f of him): %s; hurt by %s" % [id, cls, won, n, secs_ / n, sums.values().reduce(func(x: float, y: float) -> float: return x + y, 0.0), one_blow, " | ".join(lines), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k.trim_prefix(id + "_"), sums[k]]))])
 
-		say("   %s %s, came: %s; hurt by: %s" % [id, cls, ", ".join(_came.keys().map(func(k: String) -> String: return "%s %d" % [k, _came[k]])), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k, sums[k]]))])
+		say("   %s %s, worst blow %s; came: %s; hurt by: %s" % [id, cls, _heaviest(), ", ".join(_came.keys().map(func(k: String) -> String: return "%s %d" % [k, _came[k]])), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k, sums[k]]))])
+
+## The heaviest single blow he took: which, and what share of his health.
+func _heaviest() -> String:
+	var k := ""
+	for q: String in _worst: if k == "" or _worst[q] > _worst[k]: k = q
+	return "none" if k == "" else "%.2f (%s)" % [_worst[k], k]
 
 func _keys(u: Vector2) -> void:
 	for q: Array in [["forward", u.y > 0.35], ["back", u.y < -0.35], ["right", u.x > 0.35], ["left", u.x < -0.35]]: if Input.is_action_pressed(q[0]) != q[1]: hold(q[0], q[1])
@@ -180,7 +190,7 @@ func _land_of(id: String) -> Vector3:
 		if a.get("rare", {}).get("id", "") == id or a.get("mobs", []).any(func(q: Dictionary) -> bool: return q.id == id):
 			for i in 80:
 				var p := Vector2(a.x, a.z) + Vector2.from_angle(i * 2.4) * sqrt(i / 80.0) * float(a.r) * 0.8
-				if [Vector2.ZERO, Vector2(12, 0), Vector2(-12, 0), Vector2(0, 14), Vector2(0, -12)].all(func(o: Vector2) -> bool: return Camps.good(p.x + o.x, p.y + o.y, false)): return Vector3(p.x, 0, p.y)
+				if [Vector2.ZERO, Vector2(12, 0), Vector2(-12, 0), Vector2(0, 14), Vector2(0, -12)].all(func(o: Vector2) -> bool: return Camps.good(p.x + o.x, p.y + o.y, false)) and World.clear(Vector3(p.x, World.height(p.x, p.y) + 1.0, p.y), Vector3(p.x, World.height(p.x, p.y + 16.0) + 1.2, p.y + 16.0)) > 0.97: return Vector3(p.x, 0, p.y)
 			return Vector3(a.x, 0, a.z)
 	return World.spot("start")
 
@@ -191,10 +201,11 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	Combat.let_go()
 	var far := cls == "magician"
 	var boss := Mobs.is_boss(id)
-	var level := int(Camps.lair(id).row.level) if boss else Trial.level_of(id)
+	var kinds := id.split("+")
+	var level := int(Camps.lair(id).row.level) if boss else Trial.level_of(kinds[0])
 	if hero().down: Combat.rise(at + Vector3(0, 0, 14))
 	await tp(at.x, at.z + 16.0, at.x, at.z)
-	_be(cls, level, true, "uncommon")
+	_be(cls, level - int(Main.args.get("under", "0")), true, str(Main.args.get("gear", "uncommon")))
 	if Main.args.has("tree"): Sheet.points = {}
 	var pot := 1
 	for i in [12, 22, 32, 42, 52]: if level >= i: pot += 1
@@ -210,7 +221,14 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	await secs(1.6)
 	h.hp = h.hp_max
 	if h.power_kind == "mana": h.power = h.power_max
-	var b: Mob = Camps.stand_boss(id, at) as Boss if boss else Mobs.spawn(id, at, level) as Mob
+	var b: Mob = Camps.stand_boss(id, at) as Boss if boss else Mobs.spawn(kinds[0], at, level) as Mob
+	var pack: Array = [b]
+	for i in range(1, kinds.size()):
+		var q := Mobs.spawn(kinds[i], at + Vector3(1.8 + 0.7 * i, 0, 0), level) as Mob
+		pack.append(q)
+	if pack.size() > 1: for q: Mob in pack: q.pals = pack
+	var many := pack.size()
+	var full: float = pack.reduce(func(x: float, q: Mob) -> float: return x + q.hp_max, 0.0)
 	var mid: Vector3 = (b as Boss).middle() if boss else b.at
 	var room: float = float((b as Boss).lair.r) if boss else 45.0
 	var most := int(Main.args.get("potions", "3"))
@@ -221,16 +239,27 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	var way := Vector3.ZERO
 	var tick := 0
 	gave_up = 0
-	var was_: MobMove = null
-	while not b.dead and not h.dead and t < 300.0 and gave_up == 0:
+	var was_ := {}
+	var _on: Mob = null
+	var up := pack.duplicate()      # who still stands
+	while not up.is_empty() and not h.dead and t < 300.0 and gave_up == 0:
 		await step()
 		t += F
 		tick += 1
 		_since = t
-		if b.move != was_:      # which of its moves came, and how often, in all the tries together
-			was_ = b.move
-			if was_: _came[was_.o.id] = int(_came.get(was_.o.id, 0)) + 1
+		up = up.filter(func(q: Variant) -> bool: return is_instance_valid(q) and not q.dead)
+		if up.is_empty(): break
+		for q: Mob in up:      # which of their moves came, and how often, in all the tries together
+			if q.move == was_.get(q): continue
+			was_[q] = q.move
+			if q.move: _came[q.move.o.id] = int(_came.get(q.move.o.id, 0)) + 1
 		var u: Unit = b
+		if many > 1:      # the nearest first
+			if not _on in up:
+				up.sort_custom(func(x: Mob, y: Mob) -> bool: return x.far(h) < y.far(h))
+				_on = up[0]
+			u = _on
+		if Main.args.has("trace") and fmod(t, 3.0) < F: say("  t %.0f: %s" % [t, "; ".join(up.map(func(q: Mob) -> String: return "%s %s %s hp %.2f, %.0f m from him, sees %s, lost %.1f, stuck %.1f, %.0f m from home, vel %.1f" % [q.id, q.st, q.move.o.id if q.move else "-", q.share(), q.d, q.sees_him(), q.lost, q.stuck, q.flat(q.home), q.vel.length()]))])
 		if boss: for q in (b as Boss).helpers: if is_instance_valid(q) and not q.dead and not q.out and (u == b or q.far(h) < u.far(h)): u = q
 		if u.is_("gone") or u.is_("sealed"): u = b
 		if Combat.target != u and not u.is_("gone"): Combat.aim_at(u)
@@ -264,7 +293,9 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	_keys(Vector2.ZERO)
 	if gave_up > 0 and not h.dead: say("   !! %s gave up: he stood %.0f m from the middle" % [id, h.at.distance_to(mid)])
 	var took: float = (b as Boss).fight_t if boss else t
-	var struck_: float = (1.0 - b.share()) * b.hp_max / maxf(1.0, took) / Rules.curve("par_power", level)
-	var o := {"dps": struck_, "won": b.dead, "t": took, "hp": h.share(), "boss": b.share(), "drunk": drunk}
+	up = up.filter(func(q: Variant) -> bool: return is_instance_valid(q) and not q.dead)
+	var left_: float = up.reduce(func(x: float, q: Mob) -> float: return x + q.share(), 0.0) / many
+	var struck_: float = (1.0 - left_) * full / maxf(1.0, took) / Rules.curve("par_power", level)
+	var o := {"dps": struck_, "won": up.is_empty(), "t": took, "hp": h.share(), "boss": left_, "drunk": drunk}
 	await secs(0.5)
 	return o

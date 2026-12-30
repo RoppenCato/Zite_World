@@ -12,6 +12,9 @@ func play() -> void:
 	if Main.args.has("ride"):
 		await ride()
 		return
+	if Main.args.has("lonely"):
+		lonely()
+		return
 	if Main.args.has("cost"):
 		await cost()
 		return
@@ -144,6 +147,35 @@ func _weigh(what: String) -> void:
 	for k: String in Mobs.parts: parts.append("%s %.2f" % [k, Mobs.parts[k] / 300000.0])
 	var line := "%-16s %.2f ms a frame (the middle one %.2f), one in twenty over %.2f, the worst %.2f; %s; within 60 m %d, 90 m %d, farther %d, awake %d" % [what, sum / 300.0, L[150], L[285], L[299], ", ".join(parts), near["60"], near["90"], near.far, near.awake]
 	say(("!! too dear: " if L[150] > DEAR or sum / 300.0 > DEAR * 1.4 else "") + line)
+
+## lonely=1: on every road, outside hubs and lairs, the longest stretch on which nobody stands within 30 m of him (Ross's find B11).
+const MET := 30.0
+const LONELY := 150.0
+func lonely() -> void:
+	var folk: Array[Vector2] = []
+	for id: String in Camps.all: for p: Dictionary in Camps.places(id): folk.append(Vector2(p.x, p.z))
+	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://world/land/roads.json"))
+	var out_ := []
+	for r: Dictionary in (j if j is Array else j.roads):
+		var long := 0.0
+		var most := 0.0
+		var a := Vector2.ZERO
+		var worst := []
+		var was := Vector2(r.pts[0][0], r.pts[0][2])
+		for q: Array in r.pts:
+			var p := Vector2(q[0], q[2])
+			var by := Zones.hubs().any(func(h: Dictionary) -> bool: return Vector2(h.x, h.z).distance_to(p) < float(h.r) + 30.0) or Camps.lairs.values().any(func(l: Dictionary) -> bool: return Vector2(l.at.x, l.at.z).distance_to(p) < float(l.r) + 30.0) or folk.any(func(f: Vector2) -> bool: return f.distance_to(p) < MET)
+			if by: long = 0.0
+			else:
+				if long == 0.0: a = p
+				long += p.distance_to(was) + 0.001
+				if long > most:
+					most = long
+					worst = [a, p]
+			was = p
+		if most > 60.0: out_.append([most, r.id, worst])
+	out_.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+	for o: Array in out_: say("%s%-28s %4.0f m with nobody, from %.0f,%.0f to %.0f,%.0f in %s" % ["!! " if o[0] > LONELY else "", o[1], o[0], o[2][0].x, o[2][0].y, o[2][1].x, o[2][1].y, Zones.at(o[2][0].x, o[2][0].y)])
 
 func ride() -> void:
 	magician(60)

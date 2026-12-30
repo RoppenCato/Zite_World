@@ -45,3 +45,5 @@ Make the first thing all the way, look at it large and at the game's size, mend 
 **Report** (short): what is delivered, what is weak or not looked at, the path of one sheet for each group (`work/<yours>/sheet_*.png`, at most 1900 pixels wide), blow times for movements.
 - `four.py`: in `tail_` (and `tup` of the gaits) a POSITIVE `up` lowers the tail. It stays so, for finished beasts were judged with it: give a negative number to lift it, and look at the run from the side.
 - `fall_dead` and `rise` lent to a body much larger or smaller than a man go into the earth: call `m.ground('fall_dead')` after lending.
+
+**Checks for figures** (`see/`): `drift.py file.glb` shows movements that walk away from their place; `whole.py file.glb` gives every bone that moves at all a track in every movement (rig.py's `save` does it by itself now): Godot's import throws away tracks that lie at rest, and the bone keeps the pose of the movement before. `dress.py` pictures the hero in his armour.

@@ -169,17 +169,39 @@ static func tick(dt: float) -> void:
 	_t -= dt
 	if _t > 0.0 and _fresh < 0.9: return
 	_t = 0.25
+	_take_in()
 	var near := 0
 	for u in Mobs.list: if u is Mob and not u.dead and u.d < 120.0: near += 1
 	for id: String in all:
 		var A: Dictionary = all[id]
 		var d := Vector2(A.at.x - h.x, A.at.z - h.z).length() - float(A.row.r)
 		if d > Mobs.FAR + 20.0: continue
+		if d < SHOWS + 90.0 and not A.has("warm"): _warm(A)
 		if d < SHOWS and not A.made: _make(id)
 		if not A.made: continue
 		if A.row.has("rare"): _rare(A, d, h)
-		for p: Dictionary in A.places: near += _place(p, h, near)
+		var came := 0      # figures are made one or two at a time, but when he is set down among them
+		for p: Dictionary in A.places:
+			if came >= 2 and _fresh <= 0.0: break
+			var one := _place(p, h, near)
+			near += one
+			came += one
 	_lairs(h)
+
+## The figures of an area are read from the disk beforehand, beside the game, and not in the frame in which the first one comes.
+static var _held := {}
+static func _warm(A: Dictionary) -> void:
+	A.warm = true
+	var ids: Array = A.row.mobs.map(func(q: Dictionary) -> String: return q.id)
+	if A.row.has("rare"): ids.append(A.row.rare.id)
+	for id: String in ids:
+		var f := "res://models/mobs/%s.glb" % (Mobs.kind(id).model if Mobs.kind(id).model != "" else id)
+		if _held.has(f) or not ResourceLoader.exists(f): continue
+		_held[f] = null
+		ResourceLoader.load_threaded_request(f)
+static func _take_in() -> void:
+	for f: String in _held:
+		if _held[f] == null and ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_LOADED: _held[f] = ResourceLoader.load_threaded_get(f)
 
 ## A place: somebody comes to stand there, or goes. Gives 1 when somebody came.
 static func _place(p: Dictionary, h: Vector3, near: int) -> int:

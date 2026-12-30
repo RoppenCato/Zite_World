@@ -1,6 +1,6 @@
 class_name View
 extends RefCounted
-## The eye behind him: free to look, close to the ground without going into it, out of walls, hills and water. Called once a frame, after he has moved: `view.tick(dt, hero)`. Owner: Neil.
+## The eye behind him: free to look, close to the ground without going into it, out of walls, cliffs, hills and water. Trees, bushes and boulders never push it: they thin out between it and him (shaders/plant.gdshaderinc). Called once a frame, after he has moved: `view.tick(dt, hero)`. Owner: Neil.
 ## **Where it looks is the player's alone: it never turns by itself, and it never shakes** ("I also dont like how the camera takes a life on its own ... Its weird and immersion breaking", Robin, 2026-12-28).
 ## Numbers to turn: `want` (how far off it begins), NEAREST and FARTHEST (the wheel), WIDE (the lens), EYE.
 
@@ -13,7 +13,7 @@ const FARTHEST := 14.0
 const ROUND := 48           ## so many ways round him it is felt how far off it can be,
 const WIDTH := 9            ## and so many to either side count
 const SLOPE := 5.0          ## so many metres further off for every radian away from what stands in the way
-const QUICK := 22.0         ## and it never goes in or out faster than so many metres a second
+const QUICK := 16.0         ## and it never goes in or out faster than so many metres a second
 
 static var cam: Camera3D
 
@@ -31,6 +31,7 @@ var _ring := PackedFloat32Array()
 var _ring_at := Vector3.INF
 var _next := 3
 var _new := true
+var _held := 0.0
 var _hid := 0.0             ## 0 to 1: he melts away, for the eye is in him
 
 func _init(main: Node3D) -> void:
@@ -60,7 +61,8 @@ func tick(dt: float, h: Hero) -> void:
 	var out := Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
 	var room := _room(dt, from)
 	var was := got
-	got = room if dt == 0.0 or _new else Hero.toward(got, room, 18.0 if room < got else 9.0, dt)
+	_held = 1.0 if room < far - 0.3 else move_toward(_held, 0.0, dt / 1.5)      # something held it near him: it goes back slowly, and the wheel is quick again after that
+	got = room if dt == 0.0 or _new else Hero.toward(got, room, 14.0 if room < got else 3.2 if _held > 0.0 else 9.0, dt)
 	if dt > 0.0 and not _new: got = clampf(got, was - QUICK * dt, was + QUICK * dt)
 	_new = false
 	var t := got

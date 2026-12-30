@@ -24,11 +24,11 @@ def path(P, n=5, closed=True): return _pa(P, max(2, int(round(n * .55))), closed
 def plate(out, thick, edge=.03, lip=.15, holes=(), grid=.05, relief=None, col='steel', ang=14, step=None): return _pl(out, thick, edge, lip, holes, grid * 1.9, relief, col, ang, step)
 def line(P, w, y=0.0, col='gold', a=1.0, taper=(1, 1), h=None, seg=None, metal_=None, smooth=True): return _li(P, w, y, col, a, taper, h, seg or (max(2, (len(P) - 1) * (2 if smooth and len(P) > 2 else 1))), metal_, smooth)
 _ar.path, _ar.plate, _ar.line = path, plate, line; _ball = _ar.ball
-def shell(R_, thick=.05, spread=66, n=9, cols=('#ffe8d0', '#ff9f86'), deep=.35, both=True, a0=0.0):
+def shell(R_, thick=.05, spread=66, n=9, cols=('#ffe8d0', '#ff9f86'), deep=.35, both=True, a0=0.0, back=True):
     """a scallop, its hinge at the nought, its fan upward: ribs and hollows"""
     A = np.radians(np.linspace(-spread, spread, 2 * n + 1)); rib = np.arange(2 * n + 1) % 2 == 1; P = []
     for q, h in ((.10, .5), (.50, 1.0), (.84, .75), (1.0, .10)): r = R_ * q * (1 - .10 * (A / A[-1]) ** 2) * np.where(rib, 1.0, 1 - .07 * q); P.append(np.stack([np.sin(A) * r, -thick * (h * (.55 + .45 * np.cos(A * .9))) - thick * deep * np.where(rib, 1, -.4) * q ** .5 * (h > .2), np.cos(A) * r], 1))
-    s = net(np.array(P), 0, False, thick * .35, None, out=(0, -1, 0)); q = np.hypot(s.p[:, 0], s.p[:, 2]) / R_; a = (np.arctan2(s.p[:, 0], s.p[:, 2]) / A[-1] + 1) * n; c = np.cos((a - 1) * math.pi); s.w[:] = 0; paint_(s, cols[0]); dye(s, cols[1], ss(.15, 1, q) * .7); dye(s, cols[0], ss(0, 1, c) * .8); dye(s, dusky(C(cols[1]), .7), ss(0, -1, c) * .6); return crisp(s, 60)
+    s = net(np.array(P), 0, False, thick * .35, None, out=(0, -1, 0), back=back); q = np.hypot(s.p[:, 0], s.p[:, 2]) / R_; a = (np.arctan2(s.p[:, 0], s.p[:, 2]) / A[-1] + 1) * n; c = np.cos((a - 1) * math.pi); s.w[:] = 0; paint_(s, cols[0]); dye(s, cols[1], ss(.15, 1, q) * .7); dye(s, cols[0], ss(0, 1, c) * .8); dye(s, dusky(C(cols[1]), .7), ss(0, -1, c) * .6); return crisp(s, 60)
 def roof(a, b, w, h=None, col='#ffffff', w2=None):
     """a raised stroke from a to b (x, z): four faces, its back left out"""
     a, b = np.asarray(a, float), np.asarray(b, float); d = unit(b - a); n = V(-d[1], d[0]); h = h or w * .5; w2 = w if w2 is None else w2; q = lambda p, y: V(p[0], y, p[1]); s = Skin(np.array([q(a + n * w / 2, 0), q(a - n * w / 2, 0), q(a + d * w * .3, -h), q(b + n * w2 / 2, 0), q(b - n * w2 / 2, 0), q(b - d * w2 * .3, -h)]), np.array([(0, 2, 5), (0, 5, 3), (1, 5, 2), (1, 4, 5), (0, 1, 2), (3, 5, 4)])); s = paint_(s, col); f = s.p[s.f]; m = np.cross(f[:, 1] - f[:, 0], f[:, 2] - f[:, 0])[:, 1] > 0; s.f[m] = s.f[m][:, ::-1]; return crisp(s, 20)
@@ -48,7 +48,7 @@ def hleaf(w, l, col, tip, th=.012, rib=None, prof=((0, .30), (.22, .82), (.52, 1
     s.w[:] = 0; return s
 WORK = os.path.normpath(os.path.join(_H, '../../../../work/armor_w')); OUT = os.path.normpath(os.path.join(_H, '../../../../out/game/models/armor'))
 PIECES = 'head shoulders chest hands legs feet'.split()
-AA = np.arange(0, 361, 5.0); LEDGER = None
+AA = np.arange(0, 361, 5.0); LEDGER = None; LEAN = 1.0
 _bf = B.field
 def _field(sex='m', hands=True):
     c = os.path.join(WORK, 'field_%s%d.npz' % (sex, hands)); src = os.path.join(_H, '../hero/body.py')
@@ -104,7 +104,7 @@ class Suit:
         return w
     def own(u, s, sd=None):
         """weights from the skin beneath, but only from the skin of its own side: what sits on one leg or arm takes nothing from the other. sd: +1 / -1 for each corner, else a piece on one side wholly counts as of that side, a piece over both by its corners"""
-        x, z = s.p[:, 0], s.p[:, 2]
+        x, z = s.p[:, 0], s.p[:, 2]; one = sd is None
         if sd is None:
             _, inv = np.unique(np.round(s.p / 1e-5).astype(np.int64), axis=0, return_inverse=True); inv = inv.ravel(); g = np.arange(inv.max() + 1); F_ = inv[s.f]
             while True:
@@ -120,7 +120,7 @@ class Suit:
             if not len(k): continue
             q = np.nonzero(f.p[:, 0] * v > -.002)[0] if v else np.arange(len(f.p)); P = f.p[q]
             for a in range(0, len(k), 512): b = k[a:a + 512]; d = ((s.p[b][:, None] - P[None]) ** 2).sum(2); n = np.argpartition(d, 4, 1)[:, :4]; w = 1 / (np.take_along_axis(d, n, 1) + 1e-6); w /= w.sum(1, keepdims=True); o[:, b] = (W[:, q[n]] * w[None]).sum(2)
-        o = u.m.smooth(s, o, 2); free = np.where(z < 1.02, ss(.70, .74, z), 0); T = o.sum(0)
+        o = u.m.smooth(s, o, 2 if one else 6); free = np.where(z < 1.02, ss(.70, .74, z), 0); T = o.sum(0)
         for b in u.m.order:
             if b[:4] in ('Left', 'Righ'): i = u.m.ix(b); o[i] = np.where(sd * (1 if b[0] == 'L' else -1) < 0, o[i] * free, o[i])
         return o * (T / np.maximum(o.sum(0), 1e-9))
@@ -162,7 +162,7 @@ class Suit:
         """(place, along the ring, outward, up)"""
         up = -1 if part == 'arm' else 1; p = u.surf(part, t, a, 0, hull); e1 = unit(u.surf(part, t, np.asarray(a) + 4, 0, hull) - u.surf(part, t, np.asarray(a) - 4, 0, hull)); e2 = unit(u.surf(part, np.asarray(t) + .012 * up, a, 0, hull) - u.surf(part, np.asarray(t) - .012 * up, a, 0, hull)); n = unit(np.cross(e2, e1)); n = -n if np.sum(n * (p - u.cen(part, t))) < 0 else n; return p, e1, n, e2
     def tube(u, part, rows, n=24, a=None, thick=None, tag=0, hull=True, A=None, col='stone', inner=None, start=0.0):
-        closed = a is None; n = max(min(n, 9), int(round(n * .8))) if closed else max(4, int(round(n * .7))); A = np.asarray(A, float) if A is not None else (np.arange(n) / n * 360 + start if closed else np.linspace(a[0], a[1], n + 1)); P, tg = [], []
+        closed = a is None; n = max(min(n, 9), int(round(n * .8 * LEAN))) if closed else max(4, int(round(n * .7 * LEAN))); A = np.asarray(A, float) if A is not None else (np.arange(n) / n * 360 + start if closed else np.linspace(a[0], a[1], n + 1)); P, tg = [], []
         for r in rows:
             t, off = (np.array([q(x) for x in A], float) if callable(q) else np.full(len(A), float(q)) for q in r[:2]); P.append(u.surf(part, t, A, off, hull)); tg.append(r[2] if len(r) > 2 else tag)
         P = np.array(P); k = len(A) if closed else len(A) - 1; return net(P, np.repeat(np.array(tg[:-1], float)[:, None], k, 1), closed, thick, inner, u.cen(part, np.full(P.shape[:2], 0.0) + P[..., 0 if part == 'arm' else 2]), col, back=False)
@@ -306,7 +306,7 @@ def nape(u, tags=(0, 1), n=2, a=(88, 272), out=.0, seg=9, z=1.625, wav=None):
 def tiltM(roll, pitch=0, yaw=0): return R(0, 0, yaw) @ R(0, roll, 0) @ R(pitch, 0, 0)
 def dome(prof, n=16, c=(0, 0, 0), roll=30, sq=(1, 1), pitch=0, yaw=0, tags=None, bump=None, k=1.0, drop=None):
     """a shell turned about its own axis, which leans `roll` degrees outward: prof [(radius, height, tag of the strip above) ..] from the rim upward; drop(angle in degrees, radius share): metres the rim hangs lower there (0 front, 90 outside, 180 behind)"""
-    n = max(min(n, 9), int(round(n * .85))); A = np.arange(n) / n * TAU; P = []; r0 = max(q[0] for q in prof)
+    n = max(min(n, 9), int(round(n * .85 * LEAN))); A = np.arange(n) / n * TAU; P = []; r0 = max(q[0] for q in prof)
     for q in prof:
         r, z = q[:2]; e = 1 + (np.array([bump(math.degrees(a), z) for a in A]) if bump else 0); dz = np.array([drop(math.degrees(a), r / r0) for a in A]) if drop else 0; P.append(np.stack([np.sin(A) * r * e * sq[0], -np.cos(A) * r * e * sq[1], z - dz + A * 0], 1))
     P = np.array(P); tg = np.repeat(np.array([q[2] if len(q) > 2 else 0 for q in prof[:-1]], float)[:, None], n, 1); s = net(P, tg, True, None, None, np.array([0, 0, min(q[1] for q in prof) - r0 * .3])); M = tiltM(roll, pitch, yaw); s.p = (s.p * k) @ M.T + np.asarray(c, float); s.M = M; return s
@@ -342,20 +342,21 @@ def glove(u, tris=420, fat=.0065, col='leather', cut=.0):
     """the closed fist's own shape (body.fist), a little fatter; the left one"""
     k = B.BIG * (1 if not u.f else .94); w = 1.0 if not u.f else .92; O = u.J['LeftHand']; Q = lambda a, b, c: O + np.array([a, b, c]) * k; e = fat + .003; f = Field(O + V(-.10, -.12, -.12), O + V(.17, .10, .08), .0042)
     for y, l, r in ((-.0385, .97, .0150), (-.0125, 1.06, .0156), (.0125, 1.0, .0150), (.0362, .86, .0134)): f.chain([Q(.074, y * w, .008), Q(.081 + .038 * l, y * w * .98, -.001), Q(.082 + .044 * l, y * w * .96, -.036), Q(.093, y * w * .95, -.060), Q(.076, y * w * .92, -.056)], [r * k * w + e, r * k * 1.08 * w + e, r * k * 1.02 * w + e, r * .94 * k * w + e * .8, r * .80 * k * w + e * .6], .003)
-    f.ell(Q(.050, .000, .001), np.array([.050, .045 * w, .0265 * w]) * k + e, .012 * k); f.limb(Q(-.06, 0, 0), Q(.02, 0, .001), .0300 * k * w + e, .0320 * k * w + e, .022 * k); f.ell(Q(.026, -.026, -.010), np.array([.032, .022, .022]) * k * w + e, .014 * k); f.chain([Q(.022, -.036, -.010), Q(.052, -.063 * w, -.022), Q(.086, -.062 * w, -.045), Q(.112, -.042 * w, -.054)], [.0200 * k * w + e, .0180 * k * w + e, .0165 * k * w + e, .0135 * k * w + e], .006 * k); s = f.mesh(int(tris * .66)); s.relax(1, .25); s.normals(); paint_(s, col); q = (s.p - O) / k
+    f.ell(Q(.050, .000, .001), np.array([.050, .045 * w, .0265 * w]) * k + e, .012 * k); f.limb(Q(-.06, 0, 0), Q(.02, 0, .001), .0300 * k * w + e, .0320 * k * w + e, .022 * k); f.ell(Q(.026, -.026, -.010), np.array([.032, .022, .022]) * k * w + e, .014 * k); f.chain([Q(.022, -.036, -.010), Q(.052, -.063 * w, -.022), Q(.086, -.062 * w, -.045), Q(.112, -.042 * w, -.054)], [.0200 * k * w + e, .0180 * k * w + e, .0165 * k * w + e, .0135 * k * w + e], .006 * k); s = f.mesh(int(tris * .66 * LEAN)); s.relax(1, .25); s.normals(); paint_(s, col); q = (s.p - O) / k
     gp = np.zeros(len(q)); [np.maximum(gp, np.exp(-((q[:, 1] - y * w) / .0042) ** 2) * ss(.070, .090, q[:, 0]), out=gp) for y in (-.0255, 0, .0243)]; dye(s, dusky(C(col), 1), gp * .8); return crisp(s, 60)
 def boot(u, tris=300, toe=1.0, col='leather', up=.14, more=None, wide=1.0, long=1.0, sole='darkleather', ang=50):
     """the foot of a boot, the left one: large and round-toed, from the ground to `up`"""
     f = u.crop((-.02, -.33, -.02), (.26, .17, up + .03), False); f.d = (f.d - .018).astype(np.float32); f.far = .3; X, Y, Z = f.grid()[1:]; f.d = np.where(np.broadcast_to(X, f.d.shape) < .0, .1, f.d).astype(np.float32); f.ell((.106, -.120 * long, .040), (.070 * toe * wide, .115 * toe * long, .062 * toe), .03); f.ell((.090, .040, .045), (.054 * wide, .062, .070), .03)
     if more: more(f)
-    f.halve(2, -.005, 1); f.halve(2, up, -1); s = f.mesh(int(tris * .70)); s.relax(1, .3); paint_(s, col); dye(s, sole, ss(.022, .014, s.p[:, 2])); return crisp(s, ang)
+    f.halve(2, -.005, 1); f.halve(2, up, -1); s = f.mesh(int(tris * .70 * LEAN)); s.relax(1, .3); paint_(s, col); dye(s, sole, ss(.022, .014, s.p[:, 2])); return crisp(s, ang)
 def lerp_(p, q, t): return tuple(a + (b - a) * t for a, b in zip(p, q))
 # ================================================================ the usual pieces, in many cuts (all numbers keep to SEAMS.md)
 def folds(seed, much=.004, f=(9, 9, 5)): return lambda X, Y, Z: much * (noise(X * f[0] + seed * 3.1, Y * f[1] + 5, Z * f[2] + seed) - .5) * 2
 def trunk(u, col='linen', sleeve=.40, tris=900, low=.97, off=.020, seed=0, fold=.003, neck=.088, elbow=0.0, hole=1.115):
     """the cloth or leather under the plate, sleeves with it"""
-    off = min(off, .014); fold = min(fold, .002); g = folds(seed, fold); off = .016 if u.f else off; o = lambda X, Y, Z: lerp(off, .011, ss(.18, .30, np.abs(X))) + g(X, Y, Z) * ss(.62, .5, np.abs(X)); low = max(low, .97); s = u.cloth(int(tris * .72), (-sleeve, -.26, low), (sleeve, .26, 1.56), o, lambda X, Y, Z: np.maximum(1.470 - Z, np.hypot(X, Y - .016) - neck), col, hands=False)
-    if hole: t = s.p[s.f]; z = t[..., 2]; co = np.abs(t[..., 1] - .015) / np.maximum(np.hypot(t[..., 0], t[..., 1] - .015), 1e-6); k = ~((z > hole) & (z < 1.300 + .115 * co ** .8) & (np.abs(t[..., 0]) < .19)).all(1); u_, inv = np.unique(s.f[k], return_inverse=True); m = len(s.p); s.f = inv.reshape(-1, 3); [setattr(s, q, v[u_]) for q, v in list(vars(s).items()) if isinstance(v, np.ndarray) and len(v) == m and q != 'f']
+    off = min(off, .014); fold = min(fold, .002); g = folds(seed, fold); off = .015 if u.f else off; pl = lambda X, Y, Z: ss(.004, -.018, Z - 1.335 - .115 * (np.abs(Y - .015) / np.maximum(np.hypot(X, Y - .015), 1e-6)) ** .8) * ss(1.09, 1.12, Z) * ss(.19, .16, np.abs(X)) if hole else 0      # drawn in under the plate
+    o = lambda X, Y, Z: lerp(off, .011, ss(.18, .30, np.abs(X))) - (.008 if u.f else .011) * pl(X, Y, Z) + g(X, Y, Z) * ss(.62, .5, np.abs(X)); low = max(low, .97); s = u.cloth(int(tris * .72 * LEAN), (-sleeve, -.26, low), (sleeve, .26, 1.56), o, lambda X, Y, Z: np.maximum(1.470 - Z, np.hypot(X, Y - .016) - neck), col, hands=False)
+    if hole: t = s.p[s.f]; z = t[..., 2]; co = np.abs(t[..., 1] - .015) / np.maximum(np.hypot(t[..., 0], t[..., 1] - .015), 1e-6); k = ~((z > hole) & (z < 1.312 + (.022 * (t[..., 1] < 0) if u.f else .019 * (t[..., 1] < 0)) + .115 * co ** .8) & (np.abs(t[..., 0]) < .19)).all(1); u_, inv = np.unique(s.f[k], return_inverse=True); m = len(s.p); s.f = inv.reshape(-1, 3); [setattr(s, q, v[u_]) for q, v in list(vars(s).items()) if isinstance(v, np.ndarray) and len(v) == m and q != 'f']
     return s
 class _leg:      # the left half of the body alone: where the thighs touch, each has its own skin
     def __init__(o, f): o.f = f
@@ -363,8 +364,8 @@ class _leg:      # the left half of the body alone: where the thighs touch, each
 def trousers(u, col='linen', tris=640, seed=0, fold=.005, low=.24, fat=0.0):
     """each leg is made for itself and reaches a little past the middle, so that nothing shows between them in a wide stance"""
     g = folds(seed, fold, (12, 12, 9)); sh = lambda z: ss(.69, .75, z) * ss(1.04, .98, z); f = u.crop((-.08, -.29, low - .06), (.35, .29, 1.12), False); X, Y, Z = f.grid()[1:]      # sh: over the linen shorts
-    d = np.maximum(f.d, np.broadcast_to(-X, f.d.shape)) - (.010 + .016 * sh(Z) * (1 - .45 * ss(.86, .92, Z)) + (g(X, Y, Z) * (1 - .6 * sh(Z)) + fold * .8 + fat) * ss(.90, .82, Z) * ss(.40, .46, Z)); f.d = np.maximum(d, np.broadcast_to(np.maximum(low - Z, Z - 1.06), d.shape)).astype(np.float32)
-    s = f.mesh(int(tris * .46)); s.relax(1, .3); b = B.field(u.sex, False); m = s.p[s.f].mean(1); s = drop_(s, ~((b.at(m) < -.006) & (m[:, 2] > .885) & (m[:, 0] < .01))); s = u.clear(s, lambda q: .007 + .014 * sh(q[:, 2]) * (1 - .45 * ss(.86, .92, q[:, 2])), False, cap=lambda m: np.minimum(np.abs(m[:, 2] - low), np.abs(m[:, 2] - 1.06)) < .012, f=_leg(b)); paint_(s, col)
+    d = np.maximum(f.d, np.broadcast_to(-X, f.d.shape)) - (.010 + .006 * ss(.34, .41, Z) * ss(.68, .62, Z) + .016 * sh(Z) * (1 - .45 * ss(.86, .92, Z) - .40 * ss(.88, .94, Z) * ss(.0, .06, Y)) + (g(X, Y, Z) * (1 - .6 * sh(Z)) + fold * .8 + fat) * ss(.90, .82, Z) * ss(.40, .46, Z)); f.d = np.maximum(d, np.broadcast_to(np.maximum(low - Z, Z - 1.06), d.shape)).astype(np.float32)
+    s = f.mesh(int(tris * .46 * LEAN)); s.relax(1, .3); b = B.field(u.sex, False); m = s.p[s.f].mean(1); s = drop_(s, ~((b.at(m) < -.006) & (m[:, 2] > .885) & (m[:, 0] < .01))); s = u.clear(s, lambda q: .007 + .014 * sh(q[:, 2]) * (1 - .45 * ss(.86, .92, q[:, 2])), False, cap=lambda m: np.minimum(np.abs(m[:, 2] - low), np.abs(m[:, 2] - 1.06)) < .012, f=_leg(b)); paint_(s, col)
     if s.n is None: s.normals()
     t = fuse([s, mirror(s)]); t.sd = np.repeat([1, -1], len(s.p)); return t
 def cuirass(u, off=.034, top=1.452, side=1.335, low=1.055, keel=.0, n=28, rim=.018, lip=.008, back=0.0, waist=0.0, flat=1.0, tags=(0, 1), topb=None, vee=0.0, bk=.0):
@@ -395,13 +396,13 @@ def knee(u, r=.062, out=.048, kind='cup', n=12, tags=(0, 1), k=(1, 1), wing=0.0,
     A = (-72 + 10, 72 + 26); m = lambda x: 1 - np.clip(np.abs(x - 12) / 82, 0, 1) ** 2.0; hz = lambda v: r * 1.16 * (.52 + .48 * m(v)); Z = .520; g = lambda t: (lambda a: Z + t * hz(a) + (tip * m(a) ** 8 * abs(t) ** 3 * np.sign(t))); o = lambda t, e=0.0: (lambda a: .021 + e + (out * .92) * m(a) ** .9 * max(0, 1 - abs(t) ** 2.2) ** .75)
     return u.tube('leg', [(g(-1), o(1, .006), tags[1]), (g(-.80), o(.86, .006), tags[1]), (g(-.80), o(.80), tags[0]), (g(-.30), o(.25), tags[0]), (g(.30), o(.25), tags[0]), (g(.80), o(.80), tags[0]), (g(.80), o(.86, .006), tags[1]), (g(1), o(1, .006), tags[1])], 10 if n > 9 else 8, a=A, thick=.012)
 KW = {'LeftUpLeg': .5, 'LeftLeg': .5}
-def tass(w, l, tip=.32, top=.84, th=.020, rim=.013, ridge=.006, point=False, tags=(0, 1)):
+def tass(w, l, tip=.32, top=.84, th=.020, rim=.013, ridge=.006, point=False, tags=(0, 1), end=(.78, .42)):
     """a tasset hanging from its nought: a field and a raised rim, light in faces; paint with mat"""
-    pr = [(0, top), (.38, lerp(top, 1, .75)), (1 - tip, 1.0), (1 - tip * .42, .70 if not point else .58), (1, .16 if not point else .02)]; ri = rim / l; R_ = []
+    pr = [(0, top), (.38, lerp(top, 1, .75)), (1 - tip, 1.0), (1 - tip * .42, end[0] if not point else .58), (1, end[1] if not point else .02)]; ri = rim / l; R_ = []
     for t, q in [(0, pr[0][1])] + pr[1:]: R_.append((t, q))
     P = []
     for i, (t, q) in enumerate(R_): h = w / 2 * q; k = max(h - rim, h * .25); y = -ridge * (1 - (2 * t - 1) ** 2); zi = -l * t + (rim * 1.2 if i == len(R_) - 1 else 0); P.append([(-h, 0, -l * t), (-k, -th * .55 + y * .3, zi), (0, -th * .75 + y, zi), (k, -th * .55 + y * .3, zi), (h, 0, -l * t)])
-    P.append([(x * w / 2 * pr[-1][1] * .9, 0, -l * (1 + .004)) for x in (-1, -.5, 0, .5, 1)]); P = np.array(P, float); P[-2, [0, 4], 2] += rim * .8; tg = np.full((len(P) - 1, 4), float(tags[0])); tg[:, 0] = tg[:, 3] = tg[-1] = tags[1]; return net(P, tg, False, th * .5, None, out=(0, -1, 0))
+    P.append([(x * w / 2 * pr[-1][1] * .9, 0, -l * (1 + .004)) for x in (-1, -.5, 0, .5, 1)]); P = np.array(P, float); P[-2, [0, 4], 2] += rim * .8; tg = np.full((len(P) - 1, 4), float(tags[0])); tg[:, 0] = tg[:, 3] = tg[-1] = tags[1]; return net(P, tg, False, th * .5, None, out=(0, -1, 0), back=False)
 def shaft(u, z0=.10, z1=.395, off=.020, flare=.012, n=14, tags=(0, 1), peak=.0, rim=.022, swell=.006, cuff=None, lip=.008, side_=0.0):
     """a boot's leg, its rim higher in front by `peak`; cuff: a turned-down edge so many metres deep"""
     P = lambda a: peak * max(0, math.cos(math.radians(a))) ** 3 + side_ * max(0, math.cos(math.radians(a - 90))) ** 3; T = lambda d: (lambda a: z1 + d + P(a)); o = off; q = [(z0, o + .004, tags[0]), (.17, o + .002, tags[0]), (.26, o + swell, tags[0])]
@@ -417,7 +418,7 @@ def handplate(u, s, x=.052, z=.034, k=1.0, spin=0, tip=0):
     h = B.BIG * (.94 if u.f else 1); O = u.J['LeftHand'] + V(x, -.001, z) * h; M = np.stack([V(0, 1, 0), V(0, 0, -1), V(-1, 0, 0)], 1); s = fuse([q if q.n is not None else crisp(q, 30) for q in s]) if isinstance(s, (list, tuple)) else s; s.n if s.n is not None else s.normals(); return at(cull(s), O, M @ R(0, spin, 0) @ R(tip, 0, 0), k)
 def handback(u, tags=(0, 1), kn=True, out=.0, tris=0):
     """a plate over the back of the hand and one over the knuckles (left)"""
-    h = B.BIG * (.94 if u.f else 1); O = u.J['LeftHand']; o = path(sym([(0, -.052, 1), (.030, -.050), (.046, -.020), (.042, .020), (.030, .048, 1)]), 3) * h; a = plate(o, .016 * h, .010 * h, .4, grid=0); a = tag_(a, tags[0]); a.w = np.where(a.rim > 0, tags[1], tags[0]); a.p[:, 1] += 7.0 * a.p[:, 0] ** 2; q = [handplate(u, a, .040, .036)]
+    h = B.BIG * (.94 if u.f else 1); O = u.J['LeftHand']; o = path(sym([(0, -.052, 1), (.030, -.050), (.046, -.020), (.042, .020), (.030, .048, 1)]), 3) * h; o = np.asarray(o)[:, :2]; P = np.array([np.stack([o[:, 0] * k, np.full(len(o), y * h) + 7.0 * (o[:, 0] * k) ** 2, o[:, 1] * k], 1) for k, y in ((1, .002), (.97, -.012), (.80, -.016), (.002, -.019))]); a = net(P, np.repeat(np.array([[tags[1]], [tags[1]], [tags[0]]], float), len(o), 1), True, None, None, V(0, .06, 0)); a = crisp(a, 20); q = [handplate(u, a, .040, .028)]
     if kn: b = box((.092 * h, .030 * h, .028 * h), 0, cuts=(2, 1, 1)); b.p[:, 1] += 6.0 * b.p[:, 0] ** 2; b.p[:, 2] *= 1 + .3 * np.sign(b.p[:, 1]); b = crisp(b, 30); b = tag_(b, tags[1]); b = at(b, O + V(.095, 0, .018) * h, np.stack([V(0, 1, 0), V(-.35, 0, -.94), V(-.94, 0, .35)], 1)); q.append(b)
     return q
 def pauldron(u, prof, c=(.040, .0, -.012), roll=32, d=.38, n=16, sq=(1.0, 1.05), k=1.0, **kw):
@@ -433,7 +434,7 @@ def seat_(s, p, n, up=(0, 0, 1), spin=0.0, k=1.0):
     n = unit(n); u_ = np.asarray(up, float); e2 = u_ - n * (u_ @ n); e2 = unit(e2) if np.linalg.norm(e2) > 1e-3 else unit(np.cross(n, V(1, 0, 0))); return at(s, p, np.stack([np.cross(-n, e2), -n, e2], 1) @ R(0, spin, 0), k)
 def ring_(prof, n=20, c=(0, 0), tagz=0, a=None):
     """a hoop round an upright line: prof [(half width, half depth, z or f(angle), tag)]"""
-    n = max(min(n, 9), int(round(n * .8))); A = np.arange(n) / n * 360; P = []; tg = []
+    n = max(min(n, 9), int(round(n * .8 * LEAN))); A = np.arange(n) / n * 360; P = []; tg = []
     for q in prof: z = np.array([q[2](x) for x in A], float) if callable(q[2]) else np.full(n, float(q[2])); P.append(np.stack([c[0] + np.sin(np.radians(A)) * q[0], c[1] - np.cos(np.radians(A)) * q[1], z], 1)); tg.append(q[3] if len(q) > 3 else tagz)
     P = np.array(P); return net(P, np.repeat(np.array(tg[:-1], float)[:, None], n, 1), True, None, None, np.array([c[0], c[1], P[..., 2].mean()]))
 def gorget(u, h=.05, off=.0, tags=(0, 1), n=18, flare=.006):
@@ -443,6 +444,7 @@ def gorget(u, h=.05, off=.0, tags=(0, 1), n=18, flare=.006):
 import traceback
 def deliver(tier, q, sexes='mf', out=None, how=None, only=None):
     """q: a tier's module with a function for every piece (or one, set_)"""
+    global LEAN; LEAN = getattr(q, 'FEW', 1.0)
     r = B.hero('m'); bad = 0
     for sx in sexes:
         u = Suit(sx); n = {}

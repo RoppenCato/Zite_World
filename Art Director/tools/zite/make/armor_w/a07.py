@@ -1,11 +1,12 @@
 """Tier 7, level 35, of the Drowned Oath: bronze gone green, bone and shell, a green light within. A great scallop stands behind his head, ribs on his back, weed for a cape."""
 from forge import *
+FEW = 0.72      # round things and cloth with fewer faces: this tier has many small ones
 GB, BO = ('#25485a', '#5f9a72', '#b0dc98', '#fbffe4'), ('#a07a86', '#e6d0b0', '#fff2d6', '#ffffff')
 SH, TL, WD, WD2, WI = ('#fff0dc', '#ff9a8a'), '#1f5f74', '#2a8f6a', '#7ccf5a', '#a8ff7a'
 def rust(s, seed=0): spots(s, '#c88a4a', seed, 11, .30, .08, .55); spots(s, '#3fc4a4', seed + 3, 8, .42, .10, .6); return s
 def gb(seed=0): return lambda s, k: (metal(s, GB, k), None)[1]
-def barn(r, seed=0): s = turn([(r, 0), (r * .52, r * .85), (r * .30, r * .85), (r * .26, r * .4)], 6, '#f4e6d4'); dye(s, '#7a6a9a', (s.p[:, 2] < r * .6).astype(float) * (np.hypot(s.p[:, 0], s.p[:, 1]) < r * .34)); return at(s, (0, 0, 0), (90, 0, 0))
-def bone(P, r, n=6, seg=7): n, seg = min(n, 5), min(seg, 5 if len(P) < 9 else 9); s = pipe(P, r, n, seg, 'bone', ends=('round', 'round')); s = crisp(s, 60); return steel_(s, BO)
+def barn(r, seed=0): s = turn([(r, 0), (r * .52, r * .85), (r * .30, r * .85), (r * .26, r * .4)], 5, '#f4e6d4'); dye(s, '#7a6a9a', (s.p[:, 2] < r * .6).astype(float) * (np.hypot(s.p[:, 0], s.p[:, 1]) < r * .34)); return at(s, (0, 0, 0), (90, 0, 0))
+def bone(P, r, n=6, seg=7): n, seg = min(n, 4), min(seg, 5 if len(P) < 9 else 9); s = pipe(P, r, n, seg, 'bone', ends=('round', 'round')); s = crisp(s, 60); return steel_(s, BO)
 def strip_(cp, x0, w, v1, col, col2, m=8, seed=0, th=.010, v0=0.0):
     """a ragged ribbon of weed hanging where a cape would"""
     g = rng(seed); v = np.linspace(v0, v1, m); P = np.stack([cp.at(np.array([x0 - w * q, x0 + .25 * w, x0 + w * q2]), np.full(3, t), .012 * math.sin(t * 9 + seed)) for t, q, q2 in zip(v, (1 - .75 * ((v - v0) / (v1 - v0)) ** 3) * g.uniform(.8, 1.15, m), (1 - .75 * ((v - v0) / (v1 - v0)) ** 3) * g.uniform(.8, 1.15, m))]); s = crisp(net(P, 0, False, th, None, out=(0, 1, 0)), 50); s.w[:] = 0; paint_(s, col); dye(s, col2, ss(.3, 1, noise(s.p[:, 0] * 30, s.p[:, 2] * 7, seed)) * .7); return s
@@ -23,13 +24,13 @@ def chest(u):
     # ribs, before and behind, a light between them
     for i, (z, a1, r) in enumerate(((1.395, 66, .0145), (1.325, 82, .0155), (1.250, 86, .0150), (1.175, 78, .0135))):
         for sg in (1, -1):
-            P = [u.surf('torso', z + .016 * math.sin(v * math.pi) - .030 * v, 180 + sg * lerp(7, a1, v), .054 - .010 * v) for v in np.linspace(0, 1, 5)]; u.add('chest', bone(P, [r, r * 1.05, r * .95, r * .6], 6, 7), 'Spine2')
-            if i < 3: P = [u.surf('torso', z - .020 + .012 * math.sin(v * math.pi) - .022 * v, sg * lerp(9, a1 * .72, v), .048 - .006 * v) for v in np.linspace(0, 1, 4)]; u.add('chest', bone(P, [r * .9, r * .9, r * .55], 5, 5), 'Spine2')
+            P = [u.surf('torso', z + .016 * math.sin(v * math.pi) - .030 * v, 180 + sg * lerp(7, a1, v), .054 - .010 * v) for v in np.linspace(0, 1, 5)]; u.add('chest', bone(P, [r, r * 1.05, r * .95, r * .6], 5, 5), 'Spine2')
+            if i < 3: P = [u.surf('torso', z - .020 + .012 * math.sin(v * math.pi) - .022 * v, sg * lerp(9, a1 * .72, v), .048 - .006 * v) for v in np.linspace(0, 1, 4)]; u.add('chest', bone(P, [r * .9, r * .9, r * .55], 4, 4), 'Spine2')
     for i, z in enumerate((1.425, 1.375, 1.325, 1.275, 1.225, 1.175, 1.125)): u.add('chest', at(steel_(crisp(ball((0, 0, 0), (.024, .022, .019), 'steel', 6, 4), 50), BO), u.surf('torso', z, 180, .054)), 'Spine2' if i < 6 else 'Spine1')
     u.add('chest', [u.wrap(line([(0, -.13), (0, .13)], .100, .0, WI, .12, (1, 1), .003), 'torso', 1.28, 180, .040)], 'Spine2'); u.add('chest', u.wrap([shell(.095, .028, 62, 7, SH), at(orbstone(.022, WI, .1), (0, -.018, .012))], 'torso', 1.285, 0, .050), 'Spine2')
     b = [u.surf('torso', 1.022 + .008 * math.sin(i * 2.2), a, .046) for i, a in enumerate(range(0, 360, 24))]; b.append(b[0]); q = rope(b, .021, '#c9b27a', 6); u.add('chest', q, 'Hips'); u.add('chest', u.wrap([shell(.070, .026, 62, 7, SH)], 'torso', .990, 0, .070), 'Hips')
     hem = lambda a: .030 * math.sin(math.radians(a * 5)) + .035 * math.sin(math.radians(a * 11 + 50)); sk = skirt(u, .690, 1.02, .032, .080, 34, .012, 8, hem, (0, 0), 0, 2, 2); s = mat(sk, {0: TL, 9: '#143f56'}, 50); dye(s, WD, ss(.80, .68, s.p[:, 2]) * .7); u.add('chest', s, u.skirtw)
-    for i, (a, w, l) in enumerate(((48, .135, .20), (100, .13, .19), (150, .13, .21), (210, .13, .21), (260, .13, .19), (312, .135, .20))): p = rust(mat(tass(w, l), {0: GB, 1: BO}, 40), i); L = [p] + ([at(shell(.062, .022, 60, 7, SH), (0, -.012, -l * .72))] if i % 2 == 0 else []); u.add('chest', hang_plate(u, L, a, 1.0, .054, .28), u.skirtw)
+    for i, (a, w, l) in enumerate(((48, .135, .20), (100, .13, .19), (150, .13, .21), (210, .13, .21), (260, .13, .19), (312, .135, .20))): p = rust(mat(tass(w, l), {0: GB, 1: BO}, 40), i); L = [p] + ([at(shell(.062, .022, 60, 4, SH), (0, -.012, -l * .72))] if i % 2 == 0 else []); u.add('chest', hang_plate(u, L, a, 1.0, .054, .28), u.skirtw)
     for i in range(7): a = (20, 72, 128, 178, 232, 285, 338)[i]; P = np.array([[(x * .020 * (1 - .5 * v), 0, -v * (.36 + .05 * math.sin(i * 2)))for x in (-1, 0, 1)] for v in np.linspace(0, 1, 5)]); P[..., 0] += (.012 * np.sin(np.linspace(0, 5, 5) + i))[:, None]; s = mat(net(P, 0, False, .010, None, out=(0, -1, 0)), WD2 if i % 2 else WD, 60); u.add('chest', hang_plate(u, s, a, 1.0, .068, .25), u.skirtw)
     cp = Cape((.165, .215, .245, .265, .280), .34, fold=.010, nf=3, lift=.030); [u.add('chest', strip_(cp, x0, w, v1, c1, c2, 8, i), u.capew) for i, (x0, w, v1, c1, c2) in enumerate(((-.80, .24, .92, WD, '#1c6a5c'), (-.38, .20, .74, WD2, WD), (-.05, .17, 1.0, WD, WD2), (.36, .22, .82, '#1f7a68', WD2), (.80, .24, 1.0, WD, WD2)))]
     g = gorget(u, .056, .008); u.add('chest', rust(mat(g, {0: GB, 1: BO}), 8), 'Spine2')
@@ -37,7 +38,7 @@ def shoulders(u):
     A, k = u.A, u.k; c0, rl = (.044, 0, -.004), 34; pr = [(.150, -.030, 1), (.160, -.022, 1), (.155, -.004, 1), (.150, -.004, 0), (.140, .044, 0), (.106, .090, 0), (.056, .114, 0), (.002, .122, 0)]; dr = lambda a, r: .035 * r * math.exp(-((a - 90) / 60) ** 2); s = mat(pauldron(u, pr, c0, rl, drop=dr), {0: GB, 1: BO}, 44); u.add('shoulders', rust(s, 3), PW(.38), st=True, twin=True)
     M = tiltM(rl); s2 = mat(pauldron(u, [(.140, -.030, 1), (.150, -.022, 1), (.146, -.004, 1), (.142, -.004, 0), (.125, .050, 0)], (.062, 0, -.062), rl + 9, drop=dr), {0: GB, 1: BO}, 44); u.add('shoulders', rust(s2, 9), PW(.62), st=True, twin=True)
     # scallops laid over it, hinge at the neck, fan outward and down; one great one stands up behind
-    for R_, yaw, up, sp, o in ((.190, 90, 66, 180, .020), (.140, 176, 48, 180, .026), (.140, 4, 48, 180, .026)): q = shell(R_, .034, 64, 7 if R_ > .15 else 5, SH); q = at(q, (0, 0, -.05)); u.add('shoulders', on_dome(u, q, .150, .122, yaw, up, c0, rl, o, spin=sp, upv=(0, 0, 1) if up < 60 else (-1, 0, 0)), PW(.38), st=True, twin=True)
+    for R_, yaw, up, sp, o in ((.190, 90, 66, 180, .020), (.140, 176, 48, 180, .026), (.140, 4, 48, 180, .026)): q = shell(R_, .034, 64, 6 if R_ > .15 else 4, SH, back=False); q = at(q, (0, 0, -.05)); u.add('shoulders', on_dome(u, q, .150, .122, yaw, up, c0, rl, o, spin=sp, upv=(0, 0, 1) if up < 60 else (-1, 0, 0)), PW(.38), st=True, twin=True)
     for x, y, z, l, a in ((.118, -.035, .120, .17, 16), (.142, .030, .112, .22, 26), (.160, .085, .075, .15, 40)): d = V(math.sin(math.radians(a)), .15, math.cos(math.radians(a))); p = A + V(x, y, z - .03) * k; u.add('shoulders', bone([p, p + d * l * .5 * k + V(.012, 0, 0), p + d * l * k - V(.010, 0, 0)], [.020 * k, .016 * k, .004 * k], 6, 5), PW(.38), st=True, twin=True)
     [u.add('shoulders', on_dome(u, barn(r), .160, .122, yw, up, c0, rl, .004, stiff=True), PW(.38), st=True, twin=True) for yw, up, r in ((130, 14, .022), (142, 26, .015), (118, 24, .013))]; o = at(orbstone(.026, WI, .08), A + V(.052, .012, .150) * k); u.add('shoulders', o, PW(.38), st=True, twin=True)
 def head(u):
@@ -48,5 +49,5 @@ def head(u):
     for z, a in ((1.615, 40), (1.585, 36), (1.558, 34)): [u.add('head', onto(bone([(-.026, 0, .006), (0, -.004, 0), (.026, 0, -.008)], [.008, .008, .005], 5, 4), c, r, V(x * math.sin(math.radians(a)) * .12, -math.cos(math.radians(a)) * .14, z - 1.69), .010), 'Head') for x in (1, -1)]
     s = shell(.235, .036, 72, 11, SH); s.p[:, 1] += .9 * s.p[:, 0] ** 2; s.n = None; s.normals(); u.add('head', at(s, (0, .070, 1.780), (-14, 0, 0)), 'Head'); u.add('head', at(orbstone(.030, WI, .06), (0, .058, 1.858)), 'Head')
     for x in (1, -1):      # fins of bone at the ears
-        for a, l in ((68, .150), (40, .165), (12, .130)): p = V(x * .116, .030, 1.690); d = V(x * math.sin(math.radians(a)), .30, math.cos(math.radians(a))); u.add('head', bone([p, p + d * l * .55, p + d * l + V(0, .02, .01)], [.013, .010, .004], 5, 5), 'Head')
+        for a, l in ((68, .150), (40, .165), (12, .130)): p = V(x * .116, .030, 1.690); d = V(x * math.sin(math.radians(a)), .30, math.cos(math.radians(a))); u.add('head', bone([p, p + d * l * .55, p + d * l + V(0, .02, .01)], [.013, .010, .004], 4, 4), 'Head')
         w = net(np.array([[V(x * .116, .032, 1.690) + V(x * math.sin(math.radians(a)), .30, math.cos(math.radians(a))) * q for a in (68, 54, 40, 26, 12)] for q in (.02, .075, .120)]), 0, False, .008, None, out=(0, 1, 0)); u.add('head', mat(w, '#2fb09a'), 'Head')

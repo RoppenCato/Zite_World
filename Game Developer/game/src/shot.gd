@@ -3,7 +3,7 @@ extends Bot
 ##     sh tools/run.sh looks="a:0,0,45,10/b:start/c:house,90" out=C:/folder clock=20 world=snow        name:x,z[,way he looks and the eye behind him, degrees[,how high the eye looks[,how far off]]], or a place's name instead of x,z
 ##     sh tools/run.sh play="tp 0,0; hold forward; secs 1; act jump; secs 0.2; snap up; foe wolf 4; strip blow 8,3; open bag; snap bag" out=C:/folder
 ## In play= : tp x,z | go x,z | look degrees | hold act | let act | act act | key K | secs s | open board | shut | say words | snap name | strip name pictures,frames between | side 1.6,0.3,3.6 (the pictures are taken from beside him: Bot.side; side off) | tell | hud off | give thing n | hub hearthglade (or somebody's id: he stands before him) | quest sb_drops [ready, done, or the number of a task]
-##   who he is: cls magician | lvl 40 | gear 40 epic [one] [flaming] (one: one hand and a shield, or a wand and an orb) | learn all | talent name points
+##   who he is: cls magician | him f hair 2 hair_colour 4 skin 3 face 1 (before lvl and gear) | lvl 40 | gear 40 epic [one] [flaming] (one: one hand and a shield, or a wand and an orb) | learn all | talent name points
 ##   the fight: dummy metres [metres to his left] [level] | target boar 6 (a mob so far before him, or `target dummy 6`, or `target near`, `target none`) | use w_cyclone [here|target] | attack | fight secs | rage n | mobs (what each is about) | clear
 ##   who lives here: mob wild_boar 8 [level] [elite] | boss skarn [metres] (he stands at the edge of its lair; with metres: it comes before him where he is) | area dewdrop_glade (he is there) (Curt)
 ## W= and H= the size, hud=0 nothing on the glass, theme= and clock= as ever.
@@ -56,6 +56,10 @@ func do(q: String) -> void:
 			await secs(float(x))
 			real = false
 		"cls": Sheet.make(Sheet.name, x, Sheet.look)
+		"him":
+			var L := {"sex": x if x else "m"}
+			for k in range(2, w.size() - 1, 2): L[w[k]] = int(w[k + 1])
+			Sheet.make(Sheet.name, Sheet.cls, L)
 		"lvl": Sheet.set_level(int(x))
 		"gear": Sheet.outfit(int(x), w[2] if w.size() > 2 else "common", not "one" in w, w[-1] if w[-1] in ["flaming", "frozen", "thundering"] else "")
 		"learn": Sheet.learn_all()

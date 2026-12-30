@@ -67,8 +67,6 @@ var whirls := 0.0                ## seconds he still spins
 var grown := 1.0                 ## how large he is
 var grows := 1.0                 ## and will be
 var mount: Node3D                ## what he rides
-var breath := 100.0              ## read by the old bars until Glenn's new ones are in; goes with them
-var breath_max := 100.0
 var gone := 0.0                  ## 0 to 1: he is not to be seen (between the two places of a blink)
 var aloud := true                ## his feet are heard
 
@@ -149,6 +147,7 @@ func _figure(file: String) -> void:
 	in_hand = {}
 	held = {}
 	fig = Fig.person({"file": file})
+	for n: String in Fig.src("hero").clips: if not fig.S.clips.has(n): fig.S.clips[n] = Fig.src("hero").clips[n]      # a movement his file has not got yet is the starter's: the same bones
 	fig.split()
 	add_child(fig)
 	fig.top_level = true
@@ -204,7 +203,7 @@ func falls() -> void:
 	one = {}
 	_sits = false
 	fixed = null
-	act("death", {"dur": 1.3, "hit": 0.5, "root": true, "stay": true, "k": 16.0, "on": func() -> void: Snd.play("fall", 1.0)})
+	act("fall_dead" if fig.has_clip("fall_dead") else "death", {"dur": 1.5, "hit": 0.65, "root": true, "stay": true, "k": 16.0, "on": func() -> void: Snd.play("fall", 1.0)})
 	Heard.play("hero_%s_death" % Heard.sex(), null, 1.0, 1.0, "shout_die")
 	died.emit()
 
@@ -352,7 +351,7 @@ static var _heads := {}                ## models/armor/heads.json: which hats an
 func _clothe() -> void:
 	var L := Sheet.look
 	var x := Heard.sex()
-	var D := _dyes()
+	var D := dyes()
 	var skin: Color = D.SKIN[int(L.get("skin", 1)) % D.SKIN.size()]
 	var hue: Color = D.HAIR[int(L.get("hair_colour", 1)) % D.HAIR.size()]
 	var face := "_%d" % (int(L.get("face", 0)) + 1)
@@ -367,18 +366,7 @@ func _clothe() -> void:
 		if q.is_empty(): continue
 		var f := _piece(str(q.get("model", "")), "%s_%s" % [slot, x])
 		if f == "": continue
-		var n := f.get_file() + " " + slot
-		if not fig.parts.has(n):
-			var from := Fig.src(f)
-			var m := MeshInstance3D.new()
-			m.name = n
-			m.mesh = from.meshes["%s_%s" % [slot, x]]
-			m.skin = Fig.bound(from, fig.S)
-			m.material_override = Fig.material()
-			fig.sk.add_child(m)
-			m.skeleton = NodePath("..")
-			fig.parts[n] = m
-		on[n] = Color.WHITE
+		on[_put(fig, f, slot, x)] = Color.WHITE
 		bare.erase(slot)
 		if slot == "head": hides = _heads.get(f.get_file(), {})
 	if bare.has("chest") or bare.has("legs"): on["under"] = Color.WHITE
@@ -389,6 +377,31 @@ func _clothe() -> void:
 		fig.tint(n, on[n])
 	for n: String in fig.parts: fig.parts[n].visible = on.has(n)
 
+## One piece on any figure with his bones; gives what it is called among the figure's parts.
+static func _put(who: Fig, f: String, slot: String, x: String) -> String:
+	var n := f.get_file() + " " + slot
+	if who.parts.has(n): return n
+	var from := Fig.src(f)
+	var m := MeshInstance3D.new()
+	m.mesh = from.meshes["%s_%s" % [slot, x]]
+	m.skin = Fig.bound(from, who.S)
+	m.material_override = Fig.material()
+	who.sk.add_child(m)
+	m.skeleton = NodePath("..")
+	who.parts[n] = m
+	return n
+
+## Somebody else in armour of that class and tier (the ancestors): a man of Percy's, or the starter's while there is none.
+static func another(model: String, tall := 1.0, face := 1) -> Fig:
+	var own := Fig.has("hero/hero_m")
+	var f := Fig.person({"file": "hero/hero_m" if own else "hero", "tall": tall})
+	for n: String in ["body", "under", "face_%d" % face, "eyes_%d" % face, "beard_%d" % face] if own else ["body", "face", "fistR", "fistL", "tunic", "trousers", "shoes"]: f.put_on(n, f.S)
+	if own: for n: String in Fig.src("hero").clips: if not f.S.clips.has(n): f.S.clips[n] = Fig.src("hero").clips[n]
+	if own: for slot: String in WORN:
+		var q := _piece(model, slot + "_m")
+		if q: _put(f, q, slot, "m")
+	return f
+
 ## The file a piece is in, or "": models/armor/<class>_<tier>.
 static func _piece(model: String, mesh: String) -> String:
 	var k := model.rfind("_")
@@ -398,14 +411,17 @@ static func _piece(model: String, mesh: String) -> String:
 		if Fig.has(f) and Fig.src(f).meshes.has(mesh): return f
 	return ""
 
-## The colours of skin, hair and eyes stand where he is made (Glenn, src/ui/looks.gd).
-static func _dyes() -> Dictionary:
-	if ResourceLoader.exists("res://src/ui/looks.gd"): return (load("res://src/ui/looks.gd") as GDScript).get_script_constant_map()
-	return {"SKIN": [Color("f7d9c4"), Color("eebf9b"), Color("d99f74"), Color("b87a4f"), Color("8a5636"), Color("5d3925")], "HAIR": [Color("2a2326"), Color("5a3a26"), Color("8e5a30"), Color("c4833c"), Color("eac46a")], "EYES": [Color("6b4a2e"), Color("4d8a4a"), Color("4a86d0")]}
+## The colours one may choose among, as Percy, AD mixed them for his bodies (models/hero/colours.json): {"SKIN", "HAIR", "EYES"}. Until then Glenn's (src/ui/looks.gd).
+static func dyes() -> Dictionary:
+	if _dyes.is_empty():
+		_dyes = {"SKIN": UiLooks.SKIN, "HAIR": UiLooks.HAIR, "EYES": UiLooks.EYES}
+		if FileAccess.file_exists("res://models/hero/colours.json"):
+			var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://models/hero/colours.json"))
+			for k: String in _dyes: _dyes[k] = (j[k.to_lower()] as Array).map(func(q: Dictionary) -> Color: return Color(str(q.multiply)))
+	return _dyes
+static var _dyes := {}
 
 const GRIPS := {"sword": "1h", "axe": "1h", "mace": "1h", "greatsword": "2h", "greataxe": "2h", "greatmace": "2h", "staff": "staff", "wand": "wand"}
-## The starter's shapes stand in for the weapons Percy, AD has not made yet: [shape, how large].
-const SHAPES := {"sword": ["sword", 1.0], "axe": ["axe", 1.0], "mace": ["club", 1.0], "greatsword": ["sword", 1.45], "greataxe": ["axe", 1.5], "greatmace": ["club", 1.5], "staff": ["staff", 1.0], "shield": ["shield", 1.0], "orb": ["", 1.0], "wand": ["", 1.0]}
 
 ## Items as Items.make gives them ({kind, model, element ..}); {} is nothing.
 func wield(w: Dictionary, o := {}) -> void:
@@ -441,39 +457,16 @@ static func _within(n: Node3D, root: Node3D) -> Vector3:
 		q = q.get_parent()
 	return T.origin
 
+## models/weapons/<kind>_<tier>, or the nearest lower tier's while that one is not made.
 func _thing(q: Dictionary) -> Node3D:
-	var id := "weapons/" + str(q.get("model", ""))
-	if q.has("model") and Models.has(id): return Models.make(id)
-	var k := str(q.get("kind", ""))
-	var S: Array = SHAPES.get(k, ["sword", 1.0])
-	var holds := Node3D.new()
-	if S[0]:
-		var m := Fig.thing(S[0])
-		m.scale = Vector3.ONE * S[1]
-		holds.add_child(m)
-		return holds
-	var g := StandardMaterial3D.new()
-	var m := MeshInstance3D.new()
-	if k == "wand":
-		var c := CylinderMesh.new()
-		c.top_radius = 0.012
-		c.bottom_radius = 0.018
-		c.height = 0.5
-		m.mesh = c
-		m.position.y = 0.17
-		g.albedo_color = Color("6e4a2c")
-	else:
-		var b := SphereMesh.new()
-		b.radius = 0.075
-		b.height = 0.15
-		m.mesh = b
-		m.position.y = 0.13
-		g.albedo_color = Color("8fd0ff")
-		g.emission_enabled = true
-		g.emission = Color("5fb4ff")
-	m.material_override = g
-	holds.add_child(m)
-	return holds
+	var n := str(q.get("model", str(q.get("kind", "sword")) + "_00"))
+	return arm(n)
+
+static func arm(n: String) -> Node3D:
+	for t in range(int(n.right(2)), -1, -1):
+		var id := "weapons/%s_%02d" % [n.left(-3), t]
+		if Models.has(id): return Models.make(id)
+	return Node3D.new()
 
 func bears() -> bool: return in_hand.has("arm")
 
@@ -660,13 +653,15 @@ func _carried(dt: float) -> void:
 		land = 1.0 if F.high > 0.4 else 0.0
 	if (F.on as Callable).is_valid(): F.on.call()
 
+func spun() -> float: return _spun
+
 ## Round and round; when it is over the last turn is brought to its end.
 func _whirls(dt: float) -> void:
 	if whirls > 0.0:
 		whirls -= dt
 		_spin_v = toward(_spin_v, 14.5, 8.0, dt)
 		_spun += _spin_v * dt
-		if whirls <= 0.0: _spun = fposmod(_spun, TAU)
+		if whirls <= 0.0 or fig.has_clip("spin_loop"): _spun = fposmod(_spun, TAU)
 	elif _spun > 0.0:
 		_spun += maxf(2.5, (TAU - _spun) * 9.0) * dt
 		if _spun >= TAU: _spun = 0.0
@@ -808,7 +803,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	tilt = toward(tilt, (1.34 if sp > 0.0 else 0.10) if swim else 0.0, 6.0, dt)
 	lean = toward(lean, clampf(turned * -0.035, -0.20, 0.20) if sp > RUNS and ground and not face else 0.0, 7.0, dt)
 	var hopping: bool = not dash.is_empty() and dash.hop
-	var a := yaw + off + _spun
+	var a := yaw + off + (0.0 if fig.has_clip("spin_loop") else _spun)
 	var y := drawn - land * 0.05 + tilt * 0.77 - sink
 	if hopping: y += sin(PI * minf(1.0, dash.t / DASH_T)) * 0.15
 	var turn := Vector3(tilt, a, lean)
@@ -891,7 +886,7 @@ func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 		up = h.name
 		ru = h.get("rate", 1.0)
 		ku = h.get("k", 14.0)
-		if h.get("full") and not moving:
+		if h.get("full") and not moving or h.get("legs"):
 			lo = up
 			rl = ru
 			kl = ku
@@ -909,6 +904,7 @@ func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 			if _idle < -6.2: _idle = 8.0 + randf() * 7.0
 	else: _idle = maxf(_idle, 5.0)
 	var o := one
+	var over_ := ""      # up in the air, before he comes down with the blow
 	var acts := not o.is_empty()
 	var tracked: bool = acts and o.get("track") != null
 	if acts:
@@ -920,10 +916,12 @@ func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 			var c := smoothstep(0.30, 1.0, (u - o.hit) / (1.0 - o.hit))
 			e = o.hit * (1.0 - 0.42 * c) if tracked else o.at - 0.17 * c
 		elif o.has("ease"): e = o.ease.call(u)
+		elif o.get("warp", 0.0) > 0.0: e = u / o.hit * o.warp if u < o.hit else o.warp + (u - o.hit) / (1.0 - o.hit) * (1.0 - o.warp)
 		if o.get("ready", 0.0) > 0.0 and not flight.is_empty() and u >= o.ready and flight.of - flight.t > o.dur * (o.hit - o.ready):      # up over him, and held there while he falls
 			o.t = o.dur * o.ready
 			u = o.ready
 			e = u
+			if o.get("air"): over_ = "leap_up" if flight.t < 0.36 else "leap_air"
 		if not o.get("did") and u >= o.hit:
 			o.did = true
 			if o.get("on"): o.on.call()
@@ -931,9 +929,12 @@ func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 			up = o.get("up", o.name)
 			if o.has("up"): ru = 1.0
 			ku = o.k
-			if o.get("full", true) and not moving and ground and not swim or o.get("root"):
+			if o.get("full", true) and not moving and ground and not swim or o.get("root") or o.get("air"):
 				lo = o.name
 				kl = o.k
+			if over_:
+				up = over_
+				lo = over_
 		o.q = o.from + (o.to - o.from) * e
 		if u >= 1.0 and not o.get("stay"):
 			if is_same(one, o): one = {}
@@ -953,7 +954,11 @@ func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 		var q := fposmod(gait + GO[n], 1.0)
 		L.act(n).set_part(q)
 		U.act(n).set_part(q)
-	if acts and not tracked:
+	if over_ == "leap_up":
+		U.act(over_).set_part(flight.t / 0.4)
+		L.act(over_).set_part(flight.t / 0.4)
+	elif over_: pass
+	elif acts and not tracked:
 		if not o.has("up"): U.act(o.name).set_part(o.q)
 		if lo == o.name: L.act(o.name).set_part(o.q)
 	elif not acts and h.get("at") != null:

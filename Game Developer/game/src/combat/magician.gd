@@ -367,7 +367,7 @@ func m_cataclysm(N: Dictionary, _to: Unit, at: Vector3) -> void:
 	var G: Dictionary = N.goes
 	var r := float(G.r)
 	Moves.play("m_cataclysm", {"to": at})
-	Feel.sound("m_cataclysm_go", at, 1.6, 0.9, "thunder")
+	Feel.sound("thunder", at, 1.6, 0.9)
 	Feel.nudge(0.6)
 	var S: Array = G.get("schools", ["fire", "frost", "thunder"])
 	var n := [0]
@@ -379,6 +379,6 @@ func m_cataclysm(N: Dictionary, _to: Unit, at: Vector3) -> void:
 			var p := at + Vector3(sin(a), 0, cos(a)) * r * sqrt(randf())
 			p.y = World.height(p.x, p.z)
 			Fx.play("m_cataclysm_hit", {"at": p, "r": 3.0, "school": S[(n[0] + i) % S.size()], "level": N.level})
-		Feel.sound("m_cataclysm_hit", at, 1.2, randf_range(0.8, 1.1), {"fire": "m_meteor_hit", "frost": "m_blizzard_hit", "thunder": "m_stormcaller_hit"}[school])
+		Feel.sound({"fire": "m_meteor_hit", "frost": "m_blizzard_hit", "thunder": "m_stormcaller_hit"}[school], at, 1.2, randf_range(0.8, 1.1))
 		Feel.hold(0.03)
 		for u in Does.burst(_goes(N).merged({"school": school}, true), at, r, 1.0, {"still": true, "quiet": true}): if randf() < 0.35: Combat.throw(u, at, 0.4, 3.6), {"first": 0.35})

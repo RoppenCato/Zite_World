@@ -35,7 +35,7 @@ void vertex(){
     else if(k==14){ life=fract(s.y+t*(.022+.022*own)); p.y=g+.15+box.y*life*(.5+.5*s.x); }
     else if(k==16) p.y=g+.5; else if(k==18) p.y=max(g,w_eye.y-9.)+1.+5.*s.y; else if(k==17) p.y=g+5.+12.*s.y*s.y;
     else p.y=wrap(s.y,d.y,w_eye.y+(k==7||k==5?1.5:0.),box.y);
-    float far=distance(p.xz,w_eye.xz)/(box.x*.5), a=1.-smoothstep(.68,.98,far); if(trees>.5) a*=step(s.w,much*.26+.95*crown_at(p.xz).y); vec3 e=p-w_eye; float dist=length(e); a*=smoothstep(.35,1.4,dist)*smoothstep(-.02,.12,p.y-g); vec3 v=e/max(dist,.01); float sunny=pow(clamp(dot(v,w_sun_dir),0.,1.),5.);
+    float far=distance(p.xz,w_eye.xz)/(box.x*.5), a=1.-smoothstep(.68,.98,far); if(trees>.5) a*=step(s.w,much*.26+.95*crown_at(p.xz).y); vec3 e=p-w_eye; float dist=length(e); a*=smoothstep(.95,2.2,dist)*smoothstep(-.02,.12,p.y-g); vec3 v=e/max(dist,.01); float sunny=pow(clamp(dot(v,w_sun_dir),0.,1.),5.);
     vec3 X=R, Y=U; float size=.02; vec3 c=mix(hue,hue2,step(.62,own)); vec3 light=shade(vec3(0.,1.,0.))+w_sun.rgb*.6; vec4 C=vec4(0.);      // C: colour, how far it covers what is behind it
     if(k==0){ size=mix(.010,.022,own)*(1.+dist*.035); C=vec4(c*(w_sun.rgb*(.35+2.6*sunny)+light*.12),.0)*.75; }
     else if(k==1){ size=mix(.030,.055,own); float b=t*(1.4+own*1.6)+ph, h=t*(.8+own)+ph*2.; vec3 z=normalize(vec3(sin(b)*cos(h),cos(b),sin(b)*sin(h))); X=normalize(cross(z,vec3(cos(ph),.2,sin(ph)))); Y=cross(z,X); float f=dot(z,w_sun_dir); C=vec4(c*(shade(z*sign(z.y+.01))+w_sun.rgb*(.30+.45*abs(f)+.6*sunny)),1.); }
@@ -57,10 +57,11 @@ void vertex(){
     else if(k==14){ float wv=pow(sin(dot(p.xz,vec2(.115,.071))-t*.85)*.5+.5,3.); size=mix(.11,.34,own*own)*(1.+dist*.018)*(.75+.5*wv); C=vec4(c*(.30+1.7*wv),0.); a*=smoothstep(0.,.14,life)*smoothstep(1.,.65,life); }
     else if(k==15){ float tw=pow(max(sin(t*(1.1+2.2*own)+ph*5.),0.),14.); size=mix(.035,.105,own*own)*(1.+dist*.040); vec3 hue3=clamp(abs(fract(own*5.+vec3(0.,.66,.33))*6.-3.)-1.,0.,1.); C=vec4(mix(vec3(1.),hue3,.42)*(w_sun.rgb*(1.9+5.*sunny)+light*.5)*tw,.30*tw); }
     else if(k==16){ /* they stand where the sun comes through between the shadows of the clouds, and go with it */
-      vec3 l=normalize(vec3(w_sun_dir.x,max(w_sun_dir.y,.45),w_sun_dir.z)); float L=190.+90.*own, open=1.-(1.-cloud_shadow(p.xz))/max(w_mist.w,.05); X=normalize(cross(l,v))*mix(5.,24.,own); Y=l*L*.5; p+=l*(L*.5-4.); size=1.; vB=own;
-      C=vec4(c*grey(w_sun.rgb)*.62,.16); a*=smoothstep(.25,.85,open)*smoothstep(34.,100.,dist)*(.35+.65*pow(dot(v.xz,normalize(w_sun_dir.xz+1e-4))*.5+.5,1.5)); }
+      vec3 l=normalize(vec3(w_sun_dir.x,max(w_sun_dir.y,.45),w_sun_dir.z)); float L=190.+90.*own, open=1.-(1.-cloud_shadow(p.xz))/max(w_mist.w,.05); X=normalize(cross(l,v))*mix(4.,17.,own*own); Y=l*L*.5; p+=l*(L*.5-4.); size=1.; vB=own;
+      /* each covers a little of what is behind it, so that many behind one another come to gold, never to white */ C=vec4(c*min(grey(w_sun.rgb),2.6)*1.9,1.)*.38*(.35+.65*fract(own*7.3)); a*=smoothstep(.20,.75,open)*smoothstep(28.,75.,dist)*(.75+.25*pow(dot(v.xz,normalize(w_sun_dir.xz+1e-4))*.5+.5,1.5)); }
     else if(k==17){ float mean=on_land(p.xz)?textureLod(w_height,land_uv(p.xz),6.).r:g; size=mix(20.,58.,own); Y=U*.34; C=vec4(mix(w_fog.rgb,light*1.05,.70),1.); a*=.95*smoothstep(46.,105.,dist)*mix(.45,1.,smoothstep(-14.,12.,mean-g)); vB=own; }
     else if(k==18){ vec3 fall=normalize(vec3(w.x*ws*2.4,-15.,w.y*ws*2.4)); Y=-fall*5.; X=normalize(cross(fall,v))*1.5; size=1.; C=vec4(mix(w_fog.rgb,light,.45)*1.06,.5); a*=.34*smoothstep(9.,17.,dist); }
+    if(k<8||k==11||k==12||k==14||k==15) a*=smoothstep(size*5.,size*11.,dist);      // the larger, the earlier it fades before the lens: nothing that floats is ever a sheet over the picture
     vC=vec4(C.rgb,C.a); vA=a; if(a>.003){ at=p+(X*q.x-Y*q.y)*size; }
     vec4 air=air_from(p,w_eye); vC.rgb*=1.-air.a*(k==2||k==6||k==7||k>=12&&k<=16?.55:.9); }
   VERTEX=at; vec4 P=PROJECTION_MATRIX*(VIEW_MATRIX*vec4(at,1.)); POSITION=P; vZ=P.w; }
@@ -77,11 +78,11 @@ void fragment(){
   else if(k==14) m=(exp(-r*r*5.5)*.36+exp(-r*r*46.)*1.3)*smoothstep(1.,.7,r);
   else if(k==15) m=max(exp(-r*r*22.),max(exp(-abs(q.x)*22.)*exp(-abs(q.y)*3.2),exp(-abs(q.y)*22.)*exp(-abs(q.x)*3.2)))*smoothstep(1.,.6,r);
   else if(k==18){ float x=vU.x*11.; vec2 l=lots(vec2(floor(x),floor(vR*4093.))); float y=fract(vU.y*(1.1+.5*l.x)-w_time*(1.35+.5*l.y)+l.x*7.); m=smoothstep(0.,.22,y)*smoothstep(.30,.27,y)*smoothstep(.16,.02,abs(fract(x)-.3-.4*l.y))*(1.-q.x*q.x)*(1.-q.y*q.y)*1.5; }
-  else if(k==16){ float y=.5-q.y*.5, x=1.-q.x*q.x; m=x*x*smoothstep(1.,.35,y)*(.55+.9*textureLod(w_noise,vec2(q.x*.13+vB*7.+w_time*.0015,y*.05+vB),0.).r); }
+  else if(k==16){ float y=.5-q.y*.5, x=1.-q.x*q.x; m=x*x*smoothstep(1.,.35,y)*smoothstep(-.01,.09,y)*(.55+.9*textureLod(w_noise,vec2(q.x*.13+vB*7.+w_time*.0015,y*.05+vB),0.).r); }
   else if(k==17){ float n=textureLod(w_noise,vU*vec2(.62,.24)+vB*7.+vec2(w_time*.0035,0.),0.).r*.65+textureLod(w_noise,vU*vec2(1.5,.6)-vB*3.-vec2(w_time*.006,0.),0.).g*.35; m=smoothstep(1.,.25,r)*smoothstep(.26,.50,n); c*=.80+.30*smoothstep(.7,-.5,q.y+(n-.5)*1.2); }
   else if(k==8){ float n=textureLod(w_noise,vU*vec2(.32,.20)+vC.rg*3.+w_time*.004,0.).r; m=smoothstep(1.,.15,r)*smoothstep(.22,.75,n); }
   else m=smoothstep(1.,.15,r);
 #ifdef SOFT
-  float z=texture(depth_tex,SCREEN_UV).r; vec4 b=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,z,1.); m*=smoothstep(0.,k==17?16.:2.6,-b.z/b.w-vZ);
+  float z=texture(depth_tex,SCREEN_UV).r; vec4 b=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,z,1.); m*=smoothstep(0.,k==17?16.:k==16?12.:2.6,-b.z/b.w-vZ);
 #endif
   float a=m*vA; ALBEDO=c*a; ALPHA=vC.a*a; }

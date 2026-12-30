@@ -11,13 +11,16 @@ const GREAT := "ruins/goldsands/dawn_great"
 const SMALL := {"fire": "ruins/goldsands/dawn_fire", "frost": "ruins/goldsands/dawn_frost", "thunder": "ruins/goldsands/dawn_thunder"}
 const NAMED := {"fire": "Crystal like a Flame", "frost": "Crystal like a Flower of Ice", "thunder": "Crystal like a Bolt"}
 const WANTS := {"fire": "It stays dark. It wants fire", "frost": "It stays dark. It wants frost", "thunder": "It stays dark. It wants thunder"}
+const TICKLES := "The staff only tickles it. It wants a real spell"
 const SHELL := "ruins/goldsands/dawn_shell"
 const HEART := 3.4               ## so high is the great one's heart
 const SEEN := 200.0              ## from so near my own crystals stand there, dark or lit
 const HEARD := 95.0              ## from so near its song is there; it goes 30 m farther off
 const TOP := 34.0                ## so far from the great one he is still up there with it,
 const DEEP := 8.0                ## and no deeper than this under it
-const QUIET := 4.5               ## seconds in which nothing happens before it begins
+const QUIET := 4.5               ## seconds in which nothing happens before it begins; meanwhile the great one glows faintly, so that she sees that something has begun
+const WARMS := 3.2               ## so many seconds until that glow is whole
+const GOLD := Color("ffc56e")
 # the scene, in seconds: Stan's effect calls at these times itself; should it not, they come from here, a little later
 const OPENS := 4.0
 const FALLS := 26.7
@@ -26,7 +29,8 @@ const OVER := 46.0
 
 static var phase := ""           ## "", "opens", "born" (it has fallen, the light is still there)
 static var _t := 0.0
-static var _still := 0.0
+static var _still := 0.0         ## so long nothing has happened
+static var _since := 0.0
 static var _look := 0.0
 static var _root: Node3D
 static var _at := {}             ## fire frost thunder great: its foot
@@ -39,6 +43,9 @@ static var _sings := false
 static var _opened := false
 static var _asked := false
 static var _hears := false
+static var _glow: Node3D         ## the great one's faint glow, from the third small one until the scene has its own light
+static var _warm := 0.0
+static var _lamp := 0
 
 static func start(root: Node3D) -> void:
 	_root = root
@@ -54,10 +61,14 @@ static func start(root: Node3D) -> void:
 	_sings = false
 	_opened = false
 	_asked = false
+	_glow = null
+	_warm = 0.0
+	_lamp = 0
 	if not Ui.it.boards.has("pet_name"): Ui.add("pet_name", load("res://src/folk/pet_name.gd"))
 	if _hears: return
 	_hears = true
 	Bus.it.made.connect(_leaves)
+	Bus.it.hit.connect(_struck)
 
 static func has_it() -> bool: return Sheet.known.has("m_dragon")
 static func wanted() -> bool: return not Quests.entry(QUEST).is_empty() and not has_it()
@@ -78,20 +89,24 @@ static func up(at: Vector3) -> bool:
 
 static func tick(dt: float, at: Vector3) -> void:
 	if phase: _goes(dt, at)
+	_warms(dt)
+	_since += dt
 	_look -= dt
 	if _look > 0.0: return
 	_look = 0.2
+	var past := _since
+	_since = 0.0
 	if _at.is_empty(): _seeks()
 	var g: Vector3 = _at.great
 	var off := Vector2(at.x - g.x, at.z - g.z).length()
 	_stands(off < SEEN + (30.0 if _as and _as[0] else 0.0))
 	_songs(off)
 	_strikes(off < 60.0 and at.y > g.y - DEEP and wanted() and phase == "")
-	if phase or off > TOP or not wanted() or not SMALL.keys().all(shines): 
+	if phase or off > TOP or not wanted() or not SMALL.keys().all(shines):
 		_still = 0.0
 		return
 	var h := Combat.hero
-	_still = _still + 0.2 if up(at) and not h.in_fight and not h.dead and h.cast.is_empty() and Ui.panel == "" else 0.0
+	_still = _still + past if up(at) and not h.in_fight and not h.dead and h.cast.is_empty() and Ui.panel == "" else 0.0
 	if _still >= QUIET: _begins()
 
 ## Where Chuck has set them; places of my own on Ross's round as long as he has not.
@@ -122,6 +137,32 @@ static func _moves(clip: String, then := "", lit_ := true) -> void:
 		p.play(clip, 0.3)
 		if then: p.queue(then)
 
+## All three shine and it has not begun: it glows, first hardly, and then as a lamp behind a curtain. Stan's light takes over from it.
+static func _warms(dt: float) -> void:
+	if _at.is_empty(): return
+	var on: bool = (phase == "" or phase == "opens" and _t < 1.5) and not _as.is_empty() and _as[0] and wanted() and SMALL.keys().all(shines)
+	if not on and _warm <= 0.0: return
+	_warm = move_toward(_warm, 1.0 if on else 0.0, dt / WARMS)
+	if _warm <= 0.0:
+		if is_instance_valid(_glow): _glow.queue_free()
+		Lamps.drop(_lamp)
+		_glow = null
+		_lamp = 0
+		return
+	if not is_instance_valid(_glow):
+		_glow = Node3D.new()
+		_root.add_child(_glow)
+		_glow.global_position = heart()
+		_glow.add_child(Glow.orb(GOLD, 3.0, 2.6))
+		var m := Glow.motes(GOLD, 1.9, 3.4, 16)
+		m.position.y = -1.6
+		_glow.add_child(m)
+		_lamp = Lamps.add(heart(), {"kind": "lamp", "reach": 17.0, "strength": 0.0, "always": true, "color": GOLD})
+	var k := smoothstep(0.0, 1.0, _warm)
+	Glow.much(_glow.get_child(0), 0.55 * k)
+	Glow.much(_glow.get_child(1), 0.8 * k * (smoothstep(4.0, 8.0, View.cam.global_position.distance_to(heart())) if View.cam else 1.0))      # not before the lens
+	if Lamps.all.has(_lamp): Lamps.all[_lamp].much = 1.1 * k
+
 static func _songs(off: float) -> void:
 	var may := wanted() and phase == "" and off < HEARD + (30.0 if _sings else 0.0)
 	if may == _sings: return
@@ -144,6 +185,10 @@ static func _strikes(may: bool) -> void:
 			_hits[s].gone()
 			_hits.erase(s)
 
+## A crystal is nobody to fight with: unless somebody else is at him the fight is over with the next breath. Also what strikes one that has just been lit, a second leap of the thunder.
+static func _struck(_src: Unit, dst: Unit, _n: float, _how: Dictionary) -> void:
+	if dst is Small: Combat._fight = maxf(Combat._fight, Combat.AWAY)
+
 ## It has what it wanted.
 static func lit(s: String) -> void:
 	if not wanted() or shines(s) or phase: return
@@ -158,6 +203,7 @@ static func lit(s: String) -> void:
 class Small extends Unit:
 	var school := ""
 	var _said := -99.0
+	var _tickled := false
 	func _init(s: String, foot: Vector3) -> void:
 		school = s
 		id = "dawn_crystal"
@@ -180,7 +226,10 @@ class Small extends Unit:
 	func _hit(_src: Unit, dst: Unit, _n: float, how: Dictionary) -> void:
 		if dst != self or how.get("miss", false): return
 		if str(how.get("school", "")) == school: DawnScene.lit.call_deferred(school)
-		elif not how.get("id", "") in ["swing", "m_wand"] and (Combat.clock - _said > 5.0 or Combat.clock < _said):      # his staff's own bolts are no answer, and none is given
+		elif how.get("id", "") in ["swing", "m_wand"]:      # her staff's own bolts, one after the other: it says so once
+			if not _tickled: Ui.say(TICKLES)
+			_tickled = true
+		elif Combat.clock - _said > 5.0 or Combat.clock < _said:
 			_said = Combat.clock
 			Ui.say(WANTS[school])
 	func gone() -> void:

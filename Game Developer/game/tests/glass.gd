@@ -2,6 +2,10 @@ extends Bot
 ## What the glass shows in a fight, with real foes: a boss that wakes is to be seen (no name of a place, no plate over him, his words low), and a new level in the middle of a fight stands high, is soon gone and lies on no name. Pictures with out=C:/folder; only=boss,level; of=king_gloop one boss
 
 func play() -> void:
+	if DisplayServer.get_name() == "headless":      # what must hold is tried all the same, only without pictures
+		out = ""
+		get_window().size = Vector2i(int(OS.get_environment("W")) if OS.get_environment("W") else 1600, int(OS.get_environment("H")) if OS.get_environment("H") else 900)
+		Ui.it.fit()
 	var only: PackedStringArray = Main.args.get("only", "crowd,boss,level,together").split(",", false)
 	Ui.close()
 	Save.began = true
@@ -27,7 +31,8 @@ func _crowd() -> void:
 			main.view.yaw += TAU / 48.0
 			await secs(0.5)      # who gives way fades over a fifth of a second
 			P.queue_redraw()
-			await RenderingServer.frame_post_draw
+			if DisplayServer.get_name() == "headless": await get_tree().process_frame
+			else: await RenderingServer.frame_post_draw
 			var L := P.boxes.duplicate()
 			most = maxi(most, L.size())
 			for a in L.size():
@@ -136,7 +141,8 @@ func _level() -> void:
 			await pic("level_%d" % pics)
 		for r in H.plates.boxes:
 			if r.intersects(H.fan.area()): say("   before the drawing: a name under it, %.1f s after the banner came" % shown)
-		await RenderingServer.frame_post_draw      # the names as they stand under this banner, not as they were drawn before it came
+		if DisplayServer.get_name() == "headless": await get_tree().process_frame
+		else: await RenderingServer.frame_post_draw      # the names as they stand under this banner, not as they were drawn before it came
 		var A := H.fan.area()
 		for r in H.plates.boxes:
 			names += 1
@@ -187,8 +193,11 @@ func _together() -> void:
 	for i in 28:
 		h.hp = h.hp_max
 		await fight(0.25)
-		if i == 12: Ui.say("Your bag is full", "bad")
-		await RenderingServer.frame_post_draw
+		if i == 12:
+			Ui.say("Your bag is full", "bad")
+			await fight(0.05)      # a line just said: the numbers go down with their next step
+		if DisplayServer.get_name() == "headless": await get_tree().process_frame
+		else: await RenderingServer.frame_post_draw
 		var L := {}
 		var s := H.frames._spots.map(func(q: Array) -> Rect2: return q[0])
 		for k in s.size(): L["mark %d" % k] = s[k]
@@ -207,7 +216,7 @@ func _together() -> void:
 		for x in n.size(): for y in x: if (L[n[x]] as Rect2).grow(-2.0).intersects((L[n[y]] as Rect2).grow(-2.0)) and not ["mark", "number", "place"].any(func(w: String) -> bool: return n[x].begins_with(w) and n[y].begins_with(w)): bad.append("%s on %s" % [n[x], n[y]])
 		if i in [1, 5, 9, 14, 20, 26]: await pic("together_%d" % i)
 		if bad or i in [1, 14, 26]: want(bad.is_empty(), "%.2f s: nothing lies on another (%d looked at) %s" % [(i + 1) * 0.25, n.size(), bad])
-	want(close <= pairs / 12, "the numbers keep off each other (%d pairs, %d close)" % [pairs, close])
+	want(close <= pairs / 40, "the numbers keep off each other (%d pairs, %d close)" % [pairs, close])
 	say("   pieces on the ground: %d" % Drops.list.size())
 	want(h.auras.filter(func(a: Dictionary) -> bool: return a.has("good")).size() == 4, "and his four elixirs are still on him")
 	Drops.clear()

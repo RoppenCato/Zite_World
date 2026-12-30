@@ -211,7 +211,11 @@ func _shine(dt: float, jump: bool) -> void:
 		him.light_color = colour(((M.up as Vector3).normalized() + Vector3(0.45, 0.5, 0.6)) * 0.62)
 	env.ambient_light_color = colour(((M.up + M.side) * 0.5).clamp(Vector3.ZERO, Vector3.ONE))
 	env.ambient_light_energy = 1.0
-	env.background_color = colour((M.fog as Vector3).min(Vector3.ONE))      # what shines through a hole one pixel wide between two slivers: air, not a black dot
+	# what shines through a hole one pixel wide between two slivers, or past the sea's far edge for a diver: the air as it is that way (air_colour in light.gdshaderinc), not a black dot
+	var ahead := -View.cam.global_basis.z if is_instance_valid(View.cam) else Vector3.FORWARD
+	var to_sun := Vector2(ahead.x, ahead.z).normalized().dot(Vector2(now.d.x, now.d.z).normalized()) * 0.5 + 0.5
+	var air := fog.lerp(fog.lerp(M.far, 0.55), (1.0 - to_sun) * (1.0 - to_sun) * 0.8).lerp(_full(M.glow, 1.3) * 0.94, clampf(pow(to_sun, 4.0) * M.glow_ * 0.7, 0.0, 1.0))
+	env.background_color = colour(air.clamp(Vector3.ZERO, Vector3.ONE))
 	env.fog_light_color = colour((M.fog as Vector3).clamp(Vector3.ZERO, Vector3.ONE))
 	env.fog_density = M.fog_ * 1.1
 	if env.volumetric_fog_enabled:

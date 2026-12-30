@@ -18,6 +18,8 @@ func play() -> void:
 	await _runs()
 	await _falls()
 	await _shines()
+	await _saddle()
+	await _keys()
 	await _swims()
 	await _kept()
 
@@ -134,6 +136,9 @@ func _shines() -> void:
 	want(await _drinks("elixir_firefly"), "Firefly Syrup")
 	await secs(2.0)
 	want(Brews.it.visible and Brews.it.lamp.light_energy > 1.0, "he shines (%.2f)" % Brews.it.lamp.light_energy)
+	Sheet.outfit(30, "epic", true)      # he puts on something else while he shines
+	await secs(1.0)
+	want(_on(Brews.HIS) and not _on(1), "the lamp is for the ground, not for him, nor for what he puts on")
 	if Main.args.has("pics"): await pic("firefly")
 	hold("forward")
 	await secs(1.5)
@@ -146,6 +151,14 @@ func _shines() -> void:
 	await secs(1.6)
 	want(not Brews.it.visible, "and are gone with it")
 	World.at_hour(11.0)
+	want(_on(1) and not _on(Brews.HIS), "and when it is over he is as he was")
+
+## All of him lies on this layer (or, for "not", none of him).
+func _on(layer: int) -> bool:
+	var l := hero().fig.find_children("*", "VisualInstance3D", true, false).filter(func(n: Node) -> bool: return not n is Light3D)
+	var n := l.filter(func(m: VisualInstance3D) -> bool: return m.layers & layer != 0).size()
+	if n > 0 and n < l.size(): say("    %d of %d lie on layer %d" % [n, l.size(), layer])
+	return n == l.size()
 
 ## lamp=2,3,5: only pictures of his light, so strong, by night in three lands; in pale clothes and in what he has on, and on a mount.
 func _lamps() -> void:
@@ -168,6 +181,77 @@ func _lamps() -> void:
 	Combat.use("mount:mount_moonstag")
 	await secs(4.0)
 	await pic("rides")
+
+## In the saddle: a potion and an elixir leave him there, for bread he gets down.
+func _saddle() -> void:
+	tp(-150, 1240)
+	var bread := "food_1"
+	Sheet.give(Items.make(bread), 2)
+	Mounts.owned["mount_moonstag"] = true
+	await secs(1.0)
+	Mounts.mount("mount_moonstag")
+	await secs(2.5)
+	want(Mounts.on != "", "he is in the saddle")
+	Combat.hero.hp = Combat.hero.hp_max * 0.5
+	Extras._waits.clear()
+	want(await _drinks("potion_health_3"), "he drinks a potion there")
+	if Main.args.has("pics"): for i in 4:
+		await secs(0.15)
+		await pic("saddle%d" % i)
+	await secs(0.5)
+	want(Mounts.on != "" and Combat.hero.share() > 0.55, "and stays up (%.2f)" % Combat.hero.share())
+	want(await _drinks("elixir_lightfoot") and Mounts.on != "", "an elixir too")
+	await secs(1.0)
+	want(Combat.use("food:" + bread) and Mounts.on == "", "for bread he gets down")
+	await secs(0.5)
+	want(hero().sits() and Combat.hero.has("eating"), "and sits with it")
+	var left := Sheet.count(bread)
+	hold("forward")
+	await secs(0.5)
+	want(not Combat.use("food:" + bread) and Sheet.count(bread) == left, "running he keeps his bread")
+	let("forward")
+	await secs(0.5)
+	_dry()
+	hero().sit(false)
+	await secs(1.0)
+
+## The potion keys: the best he has and may drink, all of that sort counted; what he laid there himself until it is used up; a save.
+func _keys() -> void:
+	Sheet.make("Wanderer", "magician", {})
+	Sheet.set_level(14)
+	for i in Sheet.bag.size(): Sheet.bag[i] = {}
+	Bus.it.bar_changed.emit()
+	want(UiBars.at(9) == "potion:potion_health_2" and Extras.many(Sheet.bar[9]) == 0, "with none in his bag the key shows the one for his level, and a nought (%s)" % UiBars.at(9))
+	Sheet.give(Items.make("potion_health_1"), 1)
+	Sheet.give(Items.make("potion_health_2"), 2)
+	Sheet.give(Items.make("potion_health_4"), 3)
+	Sheet.give(Items.make("potion_mana_1"), 2)
+	want(UiBars.at(9) == "potion:potion_health_2" and Extras.many(Sheet.bar[9]) == 3, "the best that he may drink at 14, and all of its sort (%s, %d)" % [UiBars.at(9), Extras.many(Sheet.bar[9])])
+	want(UiBars.at(10) == "potion:potion_mana_1", "the mana key likewise")
+	for n: Array in [["potion_health_2", 1], ["potion_health_2", 0], ["potion_health_1", 0]]:
+		Combat.hero.hp = Combat.hero.hp_max * 0.3
+		Extras._waits.clear()
+		act("bar_10")
+		await secs(0.4)
+		want(Combat.hero.share() > 0.4 and Sheet.count(n[0]) == n[1], "the key drinks: %d left of %s, it shows %s" % [Sheet.count(n[0]), n[0], UiBars.at(9)])
+	Extras._waits.clear()
+	want(not Combat.ready(Sheet.bar[9]).can and Sheet.count("potion_health_4") == 3, "what he may not drink yet it leaves alone")
+	Sheet.give(Items.make("potion_health_1"), 1)
+	Sheet.give(Items.make("potion_health_2"), 1)
+	Sheet.set_bar(4, "potion:potion_health_1")
+	want(UiBars.at(4) == "potion:potion_health_1", "what he lays there himself stays that")
+	Save.write(3)
+	want(Save.read(3) and Sheet.bar[4] == "potion:potion_health_1" and Sheet.bar[9] == Extras.HEALS, "through a save too")
+	await secs(1.0)
+	Extras._waits.clear()
+	Combat.hero.hp = Combat.hero.hp_max * 0.3
+	act("bar_5")
+	await secs(0.4)
+	want(Sheet.count("potion_health_1") == 0 and UiBars.at(4) == "potion:potion_health_2", "until it is used up: then it is the best he has (%s)" % UiBars.at(4))
+	warrior(30)
+	tp(-150, 1240)
+	for id: String in ["elixir_gillwater", "elixir_tiny_tea", "elixir_bigly", "elixir_might_2"]: Sheet.give(Items.make(id), 3)
+	await secs(1.0)
 
 func _swims() -> void:
 	var L := Vector2.INF

@@ -27,7 +27,7 @@ const KINDS := {
 	"starfar":   [12, 900, Vector3(560, 170, 560), "#cfe0ff", "#e4c4ff"],
 	"sporelight":[14, 1300, Vector3(70, 13, 70), "#5cf0ff", "#c88cff"],
 	"diamonds":  [15, 5000, Vector3(40, 13, 40), "#ffffff", "#ffffff"],
-	"crownlight":[16, 220, Vector3(900, 1, 900), "#ffdf9c", "#ffeec4"],
+	"crownlight":[16, 180, Vector3(640, 1, 640), "#ffdf9c", "#ffeec4"],
 	"cloudsea":  [17, 330, Vector3(760, 1, 760), "#ffffff", "#ffffff"]}
 ## a kind that goes with another's strength
 const WITH := {"snowfar": "snow", "splash": "rain", "rainfar": "rain", "petalfar": "petalwind", "starland": "starfall", "starfar": "starfall"}
@@ -57,7 +57,7 @@ func start() -> void:
 		var q: Array = KINDS[k]
 		var o := MeshInstance3D.new()
 		o.mesh = _mesh(int(q[1] * share), hash("starfall" if k == "starland" else k))      # each ring belongs to its star
-		var m := Shade.file("res://shaders/%s.gdshader" % ("motes_soft" if q[0] in [8, 17] else "motes"))
+		var m := Shade.file("res://shaders/%s.gdshader" % ("motes_soft" if q[0] in [8, 16, 17] else "motes"))
 		m.set_shader_parameter("kind", float(q[0]))
 		m.set_shader_parameter("box", q[2])
 		if k == "petals": m.set_shader_parameter("trees", 1.0)

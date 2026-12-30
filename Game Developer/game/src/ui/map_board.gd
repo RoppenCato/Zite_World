@@ -56,10 +56,13 @@ class Map_ extends Control:
 		var h := Main.it.hero.at
 		_mid = UiMap.uv(h.x, h.z)
 		if quest:
-			for m: Dictionary in UiMap.marks(): if m.get("id", "") == quest:
+			var least := INF
+			for m: Dictionary in UiMap.marks(): if m.get("id", "") == quest:      # the nearest of what is still to be done
+				var d := Vector2(m.at.x - h.x, m.at.z - h.z).length() - float(m.get("r", 0.0))
+				if d >= least: continue
+				least = d
 				_near = 2.6
 				_mid = UiMap.uv(m.at.x, m.at.z)
-				break
 		if quest == "": _near = _least()
 		if _homes:
 			var box := Rect2(UiMap.uv(_homes[0].at.x, _homes[0].at.y), Vector2.ZERO)

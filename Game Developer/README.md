@@ -11,15 +11,18 @@ Double-click **`Play.bat`**. It needs the free Godot program (4.8, godotengine.o
 | Keys | |
 | --- | --- |
 | **W A S D**, Space, **Q** | run, jump, dodge |
+| **Ctrl**, Space in the water | dive, come up: his breath lasts 12 seconds, with Gillwater far longer |
 | Mouse | hold the **right** button and draw: turn him and the eye. Hold the **left**: look about. The wheel: nearer, farther |
 | Left click, **Tab** | choose an enemy, choose the next one |
 | Right click, **F** | attack. On a person: talk. On the fallen: take what lies there |
 | **1 2 3 … 0 - =** | the skills on the bar; with Shift the second bar. Drag skills onto it from the spellbook |
 | **E** | talk, take, open |
-| **C P N L M B** | who he is, spellbook, talents, quests, map, bags |
+| **C P N L M B J** | who he is, spellbook, talents, quests, map, bags, the Book of Beasts |
 | **Z**, **H**, **R** | ride, home to the last hearth, run on by himself |
 | **Esc** | lets go of the enemy, then the menu (all keys can be changed there) |
 | **F8** | tell of a fault by voice |
+
+**What there is to do:** hunt for gear in five rarities (it flies out of the fallen in the light of its rarity; every boss gives a rare piece or better), 158 quests, 19 bosses in lairs of their own. In each of nine towns a **smith**, a **tailor** and a **scribe**: green gear and bags made from what you bring, scrolls that make a piece stronger (five places on each), elixirs and potions. **The Book of Beasts (J)** shows who drops what and where they live; each is a shape of night until you have felled one. From level 30 the magician can wake **a little dragon** (begin with Emrys Glass in Saffra; `Try.bat` goes straight to the end of it: "Straight to something new"). Sixteen sunken chests lie in the waters. Each land has a weather of its own.
 
 ## To work on it
 
@@ -32,6 +35,7 @@ sh tools/run.sh play="lvl 30; learn all; target boar 6; fight 10; snap a" out=C:
 sh tools/play.sh life C:/folder class=magician from=1 to=20  lives those levels by itself and says how it went   (T=900 MOST=880 before it)
 sh tools/rules.sh                                            the numbers: items, talents, levels                 `sim`: every class against everything, 3 min
 sh tools/all.sh C:/folder                                    every test, played by the real keys
+sh tools/silent.sh C:/folder                                 all that goes without a screen, for when somebody plays on this computer
 sh tools/take.sh                                             takes what the Art and the Sound Director have delivered
 sh tools/team.sh                                             several builders at once, each with a folder of his own
 python tools/worldgen/bake.py                                the land made anew from game/data/zones.json        3 min

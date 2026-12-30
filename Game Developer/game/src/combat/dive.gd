@@ -60,7 +60,6 @@ static func tick(dt: float) -> void:
 		if _next <= 0.0:
 			_next = randf_range(0.5, 1.6) if h.breath > Hero.BREATH * 0.3 else randf_range(0.2, 0.6)
 			puff(h.spot("mouth") + Vector3(sin(h.yaw), 0, cos(h.yaw)) * 0.12, randi_range(1, 4), 0.05)
-			if randf() < 0.5: Feel.sound("bubbles", null, 0.35, randf_range(0.9, 1.2), "swim")
 	it._rise(dt)
 
 ## So many bubbles from here, up to the water's face.
@@ -112,9 +111,10 @@ class Ring extends Control:
 		if gone.is_empty(): gone.resize(RING)
 		for i in RING: gone[i] = move_toward(gone[i], 0.0 if left * RING > float(i) + 0.001 else 1.0, dt * 4.5)
 		var p: Variant = UiHud.on_glass(h.at + Vector3(0, 1.1 * h.grown, 0))
-		if p != null:
-			var to: Vector2 = p + Vector2(112, -34)
-			_at = to if _at == Vector2.INF else _at.lerp(to, 1.0 - exp(-dt * 9.0))
+		var glass := Ui.size()
+		var to: Vector2 = (p if p != null else Vector2(glass.x * 0.5, glass.y)) + Vector2(112, -34)
+		to = to.clamp(Vector2(70, 150), glass - Vector2(70, 230))      # where the eye stands over him he is below the glass: the ring is not, nor under the bars
+		_at = to if _at == Vector2.INF else _at.lerp(to, 1.0 - exp(-dt * 9.0))
 		queue_redraw()
 
 	func _draw() -> void:

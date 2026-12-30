@@ -53,13 +53,14 @@ Robin: "There should be weather effects" (2026-12-30). The kinds, the shares and
 | `petalwind` | Sunblossom | blossom goes over the meadows with the gusts |
 | `sporelight` | Moonwhisper | balls of light rise from the ground, and a slow wave of brightness goes through the wood |
 | `cloudsea` | Dragonspine | clouds hang on the mountains' sides and fill what lies more than 15 m under him; nothing within 45 m |
-| `crownlight` | Crownlands | beams of the sun stand where the clouds let it through, and go over the land with them |
-| `heat` | Golden Sands | far things tremble (nothing within 36 m), and the sky lies on the sand as water; not on low |
+| `crownlight` | Crownlands | beams of the sun stand where the clouds let it through, and go over the land with them; none within 28 m; some strong, some faint; many behind one another come to gold and never to white |
+| `heat` | Golden Sands | far things tremble (nothing within 30 m), tongues of light rise in it, so that one sees it over even sand too, and the sky lies on the sand as water; not on low |
 | `witchlight` | Mistveil | the low mist shines from within, in slow waves |
 | `diamonds` | Frostfang | ice dust glitters, and a ring with two dogs stands round the sun; by night a pillar of its own light stands over every lamp (`pillar.gdshader`, the 26 nearest) |
 | `starfall` | Evernight | stars come down slowly, near and far; each goes out in a ring of light on the ground |
 
 - **Gusts** are seen: silver over the grass, the pale side of the leaves, a dark breath over the water (`gust` in `light.gdshaderinc`, from a wind of about 1.3 on).
+- **What floats fades before the lens**: under a metre there is nothing of it, larger things go earlier (`motes.gdshaderinc`, `deep.gdshader`; weed too). A petal at half a metre was a pale sheet over the picture (found by Neil).
 - **What goes with the wind goes by `w_own.zw`**, how far it has blown, never by time times wind: after an hour of play a change of the wind made all that floats fly about at tens of metres a second, and the clouds' shadows race.
 - **What shines through is air**: the background is the colour of the air, not black (`background_color`, `sky.gd`), for the shimmer takes from a picture that has no sky in it yet.
 - **The Dawn Stair**: `Fx.gold` (Stan) takes the sky to `scenes.dawn_stair` in `moods.json`, whatever the hour is, and calms the weather. The sun does not walk there, or every shadow would sweep: its light goes out at 0.38 and comes up again in the east. `Fx.hush` takes that light back to a third, blue, without a sun: the breath before the first bird. `gold=0.7`, `hush=1` try them without the scene.
@@ -68,11 +69,12 @@ Robin: "There should be weather effects" (2026-12-30). The kinds, the shares and
 
 Robin: he dives (2026-12-30). The diving, his breath and its bubbles are Neil's; how it looks down there is `deep.gd`, all of it mine.
 
-- `Deep.under` (0 the eye is in the air, 1 it is under) and `Deep.depth` go by where the eye is, for whoever asks. The change takes 0.2 s.
-- **Light:** each land's own water colours (`moods.json`, "water") over the hour's light, darker and bluer with the depth. Black water, as in the marsh, is lifted from within, or its chests could not be found. A foe at 25 m keeps more than three fifths of himself (`SEES`).
+- `Deep.under` (0 the eye is in the air, 1 it is under) and `Deep.depth` go by where the eye is, for whoever asks. The change takes 0.2 s; `Deep.wet` is so at once.
+- **The edge going over the picture** (`lens.gdshader` tints, `lens_murk.gdshader` after it lays the distance over): for the few frames in which the eye goes through the face, what lies under the edge has the water's light at once. Before, one saw the bed bare and dry for a tenth of a second. The sea's swell is reckoned in (`Deep.swell`).
+- **Light:** each land's own water colours (`moods.json`, "water") over the hour's light, darker and bluer with the depth, with two fifths of the hour's own colour (by night it is bluer). Black water, as in the marsh, is lifted from within, or its chests could not be found. A foe at 25 m keeps more than three fifths of himself (`SEES`).
 - **The face from below** (`water_below.gdshader` takes the place of `water.gdshader` while the eye is under; what both share is in `water_face.gdshaderinc`): overhead a round window with the sky in it, past it the water throws the deep back, with a net of light on it. The same net runs over the bed.
 - **Rays, bubbles in strings, what floats** (`deep.gdshader`): in a box that goes with the eye, as the motes.
-- **Weed** stands in beds with open sand between them, up to 34 m off, gives way to him and is the same whenever he comes back; laid two rows a frame. None in Frostfang. **Shoals** of thirty fish keep to their place and scatter before him: eight at once, four on middle, two on low. Both are seen from above too.
+- **Weed** stands in beds with open sand between them, up to 34 m off, bends aside from him in one bow, thins out before the lens and between the eye and him, stands on no wall and leaves 3 m about a sunken chest open; it is the same whenever he comes back; laid two rows a frame. None in Frostfang. **Shoals** of thirty fish keep to their place and scatter before him: eight at once, four on middle, two on low. Both are seen from above too.
 - A square of water reaches as high as its water (`_top` in `water.gd`): with the ground's own box the sea was left out when one looked up.
 - The card at 3440x1440, high: 4.6 to 5.4 ms below, 5.2 to 7.0 above in the same places. Our own code 0.2 to 0.3 ms a step in all.
 
@@ -133,7 +135,6 @@ All nine zones at dawn (6.3), late afternoon (16.5) and night (23) on high; noon
 - A whole day of 40 minutes watched through, weather changing while one plays, riding from zone to zone by hand.
 - An exported game.
 - The eye 20 m off in a wood (in my pictures the trees behind pushed it nearer).
-- Under the water with him in it: my pictures are from an eye of the test's own, for his diving had not landed.
 - `world/places/cut.json` for good: a trial list of 315 plants was read without a fault, but none lies in the game yet.
 
 ## Known weak

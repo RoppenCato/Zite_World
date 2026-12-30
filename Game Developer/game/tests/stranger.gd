@@ -563,11 +563,11 @@ func _wyverns() -> void:
 	await over(bagged("junk_sand_1"), "sand_card")
 	words()
 	Ui.close()
-	Ui.open("beasts", {"item": "junk_dragon_1"})
+	Ui.open("beasts", {"item": "junk_undead_1"})
 	await secs(1.0)
 	await look("who_has_scales")
 	Ui.close()
-	Sheet.give(Items.make("junk_dragon_1"), 6)
+	Sheet.give(Items.make("junk_undead_1"), 6)
 	await secs(0.5)
 	await track("has_all")
 	await speak("emrys")
@@ -752,7 +752,7 @@ func _makers() -> void:
 	for who: String in ["gareth", "bettany", "sylvie"]:
 		await speak(who)
 		await look(who)
-		await press_words("Can you make me something?" if _said("Can you make me something?") else "What can you make?")
+		if _said("Can you make me something?"): await press_words("Can you make me something?")      # who makes nothing for a warrior does not say it
 		await secs(0.5)
 		await look(who + "_board")
 		var P := Ui.get_panel("craft")

@@ -1,6 +1,6 @@
 extends Bot
 ## ALL he dives: Ctrl takes him under, Space up, and he swims the way he looks; the eye goes with him and never leaps; twenty seconds, then he rises by himself and is none the worse; with Gillwater no end to
-## it; the bottom, a shore, a save; and every chest under water: is it to be reached, and in how long? Owner: Neil.        T=600 MOST=580 sh tools/play.sh dive C:/folder        pics=1  at=x,z
+## it; the bottom, a shore, a save; and every chest under water: is it to be reached, and in how long? Owner: Neil.        T=600 MOST=580 sh tools/play.sh dive C:/folder        pics=1  at=x,z  corners=1: only whether the eye has room among rocks
 
 var L := Vector2.INF
 var deep := 0.0
@@ -13,6 +13,9 @@ func play() -> void:
 	for id: String in ["elixir_gillwater", "elixir_tiny_tea"]: Sheet.give(Items.make(id), 3)
 	_finds()
 	if not want(L != Vector2.INF, "there is deep water (%.1f m, at %.0f, %.0f)" % [deep, L.x, L.y]): return
+	if Main.args.has("corners"):
+		await _corners()
+		return
 	await _down()
 	if Main.args.has("trace"): return
 	await _looks()
@@ -21,6 +24,7 @@ func play() -> void:
 	await _shore()
 	await _kept()
 	await _chests()
+	await _corners()
 
 ## A place with twelve metres of water or so, and room about it.
 func _finds() -> void:
@@ -126,6 +130,7 @@ func _looks() -> void:
 func _breath() -> void:
 	await _there()
 	var hp := Combat.hero.hp
+	Snd.heard.clear()
 	hold("dive")
 	var t := 0.0
 	while not hero().spent and t < 30.0:
@@ -145,6 +150,9 @@ func _breath() -> void:
 	let("dive")
 	await secs(1.8)
 	want(Combat.hero.hp >= hp and not Combat.hero.dead, "nobody drowns")
+	if not Snd.muted:
+		var L_ := ["water_dive", "water_low", "water_rise", "water_breath"].filter(func(n: String) -> bool: return not n in Snd.heard)
+		want(L_.is_empty() and Snd.it.beds.has("water_under"), "heard: the plunge, his heart, the water off him, the first breath (missing: %s)" % ", ".join(L_))
 	want(hero().breath == Hero.BREATH and not hero().spent, "and he has his breath again (%.1f)" % hero().breath)
 
 func _gills() -> void:
@@ -215,9 +223,8 @@ func _kept() -> void:
 ## Every chest that lies under water: he dives over it, swims to it, opens it and is up again. How long was he under?
 func _chests() -> void:
 	var l: Array = []
-	for s: Dictionary in Finds.spots():
-		var y := World.floor_at(float(s.x), float(s.z), World.height(float(s.x), float(s.z)) + 0.3)
-		if s.kind == "chest" and World.water(float(s.x), float(s.z)) - y > 1.6: l.append({"id": s.id, "at": Vector3(float(s.x), y, float(s.z))})
+	for s: Dictionary in Finds.spots(): if s.kind == "sunken": l.append({"id": s.id, "at": Vector3(float(s.x), float(s.y), float(s.z))})
+	want(l.size() >= 12, "there are chests to dive for")
 	say("    %d chests under water" % l.size())
 	var one_ := 0
 	for q: Dictionary in l:
@@ -236,7 +243,7 @@ func _chests() -> void:
 ## Straight down to it from the top: the seconds until his hand is on it, 0 if his breath does not last.
 func _to(q: Dictionary) -> float:
 	tp(q.at.x, q.at.z)
-	await secs(1.0)
+	await secs(2.0)
 	var t := 0.0
 	hold("dive")
 	while Folk.near().get("id", "") != q.id and not hero().spent and t < 40.0:
@@ -252,3 +259,40 @@ func _to(q: Dictionary) -> float:
 	let("jump")
 	await secs(1.0)
 	return t if got else 0.0
+
+## By every chest, among the rocks of the bottom, he is turned right round: he is not in the way of the eye, and stands on the glass.
+func _corners() -> void:
+	var bad := 0
+	var all := 0
+	var lost := 0
+	var worst := [INF, ""]
+	for s: Dictionary in Finds.spots():
+		if s.kind != "sunken": continue
+		for side: Vector2 in [Vector2(0, 8), Vector2(-3, 0)]:
+			tp(float(s.x) + side.x, float(s.z) + side.y)
+			if World.water(hero().at.x, hero().at.z) - World.height(hero().at.x, hero().at.z) < 3.0: continue
+			await secs(0.6)
+			hold("dive")
+			hero().breath = Hero.BREATH
+			await secs(clampf((World.water(hero().at.x, hero().at.z) - World.height(hero().at.x, hero().at.z) - 2.0) / 3.0, 0.4, 8.0))
+			let("dive")
+			await secs(0.6)
+			for k in 16:
+				for i in 9:
+					main.view.yaw = wrapf(main.view.yaw + TAU / 16.0 / 9.0, -PI, PI)
+					hero().breath = Hero.BREATH
+					await step()
+				await secs(0.3)
+				var c: Vector3 = main.view.cam.global_position
+				var on: Vector2 = main.view.cam.unproject_position(hero().at + Vector3(0, 1.0, 0)) / get_viewport().get_visible_rect().size
+				var off := c.distance_to(Geometry3D.get_closest_point_to_segment(c, hero().at + Vector3(0, 0.3, 0), hero().at + Vector3(0, 1.75, 0)))
+				all += 1
+				var wrong := on.x < 0.1 or on.x > 0.9 or on.y < 0.0 or off < (1.0 if on.y < 0.95 else 0.7)      # over his head it may be nearer: he is below the glass then
+				if not Rect2(Vector2.ZERO, Ui.size()).grow(-40.0).has_point(Dive._ring._at): lost += 1
+				if wrong:
+					bad += 1
+					say("    %s, %.0f, %.0f, %.0f degrees: %.2f m, at %.2f, %.2f of the glass, %.1f m deep" % [s.id, hero().at.x, hero().at.z, rad_to_deg(main.view.yaw), off, on.x, on.y, _lies()])
+				if off < worst[0]: worst = [off, "%s, %.0f, %.0f, looking %.0f degrees, he stands at %.2f, %.2f of the glass" % [s.id, hero().at.x, hero().at.z, rad_to_deg(main.view.yaw), on.x, on.y]]
+				if wrong and Main.args.has("pics") and bad < 8: await pic("corner%d" % bad)
+	want(bad * 200 < all, "with rocks about him the eye has room (%d of %d not; the nearest %.2f m: %s)" % [bad, all, worst[0], worst[1]])
+	want(lost == 0, "and his breath can be seen (%d times not)" % lost)

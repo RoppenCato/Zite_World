@@ -32,7 +32,9 @@ static func _choices(who: String) -> Array:
 	for d: String in r.does:
 		match d:
 			"train": if r.cls == Sheet.cls: c.append(["Teach me something", trainer.bind(who), "train"])
-			"sell": if Trade.has_for_him(who): c.append(["Show me what you have", Trade.open.bind(who), "sell"])
+			"sell":      # whoever has a stall buys as well, also from those he has nothing for
+				if Trade.has_for_him(who): c.append(["Show me what you have", Trade.open.bind(who), "sell"])
+				c.append(["I have something to sell", Trade.open.bind(who), "sell"])
 			"craft":
 				if _makes(who): c.append(["Can you make me something?", craft.bind(who), "craft"])
 				if r.craft == "scribe" and not _scroll_for(who).is_empty(): c.append(["Read one of my scrolls for me", _reads.bind(who), "craft"])

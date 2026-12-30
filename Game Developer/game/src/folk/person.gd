@@ -92,6 +92,8 @@ func _make(into: Node3D) -> void:
 			if _anim: _anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 			for n: String in ROUND: if _anim and _anim.has_animation(n): _anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 			node.scale = Vector3.ONE * float(row.get("tall", 1.0))
+			var cloth := node.find_child("dye", true, false) as MeshInstance3D      # his own colour: two of one model are no twins
+			if cloth and row.has("tint"): cloth.set_instance_shader_parameter("tint", Color(str(row.tint)))
 	if node == null and _fig == null:
 		var q := _stand_in()
 		var tint := {}

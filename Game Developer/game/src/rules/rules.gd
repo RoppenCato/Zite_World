@@ -284,7 +284,7 @@ static func against(amount: float, how: Dictionary, src: Unit, dst: Unit, dice: 
 	else:
 		var m := mob(dst.id, dst.level, dst.rank)
 		if by == "physical" and not bleed: x *= share_through(float(m.armour) * maxf(0.0, arm), from)
-		x *= 1.0 - float(m.get("resist", {}).get(by, 0.0))
+		if dst.resist.is_empty(): x *= 1.0 - float(m.get("resist", {}).get(by, 0.0))      # one that lives in the world has it on itself, and Combat.harm takes it off: never twice
 	x *= 1.0 + takes
 	var blocked := 0.0
 	if me and dice and x > 0.0 and by == "physical" and not how.get("dot", false) and not how.get("spell", false):

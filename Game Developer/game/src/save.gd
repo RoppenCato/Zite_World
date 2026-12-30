@@ -77,7 +77,7 @@ static func _give_back(d: Dictionary) -> void:
 
 # ---- the places ----
 
-static func folder() -> String: return "user://trial_saves/%d" % OS.get_process_id() if quiet() else "user://saves"
+static func folder() -> String: return "user://trial_saves/%d" % OS.get_process_id() if quiet() else "user://try_saves" if "try" in OS.get_cmdline_user_args() else "user://saves"
 static func path(slot: int) -> String: return "%s/%d.save" % [folder(), slot]
 
 ## Writes the game as it stands. words: what is told of it in the list ("Level 4, the Green Meadows"); by itself whatever Save.about gives.

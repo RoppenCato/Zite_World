@@ -26,13 +26,16 @@ static func in_square(x: float, z: float, size: float) -> bool:
 			if Land.wet.has(i * 4096 + j): return true
 	return false
 
-func tick(_eye: Vector3, _jump := false) -> void:
+func tick(_eye: Vector3, jump := false) -> void:
 	var M: Dictionary = Sky3.now.M
 	for k: String in ["top", "mid", "hor", "cloud"]: mat.set_shader_parameter(k, M[k])
 	mat.set_shader_parameter("glow", Vector4(M.glow.x, M.glow.y, M.glow.z, M.glow_))
 	mat.set_shader_parameter("clouds", M.clouds)
 	var T := Terrain.it
 	if not T.changed: return
+	if T.fresh and not jump:      # in the frame after the ground, so that not both fall into one; until then the old squares lie there
+		T.fresh = false
+		return
 	T.changed = false
 	for k: Vector3 in _have.keys():
 		if T.has_square(k): continue

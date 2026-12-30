@@ -18,6 +18,10 @@ if sys.argv[1] == 'sync':
         for f in F:
             x = os.path.join(q, f); y = os.path.join(PLAY, 'game', os.path.relpath(x, O))
             if not os.path.exists(y) or open(x, 'rb').read() != open(y, 'rb').read(): os.makedirs(os.path.dirname(y), exist_ok=True); shutil.copyfile(x, y); n += 1; print('  newer here:', os.path.relpath(x, O)) if n <= 40 else None
+    # the game's own step (its tools/take.py): the hero and what he wears come in by a script, each says so in its .import
+    paper = open(os.path.join(PLAY, 'tools', 'figure.import'), encoding='utf8').read()
+    for f in glob.glob(os.path.join(PLAY, 'game', 'models', 'hero', '*.glb')) + glob.glob(os.path.join(PLAY, 'game', 'models', 'armor', '*.glb')):
+        if not os.path.exists(f + '.import') or 'models/import.gd' not in open(f + '.import', encoding='utf8').read(): open(f + '.import', 'w', encoding='utf8', newline='\n').write(paper.replace('res://models/hero.glb', 'res://' + os.path.relpath(f, os.path.join(PLAY, 'game')).replace(os.sep, '/')))
     # two words of this studio's for the camera, only in the copy: pet <model> <clip> <left,up,fore> [time] [turn] [mesh to hide]: a model before him; made <tier> [one]: he wears what hands made
     f = os.path.join(PLAY, 'game', 'src', 'shot.gd'); q = open(f, encoding='utf8').read(); a = '\t\t"hud": Ui.it.hud.unseen'
     if '"pet":' not in q and a in q:

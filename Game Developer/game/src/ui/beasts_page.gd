@@ -29,8 +29,8 @@ static func lay(P: UiPanel, id: String) -> void:
 			return {"icon": UiBeastLore.thing(first[i]).icon, "rarity": plain, "shine": first[i] == asked})
 		c.px = BIG
 		c.sep = 5.0
-		if not on: for i in own.size(): c.empty.append(Icons.made(own[i])[0])      # its own things are dark shapes as long as it is one
-		c.card = func(i: int) -> Dictionary: return _own(own[i], on) if i < own.size() else _piece(first[i], plain)
+		if not on: for i in own.size(): c.empty.append(Icons.made(own[i])[0])      # its own things are dark shapes as long as it is one; their cards tell all the same
+		c.card = func(i: int) -> Dictionary: return _own(own[i]) if i < own.size() else _piece(first[i], plain)
 		c.set_meta("kind", "first")
 	if p[1]:
 		var rest: Array = p[1]
@@ -67,14 +67,12 @@ static func _often(id: String, L: Dictionary) -> String:
 
 static func _piece(id: String, plain: String) -> Dictionary: return UiCard.item(Items.make(id, plain), "The plainest of them")
 
-static func _own(id: String, on: bool) -> Dictionary:
-	return UiCard.item(UiBeastLore.thing(id), "Only from this one") if on else {"title": "???", "colour": UiLook.hue("head"), "text": "Only this one has it"}
+static func _own(id: String) -> Dictionary: return UiCard.item(UiBeastLore.thing(id), "Only from this one")
 
 static func _stuff(t: Dictionary) -> Dictionary:
-	var u := UiBeastLore.users(str(t.id))
 	var s := float(t.get("share", 0.0))
 	var often := "From one in %d" % maxi(1, roundi(1.0 / s)) if s > 0.0 and s < 0.95 else ""
-	return UiCard.item(UiBeastLore.thing(str(t.id)), often + ((". " if often else "") + "For the " + " and the ".join(u) if u else ""))
+	return UiCard.item(UiBeastLore.thing(str(t.id)), often)      # the card itself says who can use it
 
 ## The five colours, each with how many of a hundred pieces have it.
 class Odds_ extends Control:

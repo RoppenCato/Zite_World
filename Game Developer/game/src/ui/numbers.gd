@@ -12,6 +12,9 @@ const KINDS := {"hit": [23, 0.5, 74.0], "crit": [36, 1.5, 84.0], "dot": [17, 0.2
 var _all: Array = []                ## {at: Callable or Vector3, text, n, kind, hue, t, life, lane, key, who}
 var _lanes := {}                    ## who -> when each of its lanes was last used
 var _t := 0.0
+var _dt := 0.0
+var _mid := {}                      ## who -> [how wide the widest in its middle lane is, until when]: the others keep off it
+var boxes: Array[Rect2] = []        ## where they stand now, for the tests
 
 func start() -> void:
 	Bus.it.hit.connect(_hit)
@@ -65,7 +68,11 @@ func _add(q: Dictionary) -> void:
 	for i in 3: if L[i] < L[best] - 0.001: best = i
 	if q.kind in ["crit", "hurt_crit"] and _t - L[0] > 0.45: best = 0
 	q.lane = best
-	q.low = clampf(0.30 - (_t - L[best]), 0.0, 0.30) / 0.30 * 26.0      # the last one in this lane has not gone far: begin under it
+	q.wide = UiLook.wide(q.text, KINDS.get(q.kind, KINDS.hit)[0], UiLook.strong)
+	if best == 0:
+		var m: Array = _mid.get(q.who, [0.0, 0.0])
+		_mid[q.who] = [maxf(q.wide, m[0] if m[1] > _t else 0.0), maxf(m[1], _t + q.life * 0.85)]
+	q.low = clampf(0.36 - (_t - L[best]), 0.0, 0.36) / 0.36 * (float(KINDS.get(q.kind, KINDS.hit)[0]) + 6.0)      # the last one in this lane has not gone far: begin under it
 	L[best] = _t
 	_lanes[q.who] = L
 	if _all.size() >= MOST: _all.pop_front()
@@ -73,40 +80,83 @@ func _add(q: Dictionary) -> void:
 
 func tick(dt: float) -> void:
 	_t += dt
+	_dt = dt
 	for q: Dictionary in _all: q.t += dt
 	_all = _all.filter(func(q: Dictionary) -> bool: return q.t < q.life)
-	if _lanes.size() > 80: _lanes.clear()
+	if _lanes.size() > 80:
+		_lanes.clear()
+		_mid.clear()
 	queue_redraw()
 
+## Under what stands high in the picture, the words that are told and a boss's bar: they begin so low that they do not rise into it. 0: nothing is there.
+func _top(from: float, to: float) -> float:
+	var H: UiHud = Ui.it.hud
+	var r := H.lines_area()
+	if r.size.y > 0.0 and to > r.position.x - 10.0 and from < r.end.x + 10.0: return r.end.y
+	return H.frames.boss_end() if H.frames.boss() else 0.0
+
 func _draw() -> void:
-	for pass_ in 2:      # the great ones over the small
-		for q: Dictionary in _all:
-			var great: bool = q.kind in ["crit", "hurt_crit", "heal_big"]
-			if great != (pass_ == 1): continue
-			var p: Variant
-			if q.has("unit"):
-				var u: Unit = q.unit
-				p = UiHud.on_glass((Main.it.hero.at + Vector3(0, u.tall * 0.62, 0)) if q.mine else u.head() + Vector3(0, 0.1, 0))
-				q.at = p if p != null else q.get("at", null)
-				if q.at is Vector2: p = q.at
-			else: p = UiHud.on_glass(q.at)
-			if p == null: continue
-			var K: Array = KINDS.get(q.kind, KINDS.hit)
-			var k: float = q.t / q.life
-			var up := 1.0 - pow(1.0 - k, 2.4)
-			var a := clampf((1.0 - k) * 3.2, 0.0, 1.0)
-			var pop := 1.0 + float(K[1]) * maxf(0.0, 1.0 - q.t * 8.5) * 0.55
-			var x: float = [0.0, -46.0, 46.0][q.lane]
-			var y: float = -float(K[2]) * up + q.low - 12.0
-			if q.get("mine", false):
-				x = -92.0 - absf(x) * 0.7
-				y = -float(K[2]) * up - 20.0
-			else: x *= 0.7 + 0.5 * up
-			var size_ := roundi(float(K[0]) * pop)
-			var from := 0.5
-			var box: Variant = Ui.it.hud.plates.of.get(q.who)
-			if box and not q.get("mine", false):      # his name stands there: beside it, at the right, the left, and farther right
-				p = Vector2(box.end.x + 12.0 if q.lane != 1 else box.position.x - 12.0, box.get_center().y + 30.0)
-				x = (54.0 if q.lane == 2 else 0.0) + 10.0 * up * (1.0 if q.lane != 1 else -1.0)
-				from = 0.0 if q.lane != 1 else 1.0
-			UiLook.write(self, q.text, p + Vector2(x, y), size_, Color(q.hue, a), UiLook.strong, from, 3.0 if size_ < 28 else 4.0)
+	boxes.clear()
+	var stand := {}      # who -> what stands there already: the newer gives way to the older, so nothing that is being read jumps
+	var shown := []
+	for q: Dictionary in _all:
+		var p: Variant
+		if q.has("unit"):
+			var u: Unit = q.unit
+			p = UiHud.on_glass((Main.it.hero.at + Vector3(0, u.tall * 0.62, 0)) if q.mine else u.head() + Vector3(0, 0.1, 0))
+			q.at = p if p != null else q.get("at", null)
+			if q.at is Vector2: p = q.at
+		else: p = UiHud.on_glass(q.at)
+		if p == null: continue
+		var K: Array = KINDS.get(q.kind, KINDS.hit)
+		var k: float = q.t / q.life
+		var up := 1.0 - pow(1.0 - k, 1.7)      # not slower at its end: the next one in its lane would catch it
+		var a := clampf((1.0 - k) * 3.2, 0.0, 1.0)
+		var pop := 1.0 + float(K[1]) * maxf(0.0, 1.0 - q.t * 8.5) * 0.55
+		var x: float = [0.0, -46.0, 46.0][q.lane]
+		var y: float = -float(K[2]) * up + q.low - 12.0
+		var mine: bool = q.get("mine", false)
+		if mine:
+			x = -92.0 - absf(x) * 0.7
+			y = -float(K[2]) * up - 20.0
+		else:
+			x = signf(x) * maxf(absf(x) * (0.7 + 0.5 * up), (float(q.wide) + float(_mid.get(q.who, [0.0])[0])) * 0.5 + 10.0)
+		var from := 0.5
+		var box: Variant = Ui.it.hud.plates.of.get(q.who)
+		if box and not mine:      # his name stands there: beside it, at the right, the left, and farther right
+			p = Vector2(box.end.x + 12.0 if q.lane != 1 else box.position.x - 12.0, box.get_center().y + 30.0)
+			x = (maxf(54.0, float(_mid.get(q.who, [0.0])[0]) + 10.0) if q.lane == 2 else 0.0) + 10.0 * up * (1.0 if q.lane != 1 else -1.0)
+			from = 0.0 if q.lane != 1 else 1.0
+		var left: float = p.x + x - q.wide * from
+		var top := _top(left - 6.0, left + q.wide + 6.0)
+		var low := maxf(0.0, top + 26.0 + float(K[0]) + maxf(0.0, float(K[2])) - p.y) if top > 0.0 else 0.0
+		q.down = maxf(low, move_toward(q.get("down", 0.0), low, 500.0 * _dt))      # down at once, up softly
+		y += q.down
+		var r := Rect2(left, p.y + y - float(K[0]) * 0.8, q.wide, float(K[0]) * 0.8)
+		var way := -1.0 if mine else 1.0      # what he takes himself falls: there the newer one stays over the older
+		var by := _gives_way(r, stand.get(q.who, []), way)
+		q.by = maxf(by, move_toward(q.get("by", 0.0), by, 120.0 * _dt))
+		y += q.by * way
+		r.position.y += q.by * way
+		if a > 0.3:
+			if not stand.has(q.who): stand[q.who] = []
+			stand[q.who].append(r)
+			boxes.append(r)
+		shown.append([q, p + Vector2(x, y), roundi(float(K[0]) * pop), a, from])
+	for great: bool in [false, true]:      # the great ones over the small
+		for z: Array in shown:
+			var q: Dictionary = z[0]
+			if (q.kind in ["crit", "hurt_crit", "heal_big"]) == great: UiLook.write(self, q.text, z[1], z[2], Color(q.hue, z[3]), UiLook.strong, z[4], 3.0 if z[2] < 28 else 4.0)
+
+## How far r must go, down (way 1) or up (-1), until it lies on none of these.
+func _gives_way(r: Rect2, them: Array, way: float) -> float:
+	var by := 0.0
+	for turn in them.size():
+		var hit := false
+		for o: Rect2 in them:
+			var m := Rect2(r.position + Vector2(-3.0, by * way), r.size + Vector2(6.0, 0.0))
+			if not m.intersects(o): continue
+			by += (o.end.y - m.position.y if way > 0.0 else m.end.y - o.position.y) + 3.0
+			hit = true
+		if not hit: break
+	return by

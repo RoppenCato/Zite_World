@@ -23,7 +23,7 @@ static func bye() -> void: Ui.shut()
 ## All he has to offer.
 static func _talk(who: String) -> void: show(_menu(who), who)
 
-static func _menu(who: String) -> Dictionary:
+static func _choices(who: String) -> Array:
 	var r := Folk.who(who)
 	var c := []
 	for q: Array in _quests(who):
@@ -32,14 +32,22 @@ static func _menu(who: String) -> Dictionary:
 	for d: String in r.does:
 		match d:
 			"train": if r.cls == Sheet.cls: c.append(["Teach me something", trainer.bind(who), "train"])
-			"sell": if Trade.has_for_him(who): c.append(["Show me what you have", Trade.open.bind(who), "sell"])
+			"sell":      # whoever has a stall buys as well, also from those he has nothing for
+				if Trade.has_for_him(who): c.append(["Show me what you have", Trade.open.bind(who), "sell"])
+				c.append(["I have something to sell", Trade.open.bind(who), "sell"])
 			"craft":
-				c.append(["Can you make me something?", craft.bind(who), "craft"])
-				if r.craft == "scribe" and not _scroll_for().is_empty(): c.append(["Read one of my scrolls for me", _reads.bind(who), "craft"])
+				if _makes(who): c.append(["Can you make me something?", craft.bind(who), "craft"])
+				if r.craft == "scribe" and not _scroll_for(who).is_empty(): c.append(["Read one of my scrolls for me", _reads.bind(who), "craft"])
 			"inn": if Stones.bound != r.hub: c.append(["Let this be my home", _bind.bind(who), "inn"])
 			"stable": c.append(["I should like to ride", Trade.stable.bind(who), "stable"])
 			"bounty": if Sheet.level >= Bounties.FROM: c.append(["What is on the board today?", _board.bind(who), "bounty"])
+	if who == "emrys" and DawnScene.has_it(): c.append(["Another name for %s" % Dawnling.says_name(), Ui.open.bind("pet_name"), ""])
 	c.append(["Farewell", bye, "bye"])
+	return c
+
+static func _menu(who: String) -> Dictionary:
+	var r := Folk.who(who)
+	var c := _choices(who)
 	var text: String = Folk.people[who].says()
 	if "train" in r.does and r.cls != Sheet.cls and randf() < 0.5: text = "You carry a staff the way I carry a cow. Mine is the other kind of teaching." if r.cls == "warrior" else "All that iron! I would have to begin by taking it off you. Mine is the other kind of teaching."
 	return {"text": text, "choices": c}
@@ -94,46 +102,43 @@ static func after(who: String, id := "") -> void:
 
 # ---- the others ----
 
-const PIECES := {"smith": "Plate, swords and shields. Bring me what it's made of, and it'll be yours before the iron is cold.", "tailor": "Robes and bags. You bring the stuff, I bring the needle.", "scribe": "Staves, wands and orbs. It's only writing, on something harder than paper."}
+## What a smith, a tailor or a scribe makes for him: the board "craft".
+static func craft(who: String) -> void: Ui.open("craft", {"who": Folk.who(who).craft, "npc": who})
 
-## What a smith, a tailor or a scribe makes for him: the board "craft" once the glass has it, until then a talk.
-static func craft(who: String) -> void:
-	var r := Folk.who(who)
-	if Ui.it.boards.has("craft"):
-		Ui.open("craft", {"who": r.craft, "npc": who})
-		return
-	var l := []
-	var L := Craft.list(r.craft, Sheet.cls).filter(func(q: Dictionary) -> bool: return Craft.at_level(q.id) <= maxi(Sheet.level, 5))
-	L.reverse()      # what is of his level first
-	L.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.why == "" and b.why != "")
-	for q: Dictionary in L.slice(0, 7):
-		l.append(["%s  (%s, %d coins)" % [q.item.name, ", ".join(q.needs.map(func(n: Dictionary) -> String: return "%s %d/%d" % [Items.make(n.id).name, mini(n.have, n.n), n.n])), q.coins], _makes.bind(who, q.id), "craft"])
-	l.append(["Farewell", bye, "bye"])
-	show({"text": PIECES[r.craft] if L else "Nothing of mine is any use to you, I'm sorry to say. Come in out of the wind all the same.", "choices": l}, who)
+## Whether he makes anything at all for the hero's class: a smith has nothing for a magician.
+static func _makes(who: String) -> bool:
+	var k: String = Folk.who(who).craft + " " + Sheet.cls
+	if not _can.has(k): _can[k] = not Craft.list(Folk.who(who).craft, Sheet.cls).is_empty()
+	return _can[k]
+static var _can := {}
 
-static func _makes(who: String, id: String) -> void:
-	var why := Craft.make(id)
-	if why: Bus.it.refused.emit(why)
-	craft(who)
-
-## The first scroll in his bag that goes on something he wears, and on what: [place, slot], or []. Gloves first: that is how one learns it.
-static func _scroll_for() -> Array:
+## The scroll to read for him, and on what: [place in the bag, slot], or []. First what this scribe gave him with a quest, in the order he spoke of them; then the ones that stay for certain, and the mad ones last. On his gloves first.
+static func _scroll_for(who: String) -> Array:
+	var own := []
+	for e in Quests.log: if Quests.giver(e.id) == who: own.append_array(Quests.row(e.id).get("with", []).map(func(g: Dictionary) -> String: return g.id))
+	var best := []
+	var least := 99
 	for i in Sheet.bag.size():
 		var p: Dictionary = Sheet.bag[i]
 		if p.is_empty() or p.item.kind != "scroll": continue
+		var n := own.find(p.item.id) if p.item.id in own else 10 + Trade.STRENGTHS.find(str(p.item.id).get_slice("_", 2))
+		if n >= least: continue
 		for s: String in ["hands", "weapon", "chest", "legs", "head", "shoulders", "feet", "offhand"]:
-			if Sheet.gear.get(s, {}) and Sheet.scroll_fits(p.item, Sheet.gear[s]) == "": return [i, s]
-	return []
+			if Sheet.gear.get(s, {}) and Sheet.scroll_fits(p.item, Sheet.gear[s]) == "":
+				best = [i, s]
+				least = n
+				break
+	return best
 
 static func _reads(who: String) -> void:
-	var w := _scroll_for()
+	var w := _scroll_for(who)
 	if w.is_empty(): return _talk(who)
 	var what: String = Sheet.bag[w[0]].item.name
 	var on: String = Sheet.gear[w[1]].name
 	var o := Sheet.scroll(w[0], {"gear": w[1]})
 	if o.why: Bus.it.refused.emit(o.why)
 	show({"text": ("Hold still.\nThere! %s, and it stayed. Look at your %s." if o.took else "Hold still.\nOh. Pff. %s didn't stay. Your %s took no harm, only the place for it is gone.") % [what, on],
-		"choices": ([["Another one", _reads.bind(who), "craft"]] if _scroll_for() else []) + [["Something else", _talk.bind(who), ""], ["Thank you", bye, "bye"]]}, who)
+		"choices": ([["Another one", _reads.bind(who), "craft"]] if _scroll_for(who) else []) + [["Something else", _talk.bind(who), ""], ["Thank you", bye, "bye"]]}, who)
 
 static func _board(who: String) -> void:
 	var l := []

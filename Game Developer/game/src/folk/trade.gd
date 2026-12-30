@@ -15,17 +15,21 @@ static func start() -> void:
 static func open(who: String) -> void:
 	var r := Folk.who(who)
 	var s: Dictionary = Data.table("shops").get(r.get("shop", ""), {})
-	now = {"npc": who, "title": s.get("title", r.get("name", "")), "words": s.get("words", ""), "sells": wares(s), "back": back}
+	now = {"npc": who, "title": s.get("title", r.get("name", "")), "words": s.get("words", "") if has_for_him(who) else "Nothing here would fit you. But I buy, and I pay at once.", "sells": wares(s), "back": back}
 	Ui.shop(now)
 
-## Whether a stall has anything for his class: a tailor's robes are nothing for a warrior, and are not offered to him.
+## Whether a stall has anything for his class: a tailor's robes are nothing for a warrior, and are not offered to him; he may sell there all the same.
 static func has_for_him(who: String) -> bool: return Data.table("shops").get(Folk.who(who).get("shop", ""), {}).get("for", Sheet.cls) == Sheet.cls
 
 const SCROLLS := ["might", "fortune", "heart", "vigour", "stone", "wind"]
 const STRENGTHS := ["sure", "bold", "mad"]
 
-## What is laid out for him.
+## What is laid out for him: nothing that his class can never use, and what he can use now before what is still to come (Vera's walk as a stranger).
 static func wares(s: Dictionary) -> Array:
+	var l := _all(s).filter(func(w: Dictionary) -> bool: return w.item.cls == "" or w.item.cls == Sheet.cls)
+	return l.filter(func(w: Dictionary) -> bool: return w.why == "") + l.filter(func(w: Dictionary) -> bool: return w.why != "")
+
+static func _all(s: Dictionary) -> Array:
 	var o := []
 	if s.has("scrolls"):
 		var z := size(s.scrolls)

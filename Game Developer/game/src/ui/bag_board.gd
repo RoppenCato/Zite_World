@@ -127,7 +127,7 @@ func _card(i: int) -> Dictionary:
 	elif UiScrolls.is_scroll(it): foot_ = "Right click, then the piece; or draw it there"
 	elif it.get("slot", ""): foot_ = "Right click wears it"
 	elif UiBagTools.bar_id(it): foot_ = "Right click uses it; draw it to a bar"
-	return UiCard.item(it, foot_, int(it.get("worth", 0)) * n if n > 1 else 0)
+	return UiCard.price(UiCard.item(it, foot_), it, n)
 
 ## A small green arrow on what is better than what he wears.
 func _ups(c: UiCells, from: int) -> void:

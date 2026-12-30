@@ -15,11 +15,17 @@ func _level(l: int) -> void:
 	var w := []
 	if Sheet.points_free() > 0: w.append("A talent point  (%s)" % Ui.key_of("talents"))
 	var n := []
+	var gifts := []
 	for id: String in _skills():
 		var a := Rules.ability(id)
 		var ranks: Array = a.get("ranks", [])
+		if a.has("quest"):      # no trainer has it
+			var g := UiQuestTools.gift_line(id, int(ranks[0].level))
+			if g: gifts.append(g)
+			continue
 		for i in ranks.size(): if ranks[i] is Dictionary and int(ranks[i].get("level", 0)) == l and not a.has("talent"): n.append(a.name if i == 0 else "%s %d" % [a.name, i + 1])
 	if n: w.append("At the trainer: %s" % ", ".join(n.slice(0, 3)) + (" and more" if n.size() > 3 else ""))
+	w.append_array(gifts)
 	_next.append({"kind": "level", "title": "Level %d" % l, "words": w, "icon": "", "colour": UiLook.hue("head"), "t": 0.0, "for": 4.6})
 
 static func _skills() -> Array: return Data.table("abilities").keys().filter(func(id: String) -> bool:
@@ -31,7 +37,7 @@ func found(i: Dictionary) -> void:
 	var kind := str(i.get("rarity", "epic"))
 	_next.append({"kind": kind, "title": i.get("name", ""), "words": ["Legendary" if great else "Epic"], "icon": UiBagTools.icon(i), "colour": Items.COLOURS.get(kind, Color.WHITE), "t": 0.0, "for": 6.0 if great else 3.6})
 
-func busy() -> bool: return not _now.is_empty()
+func busy() -> bool: return not _now.is_empty() and not Ui.it.hud.still
 
 func _middle() -> Vector2:
 	var f: UiFrames = Ui.it.hud.frames
@@ -53,8 +59,10 @@ func hush() -> void:
 	_now = {}
 	_next.clear()
 	_late.clear()
+	queue_redraw()
 
 func tick(dt: float) -> void:
+	if Ui.it.hud.still: return queue_redraw()      # a scene has the picture: it goes from the glass, waits, and goes on after it
 	if _now:
 		_now.t += dt
 		if _fights() and not _now.has("fight"):      # out of the way of it
@@ -78,7 +86,7 @@ func tick(dt: float) -> void:
 func _fights() -> bool: return Combat.hero != null and Combat.hero.in_fight or Ui.it.hud.frames.boss()
 
 func _draw() -> void:
-	if _now.is_empty() or Ui.pauses(): return
+	if _now.is_empty() or Ui.pauses() or Ui.it.hud.still: return
 	var t: float = _now.t
 	var a := clampf(t * 6.0, 0.0, 1.0) * clampf((_now.for - t) * 1.8, 0.0, 1.0)
 	var great: bool = _now.kind == "legendary"

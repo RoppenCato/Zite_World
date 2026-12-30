@@ -82,6 +82,7 @@ static func drop(n: int) -> void:
 	var s: Source = all.get(n)
 	if s == null: return
 	for q in [s.flame, s.puff]: if q: q.queue_free()
+	s.remove_meta("in")      # or the real lamp it has been given burns on: _choose asks only those that are left
 	all.erase(n)
 
 static func move(n: int, at: Vector3) -> void:

@@ -32,10 +32,12 @@ static func start(_main: Node3D) -> void:
 	_left = []
 	Feel.start(_main)
 	Heard.start()
+	Brews.start(_main)
+	Dive.start(_main)
 	Does.start()
 	Called.start(_main)
 	Extras.start()
-	for q: Array in [[Bus.it.made, _made], [Bus.it.stats_changed, _stats], [Bus.it.level_up, _level]]:
+	for q: Array in [[Bus.it.made, _made], [Bus.it.lost, _lost], [Bus.it.stats_changed, _stats], [Bus.it.level_up, _level]]:
 		if not (q[0] as Signal).is_connected(q[1]): (q[0] as Signal).connect(q[1])
 	_made()
 
@@ -51,6 +53,8 @@ static func tick(dt: float) -> void:
 		hero.power = clampf(_left[1], 0.0, hero.power_max)
 		_left = []
 	_due()
+	Brews.tick(dt)
+	Dive.tick(dt)
 	for u in everybody(): _auras(u, dt)
 	if target and (target.dead or target.far(hero) > 60.0): _lose(target)
 	Does.tick(dt)
@@ -402,7 +406,9 @@ static func _level(_l: int) -> void:
 	later(0.45, func() -> void:      # he cheers, if nobody is at him and he stands
 		var h := Hero.it
 		if h.one.is_empty() and h.speed < 0.2 and h.ground and not h.swim and h.mount == null and h.fixed == null and not h.down and hero.cast.is_empty() and not Mobs.list.any(func(u: Unit) -> bool: return not u.dead and u.in_fight and u.target == hero): h.act("cheer", {"dur": h.fig.span("cheer"), "k": 14.0}))
+static func _lost(_item: Dictionary, _n: int) -> void: Extras.used_up()
 static func _made() -> void:
+	Extras.used_up()
 	(hero as Self).refresh(true)
 	hero.power = hero.power_max if hero.power_kind == "mana" else 0.0
 

@@ -488,7 +488,9 @@ func struck(src: Unit, amount: float, how: Dictionary) -> void:
 	elif _flashed > 0.25:      # one who fills the picture is only lit round his edge, and not at every blow
 		_flash = lit
 		_flashed = 0.0
-	if how.get("dot", false): return
+	if how.get("dot", false):
+		if st in ["calm", "wait"]: Minds.roused(self, src)      # nobody goes on sleeping while he burns (Cinderbrand leaps to the next one)
+		return
 	if d < 40.0 and _hurt <= 0.0: sound("hurt", 0.6, rng.randf_range(0.95, 1.08))
 	if src and (how.get("crit", false) or hard > 0.16) and not K.firm and move == null and _hurt <= 0.0:
 		var u := (at - src.at) * Vector3(1, 0, 1)

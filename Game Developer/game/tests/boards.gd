@@ -7,6 +7,10 @@ var him: Unit
 
 func play() -> void:
 	only = Main.args.get("only", "").split(",", false)
+	if DisplayServer.get_name() == "headless":      # what must hold is tried all the same, only without pictures
+		out = ""
+		get_window().size = Vector2i(int(OS.get_environment("W")) if OS.get_environment("W") else 1600, int(OS.get_environment("H")) if OS.get_environment("H") else 900)
+		Ui.it.fit()
 	await secs(0.6)
 	if _wanted("title"): await _begin()
 	for c: String in ["warrior", "magician"] if not Main.args.has("cls") else [Main.args.cls]:
@@ -22,6 +26,7 @@ func play() -> void:
 		if _wanted("craft"): await _craft(c)
 	await _open("map", "map", "map", _map)
 	if _wanted("quests"): await _quests()
+	if _wanted("reward"): await _reward()
 	if _wanted("talk"): await _talk()
 	if _wanted("menu"): await _menu()
 
@@ -366,6 +371,32 @@ func _map() -> void:
 	want(m._near > 1.5, "the wheel goes nearer")
 	await pic("map_near")
 
+## Of every quest there is, what he gets for it is to be seen without rolling, when it is offered and when it is done.
+func _reward() -> void:
+	for cls: String in ["warrior", "magician"]:
+		Sheet.make("Robin", cls, {})
+		var under := []
+		var n := 0
+		for id: String in Quests.table():
+			var r: Dictionary = Quests.row(id)
+			if r.get("cls", cls) != cls: continue
+			Sheet.set_level(maxi(1, int(r.get("level", 1))))
+			for how: String in ["offer", "reward"]:
+				Ui.quest(id, how, "Maela Fern")
+				var P := Ui.get_panel("quest")
+				for i in 4:
+					Ui.step(0.0)
+					await get_tree().process_frame
+				n += 1
+				var over: float = P.seen_short()
+				if over > 0.5: under.append("%s %s %.0f" % [id, how, over])
+		want(under.is_empty(), "%s: what he gets stands in sight on all %d pages; not on %d: %s" % [cls, n, under.size(), ", ".join(under.slice(0, 40))])
+	Ui.quest("gs_made", "offer", "Emrys Glass")      # the longest of them
+	await secs(0.4)
+	_whole("quest")
+	await pic("quest_long")
+	Ui.close()
+
 func _quests() -> void:
 	var t := Quests.table()
 	var n := 0
@@ -381,6 +412,12 @@ func _quests() -> void:
 				want(Quests.state(id) in ["taken", "ready"], "a quest is taken")
 			else: Quests.take(id)
 			n += 1
+	var things := t.keys().filter(func(id: String) -> bool: return Quests.card(id).get("tasks", []).any(func(k: Dictionary) -> bool: return k.get("icon", "") != ""))
+	if want(not things.is_empty(), "there are quests that want a thing brought (%d)" % things.size()):
+		Ui.quest(things[0], "offer", "Maela Fern")
+		await secs(0.4)
+		_whole("quest")
+		await pic("quest_things")
 	Ui.close()
 	await secs(0.8)
 	await pic("tracker")
@@ -434,7 +471,7 @@ func _menu() -> void:
 		_whole("settings")
 		await pic("settings_" + part.to_lower())
 	await press_on("Picture")
-	for q: String in ["Low", "High"]:
+	for q: String in ["Low", "High"] if DisplayServer.get_name() != "headless" else []:      # it waits for a drawn frame, and there is none
 		await secs(0.2)
 		await press_on(q)
 		await until(func() -> bool: return Save.settings.picture == q.to_lower() and not Ui.get_panel("settings")._drawing, 6.0)

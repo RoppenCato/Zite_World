@@ -1,7 +1,7 @@
 class_name World
 ## The world he walks in: one land of nine zones, its sky, water, weather and everything that grows. Owner: Keith. The land's shape and places are Ross's files (world/land/), the zones' names Roland's (data/zones.json), the light data/moods.json.
 ##
-## Made:            build(root, args)            once. args: clock=17.5, weather=rain, land=C:/folder (another bake), day_minutes=40
+## Made:            build(root, args)            once. args: clock=17.5, weather=rain, land=C:/folder (another bake), day_minutes=40, been=3600 (so many seconds it has gone on already)
 ##                  step(dt, eye)                each frame; `walkers` first: the feet of those who walk, the hero's first (grass bends for them)
 ## Asked:           height(x, z)  normal(x, z)  water(x, z) (its face, or -INF)  ground(x, z) ("grass", "sand", ...)  floor_at(x, z, y) (ground or what he can stand on, at the height y)
 ##                  push(at, r) (out of what stands there)  clear(a, b, trunks) (how much of the way is free, 0 to 1)
@@ -57,7 +57,7 @@ static func set_picture(p: String) -> void:
 	args.erase("picture")
 	args.erase("low")
 	if not is_instance_valid(it): return
-	for q: Array in [["sky", Sky3], ["terrain", Terrain], ["plants", Plants], ["grass", Grass], ["sea", Water], ["motes", Motes]]:
+	for q: Array in [["sky", Sky3], ["terrain", Terrain], ["plants", Plants], ["grass", Grass], ["sea", Water], ["deep", Deep], ["motes", Motes]]:
 		_parts[q[0]].free()
 		_parts[q[0]] = q[1].new()
 		it.add_child(_parts[q[0]])
@@ -83,6 +83,9 @@ static func build(root: Node3D, args_: Dictionary) -> void:
 	Sky3.hour = float(args.get("clock", 9.0))
 	Sky3.day = int(args.get("day", 1))
 	Sky3.pace = 24.0 / maxf(0.2, float(args.get("day_minutes", 40.0))) / 60.0
+	Sky3.time = float(args.get("been", Sky3.time))
+	Sky3._gold = float(args.get("gold", 0.0))
+	Sky3._hush = float(args.get("hush", 0.0))
 	Weather.set_kind(str(args.get("weather", "")))
 	it = Node3D.new()
 	it.name = "World"
@@ -95,7 +98,7 @@ static func build(root: Node3D, args_: Dictionary) -> void:
 	root.add_child(it)
 	eye = spot("start") + Vector3(0, 2, 0)
 	low = eye.y
-	for q: Array in [["sky", Sky3.new()], ["heaven", Heaven.new()], ["terrain", Terrain.new()], ["plants", Plants.new()], ["grass", Grass.new()], ["sea", Water.new()], ["motes", Motes.new()], ["marks", Landmarks.new()], ["lamps", Lamps.new()]]:
+	for q: Array in [["sky", Sky3.new()], ["heaven", Heaven.new()], ["terrain", Terrain.new()], ["plants", Plants.new()], ["grass", Grass.new()], ["sea", Water.new()], ["deep", Deep.new()], ["motes", Motes.new()], ["marks", Landmarks.new()], ["lamps", Lamps.new()]]:
 		var t := Time.get_ticks_msec()
 		_parts[q[0]] = q[1]
 		it.add_child(q[1])
@@ -145,6 +148,8 @@ static func step(dt: float, eye_: Vector3) -> void:
 	_took("grass")
 	_parts.sea.tick(eye, jump)
 	_took("sea")
+	_parts.deep.tick(eye)
+	_took("deep")
 	_parts.motes.tick(dt, eye)
 	_took("motes")
 	_parts.marks.tick(dt)

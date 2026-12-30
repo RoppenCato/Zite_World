@@ -75,8 +75,8 @@ A scroll is kind "scroll". `Sheet.scroll_fits(scroll, piece) -> String` (why not
 
 - **One strong elixir at a time**, half an hour, stays through a save: Strength or Intellect, Stamina, Critical, Haste (`elixir_might elixir_vigour elixir_fortune elixir_wind`, three sizes each: 10, 30, 50), about a twentieth stronger.
 - **The odd ones, beside it**, ten minutes: **Gillwater** (breathes under water), **Lightfoot** (runs a fifth faster out of a fight), **Bigly** (a third larger, a deeper step, +5 % health), **Tiny Tea** (half his size, seen from half as far), **Firefly Syrup** (he shines, and fireflies come after him), **Feather Fizz** (falls slowly).
-- **He can dive.** In deep water he goes under with Ctrl and up with Space, looks where he swims, and has 20 seconds of breath (a ring of bubbles; no number). Out of breath he rises by himself; nobody drowns. With Gillwater he stays as long as it lasts.
-- **Sixteen sunken chests** in lakes and the sea, most too deep for one breath, with materials, coins and a chance of a rare piece.
+- **He can dive.** In deep water he goes under with Ctrl and up with Space, looks where he swims, and has 12 seconds of breath (a ring of bubbles; no number). Out of breath he rises by himself; nobody drowns. With Gillwater he stays as long as it lasts.
+- **Sixteen sunken chests** in lakes and the sea, all within a good dive from straight above, each with a rusty lock of 2.5 s; Gillwater is for looking about at leisure and going along the bottom, with materials, coins and a chance of a rare piece.
 
 `Rules.use_of(id)` as for potions, with `aura` and `lasts` (Norm); the aura has `icon`, `of` and `left` in seconds; swimming under water `src/hero.gd` (Neil); how it looks down there: teal light, rays, bubbles, fish (Keith); where the chests lie (Ross finds the places, Dale's `finds.gd` opens them).
 
@@ -96,7 +96,7 @@ Model `models/pets/dawnling.glb`, `hatch idle fly breath happy sit sleep somersa
 ## 7. The Book of Beasts
 
 - **Which mob drops what, and where it lives** (Robin), key **J** and a button by the bars. By zone, one spread each: its creatures, its rare one, its bosses, as pictures.
-- **A dark shape until he has felled one** (Robin): the same picture as a silhouette of night with a few stars in it, the name as "???"; the place is told all the same, so that he knows where to look.
+- **A dark shape until he has felled one** (Robin): the same picture as a silhouette of night with a few stars in it, the name told in white (gold once he has felled one; a stranger looked for "skarn" and found nothing while it said "???": Vera), and so is the place, so that he knows where to look.
 - **How many he has felled** (Robin) under each; small ribbons at 10, 50, 100 and 500 (nothing but the ribbon).
 - One opened: the creature large and turning, level, race, a line about it, **where** (its area; "Show on the map" opens the map there with its places marked), **what it drops**: its pieces for his class with the odds of each colour, its materials with who can use them, its own things. A thing's card opens on it.
 - **The other way round:** a search. Type "gloves" or "20", or open it from a recipe or a card, and it shows who drops that.

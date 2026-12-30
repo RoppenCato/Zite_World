@@ -1,6 +1,6 @@
 class_name UiBeastTile
 extends Control
-## One creature on a page of the Book of Beasts: its picture on a pool of light, its name, how many he has felled and the ribbons for it. Until he has felled one: a shape cut out of the night, and "???" with the place where it lives.
+## One creature on a page of the Book of Beasts: its picture on a pool of light, its name, how many he has felled and the ribbons for it. Until he has felled one: a shape cut out of the night, its name in white instead of gold, and the place where it lives.
 ## fill goes from 0 to 1 when it is looked at for the first time after that. Owner: Vera.
 
 signal pressed(id: String)
@@ -12,6 +12,7 @@ var id := ""
 var hue := Color("8fb0ff")        ## the light of its land
 var great := false                ## a boss: larger letters
 var things: Array = []            ## in the search: what it leaves of what he looks for
+var place := false                ## all here leave the same one thing: where each lives is told instead
 var fill := 0.0
 var waits := -1.0                 ## seconds until it begins to fill; under nought: it does not
 var _pic: Control
@@ -66,10 +67,11 @@ func card() -> Dictionary:
 	var L := []
 	for h: Dictionary in UiBeastLore.homes(id): L.append({"l": h.area, "r": str(Zones.one(h.zone).get("name", "")) if things else ""})
 	if on: L.append({"l": "%s felled" % UiLook.num(n), "colour": "accent"})
-	return {"title": str(UiBeastLore.row(id).get("name", id)) if on else "???", "colour": UiLook.hue("head"), "sub": UiBeastLore.level_words(id), "right": "Rare" if UiBeastLore.is_rare(id) else "Boss" if UiBeastLore.is_boss(id) else UiBeastLore.race(id), "lines": L, "foot": "" if on else "Fell one, and its picture comes to light"}
+	return {"title": str(UiBeastLore.row(id).get("name", id)), "colour": UiLook.hue("head"), "sub": UiBeastLore.level_words(id), "right": "Rare" if UiBeastLore.is_rare(id) else "Boss" if UiBeastLore.is_boss(id) else UiBeastLore.race(id), "lines": L, "foot": "" if on else "Fell one to see it"}
 
 ## Where the picture stands: on the ground over the words, as large as there is room for; the small ones a little smaller than the tall ones.
-func _room() -> Rect2: return Rect2(6.0, 4.0, size.x - 12.0, size.y - WORDS - 14.0)
+func _room() -> Rect2: return Rect2(6.0, 4.0, size.x - 12.0, size.y - _low() - 14.0)
+func _low() -> float: return WORDS + (18.0 if place else 0.0)
 
 func tick(dt: float) -> void:
 	_t += dt
@@ -122,13 +124,16 @@ func _draw() -> void:
 		for i in 5:
 			var a := _t * 0.32 + i * TAU / 5.0
 			UiLook.put(self, "glow", r.get_center() + Vector2(cos(a) * r.size.x * 0.44, sin(a * 1.7 + i) * r.size.y * 0.36), 9.0 + 3.0 * sin(_t * 2.1 + i * 2.0), Color(1.0, 0.86, 0.45, 0.75))
-	var y := size.y - WORDS + 16.0
+	var y := size.y - _low() + 16.0
 	var big := 22 if great else 17
 	var mid := size.x * 0.5
-	if off > 0.0: UiLook.write(self, "???", Vector2(mid, y), big, Color(UiLook.hue("text"), 0.85 * off), UiLook.title, 0.5, 2.6)
-	if on > 0.0: UiLook.write_in(self, _name[0], Vector2(mid, y), size.x - 4.0, big, Color(UiLook.hue("head"), on), UiLook.title, 0.5, 2.6)
+	UiLook.write_in(self, _name[0], Vector2(mid, y), size.x - 4.0, big, UiLook.hue("hud").lerp(UiLook.hue("head"), on), UiLook.title, 0.5, 2.6)      # never hidden: he looks for somebody, and only the picture is the surprise
+	if UiBeastLore.is_boss(id): Icons.draw_sign(self, "skull", Vector2(mid - minf(size.x * 0.5, UiLook.wide(_name[0], big, UiLook.title) * 0.5) - 15.0, y - 7.0), 19.0, UiLook.hue("hud"))      # a boss
+	if place:
+		UiLook.write_in(self, str(UiBeastLore.homes(id)[0].area), Vector2(mid, y + 19.0), size.x - 4.0, 15, Color(UiLook.hue("hud"), 0.92), UiLook.strong, 0.5, 3.0)
+		y += 18.0
 	if things: return _finds(y + 19.0)
-	if off > 0.0: UiLook.write_in(self, str(UiBeastLore.homes(id)[0].area), Vector2(mid, y + 19.0), size.x - 4.0, 15, Color(UiLook.hue("hud"), 0.92 * off), UiLook.strong, 0.5, 3.0)
+	if off > 0.0: UiLook.write_in(self, str(UiBeastLore.homes(id)[0].area), Vector2(mid, y + 19.0), size.x - 4.0, 14, Color(UiLook.hue("text"), 0.9 * off), UiLook.strong, 0.5, 2.6)
 	if on > 0.0:
 		var n := UiLook.num(UiBeastLore.felled(id))
 		var many := UiBeastLore.ribbons(id)
@@ -141,9 +146,9 @@ func _draw() -> void:
 ## What it leaves of what he looks for, and how far it is from his own level.
 func _finds(y: float) -> void:
 	var l: Array = UiBeastLore.levels(id)
-	var words := "%d - %d" % l if l[0] != l[1] else str(l[0])
-	var n := mini(3, things.size())
-	var long := UiLook.wide(words, 16, UiLook.strong) + 8.0 + n * 29.0
+	var words := "Level %d - %d" % l if l[0] != l[1] else "Level %d" % l[0]      # a bare number beside a thing reads as how many of it
+	var n := 0 if place else mini(3, things.size())
+	var long := UiLook.wide(words, 16, UiLook.strong) + (8.0 + n * 29.0 if n else 0.0)
 	var x := size.x * 0.5 - long * 0.5
 	UiLook.write(self, words, Vector2(x, y + 2.0), 16, UiHud.danger(int(l[0])), UiLook.strong, 0.0, 3.0)
 	x += long - n * 29.0

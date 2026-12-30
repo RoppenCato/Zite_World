@@ -23,6 +23,9 @@ func _all() -> void:
 		_book(c)
 		_through(c)
 	_bounties()
+	_sunken()
+	_points()
+	_offers()
 	_stalls()
 	_towns()
 	_haves()
@@ -115,14 +118,27 @@ func _quests() -> void:
 				"talk": for who: String in _each_of(t.of): want(_npc(who), "%s: %s lives" % [where, who])
 				"reach": want(not Quests.place(t.of).is_empty(), "%s: there is a place %s" % [where, t.of])
 				"do":
-					want(t.of in ["wear", "learn", "talent", "mount", "bounty", "craft", "scroll"], "%s: a deed" % where)
+					want(t.of in ["wear", "learn", "talent", "mount", "bounty", "craft", "scroll", "light", "dawn"], "%s: a deed" % where)
+					if t.of == "light": want(t.what in DawnScene.SMALL and Rules.abilities("magician").any(func(a: String) -> bool: return Rules.ability(a).get("school", "") == t.what and Quests.first_level(a) <= int(r.level)), "%s: he has a spell of %s by then" % [where, str(t.what)])
 					if t.of in ["craft", "scroll"]: want(_npc(str(t.get("by", ""))) and Folk._of[t.by].has("craft"), "%s: somebody does it with him" % where)
+					if t.of == "craft":      # the piece has a name (Ross's find 39: a shield did for gloves), its maker makes it for this class, and out of what the quest asks for, no more and no less
+						want(t.has("what") and t.what in Craft.ids(Folk._of[t.by].craft) and Items.make(t.what).cls == r.get("cls", ""), "%s: %s makes %s" % [where, t.by, str(t.get("what", "nothing by name"))])
+						var asked := {}
+						for q: Dictionary in r.tasks: if q.kind == "have": asked[q.of] = int(q.n)
+						var goes := {}
+						if t.has("what"): for q: Dictionary in Craft.needs(t.what): goes[q.id] = int(q.n)
+						want(asked == goes, "%s: it is made of %s, he is asked for %s" % [where, str(goes), str(asked)])
 				"have":
 					want(Items.make(t.of).kind == "material" and Items.make(t.of).name in str(t.words) or str(t.words).contains(str(Items.make(t.of).name).left(8)), "%s: it is a %s, and is called so" % [where, Items.make(t.of).name])
 					for m: String in t.get("from", []):
 						want((Loot.of(m).get("things", []) as Array).any(func(q: Dictionary) -> bool: return q.id == t.of), "%s: a %s carries it" % [where, m])
 						if t.has("at"): want(m not in t.from or not Quests.homes([m]).is_empty(), "%s: %s lives somewhere" % [where, m])
 					if t.has("at"): want((Quests.place(t.at).get("mobs", []) as Array).any(func(q: Dictionary) -> bool: return q.id in t.from), "%s: who carries it lives there" % where)
+					var best := 0.0      # Vera's walk: six scales of wyverns two thousand metres away and far under her level
+					for m: String in t.get("from", []):
+						for q: Dictionary in Loot.of(m).get("things", []): if q.id == t.of: best = maxf(best, float(q.share))
+						want(Quests.homes([m]).any(func(a: Dictionary) -> bool: return a.zone == r.zone and int(a.mobs.filter(func(q: Dictionary) -> bool: return q.id == m)[0].levels[1]) >= int(r.level) - 6), "%s: a %s lives in the quest's own land and is not far under him" % [where, m])
+					if t.get("from", []): want(best > 0.0 and float(t.n) / best <= 10.5, "%s: it needs about %d fells" % [where, roundi(float(t.n) / maxf(best, 0.01))])
 				_: want(false, "%s: a kind of task (%s)" % [where, t.kind])
 		for k: String in ["pick", "gift", "with"]:
 			for s: Dictionary in r.get(k, []):
@@ -175,11 +191,14 @@ func _do(id: String, i: int) -> int:
 				"learn": for q: Dictionary in Sheet.can_learn(60): if q.ok and open.call() and (not t.has("what") or Quests.mine(t.what) == q.id): Sheet.learn(q.id, int(q.rank))
 				"talent": for tr: String in Talents.rows(): if open.call(): Sheet.put_talent(tr)
 				"mount": Bus.it.mounted.emit(str(t.get("what", "mount_moonstag")))
+				"light", "dawn": Quests.did(t.of, str(t.get("what", "")))
 				"craft":
 					Sheet.gain_coins(200)
+					Bus.it.crafted.emit(Items.make("made_shield_01" if Sheet.cls == "warrior" else "made_magician_feet_01"))
+					want(open.call(), "%s: some other piece does not do" % id)
 					for q: Dictionary in Craft.list(Folk._of[t.by].craft, Sheet.cls):
 						if not open.call() or Sheet.level < Craft.at_level(q.id): break
-						if q.why != "": continue      # out of what the quest had him bring, and of nothing else
+						if q.why != "" or t.get("what", q.id) != q.id: continue      # out of what the quest had him bring, and of nothing else
 						want(Craft.make(q.id) == "", "%s: %s is made" % [id, q.id])
 				"scroll":
 					Sheet.give(Items.make("%s_feet_01" % Sheet.cls))
@@ -317,6 +336,16 @@ func _bounties() -> void:
 	var today := Bounties.list("aurenhal")
 	want(today.size() >= 3, "Aurenhal's board has bounties: %s" % str(today))
 
+## Sixteen chests under water: on the bottom, deep enough to dive for, with something for both classes in them.
+func _sunken() -> void:
+	var l: Array = Finds.spots().filter(func(q: Dictionary) -> bool: return q.kind == "sunken")
+	want(l.size() == 16, "there are sixteen sunken chests (%d)" % l.size())
+	for q: Dictionary in l:
+		want(not Zones.one(q.zone).is_empty() and float(q.face) - float(q.y) >= 2.5 and absf(float(q.face) - float(q.y) - float(q.depth)) < 0.2, "%s lies %.1f m deep in %s" % [q.id, float(q.depth), q.zone])
+	for c: String in ["warrior", "magician"]:
+		_start(c, 30)
+		for z: int in range(1, 61): for m: String in Finds._works_with(z): want(Items.make(m).kind == "material" and Craft.users(m).any(func(w: String) -> bool: return not Craft.list(w, c).is_empty()), "%s is of use to a %s of %d" % [m, c, z])
+
 ## In every town from Millbrook on: a smith, a tailor and a scribe who make things, a seller with elixirs, scrolls of the town's size. Everything there is to buy is sold somewhere, and not everywhere the same.
 func _towns() -> void:
 	var S := Data.table("shops")
@@ -326,6 +355,7 @@ func _towns() -> void:
 		var here: Array = Data.table("npcs").people.filter(func(r: Dictionary) -> bool: return r.hub == h.id)
 		for r: Dictionary in here:
 			if "craft" in r.does or r.has("craft"): want("craft" in r.does and r.get("craft", "") in ["smith", "tailor", "scribe"], "%s makes something" % r.id)
+			if r.has("craft"): want(str(r.words).to_lower().begins_with(str(r.craft)), "%s says his trade first: %s" % [r.id, r.words])
 			for id: String in S.get(r.get("shop", ""), {}).get("sells", []): if not h.id in sold.get_or_add(id, []): sold[id].append(h.id)
 			for z: Variant in S.get(r.get("shop", ""), {}).get("scrolls", []): sizes[int(z)] = true
 		if h.id == "hearthglade": continue
@@ -351,6 +381,50 @@ func _towns() -> void:
 			var W := Trade.wares(S.scribe_city)
 			want(W.size() == 18 and W.all(func(w: Dictionary) -> bool: return w.item.kind == "scroll" and (int(w.item.upto) >= z)), "the scribe of the city has scrolls for level %d" % z)
 
+## Who has nothing for his class does not offer to make it; a scribe reads first what he gave himself, then what stays for certain.
+## "North of here": the first such word in what the giver says to whoever asks the way points to one of the places he means (the stair stood in the north and Emrys said east).
+func _points() -> void:
+	var D := {"north": Vector2(0, -1), "south": Vector2(0, 1), "east": Vector2(1, 0), "west": Vector2(-1, 0)}
+	var words := RegEx.create_from_string("(?i)(look )?\\b((?:north|south)-(?:east|west)|north|south|east|west)\\b")
+	for id: String in Quests.table():
+		var r: Dictionary = Quests.table()[id]
+		var w := words.search(r.wait)
+		if w == null or w.get_string(1): continue
+		var way := Vector2.ZERO
+		for p: String in w.get_string(2).to_lower().split("-"): way += D[p]
+		var to: Array = []
+		for t: Dictionary in r.tasks:
+			if t.kind == "talk": for who: String in _each_of(t.of): to.append(Zones.one(Folk._of[who].hub))
+			elif t.kind == "reach": to.append(Quests.place(t.of))
+			elif t.has("at"): to.append(Quests.place(t.at))
+			elif t.kind in ["kill", "boss"]: to.append_array(Quests.homes(_each_of(t.of), int(r.level)))
+			elif t.get("from", []): to.append_array(Quests.homes(t.from, int(r.level)))
+		if to.is_empty(): continue
+		var off := 180.0
+		for who: String in _each_of(r.giver):
+			var h := Zones.one(Folk._of[who].hub)
+			for p: Dictionary in to: off = minf(off, absf(rad_to_deg(way.angle_to(Vector2(p.x - h.x, p.z - h.z)))))
+		want(off <= 60.0, "%s: '%s' points there (%d degrees beside it)" % [id, w.get_string(2), roundi(off)])
+
+func _offers() -> void:
+	for c: String in ["warrior", "magician"]:
+		_start(c, 6)
+		for r: Dictionary in Data.table("npcs").people:
+			if "sell" in r.does: want(Speech._choices(r.id).any(func(q: Array) -> bool: return q[0] == "I have something to sell"), "%s buys from a %s" % [r.id, c])
+			if not r.has("craft"): continue
+			var says: bool = Speech._choices(r.id).any(func(q: Array) -> bool: return q[0] == "Can you make me something?")
+			want(says == not Craft.list(r.craft, c).is_empty(), "%s offers a %s to make something: %s" % [r.id, c, str(says)])
+		Sheet.outfit(6, "uncommon", false)
+		for id: String in ["scroll_might_mad_1", "scroll_stone_bold_1", "scroll_might_sure_1"]: Sheet.give(Items.make(id))
+		want(Sheet.bag[Speech._scroll_for("quentin")[0]].item.id == "scroll_might_sure_1", "without his quest: the one that stays")
+		for q: String in Quests.table(): if q != "sb_scroll": Quests.done[q] = 1
+		Quests.take("sb_scroll")
+		for g: Dictionary in Quests.row("sb_scroll").with:
+			var w := Speech._scroll_for("quentin")
+			if not want(not w.is_empty() and Sheet.bag[w[0]].item.id == g.id, "Quentin reads what he gave, one after the other: %s" % g.id): break
+			Sheet.bag[w[0]] = {}
+		want(Sheet.bag[Speech._scroll_for("sylvie")[0]].item.id == "scroll_might_sure_1", "another scribe knows nothing of that")
+
 func _stalls() -> void:
 	for c: String in ["warrior", "magician"]:
 		for l: int in [1, 9, 24, 41, 60]:
@@ -360,6 +434,11 @@ func _stalls() -> void:
 				if not "sell" in r.does: continue
 				var W := Trade.wares(Data.table("shops")[r.shop])
 				want(not W.is_empty() or Data.table("shops")[r.shop].has("for"), "%s has something for a %s of %d" % [r.id, c, l])
+				want(W.all(func(w: Dictionary) -> bool: return w.item.cls in ["", c]), "%s shows a %s nothing that is never for him" % [r.id, c])
+				var later := false      # what he can use now lies on top
+				for w: Dictionary in W:
+					if w.why != "": later = true
+					elif later: want(false, "%s: %s lies under what a %s of %d cannot use yet" % [r.id, w.item.id, c, l])
 				for w: Dictionary in W: want(int(w.cost) > int(w.item.worth) and w.item.kind != "material", "%s asks more than he pays: %s" % [r.id, w.item.id])
 	Trade.now = {"npc": "", "sells": Trade.wares(Data.table("shops").camp), "back": Trade.back}
 	var had := Sheet.coins

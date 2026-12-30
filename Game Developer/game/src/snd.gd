@@ -33,6 +33,7 @@ const PLACES := {
 	"house": {"inside": 0.8, "wind": 0.3}, "cave": {"cave": 1.0, "wind": 0.0}, "ruin": {"trees": 0.1, "wind": 0.6}}
 const LATE := 150          ## ms: so much later a small sound may still come
 const SMALL := ["step_", "air_", "tit", "warbler", "blackbird", "finch", "robin", "skylark", "gull", "crow", "owl", "cricket", "crackle", "pop", "drop"]      ## what may be left out for once: how its name begins
+const WET := ["water_under", "water_dive", "water_rise", "water_breath", "water_low", "chest_sunken"]      ## heard with the head under water: not dulled a second time
 const OPEN := 16000.0      ## above this nothing is dulled (at 20000 the filter ticks as it begins to close)
 
 static var it: Snd
@@ -63,10 +64,10 @@ static func at(n: String, where: Vector3, loud := 1.0, pitch := 1.0) -> void:
 	_hear(n)
 	if here() and not muted: it._play(n, loud, pitch, where)
 
-static func foot(ground: String, loud := 1.0, where: Variant = null) -> void:
+static func foot(ground: String, loud := 1.0, where: Variant = null, pitch := 1.0) -> void:
 	var n := "step_" + ground
-	if where == null: play(n, loud)
-	else: at(n, where, loud)
+	if where == null: play(n, loud, pitch)
+	else: at(n, where, loud, pitch)
 
 static func bed(n: String, loud: float, where: Variant = null) -> void:
 	if here() and not muted: it._bed(n, loud, where)
@@ -159,7 +160,7 @@ func _ready() -> void:
 static func _db(v: float) -> float: return linear_to_db(maxf(0.00001, v))
 
 func _buses() -> void:
-	for n: String in ["Effects", "World", "Music", "Outside"]:       # Outside: what the walls dull when he is within them
+	for n: String in ["Effects", "World", "Music", "Outside", "Water"]:       # Outside: what the walls dull when he is within them; Water: what is heard with the head under it, as it is
 		if AudioServer.get_bus_index(n) >= 0: continue
 		AudioServer.add_bus()
 		var b := AudioServer.bus_count - 1
@@ -169,7 +170,7 @@ func _buses() -> void:
 			var walls := AudioEffectLowPassFilter.new()
 			walls.cutoff_hz = OPEN
 			AudioServer.add_bus_effect(b, walls)
-		elif n != "Music":
+		elif n in ["Effects", "World"]:
 			var hall := AudioEffectReverb.new()       # the rock answers in a cave
 			hall.room_size = 0.62
 			hall.damping = 0.55
@@ -180,6 +181,9 @@ func _buses() -> void:
 			hall.predelay_feedback = 0.15
 			AudioServer.add_bus_effect(b, hall)
 			AudioServer.set_bus_effect_enabled(b, 0, false)
+			var sea := AudioEffectLowPassFilter.new()       # his head is under water: the world above is far away (Melvin, SD: 700 Hz)
+			sea.cutoff_hz = OPEN
+			AudioServer.add_bus_effect(b, sea)
 	if AudioServer.get_bus_effect_count(0) == 0:
 		var top := AudioEffectHardLimiter.new()       # many blows at once never crackle
 		top.ceiling_db = -0.5
@@ -187,7 +191,7 @@ func _buses() -> void:
 
 static func _volumes() -> void:
 	var L := levels()
-	for q: Array in [["Master", "all"], ["Effects", "effects"], ["World", "world"], ["Music", "music"]]:
+	for q: Array in [["Master", "all"], ["Effects", "effects"], ["World", "world"], ["Music", "music"], ["Water", "effects"]]:
 		var b := AudioServer.get_bus_index(q[0])
 		if b < 0: continue
 		AudioServer.set_bus_volume_db(b, _db(float(L[q[1]]) / (0.8 if q[1] == "all" else 1.0)))
@@ -319,7 +323,7 @@ func _begins(o: Dictionary) -> bool:
 		for q: Node in of: if q.get_playback_position() > a.get_playback_position(): a = q
 	var wide := float(e.get("spread", 0.05))
 	a.stream = s
-	a.bus = o.bus if o.bus else str(e.get("bus", "Effects"))
+	a.bus = o.bus if o.bus else "Water" if n in WET else str(e.get("bus", "Effects"))
 	a.pitch_scale = maxf(0.05, float(o.pitch) * randf_range(1.0 - wide, 1.0 + wide))
 	a.volume_db = _db(minf(1.4, float(o.loud) * float(e.g))) + randf_range(-1.0, 0.6)
 	a.set_meta("n", n)
@@ -342,7 +346,7 @@ func _missing(n: String) -> void:
 
 var beds := {}
 const OFF := 4.0          ## the player of a bed stands so many metres from his ear, always: the place only tells which side it is heard on, how near is said by its loudness
-const OPEN_AIR := ["wind", "leaves", "wash", "brook"]
+const OPEN_AIR := ["wind", "leaves", "wash", "brook", "weather_rain", "weather_storm", "weather_snow", "weather_sand", "weather_mist", "weather_petals", "weather_spores", "weather_stars", "weather_diamond"]      # the weather calls its beds itself (world/weather.gd)
 
 func _bed(n: String, loud: float, where: Variant = null, secs := 0.5) -> void:
 	if not beds.has(n):
@@ -351,7 +355,7 @@ func _bed(n: String, loud: float, where: Variant = null, secs := 0.5) -> void:
 		var a := AudioStreamPlayer3D.new()
 		a.attenuation_filter_cutoff_hz = 20500.0
 		a.unit_size = OFF
-		a.bus = "Outside" if n in OPEN_AIR else "World"
+		a.bus = "Outside" if n in OPEN_AIR else "Water" if n in WET else "World"
 		a.volume_db = -80.0
 		add_child(a)
 		beds[n] = {"a": a, "f": e.f[0], "g": float(e.g), "v": 0.0, "side": Vector3.ZERO}
@@ -432,19 +436,27 @@ func _look() -> void:
 	env.shore = clampf(most, 0.0, 1.0)
 	env.sea_at = where / most if most > 0.0 else null
 
+var _deep := 0.0            ## as the music was last set for the water
 func _ambience(dt: float) -> void:
 	for k: String in next: next[k] -= dt
 	if _due("look", 0.5, 0.7): _look()
 	var out: float = 1.0 - env.cave
 	var calm: float = 1.0 - minf(1.0, env.rain * 1.2)
 	var day: float = 1.0 - env.night
+	var sunk: float = clampf(Main.it.view.sunk, 0.0, 1.0) if Main.it and Main.it.view else 0.0
 	for q: String in ["Effects", "World"]:       # the rock answers
 		var b := AudioServer.get_bus_index(q)
 		var hall: AudioEffectReverb = AudioServer.get_bus_effect(b, 0)
 		hall.wet = move_toward(hall.wet, 0.16 * env.cave, dt * 0.5)
 		AudioServer.set_bus_effect_enabled(b, 0, hall.wet > 0.0)
+		var sea: AudioEffectLowPassFilter = AudioServer.get_bus_effect(b, 1)
+		sea.cutoff_hz = lerpf(sea.cutoff_hz, OPEN * pow(700.0 / OPEN, sunk), 1.0 - exp(-dt * 12.0))
+	_bed("water_under", sunk, null, 0.25)
+	if absf(_deep - sunk) > 0.004:       # the music goes down to half with him
+		_deep = sunk
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), _db(float(levels().music) * (1.0 - 0.5 * sunk)))
 	var walls: AudioEffectLowPassFilter = AudioServer.get_bus_effect(AudioServer.get_bus_index("Outside"), 0)
-	walls.cutoff_hz = lerpf(walls.cutoff_hz, OPEN * pow(800.0 / OPEN, env.inside), 1.0 - exp(-dt * 4.0))
+	walls.cutoff_hz = lerpf(walls.cutoff_hz, OPEN * pow(800.0 / OPEN, maxf(env.inside, 1.25 * sunk)), 1.0 - exp(-dt * 4.0))
 	# the wind: gusts come and go; leaves with it where trees are
 	if _due("gust", 2.5, 8.5): gust_to = randf_range(0.5, 1.0) if randf() < 0.6 else randf() * 0.25
 	gust += (gust_to - gust) * minf(1.0, dt * 0.55)
@@ -456,10 +468,8 @@ func _ambience(dt: float) -> void:
 	_bed("crowd", 0.5 * env.crowd * day * calm * out, env.crowd_at, 1.0)
 	_bed("inn", 0.8 * env.talk, null, 1.0)
 	_bed("cave", 0.045 * env.cave, null, 0.8)
-	_bed("rain_light", clampf(env.rain * 3.0, 0.0, 1.0) * clampf(1.6 - env.rain * 2.0, 0.0, 1.0) * out)
-	_bed("rain", clampf(env.rain * 2.0 - 0.5, 0.0, 1.0) * out)
-	_bed("rain_hard", clampf(env.rain * 2.5 - 1.5, 0.0, 1.0) * out)
-	if Weather.thunder > 0.0: _play("thunder", Weather.thunder, 1.0, _round(120.0, 500.0, 60.0))      # after its flash, as the weather reckons it
+	if Weather.thunder > 0.75: _play("thunder_near", Weather.thunder, 1.0, _round(50.0, 130.0, 40.0))
+	elif Weather.thunder > 0.0: _play("thunder_far", Weather.thunder, 1.0, _round(120.0, 360.0, 60.0))      # after its flash, as the weather reckons it
 	# birds by day, an owl at night, crickets from dusk: they hold their peace in the rain
 	var many: float = out * day * (0.12 + env.trees + 0.3 * env.shore) * calm * (1.0 - 0.6 * env.snow) * (1.0 - 0.8 * env.dry) * (1.0 - env.inside)
 	if many > 0.02 and _due("bird", 1.6 + 0.5 / maxf(0.15, many), 1.6 + 3.9 / maxf(0.15, many)):

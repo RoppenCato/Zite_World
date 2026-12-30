@@ -82,8 +82,8 @@ static func make(name_: String, cls_: String, look_: Dictionary) -> void:
 	for id: String in C.first.bag: _lay_in(Items.make(id), int(C.first.bag[id]))
 	coins = int(C.first.coins)
 	for i in C.first.bar.size(): bar[i] = C.first.bar[i]
-	bar[9] = "potion:potion_health_1"
-	if cls == "magician": bar[10] = "potion:potion_mana_1"
+	bar[9] = "potion:potion_health"      # the key for the best he has (Extras.HEALS)
+	if cls == "magician": bar[10] = "potion:potion_mana"
 	_new_hero()
 
 static func _new_hero() -> void:

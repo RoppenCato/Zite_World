@@ -382,6 +382,9 @@ func ground(kind: int, r: float, secs: float, p := {}) -> Part:
 	put(q, "H", Vector4(r, high, r if long == 0.0 else long * 0.5, long * 0.5))
 	put(q, "G", Vector4(kind, p.get("which", 0.0), p.get("grow", 0.25), p.get("turn", 0.35)))
 	_lie(q)
+	if p.has("hole"):      # nothing of it so far round its middle, where a stone stands
+		var l: Vector4 = RenderingServer.instance_geometry_get_shader_parameter(q.r, "L")
+		put(q, "L", Vector4(1.0 + float(p.hole), l.y, l.z, l.w))
 	RenderingServer.instance_set_custom_aabb(q.r, AABB(Vector3(-r, -high, -r if long == 0.0 else 0.0), Vector3(r * 2.0, high * 2.0, r * 2.0 if long == 0.0 else long)))
 	return q
 
@@ -433,7 +436,7 @@ func bolt(a: Vector3, b: Vector3, w: float, secs: float, p := {}) -> Part:
 ## The band behind what moves: 0 fire 1 light 2 crackling 3 steel 4 smoke.   p: on, w, life, blade (true: from the hand to the weapon's tip), low (that far from the tip it begins, 0..1)
 func trail(kind: int, w: float, life: float, p := {}) -> Dictionary:
 	var s := fx.take_trail(self)
-	var q := {"slot": s, "life": life, "a": [], "b": [], "on": p.get("on", ""), "at": p.get("at", Vector3.ZERO), "blade": p.get("blade", false), "low": p.get("low", 0.35), "live": true, "last": Vector3.INF, "gone": 0.0, "ends": p.get("secs", INF), "f": p.get("f", Callable())}
+	var q := {"slot": s, "life": life, "a": [], "b": [], "on": p.get("on", ""), "at": p.get("at", Vector3.ZERO), "blade": p.get("blade", false), "low": p.get("low", 0.35), "gap": float(p.get("gap", 0.0)), "live": true, "last": Vector3.INF, "gone": 0.0, "ends": p.get("secs", INF), "f": p.get("f", Callable())}
 	var c: Array = fx._pal(p.c) if p.has("c") else pal
 	var c0: Vector4 = c[0]; var c1: Vector4 = c[1]; var c2: Vector4 = c[2]
 	c0.w = p.get("hot", c0.w); c1.w = p.get("add", c1.w); c2.w = p.get("a", 1.0)
@@ -458,7 +461,23 @@ func _follow(q: Dictionary) -> void:
 			tip = unit.spot("weapon")
 			p = unit.spot("hand_r").lerp(tip, q.low)
 		else: p = place(q.on) + _basis * (q.at as Vector3) * k
-		if (tip if q.blade else p).distance_to(q.last) > 0.05 or a.is_empty():
+		if q.gap > 0.0:      # a long way in few points: the last of them is always where it is now
+			var d := p.distance_to(q.last) if a.size() else 0.0
+			if a.is_empty():
+				a.append(Vector4(p.x, p.y, p.z, fx.clock))
+				b.append(Vector4.ZERO)
+				q.last = p
+			if a.size() > 1:
+				a[-1] = Vector4(p.x, p.y, p.z, fx.clock)
+				b[-1] = Vector4(0, 0, 0, q.gone + d)
+			if a.size() == 1 or d > q.gap:
+				if a.size() > 1:
+					q.gone += d
+					q.last = p
+				a.append(Vector4(p.x, p.y, p.z, fx.clock))
+				b.append(Vector4(0, 0, 0, q.gone))
+			till = maxf(till, fx.clock + q.life)
+		elif (tip if q.blade else p).distance_to(q.last) > 0.05 or a.is_empty():
 			var now := tip if q.blade else p
 			if a.size(): q.gone += now.distance_to(q.last)
 			a.append(Vector4(p.x, p.y, p.z, fx.clock))
@@ -523,7 +542,7 @@ func bird(size: float, secs: float, p := {}) -> Part:
 
 ## A light on the world.   p: on, at, d
 func lamp(r: float, strong: float, secs: float, p := {}) -> void:
-	var c: Vector4 = (fx._pal(p.c) if p.has("c") else pal)[1]
+	var c: Vector4 = p.get("rgb", (fx._pal(p.c) if p.has("c") else pal)[1])      # rgb: a colour of its own, a Vector4
 	var m := maxf(c.x, maxf(c.y, c.z)) + 0.001
 	fx._lit.append({"one": self, "at": at, "on": p.get("on", ""), "off": p.get("at", Vector3(0, 0.6, 0)), "c": Color(c.x / m, c.y / m, c.z / m).linear_to_srgb(), "e": strong, "r": r * sqrt(k), "born": fx.clock + float(p.get("d", 0.0)), "t": secs, "over": INF, "n": randf()})
 	if secs <= 0.0: stays = true

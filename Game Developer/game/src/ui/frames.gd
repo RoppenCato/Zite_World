@@ -110,6 +110,13 @@ func _frame(at: Vector2, u: Unit, face: UiPortrait, turned: bool) -> void:
 	var fx := at.x + (W + FACE * 0.5 - 4.0 if turned else FACE * 0.5)
 	var f := Vector2(fx, at.y + FACE * 0.5)
 	var x := at.x if turned else at.x + FACE - 6.0
+	if turned and UiHud.thing(u):      # no foe: its name, and what he laid on it
+		var n := u.name if u.name else u.id.capitalize()
+		var wide_ := minf(W, UiLook.wide(n, 17, UiLook.strong)) + 28.0
+		UiLook.lay(self, "plate", Rect2(at.x, at.y + 4.0, wide_, 32.0))
+		UiLook.write_in(self, n, Vector2(at.x + wide_ * 0.5, at.y + 26.0), W, 17, UiLook.hue("head"), UiLook.strong, 0.5, 2.0)
+		_spots.append([Rect2(at.x, at.y, wide_, 38.0), Callable()])
+		return _auras(Vector2(at.x, at.y + 44.0), u, true)
 	var low := Color("4a2030") if turned and u.foe else Color("1d2b66")
 	UiLook.lay(self, "plate", Rect2(x - (4.0 if turned else 16.0), at.y + 4.0, W + 20.0, 78.0))
 	draw_circle(f, FACE * 0.42, low.darkened(0.25), true, -1.0, true)
@@ -177,7 +184,8 @@ func _auras(at: Vector2, u: Unit, turned: bool) -> void:
 	for bad: bool in ([true, false] if turned else [false, true]):
 		var x := at.x
 		var any := false
-		for a in u.auras:
+		var L: Array = u.auras.filter(func(a: Dictionary) -> bool: return a.has("good")) if not bad else []      # his elixirs first: they stay longest, so the short ones do not push them about
+		for a in L + u.auras.filter(func(q: Dictionary) -> bool: return not q in L):
 			if bool(a.get("bad", false)) != bad or a.get("hidden", false): continue
 			if x > at.x + W + (FACE if not turned else 10.0) - AURA:
 				x = at.x

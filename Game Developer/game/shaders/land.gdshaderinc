@@ -9,6 +9,7 @@ global uniform sampler2DArray w_zones : filter_linear, repeat_disable;         /
 global uniform sampler2D w_beyond : filter_linear, repeat_disable;             // past the edge of the map: how high, how rough
 global uniform sampler2D w_crown : filter_linear, repeat_disable;              // seen from above: r how much of the sky is left under trees and beside walls, g 1 less how much blossom hangs over a place (src/world/crown.gd)
 global uniform vec4 w_land;                                                    // half the land's width, metres between points, points a side, half the width of what lies beyond
+global uniform vec4 w_deep;                                                    // how far the eye is under the water, and how high its face stands there (src/world/deep.gd)
 vec2 land_uv(vec2 p){ return ((p+w_land.x)/w_land.y+.5)/w_land.z; }
 bool on_land(vec2 p){ return max(abs(p.x),abs(p.y))<=w_land.x; }
 float land_at(vec2 p){ int n=int(w_land.z); vec2 t=clamp((p+w_land.x)/w_land.y,vec2(0.),vec2(w_land.z-1.)); ivec2 i=min(ivec2(t),ivec2(n-2)); vec2 f=t-vec2(i);

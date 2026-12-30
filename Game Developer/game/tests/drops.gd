@@ -11,6 +11,7 @@ var far_ := 0.0
 var worst := ""
 
 func play() -> void:
+	if DisplayServer.get_name() == "headless": get_window().size = Vector2i(1600, 900)      # else the bars cover all of the glass and nothing can be clicked
 	Save.began = true
 	Camps.on = false
 	Mobs.clear()
@@ -18,6 +19,7 @@ func play() -> void:
 	Bus.it.got.connect(func(_i: Dictionary, _n: int) -> void: took += 1)
 	await _bodies(int(Main.args.get("n", "200")))
 	if Main.args.get("bosses", "1") == "1": await _bosses()
+	await _names()
 	await _bag()
 	await _kept()
 	await _away()
@@ -135,6 +137,19 @@ func _near(q: Drops.Piece, d := 2.0) -> void:
 	main.view.yaw = -PI * 0.5
 	await step(20)
 
+## Many names: from every side they stand clear of each other.
+func _names() -> void:
+	await _one("epic", 9)
+	var on := 0
+	var most := 0
+	for i in 24:
+		main.view.yaw = TAU * i / 24.0
+		await step(12)
+		var R: Array = Drops._tag_at.values()
+		most = maxi(most, R.size())
+		for a in R.size(): for b in a: if (R[a] as Rect2).intersects(R[b]): on += 1
+	want(on == 0 and most > 5, "nine names from all sides: none lies on another (%d do; %d at once)" % [on, most])
+
 ## The bag full: it stays and says so, once; with room it is taken by E, by F, by a click.
 func _bag() -> void:
 	for i in Sheet.bag.size(): Sheet.bag[i] = {"item": Items.make("sword_02"), "n": 1}
@@ -163,7 +178,8 @@ func _bag() -> void:
 	q = await _one("uncommon")
 	await _near(q, 5.0)
 	await secs(0.5)
-	click(main.view.cam.unproject_position(q.node.position))
+	var at: Vector2 = main.view.cam.unproject_position(q.node.position)
+	click(at)
 	await step(6)
 	want(not q in Drops.list, "a click on it from five metres off takes it")
 	by.click += 1

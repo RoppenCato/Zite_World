@@ -130,7 +130,7 @@ func _lands() -> void:
 		for t: UiBeastTile in B.tiles:
 			if t.fill > 0.0: want(false, "%s shows its colours and he never felled one" % t.id)
 			if t._tex == null: want(false, "%s has no picture on its page" % t.id)
-			if t.card().title != "???": want(false, "the card of %s gives its name away" % t.id)
+			if t.card().title != UiBeastLore.row(t.id).name: want(false, "the card of %s does not say its name" % t.id)
 		await _words(l.id)
 		await until(func() -> bool: return B.stage._came >= 1.0 and B.stage._was == l.id, 8.0)
 		await pic("night_" + l.id)
@@ -242,7 +242,7 @@ func _search() -> void:
 	await secs(0.4)
 	let("forward")
 	want(hero().at.distance_to(at) < 0.1, "a letter does not walk him off (%.2f m)" % hero().at.distance_to(at))
-	for w: String in ["gloves", "gloves 20", "20", "copper", "trinket", "slime", "sword", "zzzz"]:
+	for w: String in ["gloves", "gloves 20", "20", "copper", "trinket", "slime", "skarn", "sword", "zzzz"]:      # Skarn is not felled: his name leads to him all the same
 		B._field.text = w
 		_quick("the search for " + w, func() -> void: B._field.text_changed.emit(w))
 		await secs(0.5)
@@ -263,7 +263,7 @@ func _search() -> void:
 	for item: String in ["warrior_hands_04", UiBeastLore.loot("green_slime").things[0].id, UiBeastLore.loot("skarn").own[0]]:
 		Ui.open("beasts", {"item": item})
 		await secs(0.5)
-		want(B.page == "find" and B.found.size() > 0, "%s: %d leave it" % [item, B.found.size()])
+		want(B.found.size() > 0 and B.page == ("one" if B.found.size() == 1 else "find") and B.thing == item, "%s: %d leave it, on the page '%s'" % [item, B.found.size(), B.page])
 		await _words("item " + item)
 		await pic("item_" + item)
 	want("skarn" in B.found.map(func(q: Dictionary) -> String: return q.id), "Skarn's own thing leads to Skarn")

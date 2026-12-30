@@ -332,10 +332,7 @@ static func in_hub() -> bool: return _hub != "" and not lawless
 ## How much further the eye of one carries, by the levels: far lower ones hardly mind him.
 static func dares(m: Mob) -> float: return clampf(1.0 + (m.level - hero_level()) * 0.07, 0.3, 1.4) * noticed()
 ## What makes him small or quiet has him noticed from so much less far: the Tiny Tea ("seen": 0.5 on an aura of his).
-static func noticed() -> float:
-	var n := 1.0
-	for a in him().auras: if a.has("seen"): n *= float(a.seen)
-	return n
+static func noticed() -> float: return him().times("seen")
 static func hero_level() -> int: return maxi(him().level, Sheet.level)
 ## How many are about a special now.
 static func busy() -> int:

@@ -308,7 +308,7 @@ class Lay:
             d = self.base(t) + (b[0][1] + .15) * s - min(high(*q) for q in self.foot(t, -.3))
             if d > .1: t["y"] = round(t.get("y", 0) - min(d, most * b[1][1] * s), 2)
 
-    JOIN = ("wall", "terrace", "stairs", "bridge", "deck", "walkway", "balustrade", "canal", "gate", "palisade", "fence", "jetty", "quay", "plaza", "zite_anchor", "waystone")
+    JOIN = ("dawn_floor", "dawn_landing", "wall", "terrace", "stairs", "bridge", "deck", "walkway", "balustrade", "canal", "gate", "palisade", "fence", "jetty", "quay", "plaza", "zite_anchor", "waystone")
     def clash(self):
         """Things that stand in one another: a point of one's solid well inside the other's. A small one goes; two great ones are told of."""
         A = []; gone = set()
@@ -425,6 +425,7 @@ class Lay:
         if picture: self.picture()
         f = os.path.join(GAME, "world", "places", self.id + ".json"); row = lambda q: json.dumps(q, separators=(",", ":"))
         routes = {k: self.route(v["x"], v["z"], v.get("y")) for k, v in self.spots.items()} if check else {}; t = self.trod(routes); worn = '"earth":%s,\n"trod":%s,\n' % (row(self.earth()), row(t)) if t else ""
+        if getattr(self, "paved", None): worn += '"paved":%s,\n' % row(self.paved)      # under slabs that lie on the ground no loose stones come up
         with open(f, "w", newline="\n") as o: o.write('{"id":"%s","x":%g,"z":%g,"r":%g,\n%s"spots":{%s},\n"things":[\n%s\n]}\n' % (self.id, self.cx, self.cz, self.r, worn, ",\n".join('"%s":%s' % (k, row(v)) for k, v in self.spots.items()), ",\n".join(row(t) for t in self.things)))
         if check: self.write_ways(routes)
         tri = sum(KIT[t["m"]]["tris"] for t in self.things); print("%s: %d things, %d kinds, %dk triangles, %d solids, %d spots%s" % (self.id, len(self.things), len({t["m"] for t in self.things}), tri / 1000, len(self.solids()), len(self.spots), "".join("\n   " + n for n in self.notes[:60])))

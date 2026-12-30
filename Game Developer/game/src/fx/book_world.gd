@@ -72,7 +72,9 @@ func _rank(e: FxOne) -> int:
 	e.k = 1.0
 	return best
 
-## A piece springs out of a body: a burst where it leaves it, and a tail behind it as it flies. The rarer, the longer the tail and the higher the sparks.  {from, to, t: seconds in the air, high: metres, rarity, colour}; whoever throws it calls move() each frame, else it flies by itself
+## A piece springs out of a body and the eye must find it at once, at noon too: it shines itself, in a ball of its colour, before a broad arc that stays in the air behind it. Just before the top all is drawn in, and at the top, at half its time,
+## it opens (Melvin's sounds open there too). The legendary's arc stands whole until it lands and burns away from where it began. Common: hardly anything.
+## {from, to, t: seconds in the air, high: metres, rarity, colour, node: the piece}; whoever throws it calls handle.move(place) each frame; without `node` it finds the way by itself.
 func drop_fly(e: FxOne) -> void:
 	var best := _rank(e)
 	var secs := e.num("t", 0.8)
@@ -83,27 +85,49 @@ func drop_fly(e: FxOne) -> void:
 	e.unit = null
 	e.at = e.from
 	e.hold(0.3)
+	# out of the body
 	e.flare(1, 0.2 * s, 1.35 * s, 0.24 + 0.05 * best, {"fix": true, "near": 0.4, "rays": 7.0 + best, "turn": 0.6})
-	e.swarm([12, 20, 32, 48, 72][best], 1, 0.55 + 0.12 * best, {"fix": true, "r0": 0.1, "r1": 0.8 + 0.45 * best, "dir": Vector3.UP, "tight": 0.45, "fall": 7.0, "s0": 0.06 + 0.012 * best, "s1": 0.02, "stretch": 1.8, "add": 0.5})
+	e.swarm([6, 20, 32, 48, 72][best], 1, 0.55 + 0.12 * best, {"fix": true, "r0": 0.1, "r1": 0.8 + 0.45 * best, "dir": Vector3.UP, "tight": 0.45, "fall": 7.0, "s0": 0.06 + 0.012 * best, "s1": 0.02, "stretch": 1.8, "add": 0.5})
 	if best >= 1: e.ground(2, 1.1 + 0.8 * best, 0.45 + 0.06 * best, {"fix": true, "at": Vector3(0, Fx.ground(e.from.x, e.from.z) - e.from.y, 0), "add": 0.32})
-	if best >= 2: e.flare(4, 0.3 * s, 1.5 * s, 0.4, {"fix": true, "near": 0.3, "a": 0.8, "add": 0.32})
 	if best >= 3: e.beam(2, e.from, e.from + Vector3(0, 3.5 * best - 5.0, 0), 0.30 * best, 0.9, {"a": 0.8, "add": 0.32})
-	if best >= 4:
-		e.flare(3, 0.5, 1.6, 0.45, {"fix": true, "near": 0.3})
-		e.swarm(20, 8, 1.1, {"fix": true, "r0": 0.2, "r1": 2.4, "dir": Vector3.UP, "tight": 0.3, "fall": 3.0, "s0": 0.34, "s1": 0.06, "spin": 1.5, "c": "gold"})
 	# what goes with it
-	e.flare(0, 0.32 + 0.13 * best, 0.32 + 0.13 * best, 0.0, {"a": 0.75, "add": 0.4})
-	e.flare(1, 0.26 + 0.12 * best, 0.26 + 0.12 * best, 0.0, {"rays": 5.0, "turn": 3.0, "a": 0.8})
-	e.trail(1, 0.09 + 0.045 * best, 0.20 + 0.09 * best, {"add": 0.4})
-	if best >= 3: e.trail(0 if best == 4 else 1, 0.05 + 0.05 * best, 0.35 + 0.08 * best, {"a": 0.6})
-	e.emit(16.0 + 14.0 * best, 8, {"life": 0.5 + 0.14 * best, "s0": 0.10 + 0.025 * best, "s1": 0.02, "wide": 0.10 + 0.03 * best, "wild": 0.5, "fall": 1.2, "add": 0.6})
-	if best >= 2: e.emit(20.0, 1, {"life": 0.7, "s0": 0.05, "s1": 0.015, "wide": 0.1, "wild": 1.2, "fall": 5.0, "stretch": 1.4, "of": 0})
-	e.lamp(3.0 + best, 0.9 + 0.6 * best, 0.0, {"at": Vector3.ZERO})
+	if best == 0:
+		e.trail(1, 0.05, 0.22, {"add": 0.4, "a": 0.7})
+		e.later(secs * 0.5, func() -> void: e.swarm(6, 8, 0.4, {"fix": true, "r0": 0.05, "r1": 0.25, "s0": 0.26, "s1": 0.04, "spin": 1.0, "add": 0.4}))
+	else:
+		if e.o.get("node") is Node3D: Fx.coat(e.o.node, ["steel", "nature", "frost", "shadow", "gold"][best], secs, 0.55 + 0.08 * best, 0.0)
+		var r := 0.42 + 0.13 * best
+		e.flare(2, r, r, 0.0, {"near": -0.55, "low": true, "turn": 1.2, "a": 0.9, "add": 0.22})      # behind the piece: one sees it dark or light before its colour
+		e.flare(0, r * 2.1, r * 2.1, 0.0, {"near": -0.6, "low": true, "a": 0.9, "add": 0.35})
+		e.flare(1, r * 1.9, r * 1.9, 0.0, {"near": -0.5, "low": true, "rays": 5.0 + best, "turn": 2.4, "a": 0.8, "add": 0.4})
+		var way: float = e.from.distance_to(e.o.get("to", e.from)) + 2.2 * e.num("high", 1.4 + 0.7 * best)
+		e.trail(5, [0.0, 0.17, 0.26, 0.36, 0.50][best], [0.0, 0.75, 1.0, 1.25, secs * 1.55][best], {"gap": maxf(0.06, way / 27.0), "add": 0.22, "a": 0.95})
+		e.trail(1, 0.05 + 0.05 * best, 0.30 + 0.06 * best, {"add": 0.5})
+		e.emit(26.0 + 22.0 * best, 1, {"life": 0.6 + 0.12 * best, "s0": 0.045 + 0.012 * best, "s1": 0.015, "wide": 0.10 + 0.05 * best, "wild": 0.7 + 0.15 * best, "fall": 6.0, "stretch": 1.6, "add": 0.45})
+		e.emit(10.0 + 9.0 * best, 8, {"life": 0.7 + 0.16 * best, "s0": 0.14 + 0.035 * best, "s1": 0.02, "wide": 0.15 + 0.06 * best, "wild": 0.4, "fall": 1.0, "add": 0.5})
+		e.lamp(3.5 + 1.2 * best, 1.1 + 0.7 * best, 0.0, {"at": Vector3.ZERO})
+		if best >= 3: e.later(secs * 0.5 - 0.26, func() -> void: e.swarm(32, 1, 0.26, {"r0": 0.7 + 0.4 * best, "r1": 0.1, "ease": -2.0, "s0": 0.05, "s1": 0.09, "stretch": 1.5, "add": 0.45}))
+		e.later(secs * 0.5, _opens.bind(e, best))
 	if not e.o.has("node") and e.o.has("to"):
 		var high := e.num("high", 1.4 + 0.7 * best)
 		e.each(func(_dt: float) -> void:
 			var u := minf(e.t / secs, 1.0)
 			e.move(e.from.lerp(e.to, u) + Vector3(0, high * 4.0 * u * (1.0 - u), 0)))
+
+## The top of the arc: it opens. A star of rays, a ring, sparks that rain out of it; for the legendary a blossom of gold and stars that sink to the ground.
+func _opens(e: FxOne, best: int) -> void:
+	var s: float = [0.0, 1.2, 1.9, 2.8, 4.6][best]
+	var secs := 0.34 + 0.11 * best
+	e.flare(3, s * 0.12, s * 0.42, secs * 0.9, {"fix": true, "near": -0.4, "low": true, "add": 0.15})      # painted: this is what one sees before a pale sky
+	e.flare(1, s * 0.55, s, secs, {"fix": true, "near": 0.3, "rays": 7.0 + 2.0 * best, "turn": 0.35, "add": 0.35})
+	e.flare(0, s * 0.5, s * 0.9, secs, {"fix": true, "near": -0.5, "low": true, "a": 0.7, "add": 0.4})
+	if best >= 2: e.flare(4, s * 0.45, s * 0.95, secs * 0.8, {"fix": true, "a": 0.6, "add": 0.22})      # outside the star, or the two are a wheel
+	e.swarm(6, 8, secs + 0.1, {"fix": true, "r0": 0.02, "r1": s * 0.14, "s0": 0.35 + 0.22 * best, "s1": 0.05, "spin": 0.7, "add": 0.35})
+	e.swarm([0, 20, 32, 48, 110][best], 1, 0.7 + 0.14 * best, {"fix": true, "r0": 0.1, "r1": s * 0.62, "fall": 5.0, "s0": 0.05 + 0.012 * best, "s1": 0.015, "stretch": 2.0, "add": 0.4})
+	e.lamp(5.0 + 2.5 * best, 1.5 + 1.0 * best, secs, {"at": Vector3.ZERO})
+	if best >= 4:
+		e.swarm(32, 8, 1.7, {"fix": true, "r0": 0.3, "r1": 3.0, "fall": 2.2, "s0": 0.42, "s1": 0.08, "spin": 1.4, "add": 0.35, "c": "gold"})
+		e.flare(4, 0.3, 4.6, 0.75, {"fix": true, "a": 0.7, "add": 0.22, "c": "gold"})
 
 ## Has a piece just come down here? If not it has lain there: a save was loaded, or he comes back to it.
 func _new(e: FxOne) -> bool:

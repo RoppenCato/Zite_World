@@ -16,6 +16,10 @@ extends Node3D
 ## All goes by `clock` (fxT in the shaders): when the game stands, the sparks stand.
 
 static var it: Fx
+static var gold := 0.0                     ## how far the sky is gone over to the gold of the dawn scene, 0 to 1 (dawn_light); the sky reads it
+static var hush := 0.0                     ## how far the light of the world is taken back in it, 0 to 1: at 1 it is as before the first bird
+static var gold_to := 0.0
+static var hush_to := 0.0
 static var floor_: Variant = null          ## a test's own floor: its height; null: the land
 
 class Handle:
@@ -42,10 +46,10 @@ const POINTS := 32
 const LAMPS := 12
 const MOST := 140                          ## so many effects at once; then the oldest that is only for show ends
 ## What a part is drawn with: its shader, when it is drawn among the see-through things.
-const LOOKS := {"ground": ["ground", 1], "ground2": ["ground", 2], "low": ["flare", 2], "smoke": ["swarm", 3], "shell": ["shell", 4], "flame": ["flame", 5], "swarm": ["swarm", 6], "flare": ["flare", 6], "beam": ["beam", 6], "slash": ["slash", 7], "bird": ["bird", 6],
+const LOOKS := {"ground": ["ground", 1], "front": ["front", 1], "ground2": ["ground", 2], "low": ["flare", 2], "smoke": ["swarm", 3], "shell": ["shell", 4], "flame": ["flame", 5], "swarm": ["swarm", 6], "flare": ["flare", 6], "beam": ["beam", 6], "slash": ["slash", 7], "bird": ["bird", 6],
 	"bolt": ["bolt", 8], "ice": ["ice", 0], "glass": ["glass", 3], "rock": ["rock", 0], "mark": ["mark", 30]}
 const TEX := {"noise": "noise", "sprites": "sprites", "runes_a": "runes_a", "runes_b": "runes_b", "masks": "ground", "streak": "streak"}
-const SHADES := ["ground", "flare", "swarm", "shell", "flame", "beam", "slash", "bird", "bolt", "ice", "glass", "rock", "mark", "trail", "mote", "skin", "ghost"]
+const SHADES := ["ground", "front", "flare", "swarm", "shell", "flame", "beam", "slash", "bird", "bolt", "ice", "glass", "rock", "mark", "trail", "mote", "skin", "ghost"]
 
 var clock := 1.0
 var ones: Array[FxOne] = []
@@ -148,6 +152,11 @@ func start() -> void: name = "Fx"
 func _ready() -> void:
 	it = self
 	floor_ = null
+	FxBoard.list.clear()
+	gold = 0.0
+	hush = 0.0
+	gold_to = 0.0
+	hush_to = 0.0
 	FxMesh.fresh()
 	_scenario = get_world_3d().scenario
 	_land()
@@ -158,7 +167,7 @@ func _ready() -> void:
 	for i in TRAILS:
 		var m := _mat("trail", 6)
 		var r := _instance(FxMesh.of("strip60"), m)
-		RenderingServer.instance_set_custom_aabb(r, AABB(Vector3.ONE * -500, Vector3.ONE * 1000))
+		RenderingServer.instance_set_custom_aabb(r, AABB(Vector3(-4000, -600, -4000), Vector3(8000, 2400, 8000)))      # its points are places in the world: a box smaller than the land hides it out there
 		_trails.append({"r": r, "m": m, "one": null, "till": 0.0})
 	for i in LAMPS:
 		var l := OmniLight3D.new()
@@ -168,7 +177,7 @@ func _ready() -> void:
 		l.light_specular = 0.3
 		add_child(l)
 		_lamps.append(l)
-	books = [FxPlain.new(), FxMage.new(), FxWarrior.new(), FxMobs.new(), FxBosses.new(), FxWorld.new()]
+	books = [FxPlain.new(), FxMage.new(), FxWarrior.new(), FxMobs.new(), FxBosses.new(), FxWorld.new(), FxDawn.new()]
 	for b in books:
 		for m: Dictionary in (b.get_script() as Script).get_script_method_list():
 			if not str(m.name).begins_with("_"): _where[m.name] = Callable(b, m.name)
@@ -248,7 +257,7 @@ func _warm() -> void:
 	var at := cam.global_position - cam.global_basis.z * 6.0
 	for k: String in LOOKS:
 		var e := FxOne.new(self, "warm", {"at": at}, {})
-		var p := e.part(k, {"ground": "box", "ground2": "box", "mark": "box", "shell": "ball", "flame": "flame5", "swarm": "swarm12", "smoke": "swarm12", "beam": "strip24", "slash": "strip40", "bird": "bird", "bolt": "bolt", "ice": "crystals9", "glass": "crystals9", "rock": "rock"}.get(k, "quad"), Transform3D(Basis.from_scale(Vector3.ONE * 0.02), Vector3.ZERO), 0.4, {"a": 0.004})
+		var p := e.part(k, {"ground": "box", "ground2": "box", "front": "box", "mark": "box", "shell": "ball", "flame": "flame5", "swarm": "swarm12", "smoke": "swarm12", "beam": "strip24", "slash": "strip40", "bird": "bird", "bolt": "bolt", "ice": "crystals9", "glass": "crystals9", "rock": "rock"}.get(k, "quad"), Transform3D(Basis.from_scale(Vector3.ONE * 0.02), Vector3.ZERO), 0.4, {"a": 0.004})
 		p.free = true
 		ones.append(e)
 
@@ -380,7 +389,27 @@ func tick(dt: float) -> void:
 			q.till = 0.0
 			RenderingServer.instance_set_visible(q.r, false)
 	_light(dt)
+	FxBoard.tick(dt)
+	gold = move_toward(gold, gold_to, dt * 0.5)      # never at once, whatever ends the scene
+	hush = move_toward(hush, hush_to, dt * 0.5)
+	_charm(dt)
 	if _later.size(): undress()
+
+## The scrolls that have taken on the weapon in his hand: from +5 it has a light of its own (weapon_plus). Looked at twice a second; nobody need call it.
+func _charm(dt: float) -> void:
+	_looks -= dt
+	if _looks > 0.0: return
+	_looks = 0.5
+	var u := Combat.hero
+	var n := Items.plus(Sheet.gear.get("weapon", {})) if u and not u.dead else 0
+	if n < 5: n = 0
+	if n == _plus and (n == 0 or _charmed and _charmed.one and not _charmed.one.gone and _charmed.one.unit == u): return
+	if _charmed: _charmed.stop()
+	_plus = n
+	_charmed = play("weapon_plus", {"unit": u, "n": n}) if n else null
+var _looks := 0.0
+var _plus := 0
+var _charmed: Handle
 
 ## Whom she has chosen is told to all that is drawn: nothing solid may stand between him and the eye (fx.gdshaderinc, `way`).
 func _whom() -> void:

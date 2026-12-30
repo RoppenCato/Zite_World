@@ -47,7 +47,7 @@ func lay(q: Dictionary, by: Object = null, out: Control = null) -> void:
 		var st := Control.new()
 		st.custom_minimum_size = Vector2(90, 20)
 		st.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		st.draw.connect(func() -> void: UiScrolls.stars(st, Vector2(0, 9), q.scrolls))
+		st.draw.connect(func() -> void: UiScrolls.sockets(st, Vector2(0, 9), q.scrolls))
 		_box.add_child(st)
 	for l: String in q.get("gave", []): _line(l, UiLook.hue("coin"), UiLook.soft, UiLook.size - 2)
 	if q.get("text", ""):
@@ -143,8 +143,36 @@ static func item(i: Dictionary, foot := "", worth := -1) -> Dictionary:
 		var no := Sheet.scroll_fits(UiScrolls.in_hand(), i)
 		q.foot = no if no else "Click: " + Items.scroll_said(UiScrolls.in_hand().id, i)
 		q.compare = []
+	var first: Dictionary = q.lines[0].duplicate() if q.get("lines") else {}      # beside what it is: how often a scroll takes, and who can use a thing
+	if i.get("kind", "") == "scroll":
+		first.r = _chance(str(i.id))
+		for w: String in [" It takes", " It always"]: if w in str(q.text): q.text = str(q.text).get_slice(w, 0) + (" If it fails, the place is used up." if w == " It takes" else "")      # how often stands above already
+	elif i.get("kind", "") == "material": first.r = ", ".join(Craft.users(i.id)).capitalize() if Craft.users(i.id).size() < 2 else ", ".join(Craft.users(i.id).map(func(w: String) -> String: return w.capitalize()))
+	if first.get("r"):
+		q.lines = q.lines.duplicate()
+		q.lines[0] = first
 	q.worth = maxi(0, worth)      # Items.card says itself what it sells for
 	return q
+
+## One price on a card: what the whole heap brings (n), or none where the stall has its own beside it (0).
+static func price(q: Dictionary, i: Dictionary, n: int) -> Dictionary:
+	q.lines = q.get("lines", []).filter(func(l: Dictionary) -> bool: return l.l != "Sells for" or n > 0).map(func(l: Dictionary) -> Dictionary:
+		if l.l != "Sells for": return l
+		var o := l.duplicate()
+		o.r = UiLook.num(int(i.get("worth", 0)) * n)
+		return o)
+	return q
+
+static func _chance(id: String) -> String:
+	var S: Dictionary = Data.table("items").gear.scrolls.strengths
+	for k: String in S: if "_%s_" % k in id and float(S[k].takes) < 1.0: return "Takes %d %%" % roundi(float(S[k].takes) * 100.0)
+	return "Always takes"
+
+## What an elixir does, without how long: that runs beside it.
+static func _brew(id: String) -> String:
+	var t := str(Items.card(Items.make(id)).get("text", ""))
+	var r := RegEx.create_from_string(",? for \\d+ minutes")
+	return r.sub(t, "").replace(" One strong elixir at a time.", "").replace(" Sip it.", "")
 
 ## rank 0: the one he has, or the first.
 static func ability(id: String, rank := 0, foot := "") -> Dictionary:
@@ -179,7 +207,7 @@ static func aura(a: Dictionary) -> Dictionary:
 	var left := float(a.get("left", 0))
 	var name_ := str(a.get("name", ""))
 	if name_ == "": name_ = str(Rules.ability(str(a.get("id", ""))).get("name", str(a.get("id", "")).capitalize()))
-	return {"title": name_, "colour": UiLook.hue("bad" if a.get("bad", false) else "head"), "text": a.get("text", ""), "sub": "%s left" % UiLook.time(left) + (" s" if left < 90.0 else "") if float(a.get("of", 0)) > 0.0 else "", "right": "x%d" % int(a.stacks) if int(a.get("stacks", 1)) > 1 else ""}
+	return {"title": name_, "colour": UiLook.hue("bad" if a.get("bad", false) else "head"), "text": _brew(a.good) if a.get("good", "") else a.get("text", ""), "foot": "Right click: be rid of it" if a.get("good", "") else "", "sub": "%s left" % UiLook.time(left) + (" s" if left < 90.0 else "") if float(a.get("of", 0)) > 0.0 else "", "right": "x%d" % int(a.stacks) if int(a.get("stacks", 1)) > 1 else ""}
 
 ## A talent with what it gives now and at the next point. t: its row in data/talents.json, tree: the tree's.
 static func talent(t: Dictionary, tree: Dictionary, missing := []) -> Dictionary:

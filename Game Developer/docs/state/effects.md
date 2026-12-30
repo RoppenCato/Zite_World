@@ -33,18 +33,43 @@ Owner: Stan. `game/src/fx/`, `game/data/fx.json` (368 rows), `game/shaders/`. Ev
 ## What falls (Robin, 2026-12-30: "a flashy glow thats their rarity")
 
 - `drop_fly` as it leaves the body, `loot_glow` from its first touch of the ground until it is taken, `drop_taken` as it goes into him (`src/combat/drops.gd` calls them, Neil). Common: a glint. Uncommon: a soft green light. Rare: rays that turn, a low beam, sparks. Epic: a pillar of 19 m, two rings of signs. Legendary: for two seconds the ground is gold ten metres round and stars come down into it, then a pillar of 34 m stays. Nothing is laid over the picture and the eye stands still.
+- The flight (`drop_fly`): the piece shines itself (a coat of light), a ball of its colour is painted behind it, a broad arc of threads stays in the air behind it (trail kind 5); just before the top the light is drawn in, and at the top, at half of `t`, it opens, when Melvin, SD's sounds open. The legendary's arc stands whole until it lands and burns away from where it began.
 - A light that is only light is lost at noon on snow and sand. So all of it is a third light and the rest paint (`add` 0.32), and common and rare have a darker shade of their colour on the ground under them.
 - Twelve at once on the ground: 0.05 to 0.1 ms of the card, 0.25 when all twelve are legendary; our own code 0.15 to 0.4 ms (1600x900, 2026-12-30).
 - A piece that has lain there before (a save is loaded, he comes back) stands without the two seconds: `loot_glow` is new only where a `drop_fly` has just come down, or with `old: false`.
 
+## Scrolls (Robin's additions, 4)
+
+- Over a piece on a board: `FxBoard.play("scroll_read", over, its rectangle)` while it is read (0.8 s, or `secs`), then `scroll_took` (with `strong`: 0 sure, 1 bold, 2 mad) or `scroll_lost`. Each is gone by itself; what it gives back is the card, to be freed if the reading is broken off.
+- The faint light of a weapon with five and more on it nobody need call: `fx.gd` looks twice a second at the weapon in his hand. Pale from +5, blue from +10, violet from +16, gold with stars from +22.
+- `sh tools/play.sh charms C:/folder`.
+
+## The dawn scene (`book_dawn.gd`, first half)
+
+- `dawn_answer {at, school, to}` as each small crystal is lit.
+- `dawn_light {at, from, opens, falls, left}` is a scene of 46 seconds on the times of the song `dawn_opens`; the head of the file says what it calls and when. `src/folk/dawn.gd` (Dale) plays both.
+- The sky follows two numbers, `Fx.gold` and `Fx.hush`; `sky.gd` reads them, and they glide back whatever ends the scene.
+- Its waves over the land are light, not paint (`front.gdshader`): they brighten what stands there, him too. The rings close to him are made of the same (`_ring`).
+- `dawnling_first`: the warm rim, the small sun behind it and the glints of the little dragon on its first rounds, put on by `dawn_light` until the song ends.
+- `"hole"` in `e.ground(...)`: so many metres round the middle stay free, where a stone stands.
+- If he goes 120 m away before the small one falls, it says `left`, ends, and can be played again.
+- `sh tools/play.sh daybreak C:/folder [only=answers,scene,left] [clock=7.5] [back=1]`: the light alone, on the stair. The quest whole: `dawn`, Dale's.
+
+## The little dragon (`book_dawn.gd`)
+
+- `dawnling_breath_fire _frost _thunder {from, to, t}`: a small jet from its mouth and a ring as of a smoker who is proud of it; it lands with the hit. `dawnling_come {at}` as it is there.
+- The light behind the tips of its wings (`dawnling_wings`) nobody need call: it is begun whenever it comes or breathes, takes the colour of what she last cast, shows only by its way, and ends with it.
+- `sh tools/play.sh breath C:/folder [only=wings,breath] [clock=23]`.
+
 ## What it costs
 
+- The dawn scene at 3440x1440: its lights at most 0.6 ms, the whole picture 5.6 (`W=3440 H=1440 sh tools/play.sh daybreak C:/folder cost=1`, 30 December). A test that measures the card sets `real = true`: else only every thirtieth step is drawn.
 At 3440x1440 with 60 effects alive: 0.5 to 0.6 ms on the card spread before the hero, 1.8 to 2.2 ms all close to the eye; 0.6 to 1.0 ms of our own code. Measured in the gallery on 2026-12-30.
 
 ## How it is tested
 
 - `sh tools/play.sh fx C:/folder only=m_meteor_hit,enrage` (pictures, evening and day), `cost=1` or `cost=near` with `W=3440 H=1440`.
-- `sh tools/play.sh loot C:/folder [at=snow,night] [far=1] [many=1]`, then `python tools/fx/loot.py C:/folder sheet.jpg`: all five rarities flying, lying and taken, and what twelve at once cost.
+- `sh tools/play.sh loot C:/folder [at=snow,night] [far=1] [many=1] [fly=1: the flight of real pieces]`, then `python tools/fx/loot.py C:/folder sheet.jpg`: all five rarities flying, lying and taken, and what twelve at once cost.
 - Every spell from her own eye, three foes round her: `cls=magician play="lvl 60; gear 60 epic; learn all; dummy 1.2 2.9 60; dummy 1 -2.9 60; target dummy 3.6; use m_meteor target; secs 1.2; strip meteor 12,6"`; `act nearer` six times: the eye close behind her.
 - What bosses lay over the ground, and a blow on a small foe: `sh tools/play.sh clouds C:/folder [who=queen_honeymaw,mawgrim|blows] [clock=0]`, then `python tools/fx/clouds.py C:/folder [C:/older] sheet.jpg`: how much is seen of the ground, of a mark's rim, of what lies there, of him and of the foe, with the clouds beside without. `!!` stands where less than a third of the ground, half of him or of the foe, or six tenths of a rim is left. Not faults: beams that are themselves the danger (Morvane's six hands, the lines of frost), and a rim that is just going out.
 - In the game: `play="secs 2; fx m_meteor_hit 9; secs 0.3; snap a"`; the signs too (`mark_circle`, `mark_ring`).

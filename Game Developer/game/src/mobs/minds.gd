@@ -35,6 +35,7 @@ static func _calm(m: Mob, dt: float) -> void:
 	if _sees(m, dt):
 		_notice(m)
 		return
+	if m.spot_.has("rival") and _quarrels(m, dt): return
 	var from := m.flat(m.home)
 	if m._said <= 0.0:
 		m._said = m.rng.randf_range(2.5, 7.5)
@@ -52,6 +53,30 @@ static func _calm(m: Mob, dt: float) -> void:
 			m.stuck = 0.0
 		else: m.goto(m._goal, m.K.walk, dt)
 
+## Two who quarrel (Camps._two) go round each other; by turns one threatens or snaps, and the other gives way a step. Nobody is hurt, and it is over as soon as one of them has seen him. False: there is nobody to quarrel with. (Ross)
+const SNAPS := [1.6, 3.4]
+static func _quarrels(m: Mob, dt: float) -> bool:
+	var p := m.spot_
+	var q: Dictionary = p.rival
+	var o := q.two[1 - int(p.nr)].mob as Mob
+	if o == null or o.dead or o.st != "calm": return false
+	if Mobs.clock >= q.next:
+		q.turn = 1 - int(q.turn)
+		q.at = Mobs.clock
+		q.next = Mobs.clock + m.rng.randf_range(SNAPS[0], SNAPS[1])
+		var w := m if q.turn == p.nr else o
+		var n := "warn" if w.rng.randf() < 0.3 else "attack"
+		w.fig.one(n, maxf(0.6, w.fig.long(n)))
+		if w.d < 40.0: w.sound("idle" if n == "warn" else "attack", 0.5, w.rng.randf_range(0.95, 1.08))
+	var since: float = Mobs.clock - q.at
+	var off := 1.2 + m.r + (-0.4 if q.turn == p.nr and since < 0.6 else 0.8 if q.turn != p.nr and since > 0.3 and since < 1.3 else 0.0)
+	var a := Mobs.clock * 0.2 + PI * int(p.nr)
+	var to: Vector3 = p.mid + Vector3(sin(a), 0, cos(a)) * off
+	if m.flat(to) > 0.2: m.goto(to, m.K.walk * (1.8 if since < 1.3 else 1.0), dt, false)
+	m.face = m.yaw_to(o.at)
+	m.turn = 6.0
+	return true
+
 ## In a beginner's land one at a time turns on him (`one` in spawns.json; Roland, GD after Ross's find 37): who lives there leaves him alone while another is at him, and BREATH seconds after.
 const BREATH := 8.0
 static func _taken(m: Mob) -> bool: return Mobs.clock - Mobs.at_him < BREATH or _another(m)
@@ -67,7 +92,7 @@ static func _sees(m: Mob, dt: float) -> bool:
 	m._eyes = 0.22 + m.rng.randf() * 0.1
 	if m.d > 40.0: return false
 	var h := m.him()
-	var see: float = m.K.see * Mobs.dares(m)
+	var see: float = m.K.see * Mobs.dares(m) * float(m.K.get("shy", 1.0))      # shy: it leaves him alone until he is so much nearer
 	if absf(angle_difference(m.yaw, m.yaw_to(h.at))) > 1.7: see *= 0.6
 	if m.d > see or absf(h.at.y - m.at.y) > 9.0: return false
 	Mobs.asks += 1
@@ -172,7 +197,10 @@ static func _special(m: Mob, h: Unit) -> bool:
 
 ## Whether it is its turn to aim at him.
 static func may_aim(m: Mob, s: Dictionary) -> bool:
-	if m is Boss or not s.kind in AIMS: return true
+	if m is Boss: return true
+	if s.get("alone", false):      # while one rolls the others wait: two such at one moment nobody can step out of
+		for u in Mobs.list: if u != m and u is Mob and not u.dead and u.move and u.move.o.get("id", "") == s.id: return false
+	if not s.kind in AIMS: return true
 	var red := float(s.get("told", 0.0)) > 0.0
 	var n := 0
 	for u in Mobs.list:

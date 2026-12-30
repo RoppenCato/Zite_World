@@ -18,6 +18,7 @@ var sun: DirectionalLight3D
 var env: Environment
 var him: OmniLight3D
 var _blown := 0.0
+var _gone := Vector2.ZERO           ## where the wind of all this time has carried what goes with it, in metres: never time times wind, or everything flies about when the wind changes after an hour
 var _grain := 1.0
 var _reach := 200.0
 
@@ -153,12 +154,14 @@ static func colour(v: Vector3) -> Color: return Color(v.x, v.y, v.z).linear_to_s
 func _shine(dt: float, jump: bool) -> void:
 	var M: Dictionary = now.M
 	var S: Vector3 = now.sun
-	_blown += dt * (3.0 + 5.0 * M.wind)
 	Shade.put("w_time", time)
 	Shade.put("w_eye", World.eye)
 	if World.walkers.size(): Shade.put("w_hero", World.walkers[0])
 	var a := 0.6 + 0.35 * sin(time * 0.011)
+	_blown += dt * (3.0 + 5.0 * M.wind)
+	_gone += Vector2(cos(a), sin(a)) * M.wind * dt
 	Shade.put("w_wind", Vector4(cos(a), sin(a), M.wind, _blown))
+	Shade.put("w_own", Vector4(now.get("heat", 0.0), now.get("witchlight", 0.0), _gone.x, _gone.y))
 	Shade.put("w_sun_dir", now.d)
 	Shade.put("w_sun", _v4(S, now.night))
 	Shade.put("w_up", M.up)

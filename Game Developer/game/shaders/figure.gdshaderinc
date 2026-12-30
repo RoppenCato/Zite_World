@@ -20,6 +20,7 @@ void fragment(){
   /* he dissolves into light from the feet up, with a bright edge */
   float edge=0.; if(fade>.002){ float k=textureLod(w_noise,vW.xy*.55+vW.z*.31,0.).g*.55+textureLod(w_noise,vW.zy*1.7,0.).b*.25+.2; float f=k-fade*1.12; if(f<0.) discard; edge=1.-smoothstep(0.,.09,f); }
   vec3 wn=normalize(vN)*(FRONT_FACING?1.:-1.); vec3 c=vC.rgb; float own=1.-vC.a;
+  if(w_wet.x+w_wet.y>.01){ c*=1.-.20*w_wet.x; /* snow stays on shoulders, hats and backs, as long as it falls */ c=mix(c,vec3(.80,.86,.95),w_wet.y*smoothstep(.62,.92,wn.y)*.72*(1.-own)); }
   float r=rim_of(NORMAL,VIEW), up=clamp(wn.y*.6+.55,0.,1.);
   ALBEDO=mix(c*(1.-own),vec3(1.,.95,.88),flash*.75);
   EMISSION=c*own*glow+vec3(1.,.93,.82)*flash*.55+rim.rgb*rim.a*r*up*(w_up*.55+w_side*.35)*(c*.7+.10)+vec3(.65,.85,1.)*edge*2.2;
@@ -29,4 +30,4 @@ void fragment(){
 void light(){ float a=ATTENUATION; if(LIGHT_IS_DIRECTIONAL) a*=cloud_shadow(vW.xz); DIFFUSE_LIGHT+=lit(NORMAL,LIGHT,LIGHT_COLOR,a,LIGHT_IS_DIRECTIONAL);
   float r=rim_of(NORMAL,VIEW), b=smoothstep(-.15,.75,dot(-VIEW,LIGHT)), h=max(dot(NORMAL,normalize(VIEW+LIGHT)),0.);
   SPECULAR_LIGHT+=LIGHT_COLOR*a*rim.a*(ALBEDO*.9+.06)*r*(.35+1.3*b)*.55/PI; 
-  SPECULAR_LIGHT+=LIGHT_COLOR*a*(ALBEDO*.6+.03)*smoothstep(.88,.985,h)*.30/PI; }
+  SPECULAR_LIGHT+=LIGHT_COLOR*a*(ALBEDO*.6+.03)*smoothstep(.88,.985,h)*mix(.30,.85,w_wet.x)/PI; }

@@ -1,6 +1,6 @@
 class_name Motes
 extends Node3D
-## What floats in the air (shaders/motes.gdshaderinc): pollen, petals, leaves, fireflies, snow, sand, embers, will-o'-the-wisps, spores, mist, rain, as each zone and the weather have it (data/moods.json, "air"; Moods and Weather give the amounts).
+## What floats in the air (shaders/motes.gdshaderinc): pollen, petals, leaves, fireflies, snow, sand, embers, will-o'-the-wisps, spores, mist, rain and what the lands' own weathers bring, as each zone and the weather have it (data/moods.json, "air"; Moods and Weather give the amounts).
 ## And the shafts of light between trees (shaft.gdshader), where a wood is thick (Plants.thick) and the hour has them ("rays").
 
 ## which form of the shader, how many on high, the box they fill, their colours where a zone says nothing else
@@ -17,7 +17,20 @@ const KINDS := {
 	"spores":    [7, 480, Vector3(38, 10, 38), "#6cf0ff", "#c08cff"],
 	"mist":      [8, 90, Vector3(130, 4, 130), "#ffffff", "#ffffff"],
 	"rain":      [9, 3400, Vector3(26, 16, 26), "#ffffff", "#ffffff"],
-	"splash":    [10, 900, Vector3(22, 1, 22), "#ffffff", "#ffffff"]}
+	"splash":    [10, 1500, Vector3(24, 1, 24), "#ffffff", "#ffffff"],
+	# the lands' own weathers
+	"petalwind": [11, 2600, Vector3(56, 11, 56), "#ff8cc4", "#ffd4e8"],
+	"starfall":  [12, 420, Vector3(64, 24, 64), "#cfe0ff", "#e4c4ff"],
+	"starland":  [13, 420, Vector3(64, 24, 64), "#cfe0ff", "#e4c4ff"],
+	"starfar":   [12, 260, Vector3(560, 190, 560), "#cfe0ff", "#e4c4ff"],
+	"sporelight":[14, 900, Vector3(70, 13, 70), "#5cf0ff", "#c88cff"],
+	"diamonds":  [15, 3000, Vector3(40, 13, 40), "#ffffff", "#ffffff"],
+	"crownlight":[16, 120, Vector3(900, 1, 900), "#ffdf9c", "#ffeec4"],
+	"cloudsea":  [17, 110, Vector3(720, 1, 720), "#ffffff", "#ffffff"]}
+## a kind that goes with another's strength
+const WITH := {"snowfar": "snow", "splash": "rain", "starland": "starfall", "starfar": "starfall"}
+## how much of a star's fall it goes in a second (its box is as high as it falls)
+const FALLS := {"starfall": 0.05, "starland": 0.05, "starfar": 0.030}
 ## a zone's own colours for a kind
 const OWN := {
 	"moonwhisper": {"fireflies": ["#7cfff0", "#ff9cf0"], "wisps": ["#9c8cff", "#6cf0ff"]},
@@ -29,6 +42,7 @@ const SHAFTS := 170
 var _of := {}
 var _shafts: MultiMeshInstance3D
 var _ray: ShaderMaterial
+var _heat: MeshInstance3D            ## the wall of trembling air over the desert (shimmer.gdshader)
 var _at := Vector3.INF
 var _hues := {}
 
@@ -37,11 +51,12 @@ func start() -> void:
 	for k: String in KINDS:
 		var q: Array = KINDS[k]
 		var o := MeshInstance3D.new()
-		o.mesh = _mesh(int(q[1] * share), hash(k))
-		var m := Shade.file("res://shaders/%s.gdshader" % ("motes_soft" if q[0] == 8 else "motes"))
+		o.mesh = _mesh(int(q[1] * share), hash("starfall" if k == "starland" else k))      # each ring belongs to its star
+		var m := Shade.file("res://shaders/%s.gdshader" % ("motes_soft" if q[0] in [8, 17] else "motes"))
 		m.set_shader_parameter("kind", float(q[0]))
 		m.set_shader_parameter("box", q[2])
 		if k == "petals": m.set_shader_parameter("trees", 1.0)
+		if FALLS.has(k): m.set_shader_parameter("drop", FALLS[k])
 		m.render_priority = 20 + int(q[0])
 		o.material_override = m
 		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -67,6 +82,14 @@ func start() -> void:
 	_shafts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shafts.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
 	add_child(_shafts)
+	_heat = MeshInstance3D.new()
+	_heat.mesh = Heaven.band(48)
+	_heat.material_override = Shade.file("res://shaders/shimmer.gdshader")
+	(_heat.material_override as ShaderMaterial).render_priority = -100      # before the water and all that floats, which it could not show
+	_heat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_heat.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+	_heat.visible = false
+	add_child(_heat)
 
 static func _mesh(n: int, dice: int) -> ArrayMesh:
 	var R := RandomNumberGenerator.new()
@@ -98,7 +121,7 @@ func tick(_dt: float, eye: Vector3) -> void:
 	var air: Dictionary = M.air
 	var under := eye.y < Land.height(eye.x, eye.z) - 1.0
 	for k: String in KINDS:
-		var a := float(air.get({"snowfar": "snow", "splash": "rain"}.get(k, k), 0.0))
+		var a := float(air.get(WITH.get(k, k), 0.0))
 		var o: MeshInstance3D = _of[k]
 		o.visible = a > 0.012 and not under
 		if not o.visible: continue
@@ -115,6 +138,9 @@ func tick(_dt: float, eye: Vector3) -> void:
 			sum += w
 		m.set_shader_parameter("hue", c[0] / maxf(sum, 0.01))
 		m.set_shader_parameter("hue2", c[1] / maxf(sum, 0.01))
+	var heat: float = Sky3.now.get("heat", 0.0) * (1.0 - 0.8 * float(Sky3.now.night))
+	_heat.visible = heat > 0.02 and World.level() > 0 and not under
+	(_heat.material_override as ShaderMaterial).set_shader_parameter("much", heat)
 	var S: Vector3 = Sky3.now.sun
 	_shafts.visible = M.rays > 0.02
 	_ray.set_shader_parameter("much", M.rays)

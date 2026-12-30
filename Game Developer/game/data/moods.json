@@ -14,11 +14,11 @@
 		"21.2": {"sun": ["#a48ce0", 0.42], "up": ["#5c62c4", 0.48], "side": ["#7c5cac", 0.42], "down": ["#4c3c74", 0.30], "top": "#1c2670", "mid": "#5c48a4", "hor": "#d078a4", "glow": ["#ff9c80", 0.7], "far": "#443488", "fog": ["#7058a4", 0.0012], "cloud": "#b478b4", "under": "#40387c", "stars": 0.6, "aurora": 0.6, "rays": 0.3},
 		"22.2": {"sun": ["#9fbcff", 0.44], "up": ["#4c62c4", 0.42], "side": ["#3c4aa0", 0.37], "down": ["#2c3478", 0.27], "top": "#0e184e", "mid": "#243684", "hor": "#5a66b0", "glow": ["#8fa6e8", 0.35], "far": "#3a2f7e", "fog": ["#3a4a9c", 0.0010], "cloud": "#7088cc", "under": "#26326e", "stars": 1.0, "aurora": 0.8, "rays": 0.3}
 	},
-	"_zones": "clock: [the hour of the day, the hour the zone looks like] in pairs: Evernight is always midnight. all: laid over every row of the zone (a colour instead of the row's; a number times the row's). rows: over one hour of the zone's own. ground: rock in the light, rock in its bands, sand, path, snow, mud, paving, special, how much special glows. grass: the foot of a blade against the land's colour, its tip, how high, how strongly tips glow by night. flowers: their colours. water: its shallows, its depth, how fast one stops seeing into it, how much it glows, how much of it is ice. air: what floats in it, [by day, by night]: pollen petals leaves fireflies snow sand embers wisps spores mist rain. grade: how full the colours, how hard the contrast, how light. mist: how much, how high over the ground it begins, how deep. wind, clouds (how many), high (thin ones), sun_high (the sun never stands higher than so many degrees). moon: how large (1 as ours), galaxy 0 to 1, big: the moon's place [way it lies, degrees up].",
+	"_zones": "clock: [the hour of the day, the hour the zone looks like] in pairs: Evernight is always midnight. all: laid over every row of the zone (a colour instead of the row's; a number times the row's). rows: over one hour of the zone's own. ground: rock in the light, rock in its bands, sand, path, snow, mud, paving, special, how much special glows. grass: the foot of a blade against the land's colour, its tip, how high, how strongly tips glow by night. flowers: their colours. water: its shallows, its depth, how fast one stops seeing into it, how much it glows, how much of it is ice. weather: of twelve pieces of time (about an hour) how many each kind of Weather.KINDS has. air: what floats in it, [by day, by night]: pollen petals leaves fireflies snow sand embers wisps spores mist rain. grade: how full the colours, how hard the contrast, how light. mist: how much, how high over the ground it begins, how deep. wind, clouds (how many), high (thin ones), sun_high (the sun never stands higher than so many degrees). moon: how large (1 as ours), galaxy 0 to 1, big: the moon's place [way it lies, degrees up].",
 	"zones": {
 		"sunblossom": {
 			"water": ["#6fdcd0", "#1a74b4", 0.45, 0.0, 0.0],
-			"weather": {"clear": 0.72, "clouds": 0.16, "rain": 0.08, "mist": 0.04},
+			"weather": {"clear": 6, "petalwind": 2, "rain": 2, "clouds": 1, "mist": 1},
 			"ground": ["#b4a894", "#8f8478", "#ecd6a4", "#c49a66", "#eef2ff", "#7a6a48", "#c2b8a6", "#7a9a5a", 0.0],
 			"grass": {"root": 0.42, "tip": "#a4cc54", "much": 0.42, "high": 1.0, "glow": 0.0}, "flowers": ["#ff8fc4", "#fffbe8", "#ffd83c", "#b48cff"],
 			"air": {"pollen": [1.0, 0.0], "petals": [0.35, 0.1], "fireflies": [0.0, 0.8]}, "grade": [1.10, 1.04, 1.0], "mist": [0.10, 0.0, 3.0], "wind": 1.0, "clouds": 0.55, "high": 0.4
@@ -27,7 +27,7 @@
 			"clock": [[0, 22.0], [5, 21.3], [8, 20.75], [16, 20.75], [20, 21.2], [24, 22.0]],
 			"all": {"sun": ["#b8a4ff", 0.80], "up": ["#7484ec", 1.45], "side": ["#8468d4", 1.35], "down": ["#2c8c94", 1.4], "fog": ["#5a58b4", 2.1], "glow": ["#c890ec", 0.8], "rays": 1.6}, "aurora": 0.7,
 			"water": ["#38d8cc", "#142c60", 0.6, 0.85, 0.0],
-			"weather": {"clear": 0.6, "mist": 0.28, "rain": 0.12},
+			"weather": {"clear": 6, "sporelight": 3, "rain": 2, "mist": 1},
 			"ground": ["#7a7a9c", "#5c5c84", "#a89cb0", "#7c6880", "#d8dcff", "#3c5058", "#8488a4", "#3c8c94", 0.9],
 			"grass": {"root": 0.75, "tip": "#58e0cc", "much": 0.52, "high": 1.15, "glow": 0.55}, "flowers": ["#ff7ce0", "#6cf0ff", "#b88cff", "#fff0ff"],
 			"air": {"fireflies": [0.9, 1.0], "spores": [1.0, 1.0], "wisps": [0.15, 0.3]}, "grade": [1.14, 1.05, 1.0], "mist": [0.75, 0.0, 4.5], "volume": 0.012, "wind": 0.55, "clouds": 0.4, "high": 0.5, "moon": 1.6
@@ -35,7 +35,7 @@
 		"dragonspine": {
 			"all": {"side": ["#a8b4f0", 1.25], "up": ["#7ca4ff", 1.15], "fog": ["#b4c4f8", 0.75], "top": "#1c5cd4"},
 			"water": ["#7ce4ea", "#1c68ac", 0.4, 0.0, 0.0],
-			"weather": {"clear": 0.66, "clouds": 0.2, "snow": 0.14},
+			"weather": {"clear": 6, "cloudsea": 3, "snow": 2, "clouds": 1},
 			"ground": ["#a890b8", "#7c6c9c", "#d4c4b4", "#a48c84", "#f4f6ff", "#6c6470", "#aca4b8", "#d08cf0", 1.0],
 			"grass": {"root": 0.66, "tip": "#b4c868", "much": 0.26, "high": 0.85, "glow": 0.0}, "flowers": ["#d88cf0", "#ffffff", "#8cb4ff", "#ffb8d8"],
 			"air": {"pollen": [0.3, 0.0], "snow": [0.10, 0.12]}, "grade": [1.10, 1.07, 1.0], "mist": [0.12, 0.0, 6.0], "wind": 1.3, "clouds": 0.6, "high": 0.7
@@ -44,7 +44,7 @@
 			"clock": [[0, 0], [4.2, 4.4], [6.2, 8.0], [8, 15.6], [19, 17.8], [20.4, 20.1], [21.5, 21.4], [24, 24]],
 			"all": {"sun": ["#ffdc98", 1.05], "side": ["#ccb4e0", 1.05], "fog": ["#e4d0dc", 0.8]},
 			"water": ["#74e8dc", "#1878bc", 0.35, 0.0, 0.0],
-			"weather": {"clear": 0.86, "clouds": 0.14},
+			"weather": {"clear": 6, "crownlight": 3, "rainbow": 2, "clouds": 1},
 			"ground": ["#d4c8b4", "#b4a490", "#f0dcb0", "#dcb888", "#f4f4ff", "#887858", "#e4dccc", "#94b46c", 0.0],
 			"grass": {"root": 0.48, "tip": "#bcd868", "much": 0.40, "high": 0.8, "glow": 0.0}, "flowers": ["#ff9ccc", "#ffffff", "#ffe070", "#c8a4ff"],
 			"air": {"petals": [1.0, 0.5], "pollen": [0.8, 0.0], "fireflies": [0.0, 0.5]}, "grade": [1.10, 1.03, 1.02], "mist": [0.05, 0.0, 3.0], "wind": 0.8, "clouds": 0.55, "high": 0.5
@@ -52,7 +52,7 @@
 		"goldsands": {
 			"all": {"sun": ["#ffd490", 1.08], "up": ["#7cb0f8", 0.95], "side": ["#dcb4b4", 1.05], "down": ["#e09c50", 1.35], "top": "#0c60c8", "mid": "#38a4e4", "hor": "#ffe0ac", "fog": ["#f0c8a4", 1.15], "far": "#dcb4cc"},
 			"water": ["#5cecd4", "#0c8ca0", 0.35, 0.0, 0.0],
-			"weather": {"clear": 0.84, "sand": 0.16},
+			"weather": {"clear": 6, "heat": 4, "sand": 2},
 			"ground": ["#e8a870", "#c87850", "#f8c884", "#e0a468", "#ffffff", "#b07c50", "#e4c090", "#4c8cb8", 0.25],
 			"grass": {"root": 0.70, "tip": "#f0dc88", "much": 0.45, "high": 0.8, "glow": 0.0}, "flowers": ["#ff7c5c", "#ffd45c", "#ff9cb4", "#fff0d0"],
 			"air": {"sand": [0.7, 0.2]}, "grade": [1.10, 1.05, 1.0], "mist": [0.0, 0.0, 3.0], "wind": 1.1, "clouds": 0.18, "high": 0.7
@@ -61,7 +61,7 @@
 			"all": {"sun": ["#fff098", 0.98], "up": ["#7c9c84", 0.72], "side": ["#8c9c58", 0.78], "down": ["#586840", 1.0], "top": "#3c6c68", "mid": "#7c9c6c", "hor": "#d4cc7c", "glow": ["#ffec84", 1.35], "far": "#4c7468", "fog": ["#86985a", 2.9], "cloud": "#e0d894", "under": "#5c7c68", "rays": 2.4},
 			"rows": {"0": {"up": ["#4c70a4", 0.42], "side": ["#40608c", 0.38], "fog": ["#305870", 0.0030], "top": "#0c2040", "mid": "#1c4460", "hor": "#48788c", "far": "#28406c", "cloud": "#5c8c9c", "under": "#20405c", "sun": ["#a0d8f0", 0.42]}, "22.2": {"up": ["#4c70a4", 0.42], "side": ["#40608c", 0.38], "fog": ["#305870", 0.0030], "top": "#0c2040", "mid": "#1c4460", "hor": "#48788c", "far": "#28406c", "cloud": "#5c8c9c", "under": "#20405c", "sun": ["#a0d8f0", 0.42]}, "4.4": {"up": ["#4c70a4", 0.42], "side": ["#40608c", 0.38], "fog": ["#385c70", 0.0030], "top": "#0c2040", "mid": "#1c4460", "hor": "#48788c", "far": "#28406c", "cloud": "#5c8c9c", "under": "#20405c", "sun": ["#a0d8f0", 0.40]}},
 			"water": ["#2c3818", "#080e0a", 2.8, 0.03, 0.0],
-			"weather": {"clear": 0.5, "mist": 0.3, "rain": 0.2},
+			"weather": {"clear": 5, "witchlight": 3, "mist": 2, "rain": 2},
 			"ground": ["#7c8474", "#5c6860", "#a49c74", "#8c7850", "#e0e8e0", "#4c4c34", "#808870", "#6c8c50", 0.2],
 			"grass": {"root": 0.32, "tip": "#94984c", "much": 0.38, "high": 1.35, "glow": 0.0}, "flowers": ["#d884ff", "#f0ecac", "#8cffb8", "#ff9cc8"],
 			"air": {"mist": [1.0, 1.0], "wisps": [0.9, 1.0], "fireflies": [0.45, 0.8]}, "grade": [1.10, 1.08, 1.0], "mist": [0.95, -0.5, 3.0], "clear": 25.0, "volume": 0.0045, "wind": 0.45, "clouds": 0.12, "high": 0.25
@@ -70,7 +70,7 @@
 			"clock": [[0, 0], [4.4, 4.4], [6.5, 6.4], [9, 7.4], [15, 7.6], [18.4, 18.6], [20.1, 20.1], [24, 24]],
 			"all": {"sun": ["#ffdcc0", 1.0], "up": ["#84b8ff", 1.05], "side": ["#a8bcf4", 1.05], "down": ["#90b4f0", 1.25], "top": "#3468cc", "mid": "#88b4f0", "hor": "#ffc8cc", "glow": ["#ffd8b8", 1.0], "far": "#94b0f4", "fog": ["#bccaf4", 1.05], "cloud": "#ffdcd8", "under": "#8ca4e4"}, "aurora": 1.6, "aurora_least": 0.45,
 			"water": ["#c4ecff", "#5c98d8", 0.5, 0.05, 1.0],
-			"weather": {"clear": 0.6, "snow": 0.4},
+			"weather": {"clear": 5, "snow": 4, "diamonds": 3},
 			"ground": ["#8ca0cc", "#6880b4", "#c8ccd8", "#a8a4b4", "#f0f4ff", "#7484a4", "#a4b4d0", "#7cd4ff", 0.7],
 			"grass": {"root": 0.80, "tip": "#e8f0ff", "much": 0.70, "high": 0.55, "glow": 0.0}, "flowers": ["#8ce0ff", "#ffffff", "#d0b8ff", "#ffc8e4"],
 			"air": {"snow": [0.7, 0.7]}, "grade": [1.08, 1.05, 1.02], "mist": [0.35, 0.0, 3.5], "wind": 1.3, "clouds": 0.5, "high": 0.8, "sun_high": 17
@@ -78,7 +78,7 @@
 		"stormcoast": {
 			"all": {"sun": ["#f0f0d8", 0.80], "up": ["#84a4cc", 0.95], "side": ["#8ca8bc", 1.0], "down": ["#6c8c80", 1.0], "top": "#34587c", "mid": "#648ca0", "hor": "#d0e4d0", "glow": ["#f8ffd4", 1.0], "far": "#6884a4", "fog": ["#94b4bc", 1.25], "cloud": "#dce8e4", "under": "#506c88", "rays": 1.5},
 			"water": ["#62d0b8", "#125a70", 0.4, 0.0, 0.0],
-			"weather": {"clouds": 0.30, "clear": 0.22, "rain": 0.26, "storm": 0.22},
+			"weather": {"clear": 4, "storm": 3, "rain": 3, "clouds": 2},
 			"ground": ["#889098", "#646c80", "#dcd0ac", "#a49478", "#f0f4ff", "#586050", "#989ca0", "#5c9c94", 0.1],
 			"grass": {"root": 0.50, "tip": "#a8d47c", "much": 0.36, "high": 1.1, "glow": 0.0}, "flowers": ["#ff9cc0", "#ffffff", "#ffe48c", "#a4c4ff"],
 			"air": {"mist": [0.3, 0.3], "leaves": [0.15, 0.1]}, "grade": [1.06, 1.08, 1.0], "mist": [0.15, 0.0, 5.0], "volume": 0.004, "wind": 2.1, "clouds": 0.95, "high": 1.0
@@ -87,7 +87,7 @@
 			"clock": [[0, 0], [24, 0]],
 			"all": {"sun": ["#dce6ff", 1.75], "up": ["#7f9cf2", 1.35], "side": ["#8a78e0", 1.35], "down": ["#9a6cc0", 1.15], "top": "#0a0a3c", "mid": "#2c2080", "hor": "#8048b8", "glow": ["#a8b4ff", 0.9], "far": "#4a3aa8", "fog": ["#5650b4", 1.1], "cloud": "#9080dc", "under": "#2c2070"}, "aurora": 1.3, "galaxy": 1.0, "moon": 5.2, "big": [200, 24],
 			"water": ["#7470f0", "#1c1260", 0.7, 0.35, 0.0],
-			"weather": {"clear": 0.85, "mist": 0.15},
+			"weather": {"clear": 6, "starfall": 4, "mist": 2},
 			"ground": ["#a8a4d0", "#6c6aa8", "#c4c0dc", "#b8b0d8", "#e0e0ff", "#4a4270", "#a9a8cc", "#7c48d8", 1.0],
 			"grass": {"root": 0.36, "tip": "#d468ee", "much": 0.44, "high": 1.1, "glow": 0.6}, "flowers": ["#6cd8ff", "#ff6ce0", "#c89cff", "#fff4ff"],
 			"air": {"embers": [0.35, 0.35], "wisps": [0.35, 0.35], "spores": [0.6, 0.6]}, "grade": [1.16, 1.06, 1.0], "mist": [0.7, 0.0, 3.5], "volume": 0.006, "wind": 0.8, "clouds": 0.45, "high": 0.5

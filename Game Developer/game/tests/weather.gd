@@ -1,0 +1,141 @@
+extends Bot
+## The weather: what each land is dealt in an hour, how long it stays, how it comes and goes, the rainbow after rain; then every kind in its own land by day and by night: how much of a foe the air takes at 25 m, that it costs no health,
+## and a row of four pictures of each.      T=600 MOST=580 sh tools/play.sh weather C:/folder        kinds=heat,starfall  pics=0  places=0 (only the reckoning)
+##     cost=1: what each takes of the card's time beside clear weather in the same place, turn by turn (W=3440 H=1440; the card must be free); strict=1: over 1 ms is a fault
+
+const WHERE := {
+	"clouds": "millbrook", "rain": "millbrook", "storm": "gullsrest", "snow": "emberhall", "sand": "scarab_dunes", "mist": "stiltmere", "rainbow": "windmill_fields", "petalwind": "humming_meadow", "sporelight": "elder_grove",
+	"cloudsea": "wyvern_roost", "crownlight": "crownlands_view_2", "heat": "whispering_waste", "witchlight": "witchlight_fen", "diamonds": "yeti_terraces", "starfall": "knights_field"}
+
+func play() -> void:
+	Save.began = true
+	Ui.it.hud.unseen = true
+	lots()
+	if str(Main.args.get("places", "1")) == "0": return
+	await comes()
+	for k: String in str(Main.args.get("kinds", ",".join(WHERE.keys()))).split(","): await see(k)
+
+func lots() -> void:
+	World.set_weather("")
+	var least := 9
+	var most := 0
+	var long := range(400).map(func(i: int) -> float: return Weather._end(i) - Weather._end(i - 1))
+	want(long.min() >= 200.0 and long.max() <= 400.0, "a piece of time lasts 200 to 400 s (%.0f to %.0f)" % [long.min(), long.max()])
+	var bad := []
+	for q in World.zones:
+		var z: String = q.id
+		var n := {}
+		var hours := []
+		for d in range(1, 41):
+			var had := {}
+			for i in 12:
+				var k := Weather.card(z, d * 12 + i)
+				if not Weather.KINDS.has(k): bad.append("%s: there is no weather '%s'" % [z, k])
+				n[k] = n.get(k, 0) + 1
+				had[k] = true
+				if k != "clear" and i < 11 and k == Weather.card(z, d * 12 + i + 1): bad.append("%s has %s twice running" % [z, k])
+			hours.append(had.size())
+			least = mini(least, had.size())
+			most = maxi(most, had.size())
+		for k: String in n: if k != "clear" and n[k] > n.clear: bad.append("in %s %s is more common than clear weather" % [z, k])
+		say("%s: of forty hours %s" % [z, ", ".join(n.keys().map(func(k: String) -> String: return "%s %d%%" % [k, roundi(n[k] / 4.8)]))])
+	say("kinds in an hour, clear among them, without the rainbow: %d to %d" % [least, most])
+	want(bad.is_empty(), "every kind is known, none but clear comes twice running, clear is the most common%s" % (": " + "; ".join(bad.slice(0, 6)) if bad.size() else ""))
+	want(least >= 3 and most <= 5, "in an hour one meets three or four kinds")
+
+## It comes and goes over half a minute; where it has rained there stands a rainbow.
+func comes() -> void:
+	var s := World.spot("millbrook")
+	await tp(s.x, s.z)
+	World.set_weather("clear", true)
+	await secs(0.5)
+	World.set_weather("rain")
+	var t := 0.0
+	while t < 60.0 and Weather.strong.get("rain", 0.0) < 0.95:
+		await secs(1.0)
+		t += 1.0
+	say("rain is there after %.0f s" % t)
+	want(t > 15.0 and t < 40.0, "it comes over half a minute")
+	World.set_weather("")
+	var clock := World.clock
+	var day := World.day
+	var seen := false
+	for n in range(20, 80):      # find a shower in the days to come and look a minute after it
+		if not (Weather.card("sunblossom", n - 1) == "rain" and Weather.card("sunblossom", n) != "rain"): continue
+		var at := (Weather._end(n - 1) + 60.0) / 100.0
+		World.day = floori(at / 24.0)
+		World.clock = fposmod(at + 6.0, 24.0)
+		seen = Weather.of("sunblossom") == "rainbow"
+		World.clock = fposmod(World.clock + 1.2, 24.0)
+		seen = seen and Weather.of("sunblossom") != "rainbow"
+		break
+	want(seen, "a rainbow stands where it has rained, and not for long")
+	World.day = day
+	World.clock = clock
+
+func see(k: String) -> void:
+	var s := World.spot(WHERE[k])
+	await tp(s.x, s.z)
+	var hp: float = hero().hp
+	for h: float in [13.0, 23.0]:
+		World.set_weather(k, true)
+		World.at_hour(h)
+		await secs(1.0)
+		var veil := air(25.0)
+		if k != "heat": want(Weather.strong.get(k, 0.0) > 0.9, "%s is there" % k)
+		say("%s at %s, %d o'clock: the air takes %.0f%% of a foe at 25 m, the world's own code %.2f ms" % [k, WHERE[k], h, veil * 100.0, World.cost])
+		want(veil < 0.4, "%s hides nobody at 25 m (%.0f%%)" % [k, veil * 100.0])
+		if str(Main.args.get("pics", "1")) != "0": await row("%s_%s" % [k, "day" if h < 20.0 else "night"])
+		if Main.args.has("cost"): await dear(k)
+	want(hero().hp >= hp, "%s costs him no health" % k)
+
+## As the shaders reckon it (air_from in light.gdshaderinc), from the eye to a foe so far before him.
+func air(far: float) -> float:
+	var M: Dictionary = Sky3.now.M
+	var a := World.eye
+	var h := hero().at
+	var d := (Vector3(h.x - a.x, 0, h.z - a.z)).normalized() * far
+	var b := Vector3(h.x + d.x, 0, h.z + d.z)
+	b.y = World.height(b.x, b.z) + 1.0
+	var long := a.distance_to(b)
+	var f := (1.0 - exp(-pow(long * M.fog_, 1.35))) * 0.93
+	var low := World.low + float(M.mist.y)
+	var u := maxf(a.y - low, 0.0)
+	var v := maxf(b.y - low, 0.0)
+	var H: float = M.mist.z
+	var m := exp(-u / H) if absf(v - u) < 0.05 else (exp(-u / H) - exp(-v / H)) * H / (v - u)
+	return 1.0 - (1.0 - f) * (1.0 - 0.92 * (1.0 - exp(-M.mist.x * 0.03 * maxf(long - M.clear, 0.0) * m * 1.4)))
+
+func row(n: String) -> void:
+	real = true
+	var all: Array[Image] = []
+	for i in 4:
+		await RenderingServer.frame_post_draw
+		all.append(get_viewport().get_texture().get_image())
+		await step(6)
+	real = false
+	var s := all[0].get_size()
+	var im := Image.create_empty(s.x * 4, s.y, false, all[0].get_format())
+	for i in 4: im.blit_rect(all[i], Rect2i(Vector2i.ZERO, s), Vector2i(i * s.x, 0))
+	im.save_png(out.path_join(n + ".png"))
+
+## The card's time with it and without it, turn by turn in the same place and hour.
+func dear(k: String) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	var v := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(v, true)
+	var got := {k: [], "clear": []}
+	for turn in 6:
+		for w: String in ["clear", k]:
+			World.set_weather(w, true)
+			for i in 90:
+				await get_tree().process_frame
+				if i > 25: got[w].append(RenderingServer.viewport_get_measured_render_time_gpu(v))
+	var mid := func(l: Array) -> float:
+		l.sort()
+		return l[l.size() / 2]
+	var a: float = mid.call(got.clear)
+	var b: float = mid.call(got[k])
+	say("  the card: %.2f ms clear, %.2f ms with %s: %+.2f" % [a, b, k, b - a])
+	want(not Main.args.has("strict") or b - a < 1.0, "%s costs %.2f ms" % [k, b - a])

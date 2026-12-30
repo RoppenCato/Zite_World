@@ -12,7 +12,7 @@ void vertex(){
   float ph=w_time*(1.7+own*.8)+own*31.+dot(root.xz,vec2(.13,.17)); float a=w*s*(.35+.65*g);
   p+=vec3(d.x,-.35,d.y)*sin(ph)*a*.11; p+=vN*sin(ph*2.7+dot(p,vec3(1.3,.9,1.7)))*a*.035;
   for(int i=0;i<8;i++){ if(feet[i].w<=0.) break; vec2 q=p.xz-feet[i].xz; float r=length(q), h=p.y-feet[i].y; if(h<1.7&&r<feet[i].w+.5){ float k=w*(1.-smoothstep(feet[i].w*.3,feet[i].w+.5,r))*(1.-smoothstep(1.,1.7,h)); p.xz+=q/max(r,.05)*k*.34; p.y-=k*.12; } }
-  vW=p; vL=vec2(w,step(.02,w)); VERTEX=p; vC=COLOR.rgb;
+  vW=p; vL=vec2(w,step(.02,w)); VERTEX=p; vC=COLOR.rgb; vC=mix(vC,vC*1.22+grey(vC)*.16,vL.y*g*smoothstep(1.25,2.2,s));      // a strong gust turns up the pale side of the leaves
 #ifdef MANY
   /* each its own shade: a little lighter, darker, warmer */ float t=INSTANCE_CUSTOM.r; vC*=mix(vec3(.84,.90,1.),vec3(1.14,1.06,.90),t); float gone; VERTEX=many(p,root,t,gone); vGone=gone;
 #endif

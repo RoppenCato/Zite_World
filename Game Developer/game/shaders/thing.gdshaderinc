@@ -22,6 +22,7 @@ vec3 built(vec3 c,vec3 p,vec3 n,vec3 face,float d,out float foot){
       c*=1.+here*flat_*((k.y-.5)*.16-joint*.34+smoothstep(.0,.10,e)*smoothstep(.16,.10,e)*step(.5,f)*.10); } }
   l=grey(c); float most=mix(.44,.33,up); if(l>most) c*=(most+(l-most)*.28)/l; return c; }
 #endif
+varying float vWet;
 void fragment(){
   vec3 wn=normalize(vN)*(FRONT_FACING?1.:-1.), c=COLOR.rgb; float own=1.-COLOR.a; vec3 sky=vec3(1.);
   /* a breath of paint: large soft patches lighter and darker, so that no wall is one colour */
@@ -33,8 +34,9 @@ void fragment(){
   if(!IN_SHADOW_PASS&&between(vW,wn,d,CAMERA_POSITION_WORLD,FRAGCOORD.xy)) discard;
   float foot; c=built(c,vW,wn,normalize(cross(dFdx(vW),dFdy(vW))+vec3(0.,1e-7,0.)),d,foot); sky=mix(vec3(1.),under(crown_at(vW.xz).x),foot*.6);
 #endif
-  weather_on(c,vW,wn,1.);
-  ALBEDO=c*(1.-own); EMISSION=COLOR.rgb*own*glow; ROUGHNESS=1.; SPECULAR=0.;
+  weather_on(c,vW,wn,1.); vWet=0.; vec3 thrown=vec3(0.); if(w_wet.x>.02&&d<140.){ vWet=smoothstep(.55,.98,wn.y)*w_wet.x*(1.-own); if(vWet>.01){ vec3 look=(vW-CAMERA_POSITION_WORLD)/max(d,.01); thrown=wet_sky(look,wn)*vWet*(.03+.50*wet_look(wn,look))*(.55+.9*textureLod(w_noise,vW.xz*.37,0.).g); } }
+  ALBEDO=c*(1.-own); EMISSION=COLOR.rgb*own*glow+thrown; ROUGHNESS=1.; SPECULAR=0.;
   IRRADIANCE=vec4(shade(wn)*sky,1.); FOG=air_from(vW,CAMERA_POSITION_WORLD); }
 void light(){ float a=ATTENUATION; if(LIGHT_IS_DIRECTIONAL) a*=cloud_shadow(vW.xz); DIFFUSE_LIGHT+=lit(NORMAL,LIGHT,LIGHT_COLOR,a,LIGHT_IS_DIRECTIONAL);
-  if(LIGHT_IS_DIRECTIONAL){ float h=max(dot(NORMAL,normalize(VIEW+LIGHT)),0.); SPECULAR_LIGHT+=LIGHT_COLOR*a*(ALBEDO*.5+.02)*smoothstep(.90,.99,h)*.35/PI*mix(1.,3.,w_wet.x); } }
+  if(LIGHT_IS_DIRECTIONAL){ float h=max(dot(NORMAL,normalize(VIEW+LIGHT)),0.); SPECULAR_LIGHT+=LIGHT_COLOR*a*(ALBEDO*.5+.02)*smoothstep(.90,.99,h)*.35/PI*mix(1.,3.,w_wet.x); }
+  else if(vWet>.02) SPECULAR_LIGHT+=LIGHT_COLOR*ATTENUATION*vWet*wet_lamp(NORMAL,LIGHT,VIEW,.35)*.5/PI; }

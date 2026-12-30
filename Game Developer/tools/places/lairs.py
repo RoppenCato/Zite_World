@@ -11,7 +11,7 @@ def lair(R=25, far=60):
     def deco(fn):
         def go():
             id = fn.__name__; s = S[id]; x, z = s["x"], s["z"]; t = road(TRAIL[id], (x, z, far - 6)); home = max(t, key=lambda p: math.hypot(p[0] - x, p[1] - z)); L = Lay(id, x, z, far, seed=len(id) * 7, home=home); L.free(x, z, R); L.goals.append((x, z, high(x, z), "the arena")); L.R = R; L.d = lambda a, b: math.hypot(a - x, b - z)
-            f = L.frame(x, z, deg(s["yaw"])); fn(L, f, R); L.spot("throne", *f.at(0, -R + 3), deg(s["yaw"])); return L.done()
+            f = L.frame(x, z, deg(s["yaw"])); fn(L, f, R); L.spot("throne", *f.at(0, -R + 3), deg(s["yaw"])); return L.done(seat=True)
         ALL[fn.__name__] = go; return go
     return deco
 
@@ -193,4 +193,5 @@ if __name__ == "__main__":
         if len(sys.argv) < 2 or k in sys.argv[1:]: go()
     if len(sys.argv) < 2:
         from PIL import Image
-        P = Image.new("RGB", (2500, 2000)); [P.paste(Image.open("out/%s.png" % k).convert("RGB").resize((500, 500)), (500 * (n % 5), 500 * (n // 5))) for n, k in enumerate(ALL)]; P.save("out/_lairs.png")
+        import os; O = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out") + "/"
+        P = Image.new("RGB", (2500, 2000)); [P.paste(Image.open(O + "%s.png" % k).convert("RGB").resize((500, 500)), (500 * (n % 5), 500 * (n // 5))) for n, k in enumerate(ALL)]; P.save(O + "_lairs.png")

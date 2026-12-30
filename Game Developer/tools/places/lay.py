@@ -255,6 +255,14 @@ class Lay:
             h = high(t["x"], t["z"]); d = h - min(high(*q) for q in self.foot(t, -.1 * s))
             if d > .06: t["y"] = -round(min(d, .5), 2)
 
+    def seat(self, most=.4):
+        """Great things on uneven ground go down until no corner floats, at most so much of their height."""
+        for t in self.things:
+            b = KIT[t["m"]]["box"]; s = t.get("s", 1)
+            if t.get("Y") is not None or "lean" in t or t.get("solid") == "no" or t.get("y", 0) > .3 or max(b[1][0] - b[0][0], b[1][2] - b[0][2]) * s < 2.4: continue
+            d = self.base(t) + (b[0][1] + .15) * s - min(high(*q) for q in self.foot(t, -.3))
+            if d > .1: t["y"] = round(t.get("y", 0) - min(d, most * b[1][1] * s), 2)
+
     JOIN = ("wall", "terrace", "stairs", "bridge", "deck", "walkway", "balustrade", "canal", "gate", "palisade", "fence", "jetty", "quay", "plaza", "zite_anchor", "waystone")
     def clash(self):
         """Things that stand in one another: a point of one's solid well inside the other's. A small one goes; two great ones are told of."""
@@ -318,8 +326,9 @@ class Lay:
         for name, s in self.spots.items(): u, v = q(s["x"], s["z"]); D.ellipse([u - 4, v - 4, u + 4, v + 4], fill="#20c0ff", outline="#fff"); D.line([u, v, u + 14 * math.sin(s["yaw"]), v + 14 * math.cos(s["yaw"])], fill="#fff", width=2); D.text((u + 7, v - 5), name, fill="#fff", stroke_width=2, stroke_fill="#000")
         os.makedirs(HERE + "/out", exist_ok=True); im.save(HERE + "/out/%s.png" % self.id); return im
 
-    def done(self, check=True, picture=True, cell=.5):
+    def done(self, check=True, picture=True, cell=.5, seat=False):
         self.settle()
+        if seat: self.seat()
         if check: self.check(cell); self.ground(); self.clash()
         if picture: self.picture()
         f = os.path.join(GAME, "world", "places", self.id + ".json"); row = lambda q: json.dumps(q, separators=(",", ":"))

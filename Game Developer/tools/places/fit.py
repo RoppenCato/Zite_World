@@ -33,7 +33,7 @@ def points(t, step=.08):
 
 def turned(P, fit):
     if not fit: return P
-    a = math.radians(fit[0]); c, s = math.cos(a), math.sin(a); q = P * fit[4]; return np.stack([q[:, 0] * c + q[:, 2] * s + fit[1], q[:, 1] + fit[2], -q[:, 0] * s + q[:, 2] * c + fit[3]], 1)
+    a = math.radians(fit[0]); c, s = math.cos(a), math.sin(a); q = P * fit[4] * np.array([1, 1, fit[5] if len(fit) > 5 else 1]); return np.stack([q[:, 0] * c + q[:, 2] * s + fit[1], q[:, 1] + fit[2], -q[:, 0] * s + q[:, 2] * c + fit[3]], 1)
 
 
 def raster(solids, X, Z):

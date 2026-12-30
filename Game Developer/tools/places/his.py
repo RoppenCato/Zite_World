@@ -1,6 +1,6 @@
 """How Percy, AD's models are set down, and what of them is solid: written into kit.json as "his" beside my stand-in's own, and used wherever his model is there.  Owner: Chuck.
     python tools/places/his.py [folder with his models, else game/models]        after make.py, and when a drop of his has come; then the layouts again
-"fit" [turn in degrees, x, y, z, size]: where his nought or his front is not what the places were laid out with.  "solids" as in kit.json, already turned."""
+"fit" [turn in degrees, x, y, z, size, and how much longer along z]: where his nought or his front is not what the places were laid out with.  "solids" as in kit.json, already turned."""
 import json, math, os, sys
 import numpy as np
 import fit
@@ -13,7 +13,7 @@ SHUT = """town/aurenhal/house_a town/aurenhal/house_b town/aurenhal/house_c town
  town/lanternroot/roothouse_c town/lanternroot/gate town/hearthglade/tent_a town/hearthglade/bigtent town/hearthglade/bower town/hearthglade/gate ruins/moonwhisper/web_arch ruins/moonwhisper/heart_root ruins/sunblossom/comb_arch ruins/sunblossom/comb_throne ruins/sunblossom/gloop_throne ruins/sunblossom/grotto_mouth ruins/sunblossom/root_arch
  props/cart_a props/wagon props/forge""".split()
 FIT = {"town/hearthglade/rope_bridge": [90, 0, 0, 0, 1], "town/lanternroot/rope_bridge": [90, 0, 0, 0, 1], "town/millbrook/bridge": [90, 0, 0, 0, 1], "town/aurenhal/bridge": [90, 0, 0, 0, 1], "town/millbrook/watermill_wheel": [90, 0, 0, 0, 1], "props/cart_a": [180, 0, 0, 0, 1], "props/wagon": [180, 0, 0, 0, 1],
-       "town/aurenhal/stairs": [0, 0, 0, 0, 1.25],
+       "town/aurenhal/stairs": [0, 0, 0, 0, 1, 1.25],
        **{"town/aurenhal/sign_" + k: [-90, 2.3, -3.0, .3, 1] for k in "abcd"}}
 RINGS = {      # floors in steps: [radius, top]
     "town/aurenhal/temple": [(7.35, .25), (6.95, .5), (6.55, .75)], "town/aurenhal/zite_anchor": [(6., .2), (5.6, .4), (5.2, .6)], "town/aurenhal/pavilion": [(3.1, .2), (2.8, .4)], "ruins/moonwhisper/moon_well": [(3.2, .2), (2.35, .45)]}
@@ -105,7 +105,6 @@ def own(m, P):
     if n == "hearthglade/tent_b": return [["b", 0, 0, 0, 1.75, 2.05, -.3, 2.9]]
     if n == "hearthglade/tent_c": return [["r", 0, -.2, 2.25, -.3, 3.0]]
     if n == "moonwhisper/hollow_tree": return shell(P)
-    if n == "aurenhal/stairs": return [["s", 0, 1.75, 0, 4.25, 3.2, 0, 4.0], ["b", 0, -3.0, 0, 4.25, 1.55, -1.5, 4.0], *[["b", s * 4.75, 1.6, 0, .5, 3.3, -1.5, 2.6] for s in (-1, 1)], *[["b", s * 4.75, -3.0, 0, .5, 1.6, -1.5, 5.1] for s in (-1, 1)]]
     return None
 
 

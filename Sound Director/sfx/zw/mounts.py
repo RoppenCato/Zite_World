@@ -3,6 +3,7 @@ from kit import *
 from spells import chime_up, crackle, SWEET
 from steel import thud, air_
 from mobs import voice, wingbeat, stones
+import zite as _Z      # the men's voices
 
 def lib(k, n): return lambda i, **q: ref("lib:%s:%d" % (k, i % n), **q)
 HOOF = lib("beasts/horse_step", 6); PAW = lib("steps/step_grass", 4); CLAW = lib("steps/step_gravel", 4)
@@ -16,12 +17,24 @@ def f(i, r): return mix((thud(i, .75, .12), 0, 0), (PAW(i, r=.72), 0, -2), (crac
 def f(i, r): return mix((thud(i, .6, .18), 0, 0), (CLAW(i, r=.68), .004, -3), (shine(i, r, 2), .03, -21))
 @snd("mount_starwyrm_wing", 4, -25, far=36, what="One beat of the starwyrm's wings")
 def f(i, r): return mix((wingbeat(i, .8), 0, 0), (ref("cloth%d" % (1 + i % 4), r=.5, hi=2600) if "cloth1" in _K else wingbeat(i + 4, .6), .05, -4), (shine(i, r, 4), .1, -20))
-@snd("mount_moonstag_call", 3, -21, far=40, what="The moonstag calls as he gets on")
-def f(i, r): return hall(mix((voice("moonstag", i, 1.0, 1.8), 0, 0), (shine(i, r, 10), .25, -15)), 1.6, -9, 4200)
-@snd("mount_emberlion_call", 3, -20.5, far=44, what="The emberlion greets him: a roar not in anger, embers")
-def f(i, r): return hall(mix((voice("lion_call", i, .95, 1.8), 0, 0), (crackle(1.2, r), .2, -15)), 1.3, -11, 3800)
-@snd("mount_starwyrm_call", 3, -20, far=50, what="The starwyrm's voice: high for a dragon, and stars fall from it")
-def f(i, r): return hall(mix((voice("dragon_call", i, 1.7, 2.6, 170), 0, 0), (shine(i, r, 14), .3, -13)), 2.0, -8, 4600)
+# At a run the stag and the lion bound: hind feet, then fore feet (Percy, AD's rounds: .57 and .53 s, feet down at 0, .04, .42, .54 of it), and the wyrm glides .34 m up and beats its wings once in 1.37 s.
+# One sound for one round, so it stays with the legs. Level 20, 40, 60 are a step each (Robin, 2026-12-30: "fastest and coolest at 60"): light hooves; weight and fire; no foot at all, only wings and a trail of stars.
+FEET = [(0, -3), (.035, -5), (.245, -1), (.31, 0)]
+@snd("mount_moonstag_run", 6, -28, far=26, what="One bound of the moonstag: hind hooves, fore hooves, light, a little moon in it")
+def f(i, r): return mix(*[(HOOF(i + k, r=[1.0, 1.06, 1.12, 1.1][k] + r.uniform(-.02, .02)), t + r.uniform(0, .006), v) for k, (t, v) in enumerate(FEET)], (shine(i, r, 4), .25, -17), sec=.62)
+@snd("mount_emberlion_run", 6, -26, far=30, what="One bound of the emberlion: great soft paws, the ground gives, fire streams off its mane")
+def f(i, r): return mix(*[(mix((thud(i + k, .6, .13), 0, 0), (PAW((i + k) % 4, r=.66), 0, -3)), t * .93 + r.uniform(0, .006), v) for k, (t, v) in enumerate(FEET)], (boom(.22, 90, 48, .06), .26, -7), (whoosh(.5, r, (0, 260), (.3, 900), (.5, 350), wide=1.3, pink=.9, up=.6), 0, -9), (crackle(.45, r), .05, -13), sec=.62)
+@snd("mount_starwyrm_run", 6, -24, far=40, what="One beat of the starwyrm's wings as it glides over the ground, 1.4 s: air as wide as a sail, a deep push, stars that trail behind")
+def f(i, r): return mix((whoosh(1.0, r, (0, 130), (.4, 520), (1.0, 170), wide=1.3, pink=1.1, up=.42), .04, 0), (ref("cloth%d" % (1 + i % 4), r=.42, lo=90, hi=1800), .16, -8), (boom(.5, 74, 40, .16), .3, -4), (whoosh(1.5, r, (0, 2200), (.8, 3600), (1.5, 2400), wide=.7, pink=.4, up=.5), 0, -17), (twinkle(1.4, r, SWEET, 11, fall=.3), .1, -15), sec=1.75)
+# The calls climb with them: two notes of the Zite's call, three, and at sixty the whole of it.
+def calls_(insts, L, gap, r, sec=1.6, v=.8): return mix(*[(note(q, n, v, sec), gap * j, g) for j, n in enumerate(L) for q, g in insts])
+@snd("mount_moonstag_call", 3, -21.5, far=40, what="The moonstag calls as he gets on; a harp has the first two notes of the Zite's call")
+def f(i, r): return hall(mix((voice("moonstag", i, 1.0, 1.8), 0, 0), (calls_([("harp", 0)], ["D5", "A5"], .24, r), .35, -9), (shine(i, r, 10), .25, -15)), 1.6, -9, 4200)
+@snd("mount_emberlion_call", 3, -19.5, far=44, what="The emberlion greets him: a roar not in anger, embers, two horns with three notes of the call")
+def f(i, r): return hall(mix((voice("lion_call", i, .88, 2.0), 0, 0), (calls_([("horn", 0)], ["D3", "A3", "E4"], .3, r, 1.3), .3, -8), (boom(.5, 95, 45, .14), .05, -6), (crackle(1.5, r), .2, -13)), 1.5, -10, 3800)
+@snd("mount_starwyrm_call", 3, -17.5, far=50, what="The starwyrm comes down out of the night: two wingbeats, the ground shakes, its voice, and horns and voices with the whole of the Zite's call; stars fall")
+def f(i, r): return env(hall(mix((whoosh(.6, r, (0, 150), (.25, 600), (.6, 200), wide=1.3, pink=1.1, up=.4), 0, -6), (whoosh(.6, r, (0, 150), (.25, 650), (.6, 200), wide=1.3, pink=1.1, up=.4), .42, -4), (boom(.9, 88, 36, .26), .8, -1), (stones(i, .7, .8), .82, -14), (voice("dragon_call", i, 1.45, 2.6, 110), .9, 0), (voice("dragon_call", i + 1, 1.0, 2.4, 60), .95, -9),
+    (calls_([("horn", 0), ("choirm", -3)], ["D3", "A3", "E4", "F#4"], .32, r, 2.0), 1.1, -15), (glass("F#6", 2.0, r, 1.2), 2.1, -16), (twinkle(2.4, r, SWEET, 26, fall=.35, when=lambda u: u ** .7), 1.2, -13)), 2.2, -9, 4600), (0, 0), (3.6, 0), (4.9, -40))[:int(4.9 * SR)]
 @snd("mount_moonstag_idle", 2, -31, far=18, what="The moonstag breathes out")
 def f(i, r): return ref("horsesnort_%d" % (3 + i), a=0, b=1.0, r=1.12, tail=.2)
 @snd("mount_emberlion_idle", 2, -31, far=18, what="The emberlion hums low in its chest")

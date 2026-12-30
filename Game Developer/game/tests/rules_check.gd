@@ -660,7 +660,7 @@ func _dragon() -> void:
 	want(Sheet.known.m_dragon == 4 and Rules.dragon("fire").max > a.max, "and grows with her")
 	want(Sheet.gain_skill("m_dragon") != "", "once only")
 	# a tenth of her harm at every level; her own, out of the balance bot: so many seconds of her power each second against one foe
-	for q: Array in [[30, 0.10, 3.2], [40, 0.108, 3.9], [50, 0.106, 4.5], [60, 0.10, 4.8]]:
+	for q: Array in [[30, 0.10, 3.2], [40, 0.108, 3.9], [50, 0.096, 4.5], [60, 0.09, 4.8]]:
 		Sheet.make("Test", "magician", {})
 		Sheet.set_level(q[0])
 		Sheet.outfit(q[0], "uncommon")

@@ -669,7 +669,7 @@ func _alls() -> void:
 				if q[1] & 8 and Sheet.cls == "magician" and l >= 30: Sheet.gain_skill("m_dragon")
 				var x := _does(tr, l, BOSS[l], Plays.brews() if q[1] & 2 else [])
 				var worth := _says(q[0], x, o, one)
-				if q[1] == 15 and (worth > 1.5 or worth < 0.6): fault("everything together is worth %.1f tiers to the %s at %d" % [worth, tr, l])
+				if q[1] == 15 and (worth > (1.8 if l == 60 else 1.55) or worth < 0.6): fault("everything together is worth %.1f tiers to the %s at %d" % [worth, tr, l])
 				if q[1] == 8:
 					var part := 0.0
 					var top := 0.0

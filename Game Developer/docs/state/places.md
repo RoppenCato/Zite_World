@@ -6,7 +6,8 @@ Owner: Chuck. How everything built stands on the land, and how it is changed. Th
 
 - `game/world/places/<id>.json`, 39 files: ten hubs, nineteen lairs (named as in the design), `ways` (bridges, signposts, milestones, shrines along the roads), `wild_<zone>` (camps of those who live there, two castles, the city of the dead, the abbey, small wonders).
 - `game/src/world/places.gd` (`Places`): reads all of it at the start, gives `World` every solid and every floor one can step on, draws many of one thing in one go, near ones finer, lights the lamps that are near, moves what turns or floats.
-- **It needs two lines in `game/src/main.gd`**: `Places.start(self)` before `Combat.start(self)`, and `Places.tick(dt, view.cam.global_position)` after `World.step(...)`.
+- `main.gd` starts it (`Places.start`) and tells it the time (`Places.tick`).
+- **Footpaths:** a hub's `"trod"` says where the grass is worn away and the road's own earth lies (`"earth"`: where it is taken from). `Places` changes the land's maps in the memory alone; under tents, rugs and stalls no grass grows either (`OPEN`). The map has a point every 2 m, so nothing finer shows.
 - Who stands where: `"spots"` in a hub's file; `Places.spot(hub, word)` and `Places.turn(hub, word)`.
 
 ## How a place is changed
@@ -18,6 +19,9 @@ python tools/places/hubs1.py millbrook        hearthglade, millbrook         hub
 python tools/places/lairs.py gloop_grotto     the lairs                      wilds_lay.py sunblossom: the wild of a zone (4 s)
 python tools/places/ways.py                   bridges and signposts          make.py <word>: builds stand-in models again
 python tools/places/walk.py                   walks all 79 ways of the land through all that stands and says where he is stopped
+python tools/places/his.py [folder]           after every drop of Percy, AD: walls, floors, size and chimneys of his models, read from their shapes, into kit.json; then the layouts again
+python tools/places/fit.py C:/sheet.png stiltmere [folder]    draws where a shape (red) and its walls (blue) do not agree
+python tools/places/compare.py [folder]       how his sizes differ from the stand-ins'
 python tools/places/overlap.py                which of the land's plants stand inside a thing of mine
 ```
 
@@ -33,10 +37,14 @@ Each layout prints what floats, what sinks, whose door is blocked and which spot
 - A step of 0.35 m can be taken; stairs and slopes are steps of 0.16 m to `World`, whatever they look like.
 - The floor of a fight stays free; what the boss himself needs (Bristleback's stones, Skarn's crystals, Nyxaroth's lights) his own script sets (Curt).
 - A creature's camp, a chest, a herb and a view (Ross's `spots.json`) keep a free round; Ross's ways stay free.
-- Percy, AD's model of the same name takes the stand-in's place by itself as soon as it lies in `game/models/town/...`; the solids stay those of `kit.json`.
+- Percy, AD's model of the same name takes the stand-in's place by itself as soon as it lies in `game/models/...`, with its own walls and floors (`"his"` in `kit.json`, written by `his.py`).
+- `make.py` without a word writes `kit.json` anew without `"his"`: run `his.py` after it.
+- Great things at the lairs go down until no corner floats (`seat`); a gate may stand deep in the slopes beside the way, for the way itself is free (`walk.py`).
+- Along the foot of Aurenhal's terrace walls runs a bench (`wall_foot`): it covers the teeth where the land's 2 m points climb to the wall.
 
 ## Wanted from others
 
 - Keith, `Plants`: leave out what stands inside a building. `python tools/places/overlap.py` names them; nearly all are in Hollow Heart (155).
+- Percy, AD: the landing of `lanternroot/spiral_stair` lies 1.4 m from its last tread; `stair_walk` of mine bridges it.
 - Keith, `Lamps.add`: a colour of one's own (`color`), for green, violet and blue lamps.
 - Keith, `Solid`: a slope as a kind of its own would save some 2000 boxes.

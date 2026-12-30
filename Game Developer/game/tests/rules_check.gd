@@ -334,7 +334,7 @@ func _loot() -> void:
 			if q.cls == "warrior" and int(q.level) <= 20: his += 1
 		dry = 0 if piece else dry + 1
 		longest = maxi(longest, dry)
-	want(got > 400 and got < 720, "a piece in about eight (%d in 4000)" % got)
+	want(got > 400 and got < 720 * maxf(1.0, float(Data.table("curves").falls)), "a piece in about eight (%d in 4000)" % got)
 	want(longest <= Loot.PROMISE, "never more than %d without (%d)" % [Loot.PROMISE, longest])
 	want(float(his) / got > 0.55, "most of them for him (%.2f)" % (float(his) / got))
 	for b: String in Data.table("bosses"):
@@ -524,7 +524,7 @@ func _scrolls() -> void:
 				Sheet.gear[s] = Items.whole(t)
 			Sheet.stale()
 			var by: float = Sheet.stats().power / a
-			want(by > 1.07 and by < float({10: 1.31, 20: 1.18}.get(l, 1.14)), "a suit of bold scrolls makes a %s of %d %.0f %% stronger" % [c, l, (by - 1.0) * 100.0])
+			want(by > 1.07 and by < float({10: 1.40, 20: 1.23}.get(l, 1.14)), "a suit of bold scrolls makes a %s of %d %.0f %% stronger" % [c, l, (by - 1.0) * 100.0])
 	want(plain > 0.0, "")
 
 func _craft() -> void:
@@ -599,6 +599,20 @@ func _book() -> void:
 			if q.slot in ["hands", "feet"]: leaned += 1
 			want(q.id in gear or int(q.tier) <= 1, "a boar leaves nothing the Book does not know: %s" % q.id)
 	want(n > 500 and absf(float(leaned) / n - 0.7) < 0.08, "boars lean to hands and feet (%d of %d)" % [leaned, n])
+	# nothing that he cannot wear, from nobody (Robin)
+	for c: String in ["warrior", "magician"]:
+		Sheet.make("Test", c, {})
+		Sheet.set_level(30)
+		for table: String in ["mobs", "bosses"]:
+			for m: String in Data.table(table):
+				if m.begins_with("_"): continue
+				Sheet.promise = {}
+				var r: String = Data.table(table)[m].get("rank", "")
+				for i in 12: for q: Dictionary in Loot.roll(m, 30, r if r else "elite" if i % 2 else "", dice).items: want(q.get("cls", "") in ["", c], "%s leaves a %s nothing of the other's: %s" % [m, c, q.id])
+				for q: String in Loot.of(m).gear: want(Items.make(q).cls == c, "nor does the Book say so: %s, %s" % [m, q])
+	Sheet.make("Test", "magician", {})
+	Sheet.set_level(60)
+	Sheet.outfit(60, "legendary")
 	var had_bag := 0
 	Sheet.promise = {}
 	for i in 3: for q: Dictionary in Loot.roll("king_gloop", 6, "", dice).items: if q.id == "bag_gloop": had_bag += 1

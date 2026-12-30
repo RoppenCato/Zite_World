@@ -35,7 +35,7 @@ def hearthglade():
     L.spot("waystone", -66.5, 1279.4, 60); L.free(-66.5, 1279.4, 3.6)
     signpost(L, gx + 5.6, gz - 5.2, ["millbrook", "aurenhal"])
     # lanterns over the way to the fire and round it
-    for r, a in ((11.5, 300), (12.5, 340), (12, 20), (14.5, 55), (12, 150), (11.5, 190), (11.5, 235)): x, z = at(r, a); L.put(T + "lantern_string", x, z, face(x, z), clear=False)
+    for r, a in ((11.5, 300), (12.5, 340), (12, 20), (14.5, 55), (12, 150), (11.5, 190)): x, z = at(r, a); L.put(T + "lantern_string", x, z, face(x, z), clear=False)      # none at 235: there he comes out of the waystone
     L.spot("lanterns", *at(9.5, 45), 200); L.spot("fire", *at(6.4, 232), 55); L.spot("stream", -89, 1312, 210); L.put("props/basket_a", -90.2, 1311); L.put("props/fish_rack_a", -92.5, 1308.5, 60)
     L.put(T + "totem", -49, 1319, 205); L.put(T + "totem", -76.5, 1323, 160); L.put("props/laundry", -50.4, 1313.4, 70); L.put("props/hay_a", -70, 1262.8, 0, s=1.1) if False else None; L.put("props/woodpile_a", -94, 1289.6, 90); L.put("props/woodpile_a", -94.2, 1292.6, 84); L.put("props/cart_a", -36, 1296, 60)
     # the wood comes in: oaks between and behind, bushes and flowers at their feet

@@ -47,9 +47,9 @@ const LAMPS := 12
 const MOST := 140                          ## so many effects at once; then the oldest that is only for show ends
 ## What a part is drawn with: its shader, when it is drawn among the see-through things.
 const LOOKS := {"ground": ["ground", 1], "front": ["front", 1], "ground2": ["ground", 2], "low": ["flare", 2], "smoke": ["swarm", 3], "shell": ["shell", 4], "flame": ["flame", 5], "swarm": ["swarm", 6], "flare": ["flare", 6], "beam": ["beam", 6], "slash": ["slash", 7], "bird": ["bird", 6],
-	"bolt": ["bolt", 8], "ice": ["ice", 0], "glass": ["glass", 3], "rock": ["rock", 0], "mark": ["mark", 30]}
+	"bolt": ["bolt", 8], "ice": ["ice", 0], "glass": ["glass", 3], "rock": ["rock", 0], "mark": ["mark", 30], "ring": ["ring", 31]}
 const TEX := {"noise": "noise", "sprites": "sprites", "runes_a": "runes_a", "runes_b": "runes_b", "masks": "ground", "streak": "streak"}
-const SHADES := ["ground", "front", "flare", "swarm", "shell", "flame", "beam", "slash", "bird", "bolt", "ice", "glass", "rock", "mark", "trail", "mote", "skin", "ghost"]
+const SHADES := ["ground", "front", "flare", "swarm", "shell", "flame", "beam", "slash", "bird", "bolt", "ice", "glass", "rock", "mark", "ring", "edge", "trail", "mote", "skin", "ghost"]
 
 var clock := 1.0
 var ones: Array[FxOne] = []
@@ -59,6 +59,7 @@ var _said := {}
 var _mats := {}
 var _tex := {}
 var _pool := {}
+var ring: FxRing                           ## under whoever is chosen, pointed at or to be spoken to
 var _all: Array[RID] = []
 var _mm: RID
 var _mi: RID
@@ -164,6 +165,7 @@ func _ready() -> void:
 	for k: String in TEX: _tex[k] = load("res://world/fx/%s.png" % TEX[k])
 	for k: String in LOOKS: _mats[k] = _mat(LOOKS[k][0], LOOKS[k][1])
 	_motes()
+	ring = FxRing.new(self)
 	for i in TRAILS:
 		var m := _mat("trail", 6)
 		var r := _instance(FxMesh.of("strip60"), m)
@@ -257,7 +259,7 @@ func _warm() -> void:
 	var at := cam.global_position - cam.global_basis.z * 6.0
 	for k: String in LOOKS:
 		var e := FxOne.new(self, "warm", {"at": at}, {})
-		var p := e.part(k, {"ground": "box", "ground2": "box", "front": "box", "mark": "box", "shell": "ball", "flame": "flame5", "swarm": "swarm12", "smoke": "swarm12", "beam": "strip24", "slash": "strip40", "bird": "bird", "bolt": "bolt", "ice": "crystals9", "glass": "crystals9", "rock": "rock"}.get(k, "quad"), Transform3D(Basis.from_scale(Vector3.ONE * 0.02), Vector3.ZERO), 0.4, {"a": 0.004})
+		var p := e.part(k, {"ground": "box", "ground2": "box", "front": "box", "mark": "box", "ring": "box", "shell": "ball", "flame": "flame5", "swarm": "swarm12", "smoke": "swarm12", "beam": "strip24", "slash": "strip40", "bird": "bird", "bolt": "bolt", "ice": "crystals9", "glass": "crystals9", "rock": "rock"}.get(k, "quad"), Transform3D(Basis.from_scale(Vector3.ONE * 0.02), Vector3.ZERO), 0.4, {"a": 0.004})
 		p.free = true
 		ones.append(e)
 
@@ -393,6 +395,7 @@ func tick(dt: float) -> void:
 	gold = move_toward(gold, gold_to, dt * 0.5)      # never at once, whatever ends the scene
 	hush = move_toward(hush, hush_to, dt * 0.5)
 	_charm(dt)
+	ring.tick(dt)
 	if _later.size(): undress()
 
 ## The scrolls that have taken on the weapon in his hand: from +5 it has a light of its own (weapon_plus). Looked at twice a second; nobody need call it.

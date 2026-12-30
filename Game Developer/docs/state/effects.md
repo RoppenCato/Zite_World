@@ -38,6 +38,15 @@ Owner: Stan. `game/src/fx/`, `game/data/fx.json` (368 rows), `game/shaders/`. Ev
 - Twelve at once on the ground: 0.05 to 0.1 ms of the card, 0.25 when all twelve are legendary; our own code 0.15 to 0.4 ms (1600x900, 2026-12-30).
 - A piece that has lain there before (a save is loaded, he comes back) stands without the two seconds: `loot_glow` is new only where a `drop_fly` has just come down, or with `old: false`.
 
+## The ring under whom he has chosen (Robin's round 1, 9: "a red circle on the ground under it so you see that its targeted. Same with npcs")
+
+- Before 30 December there was none: only the frame above and a brighter name told. `src/fx/fx_ring.gd` looks for itself ten times a second (`Combat.target`, `Does.under`, `Folk.near`, `Mobs.corpse`); nobody need call it.
+- Red under a foe, gold under people, pale blue under what can be taken or touched. Whole when chosen, or when E would do something there; faint under the pointer, with an edge of light round the figure (`edge.gdshader`, laid behind it, so that it never paints a face). One ring under one.
+- A thin whole ring with nothing in it, four thicker strokes going slowly round, an arrow where he looks (mine). A warning is a filled place with a pale rim: seen beside each other in the test's `crowd`.
+- It lies on the slope, through short grass, on the water's face; under what flies or dives high above or deep below it, in the air at its feet. As thick from afar as from near. Whoever stands in it is not painted.
+- `sh tools/play.sh ring C:/folder [only=grass,high,sand,snow,night,water,sizes,crowd,folk]`; `cost=1` with `W=3440 H=1440`: 0.1 ms for three rings and the edge.
+- The key's sign over the person's head is Glenn's (`src/ui/plates.gd`), asked for on 30 December.
+
 ## Scrolls (Robin's additions, 4)
 
 - Over a piece on a board: `FxBoard.play("scroll_read", over, its rectangle)` while it is read (0.8 s, or `secs`), then `scroll_took` (with `strong`: 0 sure, 1 bold, 2 mad) or `scroll_lost`. Each is gone by itself; what it gives back is the card, to be freed if the reading is broken off.

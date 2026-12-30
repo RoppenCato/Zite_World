@@ -549,6 +549,7 @@ static func under(mouse: Vector2) -> Unit:
 	var best: Unit = null
 	var on := o
 	var m := INF
+	var off := 0.0
 	for u in Combat.everybody():
 		if u == Combat.hero or u.dead or u.is_("gone"): continue
 		var half := Vector3(0, maxf(0.0, u.tall * 0.5 - u.r), 0)      # about its breast: some fly
@@ -556,9 +557,11 @@ static func under(mouse: Vector2) -> Unit:
 		var away := o.distance_to(q[0])
 		if q[0].distance_to(q[1]) < maxf(0.35, u.r) + 0.012 * away and away < m:
 			m = away
+			off = q[0].distance_to(q[1]) / (maxf(0.35, u.r) + 0.012 * away)
 			best = u
 			on = q[0]
 	if best and World.clear(o, on) < 0.97 and World.clear(o, best.chest()) < 0.9 and World.clear(o, best.head()) < 0.9: return null      # whatever is seen of it can be clicked, be it only a flank beside a stone
+	if best and Folk.rather(o, d, best, off): return null      # one of the people stands there, and he means that one (Dale)
 	return best
 
 # ---------------------------------------------------------------- his hands
@@ -601,7 +604,8 @@ static func _click(at: Vector2, right: bool) -> bool:
 	if lies:
 		var why := Drops.click(lies)
 		if why and not Combat.hero.in_fight: no(why)
-		return right or not Combat.hero.in_fight      # in a fight the hand on the button means the foe
+		return right or not Combat.hero.in_fight      # in a fight the hand on the button means the foe as well
+	if _corpse(at, right, u): return right or not Combat.hero.in_fight
 	if u:
 		Combat.aim_at(u)
 		if not right and u.foe and u.far(Combat.hero) > float(num("w_attack" if Sheet.cls == "warrior" else "m_wand").range): Main.it.hands.hit = false      # it is only chosen; held, he strikes as soon as he is there
@@ -613,40 +617,33 @@ static func _click(at: Vector2, right: bool) -> bool:
 		elif right: no("Too far away")
 		return near or right
 	if right:
-		if _corpse(at): return true
 		var g: Variant = ground(at)
+		if g != null and Combat.hero.at.distance_to(g) < Drops.CLICK and _take(g, 1.2): return true      # beside a body
 		var q := Folk.near()      # a waystone, a chest, a herb: under the mouse and close by
 		if g != null and q and q.get("at") is Vector3 and Vector2(g.x - q.at.x, g.z - q.at.z).length() < 2.6: Folk.speak(q.get("id", ""))
 	return right
 
-## One of the hub's people under the mouse, or {}.
-static func _person(mouse: Vector2) -> Dictionary:
-	var c := View.cam
-	var o := c.project_ray_origin(mouse)
-	var d := c.project_ray_normal(mouse)
-	var best := {}
-	var m := INF
-	for q in Folk.list:
-		if not q.get("at") is Vector3: continue
-		var p := Geometry3D.get_closest_points_between_segments(o, o + d * 60.0, q.at + Vector3(0, 0.3, 0), q.at + Vector3(0, 1.6, 0))
-		var away := o.distance_to(p[0])
-		if p[0].distance_to(p[1]) < 0.45 + 0.01 * away and away < m:
-			m = away
-			best = q
-	return best
+## One of the hub's people under the mouse, or {} (Dale: Folk.under).
+static func _person(mouse: Vector2) -> Dictionary: return Folk.under(View.cam.project_ray_origin(mouse), View.cam.project_ray_normal(mouse))
 
-## What a fallen one still has is taken with a right click on it, or with E beside it (Curt: Mobs.corpse, Mobs.take).
-static func _corpse(mouse: Vector2) -> bool:
-	var g: Variant = ground(mouse)
-	return g != null and Combat.hero.at.distance_to(g) < 6.0 and _take(g, 2.2)
+## What a fallen one still has is taken with a click on it, or with E beside it, from the moment it falls and from as far as a piece of gear is (Curt: Mobs.lies_under, Mobs.corpse, Mobs.take). u: the living one under the pointer; whoever is nearer to the eye is meant.
+static func _corpse(mouse: Vector2, right: bool, u: Unit) -> bool:
+	var o := View.cam.project_ray_origin(mouse)
+	var m := Mobs.lies_under(o, View.cam.project_ray_normal(mouse))
+	if m == null or u and u.at.distance_to(o) < m.at.distance_to(o): return false
+	if m.far(Combat.hero) > Drops.CLICK:
+		if right: no("Too far away")
+		return right
+	Mobs.take(m)
+	return true
 
 static func _take(at: Vector3, r: float) -> bool:
 	var u := Mobs.corpse(at, r)
-	if u: Mobs.take(u)
-	return u != null
+	return u != null and Mobs.take(u)
 
 static func _use_key() -> void:
+	if Folk.near().get("kind", "") == "person" and not Combat.hero.in_fight: return Folk.speak(Folk.near().id)      # what the glass offers is what E does (Dale)
 	if Drops.take_near(): return
-	if _take(Combat.hero.at, 3.0): return
+	if _take(Combat.hero.at, 4.5): return      # as far as a blow throws one
 	var q := Folk.near()
 	if q: Folk.speak(q.get("id", ""))

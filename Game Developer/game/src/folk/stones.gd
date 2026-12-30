@@ -42,7 +42,7 @@ static func _fresh() -> void:
 	_wait = 0.0
 	_calm.clear()
 
-static func _give() -> Dictionary: return {"known": known.duplicate(), "been": been.duplicate(), "bound": bound, "wait": _wait, "mounts": Mounts.owned.duplicate(), "finds": Finds.give()}
+static func _give() -> Dictionary: return {"known": known.duplicate(), "been": been.duplicate(), "bound": bound, "wait": _wait, "mounts": Mounts.owned.duplicate(), "ride": Mounts.pick, "letters": Waits.sent.duplicate(), "finds": Finds.give()}
 static func _take(d: Dictionary) -> void:
 	_fresh()
 	known.merge(d.get("known", {}), true)
@@ -50,6 +50,9 @@ static func _take(d: Dictionary) -> void:
 	bound = str(d.get("bound", "hearthglade"))
 	_wait = float(d.get("wait", 0.0))
 	Mounts.owned = (d.get("mounts", {}) as Dictionary).duplicate()
+	Mounts.pick = str(d.get("ride", ""))
+	Waits.sent = (d.get("letters", {}) as Dictionary).duplicate()
+	Waits._goes()
 	Mounts.off()
 	Finds.take(d.get("finds", {}))
 	_lies = -1.0

@@ -57,7 +57,7 @@ func _one() -> Dictionary:
 func fresh() -> void:
 	var anew := false
 	if what is Dictionary and what.has("who"):
-		if what != _asked:
+		if not is_same(what, _asked):      # he has come to them anew: what lay open the last time is no longer what he can best have
 			_tier = -1
 			_bags = false
 			_id = ""

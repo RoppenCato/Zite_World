@@ -397,7 +397,7 @@ class Names extends Control:
 	func _draw() -> void:
 		for q: Array in l:
 			UiLook.write(self, q[0], q[1], q[2], q[3], UiLook.strong, 0.5, 3.0)
-			if q[4] is Vector2: UiCells.arrow(self, q[4], q[2] * 0.5, q[3].a)
+			if q[4] is Vector2: UiCells.arrow(self, q[4], q[2] * 0.56, q[3].a)
 
 ## The nearest first; one that would lie on another's goes up over it.
 static func _tags(dt: float) -> void:

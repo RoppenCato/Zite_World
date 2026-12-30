@@ -240,7 +240,7 @@ func _loot(s: Rect2) -> void:
 		else:
 			Icons.draw(self, q.icon, Rect2(r.position + Vector2(6, 4), Vector2(32, 32)), Color(1, 1, 1, a))
 			UiBox.nine(get_canvas_item(), "cell_rim", Rect2(r.position + Vector2(5, 3), Vector2(34, 34)), Color(c, a))
-			if q.get("up", false): UiCells.arrow(self, r.position + Vector2(13, 12), 7.0, a)
+			if q.get("up", false): UiCells.arrow(self, r.position + Vector2(11, 10), 8.0, a)
 		UiLook.write(self, words, Vector2(r.position.x + 48.0, y + 26.0), 17, Color(c, a), UiLook.strong, 0.0, 1.5)
 		y -= 45.0
 

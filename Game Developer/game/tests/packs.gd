@@ -266,7 +266,7 @@ func _arrow() -> void:
 	var it := Items.make("sword_03", "uncommon")
 	Sheet.bag[0] = {"item": it, "n": 1}
 	Sheet.bag[Sheet.windows()[1].from] = {"item": it.duplicate(true), "n": 1}
-	var good := {"weapon": Items.make("sword_04", "epic")}
+	var good := {"weapon": Items.make("greatsword_04", "epic")}
 	Quests.log.clear()
 	var look := func(what: String, open_: Callable, where: Callable) -> void:
 		var n := []
@@ -334,21 +334,23 @@ func _sells() -> void:
 	var green := Items.make("warrior_head_01", "uncommon")
 	var laid := Items.make("warrior_feet_01")
 	laid.scrolls = {"left": 4, "took": ["stone_sure_1"], "lost": 0}
-	for q: Array in [[worse, 1], [later, 1], [other, 1], [green, 1], [laid, 1], [Items.make("junk_goblin_1"), 5], [Items.make("junk_beast_2"), 6], [Items.make("junk_plant_1"), 3], [Items.make("potion_health_2"), 2], [Items.make("scroll_might_sure_1"), 1], [Items.make("bag_1"), 1]]: Sheet.give(q[0], q[1])
+	for q: Array in [[worse, 1], [later, 1], [other, 1], [green, 1], [laid, 1], [Items.make("junk_goblin_1"), 5], [Items.make("junk_beast_2"), 6], [Items.make("potion_health_2"), 2], [Items.make("scroll_might_sure_1"), 1], [Items.make("bag_1"), 1]]: Sheet.give(q[0], q[1])
+	var idle: String = _materials().filter(func(id: String) -> bool: return UiBagTools.makers(id).is_empty())[0]
+	Sheet.give(Items.make(idle), 3)
 	var sign_of := func(id: String) -> String:
 		for i in Sheet.bag.size(): if UiBagTools.item(i).get("id", "") == id: return UiBagTools.cell(i).get("sign", "?")
 		return "-"
 	want(Sheet.bag.all(func(p: Dictionary) -> bool: return p.is_empty() or UiBagTools.cell_of(p.item).sign == ""), "away from a stall no thing bears a sign")
-	for q: Array in [["junk_goblin_1", "For the smith", "For a quest"], ["junk_beast_2", "For the tailor", ""], ["junk_plant_1", "Only to sell", ""]]:
+	for q: Array in [["junk_goblin_1", "For the smith", "For a quest"], ["junk_beast_2", "For the tailor", ""], [idle, "Only to sell", ""]]:
 		var l: Dictionary = UiCard.item(Items.make(q[0])).lines[0]
 		want(l.l == q[1] and l.r == q[2], "%s says %s %s (%s %s)" % [q[0], q[1], q[2], l.l, l.r])
 	Folk.to("millbrook")
 	Trade.open("pim")
 	await secs(0.5)
-	for q: Array in [["junk_goblin_1", "quest"], ["junk_beast_2", "tailor"], ["junk_plant_1", "coin"], ["warrior_head_01", "coin"], ["warrior_head_08", ""], ["magician_chest_01", "coin"], ["warrior_feet_01", ""], ["potion_health_2", ""], ["scroll_might_sure_1", ""], ["bag_1", ""]]:
+	for q: Array in [["junk_goblin_1", "quest"], ["junk_beast_2", "tailor"], [idle, "coin"], ["warrior_head_01", "coin"], ["warrior_head_08", ""], ["magician_chest_01", "coin"], ["warrior_feet_01", ""], ["potion_health_2", ""], ["scroll_might_sure_1", ""], ["bag_1", ""]]:
 		want(sign_of.call(q[0]) == q[1], "%s bears the sign '%s' ('%s')" % [q[0], q[1], sign_of.call(q[0])])
 	var S := Ui.get_panel("shop")
-	var sum: int = int(worse.worth) + int(other.worth) + 3 * int(Items.make("junk_plant_1").worth)
+	var sum: int = int(worse.worth) + int(other.worth) + 3 * int(Items.make(idle).worth)
 	want(S.foot.visible and S._many.text == "Sell 3 things of no use: %s" % UiLook.num(sum), "the button says how many and for how much (%s)" % S._many.text)
 	_whole_glass(S)
 	await pic("sells")
@@ -368,6 +370,7 @@ func _sells() -> void:
 		await secs(0.2)
 		if not want(Trade.back.size() == n - 1, "a click brings one back"): break
 	want(Sheet.coins == had and Sheet.count("junk_goblin_1") == 5 and Sheet.count("magician_chest_01") == 1, "for what he got for it")
+	Quests.log.clear()
 	Ui.close()
 
 func _materials() -> Array: return Data.table("goods").keys().filter(func(k: String) -> bool: return k.begins_with("junk_"))

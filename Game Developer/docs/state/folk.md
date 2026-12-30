@@ -15,7 +15,7 @@ Owner: Dale. Code `game/src/folk/`, tables `game/data/npcs.json passers.json que
 | `speech.gd` | what is said and what may be chosen. Until the glass has the boards "quest" and "trainer" all of it is a talk |
 | `quests.gd` | taken, counted, told, marks for the maps. Its head says every field of `quests.json` |
 | `bounties.gd` | from level 20, without end, by rule: three to fell and a boss a day in every hub that has a board; in Aurenhal of the whole land at his level. An id is all of it: `b.<hub>.<place>.<turn>.<level>` |
-| `trade.gd` | stalls, what a scribe lays out, buying back the last eight, the stables. Prices are Norm's |
+| `trade.gd` | stalls, what a scribe lays out, buying back all that he sold until he leaves the town (`Bus.hub`), the stables. Prices are Norm's |
 | `stones.gd` | waystones, the Homeward Charm (5 s, sleeps 10 min), rising at the nearest stone he knows (by himself after 8 s) |
 | `mounts.gd` | the animal and its sounds (`<mount>_call _step _idle`, `mount_starwyrm_wing`: Melvin, SD); how he goes on it is `Hero.ride`. Percy's paces: the feet hold still at walk 1.8, run_slow 5.4, run 8.64 (stag) or 10.8 m/s; it rears (`cast`) as it calls, and he leans with the whole `seat`. Figures brought in by Godot's own way are moved by the game's time (`advance`), and their loops are set here: the import does not know them |
 | `finds.gd` | what a quest asks him to pick up, chests on land and under water, herbs |

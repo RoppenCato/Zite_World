@@ -98,12 +98,11 @@ The same player, the same way, in trips of 10 to 15 minutes, each with a hero of
 | B2 | **The city is a walk, not a town.** 400 of his 475 s there are the way from one to the next, up and down the same two slopes. The maps now show who is where; what is left is the design: the five things of every day round the market, or a second stone there | `e_city/010-053` | Roland, Chuck |
 | B9 | **Her own ice hides everything** in the peaks: the pillars stand between eye and foe. In the sands, at 26, one saw Sekhar well through it | `e_peaks/026 044` | Stan |
 | B10 | **Orin Nightjar cannot be found.** The tracker sends him to a man on a platform in the tree over his head: no name, no sign from below | `e_woods/012` (-836, 931) | Chuck, or Glenn (an arrow up beside a name) |
-| B17 | **Wreckers' Beach is a lawn**: tents, wreck and pirates on a flowery meadow, the sand a strip in the north | (660, -870). `q_coast/041` | Mine. The sand is in `paint.py` and tried in the game; **it comes with the next bake**, for the baked files are not committed for one place |
 | B12 | Things right before the eye where he arrives: a lamp before Tilda, the beams of the watchtower across Runa Snowstep. The flags of the city are gone since; these two I have not seen again | `d_city/012`, `d_peaks/037-039` | Chuck |
 
 Smaller: the signpost south of Saffra (911, 119) is bare (`q_sands/062`, Chuck). Philippa Keel at Gull's Rest stands 0.4 m inside something (877.5, -836.8, Chuck). In Stiltmere he can swim under the decks and talk up through the boards (Dale). The great map uses half its board, sea to both sides (Glenn). A stone he has not touched yet is on no map, not even in the town he stands in (Glenn).
 
-Mended since: B3, B4, B13, B14. **Mended and not played by me since:** B5 to B8 and B11 (Curt, 1cca7377), B15 (Percy, AD, 8982e109).
+Mended since: B3, B4, B13, B14, B17 (Wreckers' Beach is sand from the shore to behind the tents). **Mended and not played by me since:** B5 to B8 and B11 (Curt, 1cca7377), B15 (Percy, AD, 8982e109).
 
 ## What is good there, and should stay
 

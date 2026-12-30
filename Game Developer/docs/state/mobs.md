@@ -1,0 +1,65 @@
+# The mobs and the bosses
+
+Owner: Curt. Code `game/src/mobs/`, tables `game/data/minds.json` (how each looks, thinks and what its special does), `spawns.json` (how many and which groups in each area). Health, blows, how often and how hard: Norm's `mobs.json`, `bosses.json`. Where: `zones.json` and Ross's `world/land/spots.json`, `roads.json`.
+
+| File | What |
+| --- | --- |
+| `mobs.gd` | the door: `Mobs.list spawn(id, at, level, rank) clear() kind(id) corpse(at, r) take(m)`; who thinks in which frame; what lies on whom; `hurt lay throw_him` for whoever strikes him |
+| `mob.gd` | one of them: feet, turning, flinch, wind-up and blow, falling, lying, melting |
+| `minds.gd` | what it means to do, by its way (`melee caster archer charger ambusher healer post`): calm, notice, call the pack, stand off, strike, step back, give up beyond 45 m or when he cannot be reached, home and whole |
+| `mob_move.gd mob_moves.gd` | a special under way, and the 24 kinds of them (`rush leap line volley cone circle ring bomb shot cast follow whirl blink fade beam combo drain latch heal song own` ...); the fields of each stand over it |
+| `lies.gd` | what lies on the ground or rolls over it: pools, webs, fire, waves, whirlpools |
+| `camps.gd` | who stands where, coming back, elites, rare ones, the lairs |
+| `mob_fig.gd stand_ins.gd` | the figure: `models/mobs/<id>.glb`, `models/bosses/<id>.glb`; until it is there a shape in the right size and colour |
+| `boss.gd bosses/<id>.gd` | what all bosses have in common; each one's own moves and acts |
+| `trial.gd` | for tests and pictures: `mob boss area`, and `step`: where a careful man would go |
+
+## How it is
+
+- **Told first.** Every special goes `MobMove.mark(shape)` (red on the ground, `Fx.mark`) or `cast(secs)` (a bar that can be broken), 0.8 to 2.2 s, then the blow in the same shape. What is hit is asked of `MobMove.in_circle in_ring in_cone in_line`: he is out as soon as his feet are.
+- **Far away nobody is there.** A figure within 150 m, asleep unless he is near, gone beyond `Mobs.FAR`. At most 40 awake.
+- **Coming back** after 60 to 100 s, never within 25 m of him, never before his eyes nearer than 85 m. Elites 4.5 % of the single ones from level 5. A rare one: the dice every 4 to 9 minutes he is about, 4 in 10, stays 15 minutes.
+- **Never in a hub**, nor within 26 m of one, nor within 11 m of a road.
+- **A boss** begins when he comes within 0.85 of its lair's radius or strikes it, goes home whole when he is 20 m outside it for 4 s or falls, is angry after 5 minutes (a third harder every 20 s), back 10 minutes after falling.
+- Helpers of a boss (`owner_`) leave nothing and go with him.
+
+## A new kind, a new special
+
+A row in `mobs.json` (Norm) and one in `minds.json` (`"like": "meadow_wolf"` takes all of another's). A special is a row in `specials`: `id kind first told` and the kind's own fields; `part` is the share of Norm's `x` that one of its blows is worth. A boss's move of kind `own` is `do_<id>(v)` in its script; `act`: only from that act on.
+
+## Names that are asked for
+
+Effects `<mob>_<special>` with nothing after it: the blow, in its true size `{at, r, yaw, wide, long, r0, t, school, level}`; `_cast` while it winds up; `_fly {from, to, t}`; `_lie {at, r, t}`; `_beam {from, to}` led by `reach`; `_in _out` when it hides and comes. For all: `mob_spawn mob_die mob_dazed elite_aura rare_aura enrage loot_glow boss_enter boss_act`. Things in a lair: `models/ruins/<zone>/<thing>.glb` (`sunblossom/ram_stone`, `evernight/safe_light`), `nature/dragonspine/crystal_a..d`.
+Sounds: the same names, with `_tell _cast _land _out _in`; a boss's single moves have none of their own yet: `Mobs.heard` plays one of its school.
+
+| Boss | Moves (`<boss>_<move>`) and what else it asks for |
+| --- | --- |
+| `king_gloop` | `jump` leap r 5; `spit` thrown pools r 2.6; `split_out split_in split_join` r 5 |
+| `old_bristleback` | `long_rush` 44 by 4.2; `root_up` cone 120 degrees r 9 and shards; `stone` breaks |
+| `queen_honeymaw` | `drones_cast`; `honey_pool` r 3.4, lies; `great_sting` 30 by 3 |
+| `vexweave` | `eggs_hatch`; `web_lines` 56 by 1.8, `_lie` lines; `venom` cone 60 degrees r 13 for 1.4 s; `drop_land` r 5.5 |
+| `elderbark` | `root_rings` rings to 25 m; `saplings_beam`; `blue_fire_beam` 24 by 2.4 |
+| `gorrok` | `throw_rock` r 3.4, `_fly`; `king_slam` r 5.6, `_out` ring to 11.5 |
+| `skarn` | `beams_beam`; `shield_crystals_beam _off`, aura `crystal_shield`; `colossal_stomp` r 9, 9 to 16 |
+| `vyrathax` | `dive` 60 by 5; `lightning_rings` r 3.2; `storm_breath` cone r 17 for 1.8 s; `storm` r 2.8 |
+| `sekhar` | `burrow_burrow` (in and out), `burrow_up` r 4.2; `poison_pool` lies; `tail_line` 18 by 2.6 |
+| `ankhamet` | `sun_beams_beam` 4 or 5 that turn; `royal_curse` a cast; `bolt` |
+| `mother_murkroot` | `great_hex` a cast; `bog_pools` lie; `out in`; `cauldron_splash` cone r 9.5; `bolt` |
+| `mawgrim` | `fire_breath` a sweeping cone r 18; `frost_breath` lines 24 by 2.2; `venom_breath` lies; `head_slam` r 3.2; `all_heads` four cones r 24, each its school |
+| `hrimgar` | `ring_slam` ring 6.5 to 24, `_in` r 8; `avalanche` lanes 60 by 8; `axe_throw` 24 by 2.8, `_fly` out and back |
+| `isolde` | `ice_floor` r 3, `_lie` grows to 8; `frost_lances` 28 by 1.7, `_fly`; `ice_tomb` r 2.6; `bolt` |
+| `dreadmoor` | `cannon_rows` lanes 60 by 6; `pistol` 30 by 1.5, `_hook` 20, `_cut` r 4.6 |
+| `thalassor` | `tidal_wave_wave` a wall that rolls 58 m, `wide`; `whirlpool_lie` r 13; `sea_breath_beam` 34 by 3; `bolt` |
+| `morvane` | `fire_turn` r 3, lies; `frost_turn` ring 5.5 to 30; `thunder_turn` r 13; `six_hands_beam` 6 that turn; `bolt` |
+| `nyxaroth` | `breath_lanes` lanes 60 by 12; `darkness` r 32 with `safe` places, `_safe` r 4; `tail_sweep` r 10.5; `wing_gust` cone r 20 |
+| `zithrael` | `great_cleave` cones and a circle r 7 to 13; `sword_wave_fly`; `falling_sky` r 3.4, one r 9; `night_lances` lanes; `heartbeat` rings to 27; `act_2 act_3` |
+
+## Tried by
+
+| Command | What |
+| --- | --- |
+| `sh tools/play.sh mobs C:/folder [who=a,b] [secs=20] [pics=1] [on=old_bristleback]` | every kind against a man of straw, near and far: comes, strikes, uses its special, falls, leaves what it has, melts |
+| `sh tools/play.sh bosses C:/folder [who=skarn] [quick=1] [pics=1]` | every boss through all its acts against one who steps out of what he is told; then one flees and it goes home whole |
+| `sh tools/play.sh bosses C:/folder how=real [hand=0.7] [n=4] [cls=warrior]` | a player with his own health, skills and three potions: does he win, in how long, what hurt him |
+| `sh tools/play.sh camps C:/folder [quick=1] [area=x]` | every area and lair on the land: how many, where, coming back, what forty awake cost |
+| `play="area dewdrop_glade; mob wild_boar 8 4; boss skarn"` in `tools/run.sh` | to stand among them, for a picture |

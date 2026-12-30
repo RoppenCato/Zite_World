@@ -475,7 +475,8 @@ static func under(mouse: Vector2) -> Unit:
 	var m := INF
 	for u in Combat.everybody():
 		if u == Combat.hero or u.dead or u.is_("gone"): continue
-		var q := Geometry3D.get_closest_points_between_segments(o, o + d * 90.0, u.at + Vector3(0, minf(u.r, u.tall * 0.5), 0), u.at + Vector3(0, maxf(u.tall - u.r, u.tall * 0.5), 0))
+		var half := Vector3(0, maxf(0.0, u.tall * 0.5 - u.r), 0)      # about its breast: some fly
+		var q := Geometry3D.get_closest_points_between_segments(o, o + d * 90.0, u.chest() - half, u.chest() + half)
 		var away := o.distance_to(q[0])
 		if q[0].distance_to(q[1]) < maxf(0.35, u.r) + 0.012 * away and away < m:
 			m = away
@@ -545,12 +546,9 @@ static func _corpse(mouse: Vector2) -> bool:
 	return g != null and Combat.hero.at.distance_to(g) < 6.0 and _take(g, 2.2)
 
 static func _take(at: Vector3, r: float) -> bool:
-	var M: GDScript = Mobs
-	if not M.get_script_method_list().any(func(q: Dictionary) -> bool: return q.name == "corpse"): return false      # until Curt's are there
-	var u: Unit = M.call("corpse", at, r)
-	if u == null: return false
-	M.call("take", u)
-	return true
+	var u := Mobs.corpse(at, r)
+	if u: Mobs.take(u)
+	return u != null
 
 static func _use_key() -> void:
 	if _take(Combat.hero.at, 3.0): return

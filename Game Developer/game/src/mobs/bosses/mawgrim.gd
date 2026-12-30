@@ -9,6 +9,7 @@ func do_fire_breath(v: MobMove) -> void:
 	v.tell(secs, "cast")
 	v.sound("tell")
 	var h := v.mark("cone", {"at": at, "yaw": a - way_ * 0.7, "wide": 0.9, "r": 18.0, "t": secs})
+	Trial.sweep("cone", {"at": at, "yaw": a - way_ * 0.7, "wide": 0.9, "r": 18.0}, way_ * 1.8 / 2.6, secs, 2.6)
 	v.after(secs, func() -> void:
 		h.stop()
 		v.sound()
@@ -65,7 +66,7 @@ func do_all_heads(v: MobMove) -> void:
 	var secs := 2.4
 	v.tell(secs, "cast")
 	v.sound("tell")
-	var free := yaw_to(him().at) + (1.7 if rng.randf() < 0.5 else -1.7)      # to one side of him
+	var free := yaw_to(him().at) + (1.3 if rng.randf() < 0.5 else -1.3)      # to one side of him
 	for i in 4:
 		var a := free + PI + (i - 1.5) * deg_to_rad(72.0)
 		var school_: String = ["fire", "frost", "nature", "shadow"][i]

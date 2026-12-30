@@ -209,6 +209,7 @@ func m_blink(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 	Feel.sound("m_blink_cast", null, 1.0, 1.0, "spell_go")
 	h.place(to, way)
 	h.gone = 1.0
+	if h.fig.has_clip("blink_in"): h.act("blink_in", {"dur": 0.30, "hit": 0.4, "k": 70.0})
 	Extras.landed("m_blink", N, from)
 	Combat.later(0.07, func() -> void:
 		h.gone = 0.0

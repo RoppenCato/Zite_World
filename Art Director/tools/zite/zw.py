@@ -381,11 +381,23 @@ def lock(P, wid, thick, up=(0, 0, 1), col='fur', tip=None, seg=6, ridge=.35, sid
     if tip is not None: dye(s, tip, ss(.25, 1, t))
     return s
 # ---------------------------------------------------------------- signs of magic, eyes
-_RUNES = [[(0, 0, 0, 1), (0, 1, .5, .72), (0, .55, .5, .3)], [(0, .45, .25, 1), (.25, 1, .5, .45), (.25, 0, .25, .5)], [(.25, 0, .25, 1), (0, .75, .25, 1), (.5, .75, .25, 1), (0, .3, .5, .3)], [(0, 0, 0, .6), (.5, 0, .5, .6), (0, .6, .25, 1), (.25, 1, .5, .6), (.25, .1, .25, .45)], [(.25, 0, .25, 1), (0, .5, .25, .75), (.25, .75, .5, .5), (.5, .5, .25, .25), (.25, .25, 0, .5)], [(0, 1, .5, .5), (.5, .5, 0, 0), (0, .5, .22, .5)], [(0, 0, .5, 1), (0, 1, .5, 0), (0, 1, .5, 1), (0, 0, .5, 0)], [(0, 0, 0, .8), (0, .8, .25, 1), (.25, 1, .5, .8), (.5, .8, .5, 0)], [(.25, 0, .25, 1), (0, .8, .5, .55), (0, .5, .5, .25)], [(0, 0, 0, .7), (0, .7, .25, 1), (.25, 1, .5, .7), (.5, .7, .25, .4)]]
+def _arc(x, z, r, a, b, n=6): return [(x + math.cos(math.radians(t)) * r, z + math.sin(math.radians(t)) * r) for t in np.linspace(a, b, n)]
+SIGNS = [      # the alphabet of this world, a storybook's, no runes: moon, star, spiral, leaf, drop, sun, wave, eye, flame, seed. Strokes in a square of 1, x from -.5 to .5 (drawn by Build A's helper)
+    [_arc(0, .5, .46, 50, 310, 8), _arc(.17, .5, .34, 62, 298, 6)],
+    [[(0, 1), (.12, .62), (.48, .5), (.12, .38), (0, 0), (-.12, .38), (-.48, .5), (-.12, .62), (0, 1)]],
+    [[(math.cos(t) * (.06 + .066 * t), .5 + math.sin(t) * (.06 + .066 * t)) for t in np.linspace(0, 6.6, 11)]],
+    [[(0, 0), (-.30, .38), (-.22, .72), (0, 1), (.22, .72), (.30, .38), (0, 0)], [(0, .1), (0, .66)]],
+    [[(0, 1), (-.20, .62), (-.32, .34), (-.20, .08), (0, 0), (.20, .08), (.32, .34), (.20, .62), (0, 1)]],
+    [_arc(0, .5, .22, 0, 360, 7)] + [[(math.cos(a) * .34, .5 + math.sin(a) * .34), (math.cos(a) * .50, .5 + math.sin(a) * .50)] for a in np.arange(6) * TAU / 6 + .5],
+    [[(x, z + .10 * math.sin(x * 9)) for x in np.linspace(-.45, .45, 7)] for z in (.25, .5, .75)],
+    [[(-.5, .5), (-.25, .72), (0, .8), (.25, .72), (.5, .5), (.25, .28), (0, .2), (-.25, .28), (-.5, .5)], _arc(0, .5, .10, 0, 360, 5)],
+    [[(0, 0), (-.30, .22), (-.24, .52), (-.06, .70), (0, 1), (.20, .66), (.30, .30), (0, 0)]],
+    [_arc(0, .32, .26, 0, 360, 7), [(0, .58), (0, .80), (.20, 1)], [(0, .80), (-.20, 1)]]]
+_RUNES = [[(.25 + a[0] * .62, a[1], .25 + b[0] * .62, b[1]) for P in S for a, b in zip(P[:-1], P[1:])] for S in SIGNS]      # the same as single straight strokes, x from 0 to .5
 def rune(i, h=.2, thick=.12, col='cyan', a=.12, deep=.012):
-    """a sign of our own (0 to 9), h high, standing at the nought facing -y: strokes that shine"""
-    L = []
-    for x0, z0, x1, z1 in _RUNES[i % 10]: L.append(at(box((h * thick, deep, math.hypot(x1 - x0, z1 - z0) * h + h * thick * .6), min(deep, h * thick) * .3, col), ((x0 + x1) / 2 * h - .25 * h, 0, (z0 + z1) / 2 * h), aim((x1 - x0, 0, z1 - z0), (0, -1, 0))))
+    """a sign of our own (0 to 9: SIGNS), h high, about .6 h wide, standing at the nought facing -y: strokes that shine"""
+    L = []; r = h * thick * .42
+    for P in SIGNS[i % 10]: s = pipe([(x * h * .62, 0, z * h) for x, z in P], r, 4, max(1, len(P) - 1), col); s.p[:, 1] *= max(deep, .006) / r; L.append(s)
     return glow(fuse(L), col, a)
 def rune_ring(n, r, h, col='cyan', a=.12, seed=0, up=True):
     """signs in a ring lying on the ground (up) or standing round a pillar"""

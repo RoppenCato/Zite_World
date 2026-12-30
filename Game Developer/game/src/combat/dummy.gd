@@ -136,6 +136,7 @@ func tick(dt: float) -> void:
 	node.basis = Basis(Vector3(_rock.y, 0, -_rock.x).normalized() if _rock.length() > 0.001 else Vector3.UP, clampf(_rock.length() * 0.9, 0.0, 0.7)) * Basis(Vector3.UP, yaw)
 
 func gone() -> void:
+	Combat.bare(self)
 	Combat.others.erase(self)
 	if Bus.it.hit.is_connected(_hit): Bus.it.hit.disconnect(_hit)
 	if is_instance_valid(node): node.queue_free()

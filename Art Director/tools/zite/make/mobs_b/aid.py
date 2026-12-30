@@ -75,3 +75,6 @@ def fastest(m, src, bone='RightHand'):
         for n in _LN[1:]: W[n] = W[PAR[n]] + G[PAR[n]] @ (SRC[n] - SRC[PAR[n]])
         P.append(W[bone])
     P = np.array(P); v = np.linalg.norm(np.diff(P, axis=0), axis=1) * 30; return int(v.argmax()) / 30, int(P[:, 1].argmin()) / 30, round(float(v.max()), 1)
+def cost(parts, n=14):
+    """the dearest parts of a thing, in triangles: to know where to save"""
+    q = sorted(((len(s.f), i, '%02x%02x%02x' % tuple((np.clip(s.c.mean(0), 0, 1) * 255).astype(int)), np.round(s.p.mean(0), 2).tolist()) for i, (s, _) in enumerate(parts)), reverse=True); print('   cost', sum(a for a, *_ in q), '; '.join('%d #%d %s %s' % a for a in q[:n]))

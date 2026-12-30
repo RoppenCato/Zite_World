@@ -192,6 +192,34 @@ func _talents() -> void:
 	want(Sheet.take_talent("bloodthirst") == "" and Sheet.take_talent("fury") == "", "from the end it goes")
 	Sheet.reset_talents()
 	want(Sheet.points_free() == 59, "all taken back")
+	# what needs what
+	for i in 3: Sheet.put_talent("deep_cuts")
+	for i in 2: Sheet.put_talent("quick_study")
+	Sheet.take_talent("deep_cuts")
+	Sheet.put_talent("heavy_hand")
+	want(Sheet.put_talent("bloodscent") == "Needs all 3 points in Deep Cuts" and Sheet.put_talent("long_stride") == "", "two of three are not enough for what needs it, the rest of the row is open")
+	want(Sheet.put_talent("deep_cuts") == "" and Sheet.put_talent("bloodscent") == "", "with the third it opens")
+	want(Sheet.put_talent("heavy_hand") == "" and Sheet.put_talent("heavy_hand") == "" and Sheet.take_talent("deep_cuts") == "Bloodscent needs it", "and holds it fast")
+	want(Sheet.take_talent("bloodscent") == "" and Sheet.take_talent("deep_cuts") == "", "until it goes itself")
+	Sheet.reset_talents()
+	for tree: String in Data.table("talents"):
+		if not Data.table("talents")[tree] is Dictionary: continue
+		var at := {}
+		var chains := 0
+		for t: Dictionary in Data.table("talents")[tree].talents:
+			want(not at.has(Vector2i(int(t.col), int(t.row))), "%s: two talents in one place" % t.id)
+			at[Vector2i(int(t.col), int(t.row))] = t.id
+		for t: Dictionary in Data.table("talents")[tree].talents:
+			if t.get("needs", "") == "": continue
+			chains += 1
+			var o: Dictionary = Talents.rows().get(t.needs, {})
+			if not want(not o.is_empty() and o.tree == tree and int(o.row) <= int(t.row) and o.id != t.id, "%s needs %s, which is not there" % [t.id, t.needs]): continue
+			var p := Vector2i(int(o.col), int(o.row))
+			var to := Vector2i(int(t.col), int(t.row))
+			while p != to:      # as the board draws it: along the row, then down
+				p += Vector2i(signi(to.x - p.x), 0) if p.x != to.x else Vector2i(0, 1)
+				if p != to: want(not at.has(p), "the arrow from %s to %s runs through %s" % [o.id, t.id, at.get(p, "")])
+		want(chains >= 3 and chains <= 5, "%s has %d chains" % [tree, chains])
 	for c: String in ["warrior", "magician"]:
 		for tree: String in Talents.ids(c):
 			Sheet.make("Test", c, {})
@@ -211,7 +239,7 @@ func _talents() -> void:
 				left -= 1
 				var k: String = Sheet.points.keys()[dice.randi() % Sheet.points.size()]
 				Sheet.take_talent(k)
-				for t: String in Sheet.points: if Talents.spent(tree, int(Talents.rows()[t].row)) < Talents.asks(int(Talents.rows()[t].row)): want(false, "%s hangs in the air" % t)
+				for t: String in Sheet.points: if Talents.spent(tree, int(Talents.rows()[t].row)) < Talents.asks(int(Talents.rows()[t].row)) or not Talents.holds(t): want(false, "%s hangs in the air" % t)
 			want(Sheet.points.is_empty() and not Sheet.known.keys().any(func(a: String) -> bool: return Rules.ability(a).has("talent")), "%s: all came back, its skills went" % tree)
 
 ## Every talent of a tree, from the top.
@@ -300,6 +328,18 @@ func _save() -> void:
 	Sheet._take(d.data.sheet)
 	want(var_to_str(Sheet._give()) == was, "he is who he was")
 	want(absf(Sheet.stats().power - power) < 0.01 and Sheet.gear.weapon.name.begins_with("Frozen") and Sheet.count("junk_slime_1") == 7 and Sheet.known.has("m_overload"), "with all he had")
+	# a save from before the talents needed each other: only what no longer stands gives its points back
+	var old: Dictionary = str_to_var(was)
+	old.cls = "warrior"
+	old.points = {"heavy_hand": 5, "quick_study": 1, "long_stride": 2, "bloodscent": 2}
+	Sheet._take(old)
+	want(str(Sheet.points) == str({"heavy_hand": 5, "quick_study": 1, "long_stride": 2}) and Sheet.points_free() == 26, "an older save keeps the talents that still stand (%s)" % str(Sheet.points))
+	# every scene calls start: the hero stays, and a new game still begins with nobody
+	Sheet.start()
+	Sheet.start()
+	want(Sheet.made and Sheet.level == 35 and Bus.it.felled.get_connections().size() == 1, "start again and again: he is who he was, and hears each fall once")
+	Save.anew()
+	want(not Sheet.made and Sheet.level == 1 and Sheet.points.is_empty() and Sheet.bag.size() == Sheet.BAG, "a new game begins with nobody")
 	Sheet._take({})
 	want(not Sheet.made and Sheet.level == 1, "a save that knows nothing of him: no hero")
 	DirAccess.remove_absolute("user://rules_check.save")

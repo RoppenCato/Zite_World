@@ -114,13 +114,19 @@ class Dragon(Four):
         b.clip(name, secs, f, False)
     def rake(b, name='attack2', secs=1.6, hit=.5, also=None):
         b.claw(name, secs, side='R', hit=hit, also=lambda u, p, s: (b.w.pose(p, {'fold': 1 - .8 * bump(u, .02, hit * .7, 1), 'half': .8 * bump(u, .02, hit * .7, 1)}, flap=12 * bump(u, .1, hit * .7, hit + .1)), p.rot('neck2', -8 * bump(u, 0, hit * .6, hit + .1)), also and also(u, p, s)))
-    def breathe(b, name='breath', secs=3.4, a=.24, c=.80, wide=24, also=None):
+    def breathe(b, name='dragon_breath', secs=3.4, a=.24, c=.80, wide=24, also=None):
         """draws in (to a), breathes from a to c while the head goes over from its right to its left, shuts"""
         def f(u, p):
             k = b.h; g = key(u, (0, 0), (a * .75, 1), (a, 0), (1, 0)); s = key(u, (0, 0), (a * .8, 0), (a + .03, 1), (c, 1), (c + .1, 0), (1, 0)); y = wide * key(u, (0, 0), (a, -1), (c, 1), (1, 0)) * (1 if u > a * .4 else ss(0, a * .4, u)); p.move('hips', 0, .05 * k * g - .06 * k * s, -.05 * k * g - .06 * k * s); p.rot('hips', -5 * g + 3 * s, y * .10); p.rot('chest', -8 * g + 5 * s, y * .15); sh = S(u * 26) * s; b.necks(p, -22 * g + 16 * s, -18 * g + 22 * s, -4 * g + 10 * s, 20 * g - 22 * s + .8 * sh, y * 2.2); p.rot('jaw', 10 * g + 40 * s + 1.5 * sh); b.tail_(p, u * 1.4, 7, 12 * s); m = max(g, s); b.w.pose(p, {'fold': 1 - m, 'mantle': m}, flap=6 * g + 2 * S(u * 6) * s); p.rot('earL', 24 * m); p.rot('earR', 24 * m); b.feet(p)
             if also: also(u, p, u * secs)
         b.clip(name, secs, f, False)
-    def tailsweep(b, name='tail', secs=2.0, hit=.50, also=None):
+    def breathing(b, name='dragon_breath_loop', secs=1.2, also=None):
+        """only the breath, held straight ahead, going round: the game turns the dragon itself"""
+        def f(u, p):
+            k = b.h; sh = S(u * 24); p.move('hips', 0, -.06 * k, -.06 * k + .008 * k * S(u)); p.rot('hips', 3); p.rot('chest', 5); b.necks(p, 16 + S(u), 22 + S(u, .2), 10, -22 + .8 * sh, 0); p.rot('jaw', 40 + 1.5 * sh); b.tail_(p, u, 7, 12); b.w.pose(p, {'mantle': 1.0}, flap=2 * S(u * 3)); p.rot('earL', 24); p.rot('earR', 24); b.feet(p)
+            if also: also(u, p, u * secs)
+        b.clip(name, secs, f)
+    def tailsweep(b, name='tail_sweep', secs=2.0, hit=.50, also=None):
         """looks back over its shoulder, gathers the tail to its right, and whips it round to its left"""
         def f(u, p):
             k = b.h; g = key(u, (0, 0), (hit * .62, 1), (hit * .80, .9), (hit * 1.15, -1), (hit * 1.35, -.95), (1, 0)); lo = bump(u, .0, hit, .95); p.move('hips', .06 * k * g, 0, -.10 * k * lo); p.rot('hips', -3 * lo, -20 * g); p.rot('spine', 0, 8 * g); p.rot('chest', 4 * lo, 12 * g); b.necks(p, 6 * lo, 2 * lo, 0, -4 * lo, -46 * g); p.rot('jaw', 14 * lo)
@@ -128,7 +134,7 @@ class Dragon(Four):
             b.w.pose(p, {'fold': 1 - .55 * lo, 'half': .55 * lo}, flap=10 * lo); b.feet(p)
             if also: also(u, p, u * secs)
         b.clip(name, secs, f, False)
-    def gale(b, name='gust', secs=2.8, also=None, beats=((.34, .44), (.60, .70)), high=26):
+    def gale(b, name='wing_gust', secs=2.8, also=None, beats=((.34, .44), (.60, .70)), high=26):
         """up on the hind legs, the wings thrown wide and beaten forward, twice"""
         def f(u, p):
             k = b.h; g = key(u, (0, 0), (.06, -.12), (.24, 1), (.76, .92), (.88, 0), (1, 0)); l = bump(u, .84, .90, 1.0); B = 0.0; 

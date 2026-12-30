@@ -1,5 +1,5 @@
 """What is there and what is still missing, against the lists:  python tools/zite/check.py [part of a path ...]     e.g. nature/sunblossom, mobs, weapons, icons
-Every name comes from docs/names.md, the game's docs/town-ids.md and docs/design.md. Says also what is wrong with a file: too many triangles, a movement missing, byte normals on a thing with bones."""
+Every name comes from docs/names.md, the game's docs/town-ids.md and docs/design.md. Says also what is wrong with a file: too many triangles, a movement missing, byte normals on a thing with bones, numbers that are none."""
 import json, os, re, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); AD = os.path.join(HERE, '..', '..'); GD = os.path.join(AD, '..', 'Game Developer', 'docs'); OUT = os.path.join(AD, 'out', 'game')
 rd = lambda p: open(p, encoding='utf8').read()
@@ -34,6 +34,11 @@ def names():
 BUDGET = {'hero': 16000, 'armor': 24000, 'weapons': 4200, 'mobs': 13000, 'bosses': 42000, 'folk': 11500, 'mounts': 13000, 'nature': 6500, 'props': 4000, 'town': 14000, 'ruins': 14000, 'land': 42000}
 MOVES = {'mobs': 'idle walk run attack attack2 cast hit death', 'bosses': 'idle walk attack attack2 cast hit death', 'folk': 'idle talk work sit', 'mounts': 'idle walk run jump'}
 def read(p): b = open(p, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; return json.loads(b[20:20 + n])
+def broken(p, j):
+    """numbers that are none (weights that add up to nothing, a leaf too wide): Godot hangs on them without a word"""
+    import numpy as np
+    b = open(p, 'rb').read(); b = b[28 + struct.unpack('<I', b[12:16])[0]:]; V = j['bufferViews']; N = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
+    return sum(int((~np.isfinite(np.frombuffer(b, '<f4', a['count'] * N[a['type']], V[a['bufferView']].get('byteOffset', 0) + a.get('byteOffset', 0)))).sum()) for a in j['accessors'] if a['componentType'] == 5126 and 'bufferView' in a and not V[a['bufferView']].get('byteStride'))
 def look(p, root):
     j = read(p); a = j['accessors']; t = sum(a[q['indices']]['count'] // 3 for m in j['meshes'] for q in m['primitives']); w = []
     if t > BUDGET.get(root, 99999): w.append('%d triangles (at most %d)' % (t, BUDGET[root]))
@@ -41,6 +46,8 @@ def look(p, root):
     if miss: w.append('no ' + ' '.join(miss))
     if j.get('skins') and any(a[q['attributes']['NORMAL']]['componentType'] != 5126 for m in j['meshes'] for q in m['primitives']): w.append('byte normals on a thing with bones')
     if any('COLOR_0' not in q['attributes'] for m in j['meshes'] for q in m['primitives']): w.append('no colours')
+    k = broken(p, j)
+    if k: w.append('%d BROKEN NUMBERS: Godot will hang' % k)
     if root == 'mounts' and not any(q.get('name') == 'seat' for q in j['nodes']): w.append('no seat')
     if root == 'weapons' and not any(q.get('name') == 'tip' for q in j['nodes']): w.append('no tip')
     return w

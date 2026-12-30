@@ -41,9 +41,18 @@ static func why_not(id: String) -> String:
 	if Sheet.talent(id) >= int(t.max): return "It is full"
 	if Sheet.points_free() <= 0: return "No points left"
 	if spent(t.tree, int(t.row)) < asks(int(t.row)): return "Needs %d points in the rows above" % asks(int(t.row))
+	return _lacks(t)
+
+## What it needs and he has not full: words, or "".
+static func _lacks(t: Dictionary) -> String:
 	var needs: String = t.get("needs", "")
-	if needs and Sheet.talent(needs) < int(rows()[needs].max): return "Needs %s" % rows()[needs].name
-	return ""
+	if needs == "" or Sheet.talent(needs) >= int(rows()[needs].max): return ""
+	return "Needs %s" % rows()[needs].name if int(rows()[needs].max) == 1 else "Needs all %d points in %s" % [rows()[needs].max, rows()[needs].name]
+
+## Does it stand by the rules: enough points above it, and what it needs full? For a save made before the trees were changed.
+static func holds(id: String) -> bool:
+	var t: Dictionary = rows()[id]
+	return spent(t.tree, int(t.row)) >= asks(int(t.row)) and _lacks(t) == ""
 
 ## Why a point cannot be taken back; "" when it can. What stands below it must keep what it stands on.
 static func why_stays(id: String) -> String:

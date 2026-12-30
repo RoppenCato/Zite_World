@@ -11,7 +11,7 @@ const PERSON := ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "Rig
 	"lapL", "lapR", "tailL", "tailR"]
 const OWN := 22
 ## The movements that go round: the last pose passes into the first.
-const LOOPS := ["idle", "idle_look", "walk", "jog", "run", "gallop", "trot", "sneak", "sneak_walk", "swim", "tread", "carry", "row", "lie", "block", "graze", "alert", "peck", "rest", "sit", "sit_ground", "hammer", "talk", "howl",
+const LOOPS := ["talk2", "stir", "sweep", "cheer", "idle", "idle_look", "walk", "jog", "run", "gallop", "trot", "sneak", "sneak_walk", "swim", "tread", "carry", "row", "lie", "block", "graze", "alert", "peck", "rest", "sit", "sit_ground", "hammer", "talk", "howl",
 	"idle_arms", "idle_hip", "idle_clasp", "listen", "eat", "drink", "sit_eat", "sit_drink", "tend", "sleep", "pat", "bless", "pickup", "interact",
 	"kneel", "creep", "fly", "shy", "still", "hang", "hill", "sit_talk", "peek", "hide", "hold",
 	"ready_1h", "ready_2h", "ready_staff", "ready_wand", "charge_run", "spin_loop", "leap_air", "cast_loop_1h", "cast_loop_staff", "channel_loop", "ride_idle", "ride_run", "work", "float_idle", "float_go"]

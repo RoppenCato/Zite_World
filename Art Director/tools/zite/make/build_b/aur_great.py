@@ -41,15 +41,21 @@ def tower(r, h, rh, kind='bell', z=0, col=WHITE, n=16, rows=2, wins=4, a0=0, w=.
             L.append(round_win(np.interp(q + wh / 2, [0, h], [r, r * top]) + .01, z + q, a0 + i * 360 / wins + j * (180 / wins), w, wh, n=2, bars=bars, seed=seed + i + j * 9, glass=glass, sill=j == 0 or wh > 1.8))
     L.append(at(bell(r * over, rh, kind, tile=tile, fin=fin or rh * .24, seed=seed, lean=lean_), (0, 0, z + h))); return at(fuse(L), (*c, 0))
 def wall():
-    """twelve metres of it: a smooth white face between pilasters, a frieze of turquoise, round merlons with gold balls, a walk behind them. Ends are flush: they join"""
-    look(**CROWN); L = [lit(crisp(ringed([(-1.5, [(-6, -1.8), (6, -1.8), (6, 1.55), (-6, 1.55)]), (.9, [(-6, -1.75), (6, -1.75), (6, 1.5), (-6, 1.5)]), (1.0, [(-6, -1.5), (6, -1.5), (6, 1.4), (-6, 1.4)]), (4.2, [(-6, -1.38), (6, -1.38), (6, 1.36), (-6, 1.36)]), (7.5, [(-6, -1.3), (6, -1.3), (6, 1.35), (-6, 1.35)])], C(WHITE)), 30))]; g = rng(2); dye(L[0], ST['plinth'][0], ss(1.0, .9, L[0].p[:, 2]))
-    for x in (-3.0, 3.0): L += [block((1.5, .55, 6.6), (x, -1.55, 0), 'trim', (.82, .8)), block((1.5, .7, .35), (x, -1.52, 6.4), 'trim')]
-    for i, x in enumerate((-6, 0, 6)):
-        o = archline(2.6, 4.0, 4, 'point')
-        if x == 0: L += [at(frame(o, .2, .16), (0, -1.42, 1.9)), at(win(.7, 1.9, 'blue', stained=STAIN, bars=(0, 0), f=.12), (0, -1.42, 2.9))]
-    for i in range(10): L.append(block((1.12, .34, .8 + .1 * (i % 2)), (-5.4 + i * 1.2, -1.78 + .02, 0), pick(g, ST['plinth']), (.97, .7), wob=.02, seed=i))
-    L += [block((12, 3.3, .3), (0, -.03, 6.78), 'trim'), block((12, 3.5, .42), (0, -.02, 7.08), 'trim'), frieze(12, 6.25, -1.36, 12, .62, seed=1), block((12, .45, .75), (0, -1.5, 7.5), 'trim')]
+    """twelve metres of it, in three bays between pilasters: in the middle a guardian of stone in a pointed niche, on either side a pair of lit windows; over them the blue frieze with golden lilies; roses climb at its foot. Ends are flush: they join (a pilaster is halved on each end)"""
+    look(**CROWN); L = [lit(crisp(ringed([(-1.5, [(-6, -1.8), (6, -1.8), (6, 1.55), (-6, 1.55)]), (.9, [(-6, -1.75), (6, -1.75), (6, 1.5), (-6, 1.5)]), (1.0, [(-6, -1.5), (6, -1.5), (6, 1.4), (-6, 1.4)]), (4.2, [(-6, -1.38), (6, -1.38), (6, 1.36), (-6, 1.36)]), (7.5, [(-6, -1.3), (6, -1.3), (6, 1.35), (-6, 1.35)])], C(WHITE)), 30))]; g = rng(2); dye(L[0], ST['plinth'][0], ss(1.0, .9, L[0].p[:, 2])); F = -1.36
+    for x, w in ((-2.05, 1.0), (2.05, 1.0), (-5.75, .5), (5.75, .5)): L += [block((w, .55, 5.4), (x, -1.55, 0), 'trim', (1 if w < 1 else .86, .8)), block((w * (1 if w < 1 else 1.16), .72, .30), (x, -1.52, 5.05), 'trim'), gold(block((w, .60, .12), (x, -1.54, 4.86), 'gold'))]
+    o = archline(2.0, 3.9, 6, 'point'); q = pane(o, '#5f8fe0', -.02, 1.0); q.c = mix(np.broadcast_to(C('#3b62c0'), q.p.shape), np.broadcast_to(C('#a9d2ff'), q.p.shape), ss(0, 3.6, q.p[:, 2])); q.a[:] = .72
+    L += [at(fuse([q, frame(o, .24, .34)]), (0, F - .15, 1.05)), block((2.6, .95, .34), (0, F - .42, .86), 'trim'), block((2.1, .75, .30), (0, F - .40, 1.18), 'trim'), at(guardian(2.65), (0, F - .40, 1.46)), gold(at(star(.34), (0, F - .30, 4.72), (90, 0, 0)))]
+    for sx in (-1, 1):
+        for dx in (-.62, .62): L.append(at(win(.72, 2.25, bars=(0, 2), f=.14, kind='point', seed=int(3 + dx), sill=False), (sx * 3.92 + dx, F - .13, 2.05)))
+        L += [block((2.5, .42, .22), (sx * 3.92, F - .16, 1.82), 'trim'), at(gold(at(hoop(.30, .10, .10, 14, 'gold', 1), (0, 0, 0), (90, 0, 0))), (sx * 3.92, F - .09, 4.42))]
+    for i in range(10): L.append(block((1.12, .34, .8 + .1 * (i % 2)), (-5.4 + i * 1.2, -1.76, 0), pick(g, ST['plinth']), (.97, .7), wob=.02, seed=i))
+    blue = lit(block((12, .30, 1.16), (0, -1.38, 5.44), '#2f63d8')); L += [blue, gold(block((12, .40, .10), (0, -1.40, 5.38), 'gold')), gold(block((12, .40, .10), (0, -1.40, 6.58), 'gold'))]
+    for i in range(6): x = -5 + i * 2; L.append(at(zite_mark(.86, .10, 'gold', 1), (x, -1.58, 5.84))); L.append(gold(at(slab([(0, -.20), (.13, 0), (0, .20), (-.13, 0)], .08, .015, C('gold')), (x + (1 if i < 5 else .82), -1.56, 6.02))))
+    L += [block((12, 3.3, .3), (0, -.03, 6.78), 'trim'), block((12, 3.5, .42), (0, -.02, 7.08), 'trim'), block((12, .45, .75), (0, -1.5, 7.5), 'trim')]
     for i in range(6): x = -5 + i * 2.0; m = slab([(-.62, 0), (.62, 0), (.62, .55), (.40, .86), (0, 1.0), (-.40, .86), (-.62, .55)], .5, .06, C(first('trim'))); m.p += [x, -1.5, 8.2]; L += [crisp(m, 40), gold(ball((x, -1.5, 9.28), .13, n=5, m=4))] if i % 2 == 0 else [crisp(m, 40)]
+    P1, P2 = ('#f0558f', '#ff8fc0', '#ffd6e6'), ('#ffffff', '#ffe6b0', '#ffd0dc')
+    L += [vine([(-5.2, -1.86, .05), (-5.0, -1.72, 1.3), (-5.35, -1.66, 2.8), (-4.9, -1.66, 4.3), (-3.6, -1.66, 4.95)], 88, .34, .22, 5, share=.42, bloom=P1), vine([(2.0, -1.95, .05), (2.2, -1.92, 1.6), (1.85, -1.92, 3.0), (2.3, -1.90, 4.3)], 62, .34, .20, 8, share=.42, bloom=P1), vine([(5.0, -1.86, .05), (5.3, -1.72, 1.1), (4.9, -1.66, 1.9)], 34, .32, .20, 9, share=.4, bloom=P2), bush([(-4.6, -1.98, .28, .62, .34, .42), (-3.7, -1.95, .20, .5, .30, .32), (2.5, -2.02, .25, .55, .32, .38), (4.7, -1.98, .24, .55, .32, .36)], 90, .28, 4, P1, .5)]
     L.append(balus([(-6, 1.45, 7.5), (6, 1.45, 7.5)], 1.0, .75, False, r=.11)); return L, None
 def wall_tower():
     look(**CROWN); L = [tower(4.3, 10.6, 5.3, 'bell', rows=1, wins=6, wz=(2.6,), a0=0, w=.8, wh=2.0, tile=1.05, ringz=(6.9,), over=1.32, fin=1.6, n=20, bars=(1, 1), seed=3)]; g = rng(4)

@@ -159,20 +159,13 @@ class Friend extends Thing:
 		_show(0.0)
 		fx = Fx.play(id + "_aura", {"unit": self, "t": of, "level": Sheet.level, "i": i})
 	func _figure(i: int) -> void:
-		fig = Fig.person({"file": "hero", "tall": 1.12})
+		fig = Hero.another(["warrior_08", "warrior_04", "warrior_10"][i % 3], 1.15, 1 + i % 3)
 		node.add_child(fig)
-		for n: String in fig.S.meshes: fig.put_on(n, fig.S)
 		mat = ShaderMaterial.new()
 		mat.shader = load("res://shaders/ghost.gdshader")
 		mat.set_shader_parameter("show", 0.0)
-		var worn := ["body", "face", "fistR", "fistL", "tunic", "trousers", "shoes"]
-		for n: String in fig.parts:
-			var m: MeshInstance3D = fig.parts[n]
-			m.visible = n in worn
-			m.material_override = mat
-		var W: Node3D = Fig.thing(["axe", "sword", "club"][i % 3])
-		W.scale = Vector3.ONE * 1.25
-		(W as MeshInstance3D).material_override = mat
+		var W := Hero.arm(["greataxe_08", "greatsword_04", "greatmace_10"][i % 3])
+		for m: MeshInstance3D in fig.parts.values() + W.find_children("*", "MeshInstance3D", true, false): m.material_override = mat
 		fig.hold("R", W)
 		fig.play("idle")
 	func _show(dt: float) -> void:

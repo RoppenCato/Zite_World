@@ -53,13 +53,14 @@ static func _calm(m: Mob, dt: float) -> void:
 ## Whether it notices him: near, before it rather than behind it, not through a hill, and less the lower it is.
 static func _sees(m: Mob, dt: float) -> bool:
 	m._eyes -= dt
-	if m._eyes > 0.0 or not Mobs.fair() or m.quiet: return false
+	if m._eyes > 0.0 or not Mobs.fair() or m.quiet or not Mobs.may_ask(-m._eyes): return false
 	m._eyes = 0.22 + m.rng.randf() * 0.1
 	if m.d > 40.0: return false
 	var h := m.him()
 	var see: float = m.K.see * Mobs.dares(m)
 	if absf(angle_difference(m.yaw, m.yaw_to(h.at))) > 1.7: see *= 0.6
 	if m.d > see or absf(h.at.y - m.at.y) > 9.0: return false
+	Mobs.asks += 1
 	return m.d < 3.0 or World.clear(m.at + Vector3(0, 1.0, 0), h.at + Vector3(0, 1.2, 0)) > 0.97
 
 static func _notice(m: Mob) -> void:
@@ -180,7 +181,9 @@ static func start(m: Mob, s: Dictionary, h: Unit = null) -> bool:
 	m.set_st("move")
 	m.blow = {}
 	if float(s.get("told", 0.0)) > 0.0 or s.get("cast", 0.0): Mobs.told = Mobs.clock
+	var t1 := Time.get_ticks_usec() if Mobs.weighs else 0
 	mv.start()
+	if Mobs.weighs: Mobs.weigh("(begin)", t1)
 	return true
 
 ## One who strikes from near: up to him, a little to the side of the others, and a swing when its time is come.
@@ -248,7 +251,8 @@ static func _from_afar(m: Mob, h: Unit, dt: float) -> void:
 		return
 	m.lost = maxf(0.0, m.lost - dt * 2.0)
 	for q: Dictionary in m.specials:      # its wail, its ring of ice does not carry so far: it comes nearer for it
-		if m.cd[q.id] <= 0.0 and m.pause <= 0.0 and float(q.get("from", [0.0, 14.0])[1]) < m.d and float(q.from[1]) < 13.0:
+		var to: float = (q.get("from", [0.0, 14.0]) as Array)[1]
+		if m.cd[q.id] <= 0.0 and m.pause <= 0.0 and to < m.d and to < 13.0:
 			m.goto(h.at, m.K.run, dt)
 			return
 	if m._back_t > 0.0:

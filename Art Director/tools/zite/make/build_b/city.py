@@ -107,16 +107,37 @@ def win(w=.9, h=1.5, glass='warm', kind='round', f=.13, d=.13, bars=(1, 2), sill
     return fuse(L)
 def flowerbox(w, n=26, seed=0, col=None, bloom=None):
     """a box of flowers, its back at y = 0, top at z 0"""
-    g = rng(seed + 77); L = [block((w, .30, .26), (0, -.15, -.26), col or 'wood', (1.04, 1.12))]; m = max(2, round(w / .45)); L.append(bush([((i + .5) / m * w - w / 2, -.17 - g.uniform(0, .06), .05 + g.uniform(-.02, .06), .27, .22, .22) for i in range(m)], n, .20, seed, bloom)); return fuse(L)
-def bush(puffs, n=40, size=.25, seed=0, bloom=None, share=.55, green=None, sides=5):
-    """green with blossom on it: few, broad leaves (2 triangles each)"""
-    g = rng(seed); b = bloom or ST['bloom']; b = b if isinstance(b, (list, tuple)) else [b]; return crown(puffs, green or ST['green'], n, size, seed, blossom=b[seed % len(b)], share=share, sides=sides, round_=False, aspect=.85, droop=.1, sway=.35, low=-.7)
+    g = rng(seed + 77); L = [block((w, .30, .26), (0, -.15, -.26), col or 'wood', (1.04, 1.12))]; m = max(2, round(w / .45)); L.append(bush([((i + .5) / m * w - w / 2, -.17 - g.uniform(0, .06), .05 + g.uniform(-.02, .06), .27, .22, .22) for i in range(m)], int(n * 1.25), .20, seed, bloom, .72)); return fuse(L)
+def heads(P, N, r, col, heart='#ffd84a', n=5, seed=0, sway=.35, cup=.28):
+    """round flower heads, flat fans of n petals (2n triangles each), at P and looking along N: r one size or one a head, col one colour or one a head"""
+    P, N = np.atleast_2d(np.asarray(P, float)), np.atleast_2d(np.asarray(N, float)); m = len(P); g = rng(seed); N = unit(np.broadcast_to(N, P.shape) + 0.0); r = np.broadcast_to(np.asarray(r, float), (m,)); X = unit(np.cross(N, np.where(np.abs(N[:, 2:3]) < .9, [[0, 0, 1.0]], [[0, 1.0, 0]]))); Y = np.cross(N, X); k = 2 * n; o = g.uniform(0, TAU, m)
+    q = [P + N * (r * .02)[:, None]]
+    for i in range(k): a = o + i / k * TAU; w = (1.0 if i % 2 == 0 else .80) * r; q.append(P + (X * np.cos(a)[:, None] + Y * np.sin(a)[:, None]) * w[:, None] + N * (r * (cup if i % 2 == 0 else cup * .35))[:, None])
+    p = np.stack(q, 1).reshape(-1, 3); f0 = np.array([(0, 1 + i, 1 + (i + 1) % k) for i in range(k)]); s = Skin(p, (np.arange(m)[:, None, None] * (k + 1) + f0[None]).reshape(-1, 3)); s.n = np.repeat(unit(N + [0, 0, .25]), k + 1, 0); c = np.broadcast_to(C(col), (m, 3)); s.c = np.repeat(c, k + 1, 0).copy(); t = np.tile([0.0] + [1.0 if i % 2 == 0 else .35 for i in range(k)], m); s.c = mix(tone(s.c, .80, 1.15), sunny(s.c, .5), t); s.c[::k + 1] = tone(c, .62, 1.2) if heart is None else C(heart); s.w = np.full(len(p), float(sway)); s.k = np.repeat(g.rand(m), k + 1); s.leaf = True; return s
+def blooms(P, N, r, col, heart='#ffce3a', n=5, seed=0, sway=.35, cup=22):
+    """flower heads of n round petals each and a raised heart (4n + 6 triangles), for what stands near one"""
+    P, N = np.atleast_2d(np.asarray(P, float)), np.atleast_2d(np.asarray(N, float)); m = len(P); g = rng(seed); N = unit(np.broadcast_to(N, P.shape) + 0.0); r = np.broadcast_to(np.asarray(r, float), (m,)); X = unit(np.cross(N, np.where(np.abs(N[:, 2:3]) < .9, [[0, 0, 1.0]], [[0, 1.0, 0]]))); Y = np.cross(N, X); o = g.uniform(0, TAU, m); c = np.broadcast_to(C(col), (m, 3)); e = math.radians(cup); L = []
+    for i in range(n):
+        a = o + i / n * TAU; D = X * np.cos(a)[:, None] + Y * np.sin(a)[:, None]; q = leaves(P + D * (r * .10)[:, None] + N * (r * .03 * (i % 2))[:, None], unit(D * math.cos(e) + N * math.sin(e)), unit(N * math.cos(e) - D * math.sin(e)), r * 1.05, r * .95, tone(c, .82, 1.1), sunny(c, .7), sway, -.10, seed + i, True, k=np.arange(m) / m); L.append(q)
+    k = 6; h = [P + N * (r * .34)[:, None]] + [P + (X * math.cos(i / k * TAU) + Y * math.sin(i / k * TAU)) * (r * .27)[:, None] + N * (r * .10)[:, None] for i in range(k)]; p = np.stack(h, 1).reshape(-1, 3); f0 = np.array([(0, 1 + i, 1 + (i + 1) % k) for i in range(k)]); b = Skin(p, (np.arange(m)[:, None, None] * (k + 1) + f0[None]).reshape(-1, 3)); b.c[:] = C(heart); b.w = np.full(len(p), float(sway)); b.k = np.repeat(np.arange(m) / m, k + 1); L.append(b); return fuse(L)
+def bush(puffs, n=40, size=.25, seed=0, bloom=None, share=.55, green=None, sides=5, near=False):
+    """green with round blossoms on it. near: every head of single petals, for what stands beside one"""
+    g = rng(seed); b = bloom or ST['bloom']; b = b if isinstance(b, (list, tuple)) else [b]; L = [crown(puffs, green or ST['green'], max(6, int(n * (1 - share) * (2.6 if near else 1.15))), size * 1.05, seed, sides=sides, round_=True, aspect=.66, heart=.70 if near else .76, droop=.1, sway=.35, low=-.7)]; Q = [np.array([*q, q[3], q[3]] if len(q) == 4 else q, float) for q in puffs]; m = max(2, int(round(n * share * .42 / len(Q))))
+    for i, q in enumerate(Q):
+        d = on_ball(m, seed * 3 + i * 5, -.35); d = unit(d + g.normal(0, .12, d.shape)); P = q[:3] + d * q[3:6] * 1.04; c = np.array([mix(C(b[(seed + g.randint(2)) % len(b)]), C('white'), .16 * g.rand()) for _ in d])
+        if near: L.append(blooms(P + d * .02, unit(d + [0, 0, .25]), size * g.uniform(.50, .66, len(d)), c, seed=seed + i))
+        else: L.append(heads(P, d, size * g.uniform(.46, .66, len(d)), c, seed=seed + i))
+    return fuse(L)
 def hang(p, l=2.0, r=.45, n=50, seed=0, col=None, out=(0, -1, 0), green=False):
     """a hanging cluster of blossom (wisteria) or of leaves, from p down"""
-    g = rng(seed); p = np.asarray(p, float); c = col or ('#b06af0', '#d9a4ff', '#f6e2ff'); t = np.sort(g.uniform(0, 1, n)); a = g.uniform(0, TAU, n); rr = r * (1 - t) ** .7 * g.uniform(.5, 1, n) + .04; d = np.stack([np.cos(a), np.sin(a), a * 0], 1); P = p + d * rr[:, None] + np.stack([t * 0, t * 0, -t * l], 1); q = np.array([lab(C(k)) for k in c]); col_ = unlab(np.stack([np.interp(1 - t + g.normal(0, .12, n), [0, .5, 1], q[:, i]) for i in range(3)], 1)) if not green else np.array([pick(g, ST['green']) for _ in range(n)]); D = unit(d * .7 + [0, 0, -1]); s = leaves(P, D, unit(d + [0, 0, .5]), .17 + .1 * (1 - t), .26, col_, sway=.5, seed=seed); s.w = np.repeat(t, len(s.p) // n) * .7; return s
+    g = rng(seed); p = np.asarray(p, float); c = col or ('#b06af0', '#d9a4ff', '#f6e2ff'); t = np.sort(g.uniform(0, 1, n)); a = g.uniform(0, TAU, n); rr = r * (1 - t) ** .7 * g.uniform(.5, 1, n) + .04; d = np.stack([np.cos(a), np.sin(a), a * 0], 1); P = p + d * rr[:, None] + np.stack([t * 0, t * 0, -t * l], 1); q = np.array([lab(C(k)) for k in c]); col_ = unlab(np.stack([np.interp(1 - t + g.normal(0, .12, n), [0, .5, 1], q[:, i]) for i in range(3)], 1)) if not green else np.array([pick(g, ST['green']) for _ in range(n)]); D = unit(d * .7 + [0, 0, -1])
+    if not green: k = g.rand(n) < .62; return heads(P[k], unit(d[k] + g.normal(0, .3, (int(k.sum()), 3)) + [0, 0, -.1]), (.15 - .06 * t[k]) * g.uniform(.8, 1.15, int(k.sum())) * min(1, .55 + r), col_[k], sunny(C(c[1]), .9), 5, seed, .5)
+    s = leaves(P, D, unit(d + [0, 0, .5]), .17 + .1 * (1 - t), .24, col_, sway=.5, seed=seed, round_=True); s.w = np.repeat(t, len(s.p) // n) * .7; return s
 def vine(P, n=60, size=.3, spread=.35, seed=0, bloom=None, share=.25, N=(0, -1, 0)):
     """leaves that climb along the points P on a wall that looks to N"""
-    g = rng(seed); P = np.asarray(P, float); T = g.uniform(0, 1, n); Q = np.array([spline(P, t) for t in T]); N = np.asarray(N, float); X = unit(np.cross((0, 0, 1.0), N)); a = g.normal(0, spread, n); b = g.normal(0, spread, n); Q = Q + X * a[:, None] + np.outer(b, (0, 0, 1)) + N * g.uniform(.05, .22, (n, 1)); D = unit(X * g.normal(0, .8, (n, 1)) + np.array([0, 0, -1]) + N * .25); c = np.array([pick(g, ST['green'], .06) for _ in range(n)]); bl = bloom or ST['bloom']; k = g.rand(n) < share; c[k] = np.array([pick(g, bl) for _ in range(n)])[k]; return leaves(Q, D, unit(N + [0, 0, .35]), size * .85, size, c, sway=.25, seed=seed)
+    g = rng(seed); P = np.asarray(P, float); T = g.uniform(0, 1, n); Q = np.array([spline(P, t) for t in T]); N = np.asarray(N, float); X = unit(np.cross((0, 0, 1.0), N)); a = g.normal(0, spread, n); b = g.normal(0, spread, n); Q = Q + X * a[:, None] + np.outer(b, (0, 0, 1)) + N * g.uniform(.05, .22, (n, 1)); D = unit(X * g.normal(0, .8, (n, 1)) + np.array([0, 0, -1]) + N * .25); c = np.array([pick(g, ST['green'], .06) for _ in range(n)]); bl = bloom or ST['bloom']; k = g.rand(n) < share * .75; h = ~k; o = [leaves(Q[h], D[h], unit(N + [0, 0, .35]), size * .72, size, c[h], sway=.25, seed=seed, round_=True)]
+    if k.any(): o.append(heads(Q[k] + N * .08, unit(np.broadcast_to(N, Q[k].shape) + g.normal(0, .25, Q[k].shape) + [0, 0, .2]), size * g.uniform(.42, .60, int(k.sum())), np.array([pick(g, bl) for _ in range(int(k.sum()))]), seed=seed, sway=.2, heart=None))
+    return fuse(o)
 def steps(w, n, rise=.2, run=.34, col='stone', seed=0, down=1.0, sides=None):
     """n steps up to z = n * rise, whose upper edge is at y = 0; they come out to -y"""
     g = rng(seed); return fuse([block((w + (n - i) * .0, run * (n - i) + .02 if i else run * n, rise + (down if i == 0 else 0)), (0, -run * (n - i) / 2, i * rise - (down if i == 0 else 0)), pick(g, ST[col], .03, 3)) for i in range(n)])
@@ -245,6 +266,12 @@ def drape(w, h, seed=0, col=None, trim=None, cut='swallow', emblem=None, n=7, m=
     r = metal(crisp(at(turn([(.045, 0), (.045, w * 1.16)], 5), (-w * .58, -.0, 0), (0, 90, 0)), 40), ST['metal']) if rod else None
     if rod: r = fuse([r] + [metal(ball((q * w * .6, 0, 0), .10, n=6, m=4), ST['metal']) for q in (-1, 1)])
     return r, fuse(L)
+def gilt(s): return metal(s, ST['metal'])
+def guardian(h=2.7, col='#fbf1e2', seed=0):
+    """a stone figure for a niche, cheap: a hooded one in a long robe, both hands on a sword set point down"""
+    k = h / 2.7; o = lambda rx, ry, z, y=0: [(rx * math.cos(a), y + ry * math.sin(a), z) for a in np.arange(10) / 10 * TAU]; c = C(col); L = [crisp(loft(np.array([o(.46, .36, 0), o(.40, .31, .5), o(.33, .25, 1.25), o(.40, .27, 1.85), o(.44, .26, 2.02), o(.20, .18, 2.20)]), c, (False, True)), 60), ball((0, -.02, 2.42), (.21, .22, .27), c, 9, 7)]; hood = ball((0, .05, 2.44), (.27, .27, .33), tone(c, .96, 1.05), 9, 7); L.append(hood)
+    for sg in (1, -1): L.append(pipe([(sg * .40, 0, 1.92), (sg * .47, -.16, 1.60), (sg * .10, -.40, 1.44)], [.13, .14, .08], 6, 4, c))
+    L += [gilt(at(box((.10, .035, 1.42), .012, 'gold', at_=(0, 0, .71)), (0, -.45, .02))), gilt(at(box((.52, .07, .08), .02, 'gold', at_=(0, 0, 0)), (0, -.45, 1.40))), gilt(ball((0, -.45, 1.62), .075, n=6, m=4)), pipe([(0, -.45, 1.42), (0, -.45, 1.6)], [.04, .04], 5, 1, 'gold')]; return at(fuse(L), (0, 0, 0), (0, 0, 0), k)
 def zite_mark(h, d=.05, col='#9ff5ea', a=.35):
     """the city's sign: the lily of the Zite, its spire apart, over a bow. Middle at x 0, foot at z 0, faces -y"""
     P = [[(0, 0), (.11, .30), (0, .50), (-.11, .30)], [(0, .56), (.10, .72), (0, 1.0), (-.10, .72)]]; o = [slab([(x * h, z * h) for x, z in q], h * d, h * .02, C(col)) for q in P]

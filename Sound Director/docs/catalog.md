@@ -12,3 +12,6 @@ All of it lies as the game wants it in `out\game\sounds\`. **Delivered** means m
 | The songs of the bosses, Zithrael, the ending | `music\hall\foes.py` | `out\drop-5-boss-songs\` | delivered 2026-12-30 |
 | The air of each zone | `sfx\zw\airs.py` | `out\drop-6-air\` | delivered 2026-12-30 |
 | The mix of all of it, in the running game | `tools\mix\mix.json` | `out\drop-8-mix\` | delivered 2026-12-30 |
+| What falls and flies, five rarities | `sfx\zw\finds.py`, `loot_*` in `glass.py` | `out\drop-9-finds\` | delivered 2026-12-30 |
+| Smith, tailor, scribe, scrolls, hung bags | `sfx\zw\finds.py` | `out\drop-10-hands\` | delivered 2026-12-30 |
+| The dawnling, the song of the Dawn Stair | `sfx\zw\dawn.py`, `music\hall\dawn.py` | `out\drop-11-dawnling\` | delivered 2026-12-30 |

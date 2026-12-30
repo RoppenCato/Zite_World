@@ -8,7 +8,7 @@ from measure import *
 def tell(out, L, under="", start=0.0, sec=None, up=0.0, pan=()):
     I = json.load(open(os.path.join(S, "index.json"), encoding="utf-8")); X = []
     for q in L:
-        n, _, k = q[1].partition(":"); e = I["sounds"].get(n) or I["music"][n]; f = e["f"][int(k or 0) % len(e["f"])]; x = read(os.path.join(S, f) if os.path.exists(os.path.join(S, f)) else os.path.join(GAME, f)); x = x if x.ndim == 2 else np.stack([x, x], 1) * .7071 * 1.4142
+        n, _, k = q[1].partition(":"); e = I["sounds"].get(n) or I["music"][n]; f = e["f"][int(k or 0) % len(e["f"])]; p = os.path.join(S, f) if os.path.exists(os.path.join(S, f)) else os.path.join(GAME, f); x = read(p, sf.info(p).channels == 1); x = x if x.ndim == 2 else np.stack([x, x], 1)
         x = x * e["g"] * (q[2] if len(q) > 2 else 1.0) * (BUS["music"] if n in I["music"] else BUS["world" if e.get("bus") == "World" else "effects"]); m = q[3] if len(q) > 3 else None
         if m and e.get("loop"): x = np.concatenate([x] * int(np.ceil(m * SR / len(x))))[:int(m * SR)]; f_ = int(min(1.5, m / 4) * SR); x[:f_] *= np.linspace(0, 1, f_)[:, None]; x[-f_:] *= np.linspace(1, 0, f_)[:, None]
         X.append((q[0], x))

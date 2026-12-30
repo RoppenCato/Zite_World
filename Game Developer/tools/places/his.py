@@ -107,8 +107,8 @@ def ring(cx, cz, r, y0, y1, gaps, step=15):
 def own(m, P):
     n = m.split("/", 1)[1]
     # a floor or a rail whose lower edge is said to lie over its top carries him and holds him, but never stops the head of him who climbs under it
-    if n == "hearthglade/treehouse_a": return [["r", 0, 0, 1.0, -1, 4.7], ["r", 0, 0, 2.55, 6.95, 5.0], ["r", 0, 0, 1.45, 5, 9], *helix(258, .2, 6.2, 25, .2, 2.6, 3.6, off=0, early=13), *ring(0, 0, 2.62, 6.85, 5.95, [(42, 80)])]
-    if n == "hearthglade/treehouse_b": return [["r", 0, 0, 1.0, -1, 4.7], ["r", -.2, .25, 2.5, 6.95, 5.0], ["r", -.2, .1, 1.45, 5, 9], *helix(92, .2, -5.75, 25, .2, 2.55, 3.65, off=0, early=13), *ring(-.2, .25, 2.6, 6.85, 5.95, [(293, 338), (88, 128)])]
+    if n == "hearthglade/treehouse_a": return [["r", 0, 0, 1.0, -1, 4.7], ["r", 0, 0, 2.55, 6.95, 5.0], ["r", 0, 0, 1.45, 5, 9], *helix(258, .2, 6.2, 25, .2, 2.6, 3.6, off=0, early=11), *ring(0, 0, 2.62, 6.85, 5.95, [(42, 80)])]
+    if n == "hearthglade/treehouse_b": return [["r", 0, 0, 1.0, -1, 4.7], ["r", -.2, .25, 2.5, 6.95, 5.0], ["r", -.2, .1, 1.45, 5, 9], *helix(92, .2, -5.75, 25, .2, 2.55, 3.65, off=0, early=11), *ring(-.2, .25, 2.6, 6.85, 5.95, [(293, 338), (88, 128)])]
     if n == "lanternroot/spiral_stair":      # the landing lies low over the stair: it holds him up and never stops his head
         return [["r", 0, 0, .3, -1, 6.5], *helix(-8, .2, 14.4, 25, .2, .2, 1.72, .35, False), ["b", 0, -1.48, 0, 1.05, .9, 5.7, 5.0]]
     if n == "lanternroot/platform": return [["r", 0, 0, 3.5, -.4, 0.], *ring(0, 0, 3.34, 0, 1.2, [(-14, 14), (76, 104), (166, 194), (256, 284)], 10)]
@@ -146,7 +146,7 @@ def main():
         if m in SMOKE: h["smokes"] = [SMOKE[m]] if SMOKE[m] else []
         if m in RINGS: s = (walls(P[np.hypot(P[:, 0], P[:, 2]) < 9], 24) if m != "town/aurenhal/zite_anchor" else [["r", 0, 0, 1.4, 0, 3.7], *[["r", math.sin(a) * 4.5, math.cos(a) * 4.5, .35, 0, 4] for a in np.arange(8) * math.pi / 4]]) if m != "ruins/moonwhisper/moon_well" else [["r", 0, 0, 1.95, -1, 1.25]]; s = [["r", 0, 0, a, -1.5, y] for a, y in RINGS[m]] + s
         if m in STEPS: s = [["b", (a + b) / 2, (c + d) / 2, 0, (b - a) / 2, (d - c) / 2, -1.5, y] for a, b, c, d, y in STEPS[m]] + (s or [])
-        if s is not None: h["solids"] = [r2(q) for q in s]
+        if s is not None: h["solids"] = [[v if isinstance(v, str) else round(float(v), 3) for v in q] for q in s]      # millimetres: treads of 0.17 rounded to 0.18 stop his foot
         if h: h["box"] = [r2(P.min(0)), r2(P.max(0))]; k += 1
         v.pop("his", None)
         if h: v["his"] = h

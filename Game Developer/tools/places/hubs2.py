@@ -36,7 +36,7 @@ def lanternroot():
     """Three hollow giants round a lantern well, bridges high up between the crowns, mushrooms that light the ways: the wood's own village."""
     T = "town/lanternroot/"; MW = "nature/moonwhisper/"; cx, cz = -830, 900; L = Lay("lanternroot", cx, cz, 78, seed=21, home=(-824, 904)); L.paths = True; at = lambda r, a: polar(cx, cz, r, a); face = lambda x, z: look(x, z, cx, cz)
     L.put(T + "well", cx - 1.5, cz + 1, 30); L.free(cx, cz, 8.5)
-    for k in range(7): x, z = at(9.2, k * 51.4 + 12); L.put(T + "lantern_string", x, z, face(x, z), clear=False)
+    for k in (0, 2, 3, 4, 5, 6): x, z = at(9.2, k * 51.4 + 37.7); L.put(T + "lantern_string", x, z, face(x, z), clear=False)      # open in the south, where one comes in
     # the three giants
     A = (-853, 878); B = (-806, 881); C = (-808, 925)
     L.put(T + "roothouse_a", *A, face(*A)); L.put(T + "roothouse_b", *B, face(*B)); L.put(T + "roothouse_c", *C, face(*C))
@@ -58,6 +58,7 @@ def lanternroot():
     for name in ("millbrook-lanternroot", "lanternroot-anvilrest"): gate_on(L, T + "gate", name, 47, say="Lanternroot"); lamps(L, road(name, (cx, cz, 76))[::(1 if name[0] == "m" else -1)], 13, 3.9, T + "mushroom_lamp_c", 6, face=False)
     for name in ("moonpool", "hunter_lantern"): lamps(L, road(name, (cx, cz, 70)), 14, 3.0, T + "mushroom_lamp_b", 13, face=False)
     for x, z in (at(9.6, 60), at(9.6, 330), at(8.8, 160)): L.put(T + "bench", x, z, face(x, z))
+    S = Square(L); S.tell("reading", -7, -7); S.tell("broth", 6.5, -7); S.tell("chess", 7, 3.5); S.tell("crates_cat", -9, 4); S.tell("moontubs", -4, -7); S.tell("moontubs", 6.5, 9.5); S.tell("moontubs", -6.6, 9); S.wide()
     d = lambda x, z: math.hypot(x - cx, z - cz); L.strew([MW + "elder_a", MW + "elder_b", MW + "elder_c"], 7, lambda x, z: 50 < d(x, z) < 76, 7, s=(.8, 1.05)); L.strew([MW + "moontree_a", MW + "moontree_b", MW + "moontree_c"], 16, lambda x, z: 32 < d(x, z) < 76, 3.2)
     L.strew([MW + "glowcap_a", MW + "glowcap_b", MW + "glowcap_c", MW + "glowcap_a"], 26, lambda x, z: 13 < d(x, z) < 72, 1.4, s=(.6, 1.1)); L.strew([MW + "glowfern_a", MW + "moonflower_a", MW + "moonflower_a", T + "mushroom_lamp_a"], 110, lambda x, z: 11 < d(x, z) < 70, .5); L.strew([MW + "root_a", MW + "root_b"], 7, lambda x, z: 26 < d(x, z) < 74, 2.6, s=(.7, 1.)); L.strew([MW + "crystal_a", MW + "crystal_b", MW + "rock_a", MW + "rock_b"], 16, lambda x, z: 24 < d(x, z) < 74, 1.2)
     return L.done(cell=.25)

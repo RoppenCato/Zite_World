@@ -33,6 +33,20 @@ def high(x, z): return float(_at(H, x, z))
 def wet(x, z): i, j = int(round((x + 1536) / 2)), int(round((z + 1536) / 2)); return W[min(1536, max(0, j)), min(1536, max(0, i))] > high(x, z) + .05
 def polar(cx, cz, r, a): return cx + r * math.cos(rad(a)), cz + r * math.sin(rad(a))      # a: 0 east, 90 south, 180 west, 270 north
 def look(x, z, tx, tz): return deg(math.atan2(tx - x, tz - z))
+def trunks(cx, cz, r):
+    """What of the land's own plants is solid within r (plants.bin, but for those cut.json takes out), in the form of Lay.solids()."""
+    global _trunks
+    if _trunks is None:
+        D = json.load(open(LAND + "/plants.json")); B = np.fromfile(LAND + "/plants.bin", "<f4").reshape(-1, 6); f = os.path.join(GAME, "world", "places", "cut.json"); c = json.load(open(f)) if os.path.exists(f) else {}; gone = np.zeros(len(B), bool)
+        if c.get("count") == len(B): gone[c["rows"]] = True
+        _trunks = []
+        for m, q in D["models"].items():
+            if q["solid"] > 0:
+                i = np.concatenate([np.arange(a, a + n) for a, n in q["blocks"].values()]); i = i[~gone[i]]; _trunks += [(float(b[0]), float(b[2]), float(b[1]), q["solid"] * float(b[4]), m) for b in B[i]]
+    return [("r", x, z, 0, w, w, y - .5, y + 3., m) for x, z, y, w, m in _trunks if math.hypot(x - cx, z - cz) < r]
+_trunks = None
+
+
 def roads(): return json.load(open(LAND + "/roads.json"))
 def spots(): return {s["id"]: s for s in json.load(open(LAND + "/spots.json"))["spots"]}
 
@@ -160,7 +174,7 @@ class Lay:
     def check(self, cell=.5, start=None):
         """Floods the place from its start: where can one stand, and what of it can be reached? Every spot and every door must be."""
         R = self.r; n = int(2 * R / cell) + 1; x0, z0 = self.cx - R, self.cz - R; X, Z = np.meshgrid(x0 + np.arange(n) * cell, z0 + np.arange(n) * cell); G = _at(H, X, Z); Wt = _at(W, X, Z)
-        tops = [[] for _ in range(0)]; layers = [(G, np.ones_like(G, bool))]; S = self.solids(); T = {}
+        tops = [[] for _ in range(0)]; layers = [(G, np.ones_like(G, bool))]; S = self.solids(); T = {}; S = S + trunks(self.cx, self.cz, R * 1.45)
         def window(q, grow):
             r = (max(q[4], q[5]) if q[0] == "r" else math.hypot(q[4], q[5])) + grow; i0, i1 = max(0, int((q[1] - r - x0) / cell)), min(n, int((q[1] + r - x0) / cell) + 2); j0, j1 = max(0, int((q[2] - r - z0) / cell)), min(n, int((q[2] + r - z0) / cell) + 2)
             if i0 >= i1 or j0 >= j1: return None
@@ -364,6 +378,13 @@ class Lay:
                 if len(P) > 3: lay(P, 1.0)
         return out
 
+    def write_ways(self, routes):
+        """The ways to every spot, for the bot who walks them (game/tests/errands.gd), into the repo beside what made them; "of" says which layout they belong to."""
+        os.makedirs(HERE + "/ways", exist_ok=True); f = HERE + "/ways/%s.json" % self.id
+        if not routes: return os.path.exists(f) and os.remove(f)
+        of = [len(self.things), round(sum(round(t["x"], 2) + round(t["z"], 2) for t in self.things))]
+        with open(f, "w", newline="\n") as o: o.write('{"of":%s,\n"ways":{\n%s\n}}\n' % (json.dumps(of), ",\n".join('"%s":%s' % (k, json.dumps(v, separators=(",", ":"))) for k, v in routes.items())))
+
     def done(self, check=True, picture=True, cell=.5, seat=False):
         self.settle()
         if seat: self.seat()
@@ -372,7 +393,7 @@ class Lay:
         f = os.path.join(GAME, "world", "places", self.id + ".json"); row = lambda q: json.dumps(q, separators=(",", ":"))
         routes = {k: self.route(v["x"], v["z"], v.get("y")) for k, v in self.spots.items()} if check else {}; t = self.trod(routes); worn = '"earth":%s,\n"trod":%s,\n' % (row(self.earth()), row(t)) if t else ""
         with open(f, "w", newline="\n") as o: o.write('{"id":"%s","x":%g,"z":%g,"r":%g,\n%s"spots":{%s},\n"things":[\n%s\n]}\n' % (self.id, self.cx, self.cz, self.r, worn, ",\n".join('"%s":%s' % (k, row(v)) for k, v in self.spots.items()), ",\n".join(row(t) for t in self.things)))
-        if check: json.dump(routes, open(os.path.join(HERE, "out", "routes_%s.json" % self.id), "w"))
+        if check: self.write_ways(routes)
         tri = sum(KIT[t["m"]]["tris"] for t in self.things); print("%s: %d things, %d kinds, %dk triangles, %d solids, %d spots%s" % (self.id, len(self.things), len({t["m"] for t in self.things}), tri / 1000, len(self.solids()), len(self.spots), "".join("\n   " + n for n in self.notes[:60])))
         return not any(n.startswith("!!") for n in self.notes)
 

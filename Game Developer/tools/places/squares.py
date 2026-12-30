@@ -62,7 +62,7 @@ class Square:
         if not eye:      # lamps beside the way stand aside of the eye of him who has come
             for t in L.things:
                 dx, dz = t["x"] - L.cx, t["z"] - L.cz - 9
-                if t["m"].endswith("/lamp") and abs(dx) < 4.6 and .3 < dz < 10: t["x"] = round(L.cx + math.copysign(4.9, dx), 2)
+                if (t["m"].endswith("/lamp") or "mushroom_lamp" in t["m"]) and abs(dx) < 6.0 and .3 < dz < 10: t["x"] = round(L.cx + math.copysign(6.6, dx), 2)
         self.L, self.Y = L, Y; self.low = []; self.high = []; self.told = []; self.first = len(L.things)
         for P_, h in L.ways:
             if h < 2.7: [self.low.append((*a, *b, max(half, h * .9))) for a, b in zip(P_, P_[1:])]

@@ -37,11 +37,12 @@ Each layout prints what floats, what sinks, whose door is blocked and which spot
 ## Is everybody reached?
 
 `W=640 H=360 T=1300 MOST=1260 sh tools/play.sh errands C:/folder hubs=saffra,gullsrest` walks him by the real keys from the start of a hub to everybody who stands there; `to=inn` one alone, `see=1` a picture of each, `trace=1` every step.
-The ways it walks are written by the layouts into `tools/places/out/routes_<hub>.json`.
+The ways it walks are written by the layouts into `tools/places/ways/<hub>.json` (in the repo, with a mark of the layout they belong to; round the land's own trunks and rocks too). No ways, ways of an older layout, a place no way leads to, a hub where he reached nobody: each is a fault. At its end stands how many of how many he reached.
 
 ## Rules that hold
 
 - 4 m stay free to everybody who stands there, 5 m before him, and 10 m of what is higher than 1.35 m, for the eye behind the hero (`squares.py` says so when somebody loses it).
+- Treads: two of them together stay under 0.35 m, heights in millimetres (rounded to centimetres they stopped his foot on the tree house's stair).
 - A floor whose lower edge is said to lie over its top (`y0 > y1`) carries him and never stops the head of him who climbs under it: decks over winding stairs.
 - A step of 0.35 m can be taken; stairs and slopes are steps of 0.16 m to `World`, whatever they look like.
 - The floor of a fight stays free; what the boss himself needs (Bristleback's stones, Skarn's crystals, Nyxaroth's lights) his own script sets (Curt).

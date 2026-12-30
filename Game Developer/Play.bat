@@ -1,7 +1,7 @@
 @echo off
-rem Starts the game. The Godot program lies in engine\ (godotengine.org, 4.8 or later), here or in the folder above.
+rem Starts the game. The Godot program (godotengine.org, 4.8 or later) lies in one of these folders: the same list as in tools\godot.sh.
 cd /d "%~dp0"
-for %%d in (engine ..\engine ..\..\engine C:\dev\Baldr\engine) do for %%g in (%%d\Godot_v4*_win64.exe) do (
+for %%d in (engine ..\engine ..\..\engine "C:\dev\Baldr\engine" "C:\dev\SG 3D\engine") do for %%g in ("%%~d\Godot_v4*_win64.exe") do (
   if not exist game\.godot\imported (
     echo The first start on this computer: every model and picture is read in once. This takes some minutes.
     "%%~fg" --headless --path game --import >nul 2>&1

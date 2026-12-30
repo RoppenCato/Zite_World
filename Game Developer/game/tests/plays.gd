@@ -8,7 +8,7 @@ const MAIN := {"warrior": "berserker", "magician": "pyromancer"}
 const SECOND := {"warlord": "berserker", "berserker": "warlord", "guardian": "berserker", "pyromancer": "cryomancer", "cryomancer": "pyromancer", "stormweaver": "pyromancer"}
 const FILL := {"pyromancer": "m_fireball", "cryomancer": "m_frostbolt", "stormweaver": "m_thunderbolt"}
 const LATE := {"w_second_wind": 0.5, "w_iron_skin": 0.5, "w_aegis": 0.75}      ## what he keeps until he has no more health than that
-const NEVER := ["w_attack", "m_wand", "m_crystal_tomb", "m_blink", "w_hamstring"]
+const NEVER := ["w_attack", "m_wand", "m_crystal_tomb", "m_blink", "w_hamstring", "m_dragon"]
 
 ## The tree that was asked for with tree=, or the main one of the class; "" for tree=none: no points at all.
 static func tree(cls: String) -> String:
@@ -169,3 +169,46 @@ static func told(t: String) -> Array:
 	mends = {}
 	great = 0
 	return [last + "; healed by: " + by, "pressed: " + o, "never used: " + ", ".join(idle)]
+
+# ---------------------------------------------------------------- everything at once (rules_sim.gd all; bosses.gd all=1)
+
+## Scrolls that took, n on each piece he wears: Might on the weapon, Heart on the rest, of the size for his level.
+static func scrolled(how := "bold", n := 5, weapon := "might", armour := "heart") -> void:
+	var size := 1
+	while size < 6 and int(Items._sc().sizes[size]) <= Sheet.level: size += 1
+	for s: String in Sheet.gear.keys():
+		if not Items.takes_scrolls(Sheet.gear[s]): continue
+		var t := Items.thin(Sheet.gear[s])
+		var took := []
+		for i in n: took.append("%s_%s_%d" % [weapon if s == "weapon" else armour, how, size])
+		t.scrolls = {"left": int(Items._sc().places) - n, "took": took, "lost": 0}
+		Sheet.gear[s] = Items.whole(t)
+	Sheet.stale()
+
+## The elixirs that may be on together and help in a fight: one of the strong ones, and Bigly.
+static func brews(strong := "might") -> Array: return ["elixir_%s_%d" % [strong, 1 if Sheet.level < 30 else 2 if Sheet.level < 50 else 3], "elixir_bigly"]
+
+## Two trinkets on him; none for none.
+static func trinkets(L: Array) -> void:
+	for i in 2:
+		if i < L.size(): Sheet.gear["trinket%d" % (i + 1)] = Items.make(L[i])
+		else: Sheet.gear.erase("trinket%d" % (i + 1))
+	Sheet._changed()
+
+## In the game itself: scrolls, trinkets and the dragon on him who stands there, then his elixirs.
+static func everything(trk: Array) -> void:
+	scrolled()
+	trinkets(trk)
+	if Sheet.cls == "magician" and Sheet.level >= 30: Sheet.gain_skill("m_dragon")
+	Dawnling.out = Sheet.known.has("m_dragon")
+	Sheet._changed()
+static func drinks() -> void: for b: String in brews(): Combat.lay(Combat.hero, Rules.use_of(b).aura)
+
+## Uses a trinket that is ready and helps now.
+static func presses() -> void:
+	var h := Combat.hero
+	for s: String in ["trinket1", "trinket2"]:
+		var id := str(Sheet.gear.get(s, {}).get("id", ""))
+		if id == "" or not Data.table("trinkets")[id].has("use") or Combat.ready("item:" + id).left > 0.0: continue
+		if id in ["trk_honey_jar", "trk_frozen_tear"] and h.share() > 0.7 or id == "trk_sprite_dust" and h.power > h.power_max * 0.5: continue
+		Combat.use("item:" + id)

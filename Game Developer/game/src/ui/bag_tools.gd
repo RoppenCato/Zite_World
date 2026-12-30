@@ -25,13 +25,14 @@ static func cell(i: int) -> Dictionary:
 	var p := at(i)
 	if p.is_empty(): return {}
 	var o := cell_of(p.item, int(p.get("n", 1)))
-	o["up"] = better(p.item)
+	if at_stall() and not o.sign and no_use(p.item): o.sign = "coin"
 	return UiScrolls.shown(o, p.item)
 
 static func cell_of(it: Dictionary, n := 1) -> Dictionary:
 	if it.is_empty(): return {}
 	var why := why_not(it)
-	return {"icon": icon(it), "n": n, "plus": Items.plus(it) if Items.takes_scrolls(it) else 0, "rarity": it.get("rarity", "common"), "tint": Color(1.0, 0.42, 0.38) if why else Color.WHITE}
+	return {"icon": icon(it), "n": n, "plus": Items.plus(it) if Items.takes_scrolls(it) else 0, "rarity": it.get("rarity", "common"), "tint": Color(1.0, 0.42, 0.38) if why else Color.WHITE,
+		"up": better(it), "sign": _sign(it) if at_stall() else ""}
 
 static func icon(it: Dictionary) -> String: return str(it.get("icon", "")) if it.get("icon", "") else str(it.get("id", ""))
 
@@ -39,11 +40,78 @@ static func icon(it: Dictionary) -> String: return str(it.get("icon", "")) if it
 static func why_not(it: Dictionary) -> String:
 	return Sheet.why_not(it) if it.has("cls") else ""
 
-## It is better than what he wears in its place: a small green arrow.
-static func better(it: Dictionary) -> bool:
-	var slot := str(it.get("slot", ""))
-	if slot == "" or why_not(it): return false
-	return slot != "trinket" and Items.score(it) > Items.score(Sheet.gear.get(slot, {})) * 1.005 + 0.01
+## It is better than what he wears in its place: a small green arrow (UiCells.arrow).
+static func better(it: Dictionary) -> bool: return not str(it.get("slot", "")) in ["", "trinket"] and why_not(it) == "" and _beats(it)
+
+## Whether he may wear it yet is not asked here. What takes both hands is held against all that he has in the two; a shield does not beat a weapon for two hands, that would go out of them.
+static func _beats(it: Dictionary) -> bool:
+	var both: bool = int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2
+	if it.slot == "offhand" and both: return false
+	var has := Items.score(Sheet.gear.get(it.slot, {}))
+	if it.slot == "weapon" and int(it.get("hands", 1)) == 2 and not both: has += Items.score(Sheet.gear.get("offhand", {}))
+	return Items.score(it) > has * 1.005 + 0.01
+
+# ---------------------------------------------------------------- what is still wanted, and what is only to sell
+
+static func at_stall() -> bool: return "shop" in Ui.shown
+
+static var _cls := ""                ## for whom the two below were read
+static var _makes := {}              ## material: ["tailor"], who makes something of it that he can use
+static var _asks := []               ## [quest, material], those of his class
+
+static func _read() -> void:
+	if _cls == Sheet.cls: return
+	_cls = Sheet.cls
+	_makes.clear()
+	_asks.clear()
+	var R := Data.table("recipes")
+	for who: String in R.who:
+		for k: String in R.who[who].makes:
+			if not Items.make("made_%s_01" % k).cls in ["", _cls]: continue
+			var n: Array = R.who[who].makes[k]
+			for m: Array in R.who[who].mats: for i in n.size(): if int(n[i]) > 0: _made(str(m[i]), who)
+	for b: String in R.bags: for m: String in R.bags[b]: _made(m, "tailor")
+	for q: String in Quests.table():
+		if not Quests.row(q).get("cls", _cls) in ["", _cls]: continue
+		for t: Dictionary in Quests.row(q).get("tasks", []): if t.kind == "have": _asks.append([q, Quests.mine(t.of)])
+
+static func _made(m: String, who: String) -> void:
+	if not _makes.has(m): _makes[m] = []
+	if not who in _makes[m]: _makes[m].append(who)
+
+## Who makes something of it that his class can use: ["smith", "tailor", "scribe"].
+static func makers(id: String) -> Array:
+	_read()
+	return _makes.get(id, [])
+
+## 2: a quest that he has asks for it; 1: one that is still to come will; 0: none.
+static func for_quest(id: String) -> int:
+	_read()
+	var o := 0
+	for a: Array in _asks:
+		if a[1] != id: continue
+		var q := Quests.entry(a[0])
+		if q.is_empty(): o = maxi(o, 0 if Quests.done.has(a[0]) else 1)
+		else:
+			var T: Array = Quests.row(a[0]).tasks
+			var deeds := range(T.size()).filter(func(i: int) -> bool: return T[i].kind == "do")
+			if deeds.is_empty() or deeds.any(func(i: int) -> bool: return int(q.counts[i]) < int(T[i].n)): return 2      # once it has been made of them, it asks for no more
+	return o
+
+static func _sign(it: Dictionary) -> String:
+	var id := str(it.get("id", ""))
+	return "quest" if for_quest(id) == 2 else str(makers(id)[0]) if makers(id) else ""
+
+## Of no use to him: a material that nobody wants of him, and common gear that is not better than what he wears. What will be better at a higher level, what he laid a scroll on, and all from uncommon up is kept.
+static func no_use(it: Dictionary) -> bool:
+	if int(it.get("worth", 0)) <= 0 or for_quest(str(it.id)): return false
+	if it.kind == "material": return makers(str(it.id)).is_empty()
+	if it.get("slot", "") in ["", "trinket"] or it.rarity != "common" or Items.plus(it) > 0 or Items.scrolls(it).get("lost", 0): return false
+	if not it.cls in ["", Sheet.cls]: return true
+	if it.slot == "offhand" and int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2: return false      # nothing to hold it against
+	return not _beats(it)
+
+static func all_no_use() -> Array: return range(Sheet.bag.size()).filter(func(i: int) -> bool: return not at(i).is_empty() and no_use(item(i)))
 
 ## What it is called on the bar, or "" when it has no use there.
 static func bar_id(it: Dictionary) -> String:

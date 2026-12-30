@@ -37,10 +37,11 @@ What was promised stands in `docs/additions.md`; here is how it is made.
 - **Materials**: kind `material`, ids `junk_...`, from six of ten, each kind of mob has two; so three of one material are about ten fells. They sell for what they sold before, taken together.
 - **Made pieces**: `made_` before the id of the found one, tiers 1 to 12, always uncommon, the same each time. Names in `items.json` (`made`), what they want in `recipes.json`. A piece wears the look and the icon of the found one until its own file is there (`models/armor/made_warrior_04.glb`, `models/weapons/made_sword_04.glb`, `ui/icons/made_sword_04.png`). `rules_check.gd` looks that every material falls from somebody of that level and that somebody wants every one.
 - **Bags**: `Sheet.bag` is one row, the main 48 first, then the places of each peg; `Sheet.BAG` is the main bag only, count to `Sheet.bag.size()`. `Sheet.windows()` says where each begins. What cannot be done changes nothing.
-- **Scrolls** (`items.json`, `scrolls`): `each` is what one plus adds, reckoned from the piece's tier; a sure one counts 1, a bold one 2, a mad one 6. A whole suit of bold ones, three of five taken: 7 to 14 % stronger. The bonus is laid in by `Items.whole`, so a new number reaches old saves.
-- **Elixirs** (`goods.json`): the strong ones all lay the aura `elixir`, so one at a time; the odd ones each their own. `keeps`: it stays through a save, the sheet lays it again. `calm`: its stats count only out of battle.
-- **The little dragon**: a tenth of her harm at 30, an eighth at 60, on the mean of the three schools; its ranks come by themselves.
-- **What it costs** (`sh tools/rules.sh sim coins`): an hour of play brings what 250 to 400 fells of that level leave in coins, if he sells all he finds. A whole suit of scrolls, 40 of them: sure ones 0.5 to 0.8 hours, bold ones 0.8 to 1.4, mad ones 1.1 to 2. An elixir 1 to 3 minutes, a made chest 2 to 4, a bag 2 to 7. Reckoned, not played.
+- **Scrolls** (`items.json`, `scrolls`): `each` is what one plus adds, reckoned from the piece's tier; a sure one counts 1, a bold one 2, a mad one 6. **Whole points, and never fewer than `least`: 1, 2 and 4** (on a weapon: harm a blow), so the first one is felt; that least counts up to about level 35 for sure ones, 25 for bold ones. A whole suit of bold ones, three of five taken: 28 % stronger at 10, 16 at 20, 7 to 14 from 30 on. The bonus is laid in by `Items.whole`, so a new number reaches old saves. The heart is Stamina's picture, the fist Strength's; `icon` names a picture, `or` the one used until that file is there.
+- **Elixirs** (`goods.json`): the strong ones all lay the aura `elixir`, so one at a time; the odd ones each their own. All sizes are equally strong for their level; `upto` ends the small ones at 29 and the middle ones at 49 (`Sheet.why_not` says so). `keeps`: it stays through a save, the sheet lays it again. `calm`: its stats count only out of battle.
+- **The little dragon**: a tenth of her harm at every level, on the mean of the three schools; its ranks come by themselves.
+- **What an hour brings and costs** (`sh tools/rules.sh sim coins`; reckoned, not played): about 130 fells and the quests of that hour, everything sold. 1570 coins at 10, 3490 at 25, 15240 at 45, 28400 at 60; a third of it lies in the bodies, a third is pieces sold, the rest materials and quests. In minutes of that hour: five potions 1 to 2, two elixirs 2 to 5, the trainer 2 to 5, one made chest 3 to 4, a bag 3 to 7, five bold scrolls 6 to 12: together about a quarter to a half of the hour. The big wish is a whole suit of bold scrolls, 40 of them: 51 to 94 minutes. Tightest at 20, where one hour pays for just about all of it.
+- **Made pieces beside what falls** (`sim made`): a fifth better than a white one, as good as a green one, 0.81 to 0.87 of a blue one of the same level, a tenth better than the blue one of the tier before. The stuff for a chest is some 20 fells; waiting until that place gets something as good by itself takes 90 to 230 on the mean, over 400 for the unlucky. So: worth it for the place he lacks. On the smallest boots and shoulders (levels 5 to 10) whole numbers make it equal to the very worst blue one, never better.
 
 ## What `numbers` gives
 
@@ -219,6 +220,38 @@ What costs a warrior more than the rest is the golem's stomp (22 to 29 % of his 
 
 Between these levels reckoned out: 10 in 45 minutes, 20 in 2.2 hours, 40 in 5.8, 60 in 9 to 10. **That is a bot that never talks, reads, looks about or gets lost, and does no quest** (their experience is added to each kill). If a person does three quarters of that, which is a guess, he is at 60 in 12 to 14 hours, and the bosses come on top; 15 was meant. The first who plays it will tell.
 The demand of a level hangs on `minutes` and `kills` in `curves.json`; to make the way longer or shorter change `kills`, no fight changes by it.
+
+## Everything at once (2026-12-30)
+
+`sim all`: rare pieces of his tier and nothing else, against the same with five bold scrolls taken on every piece, an elixir of Might and one of Bigly, the two trinkets that do most for him, and the little dragon. Reckoned against an ordinary mob, an elite and the boss of that level; "stands" is how long he lasts without a potion before a boss who strikes so hard that the plain one falls after 80 s (warrior) or 100 (magician).
+
+| level | berserker: mob, elite, boss as quick; stands | worth in tiers | pyromancer: the same | worth | the dragon's part |
+|---|---|---|---|---|---|
+| 20 | 1.40 1.32 1.23; 1.45 | 1.4 | 1.26 1.47 1.37; 1.45 | 1.3 | |
+| 30 | 1.38 1.22 1.28; 1.32 | 1.4 | 1.09 1.32 1.33; 1.56 | 1.5 | 8.5 % |
+| 40 | 1.19 1.12 1.17; 1.38 | 0.9 | 1.49 1.13 1.41; 1.32 | 1.0 | 11.3 % |
+| 50 | 1.19 1.08 1.06; 1.72 | 1.4 | 1.30 1.31 1.37; 1.36 | 1.2 | 9.6 % |
+| 60 | 1.33 1.42 1.25; 1.68 | 1.4 | 1.38 1.03 1.59; 1.66 | 1.7 | 10.6 % |
+
+The other trees at 20, 40, 60 (measured with fewer bouts): warlord 1.1, 0.9, 1.3; guardian 1.7, 1.1, 1.5; cryomancer 1.2, 1.5, 1.5; stormweaver 1.8, 0.7, 1.9 (the dragon 12.1 % of hers at 60). The bounds of `sim all`: 0.6 to 1.55, at 60 up to 1.8, where the last bosses' own trinkets count.
+
+- **The aim** (Roland, GD): about one tier of gear, not two; the dragon 8 to 12 parts in a hundred and never the best thing she has (her best own skill does 17 to 52). A tier is a third more of everything he wears: a fifth more harm and a third longer on his feet.
+- **Five levels are not one tier.** They are worth five to ten: three to four times as quick at the boss, six to eight times as long on his feet, because a foe above him hits harder and is hit less. So the aim is one tier.
+- **What broke it was four trinkets that heal or shield.** By itself the Heart of the Zite let a warrior of 60 stand 6.6 times as long, the Pearl a stormweaver 2.1 times. Now: the Heart gives 0.5 % of his health with each great skill (was 6) and a wave of 1.0 (2.0), its shorter waits as they were; the Pearl 0.5 % for a charge (1.6) and 3 % for 100 rage (5); Royal Honey 16 % (24); Frozen Tear 14 % (22). The others stand as they were.
+- **The dragon**: 0.83 a breath from 40 on (it was 1.02 at 50 and 1.15 at 60: 14 parts in a hundred).
+- **A new trinket that heals or shields** goes through `sim all` first, with every tree that can use it: alone not more than a third longer on his feet.
+- **How sure:** a tenth either way with `bouts=3`. How he moves counts for much: as long as the sums let him stand still, the Acorn that asks him to stand still looked four times too good. Webs, prisms, the shadow's pull and the horseshoe are not reckoned.
+
+**In the real game** (`bosses how=real hand=0.7 gear=rare n=5`, without and with `all=1`; every one of the 40 fights won):
+
+| boss | who | plain: time, health it cost | everything: the same | as quick |
+|---|---|---|---|---|
+| Gorrok, 20 | berserker | 92 s, 1.07 | 73 s, 0.71 | 1.26 |
+| Gorrok, 20 | pyromancer | 87 s, 0.77 | 65 s, 0.49 | 1.34 |
+| Hrimgar, 45 | berserker | 110 s, 1.34 | 90 s, 0.90 | 1.22 |
+| Hrimgar, 45 | pyromancer | 121 s, 0.73 | 91 s, 0.16 | 1.33 |
+
+1.00 is one whole bar of health. The dragon did 9 % of her harm at Hrimgar. The sums say the same to within a tenth.
 
 ## The six trees side by side, in the real game (2026-12-30)
 

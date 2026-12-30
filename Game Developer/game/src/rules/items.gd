@@ -124,6 +124,7 @@ static func _good(id: String) -> Dictionary:
 	var pay := Rules.coins(l) * float(g.get("price", 0.0)) * (1.0 if junk else 0.25)
 	var o := {"id": id, "kind": g.kind, "slot": "", "tier": tier_of(l), "level": 1 if junk or g.kind == "bag" else l, "rarity": g.get("rarity", "common"), "element": "", "name": g.name, "icon": g.get("icon", id), "model": "", "cls": g.get("cls", ""), "stats": {}, "worth": maxi(1, roundi(pay)) if float(g.get("price", 0.0)) > 0.0 else 0, "seed": 0, "text": g.get("text", ""), "bound": false, "stack": int(g.get("stack", 1)), "use": g.has("use") or g.kind == "mount"}
 	if g.has("places"): o.places = int(g.places)
+	if g.has("upto"): o.upto = int(g.upto)
 	return o
 
 static func _quest_thing(id: String) -> Dictionary:
@@ -179,11 +180,11 @@ static func card(item: Dictionary) -> Dictionary:
 	var L: Array[Dictionary] = []
 	var add := func(l: String, r := "", c := Color.WHITE) -> void: L.append({"l": l, "r": r, "colour": c})
 	var kind: String = item.kind
-	if item.slot == "": add.call({"potion": "Potion", "food": "Food", "drink": "Drink", "material": "For crafting", "elixir": "Elixir", "scroll": "Scroll", "bag": "Bag", "mount": "Mount", "charm": "Charm", "quest": "For a quest"}.get(kind, ""), "", PALE)
+	if item.slot == "": add.call({"potion": "Potion", "food": "Food", "drink": "Drink", "material": _for_whom(item.id), "elixir": "Elixir", "scroll": "Scroll", "bag": "Bag", "mount": "Mount", "charm": "Charm", "quest": "For a quest"}.get(kind, ""), "", PALE)
 	elif item.has("dmg") or kind in ["shield", "orb"]: add.call(str(_g().kinds[kind].name), "Speed %.1f" % item.speed if item.has("speed") else "", PALE)
 	else: add.call(SLOTS[item.slot], {"warrior": "Plate", "magician": "Cloth"}.get(item.cls, "") if kind == "armour" else "", PALE)
 	if item.has("places"): add.call("%d places" % item.places)
-	if item.has("upto"): add.call("For pieces up to level %d" % item.upto)
+	if item.has("upto"): add.call(("For pieces up to level %d" if kind == "scroll" else "Works up to level %d") % item.upto, "", BAD if kind == "elixir" and Sheet.level > int(item.upto) else PALE)
 	if item.has("dmg"): add.call("%s to %s harm" % [Rules.num(item.dmg[0]), Rules.num(item.dmg[1])], "%.1f a second" % item.dps)
 	if item.has("spell"): add.call("+%.1f harm a second" % item.spell)
 	var S: Dictionary = item.stats
@@ -205,11 +206,17 @@ static func card(item: Dictionary) -> Dictionary:
 	if item.slot and (item.cls == "" or item.cls == Sheet.cls): _compare(o, item)
 	return o
 
-## "+12 Strength", "+1.4 % Critical".
+## "For the smith and the tailor": who makes something out of it.
+static func _for_whom(material: String) -> String:
+	var L := Craft.users(material).map(func(w: String) -> String: return "the " + w)
+	return "For " + (" and ".join(L) if L.size() < 3 else ", ".join(L.slice(0, -1)) + " and " + str(L[-1])) if L else "For crafting"
+
+## "+12 Strength", "+0.4 Stamina", "+1.4 % Critical".
 static func said(stat: String, x: float) -> String:
 	if stat == "main": stat = "strength" if Sheet.cls == "warrior" else "intellect"
 	var n: String = NAMES.get(stat, stat)
-	return "+%s%s%s" % [Rules._short(x) if n.begins_with("%") else Rules.num(x), "" if n.begins_with("%") else " ", " " + n if n.begins_with("%") else n]
+	if n.begins_with("%"): return "+%s %s" % [Rules._short(x), n]
+	return "+%s %s" % [Rules._short(snappedf(x, 0.1)) if x < 10.0 else Rules.num(x), n]      # under ten with its tenth: never "+0" for what does count
 
 static func _worth_of(item: Dictionary) -> Dictionary:
 	var e: Dictionary = _g().elements[item.element]
@@ -313,21 +320,29 @@ static func _scroll(id: String) -> Dictionary:
 	o.upto = int(S.sizes[n]) - 1 if n < 6 else Rules.MAX_LEVEL
 	o.tier = tier_of(l)
 	o.rarity = H.rarity
-	o.icon = "scroll_" + part[1]
+	o.icon = _picture(part[1])
 	o.name = "%s Scroll of %s %s" % [H.name, K.name, ROMAN[n - 1]]
 	o.worth = maxi(1, roundi(Rules.coins(int((l + int(o.upto)) / 2.0)) * float(H.price) * 0.25))
 	o.text = str(H.text).format({"what": K.what, "on": {"weapon": "a weapon", "armour": "a piece of armour"}[K.on]})
 	return o
 
-## So much a scroll of that kind adds to a piece for each "plus": reckoned from the piece's own tier, so that a large scroll on a small piece is no trick.
-static func _each(kind: String, item: Dictionary) -> float:
+## The picture of a kind of scroll: the one meant for it as soon as that file is there, until then the other ("or").
+static func _picture(kind: String) -> String:
 	var K: Dictionary = _sc().kinds[kind]
-	var grown := pow(float(_g().growth), int(item.tier))
+	var n: String = K.icon.get(Sheet.cls, "") if K.get("icon") is Dictionary else str(K.get("icon", "scroll_" + kind))
+	return n if not K.has("or") or ResourceLoader.exists("res://ui/icons/%s.png" % n) else str(K["or"])
+
+## What one scroll gives that piece: reckoned from the piece's own tier, so that a large scroll on a small piece is no trick. Whole points, never fewer than its `least`; on a weapon so many harm a blow; critical chance and haste in percent.
+static func _gives(kind: String, strength: String, item: Dictionary) -> float:
+	var K: Dictionary = _sc().kinds[kind]
+	var H: Dictionary = _sc().strengths[strength]
+	var x := float(K.each) * float(H.plus)
+	if str(K.adds) in ["crit", "haste"]: return x
+	x *= pow(float(_g().growth), int(item.tier))
 	match str(K.adds):
-		"dps": return float(K.each) * float(_g().kinds[item.kind].dps) * grown
-		"armour": return float(K.each) * float(_g().armour[item.cls]) * grown
-		"crit", "haste": return float(K.each)
-	return float(K.each) * grown
+		"dps": x *= float(_g().kinds[item.kind].dps) * float(item.speed)
+		"armour": x *= float(_g().armour[item.cls])
+	return maxf(float(H.least), roundf(x))
 
 static func _stat_of(kind: String, item: Dictionary) -> String:
 	var a: String = _sc().kinds[kind].adds
@@ -336,24 +351,22 @@ static func _stat_of(kind: String, item: Dictionary) -> String:
 ## Lays into a fresh piece what its scrolls give.
 static func _scrolled(o: Dictionary, q: Dictionary) -> void:
 	o.scrolls = q
-	var sum := {}
 	for t: String in q.took:
 		var k := t.get_slice("_", 0)
-		if _sc().kinds.has(k): sum[k] = int(sum.get(k, 0)) + int(_sc().strengths[t.get_slice("_", 1)].plus)
-	for k: String in sum:
-		var x := _each(k, o) * int(sum[k])
+		if not _sc().kinds.has(k): continue
+		var x := _gives(k, t.get_slice("_", 1), o)
 		if str(_sc().kinds[k].adds) == "dps":
-			o.dps = float(o.dps) + x
-			o.dmg = [maxi(1, roundi(o.dps * o.speed * 0.8)), maxi(2, roundi(o.dps * o.speed * 1.2))]
-		else:
-			var stat := _stat_of(k, o)
-			o.stats[stat] = snappedf(float(o.stats.get(stat, 0.0)) + x, 0.1)
+			o.dps = float(o.dps) + x / float(o.speed)
+			o.dmg = [int(o.dmg[0]) + int(x), int(o.dmg[1]) + int(x)]
+			continue
+		var stat := _stat_of(k, o)
+		o.stats[stat] = snappedf(float(o.stats.get(stat, 0.0)) + x, 0.1) if stat in ["crit", "haste"] else int(o.stats.get(stat, 0)) + int(x)
 
-## "+3 Strength", "+1.3 harm a second": what this scroll gives that piece if it takes. A Clean Page: "One place free again".
+## "+3 Strength", "+2 harm a blow": what this scroll gives that piece if it takes. A Clean Page: "One place free again".
 static func scroll_said(scroll_id: String, piece: Dictionary) -> String:
 	if scroll_id == "scroll_clean": return "One place free again"
 	var part := scroll_id.split("_")
 	if part.size() != 4 or not _sc().kinds.has(part[1]) or not takes_scrolls(piece): return ""
 	if _sc().kinds[part[1]].on != ("weapon" if piece.slot == "weapon" else "armour"): return ""
-	var x := _each(part[1], piece) * int(_sc().strengths[part[2]].plus)
-	return "+%s harm a second" % Rules._short(snappedf(x, 0.1)) if _sc().kinds[part[1]].adds == "dps" else said(_stat_of(part[1], piece), snappedf(x, 0.1))
+	var x := _gives(part[1], part[2], piece)
+	return "+%d harm a blow" % int(x) if _sc().kinds[part[1]].adds == "dps" else said(_stat_of(part[1], piece), snappedf(x, 0.1))

@@ -1,5 +1,5 @@
 extends Bot
-## Bags, pegs, scrolls, the craft board, elixirs, the small map in the towns: pictures of each and what must hold.    sh tools/play.sh packs C:/folder [only=bags,scrolls,craft,elixirs,town,dragon]    Owner: Glenn.
+## Bags, pegs, scrolls, the craft board, elixirs, the small map in the towns: pictures of each and what must hold.    sh tools/play.sh packs C:/folder [only=bags,scrolls,craft,elixirs,town,dragon,arrow,sells]    Owner: Glenn.
 
 func play() -> void:
 	if DisplayServer.get_name() == "headless":      # what must hold is tried all the same, only without pictures
@@ -203,6 +203,7 @@ func _craft() -> void:
 		await secs(0.1)
 		if not ("craft" in Ui.shown and Ui.get_panel("craft").heading == r.name and Ui.get_panel("craft")._asked.who == r.craft): want(false, "%s, the %s, opens the board under his name" % [r.name, r.craft])
 		Ui.close()
+	await _best_bag()
 	# the makers who have nothing for him say so, and the board stands whole.
 	for q: Array in [["magician", "smith"], ["warrior", "scribe"]]:
 		Sheet.make("Robin", q[0], {})
@@ -214,6 +215,168 @@ func _craft() -> void:
 		await pic("craft_none_%s" % q[0])
 		Ui.close()
 		await secs(0.2)
+
+## The bags he sees first at the tailor's: the best that he can have made, else the best of his level.
+func _best_bag() -> void:
+	for q: Array in [[5, {}, "bag_1"], [30, {}, ""], [30, {"bag_1": 1}, "bag_1"], [30, {"bag_1": 1, "bag_2": 1}, "bag_2"], [60, {"bag_3": 1, "bag_2": 1}, "bag_3"]]:
+		for c: String in ["warrior", "magician"]:
+			Sheet.make("Robin", c, {})
+			Sheet.set_level(q[0])
+			Sheet.coins = 100000
+			for i in Sheet.bag.size(): Sheet.bag[i] = {}
+			for b: String in q[1]: for w: Dictionary in Craft.needs(b): Sheet.give(Items.make(w.id), int(w.n))
+			var best: String = q[2]
+			if best == "": for z: Dictionary in Craft.list("tailor", c): if UiBagTools.is_bag(z.item) and Craft.at_level(z.id) <= q[0]: best = z.id
+			Ui.open("craft", {"who": "tailor", "npc": "Tilly Thimble"})
+			await secs(0.2)
+			if c == "magician":
+				await press_on("Bags")
+				await secs(0.2)
+			want(Ui.get_panel("craft")._id == best, "a %s of %d with the makings of %s sees %s first (%s)" % [c, q[0], q[1].keys(), best, Ui.get_panel("craft")._id])
+			Ui.close()
+
+# ---------------------------------------------------------------- the green arrow, and what he sells
+
+## So many points of the arrow's own green in this part of the glass, as they are seen.
+func _green(r: Rect2) -> int:
+	mouse(Vector2(Ui.size().x * 0.5, 4.0))
+	Ui.it.tip.away()
+	for i in 6:
+		await get_tree().process_frame
+		Ui.step(0.0)
+	await RenderingServer.frame_post_draw
+	var im := get_viewport().get_texture().get_image()
+	var k := im.get_width() / Ui.size().x
+	var n := 0
+	for y in range(maxi(0, int(r.position.y * k)), mini(im.get_height(), int(r.end.y * k))):
+		for x in range(maxi(0, int(r.position.x * k)), mini(im.get_width(), int(r.end.x * k))):
+			var c := im.get_pixel(x, y)
+			if absf(c.r - UiCells.UP.r) < 0.09 and absf(c.g - UiCells.UP.g) < 0.09 and absf(c.b - UiCells.UP.b) < 0.09: n += 1
+	return roundi(n / (k * k))
+
+## Each place where a thing lies is looked at twice: with nothing worn, and with something better worn than that.
+func _arrow() -> void:
+	if DisplayServer.get_name() == "headless": return say("   the arrow is only to be seen in a window")
+	Sheet.make("Robin", "warrior", {})
+	Sheet.set_level(20)
+	Sheet.coins = 5000
+	for i in Sheet.bag.size(): Sheet.bag[i] = {}
+	Sheet.give(Items.make("bag_2"))
+	UiBagTools.hang(0)
+	var it := Items.make("sword_03", "uncommon")
+	Sheet.bag[0] = {"item": it, "n": 1}
+	Sheet.bag[Sheet.windows()[1].from] = {"item": it.duplicate(true), "n": 1}
+	var good := {"weapon": Items.make("greatsword_04", "epic")}
+	Quests.log.clear()
+	var look := func(what: String, open_: Callable, where: Callable) -> void:
+		var n := []
+		for g: Dictionary in [{}, good]:
+			Sheet.gear = g.duplicate(true)
+			Sheet.stamp += 1
+			await open_.call()
+			await secs(0.5)
+			n.append(await _green(where.call()))
+			if g.is_empty(): await pic("arrow_" + what)
+			Ui.close()
+		want(n[0] >= 25 and n[1] == 0, "%s: the arrow is seen when it is better, and only then (%d and %d points)" % [what, n[0], n[1]])
+	var bag := func() -> void: Ui.open("bag")
+	await look.call("bag", bag, func() -> Rect2: return Ui.get_panel("bag")._cells.glass_rect(0))
+	await look.call("hung_bag", bag, func() -> Rect2: return (Ui.get_panel("bag")._wins[0].get_child(0) as UiCells).glass_rect(0))
+	await look.call("stall", func() -> void: Ui.shop({"title": "Edda's Smithy", "sells": [{"item": it.duplicate(true)}]}), func() -> Rect2: return _first(Ui.get_panel("shop")))
+	await look.call("smith", func() -> void: Ui.open("craft", {"who": "smith", "npc": "Edda"}), func() -> Rect2: return _first(Ui.get_panel("craft")._left))
+	await look.call("side", func() -> void:
+		Ui.it.hud._got.clear()
+		Bus.it.got.emit(it, 1), func() -> Rect2: return Rect2(Ui.stage().position.x, Ui.size().y - 240.0, 320.0, 120.0))
+	var at := hero().at
+	await look.call("body", func() -> void:
+		Drops.clear()
+		Drops.lay(at + Vector3(2.0, 0, 2.0), [it.duplicate(true)])
+		await secs(3.0), func() -> Rect2: return Drops._tag_at.values()[0] if Drops._tag_at else Rect2())
+	Drops.clear()
+	# both hands: held against all that he has in the two
+	Sheet.gear = {"weapon": Items.make("sword_03", "rare"), "offhand": Items.make("shield_03", "rare")}
+	want(not UiBagTools.better(Items.make("greatsword_03")) and UiBagTools.better(Items.make("greatsword_04", "rare")), "a common two-hander does not beat a rare sword with its shield")
+	Sheet.gear = {"weapon": Items.make("greatsword_03", "rare")}
+	want(not UiBagTools.better(Items.make("shield_03", "rare")), "a shield does not beat a weapon for two hands")
+
+func _first(c: Control) -> Rect2:
+	var r: Rect2 = _rows_of(c)[0].get_global_rect()
+	return Rect2(r.position, Vector2(56, r.size.y))
+
+## What is wanted, what is only to sell, one button for all of that, and all of it to be had again.
+func _sells() -> void:
+	for c: String in ["warrior", "magician"]:
+		Sheet.make("Robin", c, {})
+		Sheet.set_level(12)
+		Quests.log.clear()
+		Quests.done = {}
+		var none := 0
+		var all := 0
+		for id: String in _materials():
+			var who := {}
+			for m: String in Craft.made_of(id): if Items.make(m).cls in ["", c]: who[Craft.who_makes(m)] = true
+			var says := UiBagTools.makers(id)
+			all += 1
+			if who.is_empty(): none += 1
+			if who.size() != says.size() or not says.all(func(w: String) -> bool: return who.has(w)): want(false, "%s, for a %s: %s make something of it, and it says %s" % [id, c, who.keys(), says])
+		say("   %d of %d materials are no maker's for a %s" % [none, all, c])
+	Sheet.make("Robin", "warrior", {})
+	Sheet.set_level(12)
+	Sheet.outfit(12, "uncommon")
+	for q: String in Quests.table(): Quests.done[q] = 1
+	Quests.done.erase("sb_gloves")
+	Quests.log.assign([{"id": "sb_gloves", "counts": [0, 0, 0, 0], "ready": false}])
+	Quests._stale = true
+	for i in Sheet.bag.size(): Sheet.bag[i] = {}
+	var worse := Items.make("warrior_head_01")
+	var later := Items.make("warrior_head_08")
+	var other := Items.make("magician_chest_01")
+	var green := Items.make("warrior_head_01", "uncommon")
+	var laid := Items.make("warrior_feet_01")
+	laid.scrolls = {"left": 4, "took": ["stone_sure_1"], "lost": 0}
+	for q: Array in [[worse, 1], [later, 1], [other, 1], [green, 1], [laid, 1], [Items.make("junk_goblin_1"), 5], [Items.make("junk_beast_2"), 6], [Items.make("potion_health_2"), 2], [Items.make("scroll_might_sure_1"), 1], [Items.make("bag_1"), 1]]: Sheet.give(q[0], q[1])
+	var idle: String = _materials().filter(func(id: String) -> bool: return UiBagTools.makers(id).is_empty())[0]
+	Sheet.give(Items.make(idle), 3)
+	var sign_of := func(id: String) -> String:
+		for i in Sheet.bag.size(): if UiBagTools.item(i).get("id", "") == id: return UiBagTools.cell(i).get("sign", "?")
+		return "-"
+	want(Sheet.bag.all(func(p: Dictionary) -> bool: return p.is_empty() or UiBagTools.cell_of(p.item).sign == ""), "away from a stall no thing bears a sign")
+	for q: Array in [["junk_goblin_1", "For the smith", "For a quest"], ["junk_beast_2", "For the tailor", ""], [idle, "Only to sell", ""]]:
+		var l: Dictionary = UiCard.item(Items.make(q[0])).lines[0]
+		want(l.l == q[1] and l.r == q[2], "%s says %s %s (%s %s)" % [q[0], q[1], q[2], l.l, l.r])
+	Folk.to("millbrook")
+	Trade.open("pim")
+	await secs(0.5)
+	for q: Array in [["junk_goblin_1", "quest"], ["junk_beast_2", "tailor"], [idle, "coin"], ["warrior_head_01", "coin"], ["warrior_head_08", ""], ["magician_chest_01", "coin"], ["warrior_feet_01", ""], ["potion_health_2", ""], ["scroll_might_sure_1", ""], ["bag_1", ""]]:
+		want(sign_of.call(q[0]) == q[1], "%s bears the sign '%s' ('%s')" % [q[0], q[1], sign_of.call(q[0])])
+	var S := Ui.get_panel("shop")
+	var sum: int = int(worse.worth) + int(other.worth) + 3 * int(Items.make(idle).worth)
+	want(S.foot.visible and S._many.text == "Sell 3 things of no use: %s" % UiLook.num(sum), "the button says how many and for how much (%s)" % S._many.text)
+	_whole_glass(S)
+	await pic("sells")
+	var had := Sheet.coins
+	await press_on("Sell 3")
+	await secs(0.3)
+	want(Sheet.coins == had + sum and Trade.back.size() == 3 and not S.foot.visible, "a press sells the three for %d, and the button is gone" % sum)
+	want(sign_of.call("junk_goblin_1") == "quest" and sign_of.call("warrior_head_08") == "" and Sheet.count("warrior_head_01") == 1 and Sheet.count("potion_health_2") == 2, "and nothing else")
+	for i in Sheet.bag.size(): if UiBagTools.item(i).get("id", "") in ["junk_goblin_1", "junk_beast_2"]: UiBagTools.sell(i)
+	await press_on("Sold by you")
+	await secs(0.3)
+	want(_rows_of(S).size() == 5, "all five are to be had again (%d)" % _rows_of(S).size())
+	await pic("sold")
+	while Trade.back:
+		var n := Trade.back.size()
+		click(_rows_of(S)[0].get_global_rect().get_center())
+		await secs(0.2)
+		if not want(Trade.back.size() == n - 1, "a click brings one back"): break
+	want(Sheet.coins == had and Sheet.count("junk_goblin_1") == 5 and Sheet.count("magician_chest_01") == 1, "for what he got for it")
+	Quests.log.clear()
+	Quests.done = {}
+	Quests._stale = true
+	Ui.close()
+
+func _materials() -> Array: return Data.table("goods").keys().filter(func(k: String) -> bool: return k.begins_with("junk_"))
+func _whole_glass(P: UiPanel) -> void: want(Rect2(Vector2.ZERO, Ui.size()).encloses(P.get_global_rect()), "the board stands whole on the glass (%s)" % P.get_global_rect())
 
 func rows_at(P: Control, i: int) -> Vector2: return _rows_of(P._left)[i].get_global_rect().get_center()
 func _rows_of(c: Control) -> Array: return c.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.has_meta("words") and not b.is_queued_for_deletion())

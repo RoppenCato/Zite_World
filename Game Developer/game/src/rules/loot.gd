@@ -2,11 +2,12 @@ class_name Loot
 extends RefCounted
 ## What falls when something falls. Owner: Norm. Curt calls roll once for each that falls: the promises (a piece after so many without, a boss's trinket) are counted here and kept with the sheet.
 ##   {"coins": 12, "items": [items out of Items.make]}            rank "": as its row says
-## of(mob_id): what may fall from it, for the Book of Beasts: {"level": [a, b], "leans": ["warrior_hands", ...] his class's first, "gear": [ids], "odds": {"common": 58.0, ...} percent, "chance": of a piece at all, "things": [{"id", "share"}], "own": [ids only this one has: trinket, bag, mount]}
+## Only what his class can wear ever falls (Robin, 2026-12-30).
+## of(mob_id): what may fall from it for him who plays, for the Book of Beasts: {"level": [a, b], "leans": ["warrior_hands", ...], "gear": [ids], "odds": {"common": 58.0, ...} percent, "chance": of a piece at all, "things": [{"id", "share"}], "own": [ids only this one has: trinket, bag, mount]}
 
 const CHANCE := 0.11                 ## a piece from an ordinary mob (one in nine)
 const PROMISE := 18                  ## so many without one, and the next has it
-const HIS := 0.6                     ## so many of ten are for his class
+const HIS := 0.6                     ## so many of ten he can wear at once if there is such a tier; the others may be a level or two ahead of him. All are for his class (Robin, 2026-12-30)
 const THINGS := 0.6                  ## a material from so many of ten
 const LEANS := 0.6                   ## so many of the pieces of a kind are of the two or three sorts it leans to ("leans" in mobs.json)
 const BAGS := 0.004                  ## a bag, from whoever carries bags
@@ -23,6 +24,7 @@ static func roll(mob_id: String, level: int, rank: String, dice: RandomNumberGen
 	var m := Rules.mob(mob_id, level, rank)
 	rank = m.rank
 	var luck := 1.0 + float(Sheet.stats().luck) / 100.0
+	var falls := float(Data.table("curves").get("falls", 1.0))
 	var o := {"coins": 0, "items": []}
 	if rank != "" or dice.randf() < 0.75: o.coins = maxi(1, roundi(float(m.coins) * Rules.weight(mob_id) * dice.randf_range(0.8, 1.7) * luck))
 	match rank:
@@ -49,8 +51,8 @@ static func roll(mob_id: String, level: int, rank: String, dice: RandomNumberGen
 				Sheet.promise.dry = 0
 				o.items.append(instead(old, rank, dice))
 				return _more(o, m, level, rank, dice)
-			var chance := CHANCE * (1.0 + (luck - 1.0) * 0.5) * (2.5 if rank == "elite" else 1.0) * clampf(Rules.weight(mob_id), 0.5, 1.4)
-			if int(Sheet.promise.dry) > PROMISE or dice.randf() < chance:
+			var chance := CHANCE * falls * (1.0 + (luck - 1.0) * 0.5) * (2.5 if rank == "elite" else 1.0) * clampf(Rules.weight(mob_id), 0.5, 1.4)
+			if int(Sheet.promise.dry) > PROMISE / falls or dice.randf() < chance:
 				Sheet.promise.dry = 0
 				o.items.append(piece(level, rank, dice, false, mob_id))
 			elif dice.randf() < 0.004: _by_chance(o, level, dice)
@@ -73,21 +75,23 @@ static func bag_for(level: int) -> String:
 
 ## What lies there besides: materials, a potion, a bag.
 static func _more(o: Dictionary, m: Dictionary, level: int, rank: String, dice: RandomNumberGenerator) -> Dictionary:
-	if rank != "boss" and dice.randf() < THINGS:
+	var falls := float(Data.table("curves").get("falls", 1.0))
+	var things := THINGS * falls if rank != "boss" else 0.0
+	while dice.randf() < things:      # over 1.0: one for certain and perhaps another
 		var j := junk(m.get("loot", ""), level, dice)
 		if j: o.items.append(Items.make(j))
-	if rank == "" and dice.randf() < 0.03: o.items.append(Items.make(potion(level, dice)))
-	if rank != "boss" and m.get("race", "") in CARRY and bag_for(level) and dice.randf() < BAGS: o.items.append(Items.make(bag_for(level)))
+		things -= 1.0
+	if rank == "" and dice.randf() < 0.03 * falls: o.items.append(Items.make(potion(level, dice)))
+	if rank != "boss" and m.get("race", "") in CARRY and bag_for(level) and dice.randf() < BAGS * falls: o.items.append(Items.make(bag_for(level)))
 	return o
 
-## One piece as somebody of that level drops it. his: for his class and worn already at his level if there is such a tier.
+## One piece as somebody of that level drops it, for his class. his: worn already at his level if there is such a tier.
 static func piece(level: int, rank: String, dice: RandomNumberGenerator, his := false, mob_id := "") -> Dictionary:
 	his = his or dice.randf() < HIS
 	var tier := Items.tier_of(level)
 	if rank == "" and dice.randf() < 0.2 and not his: tier = maxi(0, tier - 1)
 	while his and tier > 0 and Items.tier_level(tier) > Sheet.level and Items.tier_level(tier - 1) >= Sheet.level - 5: tier -= 1
-	var cls: String = Sheet.cls if his else ("warrior" if dice.randf() < 0.5 else "magician")
-	return Items.make("%s_%02d" % [_kind(cls, dice, Rules._row(mob_id).get("leans", [])), tier], rarity(rank, dice), dice)
+	return Items.make("%s_%02d" % [_kind(Sheet.cls, dice, Rules._row(mob_id).get("leans", [])), tier], rarity(rank, dice), dice)
 
 ## The slots in which he has nothing of his own tier yet, worn or in his bag; the weapon first. An epic piece one tier lower is still good enough.
 static func lags() -> Array[String]:
@@ -127,7 +131,9 @@ static func instead(old: Array[String], rank: String, dice: RandomNumberGenerato
 ## A slot, "weapon" or a kind of weapon as the ids say it: "warrior_hands"; "weapon": every weapon of that class.
 static func _sorts(cls: String, lean: String) -> Array:
 	var K: Dictionary = Data.table("items").gear.kinds
-	if K.has(lean): return [lean] if K[lean].cls == cls else []
+	if K.has(lean):      # the other class's axe is his wand, its staff his great weapon, its shield his orb
+		if K[lean].cls == cls: return [lean]
+		return Data.table("classes")[cls].kinds.filter(func(k: String) -> bool: return K[k].slot == K[lean].slot and int(K[k].get("hands", 1)) == int(K[lean].get("hands", 1)))
 	if lean in ["weapon", "offhand"]: return Data.table("classes")[cls].kinds.filter(func(k: String) -> bool: return K[k].slot == lean)
 	return [cls + "_" + lean]
 
@@ -183,19 +189,18 @@ static func of(mob_id: String) -> Dictionary:
 	if m.is_empty(): return {}
 	var rank: String = m.get("rank", "")
 	var l := _levels(mob_id, m)
+	var falls := float(Data.table("curves").get("falls", 1.0))
 	var o := {"level": l, "leans": [], "gear": [], "odds": (ODDS.get(rank, ODDS[""]) as Dictionary).duplicate(), "chance": 1.0, "things": [], "own": []}
-	if rank == "": o.chance = CHANCE * clampf(Rules.weight(mob_id), 0.5, 1.4)
-	var both := [Sheet.cls, "magician" if Sheet.cls == "warrior" else "warrior"]
-	for c: String in both:
-		for q: String in m.get("leans", []): o.leans.append_array(_sorts(c, q))
-		for t in range(Items.tier_of(l[0]), Items.tier_of(l[1]) + 1):
-			for q: String in ["weapon", "offhand", "head", "shoulders", "chest", "hands", "legs", "feet"]: for k: String in _sorts(c, q): o.gear.append("%s_%02d" % [k, t])
+	if rank == "": o.chance = CHANCE * falls * clampf(Rules.weight(mob_id), 0.5, 1.4)
+	for q: String in m.get("leans", []): o.leans.append_array(_sorts(Sheet.cls, q))
+	for t in range(Items.tier_of(l[0]), Items.tier_of(l[1]) + 1):
+		for q: String in ["weapon", "offhand", "head", "shoulders", "chest", "hands", "legs", "feet"]: for k: String in _sorts(Sheet.cls, q): o.gear.append("%s_%02d" % [k, t])
 	if rank != "boss":
 		var G := Data.table("goods")
 		var can: Array = G.keys().filter(func(g: String) -> bool: return G[g] is Dictionary and G[g].get("loot", "") == m.get("loot", "") and int(G[g].levels[0]) <= l[1] and int(G[g].levels[1]) >= l[0])
-		for g: String in can: o.things.append({"id": g, "share": THINGS / can.size()})
-		if rank == "": o.things.append({"id": potion(l[0]), "share": 0.03})
-		if m.get("race", "") in CARRY and bag_for(l[1]): o.things.append({"id": bag_for(l[1]), "share": BAGS})
+		for g: String in can: o.things.append({"id": g, "share": minf(1.0, THINGS * falls) / can.size()})
+		if rank == "": o.things.append({"id": potion(l[0]), "share": 0.03 * falls})
+		if m.get("race", "") in CARRY and bag_for(l[1]): o.things.append({"id": bag_for(l[1]), "share": BAGS * falls})
 	var T := Data.table("trinkets")
 	for t: String in T: if T[t] is Dictionary and T[t]["from"] == mob_id: o.own.append(t)
 	if m.has("bag"): o.own.append(m.bag)

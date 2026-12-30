@@ -3,7 +3,8 @@ import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from zw import *; from rig import *; from man import *; from many import where; from aid import *
 OUT = args()[0]
 m = Man(S=1.62, leg=.72, torso=1.28, arm=1.22, fore=1.55, shoulder=1.55, hip=1.75, neck=.6, head=1.6, thick=1.35, hand=1.75); J, S_z = m.J, m.S; HD = J['Head']; Z = lambda x, y, z: HD + V(x, y, z); HP = J['Hips']
-BK, BD, BL, MS, MG, GL, LF, L2, PK = '#7d5a8c', '#4b3a78', '#b58cc0', '#2fbf9a', '#8ff0b0', '#6ffff0', '#1c9a9a', '#5fe0b4', '#ff8fd4'
+# warmer bark than the trees about him, so that he is seen in the violet wood (looked at in the game)
+BK, BD, BL, MS, MG, GL, LF, L2, PK = '#d08a78', '#8a4a70', '#f8cfae', '#2fbf9a', '#8ff0b0', '#6ffff0', '#1c9a9a', '#5fe0b4', '#ff8fd4'
 m.bone('jaw', 'Head', Z(0, -.20, -.10), Z(0, -.46, -.20), .08); m.bone('beard', 'jaw', Z(0, -.42, -.22), Z(0, -.46, -.62), .08); m.bone('crown', 'Head', Z(0, .06, .42), Z(-.05, .10, .95), .3); m.bone('owl', 'LeftShoulder', J['LeftArm'] + V(.06, -.16, .25), J['LeftArm'] + V(.06, -.16, .5), .08)
 for s, x in (('Left', 1), ('Right', -1)): m.bone('twig' + s, s + 'ForeArm', lerp(J[s + 'ForeArm'], J[s + 'Hand'], .25) + V(0, .10, .02), lerp(J[s + 'ForeArm'], J[s + 'Hand'], .1) + V(0, .42, .10), .03)
 # ---- the trunk: one thick twisted stem from the hips to the brow, the face low in it

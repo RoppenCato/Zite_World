@@ -103,7 +103,7 @@ static func _hands(s: Src) -> void:
 		"arm": ["LeftHand", Vector3(0.836, 1.431, -0.008), Vector3(0, 0, 1), Vector3(0, 1, 0)],
 		"back": ["Spine2", Vector3(-0.075, 1.215, -0.192), Vector3(0.90, 0.43, 0), Vector3(-0.43, 0.90, 0)],
 		"shaft": ["Spine2", Vector3(0.03, 1.12, -0.175), Vector3(0.91, 0.41, 0), Vector3(-0.41, 0.91, 0)],      # a spear or a staff put away, across his back
-		"shieldBack": ["Spine2", Vector3(0.01, 1.165, -0.222), Vector3(-1, 0, 0), Vector3(0, -0.03, -1.0)],      # its rim at the nape, clear of his head and his braids
+		"shieldBack": ["Spine2", Vector3(0.10, 1.03, -0.29), Vector3(1, 0, 0), Vector3(0, 1, -0.05)],      # upright, its face backwards, its rim at the nape (Percy, AD's shields: top +y, face -z)
 		"shieldLow": ["Hips", Vector3(0.0, 1.02, -0.225), Vector3(-1, 0, 0), Vector3(0, 0.22, -0.975)],      # under a beast on his shoulders
 		"hip": ["Hips", Vector3(0.218, 1.070, 0.012), Vector3(0, -0.42, 0.91), Vector3(0.05, -0.91, -0.42)],
 		"hipR": ["Hips", Vector3(-0.218, 1.070, 0.012), Vector3(0, -0.42, 0.91), Vector3(-0.05, -0.91, -0.42)],      # an axe beside a sword's scabbard

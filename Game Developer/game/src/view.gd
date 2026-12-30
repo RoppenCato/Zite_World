@@ -8,6 +8,8 @@ const LOOK := 0.0032        ## how far it turns for a pixel of the mouse
 const EYE := 1.62           ## what it turns round: this high over his feet
 const WIDE := 54.0          ## the angle it sees, up and down (Save.settings.lens, if the player chose another)
 const CLOSE := 8.0          ## and how much wider it sees with a wall at its back, so that he stays in the picture in a small room
+static var SIDE := 0.12      ## it stands so far to his right and
+static var HIGH := 0.10      ## so much higher than straight behind him, for each metre it is off (up to 11): he does not hide whom he fights (tests/foe.gd)
 const NEAREST := 1.6
 const FARTHEST := 19.5        ## the tallest bosses are eleven metres; past twenty metres from him plants no longer thin out before the eye (plant.gdshaderinc)
 const ROUND := 48           ## so many ways round him it is felt how far off it can be,
@@ -18,7 +20,7 @@ const QUICK := 16.0         ## and it never goes in or out faster than so many m
 static var cam: Camera3D
 
 var yaw := 0.0
-var pitch := 0.30
+var pitch := 0.24            ## how far it looks down as he begins: the flattest at which a goblin and a boar show their heads past him (tests/foe.gd)
 var want := 9.0             ## how far off the player has set it, how far it would be now, how far it can be
 var far := 8.0
 var got := 8.0
@@ -32,6 +34,7 @@ var _ring_at := Vector3.INF
 var _next := 3
 var _new := true
 var _held := 0.0
+var _shoulder := 0.0        ## how much of SIDE and HIGH there is room for
 var _hid := 0.0             ## 0 to 1: he melts away, for the eye is in him
 
 func _init(main: Node3D) -> void:
@@ -79,6 +82,11 @@ func tick(dt: float, h: Hero) -> void:
 	_squeeze(dt, neck, at, right, room, h.swim)
 	at = at.lerp(neck, tight * (1.0 - smoothstep(0.45, 0.6, t)))   # out of the wall it leans on
 	at += right * beside
+	var over := (right * SIDE + Vector3.UP * HIGH) * minf(t, 11.0) * smoothstep(1.2, 3.0, t)
+	if over.length() > 0.02:
+		var free := World.clear(at, at + over * 1.4)
+		_shoulder = Hero.toward(_shoulder, 1.0 if free >= 1.0 else maxf(0.0, free * 1.4 - 0.4), 5.0, dt) if dt > 0.0 else 1.0
+		at += over * _shoulder
 	at.y = maxf(at.y + tight * lerpf(0.75, 0.30, minf(1.0, absf(beside) / 0.7)), _least(at))
 	# steeply up the ground stops it close behind his feet: from there it goes to his own eyes, and he is out of the way
 	own = Hero.toward(own, 0.0 if h.swim else smoothstep(0.38, 0.55, -pitch) * (1.0 - smoothstep(1.15, 1.6, t * cos(pitch))), 14.0, dt)

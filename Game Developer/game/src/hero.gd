@@ -356,6 +356,7 @@ func _clothe() -> void:
 		bare.erase(slot)
 		if slot == "head": hides = _heads.get(f.get_file(), {})
 	if bare.has("legs"): on["under"] = Color.WHITE
+	if bare.has("chest") and fig.S.meshes.has("shirt"): on["shirt"] = Color.WHITE      # once Percy, AD's bodies have one
 	var hair := int(L.get("hair", 0)) + 1
 	hair = int(hides.get("flatter_hair", {}).get(x, {}).get(str(hair), hair))      # one that would stand out through this hat
 	if not hides.get("hides_hair", false): on["hair_%d" % hair] = hue

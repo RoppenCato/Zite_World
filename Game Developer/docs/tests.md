@@ -16,12 +16,19 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `saves` * | saved, left, gone on with; a broken save, one of a newer game | 30 s |
 | `sounds` * | every sound is there, opens, and is heard where it should | 30 s |
 | `monkey` * | presses everything at random: `minutes=10 seed=3` | 1 min |
-| `mobs` | every kind of mob: comes, strikes, uses its special, falls (`who=green_slime,wild_boar`) | 12 s a kind |
-| `looks` | pictures of each beside the hero: standing, coming, in the very moment of its blow and of each special, lying. After every drop of creatures: `python tools/mob_figures.py`, then this with `who=` the new ones | 10 s a kind |
-| `camps` | every area and lair on the land: how many, where, coming back; `cost=1`: only what the mobs cost a frame (budget 2.5 ms, 40 near); `ride=1`: a gallop through three lands, whose the longest frames are (`nomobs=1`: the same without them) | 1 to 5 min |
+| `mobs` | every kind of mob: comes, strikes, uses its special, falls (`who=green_slime,wild_boar`); `stones=1`: from behind the six stones of the Dewdrop Glade: does Tab choose it, does a click wherever it shows, does it come round | 12 s a kind |
+| `looks` | pictures of each beside the hero: standing, coming, in the very moment of its blow and of each special, lying. After every drop of creatures: `python tools/mob_figures.py`, then this with `who=` the new ones. `beside=1 clock=10 weather=clear`: one picture of each in its own land with its face to the eye, to be shown | 10 s a kind |
+| `camps` | every area and lair on the land: how many, where, coming back; `cost=1`: only what the mobs cost a frame (budget 2.5 ms, 40 near); `ride=1`: a gallop through three lands, whose the longest frames are and which part of the mobs' work (`nomobs=1`: the same without them) | 1 to 5 min |
 | `bosses` | every boss through all its acts, and home again when one flees (`who=skarn quick=1`); `how=real hand=0.8 n=4`: does a player win, in how long, what hurt him | 20 s a boss; real: 20 s a fight |
 | `sh tools/folk.sh` | every quest can be done, in order, by both classes; everybody and everything a quest names is there (4,800 looks) | 10 s |
 | `life` | **lives a whole life**: hunts what is of his level, wears, learns, goes on; tells for each level how it went. `class=warrior from=1 to=12 kinds=1`, with `T=580 MOST=560` before it | 1 min a level |
+| `pages` | what stands on the glass in the first hour: words over words, first keys, every quest's page whole and with its level, the reward's card, the title. At both sizes | 3 min |
+| `hands` | dragging with the mouse, press to letting go, through Godot's own drag (`FLAGS=--headless`) | 30 s |
+| `glass` | the glass in a fight with real foes: a boss that wakes is to be seen, a new level in the middle of it | 1 min |
+| `faces` | the faces in the rings: every creature, boss and hat on sheets | 1 min |
+| `afar` | whoever shoots or casts harms one who stands at its full reach | 1 min |
+| `ways` | walks every road and trail on his own legs: where he sticks, swims or falls | 5 min |
+| `steep` | no foothold on ground steeper than about 52 degrees | 1 min |
 | `frames` | frame time in every zone, in real time. The card must be free | 3 min |
 | `light`, `fx`, `kit`, `icons` | pictures: the light, every effect, every building, every icon | |
 | `report_test` | a voice report from a made voice file, never the microphone | |
@@ -41,3 +48,5 @@ A picture of any place or moment: `tools/run.sh looks=` and `play=` (`README.md`
 ## Rounds
 
 _One block for each hunt: the date, what was tried and how much of it, what was mended, what is left with its owner, **what nobody looked at**._
+
+**2026-12-30, early morning, on 25d45a9 and 665aa92c** (Roland, GD). `monkey` ten minutes of play: no faults. `mobs`: all 56 kinds, rares too, near and from afar: each comes, strikes, uses its specials and falls. Found: a thing without loot of its own (an egg, a tomb of ice) broke `Loot.junk` when it fell without an owner; mended. `Play.bat` from a fresh copy: found that it did not find Godot; mended. Nobody looked at: the last step of `Play.bat` (the game filling the screen, with sound).

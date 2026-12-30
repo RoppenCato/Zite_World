@@ -46,7 +46,7 @@ def marks(b, n, z0, z1, seed, w=.22, reach=1.5):      # a birch's dark strokes
     for i in range(n):
         a = i * 137.5 + g.uniform(-20, 20); z = lerp(z0, z1, (i + .5) / n) + g.uniform(-.1, .1); c = b.p[np.abs(b.p[:, 2] - z) < .3].mean(0); q = hit(V(c[0], c[1], z) + pol(a, 0, reach), -pol(a))
         if q is None: continue
-        x = unit(np.cross(q[1], (0, 0, 1))); l = w * g.uniform(.6, 1.3); L.append(kites([q[0] + q[1] * .012 - x * l / 2], [x + [0, 0, g.uniform(-.15, .15)]], [q[1]], l * .34, l, '#6a4a7c', '#4b3c74', .5, 0, 0))
+        x = unit(np.cross(q[1], (0, 0, 1))); l = min(w * g.uniform(.6, 1.3), 1.15 * float(np.hypot(*(q[0] - c)[:2]))); L.append(kites([q[0] + q[1] * .012 - x * l / 2], [x + [0, 0, g.uniform(-.15, .15)]], [q[1]], l * .34, l, '#6a4a7c', '#4b3c74', .5, 0, 0))
     return fuse(L)
 BIRCH = ('#2f5a90', '#2f9068', '#62c254', '#a0dc5a', '#d2ee78')
 def strands(C_, n, l, cols, seed, w=.30):      # twigs that hang from the clouds, each a string of leaves

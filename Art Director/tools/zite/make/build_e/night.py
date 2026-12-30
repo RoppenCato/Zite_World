@@ -46,7 +46,7 @@ def two(s): return twin.twin(s, .006)      # leaves and sheets seen from both si
 def shine(s, a): s.a = np.full(len(s.p), float(a)); return s
 def spin(s, a, c=(0, 0)): return at(s, (*c, 0) if len(c) == 2 else c, (0, 0, a))
 # ---------------------------------------------------------------- stone
-def moonlit(s, z0, z1, lo='#5a3a9c', mid=None, hi='#9aa6ff', seed=0, a=.78, patch=.5):
+def moonlit(s, z0, z1, lo='#6a48b4', mid=None, hi='#9aa6ff', seed=0, a=.78, patch=.5):
     """a wall's colours: plum and dark at its foot, moonlight toward its top, clouds of plum and pale over it"""
     mid = mid or first('wall'); z = s.p[:, 2] + (noise(s.p[:, 0] * .5 + seed, s.p[:, 1] * .5, s.p[:, 2] * .3) - .5) * (z1 - z0) * .22; ramp_ = np.array([lab(C(c)) for c in (lo, mid, mid, hi)]); t = np.clip((z - z0) / (z1 - z0), 0, 1); s.c = unlab(np.stack([np.interp(t, [0, .32, .62, 1], ramp_[:, i]) for i in range(3)], 1))
     q = noise(s.p[:, 0] * .33 + 9 + seed, s.p[:, 1] * .33, s.p[:, 2] * .16); dye(s, PLUM, ss(.52, .78, q) * patch); s.a = np.minimum(s.a, a); return s
@@ -55,17 +55,36 @@ def stone(n, spot, seed, size=(1.1, .55), out_=.16, cols=None, a=.86):
     g = rng(seed); L = []; cols = cols or ('#7680ec', '#8f6ed6', '#5560c8', '#8a94f2'); w, h = size; LAY = ((0, 0), (1.04, 0), (.50, 1.06), (-.55, 1.06), (.0, -1.06), (1.5, 1.06), (.1, 2.12)); k = 0
     while k < n:
         u, z = spot.pick(g); m = min(n - k, g.randint(3, 6)); sg = 1 if g.rand() < .5 else -1
-        for x, y in LAY[:m]: p, r = spot.put(u + sg * x * w, z + y * h); L.append(at(block((w * .95, out_ * 2, h * .92), (0, 0, 0), pick(g, cols), (.94, .7), sit=False, wob=.03, seed=g.randint(9999), a=a), p, (0, 0, r)))
+        for x, y in LAY[:m]:
+            if spot.taken(u + sg * x * w, z + y * h, w * .55, h * .6): continue
+            p, r = spot.put(u + sg * x * w, z + y * h); L.append(at(block((w * .95, out_ * 2, h * .92), (0, 0, 0), pick(g, cols), (.94, .7), sit=False, wob=.03, seed=g.randint(9999), a=a), p, (0, 0, r)))
         k += m
     return fuse(L)
 class on_round:
-    def __init__(s, rf, z0, z1, c=(0, 0), arc=(0, 360)): s.rf, s.z0, s.z1, s.c, s.arc = rf, z0, z1, c, arc
+    """no: what is taken, [(turn, height, half its width, its height)]"""
+    def __init__(s, rf, z0, z1, c=(0, 0), arc=(0, 360), no=()): s.rf, s.z0, s.z1, s.c, s.arc, s.no = rf, z0, z1, c, arc, no
+    def taken(s, u, z, w, h): r = float(s.rf(z)); return z - h < s.z0 - .3 or z + h > s.z1 or any(abs((math.degrees(u / r) - a + 180) % 360 - 180) * r * math.pi / 180 < hw + w and zz - .2 < z + h and z - h < zz + hh for a, zz, hw, hh in s.no)
     def pick(s, g): z = lerp(s.z0, s.z1, g.rand() ** 1.3); return math.radians(g.uniform(*s.arc)) * float(s.rf(z)), z
     def put(s, u, z): r = float(s.rf(z)); a = u / r; return V(s.c[0] + math.sin(a) * r, s.c[1] - math.cos(a) * r, z), math.degrees(a)
 class on_flat:
-    def __init__(s, x0, x1, z0, z1, y): s.x0, s.x1, s.z0, s.z1, s.y = x0, x1, z0, z1, y
+    def __init__(s, x0, x1, z0, z1, y, no=()): s.x0, s.x1, s.z0, s.z1, s.y, s.no = x0, x1, z0, z1, y, no
+    def taken(s, u, z, w, h): return u - w < s.x0 or u + w > s.x1 or z - h < s.z0 - .3 or z + h > s.z1 or any(abs(u - x) < hw + w and zz - .2 < z + h and z - h < zz + hh for x, zz, hw, hh in s.no)
     def pick(s, g): return g.uniform(s.x0, s.x1), lerp(s.z0, s.z1, g.rand() ** 1.2)
-    def put(s, u, z): return V(min(max(u, s.x0), s.x1), s.y, z), 0
+    def put(s, u, z): return V(u, s.y, z), 0
+FOOT = ('#a49cf6', '#b8a4f4', '#98a2fa', '#c6c2ff'); SEAM = '#86e6ff'
+def foot_round(r, h=1.0, seed=0, c=(0, 0), l=1.5, down=.5):
+    """the lowest course round a tower: pale stones, and light in the seams between them, so that by night one sees where the wall meets the ground"""
+    g = rng(seed); n = max(8, round(TAU * r / l)); w = TAU * r / n; L = [shine(collar(r + .10, h * .5 - down * .5, h + down - .12, .03, n, SEAM, c), .30)]
+    for i in range(n): L.append(at(at(block((w - .10, .44, h * g.uniform(.86, 1.12) + down), (0, -r - .10, -down), pick(g, FOOT), (.95, .62), wob=.03, seed=g.randint(9999), a=.80), (0, 0, 0), (0, 0, i / n * 360)), (*c, 0)))
+    return fuse(L)
+def foot_line(a, b, h=1.0, seed=0, l=2.0, down=.5, thick=.44):
+    """the same along a straight wall from a to b (x, y), whose outer side is on the right hand of one who goes from a to b"""
+    g = rng(seed); a, b = np.asarray(a, float), np.asarray(b, float); d = b - a; m = np.linalg.norm(d); d = d / m; n = max(1, round(m / l)); w = m / n; r = math.degrees(math.atan2(d[1], d[0])); q = quad_([0, (h - down) / 2], [m, (h - down) / 2], h + down - .14, -.05, SEAM, .30); L = [at(q, (*a, 0), (0, 0, r))]
+    for i in range(n): p = a + d * w * (i + .5); L.append(at(block((w - .10, thick, h * g.uniform(.86, 1.12) + down), (0, 0, -down), pick(g, FOOT), (.97, .62), wob=.03, seed=g.randint(9999), a=.80), (*p, 0), (0, 0, r)))
+    return fuse(L)
+def disc(r, col='#fff2c0', a=.10, n=16):
+    """a round light lying on the wall y = 0"""
+    A = np.arange(n) / n * TAU; s = Skin(np.concatenate([[[0, -r * .12, 0]], np.stack([np.cos(A) * r, A * 0, np.sin(A) * r], 1)]), [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]); s.n = np.tile(V(0, -1.0, 0), (n + 1, 1)); s.paint(C(col)); return shine(s, a)
 def collar(r, z, h=.4, o=.22, n=12, col='trim', c=(0, 0), a0=0):
     """a string course round a tower, cheap: six faces a corner"""
     A = np.arange(n) / n * TAU + math.radians(a0); ring_ = lambda q, zz: np.stack([np.cos(A) * q + c[0], np.sin(A) * q + c[1], A * 0 + zz], 1); s = loft([ring_(r - .1, z - h / 2), ring_(r + o, z - h * .22), ring_(r + o, z + h * .25), ring_(r - .1, z + h / 2)], C(first(col)), (False, False)); return shine(crisp(s, 35), .74) if col == 'trim' else crisp(s, 35)
@@ -191,15 +210,16 @@ def adrift(P, size, seed=0, lamp=None):
         L.append(at(slabstone(size[0], size[1], size[2] * g.uniform(.8, 1.3), seed + i), p, (g.uniform(-4, 4), g.uniform(-4, 4), g.uniform(0, 360))))
         if lamp and i % lamp == 0: L.append(at(shard(.60, .14, 4, AMBER, '#fff0c0', .12, i), p + V(size[0] * .30, 0, .02)))
     return fuse(L)
-def spire(r, h, rh, c=(0, 0), lean_=(0, 0), tip=(0, 0), n=12, wins=(), top=4, seed=0, tile=1.4, n_stars=8, fin='star', cols=None, wall=None, foot=-3.0, head=1.24, stones=10, over=1.20, glass='amber', rings=(.16, .55), base=1.28, w=.9, wh=2.8, topglass='amber', far=False, starr=.30, lip=False, kind='hat', thick=None, z0=None):
-    """a tower: r its shaft at the foot, h to the eaves, rh its hat. wins: [(height, turn)] of tall windows; top: how many small windows look out of its swelling head. lean_: how far its head stands off its foot; tip: how far the hat's tip bends on; z0: it begins only there (what is under a roof)"""
+def spire(r, h, rh, c=(0, 0), lean_=(0, 0), tip=(0, 0), n=12, wins=(), top=4, seed=0, tile=1.4, n_stars=8, fin='star', cols=None, wall=None, foot=-3.0, head=1.24, stones=10, over=1.20, glass='amber', rings=(.16, .55), base=1.28, w=.9, wh=2.8, topglass='amber', far=False, starr=.30, lip=False, kind='hat', thick=None, z0=None, plinth=0.0):
+    """a tower: plinth: how high its course of pale stones is; r its shaft at the foot, h to the eaves, rh its hat. wins: [(height, turn)] of tall windows; top: how many small windows look out of its swelling head. lean_: how far its head stands off its foot; tip: how far the hat's tip bends on; z0: it begins only there (what is under a roof)"""
     hd = h * .82 if h > 14 else h - 3.0; P = [(r * base, foot), (r * base, .3), (r * lerp(base, 1, .45), h * .035 + .7), (r, h * .12 + .8), (r * .90, h * .42), (r * .84, hd * .90), (r * .88, hd), (r * head * .97, hd + (h - hd) * .24), (r * head, hd + (h - hd) * .36), (r * head * .98, h + .1)]; Z = [q[1] for q in P]; R_ = [q[0] for q in P]; rf = lambda z: np.interp(z, Z, R_)
     if z0 is not None: P = [(float(rf(z0)), z0)] + [q for q in P if q[1] > z0 + .5]
     L = [crisp(moonlit(turn(P, n, C(wall or first('wall'))), 0, h, mid=wall, seed=seed), 40)]; k = r ** .4
     L += [collar(rf(h * q), h * q, .42 * k, .14 * k, n) for q in rings] + [gold(collar(r * head * .97, hd + (h - hd) * .27, .30 * k, .17 * k, n, GOLD))] + ([] if far else [collar(r * head * .98, h - .15, .40 * k, .22 * k, n)])
     for i, (z, a) in enumerate(wins): L.append(round_at(lancet(w, wh, glass if not isinstance(glass, (list, tuple)) else glass[i % len(glass)], seed=i, far=far, n=3), max(rf(z), rf(z + wh)) * lerp(1, math.cos(math.pi / n), .6) + .02, z, a))
     for i in range(top): zz = hd + (h - hd) * .44; ww = min(w * .95, r * head * TAU / max(top, 1) * .42); L.append(round_at(lancet(ww, (h - zz) * .80, topglass, bars=(0, 0 if far else 1), n=3, f=.13, d=.16, far=far), r * head * .985 * (1 - .02 * far) + .02, zz, i * 360 / top + (seed * 31) % 40))
-    if stones: L.append(stone(stones, on_round(lambda z: rf(z) - .06, max(.6, (z0 or 0) + 1), hd * .95), seed + 40, (r * .36, r * .19)))
+    if plinth: L.append(foot_round(r * base, plinth, seed + 7))
+    if stones: L.append(stone(stones, on_round(lambda z: rf(z) - .06, max(1.2, (z0 or 0) + 1), hd * .95, no=[(a, z, w * .5 + .35, wh + .3) for z, a in wins]), seed + 40, (r * .36, r * .19)))
     s = fuse(L); H = at(hat(r * head * over, rh, kind, tip, tile, cols, n_stars, seed, fin, seg=max(n, 12), starr=starr, lip=lip, deck=4 if far else 5), (0, 0, h)); s = fuse([s, H]); s = warp(s, lean(lean_, h=h)); return at(s, (*c, 0))
 def round_at(s, r, z, a): return at(at(s, (0, -r, z)), (0, 0, 0), (0, 0, a))
 def tooth(h=1.6, w=1.5, d=.6, cap=True):

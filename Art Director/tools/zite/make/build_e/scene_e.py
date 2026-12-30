@@ -20,7 +20,7 @@ def build(name, S, trial):
         if not seen(p, 14) or t['m'] in S.get('no', ()): continue
         s = get(t['m']); n += 1
         if s is None: continue
-        L.append(at(s, p, (0, 0, math.degrees(t.get('yaw', 0))), (k * t.get('sx', 1), k, k)))
+        L.append(at(s, p, (0, 0, math.degrees(t.get('yaw', 0))), (k * (t.get('sx', 1) * (1.0487 if t['m'].endswith('castle_wall') else 1)), k, k)))      # the wall is 14.00 long, its stand-in was 14.68
     for m, x, y, a, k, *z in S.get('things', ()): s = get(m); L += [at(s, (x, y, z[0] if z else 0), (0, 0, a), k)] if s is not None else []
     for names, m, x, y, rx, ry in S.get('drifts', ()):
         for i in range(m):

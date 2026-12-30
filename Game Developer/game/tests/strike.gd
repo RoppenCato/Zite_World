@@ -13,7 +13,7 @@ class Tried extends Hands.Pointer:
 
 var blows := 0                    ## his own plain blows that began
 var harms := []                   ## [who, id, n]
-var _row := 0
+var _eye := 0.0                   ## where the way is free from the place he starts at
 var ptr := Tried.new()
 
 func play() -> void:
@@ -21,6 +21,7 @@ func play() -> void:
 	Camps.on = false
 	Mobs.clear()
 	main.hands.pointer = ptr
+	_eye = main.view.yaw
 	Bus.it.hit.connect(func(s: Unit, d: Unit, n: float, how: Dictionary) -> void: if s == Combat.hero: harms.append([d, how.id, n]))
 	for n: String in ["pointer", "blows", "whom", "wand", "runs"]:
 		if not Main.args.has("only") or n in str(Main.args.only).split(","): await call("_" + n)
@@ -145,6 +146,8 @@ func _anew(cls := "warrior", level := 20) -> void:
 	Combat.aim_at(null)
 	var s := World.spot("start")
 	await tp(s.x, s.z)
+	main.view.yaw = _eye
+	hero().yaw = _eye
 	await secs(3.0)
 	harms.clear()
 	blows = 0

@@ -25,6 +25,8 @@ func tick(dt: float) -> void:
 		_land = 1.0
 		var z := Zones.at(Main.it.hero.at.x, Main.it.hero.at.z)
 		if z: UiMap.lands[z] = true
+		UiPages.walk(Main.it.hero.at.x, Main.it.hero.at.z)
+		UiPages.ahead(UiPages.at(Main.it.hero.at.x, Main.it.hero.at.z))
 	_seen = lerpf(_seen, _town if Ui.place.hub else _wide, 1.0 - exp(-6.0 * dt))
 	if absf(_seen - (_town if Ui.place.hub else _wide)) < 0.5: _seen = _town if Ui.place.hub else _wide
 	queue_redraw()

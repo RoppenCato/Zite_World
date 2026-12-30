@@ -61,9 +61,11 @@ static func _paint() -> Texture2D:
 static var lands := {}                ## the lands he has set foot in
 static func start() -> void:
 	lands = {}
-	Save.keep("lands", func() -> Dictionary: return {"in": lands.keys()}, func(d: Dictionary) -> void:
+	UiPages.anew()
+	Save.keep("lands", func() -> Dictionary: return {"in": lands.keys(), "seen": UiPages.give()}, func(d: Dictionary) -> void:
 		lands = {}
-		for id: String in d.get("in", []): lands[id] = true)
+		for id: String in d.get("in", []): lands[id] = true
+		UiPages.take(str(d.get("seen", "")), d.has("in") and not d.has("seen")))
 
 ## A game from before this was kept: he has been where he knows a hub.
 static func been(land: String) -> bool: return lands.has(land) or Zones.hubs().any(func(h: Dictionary) -> bool: return h.zone == land and (Stones.known.has(h.id) or Stones.been.has(h.id)))
@@ -84,8 +86,8 @@ static func marks(all := false) -> Array:
 	return o
 
 ## In the town he is in: who teaches him, sells, keeps an inn, a stable or the board of bounties has a sign on both maps (Ross: in Aurenhal nobody could find them).
-static func serves(f: Person) -> String:
-	if f.row.hub != Ui.place.hub: return ""
+static func serves(f: Person, hub := "") -> String:
+	if f.row.hub != (hub if hub else Ui.place.hub): return ""
 	for d: String in ["stable", "train", "bounty", "inn"]: if d in f.row.does and (d != "train" or f.row.cls == Sheet.cls): return d
 	if f.row.get("craft", ""): return f.row.craft
 	if not "sell" in f.row.does: return ""

@@ -66,6 +66,7 @@ var fig: MobFig
 var gone := 0.0
 var tint := Color.WHITE
 var _flash := 0.0
+var _flashed := 0.0         ## the time since a big one last lit up
 var _fade := 0.0
 var _lean := Vector2.ZERO
 var _late := 0.0
@@ -133,6 +134,7 @@ func numbers() -> void:
 
 func dress() -> void:
 	fig = MobFig.make(K, rank)
+	fig.edge = rank == "boss" or tall > 3.0
 	node = fig
 	Mobs.it.add_child(fig)
 	fig.scale = Vector3.ONE * K.scale
@@ -468,7 +470,11 @@ func struck(src: Unit, amount: float, how: Dictionary) -> void:
 		goes_down()
 		return
 	if K.mends > 0.0 and (how.get("school") == "fire" or how.get("crit", false) or hard > 0.12): _burnt = 5.0
-	_flash = maxf(_flash, 0.28 if how.get("dot", false) else 0.85 if how.get("crit", false) else 0.6)
+	var lit := 0.28 if how.get("dot", false) else 0.85 if how.get("crit", false) else 0.6
+	if not fig.edge: _flash = maxf(_flash, lit)
+	elif _flashed > 0.25:      # one who fills the picture is only lit round his edge, and not at every blow
+		_flash = lit
+		_flashed = 0.0
 	if how.get("dot", false): return
 	if d < 40.0 and _hurt <= 0.0: sound("hurt", 0.6, rng.randf_range(0.95, 1.08))
 	if src and (how.get("crit", false) or hard > 0.16) and not K.firm and move == null and _hurt <= 0.0:
@@ -608,6 +614,7 @@ func _place() -> void:
 func _shows(dt: float) -> void:
 	if fig == null: return
 	_flash = maxf(0.0, _flash - dt * 4.0)
+	_flashed += dt
 	_born = minf(1.0, _born + dt * 2.0)
 	var hide := 1.0 if out else maxf(_fade, 1.0 - _born)
 	fig.look(_flash, hide if K.get("ghost", 0.0) <= 0.0 else maxf(hide, float(K.ghost)), tint)

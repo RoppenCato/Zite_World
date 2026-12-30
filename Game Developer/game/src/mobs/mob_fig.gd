@@ -24,6 +24,7 @@ var aside := 0.0
 var lift := 0.0
 var phase := 0.0
 var waits := ""              ## while it stands about it holds the first pose of this: Sekhar is a ruin in the sand, Ankhamet a closed coffin
+var edge := false            ## a blow lights it round the edge only: it is so big that a white one would fill the picture
 var flees := false           ## it runs for its life, and has a way of its own for that
 var hop := -1.0              ## a slime: how far it is in its leap
 var _one := {}               ## {clip, t, of, at (0: even), lands, hold}
@@ -276,7 +277,8 @@ class Glb extends MobFig:
 		if absf(flash - _was[0]) < 0.01 and absf(fade - _was[1]) < 0.01 and tint == _was[2]: return
 		_was = [flash, fade, tint]
 		for m in meshes:
-			m.set_instance_shader_parameter("flash", flash)
+			if edge: m.set_instance_shader_parameter("rim", Color(1, 1, 1, 1.0 + flash * 5.0))
+			else: m.set_instance_shader_parameter("flash", flash)
 			m.set_instance_shader_parameter("fade", fade)
 			m.set_instance_shader_parameter("tint", tint)
 	func spot(what: String) -> Variant:
@@ -324,7 +326,7 @@ class Old extends MobFig:
 		f.play_at(_name(n), u, fade)
 		f.tick(dt)
 	func look(flash: float, fade: float, tint: Color) -> void:
-		f.flash(flash * 0.6)
+		f.flash(flash * (0.15 if edge else 0.6))
 		f.melt(fade)
 	func spot(what: String) -> Variant:
 		var b: String = {"hand_r": "RightHand", "hand_l": "LeftHand", "weapon": "RightHand", "mouth": "Head" if f.S.at.has("Head") else "head", "chest": "Spine2" if f.S.at.has("Spine2") else "chest"}.get(what, "")

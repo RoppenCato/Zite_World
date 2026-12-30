@@ -21,12 +21,30 @@ func _title() -> void:
 	await pic("title_0")
 	want(T._veil > 0.9 or T._stood, "the night lies over the world until the city stands")
 	var t := 0.0
-	while T._veil > 0.0 and t < 14.0:
+	var from := Time.get_ticks_msec()
+	while not T._stood and t < 14.0:
+		await _frames(1)
+		t += 1.0 / 60.0
+	say("the night begins to lift after %.1f s by the clock" % ((Time.get_ticks_msec() - from) / 1000.0))
+	T._veil = 0.0      # what lies behind it at that very moment
+	await pic("title_lift")
+	var near := _in_reach()
+	var lacks := near.filter(func(l: Places.Lot) -> bool: return l.node == null)
+	T._veil = 1.0
+	while T._veil > 0.0 and t < 16.0:
 		await _frames(6)
 		t += 0.1
+	for i in 30: await _frames(6)
+	var late := lacks.filter(func(l: Places.Lot) -> bool: return l.node != null)
+	want(near.size() > 0 and late.is_empty(), "and nothing of it comes after that (%d pieces in reach then, %d of them not standing, %d of those came in the three seconds after)" % [near.size(), lacks.size(), late.size()])
 	want(T._stands(), "all of the city stands when it goes (%.1f s)" % t)
 	await pic("title_1")
 	Ui.close()
+
+## The pieces in reach of the title's eye. It drifts, so a count now and a count later are not of the same pieces.
+func _in_reach() -> Array:
+	var at: Vector3 = View.cam.global_position
+	return Places.lots.filter(func(l: Places.Lot) -> bool: return at.distance_to(l.mid) - l.r < l.far)
 
 func _name() -> void:
 	Ui.open("make", null, "title")

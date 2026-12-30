@@ -13,11 +13,22 @@ def slab(m, x, z, w, d, y0, y1, c, yaw=0, seed=0):
 
 @K([G + "step_a", G + "step_b", G + "step_c"], 420)
 def _(m, i):
-    """One step, 3.6 wide and .72 deep; its top is at y = 0, its foot well down in the slope. a whole, b of two stones, c broken with sand in it."""
-    k = V(i)
-    if k == 0: slab(m, 0, 0, 3.6, .72, -.42, 0, PALE, seed=1); m.box(0, -.075, .355, 1.1, .05, .03, LAPIS, bev=.005)
-    elif k == 1: slab(m, -.86, 0, 1.84, .72, -.42, 0, PALE, seed=2); slab(m, .94, .01, 1.70, .70, -.44, -.012, SAND, seed=3)
-    else: slab(m, -1.02, 0, 1.52, .72, -.42, 0, SAND, seed=4); slab(m, .42, .03, 1.20, .66, -.46, -.03, PALE, yaw=5, seed=5); slab(m, 1.42, -.06, .62, .52, -.50, -.06, SAND, yaw=-14, seed=6)
+    """One step, .72 deep, 3.6 long along z, so that it can lean with the ground across the way; one comes up towards -x. Its top is at y = 0, its foot well down in the slope. a whole, b of two stones, c three worn ones."""
+    k = V(i); m.on(0, 0, 0, 90)
+    if k == 0: slab(m, 0, 0, 3.6, .72, -.46, 0, PALE, seed=1); m.box(0, -.075, .355, 1.1, .05, .03, LAPIS, bev=.005)
+    elif k == 1: slab(m, -.86, 0, 1.84, .72, -.46, 0, PALE, seed=2); slab(m, .94, .01, 1.70, .70, -.46, -.012, SAND, seed=3)
+    else: slab(m, -1.02, 0, 1.52, .72, -.46, 0, SAND, seed=4); slab(m, .42, .03, 1.24, .66, -.46, -.02, PALE, yaw=2, seed=5); slab(m, 1.42, -.03, .68, .60, -.46, -.03, SAND, yaw=-5, seed=6)
+    m.on(); sb(m, 0, 0, .36, 1.8, -.46, 0)
+
+
+@K(G + "landing", 700)
+def _(m, i):
+    """Where the steps join the round floor: three great slabs, 5.7 along x, 4.8 along z, their top at y = 0, a band of lapis; a low kerb on the side that falls away (-x) and round its corner."""
+    for k, c in enumerate((PALE, SAND, PALE)): slab(m, -1.9 + 1.9 * k, 0, 1.86, 4.8, -1.5, 0 - .004 * k, c, seed=20 + k)
+    m.box(1.0, -.02, 0, .12, .028, 4.5, LAPIS, bev=.004)
+    m.box(-2.72, -1.5, 0, .38, 1.86, 4.9, SAND, bev=.06); m.box(-2.72, .36, 0, .46, .10, 4.9, LAPIS, bev=.03); m.box(-1.95, -1.5, -2.28, 1.3, 1.86, .38, SAND, bev=.06); m.box(-1.95, .36, -2.28, 1.3, .10, .46, LAPIS, bev=.03)
+    for z in (-2.28, 2.28): m.box(-2.72, .46, z, .30, .34, .30, PALE, bev=.03); m.ball(-2.72, .94, z, .16, GOLD, 8)
+    sb(m, 0, 0, 2.85, 2.4, -1.5, 0); sb(m, -2.72, 0, .22, 2.45, 0, .7); sb(m, -1.95, -2.28, .65, .22, 0, .7)
 
 
 @K(G + "rail", 420)
@@ -71,6 +82,7 @@ def _(m, i):
     ring(0, 2.1, .045, GOLD); ring(2.1, 2.4, .045, LAPIS); ring(2.4, 5.9, .04, PALE, SAND, 2); ring(5.9, 6.3, .045, LAPIS, "3f86d8", 2); ring(6.3, 8.6, .04, SAND, PALE, 3); ring(8.6, 8.9, .045, GOLD); ring(8.9, 10.5, .035, PALE, SAND, 4)
     m.lathe(0, 0, 0, [(10.62, -.5, shade(SAND, -.2)), (10.5, .035, SAND)], n, cap=False)
     for k in range(16): a = k * math.pi / 8; r = 5.7 if k % 4 == 0 else 4.7 if k % 2 == 0 else 3.6; w = .46 if k % 2 == 0 else .30; c, s = math.cos(a), math.sin(a); m.raw([(s * 2.3 - c * w, .052, c * 2.3 + s * w), (s * 2.3 + c * w, .052, c * 2.3 - s * w), (s * r, .052, c * r)], [(0, 1, 2)], GOLD if k % 2 == 0 else "e88a3a")
+    sr(m, 0, 0, 10.5, -.5, .035)      # one stands on it
 
 
 THREE = {"fire": ("ff5a2a", "ffd06a"), "frost": ("5ab8ff", "ecfaff"), "thunder": ("9a5aff", "fff27a")}

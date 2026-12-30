@@ -2,7 +2,7 @@ extends Bot
 ## What the glass shows in a fight, with real foes: a boss that wakes is to be seen (no name of a place, no plate over him, his words low), and a new level in the middle of a fight stands high, is soon gone and lies on no name. Pictures with out=C:/folder; only=boss,level; of=king_gloop one boss
 
 func play() -> void:
-	var only: PackedStringArray = Main.args.get("only", "crowd,boss,level").split(",", false)
+	var only: PackedStringArray = Main.args.get("only", "crowd,boss,level,together").split(",", false)
 	Ui.close()
 	Save.began = true
 	Camps.on = false         # nobody but whom the test sets out
@@ -12,6 +12,7 @@ func play() -> void:
 		for id: String in Main.args.get("of", "king_gloop,vexweave,nyxaroth").split(",", false):
 			for cls: String in Main.args.get("cls", "warrior,magician").split(",", false): await _boss(id, cls)
 	if "level" in only: await _level()
+	if "together" in only: await _together()
 
 ## In the middle of a town full of people no name lies over another, and whoever has something for him keeps his.
 func _crowd() -> void:
@@ -150,3 +151,65 @@ func _level() -> void:
 	var told := await until(func() -> bool: return H._said.any(func(q: Dictionary) -> bool: return "talent point" in q.text or "trainer" in q.text), 14.0)
 	want(told and not Combat.hero.in_fight, "what it brought is told when the fight is over (%s)" % [H._said.map(func(q: Dictionary) -> String: return q.text)])
 	await pic("level_after")
+
+## All of it at once: four elixirs and a shout on him, a boss who speaks, a level gained, and a piece that falls.
+func _together() -> void:
+	Mobs.clear()
+	Sheet.make("Theoderic", "warrior", {})
+	Sheet.set_level(59)
+	Sheet.outfit(59, "epic", true)
+	Sheet.learn_all()
+	var h := Combat.hero
+	h.hp = h.hp_max
+	var b := Trial.boss("king_gloop")
+	if not want(b != null, "the king stands in his lair"): return
+	b.hp_max *= 100.0
+	b.hp = b.hp_max
+	for id: String in ["elixir_might_3", "elixir_bigly", "elixir_gillwater", "elixir_firefly"]: Combat.lay(h, Rules.use_of(id).aura)
+	Ui.it.hud._told = {}
+	Combat.aim_at(b)
+	var H: UiHud = Ui.it.hud
+	hold("forward")
+	var woke := await until(func() -> bool:
+		_turn(b)
+		return H.frames.boss(), 9.0)
+	let("forward")
+	if not want(woke, "he wakes"): return
+	Combat.use("w_war_cry", null)
+	Combat.lay(h, {"id": "slimed", "name": "Slimed", "icon": "wild_boar", "of": 12.0, "bad": true, "school": "nature"})
+	await fight(1.0)
+	h.hp = h.hp_max
+	Mobs.says(b, "Kneel. All kneel for the crown, and whoever does not kneel shall be shown how it is done, slowly, one knee after the other.")
+	Sheet.gain_xp(int(Rules.xp_to(Sheet.level)))
+	Drops.lay(b.at, [Items.make("sword_11", "epic"), Items.make("warrior_head_11", "legendary"), Items.make("bag_4")], true, 1.6, 2.4, 0.1)
+	var pairs := 0
+	var close := 0
+	for i in 28:
+		h.hp = h.hp_max
+		await fight(0.25)
+		if i == 12: Ui.say("Your bag is full", "bad")
+		await RenderingServer.frame_post_draw
+		var L := {}
+		var s := H.frames._spots.map(func(q: Array) -> Rect2: return q[0])
+		for k in s.size(): L["mark %d" % k] = s[k]
+		if not H._told.is_empty(): L["his words"] = H.words_band(Ui.stage())
+		if H.fan.busy(): L["the level"] = H.fan.area()
+		if H.frames.room() > 0.0: L["his bar"] = Rect2(Ui.stage().get_center().x - minf(470.0, H.frames.room()) * 0.5, 0, minf(470.0, H.frames.room()), H.frames.boss_end())
+		for k in 24: L["place %d" % k] = H.bars.rect(k)
+		if H.lines_area().size.y > 0.0: L["what is told"] = H.lines_area()
+		var N := H.numbers.boxes
+		for k in N.size(): L["number %d" % k] = N[k]
+		var bad := []
+		for x in N.size(): for y in x:
+			pairs += 1
+			if N[x].grow(-3.0).intersects(N[y].grow(-3.0)): close += 1
+		var n: Array = L.keys()
+		for x in n.size(): for y in x: if (L[n[x]] as Rect2).grow(-2.0).intersects((L[n[y]] as Rect2).grow(-2.0)) and not ["mark", "number", "place"].any(func(w: String) -> bool: return n[x].begins_with(w) and n[y].begins_with(w)): bad.append("%s on %s" % [n[x], n[y]])
+		if i in [1, 5, 9, 14, 20, 26]: await pic("together_%d" % i)
+		if bad or i in [1, 14, 26]: want(bad.is_empty(), "%.2f s: nothing lies on another (%d looked at) %s" % [(i + 1) * 0.25, n.size(), bad])
+	want(close <= pairs / 12, "the numbers keep off each other (%d pairs, %d close)" % [pairs, close])
+	say("   pieces on the ground: %d" % Drops.list.size())
+	want(h.auras.filter(func(a: Dictionary) -> bool: return a.has("good")).size() == 4, "and his four elixirs are still on him")
+	Drops.clear()
+	Mobs.clear()
+	await secs(1.0)

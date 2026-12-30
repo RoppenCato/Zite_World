@@ -10,7 +10,12 @@ def fire_(h, r, seed=0, cols=FLAME, n=5, a=.10):
     g = rng(seed); L = [shard(h * .62, r * .42, 5, '#f0d8ff', '#ffffff', .03, seed, .05, .62, .5)]
     for i in range(n): t = i / n * TAU + g.uniform(-.2, .2); w = V(math.cos(t), math.sin(t), 0); k = g.uniform(.62, 1.0) if i else 1.08; q = pipe([w * r * .25, w * r * .72 + V(0, 0, h * .26 * k), w * r * .42 + V(0, 0, h * .62 * k), w * r * .12 + V(-w[1] * r * .2, w[0] * r * .2, h * k)], [r * .26, r * .44, r * .26, .01], 4, 4, cols[i % 2][0], ends=('tip', 'tip')); q.c = mix(np.broadcast_to(C(cols[i % 2][1]), q.p.shape), np.broadcast_to(C(cols[i % 2][0]), q.p.shape), ss(0, h * .7, q.p[:, 2])); L.append(shine(q, a))
     return fuse(L)
-def slabbed_(o, thick, z0, z1, seed=0, detail=0): s = crisp(slab(o, thick, .06, C(BLUE), 0, True, detail), 35); return moonlit(s, z0, z1, seed=seed)
+def plate(o, thick):
+    """a flat shape of stone with sharp edges, half the faces of zw's slab"""
+    from mathutils.geometry import tessellate_polygon
+    from mathutils import Vector
+    o = np.asarray(o, float); area = (o[:, 0] * np.roll(o[:, 1], -1) - np.roll(o[:, 0], -1) * o[:, 1]).sum(); o = o if area > 0 else o[::-1]; n = len(o); h = thick / 2; P = lambda y: np.stack([o[:, 0], np.full(n, y), o[:, 1]], 1); T = np.array([t if np.cross(o[t[1]] - o[t[0]], o[t[2]] - o[t[0]]) > 0 else t[::-1] for t in tessellate_polygon([[Vector((x, z, 0)) for x, z in o]])]); k = np.arange(n); k2 = (k + 1) % n; s = Skin(np.concatenate([P(-h), P(h)]), np.concatenate([T, T[:, ::-1] + n, np.stack([k, k + n, k2 + n], 1), np.stack([k, k2 + n, k2], 1)])); s.paint(C(BLUE)); return crisp(s, 35)
+def slabbed_(o, thick, z0, z1, seed=0): s = moonlit(plate(o, thick), z0, z1, seed=seed); dye(s, PALE, ss(.6, .95, s.n[:, 2]) * .45); return s
 def ragged(x0, x1, z, seed, step=.9, drop=.9):
     """the upper edge of a wall that has broken: its courses in steps, from x1 to x0"""
     g = rng(seed); P = []; x = x1; h = z + g.uniform(-.3, .3)
@@ -147,7 +152,7 @@ MAKE['window_wall'] = window_wall
 def walled(x0, x1, tops, D=1.1, w=0, h=0, z0=0, c=0.0, zf=-1.5, ztop=14, seed=0):
     """a wall from x0 to x1 (front to -y), its broken upper edge `tops` from x1 to x0, with a pointed opening w by h over z0 at c"""
     if not w: return slabbed_([(x0, zf), (x1, zf)] + list(tops), D, 0, ztop, seed)
-    o = archline(w, h, 5, 'point') + [c, z0]; m = len(o) // 2; hc = max([a[1] for a, b in zip(tops[::2], tops[1::2]) if a[0] >= c >= b[0]] or [z0 + h + .5]); hc = max(hc, z0 + h + .35); L = []
+    o = archline(w, h, 4, 'point') + [c, z0]; m = len(o) // 2; hc = max([a[1] for a, b in zip(tops[::2], tops[1::2]) if a[0] >= c >= b[0]] or [z0 + h + .5]); hc = max(hc, z0 + h + .35); L = []
     for sg in (1, -1):
         up = [p for p in (tops if sg > 0 else tops[::-1]) if (p[0] - c) * sg > .02]; q = [(c, zf), (x1 if sg > 0 else x0, zf)] + up + [(c, up[-1][1] if up else hc)] * (abs((up[-1][1] if up else hc) - hc) > .02) + [(c, hc)] + [tuple(p) for p in (o[m:] if sg > 0 else o[:m + 1][::-1])] + [(c, z0)]; k = [q[0]]
         for p in q[1:]: k += [p] if np.linalg.norm(np.subtract(p, k[-1])) > .01 else []
@@ -155,7 +160,7 @@ def walled(x0, x1, tops, D=1.1, w=0, h=0, z0=0, c=0.0, zf=-1.5, ztop=14, seed=0)
     return fuse(L)
 def glass2(w, h, col, D=1.1, bloom_='#ff9ac8', seed=0, sill=True):
     """the lit glass of an opening, from both sides alike; its foot at the nought"""
-    o = archline(w, h, 5, 'point'); L = []; g = rng(seed)
+    o = archline(w, h, 4, 'point'); L = []; g = rng(seed)
     for q in (0, 180): S = [at(frame(o, .22, .24, 'trim'), (0, -D / 2, 0)), pane(o, col, -D / 2 + .26, .34), quad_([0, .1], [0, h * .66], .10, -D / 2 + .20, tone(C(PLUM), .8))] + [quad_([-w / 2, z], [w / 2, z], .09, -D / 2 + .20, tone(C(PLUM), .8)) for z in (h * .22, h * .44, h * .66)] + [at(disc(w * .20, bloom_, .25, 8), (0, -D / 2 + .18, h * .77))] + [stars([(sg * w * .25, -D / 2 + .16, h * k) for sg, k in ((-1, .33), (1, .55), (1, .11))], [(0, -1, 0)] * 3, w * .11, '#ffffff', .06, seed, 4, .36, .0)]; S += [shine(block((w + .5, .34, .20), (0, -D / 2 - .06, -.20), 'trim'), .74)] if sill else []; L.append(at(fuse(S), (0, 0, 0), (0, 0, q)))
     return fuse(L)
 def roofpiece(l, w, rows, n, seed=0, col=ROOF, starry=8):
@@ -175,7 +180,7 @@ def abbey():
     for side, HH in ((1, (13, 11.5, 8, 10, 6)), (-1, (8, 10, 6, 13, 11.5))):
         S = []; rz = 180 if side > 0 else 0; X = lambda x: -x if side > 0 else x
         for i, (x, h) in enumerate(zip(XS, HH)):
-            x = X(x); wh = {13: 8.6, 11.5: 7.4, 10: 6.2, 8: 4.4, 6: 0}[h]; full = (side > 0 and i < 2); tops = [(x + 2.03, h), (x - 2.03, h)] if full else ragged(x - 2.03, x + 2.03, h - .3, 31 + i + side * 7, 1.1, .7); S.append(walled(x - 2.03, x + 2.03, tops, D, 1.75 if wh else 0, wh, 2.1, x, seed=i)); S += [at(glass2(1.75, wh, pal[(i + (side > 0)) % 3], D, (ROSE, '#ffb43c', CYAN)[i % 3], i), (x, 0, 2.1))] if wh else [at(rosewin(1.05, 6, seed=4, d=.24, plain=True, hub=False), (x, -D / 2 - .03, 3.4)), at(rosewin(1.05, 6, seed=4, d=.24, plain=True, hub=False), (x, D / 2 + .03, 3.4), (0, 0, 180))]
+            x = X(x); wh = {13: 8.6, 11.5: 7.4, 10: 6.2, 8: 4.4, 6: 0}[h]; full = (side > 0 and i < 2); tops = [(x + 2.03, h), (x - 2.03, h)] if full else ragged(x - 2.03, x + 2.03, h - .3, 31 + i + side * 7, 1.1, .7); S.append(walled(x - 2.03, x + 2.03, tops, D, 1.75 if wh else 0, wh, 2.1, x, seed=i)); S += [at(glass2(1.75, wh, pal[(i + (side > 0)) % 3], D, (ROSE, '#ffb43c', CYAN)[i % 3], i), (x, 0, 2.1))] if wh else [at(rosewin(1.05, 6, seed=4, d=.24, plain=True, hub=False), (x, -D / 2 - .03, 3.4)), at(disc(.95, CYAN, .34, 12), (x, D / 2 + .05, 3.4), (0, 0, 180)), at(stars([(0, 0, 0)], [(0, -1, 0)], .7, '#fff0b8', .06, 1, 5, .5, .05), (x, D / 2 + .08, 3.4), (0, 0, 180))]
             S.append(stone(5, on_flat(x - 1.9, x + 1.9, 1.5, h - 1.2, -D / 2 + .04, no=[(x, 1.9, 1.25, wh + .6 if wh else 3.0)]), 50 + i, (.62, .40)))
         for i, x in enumerate((-9.42, -5.4, -1.4, 2.6, 6.6, 10.6)):
             h = min(HH[max(i - 1, 0)], HH[min(i, 4)]) * .78; x = X(x); S += [shine(block((.80, .85, h), (x, -D / 2 - .30, 0), '#8089ee', (.8, .55)), .76), shine(block((.92, 1.0, .22), (x, -D / 2 - .28, h), 'trim'), .74), at(shard(.85, .20, 5, AMBER, '#fff0c0', .14, i, .1), (x, -D / 2 - .30, h + .2)) if i % 2 == 0 else gold(ball((x, -D / 2 - .30, h + .34), .18, GOLD, 6, 4))]
@@ -186,14 +191,14 @@ def abbey():
     for x in (-1, 1): S += [shine(block((1.5, .8, 11.2 if x < 0 else 8.4), (x * 6.3, -.95, 0), '#8089ee', (.7, .5)), .76), at(flag_(x), (x * 4.1, -.86, 7.9)), at(lamp_(1.5), (x * 2.95, -1.35, 5.0)), gold(bar((x * 2.95, -.6, 5.15), (x * 2.95, -1.45, 5.1), .07, .07))]; S.append(foot_line((x * 7.1, -.86) if x < 0 else (2.45, -.86), (-2.45, -.86) if x < 0 else (7.1, -.86), 1.0, 9 + x, 1.5))
     S += [shine(sweep([(-7.5, 0, 12.45), (-4.6, 0, 14.35), (-2.2, 0, 16.5), (0, 0, 19.7)], 1.9, .30, (0, 0, 1), 'trim'), .74), at(star(.62), (0, 0, 20.3)), stone(12, on_flat(-6.9, 6.9, 1.5, 12, -.66, no=[(0, 0, 2.7, 9), (0, 9.5, 2.5, 5), (-6.3, 0, .9, 12), (6.3, 0, .9, 9), (-4.1, 3, 1.1, 5.6), (4.1, 3, 1.1, 5.6)]), 71, (.8, .44))]; L.append(at(fuse(S), (-10.4, 0, 0), (0, 0, -90)))
     # the end wall
-    S = [walled(-6.0, 6.0, ragged(-6.0, 6.0, 9.4, 44, 1.2, .8), 1.1, 2.5, 6.8, 1.9, 0, ztop=11, seed=5), at(glass2(2.5, 6.8, 'moon', 1.1, ROSE, 3), (0, 0, 1.9)), foot_line((5.9, .68), (-5.9, .68), .95, 6, 1.7)]; S += [at(glass2(1.1, 3.6, c, 1.32, '#ffb43c', 5, False), (x, 0, 2.6)) for x, c in ((-3.6, 'cyan'), (3.6, 'pink'))]; L.append(at(fuse(S), (10.6, 0, 0), (0, 0, -90)))
+    S = [walled(-6.0, 6.0, ragged(-6.0, 6.0, 9.4, 44, 1.2, .8), 1.1, 2.5, 6.8, 1.9, 0, ztop=11, seed=5), at(glass2(2.5, 6.8, 'moon', 1.1, ROSE, 3), (0, 0, 1.9)), foot_line((5.9, .68), (-5.9, .68), .95, 6, 1.7)]; S += [at(glass2(1.1, 3.6, c, 1.70, '#ffb43c', 5, False), (x, 0, 2.6)) for x, c in ((-3.6, 'cyan'), (3.6, 'pink'))]; L.append(at(fuse(S), (10.6, 0, 0), (0, 0, -90)))
     # the floor: pale flags, a way of lights down its middle
     L.append(shine(block((21.6, 13.4, 1.6), (0, 0, -1.44), '#6a5cd4'), .82)); q = []; way = []
     for i in range(12):
         x0 = -10.6 + i * 1.75; way.append([(x0, -1.3), (x0 + 1.75, -1.3), (x0 + 1.75, 1.3), (x0, 1.3)])
         for j in range(3): y0 = 1.35 + j * 1.55; q += [[(x0, y0), (x0 + 1.75, y0), (x0 + 1.75, y0 + 1.55), (x0, y0 + 1.55)], [(x0, -y0 - 1.55), (x0 + 1.75, -y0 - 1.55), (x0 + 1.75, -y0), (x0, -y0)]]
     L += [flags_(q, .19, ('#7466dc', '#6458cc', '#8478e4', '#6a62d8'), 5), flags_(way, .19, ('#b0a4f8', '#a49cf6', '#bcb0ff'), 6), floorstars([(-9.0 + i * 1.75, 0) for i in range(9)], [(i, i + 1) for i in range(8)], .30, .08, .21)]
-    for x, h, br in ((-6, 7, False), (-1, 4, True), (4, 6, False)): L += [at(pillar(h, .42, br, int(x + 8 + y), ring=True), (x, y, .15)) for y in (-3.4, 3.4)]
+    for x, h, br in ((-6, 7, False), (-1, 4, True), (4, 6, False)): L += [at(pillar(h, .42, br, int(x + 8 + y), 8), (x, y, .15)) for y in (-3.4, 3.4)]
     A = archline(6.8, 5.0, 8, 'point'); L.append(rib([(-6, y, 7.05 + z) for y, z in A], .24, seg=14)); L.append(rib([(4, y, 6.05 + z) for y, z in A[:6]], .24, seg=8)); L.append(rib([(4, -y, 6.05 + z) for y, z in A[:3]], .24, seg=4))
     for x, y, z, k in ((-6, 0, 10.0, 2.0), (4, A[5][0], 6.05 + A[5][1] - 1.1, 1.6)): L += [at(lamp_(k), (x, y, z)), gold(pipe([(x, y, z), (x, y, z + (2.1 if k > 1.8 else 1.1))], .03, 3, 1, GOLD, ends=(None, None)))]
     L.append(at(roofpiece(8.8, 9.8, 8, 7, 3), (-5.5, 3.95, 15.45), (38, 0, 180))); L.append(at(roofpiece(5.4, 5.6, 5, 4, 5, ROOF2, 5), (7.3, -5.4, 15.2), (44, 9, -8)))
@@ -203,10 +208,10 @@ def abbey():
     L += [shine(block((1.4, 2.6, 1.15), (0, 0, 0), '#8f86f0', (.9, .94)), .76), shine(block((1.75, 3.0, .22), (0, 0, 1.15), 'trim'), .74), gold(block((1.50, 2.70, .10), (0, 0, .98), GOLD))] if 0 else [at(fuse([shine(block((2.3, 1.2, 1.0), (0, 0, 0), '#8f86f0', (.92, .9)), .76), shine(block((2.7, 1.5, .20), (0, 0, 1.0), 'trim'), .74), gold(block((2.45, 1.32, .10), (0, 0, .86), GOLD))]), (7.6, 0, .15))]
     bed = [shine(box((1.35, 1.0, .26), .10, C('#d23a8c'), (2, 2, 1), belly=.05), .62), at(shine(box((.86, .34, .26), .10, C('#ffd9ec'), (2, 1, 1), belly=.05), .6), (0, .38, .22), (24, 0, 0)), at(sleeping_star(.52), (0, .06, .52), (-34, 0, 5)), at(shine(box((1.1, .62, .18), .08, C('#4a5ae0'), (3, 1, 1), belly=.06), .6), (0, -.26, .26), (-16, 0, 0)), at(stars([(-.3, 0, 0), (.05, .1, 0), (.34, -.05, 0)], [(0, 0, 1)] * 3, .10, GOLD, .15), (0, -.27, .39), (-16, 0, 0))]; L.append(at(fuse(bed), (7.5, 0, 1.48), (0, 0, -90)))
     L += [at(shard(h_, .13, 5, AMBER, '#fff0c0', .12, i), (7.6 + .3 * (i % 2), y, 1.34)) for i, (y, h_) in enumerate(((-.58, .40), (.60, .50)))]
-    L += [roses([(-8.4, -7.4, .1), (-8.8, -7.35, 2.6), (-7.9, -7.3, 4.8), (-6.2, -7.4, 6.8)], 70, .36, .24, 3, .4), roses([(1.4, -7.3, .1), (.4, -7.32, 2.0), (1.6, -7.3, 4.2), (.6, -7.3, 5.6)], 60, .36, .26, 5, .4), roses([(-11.25, 6.6, .1), (-11.3, 6.2, 3.4), (-11.25, 6.7, 6.4), (-11.25, 5.6, 9.6)], 70, .36, .24, 6, .4, (-1, 0, 0)), cluster((10.9, -6.6, .4), (.8, -.8, .9), 1.05, 90, 6, 0, rubble=6), cluster((-9.4, 5.0, .2), (.5, -.4, 1), .55, 92, 5, 1, rubble=3)]
+    L += [roses([(-8.4, -7.4, .1), (-8.8, -7.35, 2.6), (-7.9, -7.3, 4.8), (-6.2, -7.4, 6.8)], 38, .46, .24, 3, .4), roses([(1.4, -7.3, .1), (.4, -7.32, 2.0), (1.6, -7.3, 4.2), (.6, -7.3, 5.6)], 30, .46, .26, 5, .4), roses([(-11.25, 6.6, .1), (-11.3, 6.2, 3.4), (-11.25, 6.7, 6.4), (-11.25, 5.6, 9.6)], 38, .46, .24, 6, .4, (-1, 0, 0)), cluster((10.9, -6.6, .4), (.8, -.8, .9), 1.05, 90, 6, 0, rubble=6), cluster((-9.4, 5.0, .2), (.5, -.4, 1), .55, 92, 5, 1, rubble=3)]
     return T + 'abbey', L
 MAKE['abbey'] = abbey
-def flag_(i): r, c = flagcloth(1.5, 4.0, i + 2, 3 + i, '#3a34d8', '#ffc24a'); c.w[:] = 0; return fuse([r, two(c)])
+def flag_(i): r, c = flagcloth(1.5, 4.0, i + 2, 3 + i, '#3a34d8', '#ffc24a'); c.w[:] = 0; return fuse([r, c])
 def grid(S, nu, nv, away, col):
     """a sheet S(u, v) seen from the side that looks away from the point `away`"""
     u, v = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1), indexing='ij'); p = S(u, v).reshape(-1, 3); k = np.arange((nu + 1) * (nv + 1)).reshape(nu + 1, nv + 1); q = np.stack([k[:-1, :-1], k[1:, :-1], k[1:, 1:], k[:-1, 1:]], -1).reshape(-1, 4); f = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); s = Skin(p, f); X_ = p[f]; n = np.cross(X_[:, 1] - X_[:, 0], X_[:, 2] - X_[:, 0]); s.f = f if (n * (X_.mean(1) - np.asarray(away, float))).sum() > 0 else f[:, ::-1]; s.paint(C(col)); s.normals(); return s
@@ -230,7 +235,7 @@ def observatory():
         a0 = A0 + 18 * j; S = lambda u, v, a0=a0, e1=e1: dome(a0 + 18 * np.asarray(u, float), lerp(e1, 2.5, np.asarray(v, float)))
         L.append(tiles(S, max(3, round(e1 / 10)), lambda v, e1=e1: max(1, round(3 * math.cos(math.radians(lerp(e1, 2.5, v))) + .2)), ROOF, j, False, .13, lip=False)); s = grid(lambda u, v: dome(a0 + 18 * u, lerp(e1, 0, v), .06), 2, 4, (0, 0, 6), '#2a2c90'); L.append(s)
         s = grid(lambda u, v: dome(a0 + 18 * u, lerp(e1, 0, v), .40), 3, 7, (0, 0, 6), '#4a3ae0'); s.f = s.f[:, ::-1]; s.n = -s.n; z = (s.p[:, 2] - zb) / HH; q = noise(s.p[:, 0] * .35 + 3, s.p[:, 1] * .35, s.p[:, 2] * .35); s.c = mix(np.broadcast_to(C('#7a44e0'), s.p.shape), np.broadcast_to(C('#2a2ab8'), s.p.shape), ss(0, .75, z)); dye(s, '#d060d8', ss(.52, .78, q) * .6); L.append(shine(s, .58)); t0, t1 = dome(a0, e1, .22), dome(a0 + 18, e1, .22); L.append(rib([t0, t1], .22, seg=1))
-    for j in range(11): e = max(el[max(j - 1, 0)], el[min(j, 9)]); s = pipe([dome(A0 + 18 * j, q, .2) for q in np.linspace(0, e, 6)], .27, 4, 7, GOLD, ends=('flat', 'flat')); L.append(gold(crisp(s, 50)))
+    for j in range(11): e = max(el[max(j - 1, 0)], el[min(j, 9)]); s = pipe([dome(A0 + 18 * j, q, .2) for q in np.linspace(0, e, 5)], .27, 4, 5, GOLD, ends=('flat', 'flat')); L.append(gold(crisp(s, 50)))
     P = []; J = []
     for j, e1 in enumerate(el):
         for _ in range(5): P.append((A0 + 18 * j + g.uniform(2, 16), g.uniform(6, e1 - 5)))
@@ -241,10 +246,10 @@ def observatory():
     for i, (a, r_, z, k) in enumerate(((246, 9.4, 12.4, 1.0), (262, 8.4, 14.4, .75), (276, 9.8, 11.0, .6), (44, 9.8, 12.2, .8))): L.append(at(roofpiece(2.6 * k, 2.4 * k, 2, 2, i + 9, ROOF, 1), V(math.sin(math.radians(a)) * r_, -math.cos(math.radians(a)) * r_, z), (38 + 8 * i, 10 - 7 * i, a)))
     # the floor: a compass of stars
     f = crisp(turn([(11.6, -1.5), (11.6, .10), (11.45, .15), (0, .15)], 40, C('#6a5cd4')), 30); f.a[:] = .82; L += [f, shine(collar(11.58, -.04, .10, .02, 40, SEAM), .3), flags_(wedges(8.7, 11.3, 24, 0, 2), .165, ('#8a7ee8', '#7a6ee0', '#988cf0')), flags_(wedges(5.2, 8.5, 18, .1, 3), .165, ('#6054c8', '#6e60d4')), flags_(wedges(.01, 5.0, 12, 0, 3), .165, ('#4a42b4', '#544cc0'))]
-    L += [shine(hoop(r_, .12, .03, 40, c_, 1, .175), .3) for r_, c_ in ((8.6, SEAM), (5.1, '#ffd27a'))] + [stars([(0, 0, .175)], [(0, 0, 1)], 4.6, '#8fa0ff', .55, 1, 8, .30, .01), stars([(0, 0, .19)], [(0, 0, 1)], 2.6, '#ffe08a', .20, 1, 8, .36, .02)]; L.append(floorstars([(pol(t * 30, 0, 1) * 6.8)[:2] for t in range(12)], [], .34, z=.18)); L.append(floorstars([(0, y) for y in (-10.6, -9.4, -8.0)], [(0, 1), (1, 2)], .30, .08, .185))
+    L += [shine(hoop(r_, .12, .03, 30, c_, 1, .175), .3) for r_, c_ in ((8.6, SEAM), (5.1, '#ffd27a'))] + [stars([(0, 0, .175)], [(0, 0, 1)], 4.6, '#8fa0ff', .55, 1, 8, .30, .01), at(stars([(0, 0, .27)], [(0, 0, 1)], 2.5, '#ffe08a', .20, 1, 8, .40, .02), (0, 0, 0), (0, 0, 22.5))]; L.append(floorstars([(pol(t * 30, 0, 1) * 6.8)[:2] for t in range(12)], [], .34, z=.18)); L.append(floorstars([(0, y) for y in (-10.6, -9.4, -8.0)], [(0, 1), (1, 2)], .30, .08, .185))
     # the telescope on the crown of the wall
     tube = turn([(0, -2.3), (.26, -2.3), (.30, -1.9), (.30, -1.2), (.46, -1.1), (.46, .5), (.62, .6), (.62, 2.3), (.80, 2.5), (.80, 2.9), (.68, 2.9), (.66, 2.6)], 10, C('#2fa0d0')); tube = crisp(tube, 35); tube.a[:] = .66; t = [tube, shine(at(disc(.68, '#c8fbff', .12, 10), (0, 0, 2.72), (-90, 0, 0)), .12)] + [gold(collar(r_, z, .22, .07, 10, GOLD)) for r_, z in ((.30, -1.95), (.46, -.95), (.46, .3), (.62, .85), (.80, 2.72))]; t = at(fuse(t), (0, 0, 0), (52, 0, 0)); foot = [gold(turn([(.75, -.3), (.62, 0), (.22, .5), (.18, 1.5), (.34, 1.75), (.2, 1.95)], 8, GOLD))]; L.append(round_at(fuse(foot + [at(t, (0, 0, 2.2)), at(owl(1.35), (0, -.30, 2.95), (0, 0, 180 - 24))]), 10.7, 6.9, 252))
-    L += [at(roses([(-1.5, -.62, .1), (-1.0, -.62, 2.0), (-1.5, -.6, 3.6), (-.4, -.6, 5.2)], 60, .36, .26, 3, .4), pol(a - 90, 0, 10.7), (0, 0, a)) for a in (306, 36)]; L += [cluster((math.sin(math.radians(a)) * 11.2, -math.cos(math.radians(a)) * 11.2, .4), (math.sin(math.radians(a)), -math.cos(math.radians(a)), .9), k, 95 + i, 5, i, rubble=5) for i, (a, k) in enumerate(((282, .95), (72, .8), (170, 1.0)))]
+    L += [at(roses([(-1.5, -.62, .1), (-1.0, -.62, 2.0), (-1.5, -.6, 3.6), (-.4, -.6, 5.2)], 32, .46, .26, 3, .4), pol(a - 90, 0, 10.7), (0, 0, a)) for a in (306, 36)]; L += [cluster((math.sin(math.radians(a)) * 11.2, -math.cos(math.radians(a)) * 11.2, .4), (math.sin(math.radians(a)), -math.cos(math.radians(a)), .9), k, 95 + i, 5, i, rubble=5) for i, (a, k) in enumerate(((282, .95), (72, .8), (170, 1.0)))]
     return T + 'observatory', L
 MAKE['observatory'] = observatory
 # ---------------------------------------------------------------- the ruins that float
@@ -260,8 +265,8 @@ def ruin_b():
     S = [walled(-2.9, 2.9, [(2.9, 3.0), (2.1, 3.0), (2.1, 4.3), (1.3, 4.3), (1.3, 5.2), (-1.4, 5.2), (-1.4, 4.7), (-2.3, 4.7), (-2.3, 3.6), (-2.9, 3.6)], .8, 2.5, 3.9, .7, 0, -.7, 6, 7), at(glass2(2.5, 3.9, 'pink', .8, '#ffe08a', 4), (0, 0, .7)), foot_line((-2.9, -.55), (2.9, -.55), .6, 3, 1.4), foot_line((2.9, .55), (-2.9, .55), .6, 3, 1.4)]; L.append(at(fuse(S), (-.4, 1.9, 0), (0, 0, 8))); L += [at(pillar(h, .36, True, i, 8), p) for i, (h, p) in enumerate(((2.6, (-4.0, .4, -.1)), (1.5, (3.6, .2, -.1)), (3.3, (3.9, 2.4, -.1))))]
     L += [at(block((1.0 * k, .8 * k, .6 * k), (0, 0, 0), '#a49af6', sit=False, wob=.06, seed=i, a=.78), p, (20 * i, 30, 14 * i)) for i, (p, k) in enumerate((((2.7, 2.2, 4.0), .8), ((3.4, 2.4, 4.9), .55), ((2.0, 2.0, 5.0), .4)))]; hit = EV.onto(b); F = []
     for i, (x, ww, l) in enumerate(((.9, .85, 5.2), (.35, .35, 3.6), (1.55, .40, 4.2))):
-        q = hit((x, -20, -.35), (0, 1, 0)); y = q[0][1] if q is not None else -5; s = EV.ribbon([(x * .6, y + 2.6, .06), (x, y + .5, .10), (x, y - .15, -.5), (x + .05, y - .30, -l * .6), (x, y - .25, -l)], [ww * .7, ww, ww * .95, ww * .7, ww * .2], '#c8f6ff', '#4a8aff', (0, -1, .1), (0, .25), .2 * i, True); s.a = np.linspace(.15, .45, len(s.p)); F.append(two(s))
-    L += F; L.append(at(lamp_(1.2), (-1.9, 1.2, 2.2)) if 0 else None); L.append(roses([(-3.0, 1.15, 0), (-2.7, 1.12, 1.6), (-2.9, 1.2, 3.0)], 36, .34, .2, 5, .4)); return T + 'floating_ruin_b', L
+        Y = [q[0][1] for z in (-.25, -.6, -1.0, -1.5, -2.0, -2.6) for q in [hit((x, -20, z), (0, 1, 0))] if q is not None]; y = min(Y); e0 = Y[0]; s = EV.ribbon([(x * .4, e0 + 3.4, .07), (x * .8, e0 + 1.2, .09), (x, e0 - .02, .10), (x, y - .16, -.7), (x + .05, y - .26, -l * .6), (x, y - .22, -l)], [ww * .3, ww * .8, ww, ww * .95, ww * .7, ww * .2], '#c8f6ff', '#4a8aff', (0, -1, .1), (0, .25), .2 * i, True); s.a = np.linspace(.15, .45, len(s.p)); F.append(two(s))
+    L += F; L.append(roses([(-3.0, 1.15, 0), (-2.7, 1.12, 1.6), (-2.9, 1.2, 3.0)], 36, .34, .2, 5, .4)); return T + 'floating_ruin_b', L
 MAKE['floating_ruin_b'] = ruin_b
 def ruin_c():
     """someone lives up here: a crooked little tower with a lit window, a blue tree with lights in it, and a lamp at the edge for whoever comes flying"""

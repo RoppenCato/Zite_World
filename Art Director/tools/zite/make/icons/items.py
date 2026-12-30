@@ -59,7 +59,7 @@ if bpy:
         for p in parts:
             P, N = p.s.p.copy(), p.s.n.copy(); w = np.clip(P[:, 0] / .03, -1, 1); z = P[:, 2].copy(); k = st(hip + .04 * H_, hip - .22 * H_, z)
             P, N = turn(P, N, -np.where(w < 0, -w, 0) * math.radians(22) * st(knee + .10 * H_, knee - .10 * H_, z), 1, 2, np.array([0, y0, knee]))
-            P, N = turn(P, N, w * math.radians(11) * k, 1, 2, np.array([0, y0, hip])); P, N = turn(P, N, w * math.radians(12) * k, 0, 2, np.array([0, y0, hip])); p.s.p, p.s.n = P, N; p.mat, p.r = 'paint', .8
+            P, N = turn(P, N, w * math.radians(11) * k, 1, 2, np.array([0, y0, hip])); P, N = turn(P, N, w * math.radians(8) * k, 0, 2, np.array([0, y0, hip])); p.s.p, p.s.n = P, N; p.mat, p.r = 'paint', .8
         m = al[:, 2] > z1 - .10 * H_; lo, hi = al[m].min(0), al[m].max(0); c, rx, ry = (lo + hi) / 2, (hi[0] - lo[0]) / 2 + .006, (hi[1] - lo[1]) / 2 + .006; n = 48; a = np.arange(n) / n * 2 * math.pi
         def band(e, zz, col, mat, r_, arc=None):
             R = [np.stack([c[0] + np.sin(a) * (rx + q), c[1] - np.cos(a) * (ry + q), np.full(n, z1 + h)], 1) for q, h in ((-.03, zz[1]), (e, zz[1]), (e + .004, (zz[0] + zz[1]) / 2), (e, zz[0]), (-.03, zz[0]))]

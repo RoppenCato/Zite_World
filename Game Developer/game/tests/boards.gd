@@ -26,6 +26,7 @@ func play() -> void:
 		if _wanted("craft"): await _craft(c)
 	await _open("map", "map", "map", _map)
 	if _wanted("quests"): await _quests()
+	if _wanted("reward"): await _reward()
 	if _wanted("talk"): await _talk()
 	if _wanted("menu"): await _menu()
 
@@ -369,6 +370,32 @@ func _map() -> void:
 	await secs(0.3)
 	want(m._near > 1.5, "the wheel goes nearer")
 	await pic("map_near")
+
+## Of every quest there is, what he gets for it is to be seen without rolling, when it is offered and when it is done.
+func _reward() -> void:
+	for cls: String in ["warrior", "magician"]:
+		Sheet.make("Robin", cls, {})
+		var under := []
+		var n := 0
+		for id: String in Quests.table():
+			var r: Dictionary = Quests.row(id)
+			if r.get("cls", cls) != cls: continue
+			Sheet.set_level(maxi(1, int(r.get("level", 1))))
+			for how: String in ["offer", "reward"]:
+				Ui.quest(id, how, "Maela Fern")
+				var P := Ui.get_panel("quest")
+				for i in 4:
+					Ui.step(0.0)
+					await get_tree().process_frame
+				n += 1
+				var over: float = P.seen_short()
+				if over > 0.5: under.append("%s %s %.0f" % [id, how, over])
+		want(under.is_empty(), "%s: what he gets stands in sight on all %d pages; not on %d: %s" % [cls, n, under.size(), ", ".join(under.slice(0, 40))])
+	Ui.quest("gs_made", "offer", "Emrys Glass")      # the longest of them
+	await secs(0.4)
+	_whole("quest")
+	await pic("quest_long")
+	Ui.close()
 
 func _quests() -> void:
 	var t := Quests.table()

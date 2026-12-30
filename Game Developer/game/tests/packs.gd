@@ -1,5 +1,5 @@
 extends Bot
-## Bags, pegs, scrolls, the craft board, elixirs, the small map in the towns: pictures of each and what must hold.    sh tools/play.sh packs C:/folder [only=bags,scrolls,craft,elixirs,town]    Owner: Glenn.
+## Bags, pegs, scrolls, the craft board, elixirs, the small map in the towns: pictures of each and what must hold.    sh tools/play.sh packs C:/folder [only=bags,scrolls,craft,elixirs,town,dragon]    Owner: Glenn.
 
 func play() -> void:
 	if DisplayServer.get_name() == "headless":      # what must hold is tried all the same, only without pictures
@@ -256,6 +256,88 @@ func _town() -> void:
 					least = minf(least, (Vector2(near[i].at.x, near[i].at.z) * px + M._off[i]).distance_to(Vector2(near[j].at.x, near[j].at.z) * px + M._off[j]))
 			if turn in [0, 5]: want(least > 15.0 and far < 30.0 and jump < 3.0, "%s: %d marks, the closest two %.1f apart, none pushed more than %.1f, a jump of %.1f while he walks" % [t, near.size(), least, far, jump])
 		await pic("town_" + t)
+
+## What the glass says of the magician's little dragon: who has it, that it grows; nothing over its birth; its crystals are no foes; the nearest task on the map.
+func _dragon() -> void:
+	Sheet.make("Robin", "magician", {})
+	Sheet.set_level(29)
+	Stones.known["saffra"] = true
+	Folk.travel("saffra")
+	for i in 40:
+		await secs(0.25)
+		if Ui.place.hub == "saffra" and Main.it.hero.fixed == null: break
+	var F: UiFanfare = Ui.it.hud.fan
+	var says := func(l: int) -> Array:
+		F.hush()
+		Sheet.set_level(l)
+		F._next.clear()
+		F._level(l)
+		return F._next[-1].words
+	var w: Array = says.call(30)
+	want(w.has("Emrys Glass in Saffra has something for you") and not str(w).contains("Dawnling"), "at 30 he is told who has something for him (%s)" % [w])
+	await secs(1.0)
+	await pic("dragon_level_30")
+	Ui.open("book")
+	await secs(0.4)
+	await pic("dragon_book")
+	Ui.close()
+	Quests.log = [{"id": "gs_sparks", "counts": [0, 0, 0], "ready": false, "tracked": true, "dry": [0, 0, 0]}]
+	w = says.call(31)
+	want(not str(w).contains("Emrys"), "and no more once he has the quest (%s)" % [w])
+	Quests.log = []
+	Sheet.gain_skill("m_dragon")
+	w = says.call(40)
+	want(w.has("Your little dragon grows"), "at 40 it grows (%s)" % [w])
+	F.hush()
+	await secs(0.5)
+
+	# its birth: nothing over it
+	var H: UiHud = Ui.it.hud
+	H.hush()
+	DawnScene.phase = "born"
+	Ui.say("Learnt: Call Dawnling", "good")
+	Ui.head("The Dawn Stair", "Golden Sands")
+	F._level(40)
+	for i in 5:
+		await secs(0.1)
+		if H.lines_area().size.y > 0.0 or H.place_area().size.x > 0.0 or F.busy(): want(false, "nothing is told while it is born")
+	await pic("dragon_born")
+	DawnScene.phase = ""
+	await secs(0.3)
+	want(F.busy(), "and after it the banner comes")
+	var told := false
+	for i in 40:
+		await secs(0.25)
+		told = told or H.lines_area().size.y > 0.0
+	want(told, "and then the words")
+	H.hush()
+
+	# a crystal, and the post in the yard
+	var h := Main.it.hero
+	var f := (-View.cam.global_basis.z * Vector3(1, 0, 1)).normalized()
+	var c := DawnScene.Small.new("thunder", h.at + f * 6.0)
+	Combat.others.append(c)
+	want(UiHud.thing(c), "a crystal of the Stair is no foe")
+	Combat.aim_at(c)
+	await secs(0.4)
+	await pic("dragon_crystal")
+	c.gone()
+	Combat.aim_at(null)
+
+	# the map opens where the nearest of it is
+	Quests.log = [{"id": "gs_made", "counts": [0, 0, 0], "ready": false, "tracked": true, "dry": [0, 0, 0]}]
+	Quests._stale = true
+	Ui.open("map", {"quest": "gs_made"})
+	await secs(0.4)
+	var M: Variant = Ui.get_panel("map")._pic
+	var all := UiMap.marks().filter(func(q: Dictionary) -> bool: return q.get("id", "") == "gs_made")
+	var at := UiMap.uv(h.at.x, h.at.z)
+	var least := INF
+	for q: Dictionary in all: least = minf(least, UiMap.uv(q.at.x, q.at.z).distance_to(at))
+	want(all.size() > 1 and M._aim.distance_to(at) < least + 0.03, "the map opens on the nearest of %d places (%.3f of the land away, the nearest %.3f)" % [all.size(), M._aim.distance_to(at), least])
+	await pic("dragon_map")
+	Ui.close()
+	Quests.log = []
 
 ## Elixirs beside his other auras, and what the cards of small things say.
 func _elixirs() -> void:

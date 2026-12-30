@@ -5,6 +5,7 @@ extends UiPanel
 var _pick := -1
 var _cells: UiCells
 var _yes: Button
+var _says: Label                ## the words of whoever gives it
 
 func make() -> void:
 	heading = "Quest"
@@ -24,7 +25,7 @@ func fresh() -> void:
 	var how: String = what.get("how", "offer")
 	heading = what.get("who", "") if what.get("who", "") else "Quest"
 	begin_page("Parch")
-	lay(self, c, how)
+	_says = lay(self, c, how)
 	end()
 	_pick = -1
 	foot_row().alignment = BoxContainer.ALIGNMENT_CENTER
@@ -52,7 +53,7 @@ func _next() -> void:
 	else: Ui.shut("quest")
 
 ## The words, the tasks and what it gives, on whatever page p has begun.
-static func lay(p: UiPanel, c: Dictionary, how: String) -> void:
+static func lay(p: UiPanel, c: Dictionary, how: String) -> Label:
 	p.title(c.name)
 	if how != "reward" and how != "ready":
 		var over_ := int(c.level) - Sheet.level
@@ -80,9 +81,9 @@ static func lay(p: UiPanel, c: Dictionary, how: String) -> void:
 			p.end()
 			r.alignment = BoxContainer.ALIGNMENT_BEGIN
 	p.gap(3)
-	p.note("You will get" if how != "reward" else "Your reward", "InkSoft")
-	var g := p.begin_row(18)
+	var g := p.begin_row(16)
 	g.alignment = BoxContainer.ALIGNMENT_BEGIN
+	p.note("You will get" if how != "reward" else "Your reward", "InkSoft")
 	if int(c.get("xp", 0)): p.note("%s experience" % UiLook.num(int(c.xp)), "Ink").add_theme_font_override("font", UiLook.strong)
 	if int(c.get("coins", 0)): p.put(UiCoins.new(int(c.coins), 0, "ink"))
 	p.end()
@@ -108,6 +109,19 @@ static func lay(p: UiPanel, c: Dictionary, how: String) -> void:
 				UiLook.write_in(b, ", ".join(w.slice(0, 3)), Vector2(62, 43), b.size.x - 74, 14, UiLook.hue("ink_soft"), UiLook.soft, 0.0))
 			b.mouse_entered.connect(func() -> void: Ui.it.tip.lay(UiCard.item(pick[i], "", 0), b, p))
 			b.mouse_exited.connect(func() -> void: Ui.it.tip.away(b))
+	return l
+
+## What he gets for it stands in sight: a page too long for the glass moves its lines closer.
+func fit() -> void:
+	super()
+	if seen_short() <= 0.5 or not is_instance_valid(_says) or _says.has_theme_constant_override("tight"): return
+	_says.add_theme_constant_override("tight", 1)
+	_says.add_theme_constant_override("line_spacing", 0)
+	(_says.get_parent() as Container).add_theme_constant_override("separation", 6)
+	super()
+
+## How much of what he gets lies under the edge of the page (for the tests).
+func seen_short() -> float: return maxf(0.0, body.get_combined_minimum_size().y - _scroll.size.y)
 
 func choose(i: int) -> void:
 	_pick = i

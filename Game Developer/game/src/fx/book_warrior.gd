@@ -445,8 +445,8 @@ func w_worldbreaker_area(e: FxOne) -> void:
 	e.ground(11, r * 1.1, secs + 0.1, {"grow": secs, "a": 0.6})
 	e.ground(0, r, secs + 0.1, {"a": 0.6, "grow": secs})
 	e.beam(2, e.at, e.at + Vector3(0, 40, 0), 1.6, secs, {"a": 0.55})
-	var tall := 12.5
-	var q := e.ice("blade", Vector3(tall, tall, tall), secs + 0.02, {"free": true, "there": true, "within": 1.4})
+	var tall := 10.0
+	var q := e.ice("blade", Vector3(tall * 0.72, tall, tall * 0.72), secs + 0.02, {"free": true, "there": true, "within": 1.4})
 	var glow := e.beam(1, e.at, e.at + Vector3(0, 1, 0), 3.4, secs + 0.02, {"a": 0.45})
 	var fall := 0.42
 	e.each(func(_dt: float) -> void:
@@ -454,17 +454,17 @@ func w_worldbreaker_area(e: FxOne) -> void:
 		var y := lerpf(6.5, -1.2, u * u * u)
 		var s := tall * smoothstep(0.0, maxf(0.2, secs - fall), e.t)
 		var p := e.at + Vector3(0, y + (tall - s) * 0.5, 0)
-		RenderingServer.instance_set_transform(q.r, Transform3D(e._basis * Basis.from_scale(Vector3(s, s, s)), p))
-		e.span(glow, p, p + Vector3(0, s * 0.98, 0), s * 0.15, s * 0.12))
+		RenderingServer.instance_set_transform(q.r, Transform3D(e._basis * Basis.from_scale(Vector3(s * 0.72, s, s * 0.72)), p))
+		e.span(glow, p, p + Vector3(0, s * 0.98, 0), s * 0.12, s * 0.09))
 	e.swarm(72, 1, -0.8, {"at": Vector3(0, 5, 0), "r0": r * 0.9, "r1": r * 0.1, "ball": 0.2, "rise": 9.0, "ease": -1.4, "s0": 0.10, "s1": 0.03, "stretch": 1.4})
 	e.later(secs, e.stop)
 	e.lamp(r * 2.4, 3.0, 0.0, {"at": Vector3(0, 5, 0)})
 func w_worldbreaker_hit(e: FxOne) -> void:
 	var r := e.wide(9.0)
-	var tall := 12.5
+	var tall := 10.0
 	_to_eye(e)
-	e.ice("blade", Vector3(tall, tall, tall), 1.5, {"at": Vector3(0, -1.2, 0), "there": true, "within": 1.6})
-	e.beam(1, e.at + Vector3(0, -1.0, 0), e.at + Vector3(0, tall * 0.92, 0), 2.6, 1.4, {"w1": 2.0, "a": 0.42})
+	e.ice("blade", Vector3(tall * 0.72, tall, tall * 0.72), 1.5, {"at": Vector3(0, -1.2, 0), "there": true, "within": 1.6})
+	e.beam(1, e.at + Vector3(0, -1.0, 0), e.at + Vector3(0, tall * 0.92, 0), 1.7, 1.4, {"w1": 1.2, "a": 0.42})
 	e.beam(2, e.at, e.at + Vector3(0, 40, 0), 2.4, 0.7, {"a": 0.5})
 	e.flare(1, 1.2, 5.5, 0.34, {"at": Vector3(0, 1.2, 0), "near": 1.0, "rays": 15.0})
 	e.shell("dome", 0, Vector3(r * 1.25, r * 0.7, r * 1.25), 0.55, {"s0": 0.12, "s1": 1.0, "rim": 2.0, "a": 0.5, "fine": 1.5})

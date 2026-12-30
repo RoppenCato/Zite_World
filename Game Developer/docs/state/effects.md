@@ -63,6 +63,7 @@ Owner: Stan. `game/src/fx/`, `game/data/fx.json` (368 rows), `game/shaders/`. Ev
 
 ## What it costs
 
+- The dawn scene at 3440x1440: its lights at most 0.6 ms, the whole picture 5.6 (`W=3440 H=1440 sh tools/play.sh daybreak C:/folder cost=1`, 30 December). A test that measures the card sets `real = true`: else only every thirtieth step is drawn.
 At 3440x1440 with 60 effects alive: 0.5 to 0.6 ms on the card spread before the hero, 1.8 to 2.2 ms all close to the eye; 0.6 to 1.0 ms of our own code. Measured in the gallery on 2026-12-30.
 
 ## How it is tested

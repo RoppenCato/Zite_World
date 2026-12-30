@@ -66,7 +66,7 @@ func live(secs_: float, strikes := false) -> Array:
 		was = now
 		if strikes:
 			hero().hp = hero().hp_max
-			if randf() < 0.05: act("attack")
+			if randf() < 0.05: hold("attack", not Input.is_action_pressed("attack"))
 		Input.flush_buffered_events()
 		main.hands.read(dt)
 		main.step(dt)

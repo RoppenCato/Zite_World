@@ -645,7 +645,7 @@ func _buys(who: String) -> void:
 				if _potions() < 5: good = 0.5 if _potions() < 3 else 0.01
 			elif str(w.item.get("slot", "")) != "" and not w.item.name in got:
 				if w.item.slot == "offhand" and int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2 or int(w.item.get("hands", 1)) == 2 and not Sheet.gear.get("offhand", {}).is_empty(): continue
-				good = (_worth(w.item) - _worth(Sheet.gear.get(w.item.slot, {}))) / float(w.cost)
+				good = (_worth(w.item) - _best_of(w.item.slot)) / float(w.cost)
 			if good > most:
 				most = good
 				best = str(w.item.name)
@@ -671,7 +671,7 @@ func _sells() -> void:
 		var q: Dictionary = Sheet.bag[p]
 		if q.is_empty() or str(q.item.get("slot", "")) == "" or int(q.item.get("worth", 0)) <= 0: continue
 		var slot := "trinket1" if q.item.slot == "trinket" else str(q.item.slot)
-		if Sheet.why_not(q.item) == "" and _worth(q.item) > _worth(Sheet.gear.get(slot, {})): continue
+		if Sheet.why_not(q.item) == "" and _worth(q.item) > _worth(Sheet.gear.get(slot, {})) and _worth(q.item) >= _best_of(q.item.slot): continue
 		var board := Ui.get_panel("bag")
 		if board == null or not board.is_visible_in_tree(): return note("no bag stands beside the stall: nothing can be sold")
 		var c: UiCells = board.find_children("*", "UiCells", true, false)[0]
@@ -692,6 +692,12 @@ func _worth(i: Dictionary) -> float:
 	if i.has("dmg"): s += (float(i.dmg[0]) + float(i.dmg[1])) / 2.0 / maxf(0.5, float(i.get("speed", 2.0))) * 6.0
 	return s + float(i.get("armour", 0)) * 0.05
 
+## The best he has for a place, on him or in his bags: of two new swords he puts on one, and buys no third.
+func _best_of(slot: String) -> float:
+	var o := _worth(Sheet.gear.get("trinket1" if slot == "trinket" else slot, {}))
+	for q: Dictionary in Sheet.bag: if not q.is_empty() and str(q.item.get("slot", "")) == slot and Sheet.why_not(q.item) == "": o = maxf(o, _worth(q.item))
+	return o
+
 func _wears(must := false) -> void:
 	var l := []
 	for p in Sheet.bag.size():
@@ -701,7 +707,7 @@ func _wears(must := false) -> void:
 		var slot := str(q.item.slot)
 		var now: Dictionary = Sheet.gear.get("trinket1" if slot == "trinket" else slot, {})
 		if slot == "offhand" and int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2: continue
-		if must or _worth(q.item) > _worth(now) * 1.02 + 0.01: l.append(p)
+		if must or _worth(q.item) > _worth(now) * 1.02 + 0.01 and _worth(q.item) >= _best_of(slot): l.append(p)
 	if l.is_empty(): return
 	var was := doing
 	doing = "his bag: something better to wear"

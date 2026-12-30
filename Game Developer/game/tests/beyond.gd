@@ -12,7 +12,6 @@ const TRIPS := {
 	"coast": {"cls": "warrior", "lvl": 50, "hub": "gullsrest", "from": "lastlight", "look": "dreadmoor", "undone": []},
 	"night": {"cls": "warrior", "lvl": 56, "hub": "lastlight", "from": "aurenhal", "look": "morvane", "undone": []},
 	"dragon": {"cls": "magician", "lvl": 30, "hub": "saffra", "from": "aurenhal", "look": "", "undone": [], "only": ["gs_sparks", "gs_made", "gs_dawn"]}}
-const LATE := {"w_second_wind": 0.5, "w_iron_skin": 0.5, "w_aegis": 0.45, "m_crystal_tomb": 0.25, "m_wellspring": 0.0, "m_blink": 0.0}      ## what he keeps until he has no more health than that
 const CELL := 1.5
 
 var trip := {}
@@ -580,8 +579,8 @@ func _way(a: Vector2, b: Vector2) -> PackedVector2Array:
 
 func _close(p: Vector2) -> float: return 3.5 if _town(p).is_empty() else 0.7 if _boards(p) else 1.3
 
-## Boards over water or air: narrow, and beside them one falls.
-func _boards(p: Vector2) -> bool: return World.floor_at(p.x, p.y, World.height(p.x, p.y) + 3.6) > World.height(p.x, p.y) + 1.0
+## Boards over water: narrow, and beside them one falls in. (Not a terrace in the city: there he goes as wide as anywhere.)
+func _boards(p: Vector2) -> bool: return World.water(p.x, p.y) > World.height(p.x, p.y) and World.floor_at(p.x, p.y, World.height(p.x, p.y) + 3.6) > World.height(p.x, p.y) + 1.0
 
 func _town(p: Vector2) -> Dictionary:
 	for h: Dictionary in Zones.hubs(): if p.distance_to(Vector2(h.x, h.z)) < float(h.r) + 12.0: return h
@@ -680,12 +679,12 @@ static func _pop(h: Array) -> Vector3i:
 
 # ---------------------------------------------------------------- fighting with all he has
 
+## What Norm's player would press now, wherever on the two bars it lies. (Before: the longest pause first.)
+const Plays := preload("res://tests/plays.gd")
 func _order() -> Array:
-	var l := range(0, Sheet.bar.size()).filter(func(i: int) -> bool:
-		var id := str(Sheet.bar[i])
-		return id != "" and not ":" in id and not id in ["w_attack", "m_wand"] and Combat.hero.share() <= float(LATE.get(id, 1.0)))
-	l.sort_custom(func(a: int, b: int) -> bool: return float(Does.num(str(Sheet.bar[a])).get("cd", 0.0)) > float(Does.num(str(Sheet.bar[b])).get("cd", 0.0)))
-	return l
+	if Combat.target == null: return []
+	var l: Array = Plays.turn(str(Main.args.get("tree", TREES[cls])), Plays.skills(), Combat.target).map(func(id: String) -> int: return Sheet.bar.find(id)).filter(func(i: int) -> bool: return i >= 0)
+	return l + ([] if cls == "warrior" else [Sheet.bar.find("m_wand")])
 
 ## A boss that is above him: from the edge of his lair, then a few steps in, as anybody does who only wants to see.
 func _looks_at(id: String) -> void:

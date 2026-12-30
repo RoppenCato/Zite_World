@@ -1,9 +1,12 @@
 extends Bot
 ## Each boss fights a man of straw with par blows for its level through all its acts: does every move come, does every act, does it fall and lie, does it go home when one flees. how=stand: he only stands and strikes; how=well (as ever): he walks out of what he is told.
 ## how=real: he fights as a player does, by the keys, with his skills, three potions and his own health, and sees `hand` of ten things he is told (hand=0.7, a sensible one): does he win, in how long? n=4 times, cls=warrior|magician|both
+## He has the points of his level, in the class's main tree: tree=warlord|guardian|cryomancer ... another one, tree=none none at all (as all fights before 2026-12-31 were); order=old: he presses whatever is ready, the longest wait first, not as his tree is played (tests/plays.gd).
+## times_hp=1.0,1.8 times_told=1.0,1.1: to try them harder without touching a table: one factor for each of who=, on its health, and on what is told and what flies (the last goes for all that follow).
 ## how=real takes whoever is no boss too, in the middle of its area (who=rare_dewdrop,rare_khepri potions=0).
 ## sh tools/play.sh bosses C:/folder [who=king_gloop] [how=well] [cls=near|far] [pics=1] [dps=1.0]      Owner: Curt.
 
+const Plays := preload("res://tests/plays.gd")
 var taken := 0.0
 var by := {}
 var acts := 0
@@ -143,6 +146,8 @@ func truly(id: String, at: Vector3) -> void:
 	Trial.hand = float(Main.args.get("hand", "0.7"))
 	var classes: Array = ["warrior", "magician"] if Main.args.get("cls", "both") == "both" else [Main.args.cls]
 	for cls: String in classes:
+		var tree := Plays.tree(cls)
+		if tree: Plays.listen(tree)
 		var won := 0
 		var secs_ := 0.0
 		var lines := []
@@ -159,6 +164,7 @@ func truly(id: String, at: Vector3) -> void:
 		list.sort_custom(func(x: String, y: String) -> bool: return sums[x] > sums[y])
 		say("%-16s %-8s won %d of %d, %.0f s, cost him %.2f of his health (one plain blow is %.3f of him): %s; hurt by %s" % [id, cls, won, n, secs_ / n, sums.values().reduce(func(x: float, y: float) -> float: return x + y, 0.0), one_blow, " | ".join(lines), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k.trim_prefix(id + "_"), sums[k]]))])
 
+		if tree: say("   %s %s, %s: %s" % [id, cls, tree, Plays.told(tree)])
 		say("   %s %s, came: %s; hurt by: %s" % [id, cls, ", ".join(_came.keys().map(func(k: String) -> String: return "%s %d" % [k, _came[k]])), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k, sums[k]]))])
 
 func _keys(u: Vector2) -> void:
@@ -183,8 +189,10 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	var level := int(Camps.lair(id).row.level) if boss else Trial.level_of(id)
 	if hero().down: Combat.rise(at + Vector3(0, 0, 14))
 	await tp(at.x, at.z + 16.0, at.x, at.z)
-	_be(cls, level, true, "uncommon")
-	if Main.args.has("tree"): Sheet.points = {}
+	var tree := Plays.tree(cls)
+	_be(cls, level, Plays.hands(tree), "uncommon")
+	if tree and Plays.points(tree) > 0: say("!! %d points could not be put" % Sheet.points_free())
+	var old: bool = tree == "" or Main.args.get("order", "") == "old"
 	var pot := 1
 	for i in [12, 22, 32, 42, 52]: if level >= i: pot += 1
 	Sheet.give(Items.make("potion_health_%d" % pot), 3)
@@ -200,11 +208,20 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	h.hp = h.hp_max
 	if h.power_kind == "mana": h.power = h.power_max
 	var b: Mob = Camps.stand_boss(id, at) as Boss if boss else Mobs.spawn(id, at, level) as Mob
+	for q: Array in [["times_hp", "feet_hp"], ["times_told", "feet_told"]]:
+		if not Main.args.has(q[0]): continue
+		var l := str(Main.args[q[0]]).split(",")
+		var x := float(l[clampi(str(Main.args.get("who", id)).split(",").find(id), 0, l.size() - 1)])
+		b.K = b.K.merged({q[1]: float(b.K.get(q[1], 1.0)) * x}, true)
+		if q[0] == "times_hp": b.hp_max *= x
+		if q[0] == "times_told": b.K.feet_swing = float(b.K.get("feet_swing", 1.0)) * x
+	b.hp = b.hp_max
 	var mid: Vector3 = (b as Boss).middle() if boss else b.at
 	var room: float = float((b as Boss).lair.r) if boss else 45.0
 	var most := int(Main.args.get("potions", "3"))
 	var all: Array = Sheet.known.keys().filter(func(k: String) -> bool: return Rules.ability(k).kind != "passive" and not k in ["w_attack", "m_wand", "m_crystal_tomb", "m_blink", "m_wellspring", "w_pommel", "m_hush", "w_war_cry", "m_kindled_mind", "w_skyfall", "w_charge", "w_hamstring"])
 	all.sort_custom(func(x: String, y: String) -> bool: return float(Does.num(x).cd) > float(Does.num(y).cd))
+	if not old: for q in ["m_wellspring", "w_war_cry"]: if Sheet.known.has(q): all.append(q)
 	var t := 0.0
 	var drunk := 0
 	var way := Vector3.ZERO
@@ -245,7 +262,7 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 			var k := "m_hush" if far else "w_pommel"
 			if Sheet.known.has(k) and Does.soon(k) <= 0.0 and Combat.use(k): continue
 		if h.share() < 0.5 and Sheet.known.has("w_second_wind") and Does.soon("w_second_wind") <= 0.0: Combat.use("w_second_wind")
-		for k: String in all:
+		for k: String in (all if old else Plays.turn(tree, all, u)):
 			var N := Does.num(k)
 			if N.kind in ["cast", "channel"] and (way != Vector3.ZERO or hot) or h.has(k) or N.aim == "round" and u.far(h) > 4.0: continue
 			if k == "w_second_wind" or Does.soon(k) > 0.0 or Does.why_not(N, u): continue

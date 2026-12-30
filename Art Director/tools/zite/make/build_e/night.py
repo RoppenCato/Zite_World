@@ -38,7 +38,9 @@ def go(MAKE):
         except Exception: traceback.print_exc(file=sys.stdout); print('BROKEN', n); bad += 1
         sys.stdout.flush()
     print('MADE, broken: %d' % bad, flush=True)
-def gold(s): return metal(crisp(s, 40) if s.n is None else s, 'gold')
+def gold(s):
+    """gold that keeps a warm light of its own: by night plain metal goes brown"""
+    s = metal(crisp(s, 40) if s.n is None else s, 'gold'); dye(s, '#ffb42e', .45); s.a[:] = .55; return s
 def shine(s, a): s.a = np.full(len(s.p), float(a)); return s
 def spin(s, a, c=(0, 0)): return at(s, (*c, 0) if len(c) == 2 else c, (0, 0, a))
 # ---------------------------------------------------------------- stone
@@ -48,7 +50,7 @@ def moonlit(s, z0, z1, lo='#5a3a9c', mid=None, hi='#9aa6ff', seed=0, a=.78, patc
     q = noise(s.p[:, 0] * .33 + 9 + seed, s.p[:, 1] * .33, s.p[:, 2] * .16); dye(s, PLUM, ss(.52, .78, q) * patch); s.a = np.minimum(s.a, a); return s
 def stone(n, spots, seed, size=(1.1, .55), out_=.16, cols=None, a=.86):
     """hewn stones that stand out of a wall: spots(g) gives (place, turn about z) for each"""
-    g = rng(seed); L = []; cols = cols or ('#7f8af0', '#a07ae0', '#4f58bc', '#b4bcff')
+    g = rng(seed); L = []; cols = cols or ('#737ee8', '#8d6cd2', '#4f58bc', '#8a94f2')
     for i in range(n):
         p, r = spots(g); w, h = size[0] * g.uniform(.65, 1.25), size[1] * g.uniform(.8, 1.2); q = block((w, out_ * 2, h), (0, 0, 0), pick(g, cols), (.94, .7), sit=False, wob=.03, seed=g.randint(9999), a=a); L.append(at(q, p, (0, 0, r)))
     return fuse(L)
@@ -67,10 +69,13 @@ def stars(P, N, r, col='#ffe58a', a=.10, seed=0, pts=5, inner=.42, lift=.05):
         X = unit(np.cross((0, 0, 1.0), n)) if abs(n[2]) < .96 else V(1, 0, 0); Y = np.cross(n, X); t = np.arange(m) / m * TAU + math.pi / 2 + g.uniform(-.25, .25); q = np.where(np.arange(m) % 2, inner, 1.0) * r[i]; o = p + n * lift + X * (np.cos(t) * q)[:, None] + Y * (np.sin(t) * q)[:, None]; s = Skin(np.concatenate([o, [p + n * (lift + r[i] * .22)]]), [(j, (j + 1) % m, m) for j in range(m)]); s.n = np.tile(n, (m + 1, 1)); s.paint(C(col[i % len(col)] if isinstance(col, (list, tuple)) else col)); s.a[:] = a; L.append(s)
     return fuse(L)
 def star(r, thick=.28, col=GOLD, a=.12, inner=.45): return star5(r, thick, col, a, 0, inner)
-def moon(r, thick=.24, col='#ffe08a', a=.12, horns=300, turn_=0.0, fat=.50, n=13):
+def moon(r, thick=.24, col='#ffe08a', a=.12, horns=300, turn_=0.0, fat=.50, n=13, flat=False):
     """a crescent standing at its own middle, face to -y; its opening looks to turn_ (0 right, 90 up); horns: how far round it goes; fat: its thickness at the back"""
     h = math.radians(horns / 2); A = np.linspace(math.pi - h, math.pi + h, n); o = np.stack([np.cos(A), np.sin(A)], 1); tx, ty = o[0]; l = fat - 1; cx = (1 - l * l) / (2 * (tx - l)); k = cx - l; b = math.atan2(ty, tx - cx); B = np.linspace(TAU - b, b, n)[1:-1]; q = np.concatenate([o, np.stack([cx + np.cos(B) * k, np.sin(B) * k], 1)]) * r
-    t = math.radians(turn_); q = np.stack([q[:, 0] * math.cos(t) - q[:, 1] * math.sin(t), q[:, 0] * math.sin(t) + q[:, 1] * math.cos(t)], 1); s = crisp(slab(q, r * thick, r * .03, C(col)), 35); return shine(s, a)
+    if flat: n = 9; A = np.linspace(math.pi - h, math.pi + h, n); B = np.linspace(b, TAU - b, n); q = np.concatenate([np.stack([np.cos(A), np.sin(A)], 1), np.stack([cx + np.cos(B) * k, np.sin(B) * k], 1)]) * r
+    t = math.radians(turn_); q = np.stack([q[:, 0] * math.cos(t) - q[:, 1] * math.sin(t), q[:, 0] * math.sin(t) + q[:, 1] * math.cos(t)], 1)
+    if flat: s = Skin(np.stack([q[:, 0], q[:, 0] * 0, q[:, 1]], 1), [t_ for i in range(n - 1) for t_ in ((i, i + 1, n + i + 1), (i, n + i + 1, n + i))]); s.n = np.tile(V(0, -1.0, 0), (2 * n, 1)); X = s.p[s.f]; m = np.cross(X[:, 1] - X[:, 0], X[:, 2] - X[:, 0])[:, 1] > 0; s.f = np.where(m[:, None], s.f[:, ::-1], s.f); s.paint(C(col)); return shine(s, a)
+    s = crisp(slab(q, r * thick, r * .03, C(col)), 35); return shine(s, a)
 def lancet(w=.9, h=2.6, glass='amber', kind='point', f=.18, d=.22, bars=(1, 2), sill=False, n=4, a=.30, seed=0, far=False):
     """a tall lit window on the wall y = 0, its foot at z 0"""
     o = archline(w, h, 3 if far else n, kind); L = [strip(np.concatenate([[o[0] - [0, .0]], o[1:-1], [o[-1]]]) + 0, f * 2, -.12, PALE, .72) if far else frame(o, f, d, 'trim'), pane(o, glass, -.03, a)]; bc = tone(C(PLUM), .8)
@@ -87,7 +92,7 @@ def strip(P, w, y, col, a_=1.0, closed=False):
     P = np.asarray(P, float); d = unit((np.roll(P, -1, 0) - np.roll(P, 1, 0)) if closed else np.gradient(P, axis=0)); n = np.stack([-d[:, 1], d[:, 0]], 1) * np.broadcast_to(np.asarray(w, float), (len(P),))[:, None] / 2; A, B = P - n, P + n; m = len(P); p = np.array([(x, y, z) for x, z in np.concatenate([A, B])]); f = []
     for i in range(m if closed else m - 1): j = (i + 1) % m; f += [(i, j, m + j), (i, m + j, m + i)]
     s = Skin(p, f); s.n = np.tile(V(0, -1.0, 0), (len(p), 1)); s.paint(C(col)); s.a[:] = a_; return s
-def rosewin(r, n=12, cols=((ROSE, '#ffb0d8'), (CYAN, '#a8fff4')), heart='#ffd25a', seed=0, a=.34, d=.5, y=-.06, back=False, hub=True):
+def rosewin(r, n=12, cols=((ROSE, '#ffb0d8'), (CYAN, '#a8fff4')), heart='#ffd25a', seed=0, a=.34, d=.5, y=-.06, plain=False, hub=True):
     """a great round window: petals of one colour, between them drops of another, a star in its heart, pale tracery. Its middle at the nought, looks to -y"""
     T = lambda q, t: np.array([math.sin(t) * q, math.cos(t) * q]); P, F, K = [], [], []; dt = TAU / n; R1, R2, R3 = r * .24, r * .66, r * .97; white = C(MOON)
     def poly(pts, mid, cm, ce):
@@ -99,9 +104,9 @@ def rosewin(r, n=12, cols=((ROSE, '#ffb0d8'), (CYAN, '#a8fff4')), heart='#ffd25a
         t = i * dt; o = [T(R1, t - dt * .40), T(R2 * .86, t - dt * .47), T(R2 * 1.10, t - dt * .34), T(R3 * .96, t), T(R2 * 1.10, t + dt * .34), T(R2 * .86, t + dt * .47), T(R1, t + dt * .40)]; poly(o, T(R2 * .80, t), mix(c1, white, .35), [c0, c0, c1, c1, c1, c0, c0]); W.append(strip(o, r * .035, y - .08, PALE))
         u = t + dt / 2; o = [T(R2 * 1.02, u), T(r * .80, u - dt * .30), T(R3, u - dt * .30), T(R3, u + dt * .30), T(r * .80, u + dt * .30)]; poly(o, T(r * .86, u), e1, [e0, e0, e0, e0, e0])
     s = Skin(np.array(P, float), F); s.c = np.array(K); s.n = np.tile(V(0, -1.0, 0), (len(P), 1)); s.a[:] = a; X = s.p[s.f]; nrm = np.cross(X[:, 1] - X[:, 0], X[:, 2] - X[:, 0]); s.f = np.where((nrm[:, 1] > 0)[:, None], s.f[:, ::-1], s.f)
-    m = max(20, n * 2); A = np.arange(m + 1) / m * TAU; o = np.stack([np.sin(A) * r, np.cos(A) * r], 1); dark = Skin(np.concatenate([[[0, y + .03, 0]], np.stack([o[:-1, 0], A[:-1] * 0 + y + .03, o[:-1, 1]], 1)]), [(0, 1 + (i + 1) % m, 1 + i) for i in range(m)]); dark.paint(C(PALE)); dark.n = np.tile(V(0, -1.0, 0), (m + 1, 1)); X = dark.p[dark.f[0]]; dark.f = dark.f if np.cross(X[1] - X[0], X[2] - X[0])[1] < 0 else dark.f[:, ::-1]; dye(dark, '#8890e8', .7)
-    L = [dark, s, W, frame(o, r * .13, d, 'trim')]; L.append(gold(at(collar(r * 1.10, 0, r * .06, r * .045, m, 'gold'), (0, -d * .72, 0), (90, 0, 0))))
-    if hub: L += [at(shine(ball((0, 0, 0), (r * .23, .16, r * .23), GOLD, 10, 4), 1.0), (0, y - .06, 0)), stars([(0, y - .20, 0)], [(0, -1, 0)], r * .20, '#fff0b0', .06, 1)]; L[-2] = metal(L[-2], 'gold')
+    m = 18 if plain else max(20, n * 2); A = np.arange(m + 1) / m * TAU; o = np.stack([np.sin(A) * r, np.cos(A) * r], 1); dark = Skin(np.concatenate([[[0, y + .03, 0]], np.stack([o[:-1, 0], A[:-1] * 0 + y + .03, o[:-1, 1]], 1)]), [(0, 1 + (i + 1) % m, 1 + i) for i in range(m)]); dark.paint(C(PALE)); dark.n = np.tile(V(0, -1.0, 0), (m + 1, 1)); X = dark.p[dark.f[0]]; dark.f = dark.f if np.cross(X[1] - X[0], X[2] - X[0])[1] < 0 else dark.f[:, ::-1]; dye(dark, '#8890e8', .7)
+    L = [dark, s, W, frame(o, r * .13, d, 'trim')]; plain or L.append(gold(at(collar(r * 1.10, 0, r * .06, r * .045, m, 'gold'), (0, -d * .72, 0), (90, 0, 0))))
+    if hub: L += [at(shine(ball((0, 0, 0), (r * .23, .16, r * .23), GOLD, 10, 4), 1.0), (0, y - .06, 0)), stars([(0, y - .20, 0)], [(0, -1, 0)], r * .20, '#fff0b0', .06, 1)]; L[-2] = gold(L[-2])
     return fuse(L)
 # ---------------------------------------------------------------- roofs
 def tiles(S, rows, n, cols, seed=0, closed=True, thick=.14, lap=.32, lip=False, tint=.07):
@@ -120,7 +125,7 @@ def tiles(S, rows, n, cols, seed=0, closed=True, thick=.14, lap=.32, lip=False, 
 STARS = ('#ffe08a', '#ffffff', '#ffd25a', '#a8f4ff')
 def band_(P, w, t, col, a=None, gilt_=False):
     """a closed band about a roof, seen from without only: four faces a corner"""
-    P = np.asarray(P, float); c = P.mean(0); O = unit((P - c) * [1, 1, 0]); s = loft([P - O * w * .3 - [0, 0, t * .5], P + O * w - [0, 0, t * .35], P + O * w * .8 + [0, 0, t * .5], P - O * w * .3 + [0, 0, t * .6]], C(first(col)), (False, False)); s = crisp(s, 35); s = metal(s, 'gold') if gilt_ else s
+    P = np.asarray(P, float); c = P.mean(0); O = unit((P - c) * [1, 1, 0]); s = loft([P - O * w * .3 - [0, 0, t * .5], P + O * w - [0, 0, t * .35], P + O * w * .8 + [0, 0, t * .5], P - O * w * .3 + [0, 0, t * .6]], C(first(col)), (False, False)); s = crisp(s, 35); s = gold(s) if gilt_ else s
     if a is not None: s.a[:] = a
     return s
 def hat(r, h, kind='hat', lean_=(0, 0), tile=1.4, cols=None, n_stars=10, seed=0, fin='star', rows=None, nmin=5, thick=.14, seg=14, starr=.30, lip=False, deck=5):
@@ -154,12 +159,18 @@ def barn(w, d, h, over=.9, front=.8, rise=.8, p=1.35, tile=1.9, cols=None, seed=
         for sg in (-1, 1) if back else (-1,): L.append(topping(P[0 if sg < 0 else -1] + [0, 0, .1], unit(V(0, sg * .25, 1)), max(.45, w * .055), fin, seed + sg))
     return fuse(L), zz
 # ---------------------------------------------------------------- what the night has done to it
+def shard(h, r, n=5, c0='#2ad0e8', c1='#d8fff8', a=.34, seed=0, foot=0.0, tip=.36, base=.62):
+    """a crystal on the nought: flat faces, a skew tip, five times as light as zw's"""
+    g = rng(seed); A = (np.arange(n) + g.uniform(-.14, .14, n)) / n * TAU; q = np.stack([np.cos(A), np.sin(A)], 1) * g.uniform(.86, 1.1, n)[:, None] * r; z = h * (1 - tip) * g.uniform(.93, 1.07, n); R1 = np.concatenate([q * base, np.full((n, 1), -foot)], 1); R2 = np.concatenate([q, z[:, None]], 1); t = V(g.uniform(-.3, .3) * r, g.uniform(-.3, .3) * r, h); p = []; c = []; F = []; lo, hi = C(c0), C(c1); mid = mix(lo, hi, .35)
+    for i in range(n):
+        j = (i + 1) % n; k = len(p); v = 1 + (.16 if i % 2 else -.10); p += [R1[i], R1[j], R2[j], R2[i], R2[i], R2[j], t]; c += [dusky(lo, .25) * v, dusky(lo, .25) * v, mid * v, mid * v, mix(lo, hi, .55) * v, mix(lo, hi, .55) * v, hi]; F += [(k, k + 1, k + 2), (k, k + 2, k + 3), (k + 4, k + 5, k + 6)]
+    s = Skin(np.array(p), F); s.normals(); s.c = np.clip(np.array(c), 0, 1); s.a[:] = a; return s
 CRYS = (('#2ad0e8', '#d8fff8'), ('#ff5ab0', '#ffe0f0'), ('#8a6cff', '#e8dcff'))
 def cluster(p, d, k=1.0, seed=0, n=5, col=0, a=.34, rubble=5, spread=.62):
     """crystals that have grown out of a wall at p along d, with the stones they pushed aside"""
     g = rng(seed); d = unit(np.asarray(d, float)); X = unit(np.cross(d, (.3, .2, 1))); Y = np.cross(d, X); L = []
     for i in range(n):
-        t = i * 2.4 + g.uniform(-.3, .3); s_ = 0 if i == 0 else spread * g.uniform(.6, 1.1); w = unit(d + (X * math.cos(t) + Y * math.sin(t)) * s_); h = k * (3.0 if i == 0 else g.uniform(1.1, 2.1)); r = k * (.52 if i == 0 else g.uniform(.24, .36)); c = CRYS[(col + (1 if i == 3 else 0)) % 3]; q = G.gem(h, r, 6, c[0], .36, .62, seed=seed + i, a=a, foot=k * .8, core=.3); q.c = mix(q.c, np.broadcast_to(C(c[1]), q.c.shape), ss(h * .35, h, q.p[:, 2]) * .75); L.append(at(q, np.asarray(p, float) + (w - d * (w @ d)) * k * .45, aim(w)))
+        t = i * 2.4 + g.uniform(-.3, .3); s_ = 0 if i == 0 else spread * g.uniform(.6, 1.1); w = unit(d + (X * math.cos(t) + Y * math.sin(t)) * s_); h = k * (3.0 if i == 0 else g.uniform(1.1, 2.1)); r = k * (.52 if i == 0 else g.uniform(.24, .36)); c = CRYS[(col + (1 if i == 3 else 0)) % 3]; q = shard(h, r, 6 if i == 0 else 5, c[0], c[1], a, seed + i, k * .8); L.append(at(q, np.asarray(p, float) + (w - d * (w @ d)) * k * .45, aim(w)))
     for i in range(rubble): t = i / max(rubble, 1) * TAU + g.uniform(-.3, .3); w = X * math.cos(t) + Y * math.sin(t); L.append(at(block((k * g.uniform(.45, .8), k * g.uniform(.35, .55), k * g.uniform(.4, .7)), col=pick(g, ('#8a92f4', '#a584e4', '#b8c0ff')), sit=False, wob=.08 * k, seed=seed + i, a=.84), np.asarray(p, float) + w * k * g.uniform(.75, 1.0) + d * k * g.uniform(.0, .3), g.uniform(-40, 40, 3)))
     return fuse(L)
 def slabstone(w, d, h, seed=0, lit=True, col=None):
@@ -170,7 +181,7 @@ def adrift(P, size, seed=0, lamp=None):
     g = rng(seed); L = []
     for i, p in enumerate(np.asarray(P, float)):
         L.append(at(slabstone(size[0], size[1], size[2] * g.uniform(.8, 1.3), seed + i), p, (g.uniform(-4, 4), g.uniform(-4, 4), g.uniform(0, 360))))
-        if lamp and i % lamp == 0: L.append(at(G.gem(.55, .13, 5, AMBER, .5, .4, seed=i, a=.12), p + V(size[0] * .30, 0, .02)))
+        if lamp and i % lamp == 0: L.append(at(shard(.60, .14, 4, AMBER, '#fff0c0', .12, i), p + V(size[0] * .30, 0, .02)))
     return fuse(L)
 def spire(r, h, rh, c=(0, 0), lean_=(0, 0), tip=(0, 0), n=12, wins=(), top=4, seed=0, tile=1.4, n_stars=8, fin='star', cols=None, wall=None, foot=-3.0, head=1.24, stones=10, over=1.20, glass='amber', rings=(.16, .55), base=1.28, w=.9, wh=2.8, topglass='amber', far=False, starr=.30, lip=False, kind='hat', thick=None, z0=None):
     """a tower: r its shaft at the foot, h to the eaves, rh its hat. wins: [(height, turn)] of tall windows; top: how many small windows look out of its swelling head. lean_: how far its head stands off its foot; tip: how far the hat's tip bends on; z0: it begins only there (what is under a roof)"""
@@ -188,12 +199,16 @@ def tooth(h=1.6, w=1.5, d=.6, cap=True):
     o = [(-w / 2, 0), (w / 2, 0), (w * .56, h * .35), (w * .36, h * .72), (0, h), (-w * .36, h * .72), (-w * .56, h * .35)]; s = crisp(slab(o, d, .06, C(BLUE)), 35); dye(s, PALE, ss(.2, 1.0, s.p[:, 2] / h)); s.a[:] = .80; return fuse([s] + ([gold(ball((0, 0, h + .10), .16, GOLD, 6, 4))] if cap else []))
 def lamp_(k=1.0, col=AMBER, a=.10):
     """a light in a gold cage, hanging from the nought"""
-    g = G.gem(.62 * k, .20 * k, 6, col, .42, .42, a=a, seed=2); return fuse([at(g, (0, 0, -.98 * k)), gold(turn([(.26 * k, -.34 * k), (.18 * k, -.20 * k), (.05 * k, -.08 * k), (.03 * k, .02 * k)], 6, GOLD)), gold(turn([(.0, -1.10 * k), (.16 * k, -1.02 * k), (.17 * k, -.92 * k)], 6, GOLD))])
+    g = shard(.62 * k, .20 * k, 6, col, '#ffe9a8', a, 2, tip=.42, base=.42); return fuse([at(g, (0, 0, -.98 * k)), gold(turn([(.26 * k, -.34 * k), (.18 * k, -.20 * k), (.05 * k, -.08 * k), (.03 * k, .02 * k)], 6, GOLD)), gold(turn([(.0, -1.10 * k), (.16 * k, -1.02 * k), (.17 * k, -.92 * k)], 6, GOLD))])
+def flagcloth(w, h, seed=0, rune=2, col='#d02a80', trim='#ffc24a', cut='swallow'):
+    """(a gold rod, its cloth with one of our signs in gold): the top's middle at the nought, face to -y; both keep some light"""
+    s = banner(w, h, C(col), C(trim), seed, .05 * w, cut, n=5, m=7); s.w = np.clip(-s.p[:, 2] / h, 0, 1); s.k[:] = (seed * .37) % 1; dye(s, tone(C(col), .72), ss(-h * .5, -h, s.p[:, 2]) * .5); s.a[:] = .62; e = at(sign(rune, w * .62, .13, .03, '#ffd66a', .22), (0, -.09 * w - .03, -h * .42 - w * .31)); e.w = np.clip(-e.p[:, 2] / h, 0, 1); e.k[:] = (seed * .37) % 1
+    return gold(fuse([at(turn([(.05, 0), (.05, w * 1.2)], 5, GOLD), (-w * .6, 0, 0), (0, 90, 0))] + [ball((q * w * .62, 0, 0), .11, GOLD, 6, 4) for q in (-1, 1)])), fuse([s, e])
 # ---------------------------------------------------------------- the one who sleeps
-def sleeper(P, R, seed=0, col='#25a8c0', light='#8af0e8', belly='#e8e0ff', spine=GOLD, seg=34, sides=9, head_yaw=None, wing=None, k=None, plates=16, wingside=1):
+def sleeper(P, R, seed=0, col='#25a8c0', light='#8af0e8', belly='#e8e0ff', spine='#ffb030', seg=34, sides=9, head_yaw=None, wing=None, k=None, plates=16, wingside=1):
     """a dragon asleep: P from the tip of its tail over its back to where the neck ends, R how thick at each; its chin lies flat at the last point. k: the head's size; wing: (t, length, yaw, drop) one wing laid over its flank"""
     P = np.asarray(P, float); s = pipe(P, R, sides, seg, C(col), ends=('tip', 'round')); s.normals(); up = s.n[:, 2]; dye(s, belly, ss(.0, -.65, up)); dye(s, light, ss(.45, .95, up) * .35); q = noise(s.p[:, 0] * 1.4 + seed, s.p[:, 1] * 1.4, s.p[:, 2] * 1.4); dye(s, '#2a5ac8', ss(.5, .8, q) * .5 * ss(-.2, .3, up)); s.a = np.minimum(s.a, .82); L = [s]; Q = np.array([spline(P, t) for t in np.linspace(0, 1, 80)]); R0 = np.interp(np.linspace(0, 1, 80), np.linspace(0, 1, len(R)), R); D = unit(np.gradient(Q, axis=0))
-    for i in range(plates): j = int(lerp(5, 74, i / (plates - 1))); u = unit(V(0, 0, 1) - D[j] * D[j][2]); h = R0[j] * .85 + .06; p = Q[j] + u * R0[j] * .86; o = [(-.42 * h, 0), (.42 * h, 0), (-.30 * h, h)]; m = np.stack([D[j], unit(np.cross(u, D[j])), u], 1); b = crisp(slab([(-x, z) for x, z in o], h * .22, .01, C(spine)), 30); L.append(at(metal(b, 'gold') if spine == GOLD else b, p, m))
+    for i in range(plates): j = int(lerp(5, 74, i / (plates - 1))); u = unit(V(0, 0, 1) - D[j] * D[j][2]); h = R0[j] * .85 + .06; p = Q[j] + u * R0[j] * .86; o = [(-.42 * h, 0), (.42 * h, 0), (-.30 * h, h)]; m = np.stack([D[j], unit(np.cross(u, D[j])), u], 1); b = crisp(slab([(-x, z) for x, z in o], h * .22, .01, C(spine)), 30); b.a[:] = .5; L.append(at(b, p, m))
     k = k or R[-1] * 2.1; e = P[-1]; d = D[-1]; yaw = math.degrees(math.atan2(d[1], d[0])) + 90 if head_yaw is None else head_yaw; L.append(at(dragonhead(col, light, belly), e, (0, 0, yaw), k))
     if wing: L.append(foldwing(Q, D, R0, *wing, side=wingside, col='#3a3ac8', bone=light))
     return fuse(L)

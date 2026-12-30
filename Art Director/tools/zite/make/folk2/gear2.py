@@ -33,10 +33,14 @@ _Folk = FK.Folk
 # what the game may ask of a townsman (src/folk/person.gd, src/body/man.gd); what is not in the file it takes from the starter's people, whose legs are the hero's
 ALSO = dict(idle_look='idle_look', listen='idle_look', greet='wave', bless='channel_loop', drink='drink', sit_drink='sit', jog='jog', run='run')
 def each(L): return [k for k, _ in FK.flat_(L if isinstance(L, list) else [L])]      # the skins of parts however deep they lie in lists
+MOST = 11450      # triangles for one of them, all in all (the check allows 11500)
 class Folk(_Folk):
     glowing = None      # a number: all of him shines by so much (alpha), the ghost's way
     def save(p, *a, **k):
         if p.glowing is not None: [s.a.__setitem__(slice(None), np.minimum(s.a, p.glowing)) for L in (p.L, p.D) for s, _ in L]; [s.a.__setitem__(slice(None), np.minimum(s.a, p.glowing)) for n, s, _ in p.done if n not in ('iris',)]
+        solid = lambda k, w: p.m.solid(k, w) if isinstance(w, str) else np.asarray(w); p.L, p.D = ([(k, solid(k, w)) for k, w in L] for L in (p.L, p.D)); much = sum(len(k.f) for k, _ in p.L + p.D) + sum(len(k.f) for _, k, _ in p.done) - MOST
+        if much > 0:      # what is over the measure is taken where it shows least
+            import thin; h = [i for i, q in enumerate(p.done) if q[0] in ('hair', 'beard')]; al, had, far = thin.thin(p.L + p.D + [(p.done[i][1], p.done[i][2]) for i in h], much); nl, nd = len(p.L), len(p.D); p.L, p.D = al[:nl], al[nl:nl + nd]; [p.done.__setitem__(i, (p.done[i][0], *q)) for i, q in zip(h, al[nl + nd:])]; print('     %d triangles left out, the dearest %.1f mm' % (had, far * 1000))
         try:      # where his head is in the file, for touch.py
             b = Bend2(p.m, p.build); S = b.S['Head'] * b.size; f = os.path.join(WORK2, 'heads', p.id + '.json'); os.makedirs(os.path.dirname(f), exist_ok=True); json.dump(dict(at=[float(q) for q in b.new['Head'] + (V(0, -.004, 1.690) - b.old['Head']) * S], r=[float(q) for q in V(.080, .100, .118) * S], arm=float(b.S['LeftArm'][1] * b.size)), open(f, 'w'))
         except Exception as x: print('no head for touch.py:', x)

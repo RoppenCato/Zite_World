@@ -169,3 +169,7 @@ def mask_grid(MC, W, H_, dep=.125, nose=.050, u=(-1, 1), v=(.95, -.425), n=(19, 
         h += (.018 + brow) * g_(abs(u), .42, .22) * g_(v, .40 - .10 * (abs(u) - .4) + 4 * brow * (abs(u) - .4), .09) - .022 * g_(abs(u), .40, .20) * g_(v, .19, .11) + .014 * g_(abs(u), .52, .22) * g_(v, -.12, .20)
         h += .020 * g_(u, 0, .20) * g_(v, -.375, .045) + .022 * g_(u, 0, .16) * g_(v, -.50, .05) + .020 * g_(u, 0, .22) * g_(v, -.82, .16); return MC + V(math.sin(a) * w * 1.12, -math.cos(a) * de - h * k - d, v * H_)
     s = cloth(np.array([[face(a, b) for a in np.linspace(*u, n[0])] for b in np.linspace(*v, n[1])]), col, thick); return s, face
+def spot(m, name, parent, at_):
+    """a bone that carries nothing: where the game lets an effect begin. It looks for hand_r hand_l tip mouth chest (mob_fig.gd)"""
+    at_ = np.asarray(at_, float); m.bone(name, parent, at_, at_ + V(0, 0, .04), .001)
+    if hasattr(m, 'noskin'): m.noskin.add(name)

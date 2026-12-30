@@ -9,6 +9,9 @@ const GLIDE := 0.26              ## seconds from one step to the next
 const NIGHT := ["evernight"]     ## light letters on dark ground
 const INK := Color("3a2416")
 const HALO := Color("fff4d2")
+## Where the compass rose lies on each page (Percy, AD): its middle, in shares of the page.
+const ROSE := {"world": Vector2(0.085, 0.51), "crownlands": Vector2(0.085, 0.41), "goldsands": Vector2(0.085, 0.35), "mistveil": Vector2(0.085, 0.51), "stormcoast": Vector2(0.085, 0.50), "evernight": Vector2(0.085, 0.51),
+	"aurenhal": Vector2(0.085, 0.64), "sunblossom": Vector2(0.915, 0.51), "moonwhisper": Vector2(0.915, 0.51), "dragonspine": Vector2(0.915, 0.51), "frostfang": Vector2(0.915, 0.51)}
 const RAIL := 26.0               ## the frame lies so wide over the edge of the picture
 const SERVICE := {"stable": "Stable", "train": "Trainer", "bounty": "Bounties", "inn": "Inn", "shop": "Shop", "smith": "Smith", "tailor": "Tailor", "scribe": "Scribe", "potions": "Potions", "bread": "Food"}
 
@@ -250,7 +253,7 @@ func _quest_words(m: Dictionary) -> Dictionary:
 ## The names of the lands in two rows, where they lie on no town and not on him.
 func _world() -> void:
 	_signs.clear()
-	var taken: Array[Rect2] = [Rect2(_then(_flat(Main.it.hero.at)) - Vector2(20, 20), Vector2(40, 40)), _ribbon().grow(9.0)]
+	var taken: Array[Rect2] = [Rect2(_then(_flat(Main.it.hero.at)) - Vector2(20, 20), Vector2(40, 40)), _ribbon().grow(9.0), _rose(page)]
 	for h: Dictionary in Zones.hubs(): taken.append(Rect2(_then(Vector2(h.x, h.z)) - Vector2(14, 14), Vector2(28, 28)))
 	for z: Dictionary in Zones.zones():
 		var rows := UiPages.name_of(z.id).split(" ")
@@ -302,7 +305,7 @@ func _page() -> void:
 	var zone := "crownlands" if town else page
 	var full := Rect2(Vector2.ZERO, size).grow(-RAIL)
 	var taken: Array[Rect2] = []
-	if not near: taken.append(_ribbon())
+	if not near: taken.append_array([_ribbon(), _rose(page)])
 	if _back().has_area(): taken.append(_back())
 	var tasks := {}
 	for m: Dictionary in _marks:      # where his tasks lead
@@ -585,7 +588,9 @@ func _ribbon() -> Rect2:
 	var w := maxf(UiLook.wide(t[0], 30, UiLook.title), UiLook.wide(t[1], 15, UiLook.strong)) + 136.0
 	return Rect2(size.x * 0.5 - w * 0.5, 2.0, w, 88.0)
 
-## The ribbon goes while he is close by: a town may lie under it, and the way back says the land's name.
+func _rose(id: String) -> Rect2: return Rect2(ROSE[id] * size - Vector2(60.0, 66.5), Vector2(120.0, 120.0)) if ROSE.has(id) else Rect2()
+
+## The ribbon and the rose go while he is close by: a town may lie under them, and the way back says the land's name.
 func _hangs() -> float: return 1.0 - _k if near else _k if _was == "" else 1.0
 
 ## Percy's frame of a page, its corners (the right ones are the left ones, mirrored) and its ribbon. His pictures are drawn at half their size.
@@ -603,6 +608,7 @@ func _wear(id: String, a: float) -> void:
 		_rim.draw_texture_rect(UiPages.dress(id, q), Rect2(0.0, y, k, k), false, c)
 		_rim.draw_texture_rect(UiPages.dress(id, q), Rect2(size.x - k, y, -k, k), false, c)
 	c.a *= _hangs()
+	if piece("compass") and _rose(id).has_area(): _rim.draw_texture_rect(piece("compass"), _rose(id), false, c)
 	t = UiPages.dress(id, "ribbon")
 	var r := _ribbon()
 	for q: Array in [[r.position.x, 56.0, 0, 112], [r.position.x + 56.0, r.size.x - 112.0, 112, 416], [r.end.x - 56.0, 56.0, 528, 112]]:

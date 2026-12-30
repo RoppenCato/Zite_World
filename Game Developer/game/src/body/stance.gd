@@ -10,6 +10,8 @@ static var SIDEW := _slab(Vector3(0.92, 0.08, 0.38), Vector3(-0.36, -0.16, 0.92)
 static var SIDERUN := _slab(Vector3(0.88, 0.10, 0.46), Vector3(-0.46, 0.06, 0.88), Vector3(0.285, -0.13, 0.25), {"k": 18.0, "swing": 1.0, "c": true})
 static var SIDELOW := _slab(Vector3(0.88, 0.14, 0.45), Vector3(-0.44, 0.10, 0.89), Vector3(0.29, -0.16, 0.19), {"k": 14.0, "swing": 0.6, "c": true})      # and as he sneaks
 static var SIDEHIP := _slab(Vector3(0.92, 0.06, 0.38), Vector3(-0.34, -0.30, 0.89), Vector3(0.34, 1.02, 0.26), {})      # and in a dash: from the ground
+## On a mount his thighs lie wide and high: over them and further out
+static var SIDERIDE := _slab(Vector3(0.94, 0.10, 0.33), Vector3(-0.33, 0.04, 0.94), Vector3(0.40, 0.05, 0.20), {"k": 16.0, "swing": 0.4, "c": true})
 ## While he thrusts with the other hand (Strokes.HELD)
 static var SIDEHELD := _slab(Vector3(0.99, 0.0, 0.14), Vector3(-0.14, 0.0, 0.99), Vector3(0.34, -0.13, 0.10), {"k": 22.0, "c": true})
 ## and as a blow gets through to him: drawn in before his breast

@@ -26,6 +26,7 @@ class Ring:
 var _rings: Array[Ring] = []
 var _grown := {}
 var _turn := 0
+var _was := Vector3.INF
 
 func start() -> void:
 	var L := World.level()
@@ -153,6 +154,9 @@ func _soil(x: float, z: float, side: float) -> Vector3:
 
 func tick(eye: Vector3, jump := false) -> void:
 	_turn = (_turn + 1) % _rings.size()
+	var on := (eye - _was) * _rings.size() if not jump and _was.is_finite() and Plants.ahead else Vector3.ZERO      # each ring is laid for where he will be when its turn comes again: on a mount that is 3 m on
+	_was = eye
+	eye += on.limit_length(6.0)
 	for n in _rings.size():
 		var r := _rings[n]
 		Plants._feet(r.mat)

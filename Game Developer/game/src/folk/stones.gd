@@ -12,7 +12,7 @@ const MAKE := 150.0
 
 static var known := {}
 static var bound := "hearthglade"
-static var placed := {}              ## hub: {"x", "z"} from world/places
+static var placed := {}              ## hub: {"x", "z", "y" over the sea, where it stands on a deck} from world/places
 static var _wait := 0.0
 static var _root: Node3D
 static var _nodes := {}              ## hub: {"node", "core", "shaft", "motes", "t"}
@@ -57,9 +57,9 @@ static func spot(hub: String) -> Vector3:
 			var h := Zones.one(hub)
 			q = {"x": float(h.get("x", 0)) + 10.0, "z": float(h.get("z", 0)) + 14.0}
 		if not placed.has(hub): for s: Dictionary in Finds.spots(): if s.kind == "waystone" and s.id == hub: q = s
-		_at[hub] = Vector3(q.x, 0, q.z)
+		_at[hub] = Vector3(q.x, float(q.y) if placed.has(hub) and q.has("y") else World.height(q.x, q.z), q.z)
 	var p: Vector3 = _at[hub]
-	return Vector3(p.x, World.floor_at(p.x, p.z, World.height(p.x, p.z) + 0.5), p.z)
+	return Vector3(p.x, World.floor_at(p.x, p.z, p.y + 0.5), p.z)
 
 ## Before the stone, on the side of the hub's middle.
 static func before(hub: String) -> Vector3:
@@ -109,6 +109,7 @@ static func travel(id: String) -> void:
 		Bus.it.refused.emit("Not while you are fighting")
 		return
 	Mounts.off()
+	Folk.expect(id)
 	if Ui.panel != "": Ui.shut()
 	var h := Hero.it
 	var light := Node3D.new()
@@ -167,7 +168,9 @@ static func home() -> void:
 		return
 	Mounts.off()
 	if Hero.it.moves() or not Hero.it.ground: Bus.it.refused.emit("Stand still for it")
-	else: Combat.cast_free("homeward", CAST, _homeward, {"name": "Homeward Charm", "icon": "homeward_charm"})
+	else:
+		Folk.expect(bound)
+		Combat.cast_free("homeward", CAST, _homeward, {"name": "Homeward Charm", "icon": "homeward_charm"})
 
 static func _homeward() -> void:
 	_wait = CHARM
@@ -236,7 +239,7 @@ static func tick(dt: float) -> void:
 				if d < least:
 					least = d
 					hums = h.id
-		elif d < MAKE + 210.0: _make(h.id)
+		elif d < MAKE + 210.0 and Models.ready("props/waystone"): _make(h.id)
 	var far := e.distance_to(_nodes[hums].node.position) if hums else INF
 	Snd.bed("waystone_loop", (1.0 - smoothstep(3.0, 26.0, far)) * (0.7 if known.has(hums) else 0.35), _nodes[hums].node.position if hums else null)
 

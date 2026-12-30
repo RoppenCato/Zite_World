@@ -6,7 +6,7 @@ func play() -> void:
 		out = ""
 		get_window().size = Vector2i(int(OS.get_environment("W")) if OS.get_environment("W") else 1600, int(OS.get_environment("H")) if OS.get_environment("H") else 900)
 		Ui.it.fit()
-	var only: PackedStringArray = Main.args.get("only", "near,taught,asks,crowd,boss,level,together,fallen,rising").split(",", false)
+	var only: PackedStringArray = Main.args.get("only", "near,taught,asks,rides,crowd,boss,level,together,fallen,rising").split(",", false)
 	Ui.close()
 	Save.began = true
 	Camps.on = false         # nobody but whom the test sets out
@@ -14,6 +14,7 @@ func play() -> void:
 	if "near" in only: await _near()
 	if "taught" in only: await _taught()
 	if "asks" in only: await _asks()
+	if "rides" in only: await _rides()
 	if "crowd" in only: await _crowd()
 	if "boss" in only:
 		for id: String in Main.args.get("of", "king_gloop,vexweave,nyxaroth").split(",", false):
@@ -153,6 +154,27 @@ func _asks() -> void:
 		await pic("marks_%d_words" % m)
 		await secs(6.0)
 		await pic("marks_%d" % m)
+
+## On each of the three mounts the bows stand clear of it, and above his bars.
+func _rides() -> void:
+	var H: UiHud = Ui.it.hud
+	Mobs.clear()
+	Sheet.make("Robin", "warrior", {})
+	Sheet.set_level(60)
+	Sheet.outfit(60, "epic", true)
+	await tp(-150, 1240)
+	Combat.hero.hp = Combat.hero.hp_max
+	H.hush()
+	for m: String in ["mount_moonstag", "mount_emberlion", "mount_starwyrm"]:
+		Mounts.owned[m] = true
+		Folk.mount(m)
+		await until(func() -> bool: return hero().mount != null, 6.0)
+		if not want(hero().mount != null, "he rides the %s" % m): continue
+		await secs(3.0)
+		want(H.vitals.areas().all(func(r: Rect2) -> bool: return r.end.y < H.bars.rect(12).position.y - 90.0 and r.position.y > 60.0 and r.position.x > 0.0), "%s: his bows stand over his bars (%s)" % [m, H.vitals.areas()])
+		await pic("rides_%s" % m)
+		Folk.mount("")
+		await secs(1.5)
 
 func _apart(when: String, u: Unit) -> void:
 	var H: UiHud = Ui.it.hud

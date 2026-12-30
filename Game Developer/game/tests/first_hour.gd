@@ -892,6 +892,9 @@ func _fights(first: Unit) -> void:
 			if n: to = n
 			elif to == null or to.dead or not to in Mobs.list: break
 		# who stands about a boss and helps him comes first, the nearest of them
+		if boss_ == null or boss_.dead:
+			boss_ = null
+			for u in Mobs.list: if u is Boss and not u.dead and u.in_fight and u.far(h) < 40.0: boss_ = u as Boss
 		if boss_:
 			to = boss_
 			for q: Unit in boss_.helpers: if is_instance_valid(q) and not q.dead and not q.out and q in Mobs.list and q.far(h) < 14.0 and (to == boss_ or q.far(h) < to.far(h)): to = q

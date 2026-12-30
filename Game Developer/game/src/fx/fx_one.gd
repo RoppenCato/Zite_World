@@ -232,6 +232,16 @@ func free_all() -> void:
 	_soon.clear()
 
 ## At so many seconds from its beginning.
+## Turned so that +z lies toward the eye: what must not stand before somebody goes behind him (-z) or to his sides (x).
+func to_eye() -> void:
+	var c := fx.get_viewport().get_camera_3d()
+	if c: turn(atan2(c.global_position.x - at.x, c.global_position.z - at.z))
+## Who stands here, when nobody said: the nearest foe within reach.
+func who() -> Unit:
+	if unit: return unit
+	var best: Unit = null
+	for u in Combat.near(at, 2.0): if best == null or u.at.distance_to(at) < best.at.distance_to(at): best = u
+	return best
 func later(s: float, c: Callable) -> void:
 	_soon.append([t + s, c])
 	_soon.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])

@@ -429,18 +429,25 @@ func zithrael_sword_wave_fly(e: FxOne) -> void:
 
 # ---------------------------------------------------------------- how they come, how they change
 
-## A boss wakes: the ground answers, a round of signs in his colour opens under him, light goes up at its rim.  {at, r, school}
+## A boss wakes, and nothing stands before him: the light runs out over the ground from his feet, sparks no higher than his knee, dust to his two sides, and a thin rim of light behind him. Over in 1.2 s.  {at, r: his breadth, school}
 func boss_enter(e: FxOne) -> void:
+	var b := e.num("r", 4.0) * 0.5
 	var r := clampf(e.wide(4.0) * 1.3, 4.0, 13.0)
-	e.ground(1, r, 2.6, {"which": e.style().rune, "grow": 0.9, "turn": 0.5})
-	e.ground(0, r * 1.2, 2.4, {"a": 0.7})
-	for i in 3: e.ground(2, r * 1.9, 0.9, {"d": 0.16 * i, "a": 0.9 - 0.2 * i})
-	e.shell("tube", 1, Vector3(r * 0.95, 4.5 + r * 0.3, r * 0.95), 1.8, {"s0": 0.6, "s1": 1.0, "foot": 0.03, "top": 0.92, "flow": 1.6, "fine": 3.0, "a": 0.42})
-	e.puff(48, 1.8, "b8a890", {"r0": r * 0.3, "r1": r * 1.5, "ball": 0.04, "rise": 0.9, "s0": 0.7, "s1": 2.1, "a": 0.5})
-	e.rock("rubble20", 0.9, 1.4, {"out": 4.0, "up": 6.0, "fall": 13.0, "stone": "7a6e62"})
-	e.swarm(72, 1, 1.7, {"r0": r * 0.4, "r1": r * 1.05, "ball": 0.0, "rise": 6.0, "turn": 1.0, "s0": 0.12, "s1": 0.03, "stretch": 1.4, "spread": 0.5})
-	e.swarm(20, 8, 1.9, {"at": Vector3(0, 1.0, 0), "r0": r * 0.4, "r1": r, "ball": 0.2, "rise": 2.0, "s0": 0.34, "s1": 0.05, "spread": 0.5})
-	e.lamp(r * 2.6, 3.4, 1.4, {"at": Vector3(0, 2.4, 0)})
+	var he := e.who()
+	var tall: float = he.tall if he else b * 2.6
+	var knee := clampf(tall * 0.16, 0.45, 1.4)
+	e.to_eye()
+	e.ground(1, r, 1.2, {"which": e.style().rune, "grow": 0.35, "turn": 0.5})
+	e.ground(0, r * 1.2, 1.2, {"a": 0.6})
+	for i in 3: e.ground(2, r * 1.9, 0.85, {"d": 0.15 * i, "a": 0.95 - 0.2 * i})
+	e.swarm(72, 1, 1.1, {"r0": b * 1.1, "r1": r * 1.5, "ball": 0.0, "tall": 0.1, "rise": knee * 0.7, "s0": 0.11, "s1": 0.03, "stretch": 1.6, "spread": 0.12})
+	for s: float in [-1.0, 1.0]:
+		e.puff(20, 1.15, "b8a890", {"at": Vector3(s * (b * 1.5 + 0.8), 0.1, -b * 0.6), "dir": Vector3(s, 0.12, -0.2), "tight": 0.7, "r0": 0.2, "r1": b * 1.2 + 1.2, "rise": knee * 0.5, "s0": 0.4, "s1": 0.8 + 0.25 * b, "a": 0.42})
+	e.rock("rubble20", 0.8, 1.1, {"out": 5.5, "up": 3.4, "fall": 13.0, "stone": "7a6e62"})
+	var behind := Vector3(0, tall * 0.52, -b * 1.5)
+	e.flare(0, tall * 0.70, tall * 0.95, 1.2, {"at": behind, "a": 0.75})
+	if he and he.node and not he.node.has_meta("fx_coat"): Fx.coat(he.node, str(e.o.get("school", "light")), 0.8, 0.0, 0.03)
+	e.lamp(r * 2.4, 4.2, 1.1, {"at": behind + Vector3(0, tall * 0.25, -0.5)})
 ## And at his new act: a cry of light out of him.  {unit, at, r, school}
 func boss_act(e: FxOne) -> void:
 	var r := clampf(e.wide(4.0), 3.0, 12.0)
@@ -453,7 +460,7 @@ func boss_act(e: FxOne) -> void:
 	e.ground(11, r * 1.7, 1.5, {"a": 0.8})
 	e.swarm(72, 1, 1.2, {"at": up, "r0": 0.4, "r1": r * 1.8, "s0": 0.11, "s1": 0.02, "stretch": 1.8, "fall": 3.0})
 	e.swarm(32, e.style().bit, 1.5, {"at": up, "kinds": e.style().kinds, "r1": r * 1.4, "rise": 1.5, "s0": 0.34, "s1": 0.08, "spin": 3.0, "spread": 0.25})
-	e.puff(32, 1.6, "b0a090", {"r0": r * 0.3, "r1": r * 1.7, "ball": 0.04, "rise": 0.8, "s0": 0.7, "s1": 2.0, "a": 0.45})
+	e.puff(32, 1.4, "b0a090", {"r0": r * 0.9, "r1": r * 2.1, "ball": 0.04, "rise": 0.4, "s0": 0.5, "s1": 1.3, "a": 0.36})      # low, and away from him
 	e.lamp(r * 2.8, 4.0, 0.9, {"at": up})
 
 ## The King's second act: the hall is open to the night. {at, r: the hall}

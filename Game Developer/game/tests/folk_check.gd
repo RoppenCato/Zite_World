@@ -24,6 +24,7 @@ func _all() -> void:
 		_through(c)
 	_bounties()
 	_sunken()
+	_points()
 	_offers()
 	_stalls()
 	_towns()
@@ -133,6 +134,11 @@ func _quests() -> void:
 						want((Loot.of(m).get("things", []) as Array).any(func(q: Dictionary) -> bool: return q.id == t.of), "%s: a %s carries it" % [where, m])
 						if t.has("at"): want(m not in t.from or not Quests.homes([m]).is_empty(), "%s: %s lives somewhere" % [where, m])
 					if t.has("at"): want((Quests.place(t.at).get("mobs", []) as Array).any(func(q: Dictionary) -> bool: return q.id in t.from), "%s: who carries it lives there" % where)
+					var best := 0.0      # Vera's walk: six scales of wyverns two thousand metres away and far under her level
+					for m: String in t.get("from", []):
+						for q: Dictionary in Loot.of(m).get("things", []): if q.id == t.of: best = maxf(best, float(q.share))
+						want(Quests.homes([m]).any(func(a: Dictionary) -> bool: return a.zone == r.zone and int(a.mobs.filter(func(q: Dictionary) -> bool: return q.id == m)[0].levels[1]) >= int(r.level) - 6), "%s: a %s lives in the quest's own land and is not far under him" % [where, m])
+					if t.get("from", []): want(best > 0.0 and float(t.n) / best <= 10.5, "%s: it needs about %d fells" % [where, roundi(float(t.n) / maxf(best, 0.01))])
 				_: want(false, "%s: a kind of task (%s)" % [where, t.kind])
 		for k: String in ["pick", "gift", "with"]:
 			for s: Dictionary in r.get(k, []):
@@ -376,10 +382,35 @@ func _towns() -> void:
 			want(W.size() == 18 and W.all(func(w: Dictionary) -> bool: return w.item.kind == "scroll" and (int(w.item.upto) >= z)), "the scribe of the city has scrolls for level %d" % z)
 
 ## Who has nothing for his class does not offer to make it; a scribe reads first what he gave himself, then what stays for certain.
+## "North of here": the first such word in what the giver says to whoever asks the way points to one of the places he means (the stair stood in the north and Emrys said east).
+func _points() -> void:
+	var D := {"north": Vector2(0, -1), "south": Vector2(0, 1), "east": Vector2(1, 0), "west": Vector2(-1, 0)}
+	var words := RegEx.create_from_string("(?i)(look )?\\b((?:north|south)-(?:east|west)|north|south|east|west)\\b")
+	for id: String in Quests.table():
+		var r: Dictionary = Quests.table()[id]
+		var w := words.search(r.wait)
+		if w == null or w.get_string(1): continue
+		var way := Vector2.ZERO
+		for p: String in w.get_string(2).to_lower().split("-"): way += D[p]
+		var to: Array = []
+		for t: Dictionary in r.tasks:
+			if t.kind == "talk": for who: String in _each_of(t.of): to.append(Zones.one(Folk._of[who].hub))
+			elif t.kind == "reach": to.append(Quests.place(t.of))
+			elif t.has("at"): to.append(Quests.place(t.at))
+			elif t.kind in ["kill", "boss"]: to.append_array(Quests.homes(_each_of(t.of), int(r.level)))
+			elif t.get("from", []): to.append_array(Quests.homes(t.from, int(r.level)))
+		if to.is_empty(): continue
+		var off := 180.0
+		for who: String in _each_of(r.giver):
+			var h := Zones.one(Folk._of[who].hub)
+			for p: Dictionary in to: off = minf(off, absf(rad_to_deg(way.angle_to(Vector2(p.x - h.x, p.z - h.z)))))
+		want(off <= 60.0, "%s: '%s' points there (%d degrees beside it)" % [id, w.get_string(2), roundi(off)])
+
 func _offers() -> void:
 	for c: String in ["warrior", "magician"]:
 		_start(c, 6)
 		for r: Dictionary in Data.table("npcs").people:
+			if "sell" in r.does: want(Speech._choices(r.id).any(func(q: Array) -> bool: return q[0] == "I have something to sell"), "%s buys from a %s" % [r.id, c])
 			if not r.has("craft"): continue
 			var says: bool = Speech._choices(r.id).any(func(q: Array) -> bool: return q[0] == "Can you make me something?")
 			want(says == not Craft.list(r.craft, c).is_empty(), "%s offers a %s to make something: %s" % [r.id, c, str(says)])

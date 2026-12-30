@@ -37,5 +37,6 @@ A number he has not judged is "pending".
 ## Harvested
 
 - 2026-12-30: the start file (Baldr's own Godot starter had the same hole) and four lessons on testing and sharing work, two traps of Godot. Committed in Baldr, not pushed: that is Robin's to say.
+- 2026-12-30, evening: the check that reads shaders and says how much it read, the queue that waits as long as somebody plays, tests that press buttons without a screen, and the stranger through every new thing on the day it lands. Tried in the starter; committed in Baldr, not pushed.
 - **A check that is cut off must not be green.** `tools/check.sh` stopped the import after 100 s and took an empty answer for a clean one; with a few hundred new files it said "every script parses" of a game it had not read (Vera, 2026-12-30). Now the reading ends with a line of its own, and without that line it is a fault. For Baldr: the same file lies in the starter `godot-3d`.
 

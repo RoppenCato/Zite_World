@@ -16,15 +16,13 @@ Installs, downloads, costs, publishing anywhere but the repo he gave, deleting, 
 
 ## Where I am
 
-2026-12-30, afternoon. The first list is built. Robin has added ten things (`additions.md`; how far each is: `plan-chapter-1.md`). On `main` and looked at:
-
-- drops that fly out in their light, bosses give rare or better; the smith, the tailor and the scribe in nine towns with their board; 96 pieces of made gear with a look of their own; bags on pegs; scrolls, five places on a piece; the Book of Beasts (J); the little dragon at his side; the Dawn Stair in Golden Sands.
+2026-12-30, afternoon. The first list is built, and Robin's ten additions (`additions.md`) are all on `main`; how far each is: `plan-chapter-1.md`.
 
 Still under way:
 
-- **Keith:** the weather, then the look under water. **Neil:** what the elixirs do to him, then diving. **Dale:** the dragon's quest, then the sunken chests. **Stan:** the dragon's breath, scrolls, the scene at dawn. **Curt:** Scarab Dunes, too hard for the warrior of 24. **Chuck:** the last steps of the Dawn Stair.
-- **Looking at it afresh:** Norm (everything used at once: is a fight still a fight; coins), Vera (does a stranger find the new things), Ross (the first hour, with loot).
-- **Then I:** all of it from `Try.bat`, the whole test round on the last commit, the frame rate, the packed program, worktrees away (`team.sh done`), the report.
+- **Norm:** everything used at once, two real fights, first scrolls that are felt. **Glenn:** Vera's points on the boards, the light of a scroll. **Ross:** what lies beside the road to Millbrook, an hour in each later zone with loot, the dragon's quest by a player. **Chuck:** the last steps of the Dawn Stair. **Curt:** the nineteen bosses once more with all that is new. **Vera:** walks through the new things as a stranger.
+- **Waits for the screen** (somebody plays on this computer since 13:27; nothing with a picture goes beside it): the dawn scene in Stan's light, him diving in Keith's water, the sunken chests, Firefly and Bigly after their mending, the Dunes, the `Try.bat` board, Glenn's boards at both sizes.
+- **Then I:** the whole test round on the last commit, the frame rate at 3440x1440, the packed program, worktrees away (`team.sh done`), the report.
 
 ## The last report
 

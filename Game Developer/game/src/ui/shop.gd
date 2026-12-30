@@ -52,6 +52,7 @@ func fresh() -> void:
 		if not w.has("cost"): w.cost = maxi(1, int(w.item.get("worth", 1)) * 4)
 		_row(i, w)
 	into = body
+	if L.is_empty(): note("Nothing lies here." if _back else str(what.get("words", ""))).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER      # a tailor who has nothing for a warrior says that he buys
 	_scroll.set_deferred("scroll_vertical", roll)
 
 func _row(i: int, w: Dictionary) -> void:

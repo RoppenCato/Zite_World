@@ -2,6 +2,10 @@ extends Bot
 ## ALL a hero made, saved, left, gone on with: he stands where he stood with what he had; a second hero knows nothing of him; the settings hold; a save of a newer game is let be; a broken one is seen
 
 func play() -> void:
+	if DisplayServer.get_name() == "headless":      # what must hold is tried all the same, only without pictures
+		out = ""
+		get_window().size = Vector2i(int(OS.get_environment("W")) if OS.get_environment("W") else 1600, int(OS.get_environment("H")) if OS.get_environment("H") else 900)
+		Ui.it.fit()
 	Ui.open("title")
 	await secs(0.3)
 	await _make("Asta")

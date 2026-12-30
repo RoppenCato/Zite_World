@@ -1,4 +1,5 @@
 extends Bot
+## things=1: does a way on foot lead to everything a quest asks him to gather, to every chest and herb? From each of them outwards till one is 30 m off; also how far about it is for one who sees it before him. Under a minute.
 ## Where can one fall in and not get out again? A net of half a metre over every hub (and lair): from its waystone he goes everywhere his feet carry him, and falls wherever he can; then from every such place back. What has no way back is a trap. And which of the people nobody gets to.
 ##     FLAGS=--headless T=900 MOST=880 sh tools/play.sh traps C:/folder [hub=aurenhal,millbrook or hub=lairs]        a line for each true trap: where he falls, how deep; all=1 says every place the net found; tries=30: so many of a town's suspects, the largest first, are run at by his own feet      Owner: Ross
 
@@ -12,11 +13,71 @@ func play() -> void:
 	Camps.on = false
 	Mobs.clear()
 	await secs(0.5)
+	if Main.args.has("things"): return _things()
 	var what := str(Main.args.get("hub", ""))
 	for h: Dictionary in Zones.hubs() + Zones.areas():
 		if what == "lairs" and h.get("boss", "") == "" or what == "" and h.has("mobs") or not what in ["", "lairs"] and not h.id in what.split(","): continue
 		await _look(h)
 		await step()
+
+const OUT := 30.0
+func _things() -> void:
+	var L := []
+	for id: String in Quests.table():
+		var T: Array = Quests.row(id).tasks
+		for i in T.size():
+			if T[i].kind != "gather" or not T[i].has("at"): continue
+			var j := 0
+			for v: Vector3 in Finds.places(id + str(i), Quests.place(T[i].at), int(T[i].n) * 2 + 2):
+				j += 1
+				L.append(["%s, %s %d of %d" % [id, T[i].of, j, int(T[i].n) * 2 + 2], v])
+	for q: Dictionary in Finds.spots(): if q.kind in ["chest", "herb"]:
+		var v := Finds._aside(q)
+		if v == Vector2.INF: say("!! %s stands nowhere" % q.id)
+		else: L.append([q.id, Vector3(v.x, 0, v.y)])
+	var bad := 0
+	for q: Array in L:
+		var o := _comes(q[1])
+		if o.out: continue
+		bad += 1
+		say("!! %s at %.1f, %.1f: nobody comes there on foot; shut in with %d places, up to %.0f m off" % [q[0], q[1].x, q[1].z, o.n, o.far])
+	say("%d things, %d of them out of reach" % [L.size(), bad])
+
+## Backwards from a thing: from where could he have stepped here? The farthest first, so in the open it is out at once. He takes it from 2 m off (Finds.near).
+func _comes(v: Vector3) -> Dictionary:
+	var open_ := []
+	var seen := {}
+	for i in range(-3, 4): for j in range(-3, 4):
+		var x := v.x + i * S
+		var z := v.z + j * S
+		if Vector2(i, j).length() * S > 1.8: continue
+		var w := Vector3(x, maxf(World.floor_at(x, z, World.height(v.x, v.z) + 1.0), World.water(x, z) - 1.1), z)
+		if World.push(w, 0.4).distance_to(w) > 0.25: continue
+		seen[Vector3i(i, j, roundi(w.y / 0.6))] = true
+		open_.append([0.0, Vector2i(i, j), w])
+	var far := 0.0
+	var n := 0
+	while open_.size() and n < 40000:
+		var k := open_.size() - 1
+		for i in range(maxi(0, k - 60), k): if open_[i][0] > open_[k][0]: k = i
+		var q: Array = open_.pop_at(k)
+		n += 1
+		far = maxf(far, q[0])
+		if q[0] > OUT: return {"out": true, "n": n, "far": far}
+		var p: Vector3 = q[2]
+		for d: Vector2i in N8:
+			var c: Vector2i = q[1] + d
+			var x := v.x + c.x * S
+			var z := v.z + c.y * S
+			for up: float in [0.7, 3.5]:
+				var y := maxf(World.floor_at(x, z, p.y + up), World.water(x, z) - 1.1)
+				var key := Vector3i(c.x, c.y, roundi(y / 0.6))
+				if seen.has(key) or p.y - y > (UP if d.x == 0 or d.y == 0 else UP * 1.41): continue
+				var w := Vector3(x, y, z)
+				if World.push(w, 0.4).distance_to(w) > 0.25 or _barred(w, p): continue
+				seen[key] = true
+				open_.append([Vector2(x - v.x, z - v.z).length(), c, w])
+	return {"out": false, "n": n, "far": far}
 
 ## A rail or a wall between two places of the net: he walks at the height he comes from, and only then falls.
 func _barred(p: Vector3, w: Vector3) -> bool:

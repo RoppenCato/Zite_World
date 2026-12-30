@@ -1,7 +1,6 @@
 extends UiPanel
-## The smith, the tailor and the scribe: at the left what they make for him, one row for each place he wears it, his own level's first; at the right the piece on himself, what it needs, and Make. what: {"who": "smith" | "tailor" | "scribe", "npc": name}. Owner: Glenn. The rules are Craft's (Norm).
+## The smith, the tailor and the scribe: at the left what they make for him, one row for each place he wears it, his own level's first; at the right the piece on himself, what it needs, and Make. what: {"who": "smith" | "tailor" | "scribe", "npc": id}. Owner: Glenn. The rules are Craft's (Norm).
 
-const WORDS := {"smith": "Bring me the makings and I bring the hammer", "tailor": "Bring me the makings and I bring the needle", "scribe": "Bring me the makings and I bring the patience"}
 const EYE := {"head": [3.0, 1.55], "shoulders": [2.6, 1.34], "chest": [3.0, 1.14], "hands": [3.2, 0.96], "legs": [3.0, 0.70], "feet": [2.6, 0.34]}      ## how near the eye stands, and how high it looks
 const SHOWS := 1.35            ## so long the hammer, the needle, the pen goes before the piece shows: Melvin, SD's sounds go by it
 const ORDER := ["weapon", "offhand", "head", "shoulders", "chest", "hands", "legs", "feet"]
@@ -62,7 +61,8 @@ func fresh() -> void:
 			_id = ""
 		_asked = what
 	if _asked.is_empty(): return
-	heading = str(_asked.get("npc", {"smith": "The smith", "tailor": "The tailor", "scribe": "The scribe"}.get(_asked.who, "")))
+	heading = {"smith": "The smith", "tailor": "The tailor", "scribe": "The scribe"}.get(_asked.who, "")
+	if _asked.get("npc", ""): heading = str(Folk.who(str(_asked.npc)).get("name", _asked.npc))
 	_list = Craft.list(_asked.who, Sheet.cls)
 	_tiers.clear()
 	for q: Dictionary in _list: if not UiBagTools.is_bag(q.item) and not int(q.item.tier) in _tiers: _tiers.append(int(q.item.tier))

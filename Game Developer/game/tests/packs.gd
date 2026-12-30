@@ -166,7 +166,17 @@ func _craft() -> void:
 		Ui.close()
 		await secs(0.2)
 
-## The makers who have nothing for him say so, and the board stands whole.
+	# every one of them in the towns, as the talk opens them
+	Sheet.make("Robin", "warrior", {})
+	Sheet.set_level(12)
+	var makers: Array = Data.table("npcs").people.filter(func(r: Dictionary) -> bool: return r.get("craft", "") != "")
+	want(makers.size() >= 9, "the towns have makers (%d)" % makers.size())
+	for r: Dictionary in makers:
+		Speech.craft(r.id)
+		await secs(0.1)
+		if not ("craft" in Ui.shown and Ui.get_panel("craft").heading == r.name and Ui.get_panel("craft")._asked.who == r.craft): want(false, "%s, the %s, opens the board under his name" % [r.name, r.craft])
+		Ui.close()
+	# the makers who have nothing for him say so, and the board stands whole.
 	for q: Array in [["magician", "smith"], ["warrior", "scribe"]]:
 		Sheet.make("Robin", q[0], {})
 		if Craft.list(q[1], q[0]): continue

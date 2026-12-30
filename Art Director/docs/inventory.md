@@ -32,5 +32,7 @@
 | The Evernight's castle | finished, 18 pieces | seen from the court the front gable hides the keep's dragon |
 | Nature of all nine lands | finished |  |
 | Folk, 57 | finished | dwarves' beards go through their arms in some movements; north_chief's cloak stiff when she sits; lastlight_m and _f have quiet outlines |
+| Mouse pointers, five at 48 and 64 | finished | not yet seen as a live pointer |
+| The ! and ? over people, and small for the maps | finished | the small ones wait for the new map |
 
 **Looked at in the running game** (2026-12-30, stills): all bosses, all creatures, the ten hubs, both classes. What that showed: `out\30-seen-in-the-game\NOTES.md`. Not looked at there: movement, the weapons and icons one by one, most ruins, the mounts, most townspeople. What the game must know is in `out\FOR-THE-GAME.md`.

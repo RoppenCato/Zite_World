@@ -25,6 +25,9 @@ var _was := ""                   ## the page it comes from, while it goes from o
 var _k := 1.0
 var _his := ""                   ## the page of the place he is in
 var _things: Array = []          ## what can be pointed at: {"kind", "at": Vector2 in metres, "p": on the glass, "r", ...}
+var _marks: Array = []           ## what UiMap says there is, and the waystones, read once each time it is gathered
+var _stones: Array = []
+var _who := {}                   ## a town: who serves there, in words
 var _names: Array = []           ## [words, place, size, font, colour]
 var _signs: Array = []           ## the lands' names on the world: [land, place of the first row, rows]
 var _over := {}
@@ -88,6 +91,7 @@ func begin() -> void:
 	var h := Main.it.hero.at
 	_his = UiPages.at(h.x, h.z)
 	near = false
+	_who.clear()
 	_over = {}
 	_lit = ""
 	_held = false
@@ -216,8 +220,16 @@ func _gather() -> void:
 	_things.clear()
 	_names.clear()
 	if size.x < 10.0 or Main.it == null or Main.it.hero == null: return
+	_marks = UiMap.marks()
+	_stones = Folk.waystones()
 	if page == "world": _world()
 	else: _page()
+	if _over:      # what is under the pointer stays under it
+		var was := _over
+		_over = {}
+		for o: Dictionary in _things: if _same(o, was): _over = o
+
+static func _same(a: Dictionary, b: Dictionary) -> bool: return not a.is_empty() and not b.is_empty() and a.kind == b.kind and a.at == b.at and a.title == b.title
 
 func _add(kind: String, at: Vector2, r: float, more := {}) -> Dictionary:
 	var o := {"kind": kind, "at": at, "r": r, "off": Vector2.ZERO, "title": "", "text": "", "foot": "", "dim": false, "id": ""}
@@ -228,6 +240,9 @@ func _add(kind: String, at: Vector2, r: float, more := {}) -> Dictionary:
 func _quest_words(m: Dictionary) -> Dictionary:
 	var name_ := str(UiQuestTools.row(str(m.id)).get("name", ""))
 	var w := str(m.get("words", ""))
+	for q in Quests.log: if q.id == m.id and m.kind == "area":      # how far he is with it
+		var T: Array = Quests.row(q.id).tasks
+		for i in T.size(): if Quests.keyed(T[i].words) == w and int(T[i].n) > 1: w += "  %d / %d" % [int(q.counts[i]), int(T[i].n)]
 	return {"id": m.id, "dim": m.get("dim", false) or quest != "" and m.id != quest or mob != "", "title": name_ if name_ else w, "text": w if w != name_ else "", "mark": m.kind}
 
 ## The names of the lands in two rows, where they lie on no town and not on him.
@@ -251,7 +266,8 @@ func _world() -> void:
 				bad = on_
 				best = r.position
 		_signs.append([z, best + Vector2(w * 0.5, 23.0), rows])
-	for m: Dictionary in UiMap.marks():
+		taken.append(Rect2(best, s))
+	for m: Dictionary in _marks:
 		if m.kind == "area" and (quest == "" or m.id == quest): _add("task", _flat(m.at), 9.0, _quest_words(m))
 	for h: Dictionary in Zones.hubs(): _hub(h, 11.0)
 	for q: Dictionary in _homes: _add("home", q.at, 20.0, {"title": q.area, "text": UiPages.name_of(q.zone)})
@@ -259,17 +275,19 @@ func _world() -> void:
 func _hub(h: Dictionary, r: float) -> Dictionary:
 	var c := Vector2(h.x, h.z)
 	var stone := {}
-	for w: Dictionary in Folk.waystones(): if w.id == h.id: stone = w
+	for w: Dictionary in _stones: if w.id == h.id: stone = w
 	var lit: bool = stone.get("known", false)
-	var who := {}
-	for f: Person in Folk.people.values(): if UiMap.serves(f, h.id): who[SERVICE[UiMap.serves(f, h.id)]] = true
-	var words := ", ".join(who.keys())
+	if not _who.has(h.id):
+		var who := {}
+		for f: Person in Folk.people.values(): if UiMap.serves(f, h.id): who[SERVICE[UiMap.serves(f, h.id)]] = true
+		_who[h.id] = ", ".join(who.keys())
+	var words: String = _who[h.id]
 	var town := _add("hub", c, r, {"id": h.id, "lit": lit, "title": h.name, "text": words + ("\n" if words else "") + ("A waystone you know" if lit else "You have not touched its waystone"),
 		"foot": "" if travels and not lit else "Click to travel" if travels else ""})
 	var best := {}      # one sign for the whole town
 	var rows := []
 	var rank := func(m: Dictionary) -> int: return (2 if m.kind == "?" else 1) - (4 if m.get("dim", false) else 0)
-	for m: Dictionary in UiMap.marks():
+	for m: Dictionary in _marks:
 		if not m.kind in ["!", "?"] or quest and m.id != quest or _flat(m.at).distance_to(c) > float(h.r) + 30.0: continue
 		if page == "world" and m.get("dim", false): continue
 		if best.is_empty() or rank.call(m) > rank.call(best): best = m
@@ -283,7 +301,7 @@ func _page() -> void:
 	var full := Rect2(Vector2.ZERO, size).grow(-6.0)
 	var taken: Array[Rect2] = []
 	var tasks := {}
-	for m: Dictionary in UiMap.marks():      # where his tasks lead
+	for m: Dictionary in _marks:      # where his tasks lead
 		if m.kind != "area" or not full.has_point(_then(_flat(m.at))) or Zones.at(m.at.x, m.at.z) != zone: continue
 		var same := _things.filter(func(o: Dictionary) -> bool: return o.kind == "task" and o.at.distance_to(_flat(m.at)) < 5.0)
 		if same:      # two tasks in one place: one ring that says both
@@ -298,7 +316,7 @@ func _page() -> void:
 		tasks[q.id] = true
 		_add("home", q.at, float(q.r), {"title": q.area, "text": "Level %d to %d" % [q.levels[0], q.levels[1]] if q.levels[0] != q.levels[1] else "Level %d" % int(q.levels[0])})
 	var all := UiPages.places(zone)
-	var marked := func(kinds: Array) -> Array: return UiMap.marks().filter(func(m: Dictionary) -> bool: return m.kind in kinds and full.has_point(_then(_flat(m.at))) and Zones.at(m.at.x, m.at.z) == zone)      # what is in the next land stands on its page
+	var marked := func(kinds: Array) -> Array: return _marks.filter(func(m: Dictionary) -> bool: return m.kind in kinds and full.has_point(_then(_flat(m.at))) and Zones.at(m.at.x, m.at.z) == zone)      # what is in the next land stands on its page
 	for q: Dictionary in all:
 		if q.kind != "hub": continue
 		if town or near and q.found: continue
@@ -354,7 +372,7 @@ func _town(marked: Callable, taken: Array[Rect2], all: Array, town: bool) -> voi
 	var P := PackedVector2Array()
 	var hard := []
 	var set_: Array[Dictionary] = []
-	for w: Dictionary in Folk.waystones():
+	for w: Dictionary in _stones:
 		if not full.has_point(_then(_flat(w.at))): continue
 		if not w.known and not UiMap.been(str(Zones.one(w.id).get("zone", ""))): continue
 		set_.append(_add("stone", _flat(w.at), 14.0, {"id": w.id, "lit": w.known, "title": w.name, "text": "A waystone you know" if w.known else "Touch it to travel here", "foot": "Click to travel" if travels and w.known else ""}))
@@ -446,7 +464,7 @@ func _draw_sheet() -> void:
 		_sheet.draw_arc(on(o.at), rr, 0.0, TAU, 72, Color(0.36, 0.16, 0.02, 0.8), 5.5, true)
 		_sheet.draw_arc(on(o.at), rr, 0.0, TAU, 72, Color(1.0, 0.83, 0.30), 3.0, true)
 	for n: Array in _names: _ink(n[0], n[1], n[2], n[3], n[4])
-	for o: Dictionary in _things: _draw_thing(o, on(o.at) + o.off, not _over.is_empty() and is_same(o, _over))
+	for o: Dictionary in _things: _draw_thing(o, on(o.at) + o.off, is_same(o, _over))
 	if page != "world":
 		for q: Dictionary in _homes: if q.zone == page: _face(on(q.at), clampf(float(q.r) * per() * 0.6, 22.0, 40.0))
 	_draw_him()
@@ -595,7 +613,7 @@ func _point(p: Vector2) -> void:
 		UiPages.only([page, _lit])
 		UiPages.ahead(_lit)
 	if _over.is_empty(): return Ui.it.tip.away(self)
-	if was.is_empty() or not is_same(was, _over): Ui.it.tip.lay(UiCard.words(_over.title, _over.text, _over.foot), self)
+	if not _same(was, _over): Ui.it.tip.lay(UiCard.words(_over.title, _over.text, _over.foot), self)
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:

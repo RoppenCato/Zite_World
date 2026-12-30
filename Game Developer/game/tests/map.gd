@@ -65,6 +65,13 @@ func _open() -> void:
 	say("a page is read in %.0f ms (ahead of time in the game), the map opens in %.1f ms" % [read, (Time.get_ticks_usec() - t) / 1000.0])
 	await _frames(1)
 	want("map" in Ui.shown, "its key opens it")
+	for p: String in ["sunblossom", "world", "aurenhal"]:
+		M._turn(p)
+		t = Time.get_ticks_usec()
+		for i in 10: M._gather()
+		var ms := (Time.get_ticks_usec() - t) / 10000.0
+		want(ms < 6.0, "what is on %s is gathered in %.1f ms, twice a second" % [p, ms])
+	M._turn("sunblossom")
 	want(M.page == "sunblossom" and M._k >= 1.0, "on the land he is in, whole at once (%s)" % M.page)
 	want(M.get_global_rect().get_area() > Ui.stage().size.y * Ui.stage().size.y * 0.8, "large (%s)" % M.size)
 	await secs(0.4)
@@ -252,3 +259,9 @@ func _apart(l: String) -> void:
 		if not Rect2(Vector2.ZERO, M.size).encloses(r): want(false, "%s: %s is cut by the edge" % [l, n[0]])
 		for i in R.size(): if R[i].intersects(r): want(false, "%s: %s lies on %s" % [l, n[0], M._names[i][0]])
 		R.append(r)
+	if l != "world": return
+	for i in M._signs.size():
+		for j in i:
+			var a: Vector2 = M._signs[i][1]
+			var c: Vector2 = M._signs[j][1]
+			want(absf(a.y - c.y) > 56.0 or absf(a.x - c.x) > 150.0, "%s and %s keep apart" % [M._signs[i][0].name, M._signs[j][0].name])

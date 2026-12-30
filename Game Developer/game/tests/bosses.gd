@@ -79,6 +79,7 @@ func one(id: String, at: Vector3) -> void:
 		var reach := 24.0 if far else 2.2
 		# his feet: 5.5 metres a second, held by what holds them
 		var stand: Vector3 = u.at + (h.at - u.at).normalized() * (u.r + h.r + (12.0 if far else 1.4))
+		if stand.distance_to(b.middle()) > float(b.lair.r) * 0.9: stand = b.middle()      # he does not let himself be driven out
 		var go_ := Trial.step(stand) if well else (stand - h.at).limit_length(1.0) * (1.0 if h.at.distance_to(stand) > 0.6 else 0.0)
 		if h.can_move() and go_ != Vector3.ZERO and Combat.Std._c.is_empty():
 			var p := World.push(h.at + go_ * 5.5 * h.pace() * F, 0.35)
@@ -86,6 +87,7 @@ func one(id: String, at: Vector3) -> void:
 		if swing <= 0.0 and not u.dead and u.far(h) < reach and h.can_act() and not u.is_("gone"):
 			swing = 1.5
 			Combat.harm(h, u, dps * 1.5, {"id": "swing", "school": "fire" if far else "physical"})
+		if Main.args.has("trace") and fmod(t, 4.0) < F: say("  t %.0f %s %s hp %.2f, he %.0f m from the middle, %.0f from %s (hp %.0f, %.0f m up), auras %s, walks %s, danger %.1f" % [t, b.st, b.move.o.id if b.move else "-", b.share(), h.at.distance_to(b.middle()), u.far(h), u.id, u.hp, u.at.y - h.at.y, h.auras.map(func(a: Dictionary) -> String: return a.id), go_, Trial.danger(h.at)])
 		bad = bad + F if b.st in ["calm", "home"] and t > 12.0 else 0.0
 		if bad > 6.0: return say("!! %s stands about (%s), he is %.0f m from its middle" % [id, b.st, h.at.distance_to(b.middle())])
 	var want_: Array = b.specials.map(func(s: Dictionary) -> String: return s.id)

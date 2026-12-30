@@ -76,6 +76,13 @@ static func danger(p: Vector3) -> float:
 static func step(want: Vector3) -> Vector3:
 	var at := Combat.hero.at
 	var here_ := danger(at)
+	if here_ <= 0.0:      # straight there, unless that leads into something
+		var u := want - at
+		u.y = 0.0
+		if u.length() < 0.5: return Vector3.ZERO
+		u = u.normalized()
+		if danger(at + u * 1.2) <= 0.0 and danger(at + u * 2.5) <= 0.0: return u
+		return Vector3.ZERO
 	var best := Vector3.ZERO
 	var least := here_ * 10.0 + at.distance_to(want) * 0.12
 	for ring: float in [1.2, 2.5, 4.0, 6.0, 9.0]:
@@ -83,7 +90,7 @@ static func step(want: Vector3) -> Vector3:
 			var u := Vector3(sin(TAU * i / 16.0), 0, cos(TAU * i / 16.0))
 			var p := at + u * ring
 			if Vector2(World.push(p, 0.4).x - p.x, World.push(p, 0.4).z - p.z).length() > 0.1: continue
-			var s := danger(p) * 10.0 + p.distance_to(want) * 0.12 + ring * 0.25
+			var s := danger(p) * 10.0 + p.distance_to(want) * 0.12 + ring * 0.3
 			if s < least - 0.05:
 				least = s
 				best = u

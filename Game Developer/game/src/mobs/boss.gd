@@ -113,7 +113,7 @@ func helper(id_: String, at_: Vector3, level_ := 0, more := {}) -> Mob:
 	m.owner_ = self
 	m.home = m.at
 	m.K.lies = 1.5
-	if m.K.way == "ambusher": m.st = "calm"
+	m.st = "calm"
 	if m.K.post: m.passive = true
 	Mobs.add(m)
 	m.in_fight = began

@@ -1,5 +1,5 @@
 extends Bot
-## The world's light on every kind of material, side by side: a ball and a box of each, the hero, a lamp in two colours.      sh tools/play.sh light C:/folder        at=x,z  hours=9,17,22
+## The world's light on every kind of material, side by side: a ball and a box of each, the hero, a lamp in two colours. First: a lamp that is taken away goes out.      sh tools/play.sh light C:/folder        at=x,z  hours=9,17,22
 func play() -> void:
 	Save.began = true
 	Ui.it.hud.unseen = true
@@ -7,6 +7,7 @@ func play() -> void:
 	var o := Vector3(float(a[0]), 0, float(a[1]))
 	if Main.args.has("at"): await tp(o.x, o.z)
 	else: o = hero().at
+	await _goes_out(o)
 	var L: Array[Node3D] = []
 	var i := 0
 	for k: String in ["thing", "figure", "plant", "crystal"]:
@@ -34,6 +35,15 @@ func play() -> void:
 		await secs(0.5)
 		await pic("light_" + h)
 	want(true, "it is drawn")
+
+func _goes_out(o: Vector3) -> void:
+	World.at_hour(23.0)
+	var at := Vector3(o.x + 1.5, World.height(o.x, o.z) + 2.0, o.z)
+	var burns := func() -> bool: return Lamps.it._real.any(func(l: OmniLight3D) -> bool: return l.visible and l.position.distance_to(at) < 0.1)
+	var n := Lamps.add(at, {"kind": "lamp", "always": true})
+	want(await until(burns, 3.0), "a lamp beside him has a real light")
+	Lamps.drop(n)
+	want(await until(func() -> bool: return not burns.call(), 1.0), "and is out within a second when it is taken away")
 
 func _painted(p: PrimitiveMesh, c: Color, shines: bool) -> ArrayMesh:
 	var arr := p.get_mesh_arrays()

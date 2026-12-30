@@ -53,8 +53,8 @@ Robin: "There should be weather effects" (2026-12-30). The kinds, the shares and
 | `petalwind` | Sunblossom | blossom goes over the meadows with the gusts |
 | `sporelight` | Moonwhisper | balls of light rise from the ground, and a slow wave of brightness goes through the wood |
 | `cloudsea` | Dragonspine | clouds hang on the mountains' sides and fill what lies more than 15 m under him; nothing within 45 m |
-| `crownlight` | Crownlands | beams of the sun stand where the clouds let it through, and go over the land with them |
-| `heat` | Golden Sands | far things tremble (nothing within 36 m), and the sky lies on the sand as water; not on low |
+| `crownlight` | Crownlands | beams of the sun stand where the clouds let it through, and go over the land with them; none within 28 m; also seen with the sun at one's back, less |
+| `heat` | Golden Sands | far things tremble (nothing within 30 m), tongues of light rise in it, so that one sees it over even sand too, and the sky lies on the sand as water; not on low |
 | `witchlight` | Mistveil | the low mist shines from within, in slow waves |
 | `diamonds` | Frostfang | ice dust glitters, and a ring with two dogs stands round the sun; by night a pillar of its own light stands over every lamp (`pillar.gdshader`, the 26 nearest) |
 | `starfall` | Evernight | stars come down slowly, near and far; each goes out in a ring of light on the ground |

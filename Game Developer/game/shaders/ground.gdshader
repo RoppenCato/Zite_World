@@ -73,8 +73,8 @@ void fragment(){
   NORMAL=vn; ALBEDO=c; EMISSION=thrown; ROUGHNESS=1.; SPECULAR=0.; IRRADIANCE=vec4(shade(n)*under(cr.x),1.);
   float gl=hi[7]*pGl.x; if(gl>.01){ float cr=smoothstep(.70,.96,texture(w_noise,p.xz*.043+(ns.rg-.5)*.05).a)*smoothstep(.50,.74,textureLod(w_noise,p.xz*.0137+w_time*.0015,0.).r)*(.45+.55*smoothstep(.3,.7,ns.g)); EMISSION+=pSp*cr*gl*2.4; }
   /* the desert's mirage: far off, where one looks along the sand, the sky lies on it as water, and trembles */
-  if(w_own.x>.01&&hi[3]>.05&&d>50.){ float low_=smoothstep(.130,.045,-look.y)*smoothstep(45.,90.,d)*(1.-smoothstep(600.,1000.,d)), lie=smoothstep(.40,.52,textureLod(w_noise,p.xz*vec2(.0052,.0052)+.3,0.).r+(textureLod(w_noise,vec2(p.x*.05+p.z*.05,w_time*.35),0.).g-.5)*.10);
-    float k=low_*lie*hi[3]*w_own.x*smoothstep(.96,.995,n.y); ALBEDO*=1.-k; EMISSION=mix(EMISSION,mix(air_colour(vec3(look.x,.1,look.z)),w_up,.45)*1.05,k); }
+  if(w_own.x>.01&&hi[3]>.05&&d>40.){ float low_=smoothstep(.150,.055,-look.y)*smoothstep(40.,80.,d)*(1.-smoothstep(600.,1000.,d)), lie=smoothstep(.36,.47,textureLod(w_noise,p.xz*vec2(.0052,.0052)+.3,0.).r+(textureLod(w_noise,vec2(p.x*.05+p.z*.05,w_time*.35),0.).g-.5)*.10);
+    float k=low_*lie*hi[3]*w_own.x*smoothstep(.96,.995,n.y); ALBEDO*=1.-k; EMISSION=mix(EMISSION,mix(air_colour(vec3(look.x,.1,look.z)),w_up,.45)*1.15,k); }
   /* under the water its light dances on the bed */
   if(w_deep.x>.01&&p.y<w_deep.y&&d<70.){ vec2 q=p.xz*.105; float t=w_time*.026, net=max(0.,min(textureLod(w_noise,q+t,1.).a,textureLod(w_noise,q*1.23-t*1.3+.5,1.).a)-.42)*1.8; ALBEDO*=1.+w_deep.x*(4.2*net*net*net-.20)*exp(-(w_deep.y-p.y)*.07)*smoothstep(.1,.8,n.y)*(1.-smoothstep(40.,70.,d)); }
   FOG=air_from(p,CAMERA_POSITION_WORLD); }

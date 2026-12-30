@@ -1,0 +1,42 @@
+--- a/Game Developer/game/src/folk/mounts.gd
++++ b/Game Developer/game/src/folk/mounts.gd
+@@ -24,6 +24,8 @@
+ static var _gait := ""
+ static var _hears := false
+ static var _step := 0.0
++static var _round := 9.0           ## how far the round of its legs was: at a run one sound for a whole round, so that it stays with the feet (Melvin, SD)
++static var _ran := 0.0
+ static var _still := 0.0           ## seconds until he says something, standing
+ static var _aloft := 0.0           ## seconds in the air
+ static var _wing := LONG           ## when the wings beat next
+@@ -108,6 +110,7 @@
+ 	_from = h.at
+ 	_was = _node.rotation.y
+ 	_wing = LONG
++	_ran = 0.0
+ 	_still = randf_range(6.0, 12.0)
+ 	Bus.it.mounted.emit(id)
+ 
+@@ -165,7 +168,13 @@
+ 	_was = yaw
+ 	var way := -1.0 if h.v.x * sin(yaw) + h.v.z * cos(yaw) < -0.3 else 1.0      # backwards, with the right button held
+ 	_lies(dt, yaw, air)
+-	if not air and v > 1.0:
++	if not air and _gait == "run" and _anim and Snd.has(on + "_run"):
++		var p := _anim.current_animation_position
++		if p < _round and Combat.clock - _ran > 0.4:
++			_ran = Combat.clock
++			Snd.play(on + "_run")
++		_round = p
++	elif not air and v > 1.0:
+ 		_step += v * dt
+ 		if _step > (1.5 if v > 4.0 else 0.9):
+ 			_step = 0.0
+@@ -187,6 +196,7 @@
+ 		var n := "jump" if air and _anim.has_animation("jump") else "run" if v > 7.0 else "run_slow" if v > 3.4 else "walk" if v > 0.3 else "step" if _spin > 0.7 and _anim.has_animation("step") else "idle"      # it steps round where it stands
+ 		if _gait != n:
+ 			_gait = n
++			_round = 9.0
+ 			_anim.play(n, 0.18)
+ 		_anim.speed_scale = clampf(v / cos(_lie.x) / float({"run": ALL[on].run, "run_slow": 5.4, "walk": 1.8}[n]), 0.6, 1.6) * way if n in ["run", "run_slow", "walk"] else clampf(_spin / 2.2, 0.8, 1.5) if n == "step" else 1.0      # Percy's paces: the feet do not slide
+ 		_leans()

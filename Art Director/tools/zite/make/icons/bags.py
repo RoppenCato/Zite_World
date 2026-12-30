@@ -25,13 +25,24 @@ def g_wind(x, y, s):
     for z, l, r_, sg in ((.34, .62, .26, 1), (-.02, .80, .30, 1), (-.40, .46, .24, -1)):
         A = np.linspace(-90, 175, 20) if sg > 0 else np.linspace(90, -175, 20); c = (l - .28, z + sg * r_); L = [(-.92 + .2 * (z < -.2), z), (-.3, z)] + [(c[0] + math.cos(math.radians(a)) * r_, c[1] + math.sin(math.radians(a)) * r_) for a in A]; o = np.maximum(o, cover(stroke(place(L, x, y, s, 0), .080 * s)[0], .010))
     return o
-SIGN = dict(might=(g_might, '#f0482a', '#8a1010', '#ffb06a'), fortune=(g_fortune, '#e8a010', '#8a4a06', '#ffe88a'), heart=(g_heart, '#ff4a8a', '#8a1048', '#ffb0cc'), vigour=(g_vigour, '#3aa830', '#0e5418', '#b0f07a'), stone=(g_stone, '#5a7ab8', '#243a6a', '#c8dcff'), wind=(g_wind, '#18a8d8', '#0a4a8a', '#a8f4ff'))
-GR = dict(might=('#2a0604', '#d8502a'), fortune=('#2a1804', '#e8b83a'), heart=('#2a0420', '#e85a9a'), vigour=('#04200c', '#5ac84a'), stone=('#0c1430', '#7a9ad8'), wind=('#04203a', '#4ac8f0'))
+def g_star(x, y, s):      # Intellect: the star of her sheet (ui/signs/star)
+    return poly(place([(math.sin(i * math.pi / 5) * (1.0 if i % 2 == 0 else .47), math.cos(i * math.pi / 5) * (1.0 if i % 2 == 0 else .47)) for i in range(10)], x, y, s, 0))
+BLADE = dict(blade=[(-.29, -.30), (-.32, .62), (0, 1.10), (.32, .62), (.29, -.30)], guard=[(-.66, -.18), (-.72, -.44), (-.20, -.56), (.20, -.56), (.72, -.44), (.66, -.18), (.20, -.28), (-.20, -.28)], grip=[(-.14, -.46), (-.14, -.92), (.14, -.92), (.14, -.46)])
+def g_part(k, x, y, s, r=-45): return poly(place(BLADE[k], x, y, s, r))
+def g_blade(x, y, s): return np.maximum.reduce([g_part(k, x, y, s) for k in BLADE])
+SIGN = dict(might=(g_might, '#f0482a', '#8a1010', '#ffb06a'), fortune=(g_fortune, '#e8a010', '#8a4a06', '#ffe88a'), heart=(g_heart, '#ff4a8a', '#8a1048', '#ffb0cc'), vigour=(g_vigour, '#3aa830', '#0e5418', '#b0f07a'), stone=(g_stone, '#5a7ab8', '#243a6a', '#c8dcff'), wind=(g_wind, '#18a8d8', '#0a4a8a', '#a8f4ff'), intellect=(g_star, '#8a3af0', '#34108a', '#dcb4ff'))
+GR = dict(might=('#2a0604', '#d8502a'), fortune=('#2a1804', '#e8b83a'), heart=('#2a0420', '#e85a9a'), vigour=('#04200c', '#5ac84a'), stone=('#0c1430', '#7a9ad8'), wind=('#04203a', '#4ac8f0'), intellect=('#16063a', '#9a6af0'))
 def scroll(k):
     def f():
         fn, c, d, t = SIGN[k]; p = P(*GR[k], k=.85, cloud=.4); p.rays(0, 0, 16, t, .65, .3, 1.7); p.obj('scroll_', 0, 0, 1.17, **WARM, aura=(t, .8, .07)); m = fn(-.02, 0, .56); p.dark(blur(m, .05) * .8, .55, d); p.shape(m, c, shade=d, top=c, bevel=.05, relief=.9, gloss=.45, rim=t, shadow=.5, tex=.08, k=.86); p.sparks(20, t, 1.5, 0, 0, 1.2); p.flare(.66, .52, .20, '#ffffff', .8); return p
     return f
 for k_ in SIGN: ICONS['scroll_' + k_] = scroll(k_)
+@icon('scroll_blade')
+def _():      # for weapons: dark iron with a glowing edge, so that no armour's scroll looks like it, small or large
+    p = P('#1c0a08', '#ff8a3a', k=.85, cloud=.4); p.rays(0, 0, 16, '#ffc07a', .7, .3, 1.7); p.obj('scroll_', 0, 0, 1.17, **WARM, aura=('#ffb060', .9, .07)); x, y, s = -.05, -.03, .70; m = g_blade(x, y, s); p.dark(blur(m, .05) * .8, .55, '#5a1a10')
+    b = g_part('blade', x, y, s); p.shape(b, '#ff6a2a', shade='#c8301a', top='#ffa040', bevel=.03, relief=.4, gloss=.2, rim='#ffd08a', shadow=.5, tex=.0); q = poly(place([(-.20, -.30), (-.22, .58), (0, .92), (.22, .58), (.20, -.30)], x, y, s, -45)); p.shape(q, '#3a3262', shade='#140c2c', top='#5a5488', bevel=.05, relief=.9, gloss=.45, rim='#9a94d8', shadow=.0, tex=.05)
+    p.shape(g_part('grip', x, y, s), '#a8283a', shade='#4a0a1c', top='#d84a50', bevel=.03, relief=.8, gloss=.3, rim='#ff9a8a', shadow=.3, tex=.1); p.shape(np.maximum(g_part('guard', x, y, s), disc(x - .70 * s, y - .70 * s, .20 * s)), '#f0a820', shade='#8a4a06', top='#ffe07a', bevel=.04, relief=.9, gloss=.6, rim='#fff0b0', shadow=.4, tex=.05)
+    p.sparks(20, '#ffb060', 1.5, 0, 0, 1.2); p.flare(.66, .52, .20, '#ffffff', .8); return p
 @icon('scroll_clean')
 def _():
     p = P('#0a1038', '#8ab8ff', k=.85, cloud=.4); p.rays(0, 0, 18, '#ffffff', .8, .3, 1.7); p.obj('scroll_pure', 0, 0, 1.17, **COOL, aura=('#e8f8ff', 1.0, .08)); g = rng(4)

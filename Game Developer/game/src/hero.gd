@@ -18,8 +18,8 @@ const RUNS := 3.6                ## from this on he runs, and is heard running
 const SPRINTS := 6.6             ## and from this on he goes with a long stride, his body forward: something makes him quicker
 const DASH_T := 0.34             ## how long the dodge carries him
 const DASH_WAIT := 6.0           ## and how long until the next
-const STEEP := 1.25              ## steeper than this he does not get up: a slope over his whole next PACE; a ledge within it he steps up on
-const SLIDES := 1.22             ## and where the land is steeper than this (51 degrees) he finds no foothold: he slides down, and has one low jump, not another till he has stood on something level
+const STEEP := 1.35              ## steeper than this he does not get up: a slope over his whole next PACE; a ledge within it he steps up on
+const SLIDES := 1.30             ## and where the land is steeper than this (52 degrees) he finds no foothold: he slides down, and has one low jump, not another till he has stood on something level
 const PACE := 0.8
 const LEDGE := 0.45
 ## Where in its round each of these begins, so that one passes into the other on the same foot.
@@ -143,21 +143,17 @@ func start(where: Vector3, way := 0.0) -> void:
 	if not Bus.it.worn.is_connected(_wears): Bus.it.worn.connect(_wears)
 	if not Bus.it.made.is_connected(dress_sheet): Bus.it.made.connect(dress_sheet)
 
-## Percy's hero, him or her; until they are there the starter's.
-static func _file() -> String:
-	var f := "hero/hero_" + Heard.sex()
-	return f if Fig.has(f) else "hero"
+## Percy's hero, him or her.
+static func _file() -> String: return "hero/hero_" + Heard.sex()
 
 func _figure(file: String) -> void:
 	if fig: fig.queue_free()
 	in_hand = {}
 	held = {}
 	fig = Fig.person({"file": file})
-	for n: String in Fig.src("hero").clips: if not fig.S.clips.has(n): fig.S.clips[n] = Fig.src("hero").clips[n]      # a movement his file has not got yet is the starter's: the same bones
 	fig.split()
 	add_child(fig)
 	fig.top_level = true
-	if file == "hero": for n: String in fig.S.meshes: fig.put_on(n, fig.S)
 	for n: String in ["R", "L", "arm"]: fig.place(n)
 	body = Body.new(fig)
 	fig.body = body
@@ -321,31 +317,12 @@ func both() -> bool: return grip == "2h"
 
 # ---------------------------------------------------------------- what he wears and holds
 
-## The names of what he has on, rows of data/wear.json ({on: meshes, off: meshes it hides, sleeve, tint}). Nothing: his shirt and shorts. dye: {name: Color}.
-func dress(names: Array, dye := {}) -> void:
-	var on := {}
-	for n: String in ["shirt", "bare", "wrap", "shorts", "legs", "feet", "body", "face"]: on[n] = true
-	fig.sleeve = 0.0
-	var W := Data.table("wear")
-	for n: String in names:
-		var K: Dictionary = W.get(n, {})
-		for m: String in K.get("on", []):
-			on[m] = true
-			if not fig.parts.has(m): fig.put_on(m)
-			fig.tint(m, dye.get(n, Color(String(K.get("tint", "ffffff")))))
-		for m: String in K.get("off", []): on.erase(m)
-		fig.sleeve += float(K.get("sleeve", 0.0))
-	for m: String in fig.parts: if not m in ["baldric", "loop"] and not m.begins_with("arm") and not m.begins_with("fist") and not m.begins_with("loose"): fig.parts[m].visible = on.has(m)
-	hang.sleeve = fig.sleeve
-	fists()
-
 func _wears(_slot: String, _item: Dictionary) -> void: dress_sheet()
 
 ## What Sheet.gear holds, on him and in his hands. Until there is a sheet: a sword and a shield, or a staff.
 func dress_sheet() -> void:
 	if fig.S.name != _file(): _figure(_file())
-	if fig.S.name == "hero": dress(["tunic", "trousers", "shoes"], {"tunic": Color("c98d6a") if Sheet.cls == "warrior" else Color("7f8fd8")})
-	else: _clothe()
+	_clothe()
 	var W: Dictionary = Sheet.gear.get("weapon", {})
 	var O: Dictionary = Sheet.gear.get("offhand", {})
 	if W.is_empty() and not Sheet.made:
@@ -379,7 +356,9 @@ func _clothe() -> void:
 		bare.erase(slot)
 		if slot == "head": hides = _heads.get(f.get_file(), {})
 	if bare.has("chest") or bare.has("legs"): on["under"] = Color.WHITE
-	if not hides.get("hides_hair", false): on["hair_%d" % (int(L.get("hair", 0)) + 1)] = hue
+	var hair := int(L.get("hair", 0)) + 1
+	hair = int(hides.get("flatter_hair", {}).get(x, {}).get(str(hair), hair))      # one that would stand out through this hat
+	if not hides.get("hides_hair", false): on["hair_%d" % hair] = hue
 	if x == "m" and int(L.get("beard", 0)) > 0 and not hides.get("hides_beard", false): on["beard_%d" % int(L.beard)] = hue
 	for n: String in on:
 		if not fig.parts.has(n): fig.put_on(n, fig.S)
@@ -400,13 +379,11 @@ static func _put(who: Fig, f: String, slot: String, x: String) -> String:
 	who.parts[n] = m
 	return n
 
-## Somebody else in armour of that class and tier (the ancestors): a man of Percy's, or the starter's while there is none.
+## Somebody else in armour of that class and tier (the ancestors).
 static func another(model: String, tall := 1.0, face := 1) -> Fig:
-	var own := Fig.has("hero/hero_m")
-	var f := Fig.person({"file": "hero/hero_m" if own else "hero", "tall": tall})
-	for n: String in ["body", "under", "face_%d" % face, "eyes_%d" % face, "beard_%d" % face] if own else ["body", "face", "fistR", "fistL", "tunic", "trousers", "shoes"]: f.put_on(n, f.S)
-	if own: for n: String in Fig.src("hero").clips: if not f.S.clips.has(n): f.S.clips[n] = Fig.src("hero").clips[n]
-	if own: for slot: String in WORN:
+	var f := Fig.person({"file": "hero/hero_m", "tall": tall})
+	for n: String in ["body", "under", "face_%d" % face, "eyes_%d" % face, "beard_%d" % face]: f.put_on(n, f.S)
+	for slot: String in WORN:
 		var q := _piece(model, slot + "_m")
 		if q: _put(f, q, slot, "m")
 	return f

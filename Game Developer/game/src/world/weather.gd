@@ -61,6 +61,8 @@ static func tick(dt: float, M: Dictionary, jump: bool) -> void:
 	if dust > 0.004:
 		var c := (M.glow as Vector3).lerp(M.fog, 0.6) * Vector3(1.0, 0.80, 0.56) * 0.80
 		for q: Array in [["top", 0.80], ["mid", 0.88], ["hor", 0.92], ["far", 0.92], ["fog", 0.75], ["glow", 0.6], ["cloud", 0.8], ["under", 0.8]]: M[q[0]] = (M[q[0]] as Vector3).lerp(c, dust * q[1])
+		M.aurora *= 1.0 - 0.9 * dust
+		M.galaxy *= 1.0 - 0.9 * dust
 	M.cloud *= 1.0 - 0.52 * now.storm - 0.22 * now.rain * (1.0 - now.storm)
 	M.under *= 1.0 - 0.35 * now.storm
 	M.fog_ = minf(M.fog_ * now.fog, maxf(M.fog_, 0.0065))
@@ -68,7 +70,7 @@ static func tick(dt: float, M: Dictionary, jump: bool) -> void:
 	M.clouds = minf(1.0, M.clouds + now.clouds)
 	M.shadow = 0.5 * (1.0 - g)
 	M.mist.x += now.mist * 1.2 + now.rain * 0.25
-	M.stars_seen = M.stars * (1.0 - minf(1.0, g * 1.3))
+	M.stars_seen = M.stars * (1.0 - minf(1.0, g * 1.3)) * (1.0 - 0.85 * dust)
 	M.aurora *= 1.0 - minf(1.0, g)
 	for q: Array in [["rain", "rain"], ["snow", "snow"], ["sand", "sand"], ["mist", "mist"]]: if now[q[0]] > 0.01: M.air[q[1]] = maxf(M.air.get(q[1], 0.0), 0.0) + now[q[0]]
 	_lightning(dt, M)

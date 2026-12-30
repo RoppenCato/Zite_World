@@ -15,7 +15,8 @@ def meta(): return {os.path.basename(p)[:-5]: json.load(open(p, encoding="utf-8"
 def main():
     M = meta(); game = json.load(open(os.path.join(GD, "game", "sounds", "index.json"), encoding="utf-8")); S, U = dict(game["sounds"]), dict(game["music"])
     for n, m in M.items(): (U if m.get("music") else S)[m.get("key", n)] = m["index"]
-    kin(S, table("minds"))
+    mix(S, U, M)
+    kin(S, table("minds"), M)
     miss = [f for d in (S, U) for e in d.values() for f in e["f"] if not os.path.exists(os.path.join(OUT, f)) and not os.path.exists(os.path.join(GD, "game", "sounds", f))]
     if miss: print("FILES MISSING", miss[:10], len(miss))
     q = lambda d: ",\n".join("  %s: %s" % (json.dumps(k), json.dumps(v, ensure_ascii=False)) for k, v in d.items())
@@ -40,14 +41,29 @@ def table(name):
     return best
 
 
-def kin(S, minds):
+def mix(S, U, M):
+    """The levels as the running game wants them (tools/mix/mix.json), laid over what each render wrote down."""
+    X = json.load(open(os.path.join(HERE, "mix", "mix.json"), encoding="utf-8")); ours = {(m.get("key", n), bool(m.get("music"))) for n, m in M.items()}
+    for d, music, rules in ((S, False, X["sounds"]), (U, True, X["music"])):
+        for n in d:
+            if (n, music) not in ours: continue
+            for r, by, _ in rules:
+                if re.fullmatch(r, n): d[n] = dict(d[n], g=round(min(1.4 if not music else 1.0, d[n]["g"] * 10 ** (by / 20)), 4)); break
+    for n, v in X["fixed"].items(): S[n] = {**S[n], **v}
+    boss = "|".join(n[:-5] for n in S if n.endswith("_rage"))
+    for n in S:
+        for r, secs, _ in X["gap"]:
+            if re.fullmatch(r.replace("@boss", boss), n): S[n] = dict(S[n], gap=secs); break
+
+
+def kin(S, minds, M):
     """Who is like another (the rare ones, the witch's false images) has the other's voice: a row of his own on the same files."""
     for m, v in minds.items():
         if m[0] == "_" or not isinstance(v, dict) or "like" not in v: continue
         for e in ("_call", "_attack", "_hurt", "_death", "_idle"):
-            if m + e not in S and v["like"] + e in S: r = dict(S[v["like"] + e]); r["g"] = round(r["g"] * (.55 if m.endswith("_image") else 1.0), 4); S[m + e] = r
+            if m + e not in M and v["like"] + e in S: r = dict(S[v["like"] + e]); r["g"] = round(r["g"] * (.55 if m.endswith("_image") else 1.0), 4); S[m + e] = r
     for a, b in (("sapling_hurt", "treant_hurt"), ("sapling_call", "treant_idle")):
-        if a not in S and b in S: S[a] = dict(S[b], g=round(S[b]["g"] * .7, 4))
+        if a not in M and b in S: S[a] = dict(S[b], g=round(S[b]["g"] * .7, 4))
 
 
 def lacks(S, U):

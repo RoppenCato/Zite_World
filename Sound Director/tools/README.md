@@ -43,3 +43,6 @@ Zite World's own, in Python (2026-12-30):
 | `seam.py` | songs and beds: the join, holes, left against right | `python tools\seam.py music_ air_` |
 | `tour.py` | many effects in one MP3, each as loud as in the game | `python tools\tour.py out\<drop>\x.mp3 [--gap .45] [--loops 9] name "pattern*"` |
 | `..\music\hall\medley.py` | a taste of many songs in one MP3 | `python music\hall\medley.py out\<drop>\x.mp3 title sunblossom:c` |
+| `mix\record.sh` | the running game on tape, silently: whole, effects, world, music apart, and a list of every sound that began (scenes in `mix\mixbot.gd`: camp city coast warrior5 mage60 boss ride walk) | `sh tools/mix/record.sh camp 60`; new levels: `TO=after_ sh tools/mix/record.sh mage60,boss 60 mine=1` |
+| `mix\measure.py` | weighs a recording: music, air and effects against each other, what is drowned, the limiter, repeats, names without a sound; `--mp3` for listening | `python tools\mix\measure.py mage60 after_mage60 [--mp3 out\<drop>\x.mp3]` |
+| `mix\mix.json` | the mix: how much each family goes up or down over its render; the starter's own rows; the gaps. `pack.py` lays it on | (edited by hand) |

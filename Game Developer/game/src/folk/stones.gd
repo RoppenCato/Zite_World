@@ -1,7 +1,7 @@
 class_name Stones
 extends RefCounted
 ## Waystones, the Homeward Charm, and what becomes of him when he falls. Owner: Dale; called through Folk.
-## One waystone in every hub. He touches it once; from then on he may go from any to any he knows: TRAVEL seconds of light. The charm brings him to the hub he bound himself to. Fallen, he rises at the nearest stone he knows, whole.
+## One waystone in every hub. He touches it once; from then on he may go from any to any he knows (to rise there when he falls, it is enough that he has been in the hub): TRAVEL seconds of light. The charm brings him to the hub he bound himself to. Fallen, he rises at the nearest stone he knows, whole.
 
 const TRAVEL := 1.5
 const CHARM := 600.0                 ## seconds between two uses
@@ -11,6 +11,7 @@ const HUE := Color("5ff0e0")
 const MAKE := 150.0
 
 static var known := {}
+static var been := {}                ## the hubs he has set foot in: he rises there
 static var bound := "hearthglade"
 static var placed := {}              ## hub: {"x", "z", "y" over the sea, where it stands on a deck} from world/places
 static var _wait := 0.0
@@ -20,12 +21,14 @@ static var _go := {}                 ## under way: {"to", "t", "light", "set"}
 static var _lies := -1.0
 static var _was_down := false
 static var _at := {}
+static var _stood := {}
 
 static func start(root: Node3D) -> void:
 	_root = root
 	_nodes = {}
 	_go = {}
 	_at = {}
+	_stood = {}
 	_lies = -1.0
 	_fresh()
 	_was_down = false
@@ -33,13 +36,15 @@ static func start(root: Node3D) -> void:
 
 static func _fresh() -> void:
 	known = {"hearthglade": true}
+	been = {}
 	bound = "hearthglade"
 	_wait = 0.0
 
-static func _give() -> Dictionary: return {"known": known.duplicate(), "bound": bound, "wait": _wait, "mounts": Mounts.owned.duplicate(), "finds": Finds.give()}
+static func _give() -> Dictionary: return {"known": known.duplicate(), "been": been.duplicate(), "bound": bound, "wait": _wait, "mounts": Mounts.owned.duplicate(), "finds": Finds.give()}
 static func _take(d: Dictionary) -> void:
 	_fresh()
 	known.merge(d.get("known", {}), true)
+	been.merge(d.get("been", {}), true)
 	bound = str(d.get("bound", "hearthglade"))
 	_wait = float(d.get("wait", 0.0))
 	Mounts.owned = (d.get("mounts", {}) as Dictionary).duplicate()
@@ -61,12 +66,39 @@ static func spot(hub: String) -> Vector3:
 	var p: Vector3 = _at[hub]
 	return Vector3(p.x, World.floor_at(p.x, p.z, p.y + 0.5), p.z)
 
-## Before the stone, on the side of the hub's middle.
-static func before(hub: String) -> Vector3:
+static func before(hub: String) -> Vector3: return stand(hub).at
+
+## Where he stands when he comes to a stone, and which way he looks: a little beside it, the hub's middle before him, and behind him, where the eye is, neither the stone nor a lantern.
+static func stand(hub: String) -> Dictionary:
+	if _stood.has(hub): return _stood[hub]
 	var s := spot(hub)
 	var h := Zones.one(hub)
 	var way := Vector3(float(h.x) - s.x, 0, float(h.z) - s.z).normalized()
-	return s + way * 2.6
+	var right := Vector3(-way.z, 0, way.x)
+	var by: Array = Places.places.get(hub, {}).get("things", []).filter(func(t: Dictionary) -> bool: return Vector2(float(t.x) - s.x, float(t.z) - s.z).length() < 22.0 and _in_the_way(t.m))
+	var best := {"at": s + way * 2.6, "yaw": atan2(way.x, way.z)}
+	var most := -INF
+	for aside: float in [3.2, -3.2, 2.4, -2.4]:
+		for fore: float in [1.0, 2.6, 4.0]:
+			var p := s + way * fore + right * aside
+			p.y = World.floor_at(p.x, p.z, s.y + 0.6)
+			if absf(p.y - s.y) > 0.7 or World.water(p.x, p.z) > p.y: continue
+			if World.push(p, 0.45).distance_to(p) > 0.05: continue
+			for turn: float in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.8, -1.8]:
+				var face := way.rotated(Vector3.UP, turn)
+				var eye := p + Vector3(0, 1.5, 0)
+				var back := eye + (-face * cos(0.3) + Vector3(0, sin(0.3), 0)) * 9.0
+				var much := World.clear(eye, back) * 4.0 + World.clear(eye, eye + face * 14.0) - absf(turn) * 0.5
+				if _off(s, p, back) < 2.3: much -= 3.0
+				for t: Dictionary in by: if _off(Vector3(t.x, 0, t.z), p, back) < (3.0 if "string" in t.m else 1.5): much -= 1.0
+				if much > most + 0.01:
+					most = much
+					best = {"at": p, "yaw": atan2(face.x, face.z)}
+	_stood[hub] = best
+	return best
+
+static func _in_the_way(m: String) -> bool: return ["lamp", "lantern", "sign", "awning", "stall", "banner", "tree", "brazier"].any(func(w: String) -> bool: return w in m)
+static func _off(o: Vector3, a: Vector3, b: Vector3) -> float: return Geometry2D.get_closest_point_to_segment(Vector2(o.x, o.z), Vector2(a.x, a.z), Vector2(b.x, b.z)).distance_to(Vector2(o.x, o.z))
 
 static func all() -> Array:
 	return Zones.hubs().map(func(h: Dictionary) -> Dictionary: return {"id": h.id, "name": h.name, "at": spot(h.id), "known": known.has(h.id), "levels": Zones.one(h.zone).get("levels", [1, 60]), "bound": bound == h.id})
@@ -144,9 +176,8 @@ static func _arrive() -> void:
 	_go.set = true
 	var h := Hero.it
 	h.fixed = null
-	var to := before(_go.to)
-	var s := spot(_go.to)
-	h.place(to, atan2(to.x - s.x, to.z - s.z))
+	var to := stand(_go.to)
+	h.place(to.at, to.yaw)
 	Main.it.view.yaw = h.yaw
 	if is_instance_valid(_go.light): _go.light.position = h.at
 	Fx.play("waystone_come", {"at": h.at, "unit": Combat.hero})
@@ -184,11 +215,11 @@ static func _fall() -> void:
 	Mounts.off()
 	_lies = LIES
 
-## Where he would rise: the nearest stone he knows.
+## Where he would rise: the nearest stone of a hub he has been in.
 static func nearest(at: Vector3) -> String:
 	var best := "hearthglade"
 	var least := INF
-	for id: String in known:
+	for id: String in known.merged(been):
 		var s := spot(id)
 		var d := Vector2(s.x - at.x, s.z - at.z).length()
 		if d < least:
@@ -205,9 +236,9 @@ static func rise() -> void:
 	if _lies < 0.0: return
 	_lies = -1.0
 	var id := nearest(Hero.it.at)
+	Folk.expect(id)
 	Combat.rise(before(id))      # it tells Bus.rose
-	var s := spot(id)
-	Hero.it.place(Hero.it.at, atan2(Hero.it.at.x - s.x, Hero.it.at.z - s.z))
+	Hero.it.place(Hero.it.at, stand(id).yaw)
 	Main.it.view.yaw = Hero.it.yaw
 	Fx.play("waystone_come", {"at": Hero.it.at, "unit": Combat.hero})
 
@@ -229,6 +260,7 @@ static func tick(dt: float) -> void:
 	var hums := ""
 	for h: Dictionary in Zones.hubs():
 		var d := Vector2(float(h.x) - e.x, float(h.z) - e.z).length()
+		if d < float(h.r) and not been.has(h.id): been[h.id] = true
 		if _nodes.has(h.id):
 			if d > MAKE + 260.0:
 				World.gone(_nodes[h.id].wall)

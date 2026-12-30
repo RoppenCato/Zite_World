@@ -13,7 +13,7 @@ Owner: Dale. Code `game/src/folk/`, tables `game/data/npcs.json quests.json shop
 | `bounties.gd` | from level 20, without end, by rule: three to fell and a boss a day in every hub that has a board; in Aurenhal of the whole land at his level. An id is all of it: `b.<hub>.<place>.<turn>.<level>` |
 | `trade.gd` | stalls, buying back the last eight, the stables. Prices are Norm's |
 | `stones.gd` | waystones, the Homeward Charm (5 s, sleeps 10 min), rising at the nearest stone he knows (by himself after 8 s) |
-| `mounts.gd` | the animal; how he goes on it is `Hero.ride` |
+| `mounts.gd` | the animal and its sounds (`<mount>_call _step _idle`, `mount_starwyrm_wing`: Melvin, SD); how he goes on it is `Hero.ride` |
 | `finds.gd` | what a quest asks him to pick up, chests, herbs |
 | `glow.gd` | their light, and plain turned shapes for what has no model |
 
@@ -29,7 +29,7 @@ A new quest is a row in `quests.json`; a new person a row in `npcs.json`. Then `
 | Command | What |
 | --- | --- |
 | `sh tools/folk.sh` | without the game, seconds: everybody and everything a quest names is there; a warrior and a magician do all 89 in order by events alone; bounties, stalls, saving |
-| `sh tools/play.sh people C:/folder [cls=magician]` | the first six quests by the keys, a save in the middle, trainer, stall, inn, bounty, waystone, charm, riding, falling |
+| `sh tools/play.sh people C:/folder [cls=magician]` | the first six quests by the keys, one slime fought for real (the others felled by word), a save in the middle, trainer, stall, inn, bounty, waystone, charm, the three mounts and what is heard of them, falling, the nearest chest and herb |
 | `sh tools/play.sh people C:/folder see=aurenhal lvl=20 from=20` | a picture of a hub and of twenty of its people, and what a frame of them costs |
 | `play="hub hearthglade; hub maela; quest sb_drops ready; snap a"` | in `tools/run.sh`: he stands in a hub, or before somebody; a quest taken (with all before it done), made ready, done, or one step on |
 

@@ -73,7 +73,8 @@ def _():
     L += palings(-.86, .86, .29, .72, 1.95, .02, '#c88a4e', .06, 3) if 0 else [bx((1.78, .06, .245), (0, .02, .82 + i * .25), tone(C('#c98a4e'), .94 + .05 * (i % 3), 1, 6 * (i % 2)), (0, (.6, -.8, .4, -.3, .5)[i], 0)) for i in range(5)]; L += [board([(-1.06, -.02, .72), (1.06, -.02, .70)], .10, .13, HONEY, (0, 1, 0), 1, 7), board([(-1.06, -.02, 1.94), (1.06, -.02, 1.96)], .10, .13, HONEY, (0, 1, 0), 1, 8)]
     L += board_roof(2.1, 1.98, seed=4) + paper(.46, .56, (-.52, -.03, 1.38), 5, seal='coral', seed=1) + paper(.40, .34, (-.02, -.03, 1.62), -4, '#ffe0a8', 2) + paper(.42, .50, (.52, -.03, 1.46), -6, seal='violet', lines=4) + paper(.36, .30, (.02, -.03, 1.10), 7, '#d9f0ff', 2) + paper(.30, .26, (.50, -.03, 1.00), 3, '#ffd6e4', 2, seal='turquoise')
     x = lambda p, s, c: [glow(plate(np.array([(-.03 * s, .16 * s), (-.018 * s, .05 * s), (.018 * s, .05 * s), (.03 * s, .16 * s), (.0, .185 * s)]), c, p), None, .4), glow(plate(arch(.036 * s, .036 * s, 7, 'ring'), c, p), None, .4)]; L += x((-.52, -.050, 1.40), 1.0, '#ff8a1f')
-    L += [at(lantern('house', .36), (-1.17, -.02, 2.02)), at(cat('violet', 'cream', .8, look=30, lie=False), (0, 0, 0)) if 0 else None] + put(posy(1.0, .45, .36, FL, 11, 3), (.75, -.25, 0)) + put(posy(.6, .4, .28, FL, 7, 4), (-1.0, -.22, 0)) + [at(bird(k=1.0), (.45, 0, 2.40), (0, 0, 30))]; return done(L, reach=.45)
+    # it stands in every land, on grass, sand, snow and by night: so stones at its foot, no plants
+    L += [at(lantern('house', .36), (-1.17, -.02, 2.02))] + [at(rock((w, w * .8, w * .7), i + 3, ('#b8a8b4', '#a596ac', '#c8b8bc')[i % 3], 70), (x, y, w * .12), (0, 0, i * 70)) for i, (x, y, w) in enumerate(((.98, -.24, .40), (.68, -.34, .24), (1.26, .06, .26), (-.98, -.20, .36), (-1.24, .10, .24), (-.66, -.30, .18)))] + [at(bird(k=1.0), (.45, 0, 2.40), (0, 0, 30))]; return done(L, reach=.45)
 @make('notice_board')
 def _():
     """a slab of a great tree on one forked post, notes pinned on it"""

@@ -81,7 +81,7 @@ class _Bin:
         return at, s.put(np.asarray(k.f).astype('<u2' if len(k.p) < 65535 else '<u4').reshape(-1, 1), 'SCALAR', 5123 if len(k.p) < 65535 else 5125, target=34963)
     def save(s, path, j):
         s.b.extend(b'\0' * (-len(s.b) % 4)); j = {'asset': {'version': '2.0', 'generator': 'Baldr, library/tools/sculpt'}, 'scene': 0, **j, **({'extensionsUsed': sorted({*j.get('extensionsUsed', []), 'KHR_mesh_quantization'})} if s.small else {}), 'accessors': s.accs, 'bufferViews': s.views, 'buffers': [{'byteLength': len(s.b)}]}; t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4); os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-        open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(s.b)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(s.b), b'BIN\0') + bytes(s.b)); print('WROTE', path, os.path.getsize(path) // 1024, 'KB')
+        open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(s.b)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(s.b), b'BIN\0') + bytes(s.b)); from normals import mend; mend(path); print('WROTE', path, os.path.getsize(path) // 1024, 'KB')
 def png(a):
     """a picture [h, w, 4] of bytes as a .png's bytes, without any other program (Blender's python has no PIL)"""
     import zlib

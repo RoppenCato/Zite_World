@@ -8,18 +8,29 @@ A number he has not judged is "pending".
 
 | What | Number | His word | Date |
 | --- | --- | --- | --- |
-| _the run_ | _metres a second; the screen or the village crossed in so many seconds_ | _"…" / pending_ | |
-| _the jump_ | _height, time in the air_ | | |
-| _the eye_ | _how far, how high, how it follows_ | | |
-| _the blow_ | _wind-up, pause, push_ | | |
+| the run | 5.4 metres a second (Baldr's rule), the mount faster | pending | 2026-12-30 |
+| the eye | begins 9 metres off, the wheel from 1.6 to 20; never moves by itself | pending | 2026-12-30 |
+| steep land | no foothold over 52 degrees: he slides, one low jump, no climbing by jumping | pending | 2026-12-30 |
+| a boss | 19 of them, the red shape on the ground first, then the blow | pending | 2026-12-30 |
 
 ## What worked
 
-1. _…_
+1. **One page of design and one of contracts before any helper starts.** Every name, id, place and number in `design.md`, who owns which file and what each part promises in `contracts.md`. Nine builders and two studios worked at the same time for a whole night, and what they made fitted.
+2. **Stand-ins from the first hour.** Every model by its name through one door (`Models.make`): what is not made yet is a plain shape in the right place, and the day the file comes it is there. Nobody waited for anybody.
+3. **The builders never commit to main**: each has a worktree, lands on `trunk`, and one script takes trunk to main after a check (`tools/team.sh`).
+4. **One picture word for each thing one wants to see** (`play="cls magician; lvl 60; boss zithrael; look target; snap a"`). Nine pictures on one sheet show more faults than an hour of reading.
+5. **The land made by a program from one page of numbers** (`tools/worldgen`), and then walked by the hero's own legs along all 79 ways: what cannot be reached is found by the machine.
+6. **A bot that lives a life** finds what sums cannot: that the early gear came too slowly, that three goblins at once fell him at 5.
 
 ## What went wrong, and the rule
 
-1. _…_
+1. **Too many Godots at once.** Nine helpers with a test each brought the processor to 100 % and every look took minutes. A queue in the run script (three places, and it waits when memory is short) from the first day; short runs; sheets of nine.
+2. **The scratch folder is one for all helpers.** Two wrote `sheet.py` and one lost. Each writes in a folder with its own name.
+3. **Godot's `.uid` files stop a merge** when both sides have made them. The bringing script clears those that trunk has already.
+4. **The sheet of the hero was started too late**, and a saved game lost it. What is saved starts before what loads.
+5. **The first of a kind made the picture hitch** (190 ms for a creature's file). Read ahead beside the game: `Models.ahead`, `Models.ready`.
+6. **Everything on the glass lay over the boss in his great moment**: bar, zone, name, words and a wall of light. Look at each great moment as a picture, not at each part.
+7. **The strength of forty minds was reckoned each frame**: thinking, sight and figures are spread over the frames, near ones first.
 
 ## Harvested
 

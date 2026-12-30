@@ -209,7 +209,7 @@ static func use(id: String, where: Variant = null) -> bool:
 		return true
 	var why := why_not(N, to)
 	if why: return no(why)
-	var at: Vector3 = to.at if to else h.at
+	var at: Vector3 = to.at if to and N.aim in ["foe", "place", "line"] else h.at
 	if N.aim == "place":
 		if where is Vector3: at = where
 		elif where is Unit: at = where.at
@@ -517,8 +517,10 @@ static func _click(at: Vector2, right: bool) -> void:
 		elif right: no("Too far away")
 		return
 	if right:
-		var lies := _corpse(at)
-		if lies: return
+		if _corpse(at): return
+		var g: Variant = ground(at)
+		var q := Folk.near()      # a waystone, a chest, a herb: under the mouse and close by
+		if g != null and q and q.get("at") is Vector3 and Vector2(g.x - q.at.x, g.z - q.at.z).length() < 2.6: Folk.speak(q.get("id", ""))
 	elif Combat.target: Combat.aim_at(null)
 
 ## One of the hub's people under the mouse, or {}.

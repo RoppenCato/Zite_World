@@ -1,0 +1,51 @@
+"""Pieces of a place, 40 x 40 m, set with its finished houses, to judge them together from where a player stands:
+    python tools/zite/bl.py tools/zite/make/build_a/scene.py millbrook|hearthglade|lanternroot [from=work/build_a/t]      -> work/build_a/scene_<place>.glb
+A scene: way(x, y) metres from the path, hill(x, y) the ground's height, things: (name with its folder, x, y, turn, scale, height above the ground)."""
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from craft import *
+from glb import Glb
+AD = os.path.normpath(os.path.join(MODELS, '..', '..', '..')); KEY = {v: k for k, v in FOLDER.items()}
+def load(f):
+    g = Glb(f); o = []
+    for nd in g.nodes:
+        if 'mesh' not in nd: continue
+        t = np.array(nd.get('translation', [0, 0, 0]), float)
+        for p in g.j['meshes'][nd['mesh']]['primitives']:
+            A = p['attributes']; q = g.acc(A['POSITION']) + t; n = g.acc(A['NORMAL']); c = g.acc(A['COLOR_0']); s = Skin(np.stack([q[:, 0], -q[:, 2], q[:, 1]], 1), g.acc(p['indices'])[:, 0].astype(int).reshape(-1, 3)); s.n = unit(np.stack([n[:, 0], -n[:, 2], n[:, 1]], 1)); s.c = _srgb(c[:, :3]); s.a = c[:, 3].copy(); o.append(s)
+    return fuse(o)
+def ground(S, r=21, n=90):
+    X, Y = np.meshgrid(np.linspace(-r, r, n), np.linspace(-r, r, n), indexing='ij'); X = X + .12 * np.sin(Y * 3); Z = S['hill'](X, Y); P = np.stack([X, Y, Z], -1).reshape(-1, 3); i, k = np.meshgrid(np.arange(n - 1), np.arange(n - 1), indexing='ij'); a = (i * n + k).ravel(); s = Skin(P, np.concatenate([np.stack([a, a + n, a + n + 1], 1), np.stack([a, a + n + 1, a + 1], 1)])); x, y = s.p[:, 0], s.p[:, 1]; g = S['ground']
+    s.paint(C(g[0])); dye(s, g[1], ss(.4, .62, noise(x * .25, y * .25, 1))); dye(s, g[2], ss(.56, .74, noise(x * .7, y * .7, 5)) * .8); w = S.get('wide', 1.4); dye(s, g[3], ss(w + .5, w - .3, np.abs(S['way'](x, y)) + .6 * (noise(x * 1.2, y * 1.2, 9) - .5))); s.normals(); return s
+def build_(name, src):
+    S = SCENES[name]; memo = {}; L = [ground(S)]
+    def get(n):
+        if n not in memo:
+            d, _, m = n.rpartition('/'); f = '%s/%s/%s/%s.glb' % (AD, src, KEY[d], m) if src and d in KEY else ''; f = f if f and os.path.exists(f) else '%s/%s.glb' % (MODELS, n); memo[n] = load(f) if os.path.exists(f) else print('  MISSING', n)
+        return memo[n]
+    for q in S['things']:
+        n, x, y, t = q[:4]; k = q[4] if len(q) > 4 else 1.0; up = q[5] if len(q) > 5 else 0.0; s = get(n)
+        if s is not None: L.append(at(copy(s), (x, y, float(S['hill'](np.array(float(x)), np.array(float(y)))) + up), (0, 0, t), k))
+    g = rng(5)
+    for names, m, x, y, rx, ry in S.get('drifts', ()):
+        for _ in range(m):
+            a, b = x + g.normal() * rx * .5, y + g.normal() * ry * .5
+            if abs(float(S['way'](np.array(a), np.array(b)))) < S.get('wide', 1.4) + .3 or max(abs(a), abs(b)) > 20: continue
+            s = get(names[g.randint(len(names))]); s is not None and L.append(at(copy(s), (a, b, float(S['hill'](np.array(a), np.array(b)))), (0, 0, g.uniform(0, 360)), g.uniform(.85, 1.25)))
+    still(AD + '/work/build_a/scene_%s.glb' % name, fuse(L))
+flat_ = lambda k=.25: (lambda x, y: k * np.sin(np.asarray(x) * .17 + 1) * np.cos(np.asarray(y) * .14) + 1.8 * ss(13, 21, np.asarray(y, float)))
+M, H, N, P, Q = 'town/millbrook/', 'town/hearthglade/', 'nature/sunblossom/', 'props/', 'town/lanternroot/'; SCENES = {}
+fl = [N + q for q in ('daisy_a', 'poppy_a', 'buttercup_a', 'tulip_a', 'bluebell_a', 'clover_a')]; gr = [N + 'tallgrass_a', N + 'fern_a']
+row = lambda n, x0, y0, x1, y1, step: [(n, x0 + (x1 - x0) * (i + .5) / k, y0 + (y1 - y0) * (i + .5) / k, math.degrees(math.atan2(y1 - y0, x1 - x0))) for k in [max(1, round(math.hypot(x1 - x0, y1 - y0) / step))] for i in range(k)]
+SCENES['millbrook'] = dict(hill=flat_(), ground=('#5cab49', '#7cc253', '#97cf5a', '#e6c48e'), wide=1.7, way=lambda x, y: np.minimum(np.abs(np.asarray(x) - 1.6 * np.sin(np.asarray(y) * .2)), np.maximum(np.hypot(np.asarray(x), np.asarray(y) - 2.0) - 3.4, 0)),
+    things=[(M + 'inn', 0, 14.2, 0), (M + 'cottage_a', -9.8, 5.6, 48), (M + 'cottage_b', 9.6, 4.4, -58), (M + 'cottage_c', -9.4, -5.2, 74), (M + 'windmill', 13.6, 13.4, -24), (M + 'windmill_sails', 13.6 - 3.9 * math.sin(math.radians(24)), 13.4 - 3.9 * math.cos(math.radians(24)), -24, 1, 10.2), (M + 'barn', 12.6, -7.0, -76), (M + 'well', .2, 2.2, 20), (M + 'stall_a', -4.9, .6, 62), (M + 'stall_b', 5.0, -.6, -64), (M + 'signpost', 2.6, -6.2, 10), (M + 'lamp', -2.9, 6.6, 0), (M + 'lamp', 3.4, 6.2, 180), (M + 'lamp', -2.6, -8.4, 0), (M + 'lamp', 3.0, -12.4, 180), (M + 'haystack', 8.0, -12.6, 0), (M + 'arbor', -4.4, -8.6, 80), (P + 'cart_a', 5.6, -9.4, 30), (P + 'barrel_a', -4.6, 9.8, 0), (P + 'barrel_b', -5.5, 9.6, 40), (P + 'crate_b', -4.8, 8.9, 20), (P + 'bench_a', 3.0, 8.8, -8), (P + 'quest_board', -3.8, 8.0, 14) if 0 else (P + 'quest_board', 4.4, 9.4, -16), (P + 'laundry', -13.2, .4, 70), (P + 'bunting', 0, 8.6, 0, 1, 3.5),
+        (N + 'oak_a', -16.0, 13.0, 0), (N + 'blossom_a', -13.8, -11.4, 0), (N + 'appletree_a', 16.4, -14.4, 0), (N + 'poplar_a', 19, 6, 0), (N + 'blossom_b', -7.0, 15.4, 90), (N + 'flowerbush_a', -6.6, 2.4, 0), (N + 'flowerbush_b', 6.0, 1.6, 0), (N + 'bush_a', 6.6, 8.6, 0)] + row(M + 'fence', -5.4, -11.0, -17.4, -8.6, 3.0) + row(M + 'fence', 4.6, -14.0, 16.6, -15.4, 3.0) + [(M + 'fence_gate', -4.0, -12.4, 90)],
+    drifts=[(fl, 40, -9, -10, 9, 4), (fl, 34, 9, -13, 7, 3), (fl, 26, -7, 10.5, 5, 3), (fl, 26, 7.5, 9.0, 5, 3), (gr, 26, 0, -4, 26, 24)])
+SCENES['hearthglade'] = dict(hill=flat_(), ground=('#4fa04a', '#6fb850', '#8fca5a', '#d9b27c'), wide=1.5, way=lambda x, y: np.minimum(np.abs(np.asarray(x) - 1.2 * np.sin(np.asarray(y) * .25)) + 9 * (np.asarray(y) > 2), np.maximum(np.hypot(np.asarray(x), np.asarray(y) - 3.0) - 3.8, 0)),
+    things=[(H + 'fireplace', 0, 3.0, 0), (H + 'tent_a', -8.0, 5.0, 56), (H + 'tent_b', 7.8, 5.4, -60), (H + 'tent_c', -6.0, 11.4, 28), (H + 'bigtent', 5.4, 13.2, -18), (H + 'treehouse_a', -13.4, -2.4, 66), (H + 'treehouse_b', 13.4, -3.0, -62), (H + 'bower', -5.6, -4.6, 60), (H + 'log_bench', -2.6, 1.4, 60), (H + 'log_bench', 2.7, 1.5, -60), (H + 'log_bench', 0, 6.0, 180), (H + 'herb_rack', 5.0, 8.4, -30), (H + 'gate', 0, -11.8, 0), (H + 'totem', 3.4, -8.6, -16), (H + 'banner', -3.4, -9.0, 0), (H + 'banner', 2.8, 9.6, 0), (H + 'lantern_string', -3.6, 7.6, 24), (H + 'lantern_string', 4.6, -1.6, 74), (P + 'quest_board', -3.6, -6.6, 24), (P + 'waystone', 7.4, -7.0, 0), (P + 'chest', 6.4, 1.6, -50), (P + 'cauldron_a', 6.6, 9.6, 0), (P + 'cart_a', 9.6, 0.4, 110), (P + 'weapon_rack_a', -7.6, 1.2, 70), (N + 'oak_a', -16.6, 13.4, 0), (N + 'oak_c', 16.4, 12.6, 60), (N + 'blossom_a', -13.0, -13.4, 0), (N + 'birch_a', 14.8, -13.4, 0), (N + 'flowerbush_a', -4.8, -8.4, 0), (N + 'bush_b', 5.6, -10.2, 0)] + row(H + 'palisade', -3.4, -11.8, -18.4, -11.0, 3.0) + row(H + 'palisade', 3.4, -11.8, 18.4, -11.0, 3.0),
+    drifts=[(fl, 30, -9, -8, 7, 4), (fl, 30, 9, -9.6, 7, 3), (fl, 22, -1, 12, 6, 4), (gr, 26, 0, 0, 30, 30)])
+SCENES['lanternroot'] = dict(hill=flat_(), ground=('#3a6a8a', '#3f8a8c', '#5aa89a', '#a98fb8'), wide=1.5, way=lambda x, y: np.minimum(np.abs(np.asarray(x) - 1.6 * np.sin(np.asarray(y) * .22)), np.maximum(np.hypot(np.asarray(x), np.asarray(y) - 3.0) - 3.2, 0)),
+    things=[(Q + 'roothouse_a', -9.2, 6.0, 46), (Q + 'roothouse_b', 9.6, 7.0, -46), (Q + 'roothouse_c', 0.4, 14.6, 0), (Q + 'mushroom_house_a', -8.6, -4.8, 66), (Q + 'mushroom_house_b', 8.4, -3.6, -64), (Q + 'gate', 0, -11.6, 0), (Q + 'well', .4, 3.4, 0), (Q + 'bench', -3.6, 4.0, 50), (Q + 'bench', 4.0, 4.4, -52), (Q + 'spiral_stair', 5.4, 12.6, 20), (Q + 'lantern_string', -3.6, 9.4, 14), (Q + 'lantern_string', 4.2, 0.4, 78), (P + 'quest_board', -3.2, -7.2, 24)] + [(Q + 'mushroom_lamp_' + 'abc'[i % 3], x, y, i * 70) for i, (x, y) in enumerate(((-2.6, -9), (2.6, -8), (-2.8, -4), (3.2, -5), (-3.4, 0), (3.2, 8), (-2.6, 8.4), (-6, 10)))], drifts=[([N + 'fern_a', N + 'fern_b', N + 'bluebell_a'], 60, 0, 0, 28, 28)])
+if __name__ == '__main__':
+    a = args(); src = next((q[5:] for q in a if q.startswith('from=')), None)
+    for q in a:
+        if '=' not in q: build_(q, src)

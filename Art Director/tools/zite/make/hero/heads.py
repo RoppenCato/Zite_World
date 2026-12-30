@@ -5,16 +5,16 @@ All share the skull above the ears (B.HEAD), so that every hair and helmet fits 
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from body import *
-COM = dict(wide=.072, jaw=.056, jawz=1.606, jawr=.024, chin=(.026, -.082, 1.566, .021), cheek=.5, bone=.5, ridge=.5, brow_y=0.0,
+COM = dict(wide=.071, jaw=.053, jawz=1.606, jawr=.023, chin=(.025, -.083, 1.565, .021), cheek=.35, bone=.5, ridge=.5, brow_y=0.0,
     nose=dict(top=1.692, tip=1.632, out=-.124, w=.0125, bridge=.0085, wing=.0095, hump=0.0, up=0.0),
     mouth=dict(z=1.5965, w=.0280, up=.0055, low=.0074, smile=.0040, skew=0.0, full=1.0, open=0.0),
-    eye=dict(x=.0365, z=1.672, y=-.0695, r=.0260, hw=.0222, hu=.0130, hl=.0112, slant=.0015, peak=.10, iris=.0140, lash=.0026, flick=0.0),
+    eye=dict(x=.0365, z=1.672, y=-.0695, r=.0260, hw=.0232, hu=.0138, hl=.0116, slant=.0018, peak=.10, iris=.0148, lash=.0026, flick=0.0),
     brow=dict(z=1.7030, arch=.006, peak=.35, drop=.002, w=.0062, inner=.012, outer=.066, tail=.35, tilt=0.0, thick=.0032, skew=0.0),
     ear=1.0, lip='#d98a7c', blush=.5, freckles=0, age=0.0, stubble=0.0, lids=.35)
 BASE_M = {**COM}
-BASE_F = {**COM, 'wide': .068, 'jaw': .046, 'jawz': 1.610, 'jawr': .022, 'chin': (.017, -.082, 1.569, .018), 'cheek': .7, 'bone': .5, 'ridge': .0, 'lip': '#e2606c', 'blush': .7, 'ear': .86,
-    'nose': dict(top=1.690, tip=1.6345, out=-.1175, w=.0100, bridge=.0065, wing=.0072, hump=0.0, up=.004), 'mouth': dict(z=1.5985, w=.0215, up=.0068, low=.0088, smile=.0030, skew=0.0, full=1.25, open=0.0),
-    'eye': dict(x=.0365, z=1.672, y=-.0685, r=.0265, hw=.0235, hu=.0160, hl=.0118, slant=.0030, peak=.15, iris=.0152, lash=.0036, flick=.006),
+BASE_F = {**COM, 'wide': .068, 'jaw': .046, 'jawz': 1.610, 'jawr': .022, 'chin': (.017, -.082, 1.569, .018), 'cheek': .7, 'bone': .5, 'ridge': .0, 'lip': '#dc7470', 'blush': .7, 'ear': .86,
+    'nose': dict(top=1.690, tip=1.6345, out=-.1175, w=.0100, bridge=.0065, wing=.0072, hump=0.0, up=.004), 'mouth': dict(z=1.5975, w=.0245, up=.0062, low=.0084, smile=.0040, skew=0.0, full=1.25, open=0.0),
+    'eye': dict(x=.0375, z=1.672, y=-.0685, r=.0270, hw=.0250, hu=.0163, hl=.0122, slant=.0032, peak=.15, iris=.0162, lash=.0036, flick=.006),
     'brow': dict(z=1.7070, arch=.0075, peak=.45, drop=.002, w=.0038, inner=.013, outer=.064, tail=.25, tilt=0.0, thick=.0022, skew=0.0)}
 MEN = {      # 1 the young one with the open face; 2 the old hand: broad, weathered, a broken nose; 3 lean and sharp, one brow up; 4 round and warm
     1: dict(),
@@ -23,9 +23,9 @@ MEN = {      # 1 the young one with the open face; 2 the old hand: broad, weathe
     4: dict(wide=.078, jaw=.060, jawz=1.603, jawr=.028, chin=(.026, -.080, 1.567, .021), cheek=1.0, bone=.2, ridge=.3, nose=dict(w=.0158, bridge=.0098, wing=.0125, out=-.121, tip=1.633, up=.002), mouth=dict(w=.0300, up=.0072, low=.0092, smile=.0050, full=1.35), eye=dict(hw=.0225, hu=.0138, hl=.0112, slant=.0006, iris=.0146), brow=dict(z=1.7060, w=.0066, arch=.0075, tilt=.001), blush=.7, lip='#c9786e', ear=1.08)}
 WOMEN = {    # 1 the young one, eyes wide; 2 strong, square, brows straight; 3 older, fine and long; 4 round, freckled, a broad smile
     1: dict(),
-    2: dict(wide=.071, jaw=.054, jawz=1.603, jawr=.022, chin=(.022, -.083, 1.566, .019), cheek=.4, bone=.9, ridge=.3, nose=dict(w=.0112, bridge=.0078, wing=.0080, out=-.1215, tip=1.632, up=.001), mouth=dict(w=.0240, up=.0062, low=.0086, smile=.0014, full=1.2), eye=dict(hw=.0232, hu=.0132, hl=.0108, slant=.0034, iris=.0142), brow=dict(z=1.7030, w=.0050, arch=.0050, tilt=.004, thick=.0028, tail=.35), blush=.5, lip='#cf6a62'),
-    3: dict(wide=.065, jaw=.044, jawz=1.606, jawr=.020, chin=(.016, -.084, 1.563, .018), cheek=.15, bone=1.0, age=.55, nose=dict(w=.0098, bridge=.0068, wing=.0070, hump=.0028, out=-.1235, tip=1.630), mouth=dict(w=.0235, up=.0050, low=.0068, smile=.0026, full=1.0), eye=dict(hw=.0236, hu=.0126, hl=.0104, slant=.0040, iris=.0140, flick=.007), brow=dict(z=1.7075, w=.0034, arch=.0095, peak=.55, tilt=.002), blush=.45, lip='#b8485e', lids=.7),
-    4: dict(wide=.075, jaw=.052, jawz=1.606, jawr=.026, chin=(.018, -.080, 1.570, .019), cheek=1.2, bone=.2, nose=dict(w=.0122, bridge=.0072, wing=.0094, out=-.1165, tip=1.637, up=.004), mouth=dict(w=.0275, up=.0070, low=.0090, smile=.0062, full=1.3), eye=dict(hw=.0228, hu=.0162, hl=.0112, slant=.0010, iris=.0154), brow=dict(z=1.7085, w=.0042, arch=.0085, peak=.4), blush=1.0, freckles=26, lip='#d9665e')}
+    2: dict(wide=.071, jaw=.054, jawz=1.603, jawr=.022, chin=(.022, -.083, 1.566, .019), cheek=.4, bone=.9, ridge=.3, nose=dict(w=.0112, bridge=.0078, wing=.0080, out=-.1215, tip=1.632, up=.001), mouth=dict(w=.0262, up=.0060, low=.0084, smile=.0020, full=1.2), eye=dict(hw=.0232, hu=.0132, hl=.0108, slant=.0034, iris=.0142), brow=dict(z=1.7030, w=.0050, arch=.0050, tilt=.004, thick=.0028, tail=.35), blush=.5, lip='#cc7468'),
+    3: dict(wide=.065, jaw=.044, jawz=1.606, jawr=.020, chin=(.016, -.084, 1.563, .018), cheek=.15, bone=1.0, age=.55, nose=dict(w=.0098, bridge=.0068, wing=.0070, hump=.0028, out=-.1235, tip=1.630), mouth=dict(w=.0255, up=.0050, low=.0068, smile=.0026, full=1.0), eye=dict(hw=.0236, hu=.0126, hl=.0104, slant=.0040, iris=.0140, flick=.007), brow=dict(z=1.7075, w=.0034, arch=.0095, peak=.55, tilt=.002), blush=.45, lip='#c05c68', lids=.7),
+    4: dict(wide=.075, jaw=.052, jawz=1.606, jawr=.026, chin=(.018, -.080, 1.570, .019), cheek=1.2, bone=.2, nose=dict(w=.0122, bridge=.0072, wing=.0094, out=-.1165, tip=1.637, up=.004), mouth=dict(w=.0290, up=.0066, low=.0090, smile=.0062, full=1.3), eye=dict(hw=.0228, hu=.0162, hl=.0112, slant=.0010, iris=.0154), brow=dict(z=1.7085, w=.0042, arch=.0085, peak=.4), blush=1.0, freckles=26, lip='#dc7a68')}
 def want(sex, i):
     b = BASE_M if sex == 'm' else BASE_F; d = (MEN if sex == 'm' else WOMEN)[i] if isinstance(i, int) else i
     return {**{k: dict(v) if isinstance(v, dict) else v for k, v in b.items()}, **{k: {**b[k], **v} if isinstance(b.get(k), dict) else v for k, v in d.items()}}
@@ -48,15 +48,16 @@ def head_field(P, vox=.0023):
     f.ell((0, -.018, 1.652), (w, .077, .092), .040); jx = P['jaw']
     for x in (1, -1):
         f.chain([(x * (jx + .002), .020, 1.655), (x * jx, .006, P['jawz']), (x * lerp(jx, C_[0], .62), lerp(.006, C_[1] + .012, .62), lerp(P['jawz'], C_[2], .72)), (x * C_[0] * .55, C_[1] + .010, C_[2] + .002)], [.016, P['jawr'] * .85, P['jawr'] * .95, C_[3] * .9], .036)
-        f.ell((x * .038, -.064, 1.618), (.027, .022 * (.7 + .6 * P['cheek']), .029), .028); f.ell((x * (w - .018), -.024, 1.630), (.026 + .004 * P['cheek'], .044, .036), .030)
+        f.ell((x * .038, -.064, 1.618), (.027, .022 * (.7 + .6 * P['cheek']), .029), .028); f.ell((x * (w - .024), -.022, 1.632), (.018 + .012 * P['cheek'], .044, .034), .030)
     f.ell((0, C_[1], C_[2]), (C_[0], .021, C_[3]), .022); f.ell((0, -.079, M['z'] + .001), (.034, .024, .023), .026)      # chin; the mound the mouth lies on
-    f.smooth(9)
+    f.smooth(13)
     for x in (1, -1):
         if P['bone']: f.ell((x * (w - .019), -.055, 1.650), (.022, .020 + .006 * P['bone'], .014 + .003 * P['bone']), .026)
         f.limb((x * .008, -.0905 - .004 * P['ridge'], 1.7010), (x * .058, -.0720 - .004 * P['ridge'], 1.7040), .0100, .0095, .020)
         f.ell((x * .038, -.115, 1.677), (.024, .022, .016), .020, cut=True)      # the socket
     f.smooth(4)
     # the nose
+    f.chain([(0, -.080, N['top'] - .002), (0, -.084, lerp(N['top'], N['tip'], .5)), (0, -.090, N['tip'] + .004)], [.0125, .0150, .0130], .014)      # the root of the nose, so that it stands on the face
     f.chain([(0, -.088, N['top']), (0, -.099 - N['hump'], lerp(N['top'], N['tip'], .45)), (0, N['out'] + .006, N['tip'] + N['up'] * .3)], [N['bridge'], N['bridge'] * 1.12, N['w'] * .86], .012)
     f.ell((0, N['out'] + N['w'] * .55, N['tip'] + N['up']), (N['w'], N['w'] * .95, N['w'] * .88), .006)
     for x in (1, -1): f.ell((x * (N['w'] * .92), N['out'] + .0185, N['tip'] - .0030 + N['up'] * .5), (N['wing'], N['wing'] * 1.35, N['wing'] * .92), .005); f.ell((x * N['w'] * .60, N['out'] + .0145, N['tip'] - N['w'] * .80 + N['up'] * .5), (.0036, .0060, .0040), .002, cut=True)
@@ -123,7 +124,7 @@ def head(sex='m', i=1, tris=3100):
     lo, hi = (-M['w'] - .006, -.135, M['z'] - .018), (M['w'] + .006, -.045, M['z'] + .020)
     lips = patch(f, lo, hi, lambda X, Y, Z: np.maximum(np.maximum(Z - upz(X), loz(X) - Z) * .85, np.abs(X) - M['w'] * .985), .0005, 300, P['lip'], .0010, .002); z = lips.p; dye(lips, '#a83a50', ss(.0, .0045, z[:, 2] - mz(z[:, 0])) * .35 + .35 * np.exp(-((z[:, 2] - mz(z[:, 0])) / .0016) ** 2)); dye(lips, '#ffc0b0', np.exp(-((z[:, 2] - mz(z[:, 0]) + M['low'] * .55) / .0018) ** 2 - (z[:, 0] / (M['w'] * .45)) ** 2) * .55); lips.n = grad(f, lips.p, .0016)
     xx, zz = q[:, 0], q[:, 2]; ins = np.minimum(np.minimum(upz(xx) - zz, zz - loz(xx)), (M['w'] * .97 - np.abs(xx))); s.p = s.p - s.n * (ss(-.0004, .0010, ins) * ss(-.05, -.06, q[:, 1]) * .0026)[:, None]
-    line = patch(f, lo, hi, lambda X, Y, Z: np.maximum(np.abs(Z - mz(X)) - .00105 * (1.05 - .55 * u(X) ** 2), np.abs(X) - M['w'] * 1.03), .0011, 110, '#5a2438', .0008, .002)
+    line = patch(f, lo, hi, lambda X, Y, Z: np.maximum(np.abs(Z - mz(X)) - .00135 * (1.05 - .50 * u(X) ** 2), np.abs(X) - M['w'] * 1.05), .0017, 120, '#5a2438', .0008, .002)
     sk = [s, lips, line]
     if P['freckles']:
         r = rng(3); 

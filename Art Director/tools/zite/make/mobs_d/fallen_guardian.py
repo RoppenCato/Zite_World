@@ -1,0 +1,97 @@
+"""fallen_guardian: a marble giant that once kept a temple. Half his face is gone, one forearm is only light now, his halo is broken; he carries a pillar of his own house."""
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from night import *; from man import *
+OUT = args()[0]
+m = Man(S=1.78, leg=.93, torso=1.06, arm=1.20, shoulder=1.72, hip=1.36, neck=.50, head=1.12, thick=1.42, hand=1.62); J, S_ = m.J, m.S; H = J['Head']; hk = S_ * 1.12; Z = lambda x, y, z: H + V(x, y, z) * hk; E = lambda n, x=0, y=0, z=0: J[n] + V(x, y, z) * S_
+MARB, SHD, LIGHT, GLOW, VOID = '#efe6f3', '#a99bd6', '#ffe08a', '#fff4c8', '#a53dff'; g = rng(5)
+hc = Z(0, .20, .17); m.bone('halo', 'Head', hc, None); m.pair('wing', 'Spine2', E('Spine2', .16, .26, .12), E('Spine2', .55, .40, .45), .1); m.pair('tip', 'wing', E('Spine2', .55, .40, .45), E('Spine2', 1.1, .5, .8), .1); FB = ('halo', 'wingL', 'wingR', 'tipL', 'tipR')
+L = []; add = lambda s, w: L.append((s, w)); only = [b for b in m.order if b not in FB]
+# the body, smooth as a statue's, broad above, narrow in the waist
+body = m.flesh(2150, MARB, chest=1.06, belly=1.0, hips=.94, waist=.92, arms=1.02, fore=1.08, legs=1.08, calf=1.10, muscle=1.35, neck=1.15, shoulders=1.10, vox=.030)
+p = body.p; # the left arm ends above the elbow, broken off
+cut = J['LeftArm'][0] + .62 * (J['LeftForeArm'][0] - J['LeftArm'][0]); k = cut + .05 * np.sin(p[:, 1] * 23) + .04 * np.sin(p[:, 2] * 31 + 1); keep = p[:, 0] < k; f_ = keep[body.f].all(1); body.f = body.f[f_]; u_, iv = np.unique(body.f, return_inverse=True); a_, c_, w_, k_ = body.a[u_], body.c[u_], body.w[u_], body.k[u_]; body = Skin(body.p[u_], iv.reshape(-1, 3)); body.c, body.a, body.w, body.k = c_, a_, w_, k_
+p, n = body.p, body.normals(); dye(body, SHD, ss(.0, -.7, n[:, 2]) * .55); spots(body, '#cfc3ea', 3, 1.6, .35, .15, .6); spots(body, '#fff6e6', 8, 1.3, .35, .15, .6); W = m.smooth(body, m.weigh(p, only, .022 * S_), 3); add(body, W)
+stump = at(ball((0, 0, 0), (.05, .115, .115), LIGHT, 8, 6), V(cut - .02, J['LeftArm'][1], J['LeftArm'][2])); stump.a[:] = .1; add(stump, 'LeftArm')
+def on(s, w, wt): add(w, wt[:, w.root])
+# cracks with the night in them
+c2 = J['Spine2']
+for i, (P, w) in enumerate((([E('LeftArm', -.10, -.12, .10), E('Spine2', .10, -.16, .06), E('Spine2', .02, -.17, -.10), E('Spine', .06, -.14, .06)], .075), ([E('Spine2', .10, -.16, .06), E('Spine2', .17, -.14, -.08), E('Spine1', .14, -.10, -.04)], .05), ([E('Spine2', .06, -.17, .02), E('Neck', -.06, -.10, .0)], .045), ([E('RightUpLeg', .0, -.14, -.12), E('RightLeg', .03, -.12, .10), E('RightLeg', -.02, -.10, -.10)], .06), ([E('LeftLeg', .06, -.06, .10), E('LeftLeg', .0, -.08, -.08), E('LeftFoot', .02, -.08, .14)], .055), ([E('Neck', .08, .10, .0), E('Spine2', .02, .20, .02), E('Spine1', -.08, .16, .0), E('Spine', .02, .14, .0)], .075), ([E('Spine2', .02, .20, .02), E('Spine2', -.18, .16, .04)], .05), ([E('RightArm', -.05, -.08, .06), E('RightArm', -.18, -.05, .07), E('RightForeArm', .04, -.04, .05)], .05))): v = vein(body, P, w * S_, VOID, .10, 9, .42, i, .010); on(body, v, W)
+# gold: a belt, a collar, bands, a pleated kilt, a cloth over the right shoulder
+def ring(prof, n, sq=(1, 1), bump=None): return metal(crisp(turn(prof, n, 'gold', sq, bump), 40), 'gold')
+hz = J['Hips'][2]; add(at(ring([(.205, -.045), (.232, -.035), (.222, 0), (.236, .035), (.205, .045)], 20, (1, .80)), E('Hips', 0, 0, .085), (0, 0, 0), S_), 'Hips'); add(at(ring([(.010, -.03), (.075, -.02), (.085, 0), (.05, .015), (0, .022)], 12), E('Hips', 0, -.195, .085), (90, 0, 0), S_), 'Hips'); e = at(star(.062 * S_, '#fff6c8', .1, 6, .4, .2), E('Hips', 0, -.225, .085), (90, 0, 0)); add(e, 'Hips')
+ki = gown([(hz + .13, .205 * S_, .160 * S_, 0, 0), (hz - .12, .245 * S_, .200 * S_, 0, 0), (hz - .62, .300 * S_, .255 * S_, 0, .02)], 36, 9, .14, '#e9dcf5', SHD, .02, .05, 3, .03, sub=2); dye(ki, SHD, ss(.2, -.6, np.sin(np.radians(ki.ang) * 9 + 3 + 1.2 * np.sin(np.radians(ki.ang) * 2 + 3))) * .55); dye(ki, 'gold', ss(.80, .86, ki.v) * ss(.99, .94, ki.v) * ~ki.inner); add(ki, robe(m, ki, hz + .02, (.50, .08), .20))
+sash = [lock([E('RightArm', .02, -.10, .10), E('Spine2', -.05, -.185, .06), E('Spine1', .08, -.165, .0), E('Hips', .19, -.10, .11)], [.11 * S_, .13 * S_, .10 * S_, .07 * S_], [.035, .045, .045, .035], lambda q: q - (J['Spine2'] + V(0, .05, 0)), '#5a45b0', None, 9, .5, 7), lock([E('RightArm', .02, -.06, .12), E('RightArm', .06, .10, .08), E('Spine1', .06, .19, .0), E('Hips', .17, .10, .11)], [.11 * S_, .14 * S_, .12 * S_, .07 * S_], [.035, .045, .045, .035], lambda q: q - (J['Spine2'] - V(0, .05, 0)), '#5a45b0', None, 9, .5, 7)]
+for s_ in sash: dye(s_, '#7a5fd8', ss(-.2, .7, s_.normals()[:, 2]) * .6); add(s_, m.wear(s_, None, ['Hips', 'Spine', 'Spine1', 'Spine2', 'RightShoulder'], 1))
+br = [at(ring([(.0, -.02), (.062, -.012), (.066, .008), (.03, .022), (0, .026)], 12), E('RightArm', .035, -.115, .085), (70, 0, -20), S_)]; [add(b_, 'Spine2') for b_ in br]
+add(at(ring([(.120, -.028), (.142, -.012), (.136, .022), (.112, .030)], 18, (1, .95)), E('Neck', 0, .005, .015), (8, 0, 0), S_), 'Spine2')
+for x, s in ((1, 'Left'), (-1, 'Right')):
+    A, B, Hd, U, K, F_ = (J[s + b] for b in ('Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot'))
+    sh = crisp(turn([(.150, -.045), (.172, -.030), (.166, .035), (.130, .095), (.070, .130), (0, .142)], 14, MARB, (1, 1.05)), 30); z = sh.p[:, 2]; metal(sh, 'gold', ss(-.012, -.022, z) + ss(.088, .096, z) * ss(.128, .118, z)); [dye(sh, SHD, ss(.25, .0, sh.n[:, 2]) * .4 * (z > -.01))]; sh = at(sh, A + V(.045 * x, 0, .015) * S_, (0, x * 34, 0), S_); add(sh, m.share(sh, {s + 'Shoulder': .5, s + 'Arm': .5}))      # shells on the shoulders
+    for t in (.86, .97): b_ = at(ring([(.080, -.022), (.094, -.012), (.094, .012), (.080, .022)], 12), lerp(K, F_, t - .08), (0, 0, 0), S_ * 1.05); add(b_, s + 'Leg')
+    ft = m.foot(s, MARB, 1.10, 4, None, 420, 1.0, 1.1); dye(ft, SHD, ss(.05, -.05, ft.normals()[:, 2]) * .5); add(ft, m.weigh(ft.p, [s + 'Foot', s + 'ToeBase'], .012))
+    if x < 0:
+        for t in (.62, .86): b_ = at(ring([(.060, -.022), (.076, -.014), (.076, .014), (.060, .022)], 12), lerp(B, Hd, t), (0, 90, 0), S_ * 1.12); add(b_, 'RightForeArm')
+        h_ = m.hand('Right', MARB, True, 4, 1.0, None, 520); dye(h_, SHD, ss(.0, -.6, h_.normals()[:, 2]) * .5); add(h_, 'RightHand')
+    else:      # the arm of light: shards in a file, and a great open hand
+        for i, (t, r, l) in enumerate(((.02, .075, .34), (.30, .070, .32), (.56, .062, .28), (.80, .055, .22))):
+            c = lerp(B, Hd, t - .12) + V(0, g.uniform(-.02, .02), g.uniform(-.02, .02)); s_ = at(gem(l * S_ * .62, r * S_, 6, ('#ffb52e', '#ffcf5a')[i % 2], .40, .55, seed=i, a=.32), c - V(.08, 0, 0), aim((1, 0, 0))); add(s_, 'LeftForeArm')
+        h_ = m.hand('Left', '#ffd65e', False, 4, 1.12, '#ffd04a', 420, 1.35, .07); h_.a[:] = .42; dye(h_, '#ffe08a', ss(.10, .30, h_.p[:, 0] - Hd[0]) * .8); add(h_, 'LeftHand')
+        fl = [at(gem(.13, .030, 5, VOID, .5, .5, seed=30 + i, a=.15), B + V(.02 + .09 * i, .17 * math.sin(i * 2.1), .17 * math.cos(i * 2.1)), (20 * i, 50, 0)) for i in range(5)]; [add(q, 'LeftForeArm') for q in fl]
+m.marks['beam'] = ('LeftHand', tuple(E('LeftHand', .12, 0, -.08)))
+# the head: calm, a statue's; the left side broken open, light within
+f = Field(Z(-.22, -.24, -.10), Z(.22, .22, .32), .0062 * hk); f.ell(Z(0, .012, .135), np.array([.090, .108, .118]) * hk); f.ell(Z(0, -.022, .060), np.array([.070, .078, .070]) * hk, .04 * hk); f.ell(Z(0, -.066, .010), np.array([.036, .030, .030]) * hk, .025 * hk)
+f.chain([Z(0, -.092, .152), Z(0, -.112, .098), Z(0, -.106, .082)], [.013 * hk, .017 * hk, .015 * hk], .010 * hk); f.limb(Z(-.026, -.092, .044), Z(.026, -.092, .044), .010 * hk, .010 * hk, .008 * hk); f.limb(Z(-.030, -.104, .046), Z(.030, -.104, .046), .0035 * hk, .0035 * hk, .003 * hk, cut=True)
+for x in (1, -1): f.limb(Z(.014 * x, -.098, .142), Z(.066 * x, -.074, .146), .014 * hk, .011 * hk, .010 * hk); f.ell(Z(.038 * x, -.100, .116), np.array([.026, .020, .015]) * hk, .006 * hk, cut=True)
+f.ell(Z(.085, -.075, .175), np.array([.070, .085, .080]) * hk, .002, cut=True); f.ell(Z(.125, -.02, .125), np.array([.045, .060, .045]) * hk, .002, cut=True)
+head = crisp(blob(f, 1200, MARB), 42); q = (head.p - H) / hk; dye(head, SHD, ss(.0, -.7, head.n[:, 2]) * .5); hole = np.maximum(ss(1.08, .98, np.sqrt((((q - V(.085, -.075, .175)) / V(.070, .085, .080)) ** 2).sum(1))), ss(1.10, .98, np.sqrt((((q - V(.125, -.02, .125)) / V(.045, .060, .045)) ** 2).sum(1)))); glow(head, '#b04dff', .12, hole); add(head, 'Head')
+for x in (1, -1): e = at(ball((0, 0, 0), np.array([.026, .010, .012]) * hk, GLOW if x < 0 else '#ffd0ff', 8, 6), Z(.038 * x, -.092, .116), (0, 8 * x, 0)); e.a[:] = .02; add(e, 'Head')
+inner = at(gem(.11 * hk, .035 * hk, 6, '#d98cff', .5, .6, a=.02), Z(.055, -.045, .125), (15, 25, 0)); add(inner, 'Head')
+for i in range(26):      # stone curls
+    a = i * 2.4; u = (i + .5) / 26; y = .02 + math.cos(a) * .10 * math.sqrt(1 - (1 - u) ** 2 * .9); c = V(math.sin(a) * .094 * math.sqrt(1 - (1 - u) ** 2 * .9), .030 + math.cos(a) * .100 * math.sqrt(1 - (1 - u) ** 2 * .9), .150 + .088 * (1 - u) - .06 * max(0, u - .7))
+    if c[0] > .025 and c[1] < .03 or c[1] < -.055: continue
+    b_ = ball(Z(*c), .030 * hk, '#f6eefa', 7, 5, .1, i); dye(b_, SHD, ss(.1, -.7, b_.normals()[:, 2]) * .6); add(b_, 'Head')
+for x in (1, -1):      # a laurel of gold
+    for i in range(5):
+        if x > 0 and i in (0, 1): continue
+        t = i / 4; a = math.radians(20 + 105 * t); c = V(math.sin(a) * .108 * x, .012 - math.cos(a) * .118, .168 + .02 * t); s_ = at(leaf(.075 * hk, .036 * hk, 'gold', .1, .3, 3, None, .45, 0, .008), Z(*c), R(-32, 0, x * (math.degrees(a) + 98) if x > 0 else -(math.degrees(a) + 98))); metal(crisp(s_, 50), 'gold'); s_.c = mix(s_.c, np.broadcast_to(C('gold'), s_.c.shape), .7); add(s_, 'Head')
+# the halo: a sun wheel, a piece gone
+R0, R1 = .30 * S_, .345 * S_; A_ = np.radians(np.linspace(75, 75 + 292, 27)); prof = [(R0, -.02), (R1, -.026), (R1 + .02, 0), (R1, .026), (R0, .02), (R0 - .012, 0)]; rg = np.array([[hc + V(math.cos(a) * r, y, math.sin(a) * r) for r, y in prof] for a in A_]); hl = metal(crisp(loft(rg, 'gold'), 35), 'gold'); add(hl, 'halo')
+for i, a in enumerate(np.arange(75, 75 + 292, 24.3)): r_ = math.radians(a); l = (.26 if i % 2 == 0 else .14) * S_; d = V(math.cos(r_), 0, math.sin(r_)); s_ = metal(crisp(horn([hc + d * R1, hc + d * (R1 + l * .5), hc + d * (R1 + l)], .040 * S_ * (1 if i % 2 == 0 else .75), 4, 'gold', 3, flat=.5, up=(0, 1, 0)), 30), 'gold'); glow(s_, GLOW, .3, ss(.5, 1, (s_.p - hc) @ d / (R1 + l))); add(s_, 'halo')
+br_ = [hc + V(math.cos(math.radians(a)) * r, 0, math.sin(math.radians(a)) * r) for a, r in ((22, .40 * S_), (48, .43 * S_))]; [add(metal(at(box((.13, .05, .07), .012, 'gold'), q_, (0, t, 0)), 'gold'), 'halo') for q_, t in zip(br_, (40, 5))]
+# wings of light: long blades that hang in the air behind him; the left wing has lost three
+for x in (1, -1):
+    s = 'L' if x > 0 else 'R'; o = m.head['wing' + s]; t2 = m.head['tip' + s]
+    for i, (a, l, d0) in enumerate(((66, 1.42, .34), (47, 1.62, .42), (29, 1.52, .42), (11, 1.28, .38), (-8, 1.02, .32), (-28, .78, .26), (80, .92, .22))):
+        if x > 0 and i in (0, 3, 6): l *= .52 if i != 3 else 0
+        if l <= 0: continue
+        r_ = math.radians(a); D = V(math.cos(r_) * x, .22, math.sin(r_)); D = unit(D); N_ = unit(np.cross(D, V(0, 0, 1)) * x if abs(D[2]) < .99 else V(0, 1, 0)); N_ = unit(V(0, -1, 0) - D * (V(0, -1, 0) @ D)); s_ = leaf(l * S_ * .78, .215 * S_, LIGHT, .10 * (1 if i < 4 else -1), .16, 6, '#b45cff', .30, 0, .016); u = np.linalg.norm(s_.p * [0, 1, 0], axis=1) / (l * S_ * .78); s_.a = .34 + .06 * np.clip(u, 0, 1); dye(s_, GLOW, ss(.35, .0, u) * .8); s_ = at(s_, o + D * d0 * S_, np.stack([np.cross(-D, N_), -D, N_], 1)); t = .85 if i < 3 or i == 6 else .25; add(s_, m.share(s_, {'wing' + s: 1 - t, 'tip' + s: t}))
+# the pillar: fluted, broken below, its golden core is the haft
+z0, z1, r0 = .34, 1.52, .150; pil = turn([(r0 * .55, z0 - .02), (r0 * .98, z0 + .02), (r0 * 1.02, z0 + .25), (r0 * .98, z0 + .70), (r0 * .92, z1 - .20), (r0 * .92, z1 - .13)], 24, MARB, bump=lambda a, z: -.09 * (np.cos(a * 12) > 0) + (.12 * np.sin(a * 5) if z < z0 + .05 else 0)); pil = crisp(pil, 35); dye(pil, SHD, (np.abs(np.hypot(pil.p[:, 0], pil.p[:, 1]) / np.interp(pil.p[:, 2], [z0, z1], [r0, r0 * .92]) - .92) < .035) * .6)
+cap = [metal(crisp(turn([(r0 * .9, z1 - .14), (r0 * 1.12, z1 - .12), (r0 * 1.12, z1 - .09), (r0 * .95, z1 - .07)], 16, 'gold'), 35), 'gold'), crisp(turn([(r0 * .92, z1 - .08), (r0 * 1.10, z1 + .03), (r0 * 1.55, z1 + .13), (r0 * 1.2, z1 + .14)], 16, MARB), 35), crisp(box((r0 * 3.1, r0 * 3.1, .085), .018, MARB, at_=(0, 0, z1 + .17)), 30)] + [metal(at(turn([(.02, -.05), (.062, -.045), (.066, 0), (.062, .045), (.02, .05)], 10, 'gold'), (x * r0 * 1.38, y * r0 * 1.38, z1 + .07), aim((x, y, 0))), 'gold') for x in (1, -1) for y in (1, -1)]
+club = fuse([pil, *cap, metal(pipe([(0, 0, -.34), (0, 0, z0 + .1)], .040, 8, 3, 'gold'), 'gold'), metal(ball((0, 0, -.36), .062, 'gold', 8, 6), 'gold')]); pv = [vein(club, [V(.12, -.10, z0 + .02), V(.03, -.16, z0 + .30), V(-.08, -.14, z0 + .55), V(-.02, -.16, z0 + .80)], .035, VOID, .1, 8, .4, 9, .006), vein(club, [V(-.12, .10, z0 + .05), V(-.02, .16, z0 + .35), V(.06, .14, z0 + .62)], .03, VOID, .1, 7, .4, 4, .006)]; add(m.hold(fuse([club, *pv]), 'Right', k=S_ * .98), 'RightHand')
+m.one([(k, w) for k, w in L], reach=.26, sun=.26, low=.42)
+# ---------------------------------------------------------------- movements: slow, as heavy as a house
+def life(u, p, s, d=None, n=None, sp=0.0, w=None):
+    q = (lambda k, a=0: S(u * n * k, a)) if n else (lambda k, a=0: S(s * .32 * k, a)); w = float((d or {}).get('wing', 0)) if w is None else w; p.turn('halo', (0, 1, 0), (u * 360 * n if n else s * 40) * 0 + 8 * q(1)); p.move('halo', 0, 0, .03 * q(1, .3))
+    for x, s_ in ((1, 'L'), (-1, 'R')): p.lift('wing' + s_, 5 * q(1) + 26 * w); p.swing('wing' + s_, 4 * q(1, .25) + 20 * w); p.lift('tip' + s_, 6 * q(1, -.15) + 14 * w); p.move('wing' + s_, 0, 0, .02 * q(1, .1))
+G0 = dict(hip=(0, .0, -.045), pel=(2, 10, 0), sp=(5, -6, 0), hd=(0, -4, 0), L=(.07, -.12, 0, 0, 12), R=(-.09, .12, 0, 0, -28), one=1, grip=(-.50, -.16, -.40), way=(-.22, -.14, 1), lh=(.44, -.20, -.40), lp=(0, .3, -1), lf=(.1, -1, -.35), wing=0.0)
+ONE = dict(pole=(-.9, .5, -.5))
+def idle(u, p): b = S(u); pose(m, p, {**G0, **ONE, 'hip': (.012 * S(u, .25), 0, -.045 + .008 * b), 'sp': (5 - 2 * b, -6, 0), 'hd': (2 * b, -4 + 12 * S(u, .1), 6 * bump(u, .45, .55, .75)), 'grip': (-.50, -.16, -.40 + .015 * b), 'way': (-.22, -.14 + .04 * b, 1), 'lh': (.44, -.24, -.36 + .03 * b), 'lf': (.1, -1, -.25 + .2 * S(u, .3))}, u, 0, also=lambda u, p, s, d: life(u, p, s, d, 1))
+m.clip('idle', 4.4, idle)
+def gait(lean, swing, run=False):
+    def f(u, p, s): w = S(u, .25); haft(m, p, (-.42, -.02 + swing * w, -.40), (-.24, .55 if not run else .7, .85 if not run else .5), two=False, pole=(-.9, .6, -.4)); reach(m, p, 1, (.42, -.10 - swing * 1.4 * w, -.44), (-.5, .2, -.8), (.0, -.8, -.6)); life(u, p, s, None, 1, w=.0 if not run else .45); p.rot('Head', 0, 0, 3 * w)
+    return f
+m.lend('walk', 'walk', slow=1.75, less=.92, crouch=.02, wide=.06, lean={'Spine1': 5, 'Neck': -3}, also=gait(5, .10)); m.lend('run', 'jog', slow=1.42, wide=.06, lean={'Spine1': 12, 'Spine2': 5, 'Neck': -10}, also=gait(12, .12, True))
+SM = [(0, {**G0, **ONE}), (.30, dict(hip=(-.02, .07, .0), pel=(-3, -18, 0), sp=(-14, -16, -6), hd=(6, 26, 0), grip=(-.34, .06, .36), way=(-.30, .75, .80), lh=(.44, -.36, -.06), lf=(.1, -1, .2), wing=.6)), (.40, dict(hip=(0, -.02, -.02), pel=(2, -4, 0), sp=(-2, 0, 0), grip=(-.20, -.30, .40), way=(-.12, -.30, 1), L=(.09, -.44, 0, 0, 10), wing=.2)), (.48, dict(hip=(.0, -.20, -.18), pel=(12, 12, 0), sp=(26, 12, 2), hd=(-18, -10, 0), grip=(-.06, -.52, -.20), way=(.06, -1, -.42), lh=(.50, .02, -.30), lf=(.6, -.3, .3), wing=-.7)), (.62, dict(hip=(0, -.20, -.19), grip=(-.06, -.50, -.24), way=(.06, -1, -.46), wing=-.5)), (1, {**G0, **ONE})]
+act(m, 'attack', 1.9, SM, also=life)
+act(m, 'attack2', 1.9, [(0, {**G0, **ONE}), (.28, dict(hip=(-.03, .08, -.06), pel=(2, -28, 0), sp=(2, -34, -4), hd=(-2, 44, 0), grip=(-.52, .16, -.06), way=(-.7, .75, .1), lh=(.30, -.44, -.12), lf=(0, -1, .1), wing=.4)), (.40, dict(hip=(0, -.04, -.12), pel=(5, 0, 0), sp=(8, -4, 0), hd=(-6, 8, 0), grip=(-.42, -.42, -.14), way=(-.85, -1, -.02), L=(.10, -.40, 0, 0, 14), wing=0)), (.47, dict(hip=(.04, -.10, -.14), pel=(6, 26, 0), sp=(8, 28, 4), hd=(-6, -26, 0), grip=(-.04, -.54, -.16), way=(.55, -1, -.02), lh=(.52, .10, -.20), lf=(.8, .1, .1), wing=-.3)), (.60, dict(hip=(.05, -.08, -.12), pel=(4, 44, 0), sp=(4, 44, 6), hd=(-4, -50, 0), grip=(.18, -.46, -.10), way=(1, -.25, .1))), (1, {**G0, **ONE})], also=life)
+act(m, 'cast', 2.4, [(0, {**G0, **ONE}), (.30, dict(hip=(0, .04, .0), pel=(-4, 4, 0), sp=(-14, 6, 0), hd=(-20, -4, 0), lh=(.24, -.20, .60), lp=(0, -1, .1), lf=(0, .1, 1), grip=(-.50, -.06, -.36), way=(-.5, -.7, .5), wing=1.2)), (.66, dict(lh=(.24, -.18, .62), wing=1.3)), (.76, dict(hip=(0, -.06, -.12), pel=(8, 4, 0), sp=(16, 4, 0), hd=(-6, 0, 0), lh=(.22, -.60, -.16), lp=(0, -.3, -1), lf=(0, -1, .1), wing=-.4)), (1, {**G0, **ONE})], also=life)
+BM = dict(hip=(0, .02, -.12), sp=(2, 0, 0), hd=(0, 0, 0), L=(.13, -.16, 0, 0, 24), R=(-.13, .16, 0, 0, -36), grip=(-.44, .10, -.40), way=(-.62, .80, -.40), lh=(.22, -.66, .0), lp=(0, -1, .15), lf=(0, .2, 1), wing=1.0)
+act(m, 'beam', 4.0, [(0, {**G0, **ONE}), (.14, {**BM, 'pel': (0, 34, 0), 'sp': (-6, 32, 0), 'hd': (0, -4, 0), 'lh': (.28, -.36, .02), 'lf': (0, -.5, 1), 'wing': 1.3}), (.25, {**BM, 'pel': (2, 34, 0), 'sp': (2, 30, 0)}), (.52, {**BM, 'pel': (2, 0, 0), 'sp': (3, -2, 0)}), (.80, {**BM, 'pel': (2, -34, 0), 'sp': (2, -34, 0)}), (.86, {**BM, 'pel': (2, -34, 0), 'sp': (0, -34, 0), 'wing': .5}), (1, {**G0, **ONE})], also=life)
+act(m, 'hit', .7, [(0, {**G0, **ONE}), (.25, dict(hip=(.0, .07, -.05), pel=(-4, 14, 4), sp=(-14, 12, 6), hd=(-10, 10, 8), grip=(-.48, -.02, -.42), lh=(.50, -.10, -.22), wing=.5)), (1, {**G0, **ONE})], also=life)
+def dying(u, p):
+    """he sinks on one knee, holds himself by the pillar, the light goes, he falls apart forward"""
+    s = u * 3.2; a = key(u, (0, 0), (.24, 1), (1, 1)); f = float(ss(.55, .80, u)) ** 1.9; kn = dict(hip=(0, .02, -.42), pel=(6, 0, 0), sp=(20, 0, 0), hd=(24, 0, 0), L=(.06, -.22, 0, 0, 8), R=(-.06, .30, 0, 60, -10), grip=(-.30, -.52, -.22), way=(-.10, .10, 1), lh=(.40, -.30, -.52), wing=-.6); d = {k: np.asarray(G0[k], float) * (1 - a) + np.asarray(kn.get(k, G0[k]), float) * a if k != 'one' else 1 for k in G0}; d['pole'] = ONE['pole']; d['way'] = d['way'] * (1 - f) + V(-1, -.3, .02) * f; d['grip'] = d['grip'] * (1 - f) + V(-.62, -.26, .10) * f; d['lh'] = d['lh'] * (1 - f) + V(.52, -.30, .34) * f; d['wing'] = d['wing'] - .8 * f; pose(m, p, d, u, s, also=lambda u, p, s, d: life(u, p, s, d)); q = 80 * f; p.R['Hips'] = rx(q) @ p.R['Hips']; p.move('Hips', 0, -.50 * f * S_, 0)
+    if f > 0: p.ik = [k if 'Arm' in k[0][0] else (k[0], (1 - f) * k[1] + f * (m.J['Hips'] + p.t['Hips'] + V((.14 if 'Left' in k[0][0] else -.18), .76, .02) * S_), rx((1 - f) * (60 if 'Right' in k[0][0] else 0) + 80 * f), k[3] * (1 - f) + V(0, -.2, -1) * f) for k in p.ik]
+m.clip('death', 3.2, dying, False); m.ground('death', 'Hips', only=lambda u: u > .55)
+m.save(OUT)

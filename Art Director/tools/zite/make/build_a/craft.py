@@ -11,17 +11,29 @@ MODELS = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)
 HONEY, DARK, CREAM, WARM = '#d18a45', '#8a4f3c', '#fff0d2', '#ffe27a'
 CORAL, TURQ, SUNF, VIO, ROSE = ('#ff7a5a', '#f2604e', '#ff9468'), ('#2fd0c8', '#1fb3bd', '#56e0cc'), ('#ffc53d', '#ffae35', '#ffd868'), ('#9a62ee', '#8250d2', '#b483f6'), ('#ff8fc0', '#f0558f', '#ffb0d0')
 def rng(seed): return np.random.RandomState(abs(int(seed)) % 4294967291)
+import zw as _zw; _zw.rng = rng      # any number will do for a seed, also under nought
 JOBS = {}
+from zw import metal as _metal
+DEEPGOLD = ('#a4482a', '#f0982a', '#ffbe34', '#ffe58a')
+def metal(s, kind='steel', *a, **k): return _metal(s, DEEPGOLD if isinstance(kind, str) and kind == 'gold' else kind, *a, **k)      # gold that stays gold in full sun
+FOLDER = dict(hearthglade='town/hearthglade', props='props', millbrook='town/millbrook', lanternroot='town/lanternroot', sunblossom='ruins/sunblossom', moonwhisper='ruins/moonwhisper')
 def make(*names):
     def d(f):
-        for i, n in enumerate(names): JOBS[n] = (lambda f=f, i=i: f(i)) if len(names) > 1 else f
+        for i, n in enumerate(names): JOBS.setdefault(f.__module__, {})[n] = (lambda f=f, i=i: f(i)) if len(names) > 1 else f
         return f
     return d
-def run(folder):
-    a = args(); out = next((q[4:] for q in a if q.startswith('out=')), MODELS + '/' + folder); want = [q for q in a if '=' not in q]; os.makedirs(out, exist_ok=True)
-    for n, f in JOBS.items():
+def build(mod, folder, want=(), out=None):
+    """the models of one script, by name (or all, or `tent*`); one that breaks says so and the rest go on"""
+    import traceback
+    bad = []; g = out or MODELS + '/' + folder
+    for n, f in list(JOBS.get(mod, {}).items()):
         if want and not any(n == q or (q.endswith('*') and n.startswith(q[:-1])) for q in want): continue
-        t = time.time(); still(out + '/%s.glb' % n, f()); print('      %.1f s' % (time.time() - t))
+        p = g + '/%s.glb' % n; os.makedirs(os.path.dirname(p), exist_ok=True)
+        try: still(p, f())
+        except Exception: bad.append(n); e = traceback.format_exc().splitlines(); print('  BROKEN', n, '|', ' | '.join(q.strip()[:170] for q in e if 'File' in q and 'build_a' in q)[-420:], '|', e[-1])
+    if bad: print('  BROKEN in %s: %s' % (folder, ' '.join(bad)))
+def run(folder):
+    a = args(); build('__main__', folder, [q for q in a if '=' not in q], next((q[4:] for q in a if q.startswith('out=')), None))
 def flat(L):
     if L is None: return []
     if isinstance(L, (list, tuple)): return [z for q in L for z in flat(q)]
@@ -211,9 +223,9 @@ def ridge(P, r=.16, n=10, cols=CORAL, seed=0, flat_=.8):
     P = np.asarray(P, float); g = rng(seed); T = np.linspace(0, 1, n + 1); Q = np.array([spline(P, t) for t in T]) if len(P) > 2 else P[0] + (P[-1] - P[0]) * T[:, None]; L = []
     for i in range(n): d = Q[i + 1] - Q[i]; c = tone(C(cols[g.randint(len(cols))]), g.uniform(.94, 1.06), 1, g.uniform(-5, 5)); L.append(pipe([Q[i] - d * .06, Q[i + 1] + d * .10], [r * .92, r * 1.12], 7, 1, c, flat_, ends=('flat', 'flat')))
     return [crisp(s, 50) for s in L]
-def turf(S, n, cols=('leafdark', 'leaf', 'leaf2'), size=.55, seed=0, lift=.10, aspect=.55, u=(0, 1), v=(0, 1.02), sway=.15, keep=None, spread=.35, ref=None):
+def turf(S, n, cols=('leafdark', 'leaf', 'leaf2'), size=.55, seed=0, lift=.10, aspect=.55, u=(0, 1), v=(0, 1.02), sway=.15, keep=None, spread=.35, ref=None, vpow=1.0):
     """leaves or grass laid down a roof like brush strokes"""
-    g = rng(seed); a, b = g.uniform(*u, n), g.uniform(*v, n)
+    g = rng(seed); a, b = g.uniform(*u, n), v[0] + (v[1] - v[0]) * g.rand(n) ** vpow
     if keep is not None: ok = keep(a, b); a, b = a[ok], b[ok]
     b = np.sort(b)[::-1]; P = S(a, b); N = _nrm(S, a, b, ref); D = unit(S(a, b + .02) - S(a, b)); D = unit(D + g.normal(0, spread, D.shape)); D = unit(D - N * (D * N).sum(1)[:, None] + N * .16); t = np.clip((noise(P[:, 0] * .7 + seed, P[:, 1] * .7, P[:, 2] * .7) - .3) * 1.6 + g.normal(0, .16, len(P)), 0, 1); dk, md, lt = (C(c) for c in cols); c = np.where((t < .5)[:, None], mix(np.broadcast_to(dk, P.shape), np.broadcast_to(md, P.shape), t * 2), mix(np.broadcast_to(md, P.shape), np.broadcast_to(lt, P.shape), t * 2 - 1)); ln = size * g.uniform(.7, 1.3, len(P)); return leaves(P + N * lift * g.uniform(.4, 1.3, len(P))[:, None] - D * (ln * .4)[:, None], D, unit(N + [0, 0, .2]), ln * aspect, ln, c, sway=sway, seed=seed)
 def thatch(S, n, cols=('#d99a3c', 'straw', '#ffe08a'), size=.9, seed=0, **k): return turf(S, n, cols, size, seed, aspect=k.pop('aspect', .30), spread=k.pop('spread', .10), sway=0, **k)
@@ -231,7 +243,7 @@ def rim(o, w=.12, d=.14, col=HONEY, y=0.0, seed=0, bev=.03, back=.1):
     P = lambda q, y: np.stack([q[:, 0], np.full(len(q), y), q[:, 1]], 1); i, e = o, inset(o, -w); s = loft(np.array([P(i, y + back), P(i, y - d + bev), P(inset(o, -bev), y - d), P(inset(o, -w + bev), y - d), P(e, y - d + bev), P(e, y + back)]), col, (False, False)); c = np.arange(len(s.p)) % len(o); u = noise(c * 1.7 + seed, 3.1, 0); dye(s, sunny(C(col)), ss(.5, .8, u) * .4); dye(s, dusky(C(col), .5), ss(.45, .2, u) * .4)
     if (s.normals() * (s.p - s.p.mean(0)) * [0, 1, 0]).sum() < 0: s.f = s.f[:, ::-1]
     return crisp(s, 40)
-def pane(o, y=0.0, core='#fff6c4', edge='#ffab38', a=.10, c=None, gold=.75):
+def pane(o, y=0.0, core='#ffe08a', edge='#ff9426', a=.24, c=None, gold=.75):
     """warm light in a window: bright in the middle, deep at the edge"""
     o = inset(np.asarray(o, float), -.03); n = len(o); c = o.mean(0) if c is None else np.asarray(c, float); q = np.concatenate([o, c + (o - c) * .55, [c]]); p = np.stack([q[:, 0], np.full(len(q), y), q[:, 1]], 1); i = np.arange(n); j = (i + 1) % n; f = np.concatenate([np.stack([i, j, j + n], 1), np.stack([i, j + n, i + n], 1), np.stack([i + n, j + n, i * 0 + 2 * n], 1)]); s = Skin(p, f); s.c = np.concatenate([np.tile(C(edge), (n, 1)), np.tile(mix(edge, core, gold), (n, 1)), [C(core)]]); s.a = np.concatenate([np.full(n, a + .22), np.full(n, a), [a * .6]]); return s
 def heart_(k): a = np.linspace(0, TAU, 12, endpoint=False); return np.stack([np.sin(a) ** 3 * k, (.81 * np.cos(a) - .31 * np.cos(2 * a) - .12 * np.cos(3 * a) - .06 * np.cos(4 * a)) * k], 1)[::-1]
@@ -246,7 +258,7 @@ def shutter(w, h, col='turquoise', sign='heart', top=None, side=1, seed=0):
     elif sign == 'dot': L.append(plate(arch(w * .3, w * .3, 8, 'ring'), 'yellow', (side * w / 2, -.037, h * .40)))
     elif sign == 'moon': t = np.linspace(-2.2, 2.2, 7); L.append(plate(np.concatenate([np.stack([-np.cos(t), np.sin(t)], 1), np.stack([-np.cos(t[::-1]) * .75 + .32, np.sin(t[::-1]) * .78], 1)[1:-1]]) * w * .22, 'yellow', (side * w / 2, -.037, h * .47)))
     return L
-def window(w=.8, h=1.0, kind='round', frame=HONEY, shut=None, flowers=None, bars=(1, 1), seed=0, sill=True, hood=None, sign='heart', d=.13, a=.10, open_=26, core='#fff6c4', edge='#ffab38'):
+def window(w=.8, h=1.0, kind='round', frame=HONEY, shut=None, flowers=None, bars=(1, 1), seed=0, sill=True, hood=None, sign='heart', d=.13, a=.24, open_=26, core='#ffe08a', edge='#ff9426'):
     """facing -y, the wall at y = 0, its foot's middle at the nought. shut: the shutters' colour; flowers: colours of a flower box; hood: a colour, a little roof above; bars: how many upright and across"""
     o = arch(w, h, 6, kind); L = [pane(o, -.045, core, edge, a), rim(o, .10 + w * .02, d, frame, 0, seed)]; hw = lambda z: w / 2
     for i in range(bars[0]): x = ((i + 1) / (bars[0] + 1) - .5) * w; zt = h if kind == 'flat' else np.interp(abs(x), np.abs(o[2:, 0][len(o[2:]) // 2:]), o[2:, 1][len(o[2:]) // 2:]) if kind != 'ring' else h / 2 + math.sqrt(max(0, 1 - (2 * x / w) ** 2)) * h / 2; L.append(bx((.05, .05, zt - (h - zt if kind == 'ring' else 0)), (x, -.07, h / 2 if kind == 'ring' else zt / 2), frame))
@@ -314,14 +326,16 @@ def bush(w, h, seed=0, cols=('leafdark', 'leaf', 'leaf2'), n=90, flowers=None, n
     return put(L, p)
 def moss(S, n, seed=0, cols=('#5f9a3a', 'moss', 'lime'), size=.34, keep=None, **k): return turf(S, n, cols, size, seed, keep=keep, aspect=.8, lift=.08, sway=0, spread=.8, **k)
 # ---------------------------------------------------------------- light
-def lantern(kind='house', h=.42, col='#ffb53a', frame='gold', a=.08, seed=0, hang=.12, core='#fff3b8'):
+def lantern(kind='house', h=.42, col='#ffb53a', frame='gold', a=.30, seed=0, hang=.12, core='#ffe28a'):
     """hangs from the nought downward, h high; kind: house (six panes), globe (paper), bell (a flower), jar, drop, star"""
-    L = [pipe([(0, 0, .0), (0, 0, -hang)], .012 + h * .012, 4, 1, frame, ends=(None, None))] if hang else []; z = -hang; M = lambda s: metal(crisp(s, 40), frame) if frame in METAL else s
+    col = tone(C(col), .90, 1.15); L = [pipe([(0, 0, .0), (0, 0, -hang)], .012 + h * .012, 4, 1, frame, ends=(None, None))] if hang else []; z = -hang; M = lambda s: metal(crisp(s, 40), frame) if frame in METAL else s
     if kind == 'house':
         r = h * .34; g = turn([(r * .72, z - h * .92), (r, z - h * .60), (r * .92, z - h * .28)], 6, col); g.c = mix(np.broadcast_to(C(col), g.p.shape), np.broadcast_to(C(core), g.p.shape), ss(z - h * .95, z - h * .55, g.p[:, 2]) * .8); g.a[:] = a; L.append(crisp(g, 30)); L.append(M(turn([(r * 1.28, z - h * .32), (r * .80, z - h * .16), (r * .28, z - h * .04), (r * .10, z)], 6, frame))); L.append(M(turn([(0, z - h * 1.06), (r * .5, z - h * 1.0), (r * .9, z - h * .92), (r * .9, z - h * .86)], 6, frame)))
         A = np.arange(6) / 6 * TAU; L += [M(board([(math.cos(q) * r * .76, math.sin(q) * r * .76, z - h * .90), (math.cos(q) * r * 1.03, math.sin(q) * r * 1.03, z - h * .60), (math.cos(q) * r * .96, math.sin(q) * r * .96, z - h * .28)], h * .045, h * .045, frame, (math.cos(q), math.sin(q), 0), 2, 0, 0, False)) for q in A]
     elif kind == 'globe':
         r = h * .46; b = turn([(r * .30, z - h * .97), (r * .80, z - h * .82), (r * 1.06, z - h * .52), (r * .82, z - h * .22), (r * .30, z - h * .07)], 7, col); k = np.exp(-((b.p[:, 2] - z + h * .56) / (h * .26)) ** 2); b.c = mix(np.broadcast_to(C(col), b.p.shape), np.broadcast_to(C(core), b.p.shape), k * .62); b.a[:] = a + .12 * (1 - k); L.append(b); L += [M(turn([(r * .34, z - h * .10), (r * .36, z - h * .02), (r * .1, z)], 6, frame)), M(turn([(r * .06, z - h * 1.06), (r * .34, z - h * 1.0), (r * .32, z - h * .94)], 6, frame)), pipe([(0, 0, z - h * 1.04), (0, 0, z - h * 1.30)], [r * .10, r * .16], 4, 1, 'coral', ends=(None, None))]
+    elif kind == 'ball':      # the cheap one, for what stands by the hundred
+        r = h * .50; b = turn([(r * .35, z - h), (r * .92, z - h * .70), (r * .92, z - h * .34), (r * .35, z - h * .04)], 6, col); k = np.exp(-((b.p[:, 2] - z + h * .60) / (h * .28)) ** 2); b.c = mix(np.broadcast_to(C(col), b.p.shape), np.broadcast_to(C(core), b.p.shape), k * .7); b.a[:] = a + .10 * (1 - k); L += [b, M(turn([(r * .42, z - h * .10), (r * .30, z + h * .02)], 5, frame))]
     elif kind == 'bell':
         r = h * .50; b = turn([(r * .12, z), (r * .55, z - h * .14), (r * .72, z - h * .48), (r * 1.0, z - h * .86)], 10, col, bump=lambda A, q: .10 * np.cos(A * 5) * ss(z - h * .3, z - h, q)); b = b if b.normals()[:, 0] @ b.p[:, 0] > 0 else b; b.c = mix(np.broadcast_to(C(col), b.p.shape), np.broadcast_to(C(core), b.p.shape), ss(z - h * .1, z - h * .95, b.p[:, 2]) * .55); b.a[:] = a + .2; L += [b, glow(ball((0, 0, z - h * .70), (r * .34, r * .34, h * .22), core, 7, 5), core, .03)]; L += [at(leaf(h * .5, h * .24, 'leafdark', .5, .2, 3, 'leaf', .4, 0), (0, 0, z + .01), aim_flat(q, 12)) for q in (20, 140, 260)]
     elif kind == 'jar':
@@ -335,9 +349,9 @@ def string_(a, b, n=5, sag=.5, cols=('#ffb53a', '#ff8fc0', '#5fe6dc', '#ffe27a')
     for i in range(n): t = (i + .5) / n; q = P[0] + (P[-1] - P[0]) * t - V(0, 0, 1) * sag * 4 * t * (1 - t); L.append(at(lantern(kinds[i % len(kinds)], h * g.uniform(.85, 1.2), cols[(i + seed) % len(cols)], seed=i, hang=hang), q, (0, 0, g.uniform(0, 90))))
     return L
 def candle(h=.2, r=.04, col='cream', p=(0, 0, 0)): return put([turn([(r * 1.15, 0), (r, h * .3), (r * .95, h), (0, h * .96)], 6, col), flame(r * 2.2, h=.16 + r)], p) if 0 else put([turn([(r * 1.2, 0), (r, h * .3), (r * .95, h), (0, h * .97)], 6, col), at(flame(.16 + r, r * 1.1), (0, 0, h))], p)
-def flame(h=.3, r=.1, seed=0, cols=('#ff7a2a', '#ffc23a', '#fff6c0'), n=6):
+def flame(h=.3, r=.1, seed=0, cols=('#ff4a1a', '#ff8a1f', '#ffd24a'), n=6):
     """a tongue of fire, standing on z 0"""
-    g = rng(seed); T = np.linspace(0, 1, 6); s = pipe([(0, 0, 0), (g.uniform(-.1, .1) * h, g.uniform(-.1, .1) * h, h * .45), (g.uniform(-.25, .25) * h, g.uniform(-.2, .2) * h, h)], r * np.array([.55, 1.0, .95, .62, .28, .05]), n, 5, cols[0], ends=('round', 'tip')); z = np.clip(s.p[:, 2] / h, 0, 1); s.c = mix(np.broadcast_to(C(cols[1]), s.p.shape), np.broadcast_to(C(cols[0]), s.p.shape), ss(.35, 1, z)); dye(s, cols[2], ss(.35, .0, z) * .9); s.a[:] = .04; return s
+    g = rng(seed); T = np.linspace(0, 1, 6); s = pipe([(0, 0, 0), (g.uniform(-.1, .1) * h, g.uniform(-.1, .1) * h, h * .45), (g.uniform(-.25, .25) * h, g.uniform(-.2, .2) * h, h)], r * np.array([.55, 1.0, .95, .62, .28, .05]), n, 5, cols[0], ends=('round', 'tip')); z = np.clip(s.p[:, 2] / h, 0, 1); s.c = mix(np.broadcast_to(C(cols[1]), s.p.shape), np.broadcast_to(C(cols[0]), s.p.shape), ss(.35, 1, z)); dye(s, cols[2], ss(.40, .0, z) * .9); s.a[:] = .22; return s
 def fire(r=.5, h=1.0, seed=0, n=6):
     g = rng(seed); return [at(flame(h * (1 if i == 0 else g.uniform(.45, .75)), r * (.42 if i == 0 else .26), seed + i), (0 if i == 0 else math.cos(i * 2.4) * r * .45, 0 if i == 0 else math.sin(i * 2.4) * r * .45, 0), (g.uniform(-8, 8), g.uniform(-8, 8), i * 50)) for i in range(n)]
 # ---------------------------------------------------------------- signs, animals
@@ -428,3 +442,70 @@ def curtain(A, B, E, D, col='coral', tie=.52, pinch=.22, foot=.5, folds=2.5, dep
     if hem: dye(s, hem, ss(.86, .92, zz))
     o, i = lerp(A, C_, tie), lerp(B, D, tie); m = o + (i - o) * pinch; q = N * (depth * 1.4 + .04); return [s, pipe([o - q * .3, o + q * 1.1 + (m - o) * .1, m + q * 1.2, m + unit(m - o) * .05 - q * .4], .035, 5, 6, band)]
 def seam(S, u, v0=.03, v1=1.0, r=.024, col='cream', n=6, off=.012, ref=None): T = np.linspace(v0, v1, n); a = np.full(n, u); return pipe(S(a, T) + _nrm(S, a, T, ref) * off, r, 4, n, col, ends=(None, None))
+
+def spiral(z1, r0, r1, a0, a1, rise=.2, col=HONEY, seed=0, rail_=True, z0=0.0, c=(0, 0), posts=4, rh=.95, tread=.10):
+    """a stair winding from the angle a0 (degrees, at height z0) to a1 at z1, treads between the radii r0 and r1, a rail on its outer side; the last tread lies level with z1"""
+    n = int(round((z1 - z0) / rise)); L = []; g = rng(seed); P = lambda a, r, z: np.array([math.cos(a) * r + c[0], math.sin(a) * r + c[1], z]); A = np.radians(np.linspace(a0, a1, n + 1)); da = abs(A[1] - A[0]); m = (r0 + r1) / 2
+    for i in range(n): a = (A[i] + A[i + 1]) / 2; q = bx((r1 - r0, da * m * 1.22, tread), P(a, m, z0 + (i + 1) * rise - tread / 2), tone(C(col), g.uniform(.92, 1.10), 1, g.uniform(-6, 6)), (g.uniform(-1, 1), 0, math.degrees(a) + g.uniform(-2, 2))); L.append(q)
+    T = np.linspace(0, 1, 8); f = lambda t, r, dz: np.array([P(np.interp(q, np.linspace(0, 1, n + 1), A), r, z0 + q * (z1 - z0) + dz) for q in t])
+    for r in (r0 + .10, r1 - .10): L.append(board(f(T, r, -.10), .10, .24, tone(C(col), .86), (0, 0, 1), 14, seed, 0))
+    if rail_:
+        k = max(3, int(da * n * r1 / 1.15)); K = np.linspace(.02, 1, k + 1); L += [board([q + [0, 0, .02], q + [0, 0, rh + .1]], .09, .09, col, (0, 1, .01), 1, seed + i, 0) for i, q in enumerate(f(K, r1 - .06, 0))]; L.append(board(f(T, r1 - .06, rh), .13, .09, col, (0, 0, 1), 14, seed + 1, 0)); L.append(board(f(T, r1 - .06, rh * .5), .06, .07, col, (0, 0, 1), 14, seed + 2, 0))
+    for t in np.linspace(.35, .95, posts): q = f([t], r1 - .12, -.25)[0]; b = P(math.atan2(q[1] - c[1], q[0] - c[0]), r1 - .30, z0 - .8); L.append(log_(tuple(b), tuple(q), .085, col, seed + int(t * 10), 6, seg=2))
+    return L
+def floor_(r, z, th=.14, w=.42, col=HONEY, seed=0, c=(0, 0), hole=None, keep=None):
+    """a round floor of boards with a hoop, its upper face at z"""
+    L = []; n = int(round(2 * r / w)); g = rng(seed); e = np.linspace(-r, r, n + 1)
+    for a, b in zip(e[:-1], e[1:]): m = (a + b) / 2; h = math.sqrt(max(.02, r * r - m * m)) - .02; L.append(bx((2 * h * g.uniform(.99, 1.02), b - a - .02, th), (c[0], m + c[1], z - th / 2 + g.uniform(-.008, .008)), tone(C(col), g.uniform(.90, 1.10), 1, g.uniform(-6, 6))))
+    T = np.arange(25) / 24 * TAU; L.append(board(np.stack([np.cos(T) * r + c[0], np.sin(T) * r + c[1], T * 0 + z - th * .6], 1), .10, .26, tone(C(col), .82), (0, 0, 1), 24, seed, 0, False)); return L
+def round_wall(r, z0, z1, col=CREAM, n=16, belly=.06, seed=0, c=(0, 0), low='#e0a58e'):
+    T = np.linspace(0, 1, 5); s = turn([(r * (1 + belly * math.sin(t * math.pi)), lerp(z0, z1, t)) for t in T], n, col); s = at(s, (c[0], c[1], 0)); q = noise(s.p[:, 0] * .8 + 5 + seed, s.p[:, 1] * .8, s.p[:, 2] * .8); dye(s, sunny(C(col), 1), ss(.55, .8, q) * .6); dye(s, tone(C(col), .93, 1.6, 8), ss(.42, .15, q) * .7)
+    if low: dye(s, low, ss(z0 + .9, z0, s.p[:, 2]) * .5)
+    return s
+def round_(L, a, r, z, c=(0, 0), tilt=0):
+    """what is made facing -y set on a round wall of radius r at the angle a (degrees, -90 the front)"""
+    t = math.radians(a); return put(L, (math.cos(t) * r + c[0], math.sin(t) * r + c[1], z), R(0, 0, a + 90) @ R(tilt, 0, 0))
+def hat(r, z0, zr, cols=CORAL, eave=.6, k=.6, tip=(0, 0), c=(0, 0), tile=.42, shape='soft', seed=0, wave=None, th=.12, ball_=SUNF[0], sq=2, sy=1.0, thick=.06, odd_col=None, rim_=HONEY):
+    """a whole pointed roof in tiles"""
+    g = Cone(r, z0, zr, eave, k, tip, c, sq, sy, wave); S = g.S(); v = np.linspace(0, 1, 20); l = np.linalg.norm(np.diff(S(v * 0, v), axis=0), axis=1).sum(); L = [deck(S, 16, 4, th, v=(.04, 1)), shingle(S, max(3, int(l / tile)), g.per(tile * 1.05), cols, seed, thick, shape, closed=True, odd_col=odd_col)]
+    if rim_: T = np.linspace(0, 1, 25); L.append(board(S(T, T * 0 + 1.0) - [0, 0, .07], .10, .15, rim_, (0, 0, 1), 24, seed, 0, False))
+    if ball_: L.append(at(turn([(.13, -.25), (.10, .0), (.05, .10), (.11, .20), (.13, .30), (.08, .40), (0, .62)], 7, ball_), S(np.array([0.]), np.array([0.]))[0]))
+    return L
+# ---------------------------------------------------------------- grown things: fat trunks one lives in, great rocks
+def bark_(s, col, seed=0, moss_=None, f=1.1, light=None):
+    """a grown skin painted: long streaks up the wood, moss on what looks up and at the foot"""
+    c = C(col); a = np.arctan2(s.p[:, 1], s.p[:, 0]); q = noise(np.cos(a) * 3.2 + seed, np.sin(a) * 3.2, s.p[:, 2] * .22 * f); dye(s, light or sunny(c, 1.0), ss(.54, .80, q) * .75); dye(s, dusky(c, .9), ss(.44, .20, q) * .8); s.normals()
+    if moss_: m = noise(s.p[:, 0] * .9 + seed, s.p[:, 1] * .9, s.p[:, 2] * .9); dye(s, moss_, ss(.25, .75, s.n[:, 2] + (m - .5) * 1.0) * .9); dye(s, moss_, ss(1.0, .0, s.p[:, 2] + (m - .5) * 1.6) * .5)
+    return s
+def grown(P, r, roots=7, reach=3.8, seed=0, col='barkviolet', tris=2800, vox=.17, moss_='moss', knots=(), ridge_=.16, extra=(), rr=(.75, .30), z0=1.3, down=1.3, light=None, lobes=7):
+    """a giant's trunk as one soft skin: along P with radii r, roots reaching out; knots [(point, radius)]; extra [(points, radii)] more limbs"""
+    g = rng(seed); P = [np.asarray(q, float) for q in P]; R_ = max(max(r), reach) + .9; top = max([q[2] + k for q, k in zip(P, r)] + [np.max(np.array(e[0])[:, 2]) + max(e[1]) for e in extra] + [0]) + .7; X = max([R_] + [np.abs(np.array(e[0])[:, :2]).max() + max(e[1]) + .4 for e in extra]); f = Field((-X, -X, -down - .5), (X, X, top), vox); f.chain([P[0] - [0, 0, down + .6]] + P, [r[0] * 1.1] + list(r), .5)
+    for i in range(roots): a = (i + g.uniform(-.25, .25)) / roots * TAU + .3; d = V(math.cos(a), math.sin(a), 0); s_ = V(-d[1], d[0], 0) * g.uniform(-.7, .7); l = reach * g.uniform(.82, 1.08); f.chain([P[0] + d * r[0] * .55 + [0, 0, z0 * g.uniform(.8, 1.3)], P[0] + d * lerp(r[0], l, .45) + s_ * .4 + [0, 0, z0 * .42], P[0] + d * l * .85 + s_ + [0, 0, .02], P[0] + d * l * 1.05 + s_ * 1.3 - [0, 0, .8]], [rr[0], rr[0] * .8, rr[1] * 1.25, rr[1]], .45)
+    for p, k in knots: f.ell(p, (k, k, k), .4)
+    for q, k in extra: f.chain(q, k, .4)
+    f.push(lambda X, Y, Z: ridge_ * (np.cos(np.arctan2(Y, X) * lobes + 1.4 * np.sin(Z * .5 + seed)) * .55 + (noise(X * 1.1 + seed, Y * 1.1, Z * .5) - .5) * 1.5)); s = blob(f, tris, col); return bark_(s, col, seed, moss_, light=light)
+def tree_of(s): from mathutils.bvhtree import BVHTree; return BVHTree.FromPolygons(s.p.tolist(), s.f.tolist())
+def stick(T, L, a, z, out=0.0, c=(0, 0), turn_=.5, far=30, tilt=0):
+    """what is made facing -y set on a grown skin (T = tree_of(skin)) where one sees it from the angle a (degrees, -90 the front) at the height z"""
+    t = math.radians(a); d = V(math.cos(t), math.sin(t), 0); h = T.ray_cast(Vector(np.array([c[0], c[1], z]) + d * far), Vector(-d)); 
+    if h[0] is None: return []
+    p, n = np.array(h[0]), np.array(h[1]); n = n if n @ d > 0 else -n; m = unit(unit(V(n[0], n[1], 0) + 1e-6) * turn_ + d * (1 - turn_)); return put(L, tuple(p + d * out), R(0, 0, math.degrees(math.atan2(m[1], m[0])) + 90) @ R(tilt, 0, 0))
+def shelf(r, col='coral', a=1.0, th=.30, seed=0, n=9):
+    """a shelf mushroom growing out of a wall at y = 0 towards -y"""
+    A = np.linspace(-math.pi * .98, -.02 * math.pi, n); k = 1 + .06 * np.sin(A * 5 + seed); top = np.stack([np.cos(A) * r * k, np.sin(A) * r * .8 * k, A * 0], 1); P = [np.array([(0, .05, r * th)] * n), top * [.62, .62, 1] + [0, 0, r * th * .72], top + [0, 0, r * th * .12], top * .985 - [0, 0, r * th * .12], top * [.4, .4, 1] - [0, 0, r * th * .25], np.array([(0, .05, -r * th * .7)] * n)]; s = loft(np.array(P), col, (False, False), closed=False); f = s.p[s.f].mean(1) - [0, -r * .2, 0]; nn = np.cross(s.p[s.f[:, 1]] - s.p[s.f[:, 0]], s.p[s.f[:, 2]] - s.p[s.f[:, 0]]); s.f = s.f if (f * nn).sum() > 0 else s.f[:, ::-1]; i = np.arange(len(s.p)) // n; dye(s, sunny(C(col), 1), (i <= 1) * .5); dye(s, 'cream', (i == 2) * .35); dye(s, dusky(C(col), .4), (i >= 3) * .6); s = crisp(s, 60)
+    if a < 1: s.a[:] = a
+    return s
+def cap_(r, h, col, under='#ffe0c8', n=22, droop=.30, seed=0, dots='cream', nd=11, glow_=.45, wave=.05, gills=26, tip=(0, 0), dot_r=.13):
+    """a great mushroom cap one lives under, its rim at z 0, h high; its gills shine"""
+    prof = [(r * .22, -h * .02), (r * .70, -h * .06), (r * .97, -h * droop * .8), (r * 1.03, -h * droop * .55), (r * 1.02, -h * .02), (r * .93, h * .26), (r * .76, h * .52), (r * .52, h * .77), (r * .26, h * .94), (0, h)]; w = lambda A, z: wave * (np.sin(A * 3 + seed) * .7 + np.sin(A * 5 + seed * 2) * .5); s = turn(prof, n, col, bump=w); i = np.minimum(np.arange(len(s.p)) // n, len(prof) - 1); z = s.p[:, 2]; ins = i < 3; dye(s, under, ins * 1.0); q = noise(s.p[:, 0] * 1.1 + seed, s.p[:, 1] * 1.1, z * 1.1); dye(s, sunny(C(col), 1.1), ss(h * .35, h, z) * .55 * ~ins + ss(.6, .8, q) * .35 * ~ins); dye(s, tone(C(col), .80, 1.12, -12), ss(h * .30, -h * .3, z) * .75 * ~ins); s.a = np.where(ins, glow_, 1.0); s = crisp(s, 60); L = [s]
+    if gills: L += [glow(Skin(np.array([(math.cos(a) * r * k, math.sin(a) * r * k, zz) for k, zz in ((.20, -h * .02), (.95, -h * droop * .8), (.72, -h * .24), (.24, -h * .16))]), np.array([(0, 1, 2), (0, 2, 3)])).paint(C(under)), None, glow_) for a in np.arange(gills) / gills * TAU]
+    pr = np.array(prof[4:]); L += [at(ball((0, 0, 0), (r * dot_r, r * dot_r, r * .035), dots, 8, 4), (math.cos(a) * q * r * (1 + w(a, 0)), math.sin(a) * q * r * (1 + w(a, 0)), zz), aim(unit((math.cos(a) * q * h, math.sin(a) * q * h, r * (1.02 - q) + .12 * r))), k) for a, q, zz, k in [(j * 2.4 + seed, qq, float(np.interp(-qq, -pr[:, 0] / r, pr[:, 1])), 1.25 - .55 * qq) for j, qq in [(j, .10 + .80 * ((j + .3) / nd) ** .6) for j in range(nd)]]] if dots else []
+    if tip != (0, 0): L = bent(L, lambda p: p + np.stack([tip[0] * np.clip(p[:, 2] / h, 0, 1) ** 1.5, tip[1] * np.clip(p[:, 2] / h, 0, 1) ** 1.5, 0 * p[:, 0]], 1))
+    return L
+def fern_(p=(0, 0, 0), r=.6, n=7, seed=0, cols=('leafdark', 'leaf2'), a=1.0, up=42):
+    """a fern of arching fronds, each a folded blade with a toothed edge"""
+    g = rng(seed); L = []
+    for i in range(n): s = leaf(r * g.uniform(.8, 1.15), r * .34, cols[0], .55, .22, 6, cols[1], .35, .5); q = s.p; k = np.repeat(np.arange(7) % 2, 3) * np.tile([1, 0, 1], 7); q[:, 0] *= 1 - .45 * k; s.n = None; L.append(at(s, (0, 0, 0), aim_flat(i / n * 360 + g.uniform(-15, 15), up + g.uniform(-10, 12))))
+    s = at(fuse(L), p); 
+    if a < 1: s.a[:] = a
+    return s

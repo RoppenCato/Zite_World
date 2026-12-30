@@ -86,7 +86,7 @@ static func lags() -> Array[String]:
 	return l
 
 ## So many of his own level he fells until the next of them.
-static func wait_for_new() -> int: return clampi(roundi(Rules.kills_in(Sheet.level) / float(SOON)), 4, 14)
+static func wait_for_new() -> int: return clampi(roundi(Rules.kills_in(Sheet.level) / float(SOON)), 3, 14)
 
 ## A piece of his own tier for one of the slots that lag behind. A weapon is of the kind he holds: one hand or two.
 static func instead(old: Array[String], rank: String, dice: RandomNumberGenerator) -> Dictionary:

@@ -102,7 +102,7 @@ An older save whose points no longer stand by the rules gets those points back, 
 
 ## What falls, and when
 
-`Loot.roll` once for each fallen one. One mob in nine leaves a piece, the nineteenth without one surely (`promise.dry`). **While he still wears what the tier behind him made**, a second promise counts (`promise.late`): after 4 to 14 felled foes, a fifth of what his level takes, falls a piece of his own tier for a slot that lags, the weapon first (`Loot.lags()`; an epic one a tier lower is good enough). Only foes no more than three levels under him count. Until level 5 the promised weapon is an uncommon one of another kind than the one in his hand.
+`Loot.roll` once for each fallen one. One mob in nine leaves a piece, the nineteenth without one surely (`promise.dry`). **While he still wears what the tier behind him made**, a second promise counts (`promise.late`): after 3 to 14 felled foes, a fifth of what his level takes, falls a piece of his own tier for a slot that lags, the weapon first (`Loot.lags()`; an epic one a tier lower is good enough). Only foes no more than three levels under him count. Until level 5 the promised weapon is an uncommon one of another kind than the one in his hand.
 `sh tools/rules.sh sim loot` (5 s) walks through all thirteen tiers and finds fault when the weapon takes more than 20 felled or less than half of the tier is there one level after it opens.
 
 ## How the numbers of mobs came to be

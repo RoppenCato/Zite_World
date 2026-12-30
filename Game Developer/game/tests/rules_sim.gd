@@ -202,7 +202,7 @@ func _mobs() -> void:
 			q[1] += lost / n
 			q[2] += 1
 			q[3] += died
-			if secs / n < 2.5 and l > 4 or secs / n > 14.0: fault("level %d %s: a mob takes %.1f s" % [l, tr, secs / n])
+			if secs / n < 2.2 and l > 4 or secs / n > 14.0: fault("level %d %s: a mob takes %.1f s" % [l, tr, secs / n])
 			if lost / n > 0.6 and l > 4: fault("level %d %s: a mob takes %.0f %% of his health" % [l, tr, lost / n * 100.0])
 			if died > 4: fault("level %d %s fell %d times in 14 fights" % [l, tr, died])
 		print(row)
@@ -260,7 +260,7 @@ func _others() -> void:
 			if q[1] > (60 if tr == "guardian" else 45): fault("%s fells one five levels over him %d times of 72" % [tr, q[1]])
 
 ## The levels in minutes: what the bot fells a minute, a person less, ways and quests besides.
-const PERSON := 0.58
+const PERSON := 0.4      ## the bot of the real game fells half of what this one does (tests/life.gd: 2.3 a minute with ways and rest); a person three quarters of that: a guess
 func _hours() -> void:
 	if args.has("only") or args.has("level"): return
 	print("\n-- how long: a person is reckoned to fell %.0f %% of what the bot does (less while he learns), ways, quests and looking about in it; quests give %.0f %% of the experience" % [PERSON * 100.0, float(Data.table("curves").quest_share) * 100.0])

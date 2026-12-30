@@ -5,6 +5,9 @@ extends Bot
 var blows := 0
 var harm_ := 0.0
 var used := {}
+var red_till := 0.0      ## when the last red about him ends or ended (late=1 tells how long after it a blow meets him)
+var pressed := 0.0
+var met := {}           ## the same without those that missed him
 var marks := 0
 
 func play() -> void:
@@ -20,7 +23,9 @@ func play() -> void:
 			blows += 1
 			harm_ += n
 			var k := str(how.get("id", "?"))
-			used[k] = int(used.get(k, 0)) + 1)
+			used[k] = int(used.get(k, 0)) + 1
+			if n > 0.0: met[k] = int(met.get(k, 0)) + 1
+			if Main.args.has("late"): say("      %s %s, %.2f s after its red ends (%s), he pressed %.2f s before" % [k, "meets him" if n > 0.0 else "misses", Mobs.clock - red_till, "none" if red_till == 0.0 else "%.2f" % red_till, Mobs.clock - pressed]))
 	if Main.args.has("stones"):
 		await stones()
 		return
@@ -83,8 +88,19 @@ func many(at: Vector3) -> void:
 				await pic("%s_many%d" % [id, pics])
 		say("%s%d of %s about him for 40 s: at most %d aimed at once, %d with a red shape; each aimed so often: %s" % ["!! " if most > Minds.AIM_AT_ONCE or reds > 1 or turns.min() == 0 else "", L.size(), id, most, reds, turns])
 
-## heels=1: who stands at the heels of a rare one and only strikes: does its great blow come, is it told, does it meet him, and does it stand open afterwards? (Robin felled Dewdrop so at level 1: she needed two metres for her leap, and he gave her none.)
+## Whether he stands in a red.
+func _in_it(h: Unit, r: Dictionary) -> bool:
+	var q: Dictionary = r.q
+	match r.shape:
+		"circle": return MobMove.in_circle(h, q.at, q.r)
+		"ring": return MobMove.in_ring(h, q.at, q.r0, q.r)
+		"cone": return MobMove.in_cone(h, q.at, q.yaw, q.wide, q.r)
+		"line": return MobMove.in_line(h, q.at, q.yaw, q.long, q.wide)
+	return false
+
+## heels=1 (dodge=1: and he presses the dodge as the blow comes): who stands at the heels of a rare one and only strikes: does its great blow come, is it told, does it meet him, and does it stand open afterwards? (Robin felled Dewdrop so at level 1: she needed two metres for her leap, and he gave her none.)
 func heels() -> void:
+	if Main.args.has("dodge") or Main.args.has("late"): Trial.watches = true
 	for id: String in (str(Main.args.who).split(",") if Main.args.has("who") else Data.table("minds").keys().filter(func(k: String) -> bool: return k.begins_with("rare_"))):
 		Mobs.clear()
 		var level := Trial.level_of(id)
@@ -100,7 +116,7 @@ func heels() -> void:
 		Minds.roused(m, h)
 		var great: Array = m.specials.filter(func(q: Dictionary) -> bool: return q.has("open")).map(func(q: Dictionary) -> String: return q.id)
 		if not want(not great.is_empty(), "%s has a great blow after which it stands open" % id): continue
-		used.clear()
+		met.clear()
 		var came := []
 		var open_ := 0.0
 		var was: MobMove = null
@@ -111,6 +127,13 @@ func heels() -> void:
 			t += F
 			h.hp = h.hp_max
 			if m.move == null and not m.out and m.d > 0.5: main.hero.place(main.hero.at.move_toward(m.at + (main.hero.at - m.at).normalized() * (m.r + 0.8), 0.25), main.hero.yaw)
+			Trial.reds = Trial.reds.filter(func(r: Dictionary) -> bool: return r.until > Mobs.clock - 0.02)
+			for r: Dictionary in Trial.reds: red_till = r.until
+			if pressed > 0.0 and Mobs.clock - pressed > 0.3: hold("right", false)
+			if Main.args.has("dodge") and m.move and m.move.o.id in great and main.hero.dash_wait <= 0.0 and Trial.reds.any(func(r: Dictionary) -> bool: return r.until - Mobs.clock < 0.3 and _in_it(h, r)):      # to the side, as anybody would
+				hold("right")
+				act("dodge")
+				pressed = Mobs.clock
 			if m.move != was and m.move and m.move.o.id in great:
 				came.append(snappedf(t, 0.1))
 				if Main.args.has("pics") and came.size() == 1:
@@ -124,7 +147,11 @@ func heels() -> void:
 						real = false
 			was = m.move
 			if m.is_("stun"): open_ += F
-		var hits: int = great.reduce(func(x: int, k: String) -> int: return x + int(used.get("%s_%s" % [id, k], 0)), 0)
+		var hits: int = great.reduce(func(x: int, k: String) -> int: return x + int(met.get("%s_%s" % [id, k], 0)), 0)
+		if Main.args.has("dodge"):
+			var rolls: int = m.specials.filter(func(q: Dictionary) -> bool: return q.id in great).map(func(q: Dictionary) -> int: return int(q.get("passes", 1))).max()      # one that comes three times is quicker than his dodge comes back: he must step out of one of them
+			want(came.size() >= 3 and hits * 2 <= came.size() * rolls, "%s: he only pressed the dodge as it came: %d great blows of %d, %d hits" % [id, came.size(), rolls, hits])
+			continue
 		want(came.size() >= 3 and came[0] < 11.0 and hits >= came.size() - 2 and open_ > 1.2 * (came.size() - 1), "%s: its great blow came at %s, met him who stood %d times, and it stood open for %.1f s in all" % [id, came, hits, open_])
 
 ## stones=1: in the ring of stones round the well of the Dewdrop Glade a stone lies between it and him: does it find its way round, and how soon? (Ross's find 27)
@@ -232,7 +259,7 @@ func one(id: String, at: Vector3) -> void:
 				var near := m.d < 2.6
 				if (far and m.d < 28.0 or near) and not m.out:
 					swing = 2.0
-					Combat.harm(h, m, Rules.curve("par_power", level) * 2.0 * 0.35, {"id": "swing", "school": "fire" if far else "physical"})
+					Combat.harm(h, m, maxf(Rules.curve("par_power", level) * 2.0 * 0.35, m.hp_max * 0.08), {"id": "swing", "school": "fire" if far else "physical"})
 				elif not far and m.d < 25.0: main.hero.place(main.hero.at.move_toward(m.at, 3.0), main.view.yaw)      # he walks up to it
 			if far and t > L * 0.4 and m.d > 3.5 and not m.dead and m.specials.any(func(q: Dictionary) -> bool: return q.get("away", false) and not moves.has(q.id)):
 				main.hero.place(m.at.move_toward(main.hero.at, 2.5), main.view.yaw)      # what leaps away from him does so only when he stands before it

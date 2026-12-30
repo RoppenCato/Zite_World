@@ -145,7 +145,11 @@ By `feet_hp feet_swing feet_told` in `minds.json` (Curt); Norm's rows and `rank.
 
 **Not all of it is as wished.** Dewdrop is hard on a magician of her level who steps out of seven leaps in ten: 3 of 8 in two measures. A warrior with all his skills still outlasts Khepri standing (4 of 4) and now and then Moonfang, Snowmane, Nell and the Hound; it costs him more than his whole health, so he lives by what mends him. The magician stands off from Auntie and Nell and beats them so. Khepri-Gold (27) lives among beetles of 24: with two potions (`under=3`, 0.7) the warrior wins 7 of 8 and the magician 0 of 8, at 0.85 too 0 of 6; two levels under Khepri she wins 6 of 6 for 0.55. So a magician comes back for her at 25 (mine; before this she won 12 of 12 at 24).
 
-Test: `mobs heels=1`, whether each great blow comes at one who keeps at its heels, meets him who stands, and leaves it open.
+**The dodge answers every one of them** (Neil's, every 3 s, 0.35 s in which nothing hits): pressed as the red ends, to the side, seven of the eight never hit him in 40 s; Khepri's three rolls come faster than the dodge comes back, and who only dodges and never walks takes half of them. Every great blow falls when its red ends, Khepri's 0.2 to 1 s later, for she has to roll to him. Who blinks behind him shows only the ground it will stand on; that circle used to reach under his feet, did no harm, and cost him the dodge he needed for the bite.
+
+With the dodge in his hand the measuring player at 0.7 did no better than the table (four fights each): he pays no heed at all to three warnings in ten. Lost once or twice there: the magician to Dewdrop (3 of 4), Moonfang, Snowmane, Nell and the Hound (1 each), the warrior to Auntie (2) and the Hound (1).
+
+Tests: `mobs heels=1`, whether each great blow comes at one who keeps at its heels, meets him who stands, and leaves it open; `mobs heels=1 dodge=1`, whether the dodge alone answers it (`late=1`: when each blow falls beside its red).
 
 ## Common ones alone and in company
 
@@ -162,9 +166,11 @@ The rule (Roland, GD): one of his own level costs 15 to 35 % of his health, two 
 
 The hunters are under the rule and were left so: two of them felled Ross's magician of 9, for they stood so near each other that she got none alone. Three levels below them a warrior without a talent point fell to the marsh pair five times of five, on numbers a little harder than these; not tried again since. Ross's own player after the change: the hunters' task done without a fall, five yetis without a fall, in the marsh five Drowned Dead and four archers one after the other before an archer of 36 felled him.
 
-**The special comes once in a fight, also at one who stays at its heels** (2026-12-30, after Robin's first round, his harm halved): wolf, boar, harpy, scarab, lizardman, slinger and bandit archer needed two to four metres for theirs and never got them from the warrior. No common rush, leap or bomb has a least distance now; only the hunter's aimed shot has one (4 m). A fight with one of his own level lasts the warrior 7 to 17 s, the magician 2 to 12 (all 47 kinds, `hand=0 n=3 potions=0`, uncommon things), so the special comes about once. Fewer than one in two fights for the magician: siren, swamp witch, corrupted mage, sand spirit, mummy priest, scarab, drowned dead, lizardman shaman, bog troll, bone archer; she hushes the casters or fells them in 4 to 6 s. The green slime has none.
+**The special comes once in a fight, also at one who stays at its heels** (2026-12-30, after Robin's first round, his harm halved): wolf, boar, harpy, scarab, lizardman, slinger and bandit archer needed two to four metres for theirs and never got them from the warrior. No common rush, leap or bomb has a least distance now; only the hunter's aimed shot has one (4 m). A fight with one of his own level lasts the warrior 6 to 16 s, the magician 2 to 11, the ancient dragon 26 and 15 (all 47 kinds, `hand=0 n=3 potions=0`, uncommon things), so the special comes about once. Fewer than one in two fights for the magician: siren, swamp witch, corrupted mage, sand spirit, mummy priest, scarab, drowned dead, lizardman shaman, bog troll, bone archer; she hushes the casters or fells them in 4 to 6 s. The green slime has none.
 
 After Norm's new numbers eight told blows took more than a quarter of him (frost giant 0.48, bog troll 0.45, mountain troll 0.43); `feet_told` brought them to 0.28 and less, the wolf's leap at the magician to 0.32 at 0.75, then turned to 0.65 and not measured since.
+
+**Two camps in one fight** (`camp_falls`, 60 fights a tree, berserker and pyromancer, on the numbers of that evening): as seldom as before though a fight now lasts 10 to 17 s. Goblin Tors 3 and 0 of 60, Scarab Dunes 0 and 0, Necropolis 2 and 0, Sunken Graves 0 and 0, Howling Firs 3 and 1. Falls there: Necropolis 16 and 17 (2 and 4 before), Dunes 0 and 8 (0 and 0), Howling Firs 2 and 0, the others none; Norm has these figures and turns the rows.
 
 ## A new kind, a new special
 

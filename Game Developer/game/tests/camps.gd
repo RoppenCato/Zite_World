@@ -90,7 +90,7 @@ func play() -> void:
 	for i in roundi(130.0 / F):
 		await step()
 		hero().at = Vector3(a.at.x, hero().at.y, a.at.z)
-		main.view.yaw += F * 0.5
+		if i % 60 == 0: main.view.yaw += 0.5      # in steps: turned in every frame, the look here is one frame after theirs, and one just outside the picture seemed to have come before his eyes
 		for u in Mobs.list:
 			if known.has(u) or not u is Mob: continue
 			known[u] = true

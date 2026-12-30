@@ -6,13 +6,14 @@ func play() -> void:
 		out = ""
 		get_window().size = Vector2i(int(OS.get_environment("W")) if OS.get_environment("W") else 1600, int(OS.get_environment("H")) if OS.get_environment("H") else 900)
 		Ui.it.fit()
-	var only: PackedStringArray = Main.args.get("only", "near,taught,crowd,boss,level,together,fallen,rising").split(",", false)
+	var only: PackedStringArray = Main.args.get("only", "near,taught,asks,crowd,boss,level,together,fallen,rising").split(",", false)
 	Ui.close()
 	Save.began = true
 	Camps.on = false         # nobody but whom the test sets out
 	Mobs.lawless = true      # they fight in the camp too, where the boars are set out
 	if "near" in only: await _near()
 	if "taught" in only: await _taught()
+	if "asks" in only: await _asks()
 	if "crowd" in only: await _crowd()
 	if "boss" in only:
 		for id: String in Main.args.get("of", "king_gloop,vexweave,nyxaroth").split(",", false):
@@ -121,6 +122,37 @@ func _taught() -> void:
 	Combat.hero.in_fight = false
 	H._ran = 6.0
 	want(H._lesson().size() == 2 and H._lesson()[1] == "keeps you running", "he runs and runs: the button for it (%s)" % [H._lesson()])
+
+## Before somebody he can speak to: the key stands beside his name, on nothing of the bows. And under water: the ring of his breath beside him.
+func _asks() -> void:
+	var H: UiHud = Ui.it.hud
+	Mobs.clear()
+	Folk.to("millbrook")
+	await secs(6.0)
+	var who: Array = Folk.list.filter(func(f: Dictionary) -> bool: return f.get("kind", "") == "person" and f.get("mark", "") != "")
+	if want(not who.is_empty(), "somebody in Millbrook has something for him"):
+		var f: Dictionary = who[0]
+		await tp(f.at.x + sin(f.yaw) * 2.4, f.at.z + cos(f.yaw) * 2.4)
+		hero().yaw = atan2(f.at.x - hero().at.x, f.at.z - hero().at.z)
+		main.view.yaw = hero().yaw
+		await secs(7.0)
+		want(not Folk.near().is_empty(), "he stands before somebody (%s)" % [Folk.near().get("name", "")])
+		await pic("asks")
+	# far off, and under the name of the land: the marks are there all the same
+	Folk.to("millbrook")
+	await secs(1.0)
+	var far: Array = Folk.list.filter(func(f: Dictionary) -> bool: return f.get("mark", "") != "")
+	if not want(not far.is_empty(), "and somebody seen from far"): return
+	var g: Dictionary = far[0]
+	for m: float in [40.0, 70.0]:
+		await tp(g.at.x + m, g.at.z)
+		main.view.yaw = -PI * 0.5
+		H.head("Millbrook", "a village")
+		await secs(1.2)
+		want(H.place_area().size.x > 0.0, "the great words stand")
+		await pic("marks_%d_words" % m)
+		await secs(6.0)
+		await pic("marks_%d" % m)
 
 func _apart(when: String, u: Unit) -> void:
 	var H: UiHud = Ui.it.hud

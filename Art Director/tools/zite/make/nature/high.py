@@ -91,7 +91,7 @@ def out_of(s, L, seed=0, a=.32):
     for i, (x, z, h, r, col, yaw, up) in enumerate(L):
         q = hit((x, -40, z), (0, 1, 0))
         if q is None: continue
-        d = unit(unit(q[1] * [1, 1, .3]) + pol(-90 + yaw, up) * .9); o.append(at(prism(h, r, 6 if r > .25 else 5, col, seed=seed * 13 + i, a=a, foot=r * 1.6), q[0], aim(d))); P.append(q[0])
+        d = unit(unit(q[1] * [1, 1, 0]) * .35 + pol(-90 + yaw, min(82, up + 24))); o.append(at(prism(h, r, 6 if r > .25 else 5, col, seed=seed * 13 + i, a=a, foot=r * 1.6), q[0], aim(d))); P.append(q[0])
     return (fuse(o), P) if o else (None, [])
 # ================================================================ who lives there, and what somebody left
 def still_(s, k=1.0): s = at(s, (0, 0, 0), (0, 0, 0), k); s.w[:] = 0; return s

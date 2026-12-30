@@ -2,6 +2,7 @@
     python see.py row 00,01,02 out.png [m|f] [views=back,three] [clip=idle] [t=0] [cell=300x460] [hold=1] [try=1] [mix=...]      tiers side by side, a row for each view
     python see.py moves 04 out.png [m|f] [clips=run,attack1,chop,cast,death] [n=6] [views=back,side]                       one tier in movements
     python see.py big 00,01,02 folder/b [m|f] [views=back,threeback,three,side]                                            a large sheet for each tier, all drawn in one go: folder/b00.png ...
+    python see.py poses 03,04 out.png [m|f] [clips=ready_1h,ready_2h,run,leap_air,sit] [views=front]                       tiers one under the other, each in many stances
     python see.py mix out.png m "head=05,shoulders=04,chest=02,hands=00,legs=11,feet=01" ...                              pieces of many tiers on one body, one figure for each set given"""
 import json, os, struct, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../..'))
@@ -24,14 +25,14 @@ def merge(want, out):
         B += bytes(g.bin) + b'\0' * (-len(g.bin) % 4); J['meshes'].append(m); q['mesh'] = len(J['meshes']) - 1; q['skin'] = 0; J['nodes'].append(q); J['scenes'][0]['nodes'].append(len(J['nodes']) - 1)
     J['buffers'] = [{'byteLength': len(B)}]; t = json.dumps(J).encode(); t += b' ' * (-len(t) % 4); B += b'\0' * (-len(B) % 4); open(out, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(t) + len(B)) + struct.pack('<II', len(t), 0x4E4F534A) + t + struct.pack('<II', len(B), 0x004E4942) + B)
 def main(a):
-    A = [q for q in a if '=' not in q or ' ' in q or q.count('=') > 1]; K = dict(q.split('=', 1) for q in a if q not in A); sx = 'f' if 'f' in A else 'm'; A = [q for q in A if q not in ('m', 'f')]; w, h = (int(q) for q in K.get('cell', '300x460').split('x')); tmp = tempfile.mkdtemp().replace('\\', '/'); cells = []; jobs = []; man = '%s/man_%s.glb' % (WORK, sx)
+    A = [q for q in a if '=' not in q or ' ' in q or q.count('=') > 1]; K = dict(q.split('=', 1) for q in a if q not in A); sx = 'f' if 'f' in A else 'm'; A = [q for q in A if q not in ('m', 'f')]; w, h = (int(q) for q in K.get('cell', '300x460').split('x')); tmp = tempfile.mkdtemp().replace('\\', '/'); cells = []; jobs = []; man = '%s/out/game/models/hero/hero_%s.glb' % (AD, sx); face, hair = K.get('face', '1'), K.get('hair', '1')
     def file(t): p = '%s/try/warrior_%s.glb' % (WORK, t); q = '%s/warrior_%s.glb' % (OUT, t); return p if K.get('try') and os.path.exists(p) else q
     def job(over, wear, shots, t='00'):
         hold = {}
         if K.get('hold'): W = AD + '/out/game/models/weapons/'; hold = {s: [W + '%s_%s.glb' % (k, t)] for s, k in (('R', K.get('right', 'sword')), ('L', K.get('left', 'shield'))) if os.path.exists(W + '%s_%s.glb' % (k, t))}
-        return {'glb': man, 'w': w, 'h': h, 'wear': wear, 'drop': [], 'over': over, 'dye': {}, 'far': [], 'hold': hold, 'night': float(K.get('night', 0)), 'clear': False, 'air': False, 'post': False, 'lift': False, 'shots': shots}
+        return {'glb': man, 'w': w, 'h': h, 'wear': wear, 'drop': [], 'over': over, 'dye': {'hair_' + hair: 'c98b4a' if sx == 'm' else 'b4543a', 'brows_' + face: 'a06a3a'}, 'far': [], 'hold': hold, 'night': float(K.get('night', 0)), 'clear': False, 'air': False, 'post': False, 'lift': False, 'shots': shots}
     def shot(v, clip, t, label, high, mid): f = '%s/%04d.png' % (tmp, len(cells)); y, p = look.view(v); return f, {'file': f, 'clip': clip, 't': t, 'yaw': y, 'pitch': p, 'high': high, 'mid': mid, 'root': True}, label
-    def skin(t): return ['body', 'face', 'eyes', 'iris', 'brows'] + ([] if HEADS.get('warrior_' + t, {}).get('hides_hair') else ['hair'])
+    def skin(t): return ['body', 'under'] + ['%s_%s' % (q, face) for q in ('face', 'eyes', 'iris', 'brows')] + ([] if HEADS.get('warrior_' + t, {}).get('hides_hair') else ['hair_' + hair])
     pieces = K.get('pieces', ','.join(P)).split(','); high, mid = float(K.get('high', 2.35)), float(K.get('mid', .98))
     if A[0] == 'row':
         T = A[1].split(','); Vs = K.get('views', 'back,three').split(','); S = {t: [] for t in T}
@@ -44,6 +45,13 @@ def main(a):
             for v in K.get('views', 'back').split(','):
                 for i in range(n): x = secs[c] * i / max(1, n - (0 if c in ('run', 'idle') else 1)); f, s, l = shot(v, c, x, '%s %.2f' % (c, x), high, mid); cells.append((f, l)); S.append(s)
         jobs = [job(file(t), skin(t) + ['%s_%s' % (p, sx) for p in pieces], S, t)]; cols = n
+    elif A[0] == 'poses':
+        T = A[1].split(','); g = Glb(man); secs = {q['name']: max(g.j['accessors'][s['input']]['max'][0] for s in q['samplers']) for q in g.j['animations']}; C = [q.split('@') for q in K.get('clips', 'ready_1h,ready_2h,run,run@.6,leap_air,sit@.9').split(',')]; Vs = K.get('views', 'front').split(','); cols = len(C) * len(Vs)
+        for t in T:
+            S = []
+            for c in C:
+                for v in Vs: f, s, l = shot(v, c[0], secs[c[0]] * float(c[1] if len(c) > 1 else .25), '%s %s' % (t, c[0]), high, mid); cells.append((f, l)); S.append(s)
+            jobs.append(job(file(t), skin(t) + ['%s_%s' % (p, sx) for p in pieces], S, t))
     elif A[0] == 'big':
         S = {}; Vs = K.get('views', 'back,threeback,three,side').split(','); T = A[1].split(',')
         for t in T:

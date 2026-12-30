@@ -97,11 +97,25 @@ class Suit:
     # -------------------- weights and posing
     def W(u, s, w):
         n = len(s.p)
-        if w is None: return B.wear(u.m, s)
+        if w is None: return u.own(s, B.wear(u.m, s))
         if isinstance(w, str): return u.m.solid(s, w)
         if isinstance(w, dict): o = np.zeros((len(u.m.order), n)); [o.__setitem__(u.m.ix(b), o[u.m.ix(b)] + (v(s.p) if callable(v) else v)) for b, v in w.items()]; return o / np.maximum(o.sum(0), 1e-9)
         if callable(w): return w(s.p)
         return w
+    def own(u, s, o):
+        """what sits on one leg or arm takes only the bones of its own side: a piece that belongs to one side wholly, a piece over both by its corners (above the crotch the legs may share)"""
+        n = len(s.p); _, inv = np.unique(np.round(s.p / 1e-5).astype(np.int64), axis=0, return_inverse=True); inv = inv.ravel(); g = np.arange(inv.max() + 1); F_ = inv[s.f]
+        while True:
+            h = g.copy(); m = g[F_].min(1)
+            for k in range(3): np.minimum.at(h, F_[:, k], m)
+            h = h[h]
+            if (h == g).all(): break
+            g = h
+        c = g[inv]; c = np.unique(c, return_inverse=True)[1].ravel(); x, z = s.p[:, 0], s.p[:, 2]; N = np.bincount(c); mx = (np.bincount(c, x) / N)[c]; lo = np.full(len(N), 9.0); hi = -lo; np.minimum.at(lo, c, x); np.maximum.at(hi, c, x); one = np.where((mx > .03) & (lo[c] > -.045), 1, np.where((mx < -.03) & (hi[c] < .045), -1, 0)); sd = np.where(one != 0, one, np.sign(x))
+        k = np.where(one != 0, 0, np.where(z < 1.02, ss(.835, .885, z), ss(.08, .03, np.abs(x)))); o = o.copy(); T = o.sum(0)
+        for b in u.m.order:
+            if b[:4] in ('Left', 'Righ'): i = u.m.ix(b); o[i] = np.where(sd * (1 if b[0] == 'L' else -1) < 0, o[i] * k, o[i])
+        q = o.sum(0); return o * (T / np.maximum(q, 1e-9)) if (q > 1e-6).all() else np.where(q > 1e-6, o * (T / np.maximum(q, 1e-9)), B.wear(u.m, s))
     def blend(u, W): return np.einsum('bn,bij->nij', W, u.GG), np.einsum('bn,bi->ni', W, u.OO)
     def pose(u, p, W): M, o = u.blend(W); return np.einsum('nij,nj->ni', M, p) + o
     def rest(u, p, W): M, o = u.blend(W); return np.linalg.solve(M, (p - o)[..., None])[..., 0]
@@ -157,13 +171,13 @@ class Suit:
         p, e1, n, e2 = u.frame(part, t, a, hull); M = np.stack([e1, -n, np.cross(e1, -n)], 1); return at(fuse(s) if isinstance(s, (list, tuple)) else s, p + n * out, M @ R(0, spin, 0) @ R(tip, 0, 0), k)
     def crop(u, lo, hi, hands=True):
         f = B.field(u.sex, hands); i0 = [max(0, int((lo[i] - f.lo[i]) / f.vox)) for i in range(3)]; i1 = [min(f.n[i], int((hi[i] - f.lo[i]) / f.vox) + 2) for i in range(3)]; g = Field.__new__(Field); g.vox = f.vox; g.lo = np.array([f.ax[i][i0[i]] for i in range(3)]); g.d = f.d[i0[0]:i1[0], i0[1]:i1[1], i0[2]:i1[2]].copy(); g.n = np.array(g.d.shape); g.far = f.far; g.ax = [f.ax[i][i0[i]:i1[i]] for i in range(3)]; return g
-    def cloth(u, tris, lo, hi, off, keep=None, col='linen', more=None, hands=True, ang=None):
+    def cloth(u, tris, lo, hi, off, keep=None, col='linen', more=None, hands=True, ang=None, c=.007):
         """a second skin in the box lo..hi; off a number or f(X, Y, Z); keep(X, Y, Z) > 0 stays"""
         pad = .05; f = u.crop(np.array(lo) - pad, np.array(hi) + pad, hands); g = f.grid(); f.d = (f.d - (off(*g[1:]) if callable(off) else off)).astype(np.float32)
         if more: more(f)
         X, Y, Z = g[1:]; e = np.maximum.reduce(np.broadcast_arrays(lo[0] - X, X - hi[0], lo[1] - Y, Y - hi[1], lo[2] - Z, Z - hi[2])); f.d = np.maximum(f.d, e).astype(np.float32)
         if keep: f.d = np.maximum(f.d, -np.broadcast_to(np.asarray(keep(X, Y, Z), np.float32), f.d.shape))
-        s = f.mesh(tris); s.relax(1, .3); lo_, hi_ = np.array(lo), np.array(hi); cap = lambda m: (np.minimum(np.abs(m - lo_), np.abs(m - hi_)).min(1) < .012) | ((np.abs(np.array([float(keep(*q)) for q in m])) < .016) if keep else False); s = u.clear(s, .007, hands, cap=cap); paint_(s, col)
+        s = f.mesh(tris); s.relax(1, .3); lo_, hi_ = np.array(lo), np.array(hi); cap = lambda m: (np.minimum(np.abs(m - lo_), np.abs(m - hi_)).min(1) < .012) | ((np.abs(np.array([float(keep(*q)) for q in m])) < .016) if keep else False); s = u.clear(s, c, hands, cap=cap); paint_(s, col)
         if ang: s = crisp(s, ang)
         elif s.n is None: s.normals()
         return s
@@ -171,7 +185,7 @@ class Suit:
         """pushes a second skin outward wherever the body would come through it, also in the middle of its triangles"""
         f = B.field(u.sex, hands); m = s.p[s.f].mean(1); s = drop_(s, ~((f.at(m) < -.007) & cap(m))) if cap else s; _, i, inv = np.unique(np.round(s.p / 1e-6).astype(np.int64), axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); p = s.p[i].copy(); p0 = p.copy(); F_ = inv[s.f]; Bc = np.array([(1, 0, 0), (0, 1, 0), (0, 0, 1), (.5, .5, 0), (0, .5, .5), (.5, 0, .5), (.34, .33, .33), (.6, .2, .2), (.2, .6, .2), (.2, .2, .6)])
         for _ in range(it):
-            Q = np.einsum('kc,fcj->fkj', Bc, p[F_]); q = Q.reshape(-1, 3); df = np.maximum(c - f.at(q), 0)
+            Q = np.einsum('kc,fcj->fkj', Bc, p[F_]); q = Q.reshape(-1, 3); df = np.maximum((c(q) if callable(c) else c) - f.at(q), 0)
             if df.max() < 5e-4: break
             m = df > 0; g = np.zeros_like(q); h = .004; g[m] = unit(np.stack([f.at(q[m] + e) - f.at(q[m] - e) for e in np.eye(3) * h], 1)); D = (g * df[:, None]).reshape(Q.shape); best = np.zeros(len(p)); mv = np.zeros_like(p)
             for k in range(len(Bc)):
@@ -331,11 +345,12 @@ def lerp_(p, q, t): return tuple(a + (b - a) * t for a, b in zip(p, q))
 def folds(seed, much=.004, f=(9, 9, 5)): return lambda X, Y, Z: much * (noise(X * f[0] + seed * 3.1, Y * f[1] + 5, Z * f[2] + seed) - .5) * 2
 def trunk(u, col='linen', sleeve=.40, tris=900, low=.97, off=.020, seed=0, fold=.003, neck=.088, elbow=0.0, hole=1.115):
     """the cloth or leather under the plate, sleeves with it"""
-    off = min(off, .014); fold = min(fold, .002); g = folds(seed, fold); o = lambda X, Y, Z: lerp(off, .011, ss(.18, .30, np.abs(X))) + g(X, Y, Z) * ss(.62, .5, np.abs(X)); low = max(low, .97); s = u.cloth(int(tris * .72), (-sleeve, -.26, low), (sleeve, .26, 1.56), o, lambda X, Y, Z: np.maximum(1.470 - Z, np.hypot(X, Y - .016) - neck), col, hands=False)
+    off = min(off, .014); fold = min(fold, .002); g = folds(seed, fold); off = .016 if u.f else off; o = lambda X, Y, Z: lerp(off, .011, ss(.18, .30, np.abs(X))) + g(X, Y, Z) * ss(.62, .5, np.abs(X)); low = max(low, .97); s = u.cloth(int(tris * .72), (-sleeve, -.26, low), (sleeve, .26, 1.56), o, lambda X, Y, Z: np.maximum(1.470 - Z, np.hypot(X, Y - .016) - neck), col, hands=False)
     if hole: t = s.p[s.f]; z = t[..., 2]; co = np.abs(t[..., 1] - .015) / np.maximum(np.hypot(t[..., 0], t[..., 1] - .015), 1e-6); k = ~((z > hole) & (z < 1.300 + .115 * co ** .8) & (np.abs(t[..., 0]) < .19)).all(1); u_, inv = np.unique(s.f[k], return_inverse=True); m = len(s.p); s.f = inv.reshape(-1, 3); [setattr(s, q, v[u_]) for q, v in list(vars(s).items()) if isinstance(v, np.ndarray) and len(v) == m and q != 'f']
     return s
 def trousers(u, col='linen', tris=640, seed=0, fold=.005, low=.24, fat=0.0):
-    g = folds(seed, fold, (12, 12, 9)); return u.cloth(int(tris * .72), (-.30, -.24, low), (.30, .24, 1.06), lambda X, Y, Z: .010 + (g(X, Y, Z) + fold * .8 + fat) * ss(.90, .82, Z) * ss(.40, .46, Z), None, col, hands=False)
+    g = folds(seed, fold, (12, 12, 9)); sh = lambda z: ss(.69, .75, z) * ss(1.04, .98, z)      # over the linen shorts
+    return u.cloth(int(tris * .92), (-.30, -.24, low), (.30, .24, 1.06), lambda X, Y, Z: .010 + .011 * sh(Z) * (1 - .25 * ss(.88, .92, Z)) + (g(X, Y, Z) * (1 - .6 * sh(Z)) + fold * .8 + fat) * ss(.90, .82, Z) * ss(.40, .46, Z), lambda X, Y, Z: np.maximum(np.abs(X) - .0035, (Z - .838) * 1.5), col, hands=False, c=lambda q: .007 + .011 * sh(q[:, 2]))
 def cuirass(u, off=.034, top=1.452, side=1.335, low=1.055, keel=.0, n=28, rim=.018, lip=.008, back=0.0, waist=0.0, flat=1.0, tags=(0, 1), topb=None, vee=0.0, bk=.0):
     """breast and back in one shell. keel: a ridge down the front, back: down the back; vee: how far its lower edge dips in the middle, before and behind"""
     topb = topb or top; co = lambda a: abs(math.cos(math.radians(a))); fr = lambda a: math.cos(math.radians(a)) > 0; T = lambda a: side + ((top if fr(a) else topb) - side) * co(a) ** .8; L_ = lambda a: low - vee * co(a) ** 6; r = lambda a: keel * math.exp(-(((a + 180) % 360 - 180) / 13) ** 2) + back * math.exp(-((a % 360 - 180) / 13) ** 2) + bk * (0 if fr(a) else co(a)); O = lambda a, v: off - .009 * abs(math.sin(math.radians(a))) * ss(.4, 1, v) + r(a) * math.sin(math.pi * min(1, .15 + v * .8)) - waist * (1 - v) ** 2

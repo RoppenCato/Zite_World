@@ -24,7 +24,7 @@ def hand(s, **kw): s.hand = {**getattr(s, 'hand', {}), **kw}; return s
 def six(q): return np.array([*q, q[3], q[3]] if len(q) == 4 else q, float)
 # ================================================================ wood
 class Wood2(Wood):
-    def crook(s, a, yaw, up, l, r, seed=0, kids=2, joints=4, bend_=30, droop=0.0, k=None, thin=.30, tipr=.035):
+    def crook(s, a, yaw, up, l, r, seed=0, kids=2, joints=4, bend_=30, droop=0.0, k=None, thin=.30, tipr=.055):
         """a bare bough: straight from knuckle to knuckle, each time another way; kids: twigs out of its knuckles. Gives its points"""
         g = rng(seed); P = [np.asarray(a, float)]; y, u = yaw, up; sg = 1 if g.rand() < .5 else -1
         for j in range(joints): P.append(P[-1] + pol(y, u, l / joints * g.uniform(.85, 1.2))); y += sg * bend_ * g.uniform(.5, 1.2); u += (sg * bend_ * g.uniform(.3, .9)) - droop; sg = -sg
@@ -93,8 +93,9 @@ def drape(b, n, l, seed, z0=1.0, z1=99, w=.22, cols=('#3f6a4e', '#b8c45a'), ligh
     for i in g.permutation(ok):
         p = b.p[i]
         if any(np.hypot(*(p - q)[:2]) < w * 1.5 for q in got): continue
-        got.append(p); h = min(l * g.uniform(.45, 1.25), p[2] - .25); a = g.uniform(0, 360); k = g.rand(); ww = w * g.uniform(.7, 1.3); x = pol(a, 0, .06 * h); L.append(ribbon([p + [0, 0, .06], p + x * .5 - V(0, 0, h * .35), p + x * .8 - V(0, 0, h * .72), p + x - V(0, 0, h)], [ww * .8, ww, ww * .62, 0], cols[0], cols[1], pol(a + 90), (.05, sway), k, True))
-        if h > l * .7: L.append(ribbon([p + pol(a, 0, ww * .4) + [0, 0, .05], p + pol(a, 0, ww * .6) - V(0, 0, h * .3), p + pol(a, 0, ww * .45) - V(0, 0, h * .55)], [ww * .5, ww * .55, 0], cols[0], cols[1], pol(a + 60), (.05, sway * .7), k, True))
+        got.append(p); h = min(l * g.uniform(.45, 1.25), p[2] - .25); a = g.uniform(0, 360); k = g.rand(); x = pol(a, 0, .07 * h); y = pol(a + 90)
+        for j, (o, f, q) in enumerate(((0, 1, 1), (.8, .62, .8), (-.75, .42, .7))):      # three rags side by side, none as long as another
+            ww = w * q * g.uniform(.8, 1.2); e = p + y * o * w * .7; hh = h * f; sw = (-1) ** j * .05 * hh; L.append(ribbon([e + [0, 0, .07], e + x * .4 + y * sw - V(0, 0, hh * .38), e + x * .8 - y * sw - V(0, 0, hh * .74), e + x - V(0, 0, hh)], [ww * .7, ww, ww * .6, 0], cols[0], cols[1], pol(a), (.05, sway), k, True))
         if g.rand() < lights: L.append(spark(p + x - V(0, 0, h + .05), .07, light, .05, sway)); L[-1].k[:] = k
         if len(got) >= n: break
     return fuse(L)

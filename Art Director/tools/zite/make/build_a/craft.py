@@ -212,6 +212,9 @@ def shingle(S, rows, per, cols=CORAL, seed=0, thick=.07, shape='soft', lap=1.32,
     base = np.array([C(c) for c in cols]); c = base[g.randint(len(base), size=n)]
     if odd_col is not None: c[g.rand(n) < odd_share] = C(odd_col)
     c = np.stack([tone(c[i], g.uniform(.92, 1.08), g.uniform(.9, 1.1), g.uniform(-6, 6)) for i in range(n)]); K = np.concatenate([np.where(pv < .1, 0, 1)[:m], [2], np.full(m, 3)]); X = np.stack([dusky(c, .40), c, sunny(c, .45), dusky(c, .85)], 1); s.c = X[:, K].reshape(-1, 3); return crisp(s, 50)
+def under_(cols):
+    """the boards under tiles: the tiles' own colour in deep shade, so a gap reads as shadow and not as a hole"""
+    return tone(np.mean([C(c) for c in cols], 0), .60, 1.25)
 def deck(S, nu=10, nv=6, thick=.14, col=DARK, u=(0, 1), v=(0, 1), sink=0.0, closed=False):
     """the boards a roof lies on: a thick plate below the surface S"""
     A, B = np.meshgrid(np.linspace(*u, nu + 1), np.linspace(max(v[0], .004), v[1], nv + 1), indexing='ij'); a, b = A.ravel(), B.ravel(); N = _nrm(S, a, b); p = S(a, b) - N * (thick / 2 + sink); return crisp(cloth(p.reshape(nu + 1, nv + 1, 3), col, thick, dusky(C(col), .2)), 40)
@@ -375,12 +378,12 @@ def turned(L, a=90): return put(L, (0, 0, 0), (0, 0, a))
 def dormer(w=1.4, h=1.2, d=1.8, cols=TURQ, rise=.95, col=CREAM, frame=HONEY, shut=None, flowers=None, seed=0, kind='round', win=.72, tile=.32):
     """a small gabled window house for a roof: its front at y = 0, its foot at z 0, going back d (+y)"""
     g = Gable(d, w / 2, h + rise, h, over=.22, eave=.26, k=.45, sweep=.12, x=d / 2); sh = shell([(-.6, d, w, d / 2, 0), (h * .5, d, w, d / 2, 0), (h, d, w, d / 2, 0)] + g.gable(3, .12), col, .06, 2, 2, low=None, seed=seed); L = [sh]
-    for s in (-1, 1): S = g.S(s); L += [shingle(S, max(3, int(g.len_(s) / tile)), max(3, int(d / tile)), cols, seed + s, .05), deck(S, 3, 3, .07), verge(S, 0, .15, .07, frame, 5)]
+    for s in (-1, 1): S = g.S(s); L += [shingle(S, max(3, int(g.len_(s) / tile)), max(3, int(d / tile)), cols, seed + s, .05), deck(S, 3, 3, .07, under_(cols)), verge(S, 0, .15, .07, frame, 5)]
     L += ridge([(-.22, 0, h + rise + .12), (d, 0, h + rise + .03)], .09, 4, cols, seed); L = turned(L); return L + put(window(win, h * .82, kind, frame, shut, flowers, seed=seed, sill=not flowers), (0, -.01, h * .16))
 def roof(g, cols=CORAL, seed=0, tile=.5, thick=.07, shape='soft', verge_=HONEY, rcols=None, rr=.17, th=.13, sides=(-1, 1), odd_col=None, curls=True, keep=None, vw=.26):
     """a whole gable roof: boards, tiles, verges with curled ends, ridge"""
     L = []; n = max(3, int(round((g.w + 2 * g.over) / tile)))
-    for s in sides: S = g.S(s); L += [deck(S, 8, 5, th), shingle(S, max(3, int(round(g.len_(s) / tile * 1.05))), n, cols, seed + s, thick, shape, odd_col=odd_col, keep=keep)] + [verge(S, u, vw, .10, verge_, 7, seed=seed, out=.03) for u in (0, 1)]
+    for s in sides: S = g.S(s); L += [deck(S, 8, 5, th, under_(cols)), shingle(S, max(3, int(round(g.len_(s) / tile * 1.05))), n, cols, seed + s, thick, shape, odd_col=odd_col, keep=keep)] + [verge(S, u, vw, .10, verge_, 7, seed=seed, out=.03) for u in (0, 1)]
     S = g.S(-1); T = np.linspace(0, 1, 7); P = S(T, T * 0) + [0, 0, thick * 1.2]; P[0, 0] -= .05; P[-1, 0] += .05; L += ridge(P, rr, max(5, int(g.w / .55)), rcols or cols, seed)
     if curls: L += [curl(P[0] + [.1, 0, .02], (-1, 0, .3), .22, .085, verge_, 1.0), curl(P[-1] + [-.1, 0, .02], (1, 0, .3), .22, .085, verge_, 1.0)]
     return L
@@ -467,7 +470,7 @@ def round_(L, a, r, z, c=(0, 0), tilt=0):
     t = math.radians(a); return put(L, (math.cos(t) * r + c[0], math.sin(t) * r + c[1], z), R(0, 0, a + 90) @ R(tilt, 0, 0))
 def hat(r, z0, zr, cols=CORAL, eave=.6, k=.6, tip=(0, 0), c=(0, 0), tile=.42, shape='soft', seed=0, wave=None, th=.12, ball_=SUNF[0], sq=2, sy=1.0, thick=.06, odd_col=None, rim_=HONEY):
     """a whole pointed roof in tiles"""
-    g = Cone(r, z0, zr, eave, k, tip, c, sq, sy, wave); S = g.S(); v = np.linspace(0, 1, 20); l = np.linalg.norm(np.diff(S(v * 0, v), axis=0), axis=1).sum(); L = [deck(S, 16, 4, th, v=(.04, 1)), shingle(S, max(3, int(l / tile)), g.per(tile * 1.05), cols, seed, thick, shape, closed=True, odd_col=odd_col)]
+    g = Cone(r, z0, zr, eave, k, tip, c, sq, sy, wave); S = g.S(); v = np.linspace(0, 1, 20); l = np.linalg.norm(np.diff(S(v * 0, v), axis=0), axis=1).sum(); L = [deck(S, 16, 4, th, under_(cols), v=(.04, 1)), shingle(S, max(3, int(l / tile)), g.per(tile * 1.05), cols, seed, thick, shape, closed=True, odd_col=odd_col)]
     if rim_: T = np.linspace(0, 1, 25); L.append(board(S(T, T * 0 + 1.0) - [0, 0, .07], .10, .15, rim_, (0, 0, 1), 24, seed, 0, False))
     if ball_: L.append(at(turn([(.13, -.25), (.10, .0), (.05, .10), (.11, .20), (.13, .30), (.08, .40), (0, .62)], 7, ball_), S(np.array([0.]), np.array([0.]))[0]))
     return L

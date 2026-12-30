@@ -107,14 +107,14 @@ def band_at(w, d, z, c): return at(band(w, d, 0, .28, .1), (c[0], c[1], z))
 def arch_house():
     """a town house with a passage right through (4.4 wide, 5 high), a room with a stained window over it, a small stair tower at its shoulder"""
     look(**CROWN); w, d, h = 9.2, 7.2, 8.6; F = -d / 2; L = []; pw = (w - 4.4) / 2
-    for sg in (1, -1): L += [footing(pw, d, .7, c=(sg * (2.2 + pw / 2), 0), seed=91 + sg), wall_with(pw, d, h - .5, .5, CREAM, c=(sg * (2.2 + pw / 2), 0), taper=1.0, cuts=(1, 3, 4)), quoins(pw, d, h - .8, .7, (sg * (2.2 + pw / 2), 0), seed=93 + sg, corners='bc' if sg > 0 else 'ad')]
+    for sg in (1, -1): L += [footing(pw - .30, d, .7, c=(sg * (2.2 + pw / 2 + .17), 0), seed=91 + sg), wall_with(pw, d, h - .5, .5, CREAM, c=(sg * (2.2 + pw / 2), 0), taper=1.0, cuts=(1, 3, 4)), quoins(pw, d, h - .8, .7, (sg * (2.2 + pw / 2), 0), seed=93 + sg, corners='bc' if sg > 0 else 'ad')]
     v = wallarch(4.9, h, d - .02, 4.4, 5.0, 'round', CREAM, n=9); L.append(at(v, (0, F + .01, 0))); 
     for y, r_ in ((F, 0), (-F, 180)): L += [at(frame(archline(4.4, 5.0, 9), .42, .2, 'trim', 11), (0, y, 0), (0, 0, r_)), at(block((.7, .42, .95), (0, -.1, 4.85), 'trim', (1.25, 1)), (0, y, 0), (0, 0, r_)), at(win(1.9, 2.0, 'blue', bars=(0, 0), stained=('#5fc8ff', '#ff8fc0', '#ffd84a', '#b07aff', '#8ff0d8'), n=5, key=True, seed=9), (0, y, 5.9), (0, 0, r_))]
     L += [band(w, d, 5.55, .22, .1), band(w, d, h - .5, .34, .16)]; r, z = gable(d, w, 3.9, .6, .5, .35, 1.3, seed=94); L += [at(r, (0, 0, h), (0, 0, 90))] + [at(at(gablewall(d, z, .3, CREAM), (0, -w / 2, h - .02)), (0, 0, 0), (0, 0, 90 * sg)) for sg in (1, -1)]
     for sg in (1, -1): L += [at(win(.85, 1.6, shutters='#e85f8f', flowers=14, seed=95 + sg), (sg * (2.2 + pw / 2 + .1), F, 6.1)), at(win(.85, 1.5, bars=(1, 1), n=2), (sg * (2.2 + pw / 2 + .1), F, 1.4 if sg < 0 else 3.6)), at(win(.85, 1.6, n=2), (sg * (2.2 + pw / 2 + .1), -F, 6.1), (0, 0, 180)), at(dormer(1.3, 1.1, 2.0, 1.0, col=CREAM, seed=sg + 3), (sg * 2.6, F + .4, h + .75))]
-    L += [at(door(1.2, 2.2, '#3f7ff0', step=1, lamp=False, seed=9), (2.2 + pw / 2 + .1, F, .1)), at(lantern((0, 0, 4.55), 2.0), (0, 0, 0)), metal(bar((0, 0, 4.5), (0, 0, 5.0), .06), 'gold')]
+    L += [at(door(1.2, 2.2, '#3f7ff0', step=1, lamp=False, seed=9), (2.2 + pw / 2 + .1, F, .1)), at(lantern((0, 0, 0), 1.1), (0, 0, 4.98))]
     a = (-w / 2 + .75, F + .2); L += [at(fuse([shaft(1.25, 1.2, 5.6, 5.4, 12, CREAM, 1.0, 0), turn([(.08, 3.4), (.5, 4.0), (1.0, 4.9), (1.36, 5.3), (1.36, 5.5), (1.2, 5.6)], 12, C(first('trim'))), ring(1.2, 10.9, n=12), at(bell(1.75, 3.0, 'bell', tile=.58, fin=1.2, seed=95), (0, 0, 10.9))] + [round_win(1.23, zz, b, .55, 1.3, bars=(0, 1), n=2) for zz, b in ((6.2, -30), (8.6, 20), (8.6, -70))]), (*a, 0))]
-    L += side_wins(w, d, ((1.4, 2, .9, 1.6), (6.0, 2, .9, 1.5)), 96) + [vine([(2.6, F - .1, .5), (2.5, F - .2, 3.2), (1.6, F - .2, 5.0), (-.4, F - .2, 5.6)], 80, .36, .22, 9, share=.5, bloom=('#c98aff', '#f0d8ff'))]
+    L += side_wins(w, d, ((1.4, 2, .9, 1.6), (6.0, 2, .9, 1.5)), 96) + [vine([(2.85, F - .1, .5), (2.8, F - .2, 3.2), (2.1, F - .2, 5.1), (-.4, F - .2, 5.75)], 80, .36, .22, 9, share=.5, bloom=('#c98aff', '#f0d8ff'))]
     return warp(L, squat(.82, 5.3)), None
 ALL = 'house_a house_b house_c house_d house_e house_f house_narrow arch_house'.split()
 def make(n): L, c = globals()[n](); done(T + n, L, c)

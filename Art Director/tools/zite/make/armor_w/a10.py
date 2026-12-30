@@ -40,7 +40,7 @@ def chest(u):
 def shoulders(u):
     A, k = u.A, u.k; c0, rl = (.042, 0, -.012), 34; dr = lambda a, r: .035 * r * math.exp(-((a - 90) / 55) ** 2); pr = [(.150, -.030, 1), (.160, -.022, 1), (.156, -.002, 1), (.150, -.002, 0), (.140, .044, 0), (.106, .090, 0), (.056, .114, 0), (.002, .122, 0)]; u.add('shoulders', mat(pauldron(u, pr, c0, rl, drop=dr), {0: NV, 1: BR}, 44), PW(.38), st=True, twin=True); u.add('shoulders', mat(pauldron(u, [(.138, -.030, 1), (.148, -.022, 1), (.144, -.002, 1), (.140, -.002, 0), (.122, .055, 0)], (.062, 0, -.066), rl + 9, drop=dr), {0: (SG, SG, '#8ff0dc', '#ffffff') if 0 else ('#14607a', SG, '#8ff0dc', '#ffffff'), 1: BR}, 44), PW(.62), st=True, twin=True)
     # breakers, one behind the other, foam at their lips
-    for i, (y, s_, yaw, z, x, col) in enumerate(((-.040, .86, -16, .050, .010, NV), (.040, 1.18, 12, .060, .010, ('#14607a', SG, '#8ff0dc', '#ffffff'))))):
+    for i, (y, s_, yaw, z, x, col) in enumerate(((-.040, .86, -16, .050, .010, NV), (.040, 1.18, 12, .060, .010, ('#14607a', SG, '#8ff0dc', '#ffffff')))):
         w = wave_(.245 * s_ * k, .050 * s_ * k); steel_(w, col); t = w.p.copy(); foam = ss(.13, .22, t[:, 0] / (s_ * k)) * ss(.02, .09, t[:, 2] / (s_ * k)); dye(w, SF, foam * .9); u.add('shoulders', at(w, A + V(x, y, z) * k, (0, 0, yaw)), PW(.38), st=True, twin=True)
         if i == 0: continue
         P = [V(.06, 0, .115), V(.14, 0, .185), V(.235, 0, .190), V(.292, 0, .100)]; u.add('shoulders', at(rod([p * s_ * k * .94 for p in P], .011 * s_ * k, BR, n=4, seg=4), A + V(x, y, z) * k, (0, 0, yaw)), PW(.38), st=True, twin=True)

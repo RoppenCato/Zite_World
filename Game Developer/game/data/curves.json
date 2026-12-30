@@ -25,6 +25,13 @@
 		"rare": {"hp": 3.2, "dmg": 1.2, "xp": 5, "coins": 10, "armour": 1.1},
 		"boss": {"hp": 11.0, "dmg": 1.35, "xp": 14, "coins": 30, "armour": 1.3}
 	},
+	"boss_more": {
+		"from": 20, "over": 7, "level": 0.04, "most": 2.4, "blows": 1.25, "patience": 360,
+		"own": {
+			"zithrael": {"blows": 1.8, "patience": 480}
+		}
+	},
+	"_boss_more": "who comes to a boss has his points and plays them (Roland, GD, 2026-12-30): from level `from` on it has 1 + `level` for each level over `over` times its health, at the most `most`, strikes `blows` times as hard and grows angry after `patience` seconds; own: what one of them has instead (hp, blows, patience). The rows in bosses.json and the feet_ numbers in minds.json lie under it",
 	"coins": [[1, 3], [60, 105], [66, 150]],
 	"_coins": "what one mob of the level has on it, about; every price in the game is said in such kills",
 	"learn_kills": 5,

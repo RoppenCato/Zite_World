@@ -40,7 +40,7 @@ def lanternroot():
     """Three hollow giants round a lantern well, bridges high up between the crowns, mushrooms that light the ways: the wood's own village."""
     T = "town/lanternroot/"; MW = "nature/moonwhisper/"; cx, cz = -830, 900; L = Lay("lanternroot", cx, cz, 78, seed=21, home=(-824, 904)); L.paths = True; at = lambda r, a: polar(cx, cz, r, a); face = lambda x, z: look(x, z, cx, cz)
     L.put(T + "well", cx - 1.5, cz + 1, 30); L.free(cx, cz, 8.5)
-    for k in (0, 2, 3, 4, 5, 6): x, z = at(9.2, k * 51.4 + 37.7); L.put(T + "lantern_string", x, z, face(x, z), clear=False)      # open in the south, where one comes in
+    for a in (132, 183, 234, 294.7): x, z = at(9.2, a); L.put(T + "lantern_string", x, z, face(x, z), clear=False)      # open in the south, where one comes in, in the north-east before inn and seller, and at 38 before the waystone
     # the three giants
     A = (-853, 878); B = (-806, 881); C = (-808, 925)
     L.put(T + "roothouse_a", *A, face(*A)); L.put(T + "roothouse_b", *B, face(*B)); L.put(T + "roothouse_c", *C, face(*C))
@@ -49,7 +49,8 @@ def lanternroot():
     S = (-849.5, 915.5); q = L.frame(*S, 90); L.put(T + "spiral_stair", *S, 90, y=-.05); L.put(T + "stair_walk", *S, 90, y=4.95, clear=False); P1 = q.at(0, -5.85); hub = high(*S) + 4.95; P2 = (P1[0], P1[1] + 17.2); P3 = (P2[0] + 17.2, P2[1])      # his railings have a gap to each of the four winds
     for k, p in enumerate((P1, P2, P3)): L.put(T + "platform", *p, 0, Y=hub, clear=False); L.put(MW + ["moontree_a", "moontree_c", "moontree_b"][k], *p, 40 * k, s=1.25); L.goals.append((p[0] + 2.2, p[1], hub, "platform %d" % (k + 1)))
     for a, b in ((P1, P2), (P2, P3)): L.put(T + "rope_bridge", (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, look(*a, *b), Y=hub, clear=False)
-    L.spot("lookout", P3[0] + 1.6, P3[1] - 1.8, 160, Y=hub); L.put("props/chest_a", P2[0] + 1.6, P2[1] + 1.9, 200, Y=hub, clear=False) if 0 else None; L.put("props/rug_a", P3[0] + 2.0, P3[1] + .8, 90, Y=hub, clear=False)
+    L.spot("lookout", *q.at(1.2, 5.6), 100); L.put("props/target_a", *q.at(4.6, 4.2), 60); L.put("props/log_seat" if "props/log_seat" in KIT else "props/stool_a", *q.at(2.6, 6.6), 0);      # the hunter stands at the foot of the stair, not up in the tree where nobody found him (Ross)
+    L.put("props/chest_a", P2[0] + 1.6, P2[1] + 1.9, 200, Y=hub, clear=False) if 0 else None; L.put("props/rug_a", P3[0] + 2.0, P3[1] + .8, 90, Y=hub, clear=False)
     # small houses in mushroom caps, each with its work
     for m, x, z in (("mushroom_house_a", -831, 872), ("mushroom_house_b", -857, 897), ("mushroom_house_a", -796, 899.5), ("mushroom_house_b", -806, 948), ("mushroom_house_b", -782, 919), ("mushroom_house_a", -868, 926), ("mushroom_house_a", -851, 855)):
         L.put(T + m, x, z, face(x, z) + (x % 5 - 2) * 4); f = L.frame(x, z, face(x, z)); f.put(T + "mushroom_lamp_a", 2.8, 4.0); f.put(["props/pot_a", "props/basket_a", "props/barrel_a"][int(x) % 3], -2.6, 3.8); f.put(MW + "glowfern_a", -4.2, 1.0)
@@ -126,7 +127,7 @@ def saffra():
     for x, z, y in ((845, -2 + 28, 60), (850, 40, 100), (846, 17.4, 90)): L.put(T + "tent_" + "abc"[int(x) % 3], x, z, y) if not L.near(x, z, 2.4) else None
     L.spot("waystone", 911.2, 14.6, 300) if 0 else L.spot("waystone", 888.4, 24.0 - 6.2 + 14.4, 60); L.free(888.4, 32.2, 3.6); L.put("props/quest_board", 906.8, 10.0 - 1.8, 0) if not L.near(906.8, 8.2, 1.2) else L.put("props/quest_board", 903.2, 7.8, 190); signpost(L, 906.4, 26.6, ["aurenhal", "gullsrest", "stiltmere"])
     for n in ("aurenhal-saffra", "saffra-gullsrest", "saffra-stiltmere"): R = road(n, (cx, cz, 80)); lamps(L, R if math.hypot(R[0][0] - cx, R[0][1] - cz) < 9 else R[::-1], 14, 4.0, T + "lamp", 11)
-    for x, z in ((890, 14), (884, 12.6), (878, 10.6)): L.put("props/bunting", x, z, 75, y=5.2, s=1.8, clear=False, solid="no")
+    for x, z in ((890, 14), (884, 12.6), (878, 10.6)): L.put("props/bunting", x, z, 75, y=6.8, s=1.8, clear=False, solid="no")
     S = Square(L); S.tell("tea", -6, -4); S.tell("spices", 9, -7); S.tell("rugs", 5, -4); S.tell("fruit", -13, -4); S.tell("chess", 10, 1); S.tell("unload", 0, -14); S.tell("tea", 12, 10); S.tell("crates_cat", -14, 5); S.tell("tubs", -4, -8); S.tell("rugs", -2, 13); S.tell("tubs", 6, 1)
     S.beds(T + "lamp", "props/flower_tub_a", 16); S.edges(EDGE["saffra"], 50); S.wide()
     d = lambda x, z: math.hypot(x - cx, z - cz); w = lambda x, z: math.hypot(x - pool[0], z - pool[1]); L.strew([G + "palm_a", G + "palm_b", G + "palm_c"], 26, lambda x, z: w(x, z) < 42, 2.0); L.strew([G + "palm_a", G + "palm_b", G + "palm_c"], 20, lambda x, z: 12 < d(x, z) < 64, 2.2, s=(.75, 1.05)); L.strew([G + "papyrus_a", "nature/crownlands/flowerbed_a", "nature/crownlands/rosebush_a", G + "papyrus_a"], 40, lambda x, z: 26 < w(x, z) < 38, .8); L.strew([T + "pots", "props/basket_a", "props/crate_a", "props/rug_a"], 26, lambda x, z: 10 < d(x, z) < 52, .8); L.strew([G + "cactus_a", G + "cactus_b", G + "rock_a", G + "rock_b"], 20, lambda x, z: 46 < d(x, z) < 82, 1.4)
@@ -228,7 +229,7 @@ def gullsrest():
         L.goals.append((x0 + 8 * n - 2, z, 3.6, "the end of the jetty")); L.put(T + "bollard", x0 + 8 * n - 1, z + 1.0, 0, Y=3.6, clear=False, solid="no")
     x0 = q(-856); L.put(T + "ship", x0 + 19, -849.6, 90, Y=.25, bob=.12, clear=False); L.spot("dock", x0 + 5, -856, 90, Y=3.6)
     for x, z, y in ((x0 + 10, -832.2, 85), (x0 + 16, -823.8, 100), (x0 + 6, -871, 20), (x0 + 13, -861.4, 95)): L.put(T + ("boat_a" if int(x + z) % 2 else "boat_b"), x, z, y, Y=.05, bob=.09)
-    L.put(T + "crane", q(-842) - 4.6, -842, 90); L.spot("harbour", q(-838) - 5.4, -836.8, 70); goods(L, q(-847) - 5.0, -847.5, 7, 1.8); goods(L, q(-864) - 5.2, -864, 7, 1.8); L.put(T + "net_rack", q(-870) - 5, -870, 90); L.put("props/fish_rack_a", q(-820) - 5, -820, 90); L.put(T + "net_rack", q(-816) - 6, -815.4, 80)
+    L.put(T + "crane", q(-842) - 4.6, -842, 90); L.spot("harbour", q(-850) - 6.4, -851.6, 250); goods(L, q(-847) - 5.0, -847.5, 7, 1.8); goods(L, q(-864) - 5.2, -864, 7, 1.8); L.put(T + "net_rack", q(-870) - 5, -870, 90); L.put("props/fish_rack_a", q(-820) - 5, -820, 90); L.put(T + "net_rack", q(-816) - 6, -815.4, 80)
     # the light on the point
     best = max(((x, z) for x in range(872, 912, 2) for z in range(-812, -770, 2) if all(3.0 < high(x + a, z + b) < 9 and abs(high(x + a, z + b) - high(x, z)) < 1.0 and not wet(x + a, z + b) for a in (-7, 0, 7) for b in (-7, 0, 7)) and not L.near(x, z, 8)), key=lambda p: p[0] + .3 * p[1], default=(884, -801)); lx, lz = best; ly = high(lx, lz); print("   the light at", best, ly)
     L.put(T + "lighthouse", lx, lz, face(lx, lz), s=1.15); L.put(T + "lighthouse_light", lx, lz, 0, Y=ly + 28.5 * 1.15, s=1.15, clear=False, spin=["y", .55], beam=1); f = L.frame(lx, lz, face(lx, lz)); f.spot("lighthouse", 2.2, 8.8, 0); f.put("props/barrel_a", -3.4, 7.6); f.put("props/bench_a", 5.2, 8.2, 0); f.put("props/lamp_a", -1.8, 9.6, 0)

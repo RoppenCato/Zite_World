@@ -129,8 +129,13 @@ def area(S, P, st=.15):
     f = filled(m); return (m & ~q).sum() * st * st, (q & ~f).sum() * st * st, f.sum() * st * st
 
 
-MORE = {"town/emberhall/great_hall": [["r", -4.0, 7.8, .85, -1, 4.2], ["r", 4.0, 7.8, .85, -1, 4.2]]}      # what he has added to a house of mine: the two totems before the bear's mouth
+MORE = {"town/emberhall/great_hall": [["r", -4.0, 7.8, .85, -1, 4.2], ["r", 4.0, 7.8, .85, -1, 4.2]],      # what he has added to a house of mine: the two totems before the bear's mouth
+        "town/copperdig/mine_entrance": [["b", 0, 1.3, 0, 2.3, 1.4, 4.1, 6.6], ["b", 0, -1.4, 0, 2.3, 1.7, 6.6, 7.6], ["b", 0, -4.1, 0, 2.3, 1.2, 3.6, 7.5], ["b", 0, -2.99, 0, 2.34, .27, -2, 7.5]],      # what hangs over his head there, and its back wall, which was thinner than what stops the eye (0.4 m, places.gd)
+        "town/saffra/cushions": [["r", 0, 0, .55, 0, .5]],      # the tea table in their middle: nobody stands in it
+        "town/anvilrest/great_bell": [["b", 0, 0, 0, 2.75, 1.2, 4.9, 6.1], ["r", 0, 0, 1.25, 2.3, 4.9]]}
 
+SMALL = {"cat_a": 0, "cat_b": 0, "cat_c": 0, "cups": 0, "chess_table": 0, "fruit_crate_a": ["b", 0, 0, 0, .45, .3, 0, .42], "fruit_crate_b": ["b", 0, 0, 0, .45, .3, 0, .42], "fruit_crate_c": ["b", 0, 0, 0, .45, .3, 0, .38], "flower_tub_a": 0, "flower_tub_b": 0, "flower_tub_c": 0,
+         "snowman_a": 0, "snowman_b": ["r", 0, 0, .34, 0, 1.12], "snow_lantern": ["r", 0, 0, .36, 0, .6]}      # small things that Percy, AD made after me: his measures in place of mine; 0: what stands there is as wide as before
 
 def main():
     R = sys.argv[1] if len(sys.argv) > 1 else GAME + "/models"; kit = json.load(open(F)); k = 0; bad = []; new = []
@@ -152,6 +157,9 @@ def main():
         if m in STEPS: s = [["b", (a + b) / 2, (c + d) / 2, 0, (b - a) / 2, (d - c) / 2, -1.5, y] for a, b, c, d, y in STEPS[m]] + (s or [])
         if s is not None: h["solids"] = [[v if isinstance(v, str) else round(float(v), 3) for v in q] for q in s]      # millimetres: treads of 0.17 rounded to 0.18 stop his foot
         if h: h["box"] = [r2(P.min(0)), r2(P.max(0))]; k += 1
+        if m[6:] in SMALL and m.startswith("props/"):
+            q = SMALL[m[6:]]; v["box"] = [r2(P.min(0)), r2(P.max(0))]; v["tris"] = len(tris(f))
+            if q: v["solids"] = [q]
         v.pop("his", None)
         if h: v["his"] = h
     with open(F, "w", newline="\n") as o: o.write("{\n" + ",\n".join('"%s": %s' % (i, json.dumps(kit[i], separators=(",", ":"))) for i in sorted(kit)) + "\n}\n")

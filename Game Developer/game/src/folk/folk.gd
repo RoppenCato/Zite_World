@@ -240,7 +240,7 @@ static func travel(id: String) -> void: Stones.travel(id)
 static func home() -> void: Stones.home()                    ## the Homeward Charm
 static func charm() -> Dictionary: return Stones.charm()     ## {"left", "of" (seconds of its wait), "hub": where it brings him}
 static func rises() -> Dictionary: return Stones.rises()     ## fallen: {"id", "name", "in": seconds until he rises by himself}, else {}
-static func rise() -> void: Stones.rise()                    ## at once
+static func rise(town := false) -> void: Stones.rise(town)                    ## at once
 static func mount(id := "") -> void: Mounts.mount(id)        ## on, or off
 static func riding() -> String: return Mounts.on
 

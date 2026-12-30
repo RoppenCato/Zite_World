@@ -28,7 +28,7 @@ static func any() -> Dictionary: return {"sex": ["m", "f"].pick_random(), "hair"
 static func ours() -> bool: return Fig.has("hero/hero_m")
 
 ## A figure of him in the first things of his class, standing by himself (his world is whoever's he is laid in).
-static func figure(cls: String, look: Dictionary) -> Fig:
+static func figure(cls: String, look: Dictionary, items := []) -> Fig:
 	var skin := dye("SKIN", look.get("skin", 0))
 	var hair := dye("HAIR", look.get("hair_colour", 0))
 	var man: bool = look.get("sex", "m") == "m"
@@ -40,16 +40,18 @@ static func figure(cls: String, look: Dictionary) -> Fig:
 		if man and int(look.get("beard", 0)) > 0: w.append("beard_%d" % int(look.beard))
 		var f := Fig.person({"file": file, "wear": w.filter(func(n: String) -> bool: return M.has(n)), "tint": {}})
 		var bare := true
-		for id: String in Data.table("classes")[cls].first.wear:      # what he will wear when he steps into the world, no hat over the hair one chooses
-			var i := Items.make(id)
+		if items.is_empty(): items = Data.table("classes")[cls].first.wear.map(func(id: String) -> Dictionary: return Items.make(id))      # what he will wear when he steps into the world, no hat over the hair one chooses
+		for i: Dictionary in items:
 			if i.slot == "weapon": f.hold("R", Hero.arm(i.model))
 			elif i.slot == "offhand": f.hold("arm", Hero.arm(i.model))
 			else:
-				var c := "armor/" + str(i.model)
 				var m := "%s_%s" % [i.slot, "m" if man else "f"]
-				if not Fig.has(c) or not Fig.src(c).meshes.has(m): continue
+				var c := Hero._piece(str(i.get("model", "")), m)
+				if c == "": continue
 				f.put_on(m, Fig.src(c))
 				if i.slot == "chest": bare = false
+				var hides: Dictionary = Hero._heads.get(c.get_file(), {}) if i.slot == "head" else {}      # a hat that hides his hair or his beard
+				for n: String in f.parts: if n.begins_with("hair") and hides.get("hides_hair", false) or n.begins_with("beard") and hides.get("hides_beard", false): f.parts[n].visible = false
 		if bare and M.has("shirt"): f.put_on("shirt")      # as Hero does it
 		elif bare and M.has("under"): f.put_on("under")
 		_dye(f, skin, hair, dye("EYES", look.get("eyes", 2)))

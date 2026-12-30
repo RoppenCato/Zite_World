@@ -8,13 +8,24 @@
 | [x] | The land seen: ground, grass, plants, water, sky, light, weather, all moods. Goes on: finer | Keith |  |
 | [x] | Rules, abilities, talents, items, loot, levels, sheet, the balance in sums | Norm |  |
 | [x] | The hero in the hand: keys, targeting, swings, casts, the abilities, the eye that thins out what stands between | Neil | his hand |
-| [~] | Mobs: 47 kinds and eight rares in their own figures, 19 bosses. Last: every boss fought afresh on one version, and the numbers after it | Curt, Roland, GD | |
+| [x] | Mobs: 47 kinds and eight rares in their own figures, 19 bosses, each fought afresh. Goes on: the Scarab Dunes kill the warlord too often | Curt, Roland, GD | |
 | [x] | All boards, frames, bars, maps, the making of a hero. Goes on: finer | Glenn |  |
 | [x] | All effects; the light at the tip of each staff | Stan |  |
 | [x] | People, 152 quests, trainers, sellers, waystones, mounts; 70 passers-by with errands of their own | Dale |  |
 | [~] | Ten towns, 19 lairs, bridges; the squares dressed. Last: three stairs walked as he would, Last Light | Chuck | |
 | [x] | All 958 models, weapons, armour, the hero, icons, the things to strike in the boss fights. Goes on: mounts in motion, ruins, rooms | Percy, AD |  |
 | [x] | Every sound and song. Goes on: the mix, measured in the game | Melvin, SD |  |
-| [~] | The first hour played by a stranger, and an hour in each later zone (`first-hour.md`) | Ross | |
-| [~] | A life from 1 to 60 for each class in the real game (`tests/life.gd`), and what is wrong with the balance mended | Norm | |
+| [x] | The first hour played by a stranger, and an hour in each later zone (`first-hour.md`) | Ross | |
+| [x] | A life from 1 to 60 for each class in the real game (`tests/life.gd`), and what is wrong with the balance mended | Norm | |
+| **Robin's ten additions** (2026-12-30; `additions.md`) | | | |
+| [~] | Weapons and armour fly out of the fallen in the light of their rarity, with a sound; a boss gives rare or better | Neil, Stan, Melvin, SD, Norm | its last light |
+| [~] | Tailors and scribes in nine towns; ten elixirs; potions, arms and trainers were there | Dale, Chuck, Neil | |
+| [~] | The dawnling: his little dragon, its quest at 30, the Dawn Stair and the scene there | Curt, Dale, Ross, Chuck, Stan, Keith, Percy, AD, Melvin, SD | |
+| [~] | Smith, tailor and scribe make green pieces of their own look (24 sets, 72 weapons) and bags | Norm, Glenn, Percy, AD | the craft board |
+| [x] | The Book of Beasts (J): who drops what, where they live, how many he has felled, shapes of night until the first | Vera |  |
+| [x] | Bags on four pegs beside the main one | Norm, Glenn |  |
+| [x] | Scrolls, five places on each weapon and piece of armour | Norm, Glenn |  |
+| [~] | Weather that is felt, and one of its own for each land | Keith, Melvin, SD | |
+| [~] | Diving, the look under water, sixteen sunken chests (ours, for the elixir of water breathing) | Neil, Keith, Ross, Dale | |
+| [~] | All of it to be tried at once from `Try.bat` | Roland, GD | the rest |
 | [ ] | Every test in one round, frame rate at 3440x1440 with everything in, the packed program, the report to Robin | Roland, GD | all |

@@ -67,4 +67,4 @@ def f(i, r):
     x = raw("thunderfar_%d" % (1 + i)); p = int(frames(x, .1, .02).argmax() * .02 * SR); y = x[max(0, p - int(.35 * SR)):p + int(7 * SR)]; return env(highpass(lowpass(norm(y, 0), 900), 36), (0, -12), (.3, 0), (4, -4), (min(7.2, len(y) / SR), -36))
 
 
-if __name__ == "__main__": run()
+if __name__ == "__main__": import kit; kit.FLAT = True; kit.run()

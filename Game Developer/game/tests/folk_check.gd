@@ -24,6 +24,8 @@ func _all() -> void:
 		_through(c)
 	_bounties()
 	_stalls()
+	_towns()
+	_haves()
 	_save()
 	print("FOLK: %d tried, %d faults" % [tried, faults])
 	quit(1 if faults else 0)
@@ -112,7 +114,15 @@ func _quests() -> void:
 						want(t.has("at") or not mobs.is_empty() and t.has("chance"), "%s: it is to be had" % where)
 				"talk": for who: String in _each_of(t.of): want(_npc(who), "%s: %s lives" % [where, who])
 				"reach": want(not Quests.place(t.of).is_empty(), "%s: there is a place %s" % [where, t.of])
-				"do": want(t.of in ["wear", "learn", "talent", "mount", "bounty"], "%s: a deed" % where)
+				"do":
+					want(t.of in ["wear", "learn", "talent", "mount", "bounty", "craft", "scroll"], "%s: a deed" % where)
+					if t.of in ["craft", "scroll"]: want(_npc(str(t.get("by", ""))) and Folk._of[t.by].has("craft"), "%s: somebody does it with him" % where)
+				"have":
+					want(Items.make(t.of).kind == "material" and Items.make(t.of).name in str(t.words) or str(t.words).contains(str(Items.make(t.of).name).left(8)), "%s: it is a %s, and is called so" % [where, Items.make(t.of).name])
+					for m: String in t.get("from", []):
+						want((Loot.of(m).get("things", []) as Array).any(func(q: Dictionary) -> bool: return q.id == t.of), "%s: a %s carries it" % [where, m])
+						if t.has("at"): want(m not in t.from or not Quests.homes([m]).is_empty(), "%s: %s lives somewhere" % [where, m])
+					if t.has("at"): want((Quests.place(t.at).get("mobs", []) as Array).any(func(q: Dictionary) -> bool: return q.id in t.from), "%s: who carries it lives there" % where)
 				_: want(false, "%s: a kind of task (%s)" % [where, t.kind])
 		for k: String in ["pick", "gift", "with"]:
 			for s: Dictionary in r.get(k, []):
@@ -158,12 +168,23 @@ func _do(id: String, i: int) -> int:
 			var p := Quests.place(t.of)
 			Quests.tick(1.0, Vector3(p.x, 0, p.z))
 		"talk": Quests.spoken(Quests.mine(t.of))
+		"have": if open.call(): Sheet.give(Items.make(t.of), int(t.n))
 		"do":
 			match t.of:
 				"wear": for b in Sheet.bag.size(): if not Sheet.bag[b].is_empty() and Sheet.bag[b].item.slot and Sheet.why_not(Sheet.bag[b].item) == "" and open.call(): Sheet.wear(b)
 				"learn": for q: Dictionary in Sheet.can_learn(60): if q.ok and open.call() and (not t.has("what") or Quests.mine(t.what) == q.id): Sheet.learn(q.id, int(q.rank))
 				"talent": for tr: String in Talents.rows(): if open.call(): Sheet.put_talent(tr)
 				"mount": Bus.it.mounted.emit(str(t.get("what", "mount_moonstag")))
+				"craft":
+					Sheet.gain_coins(200)
+					for q: Dictionary in Craft.list(Folk._of[t.by].craft, Sheet.cls):
+						if not open.call() or Sheet.level < Craft.at_level(q.id): break
+						if q.why != "": continue      # out of what the quest had him bring, and of nothing else
+						want(Craft.make(q.id) == "", "%s: %s is made" % [id, q.id])
+				"scroll":
+					Sheet.give(Items.make("%s_feet_01" % Sheet.cls))
+					for b in Sheet.bag.size(): if not Sheet.bag[b].is_empty() and Sheet.bag[b].item.slot == "feet": Sheet.wear(b)
+					for b in Sheet.bag.size(): while open.call() and not Sheet.bag[b].is_empty() and Sheet.bag[b].item.kind == "scroll" and Sheet.scroll_fits(Sheet.bag[b].item, Sheet.gear.feet) == "": Sheet.scroll(b, {"gear": "feet"})
 				"bounty":
 					var hub: String = Folk._of[Quests.giver(id)].hub
 					var l2 := Bounties.list(hub)
@@ -204,7 +225,7 @@ func _through(c: String) -> void:
 		if open.is_empty(): break
 		order.append(open[0])
 		_whole(open[0])
-	var left := Quests.table().keys().filter(func(id: String) -> bool: return not Quests.done.has(id))
+	var left := Quests.table().keys().filter(func(id: String) -> bool: return not Quests.done.has(id) and Quests.row(id).get("cls", c) == c)
 	want(left.is_empty(), "%s: every quest can be done, left are %s" % [c, str(left)])
 	want(Quests.fragments() == 8, "%s: he has all eight pieces" % c)
 	for l in range(1, 60):      # quests that are open somewhere at each level, if he does each as it comes
@@ -296,6 +317,40 @@ func _bounties() -> void:
 	var today := Bounties.list("aurenhal")
 	want(today.size() >= 3, "Aurenhal's board has bounties: %s" % str(today))
 
+## In every town from Millbrook on: a smith, a tailor and a scribe who make things, a seller with elixirs, scrolls of the town's size. Everything there is to buy is sold somewhere, and not everywhere the same.
+func _towns() -> void:
+	var S := Data.table("shops")
+	var sold := {}      # id: [hubs]
+	var sizes := {}
+	for h: Dictionary in Zones.hubs():
+		var here: Array = Data.table("npcs").people.filter(func(r: Dictionary) -> bool: return r.hub == h.id)
+		for r: Dictionary in here:
+			if "craft" in r.does or r.has("craft"): want("craft" in r.does and r.get("craft", "") in ["smith", "tailor", "scribe"], "%s makes something" % r.id)
+			for id: String in S.get(r.get("shop", ""), {}).get("sells", []): if not h.id in sold.get_or_add(id, []): sold[id].append(h.id)
+			for z: Variant in S.get(r.get("shop", ""), {}).get("scrolls", []): sizes[int(z)] = true
+		if h.id == "hearthglade": continue
+		for w: String in ["smith", "tailor", "scribe"]:
+			var l: Array = here.filter(func(r: Dictionary) -> bool: return r.get("craft", "") == w)
+			want(not l.is_empty(), "%s has a %s" % [h.id, w])
+			for r: Dictionary in l:
+				want("sell" in r.does and S.has(r.get("shop", "")), "%s has a stall" % r.id)
+				if w != "smith": want((r.say as Array).size() >= 2, "%s has something to say" % r.id)
+				if w == "scribe": want(S[r.shop].has("scrolls"), "%s sells scrolls" % r.id)
+		var odd := sold.keys().filter(func(id: String) -> bool: return h.id in sold[id] and id.begins_with("elixir_") and not id.right(1).is_valid_int())
+		want(odd.size() in [2, 3], "%s sells two or three of the odd elixirs: %s" % [h.id, str(odd)])
+	for id: String in Data.table("goods"): if id.begins_with("elixir_"): want(sold.has(id), "%s is sold somewhere" % id)
+	for z in range(1, 7): want(sizes.has(z), "scrolls of size %d are sold somewhere" % z)
+	want((sold.get("elixir_gillwater", []) as Array).size() <= 2, "for Gillwater one has to go somewhere: %s" % str(sold.get("elixir_gillwater", [])))
+	for c: String in ["warrior", "magician"]:
+		_start(c, 60)
+		for w: String in ["smith", "tailor", "scribe"]:
+			if c == "warrior" and w == "scribe" or c == "magician" and w == "smith": continue
+			want(not Craft.list(w, c).is_empty(), "a %s makes something for a %s" % [w, c])
+		for z: int in [1, 11, 24, 35, 47, 60]:
+			Sheet.set_level(z)
+			var W := Trade.wares(S.scribe_city)
+			want(W.size() == 18 and W.all(func(w: Dictionary) -> bool: return w.item.kind == "scroll" and (int(w.item.upto) >= z)), "the scribe of the city has scrolls for level %d" % z)
+
 func _stalls() -> void:
 	for c: String in ["warrior", "magician"]:
 		for l: int in [1, 9, 24, 41, 60]:
@@ -314,6 +369,23 @@ func _stalls() -> void:
 	had = Sheet.coins
 	want(Trade.sell(place, 1) == "" and Sheet.coins > had, "he can sell")
 	want(Trade.back.size() == 1 and Trade.buy_back(0) == "" and Sheet.coins == had and Trade.back.is_empty(), "he can have it back for the same")
+
+## What he has is counted from his bag, and no longer when it is sold; what goes into the gloves stays counted.
+func _haves() -> void:
+	_start("warrior", 5)
+	for q: String in Quests.table(): if q != "sb_gloves": Quests.done[q] = 1
+	Sheet.give(Items.make("junk_goblin_1"), 1)
+	Quests.take("sb_gloves")
+	var n := func() -> Array: return Array(Quests.entry("sb_gloves").get("counts", [])).map(func(v: Variant) -> int: return int(v))
+	want(n.call() == [1, 0, 0], "what lies in the bag already counts: %s" % str(n.call()))
+	Sheet.give(Items.make("junk_goblin_1"), 3)
+	want(n.call() == [2, 0, 0], "no more than is asked for: %s" % str(n.call()))
+	Sheet.take("junk_goblin_1", 3)
+	want(n.call() == [1, 0, 0], "what is sold no longer counts: %s" % str(n.call()))
+	Sheet.give(Items.make("junk_goblin_1"), 1)
+	Sheet.give(Items.make("junk_beast_1"), 1)
+	Sheet.gain_coins(100)
+	want(Craft.make("made_warrior_hands_01") == "" and Quests.state("sb_gloves") == "ready", "once they are made it is done: %s" % str(Quests.entry("sb_gloves")))
 
 func _save() -> void:
 	_start("warrior")

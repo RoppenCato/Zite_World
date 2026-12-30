@@ -30,6 +30,13 @@ Owner: Stan. `game/src/fx/`, `game/data/fx.json` (368 rows), `game/shaders/`. Ev
 - Cost at 3440x1440: 0.1 ms more than before; up to 1 ms more where a giant one used to fill the picture, for what stood hidden behind it is drawn now (0 to 0.5 ms more than with no crystals at all).
 - Big ones (over 3 m) in Frostfang: 115. Four stand within 6 m of a road (-888,-1109; -898,-1114; -1134,-1190; -869,-1083), two within 5 m of a place where mobs live (-1085,-880; -834,-1110). Moving them is the bake's (`tools/places/wilds_lay.py`).
 
+## What falls (Robin, 2026-12-30: "a flashy glow thats their rarity")
+
+- `drop_fly` as it leaves the body, `loot_glow` from its first touch of the ground until it is taken, `drop_taken` as it goes into him (`src/combat/drops.gd` calls them, Neil). Common: a glint. Uncommon: a soft green light. Rare: rays that turn, a low beam, sparks. Epic: a pillar of 19 m, two rings of signs. Legendary: for two seconds the ground is gold ten metres round and stars come down into it, then a pillar of 34 m stays. Nothing is laid over the picture and the eye stands still.
+- A light that is only light is lost at noon on snow and sand. So all of it is a third light and the rest paint (`add` 0.32), and common and rare have a darker shade of their colour on the ground under them.
+- Twelve at once on the ground: 0.05 to 0.1 ms of the card, 0.25 when all twelve are legendary; our own code 0.15 to 0.4 ms (1600x900, 2026-12-30).
+- A piece that has lain there before (a save is loaded, he comes back) stands without the two seconds: `loot_glow` is new only where a `drop_fly` has just come down, or with `old: false`.
+
 ## What it costs
 
 At 3440x1440 with 60 effects alive: 0.5 to 0.6 ms on the card spread before the hero, 1.8 to 2.2 ms all close to the eye; 0.6 to 1.0 ms of our own code. Measured in the gallery on 2026-12-30.
@@ -37,6 +44,7 @@ At 3440x1440 with 60 effects alive: 0.5 to 0.6 ms on the card spread before the 
 ## How it is tested
 
 - `sh tools/play.sh fx C:/folder only=m_meteor_hit,enrage` (pictures, evening and day), `cost=1` or `cost=near` with `W=3440 H=1440`.
+- `sh tools/play.sh loot C:/folder [at=snow,night] [far=1] [many=1]`, then `python tools/fx/loot.py C:/folder sheet.jpg`: all five rarities flying, lying and taken, and what twelve at once cost.
 - Every spell from her own eye, three foes round her: `cls=magician play="lvl 60; gear 60 epic; learn all; dummy 1.2 2.9 60; dummy 1 -2.9 60; target dummy 3.6; use m_meteor target; secs 1.2; strip meteor 12,6"`; `act nearer` six times: the eye close behind her.
 - What bosses lay over the ground, and a blow on a small foe: `sh tools/play.sh clouds C:/folder [who=queen_honeymaw,mawgrim|blows] [clock=0]`, then `python tools/fx/clouds.py C:/folder [C:/older] sheet.jpg`: how much is seen of the ground, of a mark's rim, of what lies there, of him and of the foe, with the clouds beside without. `!!` stands where less than a third of the ground, half of him or of the foe, or six tenths of a rim is left. Not faults: beams that are themselves the danger (Morvane's six hands, the lines of frost), and a rim that is just going out.
 - In the game: `play="secs 2; fx m_meteor_hit 9; secs 0.3; snap a"`; the signs too (`mark_circle`, `mark_ring`).

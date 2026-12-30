@@ -154,3 +154,16 @@ Sounds: the same names, with `_tell _cast _land _out _in` (Melvin, SD made one f
 | `sh tools/play.sh camps C:/folder [quick=1] [area=x] [cost=1] [ride=1]` | every area and lair on the land: how many, where, coming back, what forty awake cost; `ride`: a gallop through three lands in real time, the longest frames and who was made in them |
 | `sh tools/play.sh looks C:/folder who=a,b` | each beside the hero in its moments, as pictures |
 | `play="area dewdrop_glade; mob wild_boar 8 4; boss skarn"` in `tools/run.sh` | to stand among them, for a picture |
+
+## The little dragon (`src/combat/dawnling.gd`, Robin's additions, part 6)
+
+- **Who calls what:** the spell `m_dragon` is heard through `Bus.used` and calls it or sends it off. `Dawnling.hatches(place)` for the end of its quest, `Dawnling.christen(name)` for the name the player gives, `Dawnling.says_name()`. It is with him or not, its name and its school go into the save (`Save.keep("dawnling")`). As long as it is with him he has the aura `m_dragon`, so its picture stands among his.
+- **It is in no list of the fight**: nobody sees, strikes or pushes it. It goes only for one who is in the fight already, never for a frog. Its harm is his (id `m_dragon`), but sets off no trinket.
+- **Never before his eye:** it keeps 0.8 m from the line between the eye and him, and more from the one to his target; a hand's breadth from the eye it thins out. Behind a wall it changes to his other side; 30 m off (a waystone, a load) it is beside him at once.
+- **Habits:** a loop on the road every 11 to 24 s of running; a butterfly on grass by day every 16 to 38 s of standing; his shoulder after 13 s; sleep when he sits; a somersault at a new level; 2.8 s behind him when a boss begins. It looks at whom he has as target, at who he could speak to, and now and then at him. When he has fallen it sits by him. All numbers stand at the head of the file, all mine (Curt).
+- **Its body** (Percy, AD, drop 39) is 1.3 times his size in the air, 1.1 on the shoulder (mine: at 1.0 it was lost nine metres off). After each movement its head turns up to 35 degrees to what it looks at, the eyes 12 more; its body follows slower. Its breath leaves the mouth 0.57 s into the movement. Without the model a young wyvern stands in.
+- **Its voice** (Melvin, SD, drop 11) is in the key of the music, so it calls only every 45 to 100 s in peace.
+- **Not there yet:** its breath and its coming to look at (Stan: `dawnling_breath_<school>` {from, to, t, school, level}, `dawnling_come` {at, school}; until then the plain ring); an empty `m_dragon` in Neil's `magician.gd`, without which the log says that nobody does it.
+- **Measured** (`dawnling`, half an hour headless, a magician of 40 in uncommon things; other levels were not measured): before him 0.4 % of the frames, before his target 0, in a wall 0.05 %, under ground 0, no leaps, nobody woken, 9 % of his harm.
+
+**Tiny Tea** (aura with `seen`): `Mobs.noticed()` (the same product as Neil's `Combat.hero.times("seen")`) makes every mob notice him from so much less far, ambushers too. A boss begins as before, when he steps into its lair.

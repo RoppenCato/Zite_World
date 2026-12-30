@@ -41,4 +41,4 @@ def f(i, r):
 up_ = lambda n: n[:-1] + str(int(n[-1]) + 1)
 
 
-if __name__ == "__main__": run()
+if __name__ == "__main__": import kit; kit.FLAT = True; kit.run()

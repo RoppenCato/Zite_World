@@ -10,7 +10,8 @@ extends RefCounted
 ##   kill    of: a mob's id or several; at: only in that area          boss   the same, one
 ##   gather  of: a row of "things"; from: [mobs], chance: it drops from them; or at: an area, where it lies on the ground
 ##   reach   of: an area, hub or a row of "places"; r: how near        talk   of: a person; says: what he answers
-##   do      of: wear learn talent mount bounty; what: which one (or one for each class)
+##   do      of: wear learn talent mount bounty craft scroll; what: which one (or one for each class); by: the person with whom it is done, for the map
+##   have    of: a thing in his bag, from: [mobs] who carry it; "take": true: he hands it over at the end, and it must be there then. Without: it goes into the deed ("do") of the same quest
 ## Counted from the moment it is taken. What is told: Bus.quest(id, "taken" "step" "ready" "done" "dropped").
 
 const EARLY := 2                       ## so many levels before its own it can be taken
@@ -39,6 +40,10 @@ static func start() -> void:
 	b.learned.connect(func(id: String, _r: int) -> void: did("learn", id))
 	b.talents_changed.connect(func() -> void: _settle())
 	b.mounted.connect(func(id: String) -> void: if id: did("mount", id))
+	b.crafted.connect(func(i: Dictionary) -> void: did("craft", str(i.get("id", ""))))
+	b.scrolled.connect(func(_i: Dictionary, _took: bool) -> void: did("scroll"))
+	b.got.connect(func(_i: Dictionary, _n: int) -> void: _bag())
+	b.lost.connect(func(_i: Dictionary, _n: int) -> void: _bag())
 	b.level_up.connect(func(_l: int) -> void: _stale = true)
 	b.made.connect(func() -> void: _stale = true)
 
@@ -145,12 +150,16 @@ static func take(id: String) -> void:
 static func finish(id: String, pick := -1) -> void:
 	if state(id) != "ready": return
 	var r := row(id)
+	for t: Dictionary in r.tasks: if t.get("take", false) and Sheet.count(t.of) < int(t.n):
+		_bag()
+		return
 	var c := picks(id)
 	if c and (pick < 0 or pick >= c.size()): pick = 0
 	if c and not _room(c[pick]):
 		Bus.it.refused.emit("Your bags are full")
 		return
 	log.erase(entry(id))
+	for t: Dictionary in r.tasks: if t.get("take", false): Sheet.take(t.of, int(t.n))
 	if id.begins_with("b."): Bounties.over(id)
 	else: done[id] = int(done.get(id, 0)) + 1
 	_stale = true
@@ -215,7 +224,7 @@ static func card(id: String) -> Dictionary:
 	for i: int in r.tasks.size():
 		var t: Dictionary = r.tasks[i]
 		var have: int = int(q.counts[i]) if q else int(t.n) if s == "done" else 0
-		tasks.append({"words": keyed(t.words), "have": have, "n": int(t.n), "done": have >= int(t.n), "kind": t.kind, "icon": str(thing(str(t.of)).get("icon", "")) if t.kind == "gather" else ""})
+		tasks.append({"words": keyed(t.words), "have": have, "n": int(t.n), "done": have >= int(t.n), "kind": t.kind, "icon": str(thing(str(t.of)).get("icon", "")) if t.kind == "gather" else str(Items.make(t.of).icon) if t.kind == "have" else ""})
 	return {"id": id, "name": r.name, "level": int(r.level), "zone": r.zone, "say": keyed(r.done if s in ["ready", "done"] else r.wait if s == "taken" else r.say) + ("\n" + HARD if hard(id) and s not in ["ready", "done"] else ""), "hard": hard(id), "tasks": tasks, "xp": xp(id), "coins": coins(id), "pick": picks(id),
 		"gift": (r.get("gift", []) as Array).map(func(g: Dictionary) -> Array: return [make(g, id), int(g.get("n", 1))]), "with": (r.get("with", []) as Array).map(func(g: Dictionary) -> Dictionary: return make(g, id)),
 		"giver": giver(id), "ender": ender(id), "state": s, "bounty": id.begins_with("b.")}
@@ -274,13 +283,35 @@ static func within(id: String, at: Vector3, more := 0.0) -> bool:
 	var p := place(id)
 	return not p.is_empty() and Vector2(at.x - float(p.x), at.z - float(p.z)).length() < float(p.r) + more
 
-## He has done something: wear learn talent mount bounty.
+## What he has in his bag, for tasks of the kind "have": it must still be there until it is used for the deed that follows, or handed over.
+static func _bag() -> void:
+	for q: Dictionary in log.duplicate():
+		var T: Array = row(q.id).tasks
+		var used := T.any(func(t: Dictionary) -> bool: return t.kind == "do") and range(T.size()).all(func(i: int) -> bool: return T[i].kind != "do" or int(q.counts[i]) >= int(T[i].n))
+		if used: continue
+		for i in T.size():
+			if T[i].kind != "have": continue
+			var n := mini(int(T[i].n), Sheet.count(T[i].of))
+			if n > int(q.counts[i]): _step(q, i, n - int(q.counts[i]))
+			elif n < int(q.counts[i]):
+				q.counts[i] = n
+				q.ready = false
+				_stale = true
+				Bus.it.quest.emit(q.id, "step")
+
+## He has done something: wear learn talent mount bounty craft scroll.
 static func did(what: String, id := "") -> void:
-	_each(func(q: Dictionary, i: int, t: Dictionary) -> void: if t.kind == "do" and t.of == what and (not t.has("what") or mine(t.what) == id): _step(q, i))
+	_each(func(q: Dictionary, i: int, t: Dictionary) -> void:
+		if t.kind != "do" or t.of != what or t.has("what") and mine(t.what) != id: return
+		if what == "craft":      # what he had for it went into it
+			var T: Array = row(q.id).tasks
+			for k in T.size(): if T[k].kind == "have": q.counts[k] = int(T[k].n)
+		_step(q, i))
 
 ## What may be so already when he is asked for it: a talent chosen, a skill learnt before.
 static func _settle() -> void:
 	_each(_has_it)
+	_bag()
 	for q: Dictionary in log.duplicate(): _ready(q)
 
 static func _has_it(q: Dictionary, i: int, t: Dictionary) -> void:
@@ -376,7 +407,10 @@ static func _where(id: String, t: Dictionary) -> Array:
 		var at: Variant = Folk.place(mine(t.of))
 		if at != null: o.append({"at": at, "r": 0.0, "kind": "?", "id": id, "dim": true, "words": keyed(t.words)})
 		return o
-	if t.kind == "do": return o
+	if t.kind == "do":
+		var by: Variant = Folk.place(mine(t.get("by", "")))
+		if by != null: o.append({"at": by, "r": 0.0, "kind": "?", "id": id, "dim": true, "words": keyed(t.words)})
+		return o
 	var l: Array = [place(str(t.at))] if t.has("at") else [place(str(t.of))] if t.kind == "reach" else homes(t.get("from", _list(t.of)), int(row(id).get("level", 99)))
 	for p: Dictionary in l: if p: o.append({"at": Vector3(p.x, 0, p.z), "r": float(p.r), "kind": "area", "id": id, "dim": false, "words": keyed(t.words)})
 	return o

@@ -435,6 +435,7 @@ static func _swing(dt: float) -> void:
 	swing_t += dt
 	var asked := Combat.clock - _asked < EARLY and Combat.clock >= _asked
 	if not attacking and not asked or swing_t < swing_of: return
+	if not Hero.it.dash.is_empty(): return      # first he comes out of the dodge
 	if not h.can_act() or h.cast or Hero.it.busy() or not Hero.it.free_hands() or h.is_("sealed") or h.is_("spins"): return
 	if not warrior and (shared_left() > 0.0 or _next or Combat.clock < float(shared[0]) + 0.15 or not h.can_cast()): return
 	var to := _whom(W, warrior)
@@ -576,7 +577,7 @@ static func _hands() -> void:
 	if I.nearest:
 		var u := Combat.target if Combat.target and Combat.target.foe and not Combat.target.dead and Combat.target.far(Combat.hero) < (12.0 if Sheet.cls == "warrior" else 30.0) else Combat.nearest()
 		if u:
-			Combat.aim_at(u)
+			Combat.choose(u)
 			I.hit = true
 		else:
 			if not Drops.take_near(): no("Nobody is near")
@@ -608,13 +609,15 @@ static func _click(at: Vector2, right: bool) -> bool:
 		return right or not Combat.hero.in_fight      # in a fight the hand on the button means the foe as well
 	if _corpse(at, right, u): return right or not Combat.hero.in_fight
 	if u:
-		Combat.aim_at(u)
+		Combat.choose(u)
 		if not right and u.foe and u.far(Combat.hero) > float(num("w_attack" if Sheet.cls == "warrior" else "m_wand").range): Main.it.hands.hit = false      # it is only chosen; held, he strikes as soon as he is there
 		return right or not u.foe
 	var who := _person(at)
 	if who:
 		var near: bool = Combat.hero.at.distance_to(who.at) < 5.0
-		if near: Folk.speak(who.id)
+		if near:
+			Snd.play("target_folk")
+			Folk.speak(who.id)
 		elif right: no("Too far away")
 		return near or right
 	if right:

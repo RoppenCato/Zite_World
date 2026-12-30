@@ -48,7 +48,8 @@ var pointer := Pointer.new() ## the computer's own; a test puts another here
 var _down := [0.0, 0.0, 0.0]      ## how long the left button, the right one and the wheel have been held; 0: up
 var _drawn := [0.0, 0.0, 0.0]     ## and how far drawn since
 var _hid := false            ## the pointer is away while it turns the eye
-var _new := 3                ## frames since it was hidden or came back, up to 3: what the computer still says of its place then is not so
+var _caught := false         ## and held by the computer: as soon as the press is no mere click any more
+var _new := 3                ## frames since it was caught or let go again, up to 3: what the computer still says of its place then is not so
 var _strikes := false        ## the left button went down to strike, and not on somebody to speak to
 var _finger := false
 var _dry := false            ## the key for it is held, but there was nobody
@@ -57,9 +58,8 @@ var _tied := false
 ## The computer's pointer; `tried`: a test's, that only remembers what it was told. Hidden first and caught then, let go first and shown then: so it is never seen in the middle of the glass, where the computer keeps it meanwhile (Robin: "like it teleports").
 class Pointer:
 	var tried := false
-	func away() -> void:
-		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	func hide() -> void: Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	func away() -> void: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	func back(px: Vector2i) -> void:      # in the window's own pixels, not as the glass counts
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 		Input.warp_mouse(Vector2(px))
@@ -102,6 +102,7 @@ func read(dt: float) -> void:
 		if _down[i] <= 0.0: continue
 		_down[i] += dt
 		if not Input.is_mouse_button_pressed(BUTTONS[i]): _button(i, false, mouse)      # it was let go over a board, and nobody said so
+		elif i > 0 and _down[i] > CLICK: _catch()
 	# a board may lie open: he runs on (Robin). Only a field one writes in takes the keys
 	var writes := _writes()
 	run = Vector2.ZERO if writes else Input.get_vector("left", "right", "back", "forward")
@@ -137,6 +138,7 @@ func event(e: InputEvent) -> void:
 		if _new < 3 and e.screen_relative.length() > JUMP: return
 		for i in 3: if _down[i] > 0.0: _drawn[i] += e.screen_relative.length()
 		turn += Ui.aimed(e.screen_relative)
+		if maxf(_drawn[1], _drawn[2]) > SLACK: _catch()
 		return
 	if e is InputEventMouseButton and e.button_index in BUTTONS:
 		_button(BUTTONS.find(e.button_index), e.pressed, e.position)
@@ -176,13 +178,23 @@ func spent() -> void:
 	_dry = true
 
 ## From the press on the pointer is hidden and held; then it stands on the same pixel. `mouse` is as the glass counts, which on a large screen is not in pixels: 1.6 of them to one at 3440 by 1440.
+## A mere click never has it caught: its place stays true, and the next click may follow in the next frame.
 func _hide(on: bool) -> void:
 	if on == _hid: return
 	_hid = on
-	_new = 0
-	if not pointer.tried and (Main.args.has("quiet") or DisplayServer.get_name() == "headless"): return
-	if on: pointer.away()
+	if _caught: _new = 0
+	_caught = false
+	if not _real(): return
+	if on: pointer.hide()
 	else: pointer.back(Vector2i((Main.it.get_viewport().get_final_transform() * mouse).round()))
+
+func _catch() -> void:
+	if _caught or not _hid: return
+	_caught = true
+	_new = 0
+	if _real(): pointer.away()
+
+func _real() -> bool: return pointer.tried or not Main.args.has("quiet") and DisplayServer.get_name() != "headless"
 
 ## The window went from under him: nothing is held any more.
 func _let_go() -> void:

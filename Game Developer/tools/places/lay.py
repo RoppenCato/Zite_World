@@ -89,21 +89,41 @@ class Lay:
                 if skip and any(math.hypot(c[0] - q[0], c[1] - q[1]) < q[2] for q in skip): continue
                 self.put(m, c[0], c[1], deg(math.atan2(-u[1], u[0])) + turn, sx=d / n / (L * s), s=s, Y=Y(c[0], c[1]) if callable(Y) else Y, y=y, **more)
 
+    def _cells(self, x0, z0, x1, z1): return [(i, j) for i in range(int(x0 // 8), int(x1 // 8) + 1) for j in range(int(z0 // 8), int(z1 // 8) + 1)]
+
+    def _index(self):
+        """What is new since the last look goes into squares of 8 m, so that a look sees only its own surroundings."""
+        if not hasattr(self, "_sq"): self._sq = {}; self._wq = {}; self._no = self._nw = 0
+        for k in range(self._no, len(self.occ)):
+            F = self.occ[k]; X = [p[0] for p in F]; Z = [p[1] for p in F]
+            for c in self._cells(min(X), min(Z), max(X), max(Z)): self._sq.setdefault(c, []).append(F)
+        for k in range(self._nw, len(self.ways)):
+            P, h = self.ways[k]
+            for a, b in zip(P, P[1:]):
+                for c in self._cells(min(a[0], b[0]) - h, min(a[1], b[1]) - h, max(a[0], b[0]) + h, max(a[1], b[1]) + h): self._wq.setdefault(c, []).append((float(a[0]), float(a[1]), float(b[0]), float(b[1]), h))
+        self._no, self._nw = len(self.occ), len(self.ways)
+
     def near(self, x, z, r):
         """Does something stand, or a way go, within r of the place?"""
         if any(math.hypot(x - a, z - b) < r + q for a, b, q in self.rounds): return True
-        for P, h in self.ways:
-            for a, b in zip(P, P[1:]):
-                d = b - a; t = max(0, min(1, ((x - a[0]) * d[0] + (z - a[1]) * d[1]) / max(1e-9, d @ d)))
-                if math.hypot(a[0] + d[0] * t - x, a[1] + d[1] * t - z) < h + r: return True
-        for F in self.occ:
-            cx = sum(p[0] for p in F) / 4; cz = sum(p[1] for p in F) / 4; R = max(math.hypot(p[0] - cx, p[1] - cz) for p in F)
-            if math.hypot(x - cx, z - cz) > R + r: continue
-            inside = True; best = 1e9
-            for (ax, az), (bx, bz) in zip(F, F[1:] + F[:1]):
-                dx, dz = bx - ax, bz - az; q = dx * dx + dz * dz or 1e-9; t = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / q)); best = min(best, math.hypot(ax + dx * t - x, az + dz * t - z))
-                if (dx * (z - az) - dz * (x - ax)) * self._turn(F) < 0: inside = False
-            if inside or best < r: return True
+        self._index(); C = self._cells(x - r, z - r, x + r, z + r)
+        for c in C:
+            for ax, az, bx, bz, h in self._wq.get(c, ()):
+                dx, dz = bx - ax, bz - az; t = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / max(1e-9, dx * dx + dz * dz)))
+                if math.hypot(ax + dx * t - x, az + dz * t - z) < h + r: return True
+        return self.on(x, z, r)
+
+    def on(self, x, z, r=0.):
+        """Does something stand within r of the place?"""
+        self._index()
+        for c in self._cells(x - r, z - r, x + r, z + r):
+            for F in self._sq.get(c, ()):
+                inside = True; turn = self._turn(F)
+                for (ax, az), (bx, bz) in zip(F, F[1:] + F[:1]):
+                    dx, dz = bx - ax, bz - az; q = dx * dx + dz * dz or 1e-9; t = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / q))
+                    if math.hypot(ax + dx * t - x, az + dz * t - z) < r: return True
+                    if (dx * (z - az) - dz * (x - ax)) * turn < 0: inside = False
+                if inside: return True
         return False
 
     @staticmethod
@@ -177,17 +197,26 @@ class Lay:
         for name, s in self.spots.items():
             c = self._cell(s["x"], s["z"], s.get("y"))
             if c is None: self.notes.append("!! spot %s stands in something" % name); good = False
-            elif not self.seen[c] and name not in self.behind: self.notes.append("!! spot %s cannot be reached" % name); good = False
+            elif not self._been(s["x"], s["z"], s.get("y")) and name not in self.behind: self.notes.append("!! spot %s cannot be reached" % name); good = False
         for x, z, y, name in self.goals:
             c = self._cell(x, z, y)
-            if c is None or not self.seen[c]: self.notes.append("!! %s at %d, %d cannot be reached" % (name, x, z)); good = False
+            if c is None or not self._been(x, z, y): self.notes.append("!! %s at %d, %d cannot be reached" % (name, x, z)); good = False
         for t in self.things:
             for d in KIT[t["m"]].get("doors", []):
                 if t.get("solid") == "no" or "door" in t: continue
                 s = t.get("s", 1); a = t.get("yaw", 0); x, z = d[0] * s, d[1] * s; f = a + rad(d[2]); X_, Z_ = t["x"] + x * math.cos(a) + z * math.sin(a) + 1.5 * math.sin(f), t["z"] - x * math.sin(a) + z * math.cos(a) + 1.5 * math.cos(f); c = self._cell(X_, Z_, self.base(t) + .4)
                 if abs(X_ - self.cx) > R - 2 or abs(Z_ - self.cz) > R - 2: continue
-                if c is None or not self.seen[c]: self.notes.append("!! the door of %s at %d, %d is %s" % (t["m"], t["x"], t["z"], "blocked" if c is None else "not reached")); good = False
+                if c is None or not self._been(X_, Z_, self.base(t) + .4): self.notes.append("!! the door of %s at %d, %d is %s" % (t["m"], t["x"], t["z"], "blocked" if c is None else "not reached")); good = False
         return good
+
+    def _been(self, x, z, y=None):
+        """Did the walk come within a metre of it, at its height?"""
+        x0, z0, n, cell, Fl, ok = self.grid; y = high(x, z) if y is None else y
+        for da in range(-2, 3):
+            for db in range(-2, 3):
+                a, b = int(round((z - z0) / cell)) + da, int(round((x - x0) / cell)) + db
+                if 0 <= a < n and 0 <= b < n and any(self.seen[a * n + b, k] and abs(Fl[a * n + b, k] - y) < 1.0 for k in range(Fl.shape[1])): return True
+        return False
 
     def _cell(self, x, z, y=None):
         x0, z0, n, cell, Fl, ok = self.grid; best = None

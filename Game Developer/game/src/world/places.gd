@@ -10,7 +10,9 @@ class_name Places
 ##     near(at, r) -> Array        the ids of the places within r
 
 const BLOCK := 64.0
-const TREE := {"nature": true}
+const MINE := ["ruin", "grave", "bones", "skull", "ribs", "standing", "hedge", "topiary", "giant", "floating"]      ## of nature/: what my own stand-ins do better
+const STONE := ["rock", "boulder", "ruin", "column", "stone", "statue", "grave", "bones", "skull", "ribs", "drift"]
+const GLASS := ["crystal", "shard", "ice"]
 
 ## So many of one mesh in one square: one draw.
 class Lot:
@@ -293,12 +295,22 @@ static func _one(m: String) -> Node3D:
 
 # ---------------------------------------------------------------- the models
 
+## Trees, bushes, flowers and rocks without a model are the same that grow in the land about (Keith's StandIn).
+static func _grown(m: String) -> bool:
+	if not m.begins_with("nature/") or Models.has(m): return false
+	for w: String in MINE: if w in m: return false
+	return true
+
 static func path(m: String) -> String: return "res://models/%s.glb" % m if Models.has(m) else "res://world/places/standin/%s.glb" % m
 
 ## A model's meshes, [] while it is still being read (now: wait for it).
 static func _mesh(m: String, now := false) -> Array:
 	var got: Variant = _meshes.get(m)
 	if got != null: return got
+	if _grown(m):
+		var t := Transform3D.IDENTITY.scaled(Vector3.ONE * (1.8 if "flowerbed" in m else 1.0))
+		_meshes[m] = [[StandIn.mesh(m), t, _mat(m, "")]]
+		return _meshes[m]
 	var f := path(m)
 	if not _meshes.has(m) and not now:
 		_meshes[m] = null
@@ -326,10 +338,11 @@ static func _mat(m: String, part: String) -> Material:
 			_cloth = ShaderMaterial.new()
 			_cloth.shader = load("res://world/places/cloth.gdshader")
 		return _cloth
-	if m.begins_with("nature/") and Models.has(m):
-		for w: String in ["rock", "boulder", "ruin", "crystal", "shard", "column", "stone", "statue", "grave", "ice", "bones", "skull", "ribs", "cliff", "mesa"]: if w in m: return Look.mat("thing")
-		return Look.mat("plant")
-	return Look.mat("thing")
+	if not m.begins_with("nature/") or not (Models.has(m) or _grown(m)): return Look.mat("thing")
+	var name := m.get_slice("/", 2)
+	for w: String in STONE: if w in name: return Look.mat("thing")
+	for w: String in GLASS: if name.begins_with(w): return Look.mat("crystal")
+	return Look.mat("plant")
 
 # ---------------------------------------------------------------- words on signs
 

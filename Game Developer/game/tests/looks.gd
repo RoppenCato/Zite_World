@@ -108,6 +108,10 @@ func _one(id: String, at: Vector3) -> void:
 		m.pause = 99.0
 		m._seen_t = 0.0
 		await step()
+		if s.kind == "heal": m.hp = m.hp_max * 0.4      # it heals only what is hurt
+		if s.get("behind", false):
+			m.yaw = m.yaw_to(h.at) + PI
+			m.face = m.yaw
 		struck = ""
 		var mine := {}
 		if not Minds.start(m, s, h):
@@ -123,6 +127,6 @@ func _one(id: String, at: Vector3) -> void:
 		say("   %-18s %s %.2f s, movement %s" % [s.id, "strikes at" if struck.ends_with(str(s.id)) else "ends without a blow at", t, m.fig.now])
 		await secs(1.0)
 	Combat.fell(m, h, {"id": "swing"})
-	await secs(1.3)
+	await secs(maxf(1.3, m.fig.long("death")))
 	await _snap(m, "4")
 	await secs(0.3)

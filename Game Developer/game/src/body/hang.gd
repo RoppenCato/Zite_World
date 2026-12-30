@@ -21,9 +21,12 @@ class Link:
 	var i := 0
 	var q := Quaternion()         ## how it stands now, in the world
 	var p := Vector3.ZERO
+	var pace := Vector3.ZERO
 
 var f: Fig
 var hair: Array[Link] = []
+var soft: Array[Link] = []        ## her bust and seat: a small, quickly damped spring (only she has the bones)
+var firm := 0.0                   ## how much what she wears holds them: 0 a shirt, 0.5 leather, 0.8 plate
 var capes: Array = []             ## three chains of three links
 var _by := {}                     ## bone number: its link
 var _caps: Array = []             ## his limbs, as round posts: [end, other end, thickness ..], see _post
@@ -44,6 +47,15 @@ func _init(fig: Fig) -> void:
 			l.g = 0.45
 			l.most = 0.62
 		hair.append(l)
+	for n in ["bustL", "bustR", "seatL", "seatR"]:
+		if not f.S.at.has(n): continue
+		var l := _link(n)
+		l.long = 0.13
+		l.k = 520.0 if n.begins_with("b") else 640.0
+		l.c = 15.0 if n.begins_with("b") else 19.0
+		l.g = 0.35 if n.begins_with("b") else 0.28      # how much of a change of pace they feel
+		l.most = 0.14 if n.begins_with("b") else 0.09
+		soft.append(l)
 	for s in ["L", "M", "R"]:
 		var chain: Array[Link] = []
 		for i in 3:
@@ -86,6 +98,39 @@ func swing_hair(dt: float) -> void:
 		_one(l, a, y, h, l.g, false)
 		l.q = (Quaternion(y, _bend(l, a, y)) * up).normalized()
 		l.p = a
+		f.sk.set_bone_pose_rotation(l.bone, (over.inverse() * l.q).normalized())
+
+## Soft and small: only a change of pace moves them (a step, a leap, a landing), never the pace itself, and they are still again within half a second.
+func swing_soft(dt: float) -> void:
+	if dt <= 0.0: return
+	var b := f.body
+	var h := minf(dt, 1.0 / 30.0)
+	for l in soft:
+		var over := (b.Fq * b.G[l.from]).normalized()
+		var a := b.Fp + b.Fq * (b.P[l.from] * f.size) + over * l.off * f.size
+		var up := (over * l.rest).normalized()
+		var y := (up * Vector3.UP).normalized()
+		var x := a + y * l.long
+		var go := (x - l.p) / h
+		if not l.on or l.p.distance_squared_to(x) > 0.25:      # new, or set down somewhere else
+			l.on = true
+			l.p = x
+			l.t = x
+			l.v = Vector3.ZERO
+			go = Vector3.ZERO
+			l.pace = go
+		var off := l.t - l.p      # how far it is from its place, and how fast it goes there: v
+		l.v -= (go - l.pace).limit_length(2.5) * l.g
+		l.pace = go
+		l.p = x
+		for i in 2:
+			l.v -= (off * l.k * (1.0 + 2.0 * firm) + l.v * l.c) * h * 0.5
+			off += l.v * h * 0.5
+		l.t = x + off
+		var keep := l.most
+		l.most = keep * (1.0 - firm)
+		l.q = (Quaternion(y, _bend(l, a, y)) * up).normalized()
+		l.most = keep
 		f.sk.set_bone_pose_rotation(l.bone, (over.inverse() * l.q).normalized())
 
 ## Its end drawn on its spring toward where it would hang.

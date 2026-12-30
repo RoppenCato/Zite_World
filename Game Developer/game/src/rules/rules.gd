@@ -23,6 +23,10 @@ static func curve(name: String, x: float) -> float: return _curve(name, x, false
 ## The same for a 'line': by the same sum each level.
 static func line(name: String, x: float) -> float: return _curve(name, x, true)
 
+## The plain multipliers at the top of curves.json, and what each lies on. his_harm lies on the weapon and on his main stat too (Items.make, Sheet.stats).
+const TURNED := {"par_power": "his_harm", "mob_dps": "mobs_harm", "mob_hp": "mobs_health"}
+static func his_harm() -> float: return _c("his_harm", 1.0)
+
 static var _curves := {}
 static func _curve(name: String, x: float, straight: bool) -> float:
 	var key := name + ":" + str(x)
@@ -42,6 +46,7 @@ static func _curve(name: String, x: float, straight: bool) -> float:
 					var q := float(P[i + 1][1])
 					y = lerpf(p, q, t) if straight or p <= 0.0 else p * pow(q / p, t)
 					break
+	if TURNED.has(name): y *= _c(TURNED[name], 1.0)
 	_curves[key] = y
 	return y
 
@@ -97,7 +102,7 @@ static func numbers(id: String, rank := 0) -> Dictionary:
 	var mage: bool = R.cls == "magician"
 	var n := {"id": id, "name": R.name, "rank": rank, "level": int(R.level), "kind": R.kind, "aim": R.aim, "school": R.school, "great": R.great, "icon": R.icon, "power": "mana" if mage else "rage"}
 	var cost := float(R.get("cost", 0.0))
-	if mage: cost = curve("par_mana", float(R.level)) * cost / 100.0
+	if mage: cost = curve("par_mana", float(R.level)) * cost / 100.0 * float(Data.table("classes").magician.costs)
 	n.cost = roundi(maxf(0.0, _m(cost, "cost", M)))
 	n.gain = roundi(_m(float(R.get("gain", 0.0)), "gain", M))
 	n.cast = maxf(0.0, _m(float(R.get("cast", 0.0)), "cast", M)) / haste
@@ -120,7 +125,7 @@ static func numbers(id: String, rank := 0) -> Dictionary:
 	if R.has("charges"): n.charges = int(_m(float(R.charges), "charges", M))
 	if R.has("jump"): n.jump = {"n": int(_m(float(R.jump.n), "jump", M)), "r": _m(float(R.jump.r), "jump_r", M), "share": float(R.jump.share)}
 	if R.has("heal"): n.heal = _m(float(R.heal), "heal", M)
-	if R.has("shield_per"): n.shield = roundf(_m(float(R.shield_per) * one, "shield", M))
+	if R.has("shield_per"): n.shield = roundf(_m(float(R.shield_per) * one / his_harm(), "shield", M))      # a shield stands against their harm, not his
 	if R.has("aoe"): n.aoe = {"r": _m(float(R.aoe.r), "r", M), "most": int(_m(float(R.aoe.most), "most", M)), "fall": float(R.aoe.get("fall", 1.0))}
 	if R.has("extra"): n.extra = {"each": float(R.extra.per) * one * harm, "most": int(_m(float(R.extra.most), "extra_most", M))}
 	var more := int(_m(0.0, "more", M))
@@ -492,7 +497,7 @@ static func xp_to(level: int) -> int:
 	return int(roundf(x / by) * by)
 
 ## So many mobs of his level he fells in a level, about (the rest of it comes from quests).
-static func kills_in(level: int) -> float: return line("minutes", float(level)) * line("kills", float(level))
+static func kills_in(level: int) -> float: return line("minutes", float(level)) * line("kills", float(level)) / _c("experience", 1.0)
 
 ## What one ordinary mob of a level gives him; the rank: "", "elite", "rare", "boss". Sheet multiplies it by how heavy the mob is (weight).
 static func xp_for(mob_level: int, hero_level: int, rank := "") -> int:
@@ -502,7 +507,7 @@ static func xp_for(mob_level: int, hero_level: int, rank := "") -> int:
 	else:
 		var D: Array = Data.table("curves").xp_down
 		x *= float(D[mini(-d, D.size() - 1)])
-	return roundi(x)
+	return roundi(x * _c("experience", 1.0))
 
 ## How much of an ordinary mob one is worth: heavy ones more, one of a pack less.
 static func weight(id: String) -> float:
@@ -538,8 +543,8 @@ static func mob(id: String, level: int, rank := "") -> Dictionary:
 		"hp": roundf(curve("mob_hp", l) * float(r.get("hp", 1.0)) * float(K.get("hp", 1.0))),
 		"dmg": curve("mob_dps", l) * float(r.get("dmg", 1.0)) * float(K.get("dmg", 1.0)) * swing,
 		"armour": curve("armour_k", l) * held / (1.0 - held),
-		"xp": roundi(curve("mob_xp", l) * float(K.get("xp", 1.0)) * weight(id)),
-		"coins": roundi(coins(level) * float(K.get("coins", 1.0)))}, true)
+		"xp": roundi(curve("mob_xp", l) * float(K.get("xp", 1.0)) * weight(id) * _c("experience", 1.0)),
+		"coins": roundi(coins(level) * float(K.get("coins", 1.0)) * _c("falls", 1.0))}, true)
 	if rank == "boss":
 		var more := boss_more(id, level)
 		o.hp = roundf(o.hp * more.hp)
@@ -551,7 +556,7 @@ static func mob(id: String, level: int, rank := "") -> Dictionary:
 ## What a boss has more, since one who comes to it has his points and plays them: {"hp": times, "blows": times, "patience": seconds until it grows angry}. In curves.json, boss_more; mob() has it in already.
 static func boss_more(id: String, level: int) -> Dictionary:
 	var B: Dictionary = Data.table("curves").boss_more
-	var o := {"hp": 1.0, "blows": 1.0, "patience": 300.0}
+	var o := {"hp": 1.0, "blows": 1.0, "patience": float(B.patience_below)}
 	if level < int(B.from): return o
 	o = {"hp": minf(float(B.most), 1.0 + float(B.level) * (level - float(B.over))), "blows": float(B.blows), "patience": float(B.patience)}
 	o.merge(B.own.get(id, {}), true)

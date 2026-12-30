@@ -7,7 +7,7 @@ extends Node3D
 const RINGS := [
 	{"what": "blade", "side": 8.0, "from": 0.0, "to": 16.0, "many": 190.0, "ring": Vector4(-2, -1, 9, 16), "even": 7.0, "thin": 1.25, "seed": 5, "sward": 1.0, "fine": 0.62},      # the turf itself: short, fine, everywhere
 	{"what": "clover", "side": 8.0, "from": 0.0, "to": 17.0, "many": 34.0, "ring": Vector4(-2, -1, 10, 17), "even": 8.0, "thin": 1.2},
-	{"what": "flower", "side": 8.0, "from": 0.0, "to": 24.0, "many": 14.0, "ring": Vector4(-2, -1, 16, 24), "even": 10.0, "thin": 1.0, "seed": 9, "low": 1.0},
+	{"what": "flower", "side": 8.0, "from": 0.0, "to": 24.0, "many": 14.0, "ring": Vector4(-2, -1, 16, 24), "even": 10.0, "thin": 1.0, "seed": 9, "turf_too": 1.0},
 	{"what": "blade", "side": 8.0, "from": 0.0, "to": 34.0, "many": 72.0, "fine": 0.86, "ring": Vector4(-2, -1, 24, 34), "even": 9.0, "thin": 1.25},
 	{"what": "tuft", "side": 16.0, "from": 14.0, "to": 96.0, "many": 4.4, "ring": Vector4(14, 26, 78, 96), "even": 26.0, "thin": 1.25},
 	{"what": "broad", "side": 32.0, "from": 66.0, "to": 240.0, "many": 0.36, "ring": Vector4(66, 92, 170, 240), "even": 80.0, "thin": 1.0},
@@ -43,7 +43,7 @@ func start() -> void:
 		r.mat.set_shader_parameter("thin", d.thin)
 		r.mat.set_shader_parameter("tips", g[0])
 		r.mat.set_shader_parameter("forms", g[1])
-		for k: String in ["sward", "fine", "low"]: if d.has(k): r.mat.set_shader_parameter(k, d[k])
+		for k: String in ["sward", "fine", "turf_too"]: if d.has(k): r.mat.set_shader_parameter(k, d[k])
 		if not bloom and d.what in ["blade", "tuft", "broad"]: r.mat.set_shader_parameter("shadows", Sky3.REACH[L])
 		if d.what == "pebble": r.mat.set_shader_parameter("pal", Moods.palette())
 		if d.what == "spot": r.mat.set_shader_parameter("simple", 1.0)
@@ -111,7 +111,7 @@ func _mesh(what: String, side: float, many: float, other: int) -> ArrayMesh:
 					at.append(Vector3(ti * 8.0, 0, tj * 8.0))
 					if f.size() > 3:
 						no.append(Vector3(f[3], f[4], f[5]))
-						co.append(Color(f[6], 0, 0))
+						co.append(Color(f[6], f[3], f[4], f[5] * 0.5 + 0.5))      # in the colour, for the engine makes every normal one long
 					else:
 						no.append(Vector3(f[2] if f.size() > 2 else 0.0, 0, 0))
 						co.append(Color(0, 0, 0))

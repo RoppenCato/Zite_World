@@ -52,6 +52,11 @@ func at(p: Vector2) -> int:
 	for i in count: if rect(i).grow(sep * 0.5).has_point(p): return i
 	return -1
 
+## Something lies there that a right click uses: then the button does not turn the eye (Ui._input).
+func takes_right(p: Vector2) -> bool:
+	var i := at(get_global_transform().affine_inverse() * p)
+	return i >= 0 and use.is_valid() and not (of.call(i) as Dictionary).is_empty()
+
 ## What lies there has changed.
 func fresh() -> void:
 	queue_redraw()

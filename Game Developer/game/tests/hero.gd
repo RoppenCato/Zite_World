@@ -50,6 +50,18 @@ func _all(cls: String, lvl: int) -> void:
 			Combat.attack(true)
 			await row("swings_" + arm, 5)
 			Combat.attack(false)
+			if not two:      # what he does with the shield on his arm
+				await secs(2.0)
+				for q: Array in [["w_shield_slam", 2.6, 2], ["w_charge", 14.0, 2], ["dodge", 2.6, 2]]:
+					if not _wants(q[0]) or q[0] != "dodge" and not Sheet.known.has(q[0]): continue
+					for u: Unit in Combat.others.duplicate(): if u is PracticeDummy: (u as PracticeDummy).gone()
+					Combat.aim_at(dummy(q[1], lvl, {"hp_max": 400000.0}))
+					await secs(0.6)
+					Combat.hero.power = Combat.hero.power_max
+					if q[0] == "dodge": act("dodge")
+					else: want(Combat.use(q[0]), "%s goes" % q[0])
+					await row(q[0], q[2])
+					await secs(1.5)
 		else:
 			Combat.use("m_fireball", null)
 			await row("cast_" + arm, 7)

@@ -558,7 +558,7 @@ func _rises(dt: float) -> void:
 		set_st("fight")
 		swing_t = 0.8
 
-func stop_move(broken: bool) -> void:
+func stop_move(broken: bool, opens := true) -> void:
 	if move == null: return
 	var m := move
 	move = null
@@ -569,6 +569,7 @@ func stop_move(broken: bool) -> void:
 	pause = maxf(pause, float(m.o.get("rest", 0.7)))
 	if st == "move": set_st("fight")
 	if broken: held = maxf(held, 0.25)
+	elif opens and not dead and m.o.has("open"): out_of_breath(float(m.o.open))
 
 ## So many metres there are that way before it (a boss: to the edge of its lair).
 func room(_from: Vector3, _yaw: float) -> float: return 99.0
@@ -578,13 +579,17 @@ func ran_into(_p: Vector3) -> void:
 	if fig.has("crash"): fig.one("crash", fig.long("crash"))
 ## It stands dazed for a while, and every blow tells. (Laid straight on it: a boss's own fault holds a boss too.)
 func dazes(secs: float, takes := 0.25) -> void:
-	stop_move(false)
+	stop_move(false, false)
+	_opens(secs, takes, {"id": "dazed", "name": "Dazed", "text": "It ran into something. Strike!"})
+	Snd.at("thud", at, 1.2, 0.8)
+## After its great blow (`open` in minds.json, seconds): whoever stepped out of it has this long to strike.
+func out_of_breath(secs: float, takes := 0.25) -> void: _opens(secs, takes, {"id": "breathless", "name": "Out of Breath", "text": "Its great blow is spent. Strike!"})
+func _opens(secs: float, takes: float, what: Dictionary) -> void:
 	blow = {}
-	var a := {"id": "dazed", "name": "Dazed", "icon": "dazed", "of": secs, "left": secs, "stacks": 1, "stun": true, "takes": {"all": takes}, "bad": true, "school": "physical", "text": "It ran into something. Strike!"}
+	var a := {"icon": "dazed", "of": secs, "left": secs, "stacks": 1, "stun": true, "takes": {"all": takes}, "bad": true, "school": "physical"}.merged(what)
 	auras.append(a)
 	Bus.it.aura_on.emit(self, a)
 	Fx.play("mob_dazed", {"unit": self, "t": secs})
-	Snd.at("thud", at, 1.2, 0.8)
 
 func fall(by: Unit) -> void:
 	if st == "dead": return
@@ -614,6 +619,7 @@ func _lie(dt: float) -> void:
 	if vel.length() > 0.05:
 		var p := _stands(at + Vector3(vel.x, 0, vel.y) * dt, at)
 		if p != Vector3.INF: at = p
+		if _glow: _glow.move(at + Vector3(0, 0.1, 0))
 	var full := has_gift()
 	if gone <= 0.0 and (t > (LIES_FULL if full else maxf(float(K.get("lies", LIES)), fig.long("death") + 2.0 if fig and fig.has("death") else 0.0)) or d > 90.0 and t > 3.0):
 		gone = 0.001

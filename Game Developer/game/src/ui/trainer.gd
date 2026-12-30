@@ -20,11 +20,15 @@ func fresh() -> void:
 	var L := _can()
 	var now := L.filter(func(q: Dictionary) -> bool: return Sheet.level >= int(q.level))
 	var later := L.filter(func(q: Dictionary) -> bool: return Sheet.level < int(q.level))
+	var m := Mounts.next()      # what else he may look forward to (Dale): when it is not far off any more, before all else
+	var soon: bool = m and int(m.level) - Sheet.level <= 10
+	if soon: _mount(m)
 	if now.is_empty(): note("You know all that can be taught to you now.").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for q: Dictionary in now: _row(q)
 	if later:
 		note("Later", "Small")
 		for q: Dictionary in later.slice(0, 8): _row(q)
+	if m and not soon: _mount(m)
 	foot_row()
 	for c in foot.get_children(): c.queue_free()
 	into = foot
@@ -40,6 +44,16 @@ func fresh() -> void:
 	b.disabled = many == 0
 	into = body
 	_scroll.set_deferred("scroll_vertical", roll)
+
+func _mount(m: Dictionary) -> void:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(0, 58)
+	c.draw.connect(func() -> void:
+		UiLook.lay(c, "line", Rect2(Vector2.ZERO, c.size))
+		UiCells.draw_place(c, Rect2(5, 5, 48, 48), {"icon": m.id})
+		UiLook.write_in(c, "%s, level %d" % [m.name, m.level], Vector2(64, 26), c.size.x - 74, 17, UiLook.hue("head"), UiLook.strong, 0.0)
+		UiLook.write_in(c, m.words, Vector2(64, 46), c.size.x - 74, 14, UiLook.hue("dim"), UiLook.soft, 0.0))
+	put(c)
 
 func _row(q: Dictionary) -> void:
 	var a := Rules.ability(q.id)

@@ -44,7 +44,7 @@ func one() -> void:
 			else: Sheet.give(Items.make(Data.table("trinkets").keys().filter(func(k: String) -> bool: return not k.begins_with("_")).pick_random()), 1)
 		10, 11, 12: await boards()
 		13:      # keys held together, let go in another order
-			var L := ["forward", "left", "right", "back"]
+			var L := ["forward", "left", "right", "back", "attack"]
 			for n: String in L: if randf() < 0.5: hold(n)
 			await secs(randf() * 2.0)
 			L.shuffle()

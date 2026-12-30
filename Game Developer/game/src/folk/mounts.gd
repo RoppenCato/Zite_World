@@ -83,7 +83,7 @@ static func best() -> String:
 
 static func mount(id := "") -> void:
 	if on != "": return off()
-	if id == "": id = best()
+	if id == "" or id == "any": id = best()
 	if id == "" or not owned.has(id):
 		Bus.it.refused.emit("You have nothing to ride. They sell mounts at the stables in Aurenhal")
 		return

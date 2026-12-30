@@ -76,7 +76,7 @@ static func drag_him(by: Vector3) -> void:
 const PLAIN := {"name": "", "race": "beast", "way": "melee", "hp": 1.0, "dmg": 1.0, "swing": 2.0, "reach": 1.6, "run": 5.2, "walk": 1.4, "see": 12.0, "r": 0.5, "tall": 1.3, "scale": 1.0, "pack": 1,
 	"roam": 7.0, "hover": 0.0, "hops": 0.0, "lives": 0, "specials": [], "tint": "", "colour": "c0b8a8", "school": "physical", "voice": "", "pitch": 1.0, "lands": 0.45, "firm": false, "swims": false,
 	"lies_on_slopes": 0.0, "range": 18.0, "bolt": {}, "model": "", "ghost": 0.0, "turns": 7.0, "flees": 0.0, "mends": 0.0, "post": false, "resist": {}}
-const MINE := ["special", "specials", "roam", "hover", "hops", "tint", "colour", "bolt", "model", "voice", "pitch", "like"]      ## of these minds.json has the last word
+const MINE := ["special", "specials", "roam", "hover", "hops", "tint", "colour", "bolt", "model", "voice", "pitch", "like", "when", "strikes"]      ## of these minds.json has the last word
 static func kind(id: String) -> Dictionary:
 	if not _kinds.has(id):
 		var mind: Dictionary = Data.table("minds").get(id, {})
@@ -92,6 +92,15 @@ static func kind(id: String) -> Dictionary:
 				if not by.has(s.id): continue
 				if float(by[s.id].every) > 0.0: s.every = by[s.id].every
 				if float(by[s.id].x) > 0.0: s.hit = float(by[s.id].x) * float(s.get("part", 1.0))
+		for f: String in ["mobs", "bosses"]:      # Norm's rows of the rare ones give their girth as they stand; here it is before it is made larger
+			var row: Dictionary = _table(f).get(id, {})
+			if float(row.get("scale", 1.0)) != 1.0: o.r = float(row.get("r", o.r)) / float(row.scale)
+		var fig: Dictionary = _table("mob_figures").get(o.model if o.model != "" else id, {})      # what the model itself measures
+		if not fig.is_empty():
+			o.tall = fig.tall
+			o.feet = fig.feet
+			o.broad = fig.broad
+			if o.feet.has("walk") and o.hops <= 0.0 and o.hover <= 0.0: o.walk = clampf(float(o.feet.walk) * 1.25, 0.7, maxf(0.9, float(o.walk)))
 		if o.way in ["ranged", "caster"] and float(o.reach) > 6.0:
 			o.range = o.reach
 			o.reach = 1.7 + float(o.r) * 0.5

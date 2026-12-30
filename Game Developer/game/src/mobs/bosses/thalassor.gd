@@ -9,7 +9,7 @@ func setup() -> void:
 	K.bolt = {"name": "Brine Spit", "hit": 1.0, "cast": 1.3, "speed": 20.0}
 
 func do_tidal_wave(v: MobMove) -> void:
-	v.tell(1.6, "cast")
+	v.tell(1.6, v.own("cast"))
 	v.sound("tell")
 	var R := float(lair.r)
 	var a := rng.randf() * TAU
@@ -24,7 +24,7 @@ func do_tidal_wave(v: MobMove) -> void:
 	v.after(last_ + 0.2, v.done)
 
 func do_whirlpool(v: MobMove) -> void:
-	v.tell(1.2, "cast")
+	v.tell(1.2, v.own("cast"))
 	v.sound("tell")
 	var n := 1 if act == 0 else 2
 	for i in n:

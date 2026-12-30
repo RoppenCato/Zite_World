@@ -6,7 +6,7 @@ func do_burrow(v: MobMove) -> void: _dig(v, 1 if act == 0 else 3)
 func _dig(v: MobMove, left: int) -> void:
 	var s := v.t
 	var R := 4.2
-	v.tell(0.8, "cast")
+	v.tell(0.8, v.own("cast"))
 	v.sound("tell")
 	var chase := 2.2 if left == 1 or act == 0 else 1.5
 	v.after(s + 0.8, func() -> void:
@@ -21,7 +21,7 @@ func _dig(v: MobMove, left: int) -> void:
 		v.after(s + 1.8 + chase, func() -> void:
 			v.each = Callable()
 			hides(false, "_burrow")
-			fig.one("attack2", 0.8)
+			fig.one("emerge" if fig.has("emerge") else "attack2", 0.8)
 			v.fx("_up", {"at": at, "r": R})
 			v.sound("", 1.4)
 			if MobMove.in_circle(him(), at, R):
@@ -31,12 +31,13 @@ func _dig(v: MobMove, left: int) -> void:
 			else: v.after(s + 2.2 + chase, v.done)))
 
 func do_poison_pool(v: MobMove) -> void:
-	v.tell(0.8, "attack")
+	v.sound("tell")
+	v.tell(0.8, v.own("attack"))
 	v.after(rain(v, 3 if act == 0 else 5, 3.0, 1.4, 0.45, 6.5, -1.0, {"throws": true, "lie": {"for": 13.0, "much": 0.45, "every": 0.8}}) + 0.2, v.done)
 
 func do_tail_line(v: MobMove) -> void:
 	var secs := told_(1.3)
-	v.tell(secs, "attack2")
+	v.tell(secs, v.own("attack2"))
 	v.sound("tell")
 	var a := yaw_to(him().at)
 	yaw = a

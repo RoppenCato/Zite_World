@@ -8,8 +8,9 @@ var _yes: Button
 
 func make() -> void:
 	heading = "Quest"
-	wide = 540.0
+	wide = 474.0      # beside the bars: then every task stands whole on its page
 	place = "left"
+	deep = true
 	pauses = false
 	sound = "page"
 
@@ -53,6 +54,11 @@ func _next() -> void:
 ## The words, the tasks and what it gives, on whatever page p has begun.
 static func lay(p: UiPanel, c: Dictionary, how: String) -> void:
 	p.title(c.name)
+	if how != "reward" and how != "ready":
+		var over_ := int(c.level) - Sheet.level
+		var lv := p.note("Level %d%s" % [int(c.level), ", too hard for you now" if over_ > 4 else ", hard" if over_ > 2 else ""], "InkSoft")
+		lv.add_theme_font_override("font", UiLook.strong)
+		lv.add_theme_color_override("font_color", UiLook.legible(UiHud.danger(int(c.level)), true))
 	var l := p.note(str(c.get("say", "")))
 	l.add_theme_constant_override("line_spacing", 4)
 	if how != "reward" and how != "ready":
@@ -94,7 +100,7 @@ static func lay(p: UiPanel, c: Dictionary, how: String) -> void:
 				var w := []
 				for x: Dictionary in q.get("lines", []): if str(x.get("l", "")).begins_with("+"): w.append(x.l)
 				UiLook.write_in(b, ", ".join(w.slice(0, 3)), Vector2(62, 43), b.size.x - 74, 14, UiLook.hue("ink_soft"), UiLook.soft, 0.0))
-			b.mouse_entered.connect(func() -> void: Ui.it.tip.lay(UiCard.item(pick[i], "", 0), b))
+			b.mouse_entered.connect(func() -> void: Ui.it.tip.lay(UiCard.item(pick[i], "", 0), b, p))
 			b.mouse_exited.connect(func() -> void: Ui.it.tip.away(b))
 
 func choose(i: int) -> void:

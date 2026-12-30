@@ -3,6 +3,7 @@ extends RefCounted
 ## Who stands where: the areas of data/zones.json filled by data/spawns.json (how many, which groups) with places from world/land/spots.json where Ross has found level ones; levels rise toward the far side of an area.
 ## Whoever falls is back after 60 to 100 s, never within 25 m of him and never before his eyes; now and then one is an elite; the rare one of an area comes by chance. Bosses stand in their lairs, back after ten minutes.
 ## Nobody is there (no figure, no thought) beyond Mobs.FAR. Owner: Curt.
+## Between the areas, beside the roads, a single beast here and a pair there ("wayside" in spawns.json), so that a way is not empty; they keep off it far enough not to notice who walks on it.
 ##   Camps.lair("skarn") -> {"at", "r", "yaw"}      Camps.places(area) -> its places      Camps.here(area, at)  the area's people set out round another place (tests)
 
 const SHOWS := 150.0         ## so near he must be for them to stand there
@@ -27,6 +28,7 @@ static var _read := false
 static func start() -> void:
 	all.clear()
 	lairs.clear()
+	_next = []
 	_was = Vector3.INF
 	_fresh = 1.0
 	_read = false
@@ -36,7 +38,11 @@ static func start() -> void:
 		else: all[a.id] = {"row": a, "places": [], "made": false, "rare": {}, "rare_t": randf_range(20.0, 200.0), "at": Vector3(a.x, 0, a.z)}
 
 static func clear() -> void:
-	for k: String in all: for p: Dictionary in all[k].places: p.mob = null
+	_next = []
+	for k: String in all:
+		for p: Dictionary in all[k].places:
+			p.mob = null
+			p.erase("due")
 	for k: String in lairs: lairs[k].boss = null
 	_fresh = 1.0
 
@@ -58,6 +64,83 @@ static func _land() -> void:
 			var line := PackedVector2Array()
 			for p: Variant in l: if p is Array and p.size() >= 2: line.append(Vector2(p[0], p[-1]))
 			if line.size() > 1: _roads.append(line)
+	_waysides()
+
+## A piece of road of some 170 m outside hubs, areas and lairs is an area of its own, with whoever lives nearest of those named for its zone.
+const PIECE := 170.0
+static func _waysides() -> void:
+	var of: Dictionary = Data.table("spawns").get("wayside", {})
+	for i in _roads.size():
+		var line: PackedVector2Array = _roads[i]
+		var piece := PackedVector2Array()
+		var long := 0.0
+		var was := line[0]
+		for k in line.size():
+			var p := line[k]
+			if k > 0 and k < line.size() - 1 and p.distance_to(was) < 16.0: continue      # not every point: they lie close
+			was = p
+			if not piece.is_empty(): long += p.distance_to(piece[-1])
+			var empty_ := _empty(p)
+			if empty_: piece.append(p)
+			if long > PIECE or not empty_ or k == line.size() - 1:
+				if long > 40.0 and piece.size() > 1: _wayside("way_%d_%d" % [i, k], piece, of)
+				piece = PackedVector2Array([p]) if empty_ else PackedVector2Array()
+				long = 0.0
+
+static func _empty(p: Vector2) -> bool:
+	for q: Dictionary in Zones.hubs(): if Vector2(q.x, q.z).distance_to(p) < float(q.r) + 40.0: return false
+	for a: Dictionary in Zones.areas(): if Vector2(a.x, a.z).distance_to(p) < float(a.r) + 12.0: return false
+	return true
+
+static func _wayside(id: String, line: PackedVector2Array, of: Dictionary) -> void:
+	var c := line[line.size() / 2]
+	var zone := Zones.at(c.x, c.y)
+	var who := {}
+	var least := 1e9
+	for a: Dictionary in Zones.areas():
+		if a.zone != zone or a.has("boss"): continue
+		var d := Vector2(a.x, a.z).distance_to(c)
+		if d >= least: continue
+		for q: Dictionary in a.mobs:
+			if not q.id in of.get(zone, []): continue
+			who = q
+			least = d
+			break
+	if who.is_empty(): return
+	var r := 0.0
+	for p in line: r = maxf(r, p.distance_to(c))
+	all[id] = {"row": {"id": id, "x": c.x, "z": c.y, "r": r + 20.0, "mobs": [who]}, "line": line, "places": [], "made": false, "rare": {}, "rare_t": 1e9, "at": Vector3(c.x, 0, c.y)}
+
+## Every 45 to 75 m somebody, on this side of the road or on that, 15 to 24 m from it.
+static func _beside(id: String) -> void:
+	var A: Dictionary = all[id]
+	var line: PackedVector2Array = A.line
+	var who: Dictionary = A.row.mobs[0]
+	var K := Mobs.kind(who.id)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash(id)
+	var L: Array = []
+	var next := dice.randf_range(10.0, 45.0)
+	var went := 0.0
+	for i in line.size() - 1:
+		var u := (line[i + 1] - line[i])
+		went += u.length()
+		if went < next or u.length() < 0.1: continue
+		next = went + dice.randf_range(45.0, 75.0)
+		var side := (1.0 if dice.randf() < 0.5 else -1.0)
+		for try_ in 4:
+			var at := line[i + 1] + u.normalized().orthogonal() * side * dice.randf_range(15.0, 24.0)
+			side = -side
+			if not good(at.x, at.y, K.swims or float(K.hover) > 0.0) or road(at.x, at.y) < 14.0: continue
+			var pack: Array = []
+			for k in (2 if dice.randf() < 0.25 else 1):
+				var p := at + Vector2.from_angle(dice.randf() * TAU) * 2.4 * k
+				var q := {"area": id, "id": who.id, "level": int(who.levels[0]), "rank": "", "x": p.x, "z": p.y, "roam": 4.0, "back": 0.0, "mob": null, "new": true, "pack": pack, "yaw": dice.randf() * TAU}
+				pack.append(q)
+				L.append(q)
+			break
+	A.places = L
+	A.made = true
 
 static func road(x: float, z: float) -> float:
 	var p := Vector2(x, z)
@@ -80,11 +163,15 @@ static func good(x: float, z: float, wet: bool) -> bool:
 	var p := World.push(Vector3(x, h, z), 0.9)
 	return Vector2(p.x - x, p.z - z).length() < 0.4
 
-## The places of an area, always the same ones.
-static func _make(id: String) -> void:
+## The places of an area, always the same ones. bit_by_bit: over several frames.
+static func _make(id: String, bit_by_bit := false) -> void:
 	if not _read: _land()
 	var A: Dictionary = all[id]
-	A.made = true
+	if A.has("line"): return _beside(id)
+	A.making = true
+	var turn: int = int(A.get("turn", 0)) + 1      # who begins later has the word
+	A.turn = turn
+	var L: Array = []
 	var a: Dictionary = A.row
 	var c: Vector3 = A.at
 	var S: Dictionary = Data.table("spawns").get(id, {})
@@ -107,21 +194,32 @@ static func _make(id: String) -> void:
 	var made := 0
 	var tries := 0
 	var centres: Array[Vector2] = []
+	var since := 0
 	var many := ceili(n / 1.7)
 	while made < n and tries < many * 7:
+		if bit_by_bit:
+			var t0 := Time.get_ticks_usec()
+			while _slice > SLICE:
+				await Mobs.it.get_tree().process_frame
+				if Mobs.it == null or A.turn != turn or A.made: return
+				t0 = Time.get_ticks_usec()
+			since = t0
 		var g := _pick(groups, dice)
 		var i := tries
 		tries += 1
 		var at := Vector2(c.x, c.z) + Vector2.from_angle(i * 2.39996 + dice.randf() * 0.5) * float(a.r) * 0.96 * sqrt(fmod(i + 0.6, many) / many)
 		if i < found.size() and A.at == Vector3(a.x, 0, a.z): at = Vector2(found[i].x, found[i].z)
 		var close := false
-		for q in centres: if q.distance_to(at) < 13.0: close = true
+		for q in centres: if q.distance_to(at) < (16.0 if int(a.mobs[0].levels[0]) < 8 else 13.0): close = true
 		var wet: bool = Mobs.kind(g.of[0]).swims or float(Mobs.kind(g.of[0]).hover) > 0.0
-		if close or not good(at.x, at.y, wet): continue
+		var fine := not close and good(at.x, at.y, wet)
+		if bit_by_bit: _slice += Time.get_ticks_usec() - since
+		if not fine: continue
 		centres.append(at)
 		var far := clampf((at - Vector2(c.x, c.z)).dot(from) / float(a.r) * 0.5 + 0.5, 0.0, 1.0)
 		var pack: Array = []
-		var elite: bool = dice.randf() < float(S.get("elite", ELITE)) and int(a.mobs[0].levels[1]) >= 5 and g.of.size() == 1
+		if far < 0.5 and int(a.mobs[0].levels[0]) < 8 and g.of.size() > 1: g = {"of": [g.of[tries % g.of.size()]]}      # a beginner meets them one by one first; in company they stand on the far side
+		var elite: bool = dice.randf() < float(S.get("elite", ELITE)) and int(a.mobs[0].levels[1]) >= 5 and far > 0.4 and g.of.size() == 1
 		for k in g.of.size():
 			var mob: String = g.of[k]
 			var lv: Array = known.get(mob, a.mobs[0].levels)
@@ -133,8 +231,11 @@ static func _make(id: String) -> void:
 					if good(p.x, p.y, wet): break
 			var q := {"area": id, "id": mob, "level": level + (1 if elite else 0), "rank": "elite" if elite or g.get("elite", false) else "", "x": p.x, "z": p.y, "roam": float(g.get("roam", Mobs.kind(mob).roam)), "back": 0.0, "mob": null, "new": true, "pack": pack, "yaw": dice.randf() * TAU}
 			pack.append(q)
-			A.places.append(q)
+			L.append(q)
 			made += 1
+	A.places = L
+	A.made = true
+	A.making = false
 
 static func _pick(groups: Array, dice: RandomNumberGenerator) -> Dictionary:
 	var sum := 0.0
@@ -151,7 +252,9 @@ static func places(id: String) -> Array:
 
 static func here(id: String, at: Vector3) -> void:
 	var A: Dictionary = all[id]
-	for p: Dictionary in A.places: if p.mob: Mobs.remove(p.mob)
+	for p: Dictionary in A.places:
+		p.erase("due")
+		if p.mob: Mobs.remove(p.mob)
 	A.places = []
 	A.at = at
 	_make(id)
@@ -167,59 +270,81 @@ static func tick(dt: float) -> void:
 	_was = h
 	_fresh -= dt
 	_t -= dt
+	_slice = 0
+	if not _next.is_empty(): _one_comes(h)
 	if _t > 0.0 and _fresh < 0.9: return
 	_t = 0.25
-	_take_in()
-	var near := 0
+	if not _read: _land()
+	var near := _next.size()      # who is on the way counts too
 	for u in Mobs.list: if u is Mob and not u.dead and u.d < 120.0: near += 1
 	for id: String in all:
 		var A: Dictionary = all[id]
 		var d := Vector2(A.at.x - h.x, A.at.z - h.z).length() - float(A.row.r)
 		if d > Mobs.FAR + 20.0: continue
-		if d < SHOWS + 90.0 and not A.has("warm"): _warm(A)
-		if d < SHOWS and not A.made: _make(id)
+		if d < SHOWS + AHEAD and not A.has("ahead"):
+			_ahead(A)
+			if _fresh <= 0.0: _make(id, true)
+		if d < SHOWS and not A.made and (_fresh > 0.0 or not A.get("making", false)): _make(id)
 		if not A.made: continue
 		if A.row.has("rare"): _rare(A, d, h)
-		var came := 0      # figures are made one or two at a time, but when he is set down among them
-		for p: Dictionary in A.places:
-			if came >= 2 and _fresh <= 0.0: break
-			var one := _place(p, h, near)
-			near += one
-			came += one
+		for p: Dictionary in A.places: near += _place(p, h, near)
 	_lairs(h)
 
-## The figures of an area are read from the disk beforehand, beside the game, and not in the frame in which the first one comes.
-static var _held := {}
-static func _warm(A: Dictionary) -> void:
-	A.warm = true
-	var ids: Array = A.row.mobs.map(func(q: Dictionary) -> String: return q.id)
-	if A.row.has("rare"): ids.append(A.row.rare.id)
-	for id: String in ids:
-		var f := "res://models/mobs/%s.glb" % (Mobs.kind(id).model if Mobs.kind(id).model != "" else id)
-		if _held.has(f) or not ResourceLoader.exists(f): continue
-		_held[f] = null
-		ResourceLoader.load_threaded_request(f)
-static func _take_in() -> void:
-	for f: String in _held:
-		if _held[f] == null and ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_LOADED: _held[f] = ResourceLoader.load_threaded_get(f)
+## So that nothing hitches: the figures of an area or a lair are read from the disk beside the game while he is still far off, its places are looked for a little in each frame, and only one creature is made in a frame.
+const AHEAD := 110.0        ## so much farther than SHOWS
+const SLICE := 700          ## microseconds a frame for looking for places
+static var _slice := 0
+static func _model(id: String) -> String:
+	var k := Mobs.kind(id)
+	return str(k.get("folder", "bosses/" if k.get("boss", false) else "mobs/")) + str(k.model if k.model != "" else id)
+static func _ahead(A: Dictionary) -> void:
+	A.ahead = true
+	for q: Dictionary in A.row.mobs: Models.ahead(_model(q.id))
+	if A.row.has("rare"): Models.ahead(_model(A.row.rare.id))
+static func _ahead_boss(id: String) -> void:
+	Models.ahead(_model(id))
+	for q: String in Mobs.kind(id).get("ahead", []): Models.ahead(q if "/" in q else _model(q))
+
+static var _next: Array = []        ## places at which somebody is to stand, as soon as it is its turn
+static func _one_comes(h: Vector3) -> void:
+	var i := 0
+	while i < _next.size():
+		var p: Dictionary = _next[i]
+		if p.mob or not p.has("due") or not _may(p, h):
+			p.erase("due")
+			_next.remove_at(i)
+			continue
+		if not Models.ready(_model(p.id)):
+			i += 1
+			continue
+		p.erase("due")
+		_next.remove_at(i)
+		_stand(p)
+		return
 
 ## A place: somebody comes to stand there, or goes. Gives 1 when somebody came.
 static func _place(p: Dictionary, h: Vector3, near: int) -> int:
 	var d := Vector2(p.x - h.x, p.z - h.z).length()
 	var m := p.mob as Mob
 	if m:
-		if m.gone >= 1.0 or not m in Mobs.list: p.mob = null
+		if m.gone >= 1.0 or not m in Mobs.list or m.dead and Mobs.clock >= p.back: p.mob = null      # a body with something on it lies longer than the next one takes to come
 		elif not m.dead and m.d > Mobs.FAR and m.st in ["calm", "wait"]:
 			Mobs.remove(m)
 			p.mob = null
 			p.new = true
 		return 0
-	if d > SHOWS or Mobs.clock < p.back or near >= Mobs.AWAKE and d > 40.0 or near >= Mobs.AWAKE + 8: return 0
-	if _fresh <= 0.0:
-		if d < NOT_NEAR or d < 125.0 and seen(Vector3(p.x, World.height(p.x, p.z), p.z)) and (not p.new or d < 90.0): return 0
-	elif d < 9.0: return 0
-	_stand(p)
+	if near >= Mobs.AWAKE and d > 40.0 or near >= Mobs.AWAKE + 8 or p.has("due") or not _may(p, h): return 0
+	if _fresh > 0.0 and d < 60.0: _stand(p)      # he is set down among them
+	else:
+		p.due = true
+		_next.append(p)
 	return 1
+
+static func _may(p: Dictionary, h: Vector3) -> bool:
+	var d := Vector2(p.x - h.x, p.z - h.z).length()
+	if d > SHOWS or Mobs.clock < p.back: return false
+	if _fresh > 0.0: return d > 9.0
+	return d > NOT_NEAR and not (d < 125.0 and (not p.new or d < 90.0) and seen(Vector3(p.x, World.height(p.x, p.z), p.z)))
 
 static func _stand(p: Dictionary) -> void:
 	var m := Mob.new(p.id, Vector3(p.x, 0, p.z), p.level, p.rank)
@@ -294,8 +419,11 @@ static func _lairs(h: Vector3) -> void:
 				Mobs.remove(b)
 				L.boss = null
 			continue
-		if d > SHOWS or Mobs.clock < L.back or not Mobs.known(id): continue
-		if _fresh <= 0.0 and d < 45.0: continue
+		if d > SHOWS + AHEAD or not Mobs.known(id): continue
+		if not L.has("ahead"):
+			L.ahead = true
+			_ahead_boss(id)
+		if d > SHOWS or Mobs.clock < L.back or _fresh <= 0.0 and (d < 45.0 or not Models.ready(_model(id))): continue
 		stand_boss(id, L.at)
 
 static func stand_boss(id: String, at: Vector3, level := 0) -> Unit:

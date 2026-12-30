@@ -9,7 +9,7 @@ func do_ring_slam(v: MobMove) -> void:
 		var secs := 2.3 if i == 0 else 1.45 / lerpf(1.0, quick, 0.5)
 		var first := s
 		v.after(first, func() -> void:
-			v.tell(secs, "attack2" if i % 2 == 0 else "attack")
+			v.tell(secs, v.own("attack2") if i % 2 == 0 else "attack2")
 			if i % 2 == 0: v.mark("ring", {"at": at, "r0": 6.5, "r": 24.0, "t": secs})
 			else: v.mark("circle", {"at": at, "r": 8.0, "t": secs})
 			v.after(first + secs, func() -> void:
@@ -24,7 +24,7 @@ func do_ring_slam(v: MobMove) -> void:
 	v.after(s + 0.4, v.done)
 
 func do_avalanche(v: MobMove) -> void:
-	v.tell(1.5, "cast")
+	v.tell(1.5, v.own("cast"))
 	v.sound("tell")
 	var waves := 2 if act == 0 else 3
 	var a := rng.randf() * TAU
@@ -37,7 +37,7 @@ func do_avalanche(v: MobMove) -> void:
 
 func do_axe_throw(v: MobMove) -> void:
 	var secs := told_(1.3)
-	v.tell(secs, "attack")
+	v.tell(secs, v.own("attack"))
 	v.sound("tell")
 	var a := yaw_to(him().at)
 	yaw = a

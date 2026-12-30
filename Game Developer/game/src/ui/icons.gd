@@ -46,12 +46,17 @@ static func of(id: String) -> Texture2D:
 		_pics[id] = t
 	return _pics[id]
 
+const ROUND := 0.15               ## its corners, as a share of its width: the places are round, the pictures square
+static var _round: PackedVector2Array
 static func draw(c: CanvasItem, id: String, r: Rect2, tint := Color.WHITE) -> void:
 	var t := of(id)
-	if t: return c.draw_texture_rect(t, r, false, tint)
+	if _round.is_empty():
+		for i in 4: for k in 5: _round.append(Vector2(0.5, 0.5) + Vector2(0.5 - ROUND, 0.5 - ROUND) * Vector2([1, -1, -1, 1][i], [1, 1, -1, -1][i]) + Vector2.from_angle((i + k / 4.0) * PI * 0.5) * ROUND)
+	var p := Transform2D(0.0, r.size, 0.0, r.position) * _round
+	if t: return c.draw_colored_polygon(p, tint, _round, t)
 	var m := made(bare(id))
 	var hue: Color = m[1]
-	c.draw_rect(r, hue.darkened(0.70) * tint)
+	c.draw_colored_polygon(p, hue.darkened(0.70) * tint)
 	c.draw_texture_rect(UiLook.pic("glow"), Rect2(r.position - r.size * 0.25, r.size * 1.25), false, Color(hue.darkened(0.15), 0.95) * tint)
 	c.draw_texture_rect(_sign(m[0]), r.grow(-r.size.x * 0.10), false, hue.lightened(0.72) * tint)
 

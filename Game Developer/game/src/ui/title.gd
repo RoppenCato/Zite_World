@@ -5,6 +5,9 @@ var _t := 0.0
 var _song := ""
 var _hour := 9.0                ## what it was before the title
 static var _logo: Texture2D
+static var _stood := false      ## the city has stood there once
+var _veil := 1.0                ## the night before it, while the world is still being read
+var _waits := 0.0
 
 func make() -> void:
 	bare = true
@@ -35,6 +38,8 @@ func fresh() -> void:
 
 func come() -> void:
 	super()
+	_veil = 0.0 if _stood else 1.0
+	_waits = 0.0
 	_hour = World.clock
 	if Snd.here() and Snd.it.wish != "title": _song = Snd.it.wish
 	Snd.music("title")
@@ -46,10 +51,21 @@ func gone() -> void:
 func tick(dt: float) -> void:
 	_t += dt
 	eye(dt, _t)
+	if not _stood:
+		_waits += dt
+		_stood = _waits > 0.4 and _stands() or _waits > 12.0
+	elif _veil > 0.0: _veil = maxf(0.0, _veil - dt / 0.8)
 	var c: Control = get_meta("paint")
 	c.position = Vector2.ZERO
 	c.size = Ui.size()
 	c.queue_redraw()
+
+## Whether all that is to be seen of the city from here is there. What is still being read says null (Places, Chuck).
+static func _stands() -> bool:
+	var at: Vector3 = View.cam.global_position
+	for l: Places.Lot in Places.lots:
+		if l.node == null and at.distance_to(l.mid) - l.r < l.far and not (Places._meshes.get(l.m) is Array): return false
+	return true
 
 const HOUR := 16.8              ## the golden hour, and it stands still
 const FAR := 455.0              ## metres from the city's middle: over the south road, on this side of the lake
@@ -79,6 +95,9 @@ func _paint(c: Control) -> void:
 	var night := Color(0.02, 0.03, 0.12)
 	_shade(c, Rect2(0, 0, g.x, g.y * 0.46), Color(night, 0.40), Color(night, 0.0))
 	_shade(c, Rect2(0, g.y * 0.42, g.x, g.y * 0.58), Color(night, 0.0), Color(night, 0.50))
+	if _veil > 0.0:
+		c.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(g.x, 0), g, Vector2(0, g.y)]), PackedColorArray([Color(Color("0a1033"), _veil), Color(Color("0a1033"), _veil), Color(Color("2b2f78"), _veil), Color(Color("2b2f78"), _veil)]))
+		c.draw_texture_rect(UiLook.pic("night"), Rect2(Vector2.ZERO, g), true, Color(1, 1, 1, 0.9 * _veil))
 	logo(c, Vector2(mid, g.y * 0.235), minf(660.0, g.x * 0.62), _t)
 	UiLook.write(c, "Chapter 1", Vector2(g.x - 18.0, g.y - 16.0), 14, UiLook.hue("hud", 0.6), UiLook.soft, 1.0, 1.5)
 

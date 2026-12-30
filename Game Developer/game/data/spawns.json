@@ -4,7 +4,7 @@
 	"bramble_run": {"n": 19, "groups": [{"of": ["wild_boar"], "w": 4}, {"of": ["wild_boar", "wild_boar"], "w": 1}]},
 	"humming_meadow": {"n": 22, "groups": [{"of": ["giant_bee"], "w": 3}, {"of": ["giant_bee", "giant_bee"], "w": 1}]},
 	"windmill_fields": {"n": 24, "groups": [{"of": ["meadow_wolf"], "w": 1}, {"of": ["meadow_wolf", "meadow_wolf"], "w": 3}]},
-	"goblin_tors": {"n": 26, "groups": [{"of": ["goblin_scavenger"], "w": 2}, {"of": ["goblin_slinger"], "w": 1}, {"of": ["goblin_scavenger", "goblin_slinger"], "w": 3}, {"of": ["goblin_scavenger", "goblin_scavenger", "goblin_slinger"], "w": 1}]},
+	"goblin_tors": {"n": 24, "groups": [{"of": ["goblin_scavenger"], "w": 3}, {"of": ["goblin_slinger"], "w": 1}, {"of": ["goblin_scavenger", "goblin_slinger"], "w": 3}]},
 	"bristle_hollow": {"n": 18, "groups": [{"of": ["wild_boar"], "w": 3}, {"of": ["meadow_wolf", "meadow_wolf"], "w": 1}]},
 	"gleamcap_path": {"n": 22, "groups": [{"of": ["forest_sprite"], "w": 3}, {"of": ["forest_sprite", "forest_sprite"], "w": 1}]},
 	"hunters_rise": {"n": 22, "groups": [{"of": ["goblin_hunter"], "w": 2}, {"of": ["goblin_hunter", "goblin_hunter"], "w": 2}]},
@@ -43,5 +43,9 @@
 	"knights_field": {"n": 24, "groups": [{"of": ["dark_knight"], "w": 4}, {"of": ["dark_knight", "dark_knight"], "w": 1}]},
 	"shattered_gardens": {"n": 20, "groups": [{"of": ["fallen_guardian"], "w": 1}]},
 	"dragon_graves": {"n": 18, "groups": [{"of": ["ancient_dragon"], "w": 1, "elite": true}]},
-	"evernight_castle": {"n": 26, "groups": [{"of": ["dark_knight"], "w": 3}, {"of": ["corrupted_mage"], "w": 2}, {"of": ["dark_knight", "corrupted_mage"], "w": 3}]}
+	"evernight_castle": {"n": 26, "groups": [{"of": ["dark_knight"], "w": 3}, {"of": ["corrupted_mage"], "w": 2}, {"of": ["dark_knight", "corrupted_mage"], "w": 3}]},
+
+	"wayside": {"sunblossom": ["green_slime", "wild_boar", "giant_bee", "meadow_wolf"], "moonwhisper": ["forest_sprite", "enchanted_wolf"], "dragonspine": ["kobold_digger", "harpy"],
+		"goldsands": ["scarab", "sand_spirit", "giant_scorpion"], "mistveil": ["drowned_dead", "giant_leech"], "frostfang": ["ice_wolf", "yeti", "ice_elemental"], "stormcoast": ["pirate_cutthroat", "storm_harpy", "water_elemental"],
+		"evernight": ["shadow_beast", "dark_knight"]}
 }

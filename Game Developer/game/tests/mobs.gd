@@ -1,6 +1,6 @@
 extends Bot
 ## One after the other every kind of mob fights a man of straw who gives plain blows (a warrior near, then a magician from afar): does it come, strike, use its special, stay on the ground, fall, melt away?
-## sh tools/play.sh mobs C:/folder [who=green_slime,wild_boar] [secs=20] [pics=1] [on=old_bristleback]      Owner: Curt.
+## sh tools/play.sh mobs C:/folder [who=green_slime,wild_boar] [secs=20] [pics=1] [on=old_bristleback] [stones=1]      Owner: Curt.
 
 var blows := 0
 var harm_ := 0.0
@@ -21,9 +21,38 @@ func play() -> void:
 			harm_ += n
 			var k := str(how.get("id", "?"))
 			used[k] = int(used.get(k, 0)) + 1)
+	if Main.args.has("stones"):
+		await stones()
+		return
 	var who: Array = str(Main.args.who).split(",") if Main.args.has("who") else Array(Data.table("minds").keys()).filter(func(k: String) -> bool: return not k.begins_with("_") and not Mobs.is_boss(k) and not Mobs.kind(k).post)
 	await taken_away()
 	for id: String in who: await one(id, at)
+
+## stones=1: in the ring of stones round the well of the Dewdrop Glade a stone lies between it and him: does it find its way round, and how soon? (Ross's find 27)
+func stones() -> void:
+	for id: String in (str(Main.args.who).split(",") if Main.args.has("who") else ["green_slime", "wild_boar", "treant", "goblin_slinger"]):
+		var took := []
+		for q: Array in [[-173.3, 1279.0], [-175.87, 1286.07], [-182.39, 1289.83], [-189.8, 1288.53], [-194.64, 1275.24], [-182.39, 1268.17]]:
+			Mobs.clear()
+			var o := (Vector3(q[0], 0, q[1]) - Vector3(-184.13, 0, 1277.01)).normalized()
+			var h := Combat.hero
+			await tp(q[0] + o.x * 2.6, q[1] + o.z * 2.6)
+			warrior(Trial.level_of(id))
+			h.auras.clear()
+			Combat.lay(h, {"id": "straw", "undying": true, "hidden": true})
+			var m := Mob.new(id, Vector3(q[0] - o.x * 4.0, 0, q[1] - o.z * 4.0), Trial.level_of(id))
+			Mobs.add(m)
+			await step()
+			blows = 0
+			Combat.harm(h, m, m.hp_max * 0.1, {"id": "swing", "sure": true})
+			var t := 0.0
+			while t < 16.0 and blows == 0:
+				await step()
+				t += F
+				h.hp = h.hp_max
+			took.append("%.1f" % t)
+			if blows == 0: say("!! %s does not come round the stone at %.0f,%.0f: it is %.1f m from him, %s, stuck %.1f, lost %.1f" % [id, q[0], q[1], m.d, m.st, m.stuck, m.lost])
+		say("%-16s round six stones, strikes after s: %s" % [id, ", ".join(took)])
 
 func one(id: String, at: Vector3) -> void:
 	var L := float(Main.args.get("secs", "20"))
@@ -81,7 +110,7 @@ func one(id: String, at: Vector3) -> void:
 				elif not far and m.d < 25.0: main.hero.place(main.hero.at.move_toward(m.at, 3.0), main.view.yaw)      # he walks up to it
 			if m.dead and fell_at == 0.0: fell_at = t
 		var special: Array = m.specials.map(func(s: Dictionary) -> String: return s.id)
-		var missing := special.filter(func(k: String) -> bool: return not moves.has(k))
+		var missing := special.filter(func(k: String) -> bool: return not moves.has(k) and not m.specials.any(func(q: Dictionary) -> bool: return q.id == k and q.get("behind", false)))      # what strikes behind it he never sees, for he stands before it: tests/looks.gd
 		var each := harm_ / hp0
 		var line := "%-18s %s lvl %d: %2d blows, %.2f of his health, of them %s, specials %s, states %s%s" % [id, "far " if far else "near", level, blows, each, used, moves.keys(), seen.keys(), ", fell at %.0f" % fell_at if fell_at > 0.0 else ""]
 		say(line)
@@ -98,7 +127,7 @@ func one(id: String, at: Vector3) -> void:
 			if c != m: say("!! %s: its loot is not found" % id)
 			else: Mobs.take(m)
 			m.gift = {}      # his bags are full after a while
-		await secs(12.0)
+		await secs(maxf(9.0, float(m.K.get("lies", 9.0))) + 5.0)
 		if m in Mobs.list: say("!! %s still lies there" % id)
 
 ## One that is taken away (its camp let it go, he was carried off) while something burns on it and a bolt is under way: nobody is struck, nobody falls.

@@ -1,9 +1,12 @@
 class_name UiFanfare
 extends Control
 ## The great moments, high in the middle and never over the fight: a new level with what it brings, an epic or legendary find. Rays that turn slowly, a name in gold, and gone. Owner: Glenn.
+## In a fight it stands at the very top without its small words, for 2.5 s; what it had to say comes as lines when the fight is over. While a boss has his bar it waits: he alone is to be seen. No name over a head lies under it (plates.gd asks area()).
 
 var _now := {}                      ## {kind, title, words: [], icon, colour, t, for}
 var _next: Array = []
+var _late: Array = []               ## words that wait for the end of the fight
+var _calm := 0.0
 
 func start() -> void:
 	Bus.it.level_up.connect(_level)
@@ -30,23 +33,56 @@ func found(i: Dictionary) -> void:
 
 func busy() -> bool: return not _now.is_empty()
 
+func _middle() -> Vector2:
+	var f: UiFrames = Ui.it.hud.frames
+	return Vector2(Ui.stage().get_center().x, lerpf(145.0, 60.0 if f.room() > 0.0 else 160.0, float(_now.get("up", 0.0))))
+
+func _size() -> int: return 40 if _now.kind == "legendary" else 34
+func _most() -> float: return 800.0 if float(_now.get("up", 0.0)) < 0.5 or Ui.it.hud.frames.room() <= 0.0 else Ui.it.hud.frames.room()
+
+## What it covers now; no size: nothing.
+func area() -> Rect2:
+	if _now.is_empty(): return Rect2()
+	var w := minf(_most(), UiLook.wide(_now.title, _size(), UiLook.title))
+	for l: String in _now.words: w = maxf(w, UiLook.wide(l, 18, UiLook.soft))
+	var c := _middle()
+	return Rect2(c.x - w * 0.5 - 8.0, c.y - 48.0, w + 16.0, 134.0 + (23.0 * _now.words.size() + 4.0 if _now.words else 0.0))
+
+## A new hero steps into the world: nothing of the one before.
+func hush() -> void:
+	_now = {}
+	_next.clear()
+	_late.clear()
+
 func tick(dt: float) -> void:
 	if _now:
 		_now.t += dt
-		if Combat.hero and Combat.hero.in_fight: _now.for = minf(_now.for, 2.5)      # out of the way of a fight
+		if _fights() and not _now.has("fight"):      # out of the way of it
+			_now.fight = true
+			_now.for = minf(_now.for, maxf(2.5, _now.t + 0.5))
+			if _now.kind == "level" and _now.t < 2.0: _late.append_array(_now.words)
+			_now.words = []
+			if _now.t < 0.1: _now.up = 1.0
+		if Ui.it.hud.frames.boss(): _now.for = minf(_now.for, _now.t + 0.3)
+		if _now.has("fight"): _now.up = move_toward(float(_now.get("up", 0.0)), 1.0, dt * 5.0)
 		if _now.t > _now.for: _now = {}
 		queue_redraw()
-	elif _next:
+	elif _next and not Ui.it.hud.frames.boss():
 		_now = _next.pop_front()
 		queue_redraw()
+	_calm = 0.0 if _fights() else _calm + dt
+	if _late and _calm > 1.0 and _now.is_empty():
+		for w: String in _late: Ui.say(w, "good")
+		_late.clear()
+
+func _fights() -> bool: return Combat.hero != null and Combat.hero.in_fight or Ui.it.hud.frames.boss()
 
 func _draw() -> void:
 	if _now.is_empty() or Ui.pauses(): return
-	var s := Ui.stage()
 	var t: float = _now.t
 	var a := clampf(t * 6.0, 0.0, 1.0) * clampf((_now.for - t) * 1.8, 0.0, 1.0)
 	var great: bool = _now.kind == "legendary"
-	var c := Vector2(s.get_center().x, 190.0 if Ui.it.hud.frames.boss() else 145.0)      # under a boss's bar when there is one
+	var c := _middle()
 	var hue: Color = _now.colour
 	var pop := 1.0 + 0.35 * maxf(0.0, 1.0 - t * 7.0)
 	draw_texture_rect(UiLook.pic("strip"), Rect2(c.x - 460.0, c.y - 44.0, 920.0, 170.0), false, Color(1, 1, 1, 0.75 * a))
@@ -67,7 +103,7 @@ func _draw() -> void:
 		draw_circle(c, 37.0 * pop, Color(0.07, 0.10, 0.30, a), true, -1.0, true)
 		UiLook.write(self, _now.title.trim_prefix("Level "), c + Vector2(0, 14.0), roundi(40 * pop), Color(hue, a), UiLook.title, 0.5, 2.0)
 	var y := c.y + 78.0
-	UiLook.write_in(self, _now.title, Vector2(c.x, y), 800.0, 40 if great else 34, Color(UiLook.legible(hue, false), a), UiLook.title, 0.5, 3.5)
+	UiLook.write_in(self, _now.title, Vector2(c.x, y), _most(), _size(), Color(UiLook.legible(hue, false), a), UiLook.title, 0.5, 3.5)
 	y += 27.0
 	for w: String in _now.words:
 		UiLook.write(self, w, Vector2(c.x, y), 18, UiLook.hue("hud", a), UiLook.soft, 0.5, 2.5)

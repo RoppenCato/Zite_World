@@ -9,6 +9,7 @@ func make() -> void:
 func fresh() -> void:
 	clear()
 	var L := UiSaveTools.heroes()
+	if what is String and what == "full": note("All five places are taken. Let one of them go, and there is room for a new one.", "Strong").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if L.is_empty(): note("There is no hero yet.").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for q: Dictionary in L:
 		var C := UiSaveTools.class_of(q.cls)

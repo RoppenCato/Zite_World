@@ -12,6 +12,8 @@ var _t := 0.0
 var _hero: UiHero
 var _field: LineEdit
 var _slot := 0
+var _why := ""                 ## what still keeps him from stepping into the world: it stands under his name
+var _miss: Label
 var _left: PanelContainer
 var _right: PanelContainer
 var _low: Control
@@ -133,9 +135,14 @@ func _look_side() -> void:
 	_field.placeholder_text = "What are you called?"
 	_field.max_length = 16
 	_field.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_field.text_changed.connect(func(t: String) -> void: name_ = t)
+	_field.text_changed.connect(func(t: String) -> void:
+		name_ = t
+		_lacks(""))
 	_field.text_submitted.connect(func(_t2: String) -> void: _begin())
 	put(_field)
+	_miss = note("", "Bad")
+	_miss.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lacks(_why)
 	gap(2)
 	chips("", [["m", "Man"], ["f", "Woman"]], look.sex, func(s: String) -> void:
 		look.sex = s
@@ -232,15 +239,24 @@ func _paint(c: Control) -> void:
 func _begin() -> void:
 	var n := name_.strip_edges()
 	if n == "":
-		Ui.say("A hero needs a name", "bad")
+		_lacks("A hero needs a name")
+		Ui.sound("error")
 		_field.grab_focus()
 		return
 	if _slot == 0:
-		Ui.say("All five places are taken: let one of your heroes go first", "bad")
-		return Ui.open("saves", "read", "make")
+		_lacks("All five places are taken")
+		Ui.open("saves", "full", "make")
+		return
 	var l := look.duplicate()
 	if l.sex == "f": l.beard = 0
 	name_ = ""
 	Ui.begin(_slot, n, cls, l)
+
+## Said where he looks: right under the name, and the field itself glows red.
+func _lacks(why: String) -> void:
+	_why = why
+	_miss.text = why
+	_miss.visible = why != ""
+	_field.self_modulate = Color(1.0, 0.50, 0.46) if why else Color.WHITE
 
 func key(_e: InputEvent) -> bool: return true

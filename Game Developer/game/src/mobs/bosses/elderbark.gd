@@ -5,7 +5,7 @@ const RINGS := [[[0.0, 4.5], [9.0, 14.0], [19.0, 25.0]], [[4.5, 9.0], [14.0, 19.
 var _beat := 0.0
 
 func do_root_rings(v: MobMove) -> void:
-	v.tell(told_(1.7), "attack2")
+	v.tell(told_(1.7), "roots")
 	v.light("_cast", {"t": 1.7})
 	v.sound("tell")
 	var waves := 2 if act == 0 else 3
@@ -26,7 +26,7 @@ func _wave(v: MobMove, L: Array, secs: float) -> void:
 			v.hit_ring(at, q[0], q[1]))
 
 func do_saplings(v: MobMove) -> void:
-	v.tell(1.2, "cast")
+	v.tell(1.2, "saplings" if fig.has("saplings") else "cast")
 	v.sound("tell")
 	v.after(1.2, func() -> void:
 		var a0 := rng.randf() * TAU

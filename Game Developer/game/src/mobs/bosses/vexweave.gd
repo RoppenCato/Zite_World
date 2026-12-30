@@ -2,14 +2,15 @@ extends Boss
 ## Vexweave the Silkmother: her eggs hatch unless they are burst in time; lines of web are drawn over the floor, and stay sticky for a while. At half she climbs into the roof and falls on a marked place.
 
 func do_eggs(v: MobMove) -> void:
-	v.tell(0.9, "cast")
+	var secs := 1.4 if fig.has("eggs") else 0.9
+	v.tell(secs, "eggs" if fig.has("eggs") else "cast")
 	v.sound("tell")
-	v.after(0.9, func() -> void:
+	v.after(secs, func() -> void:
 		var a0 := rng.randf() * TAU
 		for i in (3 if act == 0 else 4):
 			var e := helper("egg", on_floor(a0 + TAU * i / (3.0 if act == 0 else 4.0), float(lair.r) * 0.5), level, {"hp": 0.014, "lies": 0.5})
 			Mobs.later(10.0, func() -> void: _hatch(e))
-		v.after(1.3, v.done))
+		v.after(secs + 0.4, v.done))
 
 func _hatch(e: Mob) -> void:
 	if dead or not began or e.dead or not e in Mobs.list: return
@@ -18,10 +19,10 @@ func _hatch(e: Mob) -> void:
 	Mobs.heard("%s_eggs_hatch" % id, e.at)
 	var p := e.at
 	Mobs.remove(e)
-	helper("giant_spider", p, level - 1, {"name": "Silk Daughter", "hp": 0.03, "scale": 0.6, "specials": [], "way": "melee"})
+	helper("giant_spider", p, level - 1, {"name": "Silk Daughter", "hp": 0.03, "dmg": 0.3, "scale": 0.6, "specials": [], "way": "melee"})
 
 func do_web_lines(v: MobMove) -> void:
-	v.tell(told_(1.6), "cast")
+	v.tell(told_(1.6), "web" if fig.has("web") else "cast")
 	v.light("_cast", {"t": 1.6})
 	v.sound("tell")
 	var n := 4 if act == 0 else 6

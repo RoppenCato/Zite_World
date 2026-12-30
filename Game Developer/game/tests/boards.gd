@@ -288,6 +288,15 @@ func _talents() -> void:
 	await press_on("Take all back")
 	await secs(0.3)
 	want(Sheet.points_free() == 59, "all of them are free again (%d)" % Sheet.points_free())
+	for k: Control in t:      # one that hangs on another tells what is missing
+		for q: String in k.by:
+			var n2: String = k.by[q].get("needs", "")
+			if n2 == "" or int(k.by[q].row) == 0: continue
+			mouse(k.get_global_transform() * k._rect(k.by[q]).get_center())
+			await secs(0.2)
+			var l: Array = k.missing(q)
+			want(l.size() == 2 and str(Talents.asks(int(k.by[q].row))) in l[0] and str(k.by[n2].name) in l[1], "%s says what it lacks: %s" % [q, l])
+			break
 	await pic(Sheet.cls + "_talents_empty")
 
 func _trainer(c: String) -> void:

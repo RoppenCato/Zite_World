@@ -60,7 +60,9 @@ static func act(i: int) -> void:
 
 static func wear(i: int, slot := "") -> void:
 	var no := why_not(item(i))
-	if no: return Bus.it.refused.emit(no)
+	if no:
+		Bus.it.refused.emit(no)
+		return
 	var r: Variant = Sheet.wear(i, slot)
 	if r is String and r: Bus.it.refused.emit(r)
 

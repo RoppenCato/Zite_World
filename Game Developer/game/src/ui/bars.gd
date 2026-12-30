@@ -115,8 +115,8 @@ func _draw() -> void:
 		var r := Rect2(L, y - 11.0, W, 6.0)
 		UiLook.bar(self, r, k, UiLook.hue("swing"), 0.0, false)
 		UiLook.put(self, "spark", Vector2(r.position.x + W * k, r.get_center().y), 14.0, Color(1, 0.95, 0.8, 0.9))
-	_charges(L + W * 0.5, y - 36.0)
-	if _cast: _casting(L + W * 0.5, y - 62.0 - (22.0 if Combat.charges() > 0 else 0.0))
+	_charges(L + W * 0.5, y - 25.0)
+	if _cast: _casting(L + W * 0.5, y - (53.0 if Sheet.cls == "magician" else 30.0))      # one place, charges or none
 
 func _thin(r: Rect2, v: float, most: float, c: Color, shield: float) -> void:
 	UiLook.bar(self, r, v / maxf(1.0, most), c)

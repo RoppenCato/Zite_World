@@ -32,10 +32,10 @@ At the top of `game/data/curves.json`, each with its line. Nothing else has to b
 | `his_harm` | 0.5 | every blow, spell and bite of his, both classes, every level (Robin, 2026-12-30: "lower damage by like half") |
 | `mobs_harm` | 1.0 | what mobs, rare ones and bosses do to him; his shields go with it |
 | `mobs_health` | 1.0 | their health |
-| `experience` | 1.5 | what a kill teaches; quests stay a share of the level |
-| `falls` | 1.6 | coins, pieces and materials a kill; prices do not move |
+| `experience` | 1.35 | what a kill teaches; quests stay a share of the level |
+| `falls` | 1.3 | coins, pieces and materials a kill; prices do not move |
 
-The last two make up for fewer kills an hour, about 88 instead of 130 (mine). With the harm halved a spell costs her 0.55 of what its row says (`costs` in `classes.json`) and a swing gives him 4.6 rage instead of 3.7 (mine), so that both last through the longer fight.
+The last two make up for fewer kills an hour, about 98 instead of 130 (mine). With the harm halved a spell costs her 0.55 of what its row says (`costs` in `classes.json`) and a swing gives him 4.6 rage instead of 3.7 (mine), so that both last through the longer fight.
 **Whoever turns `his_harm` looks at `rules_check` (what three bold scrolls make of a weapon) and measures the bosses again.**
 
 **Quest things** (Dale): `quests.json`, `things`: `Items.make(id)` finds them (name, icon, text), though they never go into the bag.
@@ -48,14 +48,14 @@ The last two make up for fewer kills an hour, about 88 instead of 130 (mine). Wi
 
 What was promised stands in `docs/additions.md`; here is how it is made.
 
-- **What falls** (`loot.gd`): a piece from one in six, **always of his class** (Robin, 2026-12-30: "if you play warrior, mageloot shouldnt drop"): weapons, armour, orbs, from mobs, bosses, chests and quests; `Loot.of` and so the Book of Beasts show only his. Trinkets and scrolls serve both classes, shops go on selling all (mine). Six of ten pieces of the two or three sorts its kind leans to (`leans` in `mobs.json`: `hands`, `weapon`, or a kind of weapon such as `axe`). What he lacks still comes first. A boss leaves two or three pieces, rare at least (74 % rare, 22 epic, 4 legendary). `Items.flies(item)`: what leaps out of the body.
-- **Materials**: kind `material`, ids `junk_...`, about one a kill, each kind of mob has two; so three of one material are about six fells. They sell for what they sold before, taken together.
+- **What falls** (`loot.gd`): a piece from one in seven, **always of his class** (Robin, 2026-12-30: "if you play warrior, mageloot shouldnt drop"): weapons, armour, orbs, from mobs, bosses, chests and quests; `Loot.of` and so the Book of Beasts show only his. Trinkets and scrolls serve both classes, shops go on selling all (mine). Six of ten pieces of the two or three sorts its kind leans to (`leans` in `mobs.json`: `hands`, `weapon`, or a kind of weapon such as `axe`). What he lacks still comes first. A boss leaves two or three pieces, rare at least (74 % rare, 22 epic, 4 legendary). `Items.flies(item)`: what leaps out of the body.
+- **Materials**: kind `material`, ids `junk_...`, from eight of ten, each kind of mob has two; so three of one material are about eight fells. They sell for what they sold before, taken together.
 - **Made pieces**: `made_` before the id of the found one, tiers 1 to 12, always uncommon, the same each time. Names in `items.json` (`made`), what they want in `recipes.json`. A piece wears the look and the icon of the found one until its own file is there (`models/armor/made_warrior_04.glb`, `models/weapons/made_sword_04.glb`, `ui/icons/made_sword_04.png`). `rules_check.gd` looks that every material falls from somebody of that level and that somebody wants every one.
 - **Bags**: `Sheet.bag` is one row, the main 48 first, then the places of each peg; `Sheet.BAG` is the main bag only, count to `Sheet.bag.size()`. `Sheet.windows()` says where each begins. What cannot be done changes nothing.
 - **Scrolls** (`items.json`, `scrolls`): `each` is what one plus adds, reckoned from the piece's tier; a sure one counts 1, a bold one 2, a mad one 6. **Whole points, and never fewer than `least`: 1, 2 and 4** (on a weapon: harm a blow), so the first one is felt; that least counts up to about level 35 for sure ones, 25 for bold ones. A whole suit of bold ones, three of five taken: 28 % stronger at 10, 16 at 20, 7 to 14 from 30 on. The bonus is laid in by `Items.whole`, so a new number reaches old saves. The heart is Stamina's picture, the fist Strength's; `icon` names a picture, `or` the one used until that file is there.
 - **Elixirs** (`goods.json`): the strong ones all lay the aura `elixir`, so one at a time; the odd ones each their own. All sizes are equally strong for their level; `upto` ends the small ones at 29 and the middle ones at 49 (`Sheet.why_not` says so). `keeps`: it stays through a save, the sheet lays it again. `calm`: its stats count only out of battle.
 - **The little dragon**: a tenth of her harm at every level, on the mean of the three schools; its ranks come by themselves.
-- **What an hour brings and costs** (`sh tools/rules.sh sim coins`; reckoned, not played): about 88 fells and the quests of that hour, everything sold. 1610 coins at 10, 3300 at 25, 13400 at 45, 28300 at 60 (with his whole harm and 130 fells: 1570, 3490, 15240, 28400). Pieces he can wear: 15 an hour, 12 before; a third of it lies in the bodies, a third is pieces sold, the rest materials and quests. In minutes of that hour: five potions 1 to 2, two elixirs 2 to 5, the trainer 2 to 5, one made chest 3 to 4, a bag 3 to 7, five bold scrolls 6 to 12: together about a quarter to a half of the hour. The big wish is a whole suit of bold scrolls, 40 of them: 51 to 94 minutes. Tightest at 20, where one hour pays for just about all of it.
+- **What an hour brings and costs** (`sh tools/rules.sh sim coins`; reckoned, not played): about 98 fells and the quests of that hour, everything sold. 1650 coins at 10, 3400 at 25, 14100 at 45, 29600 at 60 (with his whole harm and 130 fells: 1570, 3490, 15240, 28400). Pieces he can wear: 14 an hour, 11 to 12 before; a third of it lies in the bodies, a third is pieces sold, the rest materials and quests. In minutes of that hour: five potions 1 to 2, two elixirs 2 to 5, the trainer 2 to 5, one made chest 3 to 4, a bag 3 to 7, five bold scrolls 6 to 12: together about a quarter to a half of the hour. The big wish is a whole suit of bold scrolls, 40 of them: 51 to 94 minutes. Tightest at 20, where one hour pays for just about all of it.
 - **Made pieces beside what falls** (`sim made`): a fifth better than a white one, as good as a green one, 0.81 to 0.87 of a blue one of the same level, a tenth better than the blue one of the tier before. The stuff for a chest is some 20 fells; waiting until that place gets something as good by itself takes 90 to 230 on the mean, over 400 for the unlucky. So: worth it for the place he lacks. On the smallest boots and shoulders (levels 5 to 10) whole numbers make it equal to the very worst blue one, never better.
 
 ## What `numbers` gives
@@ -135,7 +135,7 @@ An older save whose points no longer stand by the rules gets those points back, 
 
 ## What falls, and when
 
-`Loot.roll` once for each fallen one. One mob in six leaves a piece, the twelfth without one surely (`promise.dry`). **While he still wears what the tier behind him made**, a second promise counts (`promise.late`): after 3 to 14 felled foes, a fifth of what his level takes, falls a piece of his own tier for a slot that lags, the weapon first (`Loot.lags()`; an epic one a tier lower is good enough). Only foes no more than three levels under him count. Until level 5 the promised weapon is an uncommon one of another kind than the one in his hand.
+`Loot.roll` once for each fallen one. One mob in seven leaves a piece, the fifteenth without one surely (`promise.dry`). **While he still wears what the tier behind him made**, a second promise counts (`promise.late`): after 3 to 14 felled foes, a fifth of what his level takes, falls a piece of his own tier for a slot that lags, the weapon first (`Loot.lags()`; an epic one a tier lower is good enough). Only foes no more than three levels under him count. Until level 5 the promised weapon is an uncommon one of another kind than the one in his hand.
 `sh tools/rules.sh sim loot` (5 s) walks through all thirteen tiers and finds fault when the weapon takes more than 20 felled or less than half of the tier is there one level after it opens.
 
 ## How the numbers of mobs came to be
@@ -153,60 +153,59 @@ An older save whose points no longer stand by the rules gets those points back, 
 
 A foe's `resist` counts once: `Combat.harm` takes it off for whoever lives in the world, `Rules.against` only for one that has none on itself (the sums).
 
-## Every area, both classes, in the real game (2026-12-30)
+## Every area, both classes, in the real game (2026-12-30, after his harm was halved)
 
-Ten fights each at the area's level (the middle of those who live there), a berserker and a pyromancer in uncommon things, under level 8 in common ones, all skills learned, five potions in the bag; the bot heeds four of five shapes. Seconds from setting out until all who came are down. Health: struck off him in a fight, shield and potions not reckoned.
+Ten fights each at the area's level (the middle of those who live there), a berserker and a pyromancer who play their trees (`tree=main`), in uncommon things, under level 8 in common ones, all skills learned, five potions in the bag; the bot heeds four of five shapes and dodges what it cannot walk out of. Seconds from setting out until all who came are down. Health: struck off him in a fight, shield and potions not reckoned. After it the common mobs from level 13 on were turned down by a sixteenth, so from there on it costs a little less than stands here.
 
 | Level | Area | Warrior: seconds | Health | Falls | Magician: seconds | Health | Falls |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2 | Dewdrop Glade | 6 | 5 % | 0 of 10 | 6 | 0 % | 0 of 10 |
-| 3 | Bramble Run | 7 | 9 % | 0 of 10 | 8 | 3 % | 0 of 10 |
-| 4 | Humming Meadow | 7 | 9 % | 0 of 10 | 8 | 10 % | 0 of 10 |
-| 4 | Windmill Fields | 6 | 11 % | 0 of 10 | 7 | 1 % | 0 of 10 |
-| 5 | Goblin Tors | 9 | 11 % | 0 of 10 | 8 | 1 % | 0 of 10 |
-| 6 | Bristle Hollow | 8 | 9 % | 0 of 10 | 8 | 12 % | 0 of 10 |
-| 9 | Gleamcap Path | 13 | 17 % | 0 of 10 | 13 | 16 % | 0 of 10 |
-| 10 | Hunter's Rise | 13 | 15 % | 0 of 10 | 16 | 34 % | 1 of 10 |
-| 11 | Silkwood | 10 | 12 % | 0 of 10 | 13 | 20 % | 0 of 10 |
-| 12 | The Moonpool | 10 | 15 % | 0 of 10 | 16 | 27 % | 1 of 10 |
-| 14 | Elder Grove | 13 | 30 % | 1 of 10 | 14 | 20 % | 0 of 10 |
-| 14 | Fairy Ring Ruins | 10 | 22 % | 0 of 10 | 13 | 25 % | 0 of 10 |
-| 17 | Copperdig Mines | 14 | 26 % | 0 of 10 | 19 | 26 % | 0 of 10 |
-| 18 | Feather Crags | 12 | 16 % | 0 of 10 | 14 | 26 % | 0 of 10 |
-| 20 | Trollbridge Pass | 9 | 30 % | 0 of 10 | 15 | 25 % | 0 of 4 |
-| 21 | Crystal Hollow | 10 | 43 % | 0 of 10 | 14 | 6 % | 0 of 7 |
-| 22 | Wyvern Roost | 7 | 21 % | 0 of 10 | 10 | 13 % | 0 of 10 |
-| 25 | Scarab Dunes | 11 | 25 % | 0 of 10 | 12 | 17 % | 0 of 10 |
-| 26 | Caravan Wreck | 14 | 28 % | 0 of 10 | 19 | 37 % | 0 of 10 |
-| 27 | Whispering Waste | 10 | 20 % | 0 of 10 | 13 | 25 % | 1 of 10 |
-| 28 | Stinger Canyon | 11 | 39 % | 1 of 10 | 14 | 9 % | 0 of 10 |
-| 30 | The Necropolis | 12 | 28 % | 0 of 10 | 15 | 6 % | 0 of 8 |
-| 33 | Leech Shallows | 12 | 24 % | 0 of 10 | 15 | 25 % | 0 of 10 |
-| 34 | Scaleback Huts | 11 | 12 % | 0 of 10 | 15 | 37 % | 0 of 10 |
-| 35 | Sunken Graves | 14 | 21 % | 0 of 10 | 16 | 22 % | 0 of 9 |
-| 37 | Bogtroll Mounds | 9 | 38 % | 0 of 10 | 10 | 11 % | 0 of 8 |
-| 37 | Witchlight Fen | 10 | 21 % | 0 of 10 | 12 | 18 % | 0 of 10 |
-| 41 | Howling Firs | 11 | 30 % | 0 of 10 | 14 | 24 % | 0 of 10 |
-| 42 | Yeti Terraces | 10 | 29 % | 0 of 10 | 15 | 20 % | 0 of 10 |
-| 43 | Mirror Lake | 12 | 24 % | 0 of 10 | 13 | 29 % | 0 of 10 |
-| 45 | Giants' Steading | 10 | 24 % | 0 of 10 | 15 | 13 % | 0 of 9 |
-| 46 | Castle Rime | 10 | 11 % | 0 of 10 | 11 | 9 % | 0 of 10 |
-| 49 | Screaming Cliffs | 9 | 24 % | 0 of 10 | 18 | 27 % | 1 of 10 |
-| 49 | Wreckers' Beach | 11 | 25 % | 0 of 10 | 16 | 12 % | 0 of 10 |
-| 51 | Blackwake Cove | 14 | 25 % | 0 of 10 | 14 | 8 % | 0 of 10 |
-| 51 | The Tidepools | 10 | 31 % | 0 of 10 | 15 | 14 % | 0 of 10 |
-| 52 | Siren Skerries | 11 | 13 % | 0 of 10 | 17 | 27 % | 0 of 10 |
-| 53 | Serpent Sound | 9 | 35 % | 1 of 10 | 14 | 21 % | 0 of 10 |
-| 56 | Ashen March | 8 | 13 % | 0 of 10 | 14 | 23 % | 0 of 10 |
-| 56 | Fallen Abbey | 10 | 11 % | 0 of 10 | 9 | 18 % | 1 of 10 |
-| 57 | Field of Knights | 10 | 20 % | 0 of 10 | 11 | 0 % | 0 of 10 |
-| 58 | Shattered Gardens | 13 | 24 % | 0 of 10 | 16 | 28 % | 0 of 10 |
-| 59 | Dragons' Graves | 27 | 54 % | 0 of 10 | 24 | 56 % | 3 of 10 |
-| 60 | Evernight Castle | 10 | 17 % | 0 of 10 | 12 | 9 % | 0 of 10 |
+| 2 | Dewdrop Glade | 8 | 10 % | 0 of 10 | 8 | 1 % | 0 of 10 |
+| 3 | Bramble Run | 12 | 10 % | 0 of 10 | 10 | 29 % | 0 of 10 |
+| 4 | Humming Meadow | 9 | 14 % | 0 of 10 | 11 | 42 % | 1 of 10 |
+| 4 | Windmill Fields | 11 | 45 % | 0 of 10 | 10 | 37 % | 1 of 10 |
+| 5 | Goblin Tors | 14 | 35 % | 0 of 10 | 14 | 20 % | 0 of 10 |
+| 6 | Bristle Hollow | 9 | 22 % | 0 of 10 | 15 | 45 % | 1 of 10 |
+| 9 | Gleamcap Path | 12 | 24 % | 0 of 10 | 14 | 23 % | 0 of 10 |
+| 10 | Hunter's Rise | 12 | 11 % | 0 of 10 | 13 | 29 % | 1 of 10 |
+| 11 | Silkwood | 14 | 48 % | 1 of 10 | 13 | 27 % | 0 of 10 |
+| 12 | The Moonpool | 12 | 12 % | 0 of 10 | 13 | 14 % | 0 of 10 |
+| 14 | Elder Grove | 14 | 34 % | 1 of 10 | 17 | 35 % | 2 of 10 |
+| 14 | Fairy Ring Ruins | 11 | 20 % | 0 of 10 | 12 | 18 % | 0 of 10 |
+| 17 | Copperdig Mines | 13 | 20 % | 0 of 10 | 16 | 21 % | 0 of 10 |
+| 18 | Feather Crags | 9 | 17 % | 0 of 10 | 12 | 30 % | 0 of 10 |
+| 20 | Trollbridge Pass | 10 | 38 % | 0 of 10 | 14 | 22 % | 0 of 10 |
+| 21 | Crystal Hollow | 13 | 59 % | 0 of 10 | 15 | 2 % | 0 of 10 |
+| 22 | Wyvern Roost | 10 | 25 % | 0 of 10 | 11 | 32 % | 0 of 10 |
+| 25 | Scarab Dunes | 11 | 36 % | 0 of 10 | 11 | 5 % | 0 of 10 |
+| 26 | Caravan Wreck | 17 | 46 % | 0 of 10 | 17 | 34 % | 0 of 10 |
+| 27 | Whispering Waste | 10 | 44 % | 1 of 10 | 13 | 42 % | 1 of 10 |
+| 28 | Stinger Canyon | 13 | 55 % | 1 of 10 | 14 | 35 % | 1 of 10 |
+| 30 | The Necropolis | 11 | 38 % | 1 of 10 | 12 | 15 % | 0 of 10 |
+| 33 | Leech Shallows | 12 | 29 % | 0 of 10 | 16 | 50 % | 2 of 10 |
+| 34 | Scaleback Huts | 15 | 28 % | 0 of 10 | 14 | 37 % | 0 of 10 |
+| 35 | Sunken Graves | 13 | 28 % | 0 of 10 | 13 | 17 % | 0 of 10 |
+| 37 | Bogtroll Mounds | 12 | 55 % | 0 of 10 | 10 | 17 % | 0 of 10 |
+| 37 | Witchlight Fen | 10 | 40 % | 0 of 10 | 12 | 30 % | 0 of 10 |
+| 41 | Howling Firs | 15 | 33 % | 0 of 10 | 14 | 14 % | 0 of 10 |
+| 42 | Yeti Terraces | 12 | 44 % | 0 of 10 | 11 | 21 % | 0 of 10 |
+| 43 | Mirror Lake | 11 | 25 % | 1 of 10 | 11 | 20 % | 0 of 10 |
+| 45 | Giants' Steading | 11 | 29 % | 0 of 10 | 16 | 30 % | 0 of 10 |
+| 46 | Castle Rime | 11 | 36 % | 1 of 10 | 13 | 16 % | 0 of 10 |
+| 49 | Screaming Cliffs | 11 | 36 % | 0 of 10 | 16 | 37 % | 2 of 10 |
+| 49 | Wreckers' Beach | 12 | 36 % | 0 of 10 | 11 | 12 % | 0 of 10 |
+| 51 | Blackwake Cove | 14 | 27 % | 0 of 10 | 16 | 18 % | 0 of 10 |
+| 51 | The Tidepools | 10 | 26 % | 0 of 10 | 13 | 24 % | 0 of 10 |
+| 52 | Siren Skerries | 9 | 18 % | 0 of 10 | 12 | 20 % | 0 of 10 |
+| 53 | Serpent Sound | 11 | 36 % | 0 of 10 | 13 | 30 % | 0 of 10 |
+| 56 | Ashen March | 10 | 12 % | 0 of 10 | 14 | 11 % | 0 of 10 |
+| 56 | Fallen Abbey | 14 | 39 % | 1 of 10 | 12 | 45 % | 3 of 10 |
+| 57 | Field of Knights | 10 | 52 % | 1 of 10 | 14 | 4 % | 0 of 10 |
+| 58 | Shattered Gardens | 14 | 29 % | 0 of 10 | 13 | 32 % | 0 of 10 |
+| 59 | Dragons' Graves | 32 | 64 % | 2 of 10 | 35 | 75 % | 3 of 10 |
+| 60 | Evernight Castle | 9 | 26 % | 0 of 10 | 11 | 13 % | 0 of 10 |
 
-Ten fights are few: an area may be ten points off either way. Fewer than ten: the others never began, a rock stood between them. **Not measured there:** rare things, a person's hand. The other four trees: the next chapter but one. Goblins alone, him whole and rested, level 5 against him of 4, ten times each: one costs the warrior 9 %, the magician 4; two 32 and 22; three 74 and 115 (he drinks; the magician fell once in ten, the warrior never). At level 5 three cost 43 and 44, at 6 38 and 10.
-Five levels over him is deadly for the magician from level 10 on and costs a warrior half his health to all of it; three over him 12 to 24 %; five under him falls in 2 s.
-What costs a warrior more than the rest is the golem's stomp (22 to 29 % of his health a fight): he does not get out of it in time. The elite treant felled him in 9 of 12 meetings on the road while its first root held him for the next two; since only the last one holds (Roland, GD) in none of 3 on the road, and in 3 of 20 duels, whole, rested and with three potions.
+Before that evening, with his whole harm: 6 to 15 s and 5 to 43 % for the warrior, 13 to 20 % on the mean.
+@@DUELS@@
 
 ## Level by level, in the real game (2026-12-30)
 
@@ -214,27 +213,29 @@ What costs a warrior more than the rest is the golem's stomp (22 to 29 % of his 
 
 | Level | Warrior: minutes | Felled | Falls | Health a fight | Wears, on the mean | Magician: minutes | Felled | Falls | Health a fight | Wears |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 2.0 | 6 | 0 | 7 % | level 1 | 1.9 | 6 | 0 | 0 % | level 1 |
-| 2 | 1.8 | 8 | 0 | 4 % | level 1 | 1.8 | 8 | 0 | 0 % | level 1 |
-| 3 | 3.1 | 9 | 0 | 8 % | level 1 | 2.9 | 9 | 0 | 8 % | level 1 |
-| 4 | 2.6 | 13 | 0 | 10 % | level 2 | 3.5 | 13 | 0 | 2 % | level 2 |
-| 5 | 3.7 | 17 | 0 | 6 % | level 4 | 5.0 | 18 | 0 | 6 % | level 4 |
-| 6 | 4.5 | 13 | 0 | 7 % | level 4 | 5.3 | 16 | 0 | 10 % | level 5 |
-| 7 | 3.0 | 17 | 0 | 6 % | level 5 | 3.1 | 16 | 0 | 6 % | level 5 |
-| 8 | 10.2 | 30 | 0 | 13 % | level 5 | 11.6 | 29 | 0 | 27 % | level 5 |
-| 9 | 8.2 | 37 | 0 | 11 % | level 5 | 9.9 | 37 | 0 | 19 % | level 5 |
-| 14 | 9.9 | 26 | 0 | 27 % | level 10 | 10.0 | 29 | 0 | 15 % | level 10 |
-| 17 | 8.1 | 38 | 0 | 26 % | level 15 | 9.9 | 37 | 1 | 20 % | level 15 |
-| 22 | 9.8 | 32 | 1 | 31 % | level 20 | 9.7 | 29 | 1 | 13 % | level 20 |
-| 30 | 11.1 | 38 | 1 | 30 % | level 30 | 9.4 | 37 | 0 | 12 % | level 30 |
-| 36 | 10.3 | 47 | 0 | 20 % | level 35 | 13.1 | 47 | 0 | 12 % | level 35 |
-| 40 | 8.7 | 36 | 0 | 37 % | level 40 | 10.3 | 37 | 1 | 35 % | level 40 |
-| 45 | 11.5 | 38 | 0 | 27 % | level 45 | 15.3 | 38 | 0 | 16 % | level 45 |
-| 50 | 11.2 | 39 | 0 | 30 % | level 50 | 12.6 | 37 | 0 | 23 % | level 50 |
-| 59 | 13.4 | 41 | 1 | 33 % | level 55 | 13.5 | 41 | 0 | 15 % | level 56 |
+| 1 | 2.2 | 4 | 0 | 24 % | level 1 | 1.8 | 4 | 0 | 0 % | level 1 |
+| 2 | 1.7 | 5 | 0 | 14 % | level 1 | 1.8 | 5 | 0 | 0 % | level 1 |
+| 3 | 3.4 | 7 | 0 | 7 % | level 1 | 4.0 | 7 | 0 | 36 % | level 1 |
+| 4 | 3.0 | 8 | 0 | 24 % | level 2 | 3.5 | 7 | 0 | 21 % | level 2 |
+| 5 | 4.5 | 10 | 0 | 23 % | level 3 | 5.7 | 12 | 1 | 17 % | level 4 |
+| 6 | 5.2 | 10 | 0 | 19 % | level 4 | 5.3 | 10 | 0 | 21 % | level 5 |
+| 7 | 3.7 | 13 | 0 | 14 % | level 4 | 4.3 | 13 | 0 | 24 % | level 5 |
+| 8 | 9.1 | 23 | 0 | 18 % | level 5 | 10.5 | 21 | 0 | 36 % | level 5 |
+| 9 | 7.7 | 28 | 0 | 18 % | level 5 | 9.5 | 28 | 0 | 26 % | level 5 |
+| 10 | 10.0 | 26 | 1 | 15 % | level 9 | 12.4 | 26 | 0 | 24 % | level 8 |
+| 11 | 9.4 | 22 | 1 | 34 % | level 10 | 11.4 | 22 | 2 | 36 % | level 9 |
+| 14 | 16.2 | 26 | 3 | 36 % | level 10 | 12.4 | 29 | 1 | 18 % | level 10 |
+| 17 | 8.3 | 31 | 2 | 34 % | level 15 | 10.0 | 30 | 2 | 25 % | level 15 |
+| 22 | 7.4 | 23 | 0 | 37 % | level 20 | 10.4 | 18 | 2 | 39 % | level 20 |
+| 30 | 8.7 | 29 | 0 | 24 % | level 30 | 19.9 | 29 | 6 | 48 % | level 30 |
+| 36 | 8.4 | 30 | 0 | 15 % | level 35 | 12.5 | 33 | 2 | 25 % | level 35 |
+| 40 | 8.2 | 29 | 0 | 32 % | level 40 | 11.5 | 30 | 2 | 44 % | level 40 |
+| 45 | 12.3 | 28 | 0 | 38 % | level 45 | 21.8 | 29 | 3 | 44 % | level 45 |
+| 50 | 9.3 | 31 | 0 | 24 % | level 50 | 13.1 | 31 | 0 | 26 % | level 50 |
+| 59 | 17.9 | 34 | 3 | 41 % | level 56 | - | - | - | - | - |
 
-Between these levels reckoned out: 10 in 45 minutes, 20 in 2.2 hours, 40 in 5.8, 60 in 9 to 10. **That is a bot that never talks, reads, looks about or gets lost, and does no quest** (their experience is added to each kill). If a person does three quarters of that, which is a guess, he is at 60 in 12 to 14 hours, and the bosses come on top; 15 was meant. The first who plays it will tell.
-The demand of a level hangs on `minutes` and `kills` in `curves.json`; to make the way longer or shorter change `kills`, no fight changes by it.
+Between these levels reckoned out: 5 in 10 minutes, 10 in 40 to 46, 20 in 2.5 to 2.7 hours, 40 in 5.2 (warrior) and 7.4 (magician, who here presses whatever is ready), 60 in 9.3 and 12.4. With his whole harm and `experience` 1.0 it was 10, 39 to 45, 2.1 to 2.4, 5.6 to 5.9, 9.4 to 10.3: the pace has stayed for him, she is a fifth slower. **That is a bot that never talks, reads, looks about or gets lost, and does no quest** (their experience is added to each kill). If a person does three quarters of that, which is a guess, he is at 60 in 12 to 14 hours, and the bosses come on top; 15 was meant. The first who plays it will tell.
+To make the way longer or shorter turn `experience` at the top of `curves.json`, no fight changes by it.
 
 ## Everything at once (2026-12-30)
 

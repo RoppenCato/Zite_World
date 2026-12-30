@@ -10,8 +10,8 @@ extends RefCounted
 ##   kill    of: a mob's id or several; at: only in that area          boss   the same, one
 ##   gather  of: a row of "things"; from: [mobs], chance: it drops from them; or at: an area, where it lies on the ground
 ##   reach   of: an area, hub or a row of "places"; r: how near        talk   of: a person; says: what he answers
-##   do      of: wear learn talent mount bounty craft scroll, light dawn (DawnScene); what: which one (or one for each class); by: the person with whom it is done, for the map
-##   have    of: a thing in his bag, from: [mobs] who carry it; "take": true: he hands it over at the end, and it must be there then. Without: it goes into the deed ("do") of the same quest
+##   do      of: wear learn talent mount bounty craft scroll, light dawn (DawnScene), meet (Waits: a mount that waits for him); what: which one (or one for each class); by: the person with whom it is done, for the map
+##   have    of: a thing in his bag, from: [mobs] who carry it (or "by": who sells it); "take": true: he hands it over at the end, and it must be there then. Without: it goes into the deed ("do") of the same quest
 ## Counted from the moment it is taken. What is told: Bus.quest(id, "taken" "step" "ready" "done" "dropped").
 
 const EARLY := 2                       ## so many levels before its own it can be taken
@@ -109,7 +109,7 @@ static func hard(id: String) -> bool: return (row(id).get("tasks", []) as Array)
 
 static func _may(id: String) -> bool:
 	var r := row(id)
-	return not r.is_empty() and (r.get("after", []) as Array).all(func(a: String) -> bool: return done.has(a)) and not (r.has("cls") and r.cls != Sheet.cls)
+	return not r.is_empty() and not Mounts.owned.has(r.get("brings", "")) and (r.get("after", []) as Array).all(func(a: String) -> bool: return done.has(a)) and not (r.has("cls") and r.cls != Sheet.cls)
 
 ## What somebody has to say of quests: [[id, "ready" "open" "taken" "soon"]], the ready ones first.
 static func of(who: String) -> Array:
@@ -164,6 +164,7 @@ static func finish(id: String, pick := -1) -> void:
 	else: done[id] = int(done.get(id, 0)) + 1
 	_stale = true
 	if c: Sheet.give(c[pick])
+	if r.has("brings"): Mounts.gets(r.brings)      # his already, if he went himself
 	for s: Dictionary in r.get("gift", []): _hand(s, id)
 	if coins(id): Sheet.gain_coins(coins(id))
 	Bus.it.quest.emit(id, "done")
@@ -299,7 +300,7 @@ static func _bag() -> void:
 				_stale = true
 				Bus.it.quest.emit(q.id, "step")
 
-## He has done something: wear learn talent mount bounty craft scroll light dawn.
+## He has done something: wear learn talent mount bounty craft scroll light dawn meet.
 static func did(what: String, id := "") -> void:
 	_each(func(q: Dictionary, i: int, t: Dictionary) -> void:
 		if t.kind != "do" or t.of != what or t.has("what") and mine(t.what) != id: return
@@ -412,6 +413,10 @@ static func _where(id: String, t: Dictionary) -> Array:
 		var by: Variant = Folk.place(mine(t.get("by", "")))
 		if t.has("at"): o.append({"at": Vector3(place(str(t.at)).x, 0, place(str(t.at)).z), "r": float(place(str(t.at)).r), "kind": "area", "id": id, "dim": false, "words": keyed(t.words)})
 		elif by != null: o.append({"at": by, "r": 0.0, "kind": "?", "id": id, "dim": true, "words": keyed(t.words)})
+		return o
+	if t.kind == "have" and t.has("by"):
+		var seller: Variant = Folk.place(mine(t.by))
+		if seller != null: o.append({"at": seller, "r": 0.0, "kind": "?", "id": id, "dim": true, "words": keyed(t.words)})
 		return o
 	var l: Array = [place(str(t.at))] if t.has("at") else [place(str(t.of))] if t.kind == "reach" else homes(t.get("from", _list(t.of)), int(row(id).get("level", 99)))
 	for p: Dictionary in l: if p: o.append({"at": Vector3(p.x, 0, p.z), "r": float(p.r), "kind": "area", "id": id, "dim": false, "words": keyed(t.words)})

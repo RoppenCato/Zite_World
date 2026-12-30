@@ -28,6 +28,7 @@ func _level(l: int) -> void:
 	var n := fresh + ranks_
 	if n: w.append("New at the trainer: %s" % n[0] + (" and %d more" % (n.size() - 1) if n.size() > 1 else ""))
 	w.append_array(gifts)
+	w.append_array(Mounts.news(l))
 	_next.append({"kind": "level", "title": "Level %d" % l, "words": w, "icon": "", "colour": UiLook.hue("head"), "t": 0.0, "for": 4.6})
 
 static func _skills() -> Array: return Data.table("abilities").keys().filter(func(id: String) -> bool:
@@ -38,6 +39,10 @@ func found(i: Dictionary) -> void:
 	var great: bool = i.get("rarity", "") == "legendary"
 	var kind := str(i.get("rarity", "epic"))
 	_next.append({"kind": kind, "title": i.get("name", ""), "words": ["Legendary" if great else "Epic"], "icon": UiBagTools.icon(i), "colour": Items.COLOURS.get(kind, Color.WHITE), "t": 0.0, "for": 6.0 if great else 3.6})
+
+## Something great of another kind (Dale: a letter, a mount that is his now): its name, some words, a picture, its colour.
+func event(title: String, words: Array, icon: String, colour: Color) -> void:
+	_next.append({"kind": "event", "title": title, "words": words, "icon": icon, "colour": colour, "t": 0.0, "for": 6.5})
 
 func busy() -> bool: return not _now.is_empty() and not Ui.it.hud.still
 

@@ -142,11 +142,30 @@ static func later(secs: float, what: Callable) -> void: _later.append([clock + s
 
 # ---------------------------------------------------------------- one frame
 
+## Rays to him and feelers over the ground are what costs most: only so many in a frame; whoever has waited half a second is not refused.
+const ASKS := 6
+static var asks := 0
+static func may_ask(waited: float) -> bool: return asks < ASKS or waited > 0.5
+static var drawn := 0               ## figures that have moved in this frame
+static var crowd := 1.0             ## 1 to 3: how many stand within 30 m, in dozens; in a crowd each thinks and is drawn anew a little less often
+static var _near := 0
+
+static var weighs := false          ## a test asks what each part of a frame costs
+static var parts := {}              ## microseconds, all frames together: camps spread think goes shows lies
+static func weigh(k: String, t0: int) -> int:
+	var t1 := Time.get_ticks_usec()
+	parts[k] = int(parts.get(k, 0)) + t1 - t0
+	return t1
+
 static func tick(dt: float) -> void:
 	if it == null or dt <= 0.0: return
 	var t0 := Time.get_ticks_usec()
 	clock += dt
 	beat += 1
+	asks = 0
+	drawn = 0
+	crowd = clampf(_near / 12.0, 1.0, 3.0)
+	_near = 0
 	for i in range(_later.size() - 1, -1, -1):
 		if _later[i][0] <= clock:
 			var f: Callable = _later[i][1]
@@ -158,19 +177,32 @@ static func tick(dt: float) -> void:
 		_hub = Zones.hub_at(him().at.x, him().at.z).get("id", "")
 	his_pace = ((him().at - _was_at) / dt).limit_length(12.0)
 	_was_at = him().at
+	var t1 := Time.get_ticks_usec() if weighs else 0
 	Camps.tick(dt)
+	if weighs: t1 = weigh("camps", t1)
 	_spread()
+	if weighs: weigh("spread", t1)
 	for i in range(list.size() - 1, -1, -1):
 		if i >= list.size(): continue
 		var m := list[i] as Mob
 		if m == null: continue
 		# what is at peace and far off thinks and moves every few frames
 		m._wait_dt += dt
-		if m.st in ["calm", "wait"] and m.d > 45.0 and (beat + m._n) % (3 if m.d < 90.0 else 6): continue
+		if m.d < 30.0 and not m.dead: _near += 1
+		if m.fig and m.move == null and (m.st == "calm" or m.st == "wait") and m.d > 25.0:
+			if (beat + m._n) % (3 if m.d < 60.0 else 10 if m.d < 90.0 else 20):
+				if m.d < 90.0: m.glides(dt)
+				continue
+			if m.d > 90.0:
+				m.stands_far()
+				m._wait_dt = 0.0
+				continue
 		m.tick(m._wait_dt)
 		m._wait_dt = 0.0
 		if m.gone >= 1.0: remove(m)
+	if weighs: t1 = Time.get_ticks_usec()
 	Lies.tick(dt)
+	if weighs: weigh("lies", t1)
 	took = (Time.get_ticks_usec() - t0) / 1000.0
 
 ## Nobody stands in anybody: each is moved out of those near it, a sixth of them each frame.

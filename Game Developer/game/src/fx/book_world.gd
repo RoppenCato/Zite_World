@@ -315,6 +315,7 @@ func homeward_cast(e: FxOne) -> void:
 func mount_cast(e: FxOne) -> void:
 	e.k = 1.0
 	e.hold(0.3)
+	if e.unit and str(e.unit.cast.get("icon", "")) == "mount_starwyrm": FxRide._star(e)
 	e.ground(1, 2.2, 0.0, {"on": "feet", "which": 6, "grow": maxf(0.8, e.num("t", 1.5) * 0.9), "turn": 0.6, "a": 0.8})
 	e.swarm(20, 8, -1.5, {"on": "feet", "r0": 2.1, "r1": 1.7, "ball": 0.0, "rise": 1.2, "turn": 2.0, "s0": 0.18, "s1": 0.03})
 	for i in 2: e.trail(1, 0.12, 0.6, {"f": func() -> Vector3:

@@ -271,12 +271,12 @@ static func speak(id: String) -> void:
 	else: Finds.touch(id)
 
 ## The one the pointer is on: from the eye along dir. An entry of the list, or {}. He is wider than he looks, the more so the farther off, and his name and his mark are his too; of several the one whose middle it is nearest to,
-## and who only passes by gives way to who has something to say. pointed_off: how far from his middle, 0 to 1.
-static var pointed_off := 1.0
+## and who only passes by gives way to who has something to say. pointed_off: how far from his middle, as the eye sees it (metres a metre off).
+static var pointed_off := INF
 static func under(from: Vector3, dir: Vector3) -> Dictionary:
 	var best := {}
 	var least := INF
-	pointed_off = 1.0
+	pointed_off = INF
 	for q in list:
 		if not q.get("at") is Vector3 or q.get("kind", "person") != "person": continue
 		var c: Vector3 = q.at - from
@@ -290,10 +290,10 @@ static func under(from: Vector3, dir: Vector3) -> Dictionary:
 		if w >= least or World.clear(from, q.at + Vector3(0, q.tall * 0.55, 0)) < 0.9 and World.clear(from, q.at + Vector3(0, q.tall * 0.95, 0)) < 0.9: continue
 		least = w
 		best = q
-		pointed_off = off
+		pointed_off = p[0].distance_to(p[1]) / maxf(far, 0.5) if p[0].distance_to(p[1]) < 0.4 else INF
 	return best
 
-## Whether a click there is for one of the people rather than for this one who stands by: never in a fight, and else whoever's middle the pointer is nearer to. off: how far it is from that one's middle, 0 to 1.
+## Whether a click there is for one of the people rather than for this one who stands by: never in a fight, and else only if it is on his very body, and nearer to his middle. off: how far it is from the other's, the same way.
 static func rather(from: Vector3, dir: Vector3, u: Unit, off: float) -> bool:
 	if Combat.hero.in_fight or u.in_fight or u == Combat.target: return false
 	return not under(from, dir).is_empty() and pointed_off < off

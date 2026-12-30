@@ -179,7 +179,7 @@ func _ready() -> void:
 		l.light_specular = 0.3
 		add_child(l)
 		_lamps.append(l)
-	books = [FxPlain.new(), FxMage.new(), FxWarrior.new(), FxMobs.new(), FxBosses.new(), FxWorld.new(), FxDawn.new()]
+	books = [FxPlain.new(), FxMage.new(), FxWarrior.new(), FxMobs.new(), FxBosses.new(), FxWorld.new(), FxDawn.new(), FxRide.new()]
 	for b in books:
 		for m: Dictionary in (b.get_script() as Script).get_script_method_list():
 			if not str(m.name).begins_with("_"): _where[m.name] = Callable(b, m.name)
@@ -396,6 +396,7 @@ func tick(dt: float) -> void:
 	hush = move_toward(hush, hush_to, dt * 0.5)
 	_charm(dt)
 	ring.tick(dt)
+	(books[-1] as FxRide)._tick(dt)
 	if _later.size(): undress()
 
 ## The scrolls that have taken on the weapon in his hand: from +5 it has a light of its own (weapon_plus). Looked at twice a second; nobody need call it.

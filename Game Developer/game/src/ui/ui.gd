@@ -422,7 +422,7 @@ func _input(e: InputEvent) -> void:
 	if h == null or pauses(): return
 	var b: int = e.button_index if e is InputEventMouseButton else 0
 	if b > MOUSE_BUTTON_MIDDLE: return
-	if not _held(h):
+	if not h.holds():
 		if b != MOUSE_BUTTON_RIGHT or not e.pressed or not over_glass(e.position) or UiScrolls.place >= 0 or get_viewport().gui_is_dragging() or _takes_right(hold, e.position): return
 		_on_board = true
 		tip.away()
@@ -432,8 +432,6 @@ func _input(e: InputEvent) -> void:
 		h.click_right = null      # let go at once it is no click on whoever stands behind the board
 	get_viewport().set_input_as_handled()
 var _on_board := false                     ## the right button went down on a board
-
-static func _held(h: Hands) -> bool: return h.call("holds") if h.has_method("holds") else h._down[0] > 0.0 or h._down[1] > 0.0
 
 ## Whether something at that point of the glass has a use for the right button: a control says so by  func takes_right(p: Vector2) -> bool  (p on the glass).
 static func _takes_right(c: Control, p: Vector2) -> bool:

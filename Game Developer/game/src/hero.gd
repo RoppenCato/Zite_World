@@ -862,6 +862,7 @@ func _stand(dt: float, far: float) -> void:
 	if falls_ < 1.0: v.y = maxf(v.y, -14.0 * falls_)
 	at.y += v.y * dt
 	air += dt
+	if v.y > 0.0: at.y = maxf(at.y, g)      # he leaps up a hill faster than he rises: along it, not into it (Dale: on the Starwyrm he went 3 m under)
 	if at.y > fl or v.y > 0.0: return
 	var hard := -v.y
 	at.y = fl

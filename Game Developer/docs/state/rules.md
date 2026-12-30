@@ -214,9 +214,9 @@ Ten fights each at the area's level (the middle of those who live there), a bers
 | 35 | 14 s, 21 % | 11 s, 26 % | 16 s, 22 % | 16 s, 26 % |
 | 45 | 10 s, 24 % | 14 s, 41 % | 15 s, 13 % | 17 s, 33 % |
 | 60 | 10 s, 17 % | 12 s, 41 %, 1 fall | 12 s, 9 % | 14 s, 26 %, 1 fall |
-| all fourteen from 14 on | 13 s, 24 %, 1 fall in 140 | 15 s, 39 %, 5 in 140 | 15 s, 23 %, 3 in 134 | 19 s, 43 %, 13 in 140 |
+| all fourteen from 14 on | 13 s, 24 %, 1 fall in 140 | 15 s, 39 %, 5 in 140 | 15 s, 23 %, 3 in 138 | 19 s, 43 %, 13 in 140 |
 
-So a fight costs him well over half as much again, but takes only a sixth to a quarter longer: the mobs' own health (`hp` in `mobs.json`) came down by a quarter on the mean, or a fight would have been 17 to 34 s. Whoever wants it longer turns `mobs_health`.
+So a fight costs him well over half as much again, but takes only a fifth longer: the mobs' own health (`hp` in `mobs.json`) came down by a quarter on the mean, or a fight would have been 17 to 34 s. Whoever wants it longer turns `mobs_health`.
 
 **One, two, three at once** (`duel=`, eight times each, whole and rested, every skill ready, all of his own level): health struck off him, and falls.
 

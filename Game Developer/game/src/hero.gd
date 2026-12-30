@@ -712,6 +712,7 @@ func _turn(dt: float, face: bool, w: Vector3, sp: float, eye: float) -> void:
 	if turn_to != null and not one.is_empty(): to = turn_to
 	elif not rush.is_empty() or not flight.is_empty(): to = atan2(w.x, w.z) if w.length() > 0.5 and (not rush.is_empty() or flight.his) else yaw
 	elif not dash.is_empty(): to = eye if face else yaw if dash.back else atan2(w.x, w.z)
+	elif sp <= 0.0 and face_to != null and (is_("blow") or Does.attacking or not Combat.hero.cast.is_empty()): to = face_to      # he strikes and casts at whom he chose, wherever the eye looks
 	elif face: to = eye
 	elif sp > 0.0: to = atan2(w.x, w.z)
 	elif face_to != null: to = face_to

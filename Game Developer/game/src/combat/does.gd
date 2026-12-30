@@ -8,7 +8,13 @@ const KEPT := 0.4                  ## a press so much too early is kept and done
 const PUSHED := [0.35, 2]          ## struck while he casts, he loses so many seconds, at most so many times a cast
 const TURNED := 2.0                ## he strikes on the run only what lies less than this to either side of his way
 
-static var attacking := false      ## he strikes his target by himself
+static var attacking := false      ## he strikes as often as his weapon lets him: mouse1 or its key is held (Robin, 2026-12-30), or somebody holds it for him (Combat.attack)
+static var _asked := -9.0          ## one blow was asked for, by a click: when. Kept for EARLY seconds, if the weapon is not ready yet
+static var _hand := false          ## the hand held it in the last frame
+const EARLY := 0.5
+const AIR := 0.9                   ## seconds after a blow at nothing until the next: it was no blow, and whoever comes then is not waited for
+const FRONT := 1.25                ## so far to each side of him somebody still stands before him; for a wand, of the way he looks
+const NARROW := 0.32
 static var charges := 0
 static var most: int:                ## so many Static Charges at most
 	get: return Rules.charges_most()
@@ -34,6 +40,8 @@ static var _said := 0.0
 
 static func start() -> void:
 	attacking = false
+	_asked = -9.0
+	_hand = false
 	charges = 0
 	since_cast = 9.0
 	aims = {}
@@ -49,6 +57,7 @@ static func start() -> void:
 ## He has dived: there he does not fight (Roland, GD). A chest is opened all the same ("free").
 static func _dived() -> void:
 	attacking = false
+	_asked = -9.0
 	_next = {}
 	drop_aim()
 	if _go and not _go.has("free"): broken("moved")
@@ -58,6 +67,7 @@ static func let_go() -> void:
 	broken("let go")
 	drop_aim()
 	attacking = false
+	_asked = -9.0
 	_next = {}
 	waits = {}
 
@@ -73,8 +83,9 @@ static func tick(dt: float) -> void:
 	if h.dead:
 		drop_aim()
 		return
-	if Hero.it.under: _dived()
 	_hands()
+	if Hero.it.under: _dived()
+	_to_target()
 	_cast(dt)
 	_swing(dt)
 	if _next:
@@ -217,7 +228,8 @@ static func use(id: String, where: Variant = null) -> bool:
 	if id == "": return false
 	if id.contains(":") or id == "home": return Extras.use(id)
 	if id in ["w_attack", "m_wand"]:
-		attack(not attacking)
+		if Hero.it.under: return no("Not under water")
+		_asked = Combat.clock
 		return true
 	var N := num(id)
 	var h := Combat.hero
@@ -256,7 +268,6 @@ static func use(id: String, where: Variant = null) -> bool:
 	drop_aim()
 	if Folk.riding(): Folk.mount("")
 	Hero.it.sit(false)
-	if N.aim == "foe" and to and to.foe: attacking = true
 	if N.shared:
 		var s := Rules.wait_shared()
 		shared = [Combat.clock + s, s]
@@ -383,11 +394,38 @@ static func attack(on := true) -> void:
 		return
 	if on and (Combat.target == null or Combat.target.dead or not Combat.target.foe):
 		var u: Unit = Combat.nearest(12.0)
-		if u == null: return
-		Combat.aim_at(u)
+		if u: Combat.aim_at(u)
 	attacking = on
+	if not on: _asked = -9.0
 
-static func swing_now() -> Dictionary: return {"t": minf(swing_t, swing_of), "of": swing_of, "on": attacking and Combat.target != null}
+## A chosen foe has him face it as long as he stands (Robin); whoever holds mouse2 faces where he looks, but for the blow itself (Hero._turn).
+static func _to_target() -> void:
+	var t := Combat.target
+	if t and t.foe and not t.dead and not t.is_("gone") and t.far(Combat.hero) < 30.0 and not Hero.it.moves() and not Hero.it.sits(): Hero.it.turn(t.at)
+
+## Whom a plain blow is for: his target, if it is in reach. If not, who stands before him in reach; without a target it becomes his target, and with one farther off only who already fights him is struck,
+## and what he chose stays chosen.
+static func _whom(W: Dictionary, warrior: bool) -> Unit:
+	var h := Combat.hero
+	var r := float(W.range)
+	var t := Combat.target
+	if t and (t.dead or not t.foe or t.is_("gone")): t = null
+	if t and t.far(h) <= r and faces(t) and Combat.sees(h, t): return t
+	var way: float = Hero.it.way() if warrior else Main.it.view.yaw
+	var best: Unit = null
+	var least := INF
+	for u in Combat.near(h.at, r + h.r):
+		if u == t or t and not u.in_fight or u.far(h) > r: continue
+		var off := absf(angle_difference(way, atan2(u.at.x - h.at.x, u.at.z - h.at.z)))
+		if off > (FRONT if warrior else NARROW): continue
+		var k := u.far(h) + off * (1.0 if warrior else 40.0)
+		if k < least and Combat.sees(h, u):
+			least = k
+			best = u
+	if best and t == null: Combat.aim_at(best)
+	return best
+
+static func swing_now() -> Dictionary: return {"t": minf(swing_t, swing_of), "of": swing_of, "on": attacking or swing_t < swing_of}
 
 static func _swing(dt: float) -> void:
 	var h := Combat.hero
@@ -395,13 +433,18 @@ static func _swing(dt: float) -> void:
 	var W := num("w_attack" if warrior else "m_wand")
 	swing_of = maxf(0.4, float(W.get("every", 2.0)))
 	swing_t += dt
-	var to := Combat.target
-	if not attacking or to == null or to.dead or not to.foe or swing_t < swing_of: return
+	var asked := Combat.clock - _asked < EARLY and Combat.clock >= _asked
+	if not attacking and not asked or swing_t < swing_of: return
 	if not h.can_act() or h.cast or Hero.it.busy() or not Hero.it.free_hands() or h.is_("sealed") or h.is_("spins"): return
-	if to.far(h) > float(W.range) or not faces(to): return
 	if not warrior and (shared_left() > 0.0 or _next or Combat.clock < float(shared[0]) + 0.15 or not h.can_cast()): return
-	if not Combat.sees(h, to): return
-	swing_t = 0.0
+	var to := _whom(W, warrior)
+	if to == null:      # nobody: at the air. But held, with one chosen farther off, he keeps the blow until he is there
+		var t := Combat.target
+		if Folk.riding() or not asked and t and t.foe and not t.dead: return
+	elif Folk.riding(): Folk.mount("")
+	Hero.it.sit(false)
+	_asked = -9.0
+	swing_t = 0.0 if to else maxf(0.0, swing_of - AIR)
 	row += 1
 	_row_t = 0.0
 	if warrior: deeds.w.swing(W, to)
@@ -452,14 +495,11 @@ static func struck(src: Unit, n: float, how: Dictionary) -> void:
 
 ## His target fell or went: he looks for the next that is after him, close by.
 static func lost(_u: Unit) -> void:
-	if not attacking: return
-	attacking = false
+	if not attacking and swing_t > 3.0: return
 	var best: Unit = null
 	for u in Combat.near(Combat.hero.at, 8.0):
 		if u.in_fight and (best == null or u.far(Combat.hero) < best.far(Combat.hero)): best = u
-	if best == null: return
-	Combat.aim_at(best)
-	attacking = true
+	if best: Combat.aim_at(best)
 
 static func fell() -> void:
 	broken("broken")
@@ -530,46 +570,59 @@ static func under(mouse: Vector2) -> Unit:
 static func _hands() -> void:
 	var I: Hands = Main.it.hands
 	if I.next: Combat.next_target()
+	if I.hit and I.click == null and aims:      # the pointer is hidden: the ring lies where it was
+		use(aims.id, aims.at)
+		I.spent()
 	if I.nearest:
-		var u := Combat.target if Combat.target and Combat.target.foe and not Combat.target.dead and Combat.target.far(Combat.hero) < 12.0 else Combat.nearest()
+		var u := Combat.target if Combat.target and Combat.target.foe and not Combat.target.dead and Combat.target.far(Combat.hero) < (12.0 if Sheet.cls == "warrior" else 30.0) else Combat.nearest()
 		if u:
 			Combat.aim_at(u)
-			attacking = true
-		elif not Drops.take_near(): no("Nobody is near")
-	if I.click != null: _click(I.click, false)
+			I.hit = true
+		else:
+			if not Drops.take_near(): no("Nobody is near")
+			I.spent()
+	if I.click != null and _click(I.click, false): I.spent()
 	if I.click_right != null: _click(I.click_right, true)
 	if I.use: _use_key()
+	if I.hit: _asked = Combat.clock
+	if I.strike: attacking = true
+	elif _hand: attacking = false
+	_hand = I.strike
 	I.once()
 
-static func _click(at: Vector2, right: bool) -> void:
+## What the pointer was pressed on. True: that was what the press was for, and no blow goes with it.
+static func _click(at: Vector2, right: bool) -> bool:
 	if aims:
-		if right: return drop_aim()
+		if right:
+			drop_aim()
+			return true
 		var g: Variant = ground(at)
 		if g != null: aims.at = _within(g, float(aims.N.range))
 		use(aims.id, aims.at)
-		return
+		return true
 	var u := under(at)
 	var lies := Drops.under(at) if u == null or u.dead else null      # a piece that lies there for him
 	if lies:
 		var why := Drops.click(lies)
-		if why: no(why)
-		return
-	if _corpse(at, right, u): return
+		if why and not Combat.hero.in_fight: no(why)
+		return right or not Combat.hero.in_fight      # in a fight the hand on the button means the foe as well
+	if _corpse(at, right, u): return right or not Combat.hero.in_fight
 	if u:
 		Combat.aim_at(u)
-		if right and u.foe: attacking = true
-		return
+		if not right and u.foe and u.far(Combat.hero) > float(num("w_attack" if Sheet.cls == "warrior" else "m_wand").range): Main.it.hands.hit = false      # it is only chosen; held, he strikes as soon as he is there
+		return right or not u.foe
 	var who := _person(at)
 	if who:
-		if Combat.hero.at.distance_to(who.at) < 5.0: Folk.speak(who.id)
+		var near: bool = Combat.hero.at.distance_to(who.at) < 5.0
+		if near: Folk.speak(who.id)
 		elif right: no("Too far away")
-		return
+		return near or right
 	if right:
 		var g: Variant = ground(at)
-		if g != null and Combat.hero.at.distance_to(g) < Drops.CLICK and _take(g, 1.2): return      # beside a body
+		if g != null and Combat.hero.at.distance_to(g) < Drops.CLICK and _take(g, 1.2): return true      # beside a body
 		var q := Folk.near()      # a waystone, a chest, a herb: under the mouse and close by
 		if g != null and q and q.get("at") is Vector3 and Vector2(g.x - q.at.x, g.z - q.at.z).length() < 2.6: Folk.speak(q.get("id", ""))
-	elif Combat.target: Combat.aim_at(null)
+	return right
 
 ## One of the hub's people under the mouse, or {} (Dale: Folk.under).
 static func _person(mouse: Vector2) -> Dictionary: return Folk.under(View.cam.project_ray_origin(mouse), View.cam.project_ray_normal(mouse))

@@ -360,16 +360,12 @@ func _craft(c: String) -> void:
 	await pic(c + "_craft")
 	Ui.close()
 
-func _map() -> void:
-	var m: Control = Ui.get_panel("map")._pic
-	mouse(m.get_global_rect().get_center())
-	button(MOUSE_BUTTON_WHEEL_UP)
-	for i in 5:
-		button(MOUSE_BUTTON_WHEEL_UP)
-		await secs(0.05)
-	await secs(0.3)
-	want(m._near > 1.5, "the wheel goes nearer")
-	await pic("map_near")
+func _map() -> void:      # all it can: tests/map.gd
+	var m: UiMapPage = Ui.get_panel("map")._pic
+	click(m.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+	await secs(0.5)
+	want(m.page != "" and not m.near and UiPages.over(m.page) == "" or m.page == "crownlands", "the right button goes a step farther off (%s)" % m.page)
+	await pic("map_far")
 
 ## Of every quest there is, what he gets for it is to be seen without rolling, when it is offered and when it is done.
 func _reward() -> void:

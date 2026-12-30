@@ -7,6 +7,8 @@
 | Hero, him and her | finished; `shirt` for his first hour since drop 31 | 14.4k to 16.4k triangles with one hair (14k asked); the hairline a little stepped close up; arms turn very fast for a moment in `blink_out`, `blink_in`, `leap_up`, `ground_cleave`, `slam_2h` |
 | Weapons, 130 | finished; tier 04 made again with new signs |  |
 | Armour, 26 sets | finished | six sets of the warrior are over 24,000 triangles, the worst (`_07`) by 1,250; small patches of cloth through the plate in wide movements; in a long stride a speck of skin at the hip when no breastplate is worn |
+| The dawnling, the magician's dragon (`pets/`) | finished (drop 39) | not seen dyed to the school of its breath |
+| The Dawn Stair's crystals, 5 (`ruins/goldsands/dawn_*`) | finished (drop 40) | not seen on the mesa |
 | Icons, 742 | finished (28 for the second lot of quest things, drop 38) | the warrior's trousers look much alike |
 | Small things quests ask for, 23 (`props/quest/`) | finished (14 in drop 38) | the first nine are half a metre high and sink in high grass; faces on one side only |
 | Creatures of Sunblossom Valley | finished | King Gloop's `split` wants a burst of slime over it; he has no spitting movement |

@@ -23,6 +23,7 @@ static var _was := Vector3.INF
 static var _fresh := 0.0
 static var _spots: Array = []
 static var _roads: Array = []
+static var _boxes: Array[Rect2] = []      ## round each road, 260 m wider
 static var _read := false
 
 static func start() -> void:
@@ -52,6 +53,7 @@ static func _land() -> void:
 	_read = true
 	_spots = []
 	_roads = []
+	_boxes = []
 	var f := "res://world/land/spots.json"
 	if FileAccess.file_exists(f):
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(f))
@@ -63,7 +65,11 @@ static func _land() -> void:
 			var l: Array = r.get("points", r.get("line", r.get("pts", []))) if r is Dictionary else r
 			var line := PackedVector2Array()
 			for p: Variant in l: if p is Array and p.size() >= 2: line.append(Vector2(p[0], p[-1]))
-			if line.size() > 1: _roads.append(line)
+			if line.size() < 2: continue
+			_roads.append(line)
+			var box := Rect2(line[0], Vector2.ZERO)
+			for p in line: box = box.expand(p)
+			_boxes.append(box.grow(260.0))
 	_waysides()
 
 ## A piece of road of some 170 m outside hubs, areas and lairs is an area of its own, with whoever lives nearest of those named for its zone.
@@ -112,8 +118,11 @@ static func _wayside(id: String, line: PackedVector2Array, of: Dictionary) -> vo
 	all[id] = {"row": {"id": id, "x": c.x, "z": c.y, "r": r + 20.0, "mobs": [who]}, "line": line, "places": [], "made": false, "rare": {}, "rare_t": 1e9, "at": Vector3(c.x, 0, c.y)}
 
 ## Every 45 to 75 m somebody, on this side of the road or on that, 15 to 24 m from it.
-static func _beside(id: String) -> void:
+static func _beside(id: String, bit_by_bit: bool) -> void:
 	var A: Dictionary = all[id]
+	A.making = true
+	var turn: int = int(A.get("turn", 0)) + 1
+	A.turn = turn
 	var line: PackedVector2Array = A.line
 	var who: Dictionary = A.row.mobs[0]
 	var K := Mobs.kind(who.id)
@@ -131,7 +140,13 @@ static func _beside(id: String) -> void:
 		for try_ in 4:
 			var at := line[i + 1] + u.normalized().orthogonal() * side * dice.randf_range(15.0, 24.0)
 			side = -side
-			if not good(at.x, at.y, K.swims or float(K.hover) > 0.0) or road(at.x, at.y) < 14.0: continue
+			while bit_by_bit and _slice > SLICE:
+				await Mobs.it.get_tree().process_frame
+				if Mobs.it == null or A.turn != turn or A.made: return
+			var t0 := Time.get_ticks_usec()
+			var fine := good(at.x, at.y, K.swims or float(K.hover) > 0.0) and road(at.x, at.y) >= 14.0
+			if bit_by_bit: _slice += Time.get_ticks_usec() - t0
+			if not fine: continue
 			var pack: Array = []
 			for k in (2 if dice.randf() < 0.25 else 1):
 				var p := at + Vector2.from_angle(dice.randf() * TAU) * 2.4 * k
@@ -141,11 +156,14 @@ static func _beside(id: String) -> void:
 			break
 	A.places = L
 	A.made = true
+	A.making = false
 
 static func road(x: float, z: float) -> float:
 	var p := Vector2(x, z)
 	var least := 1e9
-	for l: PackedVector2Array in _roads:
+	for k in _roads.size():
+		if not _boxes[k].has_point(p): continue
+		var l: PackedVector2Array = _roads[k]
 		for i in l.size() - 1:
 			if absf(l[i].x - x) > 260.0 or absf(l[i].y - z) > 260.0: continue
 			least = minf(least, Geometry2D.get_closest_point_to_segment(p, l[i], l[i + 1]).distance_to(p))
@@ -167,7 +185,9 @@ static func good(x: float, z: float, wet: bool) -> bool:
 static func _make(id: String, bit_by_bit := false) -> void:
 	if not _read: _land()
 	var A: Dictionary = all[id]
-	if A.has("line"): return _beside(id)
+	if A.has("line"):
+		await _beside(id, bit_by_bit)
+		return
 	A.making = true
 	var turn: int = int(A.get("turn", 0)) + 1      # who begins later has the word
 	A.turn = turn

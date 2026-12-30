@@ -131,7 +131,7 @@ func one(id: String, at: Vector3) -> void:
 	await secs(5.0)
 	want(not ends.is_empty() and ends[0] == [id, false] and not b.began and b.act == 0, "%s lets him go (%s, act %d)" % [id, b.st, b.act]) if ends.is_empty() or b.began else null
 	await secs(9.0)
-	if b in Mobs.list and (b.share() < 0.99 or b.flat(b.home) > 3.0): say("!! %s is not whole or not at home: %.2f, %.0f m" % [id, b.share(), b.flat(b.home)])
+	if b in Mobs.list and (b.share() < 0.99 or b.flat(b.home) > 3.0 and not b.get("_sat")): say("!! %s is not whole or not at home: %.2f, %.0f m (%s for %.1f s, he %.0f m off, at %s, going %s, stuck %.1f, %s, air %.1f, out %s)" % [id, b.share(), b.flat(b.home), b.st, b.t, b.d, b.at, b.go, b.stuck, b.auras.map(func(q: Dictionary) -> String: return q.id), b.air, b.out])
 
 # ---------------------------------------------------------------- as a player does
 

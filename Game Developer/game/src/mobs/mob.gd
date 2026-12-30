@@ -661,6 +661,13 @@ func glides(dt: float) -> void: if fig and fig.visible: fig.position += Vector3(
 ## So far away that nobody sees whether it moves: it stands, and only knows how far he is.
 func stands_far() -> void:
 	d = far(him())
+	if st == "home":      # on its way back it is there at once, and whole
+		at = Vector3(home.x, World.floor_at(home.x, home.z, home.y + 0.7), home.z)
+		air = hover
+		vel = Vector2.ZERO
+		Minds._goes_home(self, 0.0)
+		if fig: _place()
+		return
 	if vel == Vector2.ZERO and air == hover: return
 	vel = Vector2.ZERO
 	air = hover

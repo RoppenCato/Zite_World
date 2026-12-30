@@ -24,6 +24,9 @@ func play() -> void:
 	if Main.args.has("looks_of"):
 		await _line_up(str(Main.args.looks_of).split(","))
 		return
+	if Main.args.has("rises"):
+		await _risings()
+		return
 	if Main.args.has("comes"):
 		await _comes(str(Main.args.comes))
 		return
@@ -40,6 +43,48 @@ func play() -> void:
 	want(Folk.people["maela"].mark == "!", "Maela has something to say")
 	await pic("hub")
 	await _first_quests()
+
+## He comes to every stone, falls beside it and rises: what he sees then. And the wayside: the sailor, the chest, the herbs.
+func _risings() -> void:
+	var all: Array[Image] = []
+	Mobs.peace = true
+	for h: Dictionary in Zones.hubs():
+		if Main.args.rises != "all" and Main.args.rises != h.id: continue
+		await tp(h.x, h.z + 12.0, h.x, h.z)
+		await secs(1.0)
+		want(Stones.been.has(h.id) and Stones.nearest(hero().at) == h.id, "he has been in %s and would rise there" % h.id)
+		Combat.fell(Combat.hero, null)
+		await secs(0.6)
+		if want(not Stones.rises().is_empty(), "he lies"): Stones.rise()
+		main.view.want = 9.0
+		main.view.pitch = 0.30
+		await secs(3.0)
+		var s := Stones.spot(h.id)
+		say("%s: %.1f m from the stone, eye %.1f m off" % [h.id, Vector2(hero().at.x - s.x, hero().at.z - s.z).length(), main.view.far])
+		want(not hero().down, "he is up again")
+		want(main.view.far > 6.0, "nothing stands behind him but his eye")
+		await RenderingServer.frame_post_draw
+		var im := get_viewport().get_texture().get_image()
+		im.resize(600, 338, Image.INTERPOLATE_LANCZOS)
+		all.append(im)
+	for id: String in ["nils", "chest_wayside", "herb_wayside_1", "herb_wayside_2"]:
+		var p := Vector3.ZERO
+		if id == "nils": p = Folk.people[id].at
+		else:
+			for q: Dictionary in Finds.spots(): if q.id == id: p = Vector3(Finds._aside(q).x, 0, Finds._aside(q).y)
+		if not want(p.x < 1.0e6, "%s has a place" % id): continue
+		say("%s at %.0f %.0f, on %s, zone %s" % [id, p.x, p.z, World.ground(p.x, p.z), Zones.at(p.x, p.z)])
+		await tp(p.x + 1.5, p.z + 7.0, p.x, p.z)
+		main.view.pitch = 0.2
+		await secs(2.0)
+		await RenderingServer.frame_post_draw
+		var im := get_viewport().get_texture().get_image()
+		im.resize(600, 338, Image.INTERPOLATE_LANCZOS)
+		all.append(im)
+	Mobs.peace = false
+	var sheet := Image.create_empty(1800, 338 * ceili(all.size() / 3.0), false, all[0].get_format())
+	for i in all.size(): sheet.blit_rect(all[i], Rect2i(0, 0, 600, 338), Vector2i(i % 3 * 600, i / 3 * 338))
+	sheet.save_png(out.path_join("risings.png"))
 
 ## He rides in from 240 m, a drawn frame a step, and every frame's Folk is timed: what a town costs as it comes near.
 func _comes(hub: String) -> void:

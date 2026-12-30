@@ -25,6 +25,7 @@ static var _stale := true
 static func start(root: Node3D) -> void:
 	_root = root
 	_nodes = {}
+	_stands = {}
 	_taken = {}
 	_things = []
 	_fly = []
@@ -51,6 +52,7 @@ static func spots() -> Array:
 		for s: Variant in l: if s is Dictionary and s.get("kind", "") in ["chest", "herb", "waystone"]: _spots.append(s)
 		for k: Array in [["chest", CHESTS], ["herb", HERBS]]:
 			if not _spots.any(func(s: Dictionary) -> bool: return s.kind == k[0]): _strew(k[0], k[1])
+		_spots.append_array(Data.table("npcs").get("wayside", []))
 	return _spots
 
 static func _strew(kind: String, many: int) -> void:
@@ -88,7 +90,34 @@ static func places(id: String, area: Dictionary, many: int) -> Array:
 static func _good(x: float, z: float) -> bool:
 	if World.water(x, z) > World.height(x, z) + 0.15 or World.normal(x, z).y < 0.80: return false
 	var p := World.push(Vector3(x, World.height(x, z), z), 0.5)
-	return Vector2(p.x - x, p.z - z).length() < 0.05
+	return Vector2(p.x - x, p.z - z).length() < 0.05 and not _in_bush(x, z)
+
+## Under a bush nobody finds a flower: whatever grows there (Plants, in blocks) and is higher than a boot, as wide as it is.
+const BLOCK := 64.0
+static func _in_bush(x: float, z: float) -> bool:
+	var keys := {}
+	for i: float in [-3.0, 3.0]: for j: float in [-3.0, 3.0]: keys["%d_%d" % [floori((x + i - Land.x0) / BLOCK), floori((z + j - Land.x0) / BLOCK)]] = true
+	for k in Plants.kinds:
+		if k.tall < 0.45 or k.tall > 3.6: continue
+		for key: String in keys:
+			if not k.first.has(key): continue
+			var o: PackedFloat32Array = k.first[key]
+			for u in range(0, o.size() - 15, 16):
+				var r: float = k.wide * o[u + 15] * 0.8 + 0.25
+				if absf(o[u + 3] - x) < r and absf(o[u + 11] - z) < r and o[u + 15] > 0.0: return true
+	return false
+
+## Where a chest or a herb of the land really stands: at its place, or a step or three aside if something grows there. Vector2.INF: nowhere.
+static var _stands := {}
+static func _aside(s: Dictionary) -> Vector2:
+	if not _stands.has(s.id):
+		_stands[s.id] = Vector2.INF
+		for i in 17:
+			var at := Vector2(float(s.x), float(s.z)) + (Vector2.from_angle(i * TAU / 8.0) * (1.7 if i < 9 else 3.4) if i else Vector2.ZERO)
+			if _good(at.x, at.y):
+				_stands[s.id] = at
+				break
+	return _stands[s.id]
 
 static func _want() -> void:
 	_stale = false
@@ -130,8 +159,8 @@ static func _round(at: Vector3) -> void:
 		if not _nodes.has(t.id) and Vector2(t.at.x - at.x, t.at.z - at.z).length() < SEE and not _gone(t.id) and Models.ready(_model(t.id, "", t.of)): _make(t.id, t.at, Quests.thing(t.of), t)
 	for s: Dictionary in spots():
 		if s.kind == "waystone" or _nodes.has(s.id) or absf(float(s.x) - at.x) > SEE or absf(float(s.z) - at.z) > SEE or _gone(s.id): continue
-		if not _good(float(s.x), float(s.z)) or not Models.ready(_model(s.id, s.kind, "")): continue
-		_make(s.id, Vector3(s.x, 0, s.z), {"looks": s.kind, "glow": "#ffe08a" if s.kind == "chest" else "#8affb0"}, {"spot": s})
+		if _aside(s) == Vector2.INF or not Models.ready(_model(s.id, s.kind, "")): continue
+		_make(s.id, Vector3(_aside(s).x, 0, _aside(s).y), {"looks": s.kind, "glow": "#ffe08a" if s.kind == "chest" else "#8affb0"}, {"spot": s})
 
 static func _model(id: String, looks: String, of: String) -> String: return "quest/" + of if of else "props/chest" if looks == "chest" else "props/herb_%d" % (1 + absi(hash(id)) % 3)
 

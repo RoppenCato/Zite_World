@@ -36,7 +36,7 @@ static func start(root: Node3D) -> void:
 	if _hears: return
 	_hears = true
 	var b := Bus.it
-	b.used.connect(func(_id: String) -> void: off())
+	b.used.connect(func(id: String) -> void: if not id.begins_with("potion:"): off())      # a potion or an elixir is drunk in the saddle; for bread and water he gets down (Extras._eat)
 	b.cast_began.connect(func(u: Unit, _id: String, _s: float) -> void: if u == Combat.hero: off())
 	b.felled.connect(func(u: Unit, _by: Unit) -> void: if u != null and u.id == "zithrael": _his("mount_starwyrm", "The Starwyrm is free, and has decided to stay with you"))
 	b.got.connect(func(i: Dictionary, _n: int) -> void: if i.get("kind", "") == "mount": _out_of_bag.call_deferred(i.id))

@@ -136,7 +136,7 @@ All have stand-ins of the right size (`tools/places/trades.py`). Used in every t
 
 ## Later: the Dawn Stair in the Golden Sands (Robin's additions, 6; Chuck)
 
-Stand-ins in `tools/places/dawn.py`. Made are all (drops 40 and 44) but the needle and the landing; those would be a gift. Sandstone, lapis, gold; the way up a mesa 60 m high, seen from the road to Gull's Rest.
+Stand-ins in `tools/places/dawn.py`. All are made (drops 40, 44, 45). Sandstone, lapis, gold; the way up a mesa 60 m high, seen from the road to Gull's Rest.
 
 | Id | Size | What |
 | --- | --- | --- |

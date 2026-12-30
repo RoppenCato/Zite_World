@@ -17,6 +17,9 @@ var leap := [0.0, ""]
 var _kept := 0
 
 func play() -> void:
+	if DisplayServer.get_name() == "headless":      # it counts the points of drawn pictures, and none are drawn without a screen
+		want(false, "back needs the card")
+		return
 	Save.began = true
 	if str(Main.args.get("who", "")) == "warrior": warrior(20)
 	else: magician(12)

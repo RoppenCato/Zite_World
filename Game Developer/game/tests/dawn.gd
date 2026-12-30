@@ -4,6 +4,8 @@ extends Bot
 
 const D := "dawn"
 
+var _third := -1.0      ## when the third one lit
+
 func _dragons() -> int: return Combat.others.filter(func(u: Unit) -> bool: return u is Dawnling).size() + (1 if Dawnling.it else 0)
 
 func _talk(words: Array) -> void:
@@ -53,7 +55,9 @@ func _strike(s: String, spell: String) -> void:
 	Combat.aim_at(u)
 	await until(func() -> bool: return Combat.ready(spell).can, 8.0)
 	Combat.use(spell)
-	await secs(4.0)
+	for i in 40:
+		await secs(0.1)
+		if _third < 0.0 and DawnScene.SMALL.keys().all(DawnScene.shines): _third = Combat.clock
 
 func _light_all() -> void:
 	for q: Array in [["fire", "m_fireball"], ["frost", "m_frostbolt"], ["thunder", "m_thunderbolt"]]:
@@ -79,12 +83,12 @@ func play() -> void:
 		want(Quests.state(id) == "taken", "%s is taken (%s)" % [id, Quests.state(id)])
 		await _shut()
 		if id == "gs_sparks": for i in 12: _fell("sand_spirit")
-		else: for q: Array in [["junk_dragon_1", 6], ["junk_sand_1", 7], ["junk_insect_3", 3]]: Sheet.give(Items.make(q[0]), q[1])
+		else: for q: Array in [["junk_undead_1", 3], ["junk_sand_1", 4], ["junk_insect_3", 3]]: Sheet.give(Items.make(q[0]), q[1])
 		await step(4)
 		want(Quests.state(id) == "ready", "%s is done (%s)" % [id, Quests.state(id)])
 		await _talk(["Thank you"])
 		want(Quests.state(id) == "done", "%s is handed in (%s)" % [id, Quests.state(id)])
-		if id == "gs_made": want(Sheet.count("junk_dragon_1") == 0 and Sheet.count("junk_sand_1") == 1, "he took what he had asked for and no more")
+		if id == "gs_made": want(Sheet.count("junk_undead_1") == 0 and Sheet.count("junk_sand_1") == 1, "he took what he had asked for and no more")
 		await step(8)
 		await _shut()
 	if Quests.state("gs_dawn") == "open": await _talk(["I will do it", "I'll do it"])
@@ -94,12 +98,27 @@ func play() -> void:
 	await _stand("fire", 7.0)
 	await secs(1.5)
 	if Main.args.has("pics"): await pic("before")
+	Combat.aim_at(DawnScene._hits.get("fire"))
+	Combat.attack(true)
+	want(await until(func() -> bool: return DawnScene._hits.fire._tickled, 8.0) and not DawnScene.shines("fire"), "her staff tickles it, and that is all")
+	Combat.attack(false)
 	await _strike("fire", "m_frostbolt")
-	want(not DawnScene.shines("fire"), "the wrong spell does not light it")
+	want(not DawnScene.shines("fire") and DawnScene._hits.fire._said > 0.0, "the wrong spell does not light it, and it says so")
+	want(not Combat.hero.in_fight, "a crystal is no fight")
+	want(DawnScene._warm == 0.0, "the great one is dark")
+	_third = -1.0
 	await _light_all()
 	want(DawnScene._hits.is_empty(), "nothing is left to strike")
+	want(DawnScene._warm > 0.2, "the great one glows at once (%.2f)" % DawnScene._warm)
+	for i in 4:      # as she stands, the great one at her back; then she turns round to it
+		if i == 2: look_at_(DawnScene._at.great.x, DawnScene._at.great.z)
+		if Main.args.has("pics") and DawnScene.phase == "": await pic("waits_%d" % i, true)
+		var h := Combat.hero
+		say("%.1f s after the third: quiet for %.1f, fight %s, casts %s, board '%s', glow %.2f" % [Combat.clock - _third, DawnScene._still, h.in_fight, not h.cast.is_empty(), Ui.panel, DawnScene._warm])
+		await secs(0.8)
 	# ---- what can go wrong
 	want(await until(func() -> bool: return DawnScene.phase == "opens", 25.0), "it begins by itself when all is quiet")
+	want(_third > 0.0 and Combat.clock - _third < 7.0, "and soon: %.1f s after the third" % (Combat.clock - _third))
 	want(Mobs.peace, "nobody minds him now")
 	await secs(9.0)
 	hero().place(Vector3(828, World.height(828, -300), -300))
@@ -138,6 +157,8 @@ func play() -> void:
 	if want(Ui.panel == "pet_name", "he is asked for its name"):
 		var had: String = Ui.get_panel("pet_name")._field.text
 		want(had != "", "a good one stands there: %s" % had)
+		var q: Variant = UiHud.on_glass(Dawnling.it.at)
+		want(q == null or not Ui.get_panel("pet_name").get_global_rect().has_point(q), "the board is not over it: %s, %s" % [q, Ui.get_panel("pet_name").get_global_rect()])
 		if Main.args.has("pics"): await pic("name")
 		await press_on("That is its name")
 		await step(10)

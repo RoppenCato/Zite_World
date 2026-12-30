@@ -20,33 +20,35 @@ def oriented(L, p, d, k=1.0): return [at(q, p, aim(unit(np.asarray(d, float))), 
 def _():
     """an old dragon's skull whose eyes have opened again as two great night flowers; a sapling grows out of its crown"""
     f = Field((-3.5, -5.6, -.2), (3.5, 4.9, 5.3), .125)
-    f.ell((0, 2.2, 2.75), (2.15, 2.10, 1.75), .3); f.chain([(0, 1.0, 2.45), (0, -1.8, 2.05), (0, -4.1, 1.60)], [1.62, 1.18, .92], .5); f.ell((0, -4.25, 2.05), (.86, .62, .46), .35); f.chain([(0, .8, 4.0), (0, -1.6, 3.15), (0, -3.6, 2.35)], [.30, .24, .16], .35)
+    f.ell((0, 2.2, 2.75), (2.15, 2.10, 1.75), .3); f.chain([(0, 1.0, 2.45), (0, -1.8, 2.05), (0, -4.1, 1.60)], [1.58, 1.02, .72], .45); f.ell((0, -4.30, 1.92), (.68, .58, .42), .30); f.chain([(0, .8, 4.0), (0, -1.6, 3.15), (0, -3.6, 2.35)], [.30, .24, .16], .35)
     for s in (-1, 1):
         f.chain([(s * .75, -1.55, 2.75), (s * 1.70, -.75, 3.45), (s * 2.35, .7, 3.55), (s * 2.25, 2.0, 3.2)], [.24, .44, .46, .3], .28); f.ell((s * 1.75, .75, 1.55), (.72, 1.35, .46), .3); f.ell((s * 1.65, 2.5, 1.15), (.46, .80, 1.0), .3); f.chain([(s * .72, -2.0, 1.55), (s * .66, -4.2, 1.35)], [.34, .30], .25)
-    for s in (-1, 1): f.ell((s * 1.80, -.38, 2.52), (1.02, .92, .84), .12, cut=True); f.ell((s * .46, -4.95, 2.10), (.24, .46, .26), .10, cut=True); f.ell((s * 2.35, 2.25, 2.55), (.55, .62, .46), .12, cut=True)
+    for s in (-1, 1): f.ell((s * 1.80, -.38, 2.52), (1.02, .92, .84), .12, cut=True); f.ell((s * .44, -4.74, 2.12), (.15, .36, .20), .08, cut=True); f.ell((s * 2.35, 2.25, 2.55), (.55, .62, .46), .12, cut=True)
     f.box((0, -2.3, .45), (2.6, 3.1, .62), None, .1, .15, cut=True); f.ell((0, 1.2, .2), (1.35, 2.6, 1.15), .2, cut=True)
     b = blob(f, 3800, BONE); p = b.p; n = b.normals(); dye(b, BONEL, ss(.1, .85, n[:, 2]) * .8); dye(b, BONED, ss(-.1, -.8, n[:, 2]) * .8); q = noise(p[:, 0] * 1.1, p[:, 1] * 1.1, p[:, 2] * 1.1); dye(b, '#a8b4ff', ss(.52, .75, q) * .55)
-    for s in (-1, 1): dye(b, '#5a34b8', ss(1.12, .86, np.linalg.norm((p - [s * 1.80, -.38, 2.52]) / [1.02, .92, .84], axis=1)) * .9); dye(b, INK_, ss(1.25, .9, np.linalg.norm((p - [s * .46, -4.95, 2.10]) / [.24, .46, .26], axis=1)) * .85)
+    for s in (-1, 1): dye(b, '#5a34b8', ss(1.12, .86, np.linalg.norm((p - [s * 1.80, -.38, 2.52]) / [1.02, .92, .84], axis=1)) * .9); dye(b, INK_, ss(1.25, .9, np.linalg.norm((p - [s * .44, -4.74, 2.12]) / [.15, .36, .20], axis=1)) * .85)
     b.a[:] = .72; L = [b]; T = tree_of(b)
     j = Field((-2.6, -5.2, -.9), (2.6, 3.2, 1.6), .125)
-    for s in (-1, 1): j.chain([(s * 1.72, 2.5, .75), (s * 1.50, .6, .02), (s * 1.02, -2.6, -.06), (s * .30, -4.2, .02)], [.36, .42, .40, .40], .2)
+    for s in (-1, 1): j.chain([(s * 1.72, 2.5, .75), (s * 1.50, .6, .02), (s * .90, -2.6, -.06), (s * .22, -4.3, .02)], [.36, .42, .40, .40], .2)
     j = blob(j, 700, BONE); dye(j, BONEL, ss(.2, .9, j.normals()[:, 2]) * .7); dye(j, BONED, ss(.1, -.4, j.p[:, 2])); j.a[:] = .74; L.append(j)
     for s in (-1, 1):
-        for i, t in enumerate(np.linspace(0, 1, 7)): h = (.95, .62, .78, .55, .66, .50, .42)[i]; x, y = s * lerp(.62, 1.20, t), lerp(-4.35, -.55, t); L.append(shine(horn([(x, y, 1.32), (x * 1.04, y - .05, 1.10 - h * .5), (x * .98, y + .06, 1.10 - h)], .19 - .04 * t, 5, '#fff8ff', 3), .62))
-        for i, t in enumerate(np.linspace(.08, .8, 4)): x, y = s * lerp(.55, 1.15, t), lerp(-3.95, -1.1, t); L.append(shine(horn([(x, y, .22), (x * 1.04, y, .75)], .15, 5, '#fff8ff', 2), .62))
+        for i, t in enumerate(np.linspace(0, 1, 7)): h = (.95, .62, .78, .55, .66, .50, .42)[i]; x, y = s * lerp(.46, 1.10, t), lerp(-4.45, -.55, t); L.append(shine(horn([(x, y, 1.32), (x * 1.04, y - .05, 1.10 - h * .5), (x * .98, y + .06, 1.10 - h)], .19 - .04 * t, 5, '#fff8ff', 3), .62))
+        for i, t in enumerate(np.linspace(.08, .8, 4)): x, y = s * lerp(.46, 1.08, t), lerp(-4.0, -1.1, t); L.append(shine(horn([(x, y, .22), (x * 1.04, y, .75)], .15, 5, '#fff8ff', 2), .62))
+        for P, r in (([(s * 2.05, -.35, 3.55), (s * 2.55, .15, 4.05), (s * 2.80, .75, 4.75)], .27), ([(s * 1.95, 1.55, 1.55), (s * 2.60, 2.15, 1.45), (s * 3.05, 2.95, 1.75)], .25), ([(s * 1.75, 2.9, 1.1), (s * 2.25, 3.55, 1.0), (s * 2.5, 4.2, 1.2)], .21)): q = horn(P, r, 6, BONED, 5); e = ss(0, 1, np.linalg.norm(q.p - P[0], axis=1) / np.linalg.norm(np.subtract(P[2], P[0]))); dye(q, BONEL, e); q.a = lerp(.76, .40, e); L.append(q)
         # horns, ringed, their ends like moonlight
-        for P, r, m in (([(s * 1.35, 2.9, 3.75), (s * 2.35, 3.9, 4.75), (s * 3.05, 5.2, 5.05), (s * 3.25, 6.3, 6.05)], .56, 9), ([(s * 1.95, 1.9, 3.1), (s * 2.75, 2.7, 3.35), (s * 3.15, 3.6, 3.95)], .30, 5)): h = horn(P, r, 8, BONED, m * 2, ridges=m); y = h.p[:, 1]; dye(h, BONEL, ss(P[0][1], P[-1][1], y)); h.a = lerp(.80, .34, ss(P[0][1] + .8, P[-1][1], y)); L.append(h)
+        for P, r, m in (([(s * 1.35, 2.9, 3.75), (s * 2.35, 3.9, 4.75), (s * 3.05, 5.2, 5.05), (s * 3.25, 6.3, 6.05)], 0.60, 9), ([(s * 1.95, 1.9, 3.1), (s * 2.75, 2.7, 3.35), (s * 3.15, 3.6, 3.95)], .30, 5)): h = horn(P, r, 8, BONED, m * 2, ridges=m); y = h.p[:, 1]; dye(h, BONEL, ss(P[0][1], P[-1][1], y)); h.a = lerp(.80, .34, ss(P[0][1] + .8, P[-1][1], y)); L.append(h)
         # the eye: a flower, a violet light behind it
         c, d = V(s * 1.62, -.30, 2.55), unit(V(s * .70, -.76, .10)); L.append(glow(ball(tuple(c - d * .30), .62, '#8a3cff', 10, 6), None, .30))
         L += oriented([two(petals(9, 1.02, .52, '#a84cff', 26, '#ffe07a', '#ff9ae8', .30, 1, .16, 3, .22)), two(petals(7, .66, .40, '#ff8ae0', 48, '#ffe07a', '#ffe8ff', .34, 1, .10, 5, .16)), at(ball((0, 0, .20), (.21, .21, .16), '#fff0a8', 9, 5), (0, 0, 0))], c, d); L[-1].a[:] = .04
         g = rng(7 + s)
         for i in range(4): a = i / 3 * 110 - 145; w = V(math.cos(math.radians(a)) * 1.0, 0, math.sin(math.radians(a)) * .9); q = c + d * .10 + np.cross(d, (0, 0, 1)) * w[0] * s + V(0, 0, w[2]); L += oriented([two(leaf(.75, .34, NIGHTL[1], .3, .2, 3, NIGHTL[2], .5))], q, V(s * .4, -.5, -.9) + g.normal(size=3) * .2)
+    for y, z, h, r in ((-4.15, 2.22, 1.05, .27), (-3.25, 2.55, .62, .20), (-2.45, 2.85, .50, .18)): q = horn([(0, y, z - .1), (0, y + h * .12, z + h * .55), (0, y + h * .55, z + h)], r, 6, BONED, 5); e = ss(z, z + h, q.p[:, 2]); dye(q, BONEL, e); q.a = lerp(.74, .40, e); L.append(q)
     # what grows on it
-    g = rng(11); PT = [q for q in (on_top(T, x, y) for x, y in ((.2, 2.6), (-.7, 2.1), (.8, 1.7), (-.3, 1.2), (.5, .6), (-.9, 3.0), (1.1, 2.7), (.1, 3.4), (.25, -1.2), (-.35, -2.6))) if q is not None]
+    g = rng(11); PT = [q for q in (on_top(T, x, y) for x, y in ((.2, 2.6), (-.7, 2.1), (.8, 1.7), (-.3, 1.2), (.5, .6), (-.9, 3.0), (1.1, 2.7), (.1, 3.4), (.35, -1.2), (-.40, -1.9))) if q is not None]
     L += [grass(np.array(PT[:8]) - [0, 0, .05], 46, .52, 3), grass(np.array(PT[8:]) - [0, 0, .04], 14, .34, 4)]
     for i, q in enumerate(PT): L.append(at(starflower(.42 + .12 * (i % 3), .24, i, ('#bfe8ff', '#ffc8f0', '#fff0b0')[i % 3]), q - [0, 0, .04]))
     t0 = on_top(T, -.1, 2.35); L += [pipe([t0 - [0, 0, .3], t0 + [.10, .05, .55], t0 + [-.05, .10, 1.05]], [.15, .10, .06], 6, 6, '#6a78e0')] + [pipe([t0 + [.07, .06, .55], t0 + [s * .42, .1 * s, .95]], [.06, .035], 5, 3, '#6a78e0') for s in (-1, 1)]
-    L.append(lit(crown([(t0[0] - .05, t0[1] + .10, t0[2] + 1.25, .62, .55, .40), (t0[0] + .50, t0[1] + .1, t0[2] + .98, .40, .36, .28), (t0[0] - .52, t0[1] - .1, t0[2] + .96, .42, .38, .28)], ('#4a5cd8', '#5ab8f0', '#c0f4ff'), 150, .34, 5, blossom='#ffd8f4', share=.34), .55))
+    L.append(lit(crown([(t0[0] - .05, t0[1] + .10, t0[2] + 1.25, .62, .55, .40), (t0[0] + .50, t0[1] + .1, t0[2] + .98, .40, .36, .28), (t0[0] - .52, t0[1] - .1, t0[2] + .96, .42, .38, .28)], ('#4a5cd8', '#5ab8f0', '#c0f4ff'), 130, .34, 5, blossom='#ffd8f4', share=.34), .55))
     # strings of light from the brow, a garden in the open mouth and round it
     for i, (x, y, l) in enumerate(((-2.35, .9, .9), (2.40, .7, 1.2), (-2.0, 1.9, 1.3), (2.15, 2.0, .8))): L += [pipe([(x, y, 3.2), (x * 1.05, y, 3.15 - l)], .016, 3, 2, '#8ab8ff'), at(shine(shard(.34, .09, 4, CYAN_, '#e8ffff', .12, i), .10), (x * 1.05, y, 2.85 - l))]
     M = np.array([(x, y, .0) for x, y in ((0, -2.8), (.35, -1.6), (-.4, -.9), (.1, .3), (-1.9, -3.2), (2.0, -2.2), (-2.4, .4), (2.6, 1.0))]); L.append(grass(M, 60, .60, 6))
@@ -171,11 +173,11 @@ def _():
     for z0, z1, r, c in ((-.6, .20, .80, '#6a4cae'), (.20, .42, .58, '#5a64cc')): A = np.arange(6) / 6 * TAU + TAU / 12; o = np.stack([np.cos(A), np.sin(A)], 1); q = crisp(ringed([(z0, o * r), (z1 - .05, o * r), (z1, o * (r - .05))], c), 35); q.a[:] = .80; L.append(q); q = crisp(ringed([(z1 - .07, o * (r + .035)), (z1 + .01, o * (r + .035)), (z1 + .035, o * (r - .05))], PALE_), 35); q.a[:] = .50; L.append(q)
     L.append(shine(at(band(.60, .03, .05, 6, CYAN_), (0, 0, .235), (0, 0, 30)), .08))
     s = turn([(.40, .42), (.27, .62), (.20, 1.1), (.175, 1.6), (.21, 1.98), (.36, 2.12), (.40, 2.20), (0, 2.22)], 12, BLUE_, bump=lambda A, z: .07 * np.cos(A * 6 + z * 1.6) * ss(.5, .7, z) * ss(2.1, 1.9, z)); moonlit(s, .3, 2.2, '#5a44b0', None, '#aab4ff'); dye(s, PALE_, ss(2.15, 2.2, s.p[:, 2])); L += [crisp(s, 45)] + [at(band(r, .07, .06, 14, PALE_, .45), (0, 0, z)) for r, z in ((.225, 1.0), (.205, 1.72), (.40, 2.17))]
-    L += [at(at(rune(k, .30, .16, '#a8fff4', .05), (0, -.228, 1.18)), (0, 0, 0), (0, 0, a)) for k, a in ((0, 0), (1, 120), (3, 240))]
+    L += [at(at(rune(k, .30, .16, '#a8fff4', .05), (0, -.214, 1.18)), (0, 0, 0), (0, 0, a)) for k, a in ((0, 0), (1, 120), (3, 240))]
     c = V(0, 0, 2.93); m = moon(.74, .42, '#ffe8a8', .16, 226, 90, .40); L += [at(m, c)] + [shine(ball((s * .70 * math.cos(math.radians(23)), 0, 2.93 + .74 * math.sin(math.radians(23)) + .02), .055, '#fff8d8', 6, 4), .05) for s in (-1, 1)]
-    A = np.arange(40) / 40 * TAU; k = .33 + .27 * ((1 + np.cos(5 * (A - math.pi / 2))) / 2) ** 1.25; o = np.stack([np.cos(A) * k, np.sin(A) * k], 1); b = slab(o, .24, .07, '#b8fff4', .10); dye(b, '#ffffff', ss(.42, .1, np.linalg.norm(b.p[:, [0, 2]], axis=1)) * .7); dye(b, '#5ae8e8', ss(.34, .46, np.linalg.norm(b.p[:, [0, 2]], axis=1)) * .6); b.a[:] = .10; T = tree_of(b); hit = lambda x, z: np.array(T.ray_cast(Vector((x, -9, z)), Vector((0, 1, 0)))[0]); F = []
-    for e in (-1, 1): F += shut_eye(T, e * .125, .05, .062, '#2a4a9c', .013, False); ch = ball(tuple(hit(e * .21, -.03)), (.042, .012, .030), '#ff9ac0', 6, 4); ch.a[:] = .3; F.append(ch)
-    F.append(pipe([hit(x, z) - [0, .004, 0] for x, z in ((-.05, -.055), (0, -.075), (.05, -.055))], .010, 4, 4, '#2a4a9c')); z0 = 2.93 + .20; L += put([b] + F + put(F, (0, 0, 0), (0, 0, 180)), (0, 0, z0), (0, 8, 0))
+    A = np.arange(40) / 40 * TAU; k = .33 + .27 * ((1 + np.cos(5 * (A - math.pi / 2))) / 2) ** 1.25; o = np.stack([np.cos(A) * k, np.sin(A) * k], 1); b = slab(o, .24, .07, '#b8fff4', .10); dye(b, '#6ae0f0', ss(.15, .0, np.abs(b.p[:, 1])) * .8); b.a[:] = .12; T = tree_of(b); hit = lambda x, z: np.array(T.ray_cast(Vector((x, -9, z)), Vector((0, 1, 0)))[0]); F = []
+    for e in (-1, 1): F += shut_eye(T, e * .120, .135, .058, '#2a4a9c', .013, False); ch = ball(tuple(hit(e * .20, .055)), (.042, .012, .030), '#ff9ac0', 6, 4); ch.a[:] = .3; F.append(ch)
+    F.append(pipe([hit(x, z) - [0, .004, 0] for x, z in ((-.05, .035), (0, .012), (.05, .035))], .010, 4, 4, '#2a4a9c')); z0 = 2.93 + .27; L += put([b] + F + put(F, (0, 0, 0), (0, 0, 180)), (0, 0, z0), (0, 8, 0))
     # the quilt, tucked over its lower half and hanging over the moon's edge, before and behind
     def S(x, z): x, z = np.asarray(x, float), np.asarray(z, float); t = (z / .92 - .5) * 2; d = .30 - .10 * t ** 2 + .02 * np.sin(x * 14); return np.stack([x * (1 + .05 * np.abs(t)), t * .36 + 0 * x, 2.93 - .07 - .26 * np.abs(t) ** 2.2 + .04 * np.cos(x * 9) * np.abs(t) + .06 * np.exp(-(x / .30) ** 2) * (1 - np.abs(t))], -1)
     q = cells(1.02, .92, 6, 8, ('#ff7ab8', '#ffd25a', '#8a6cff', '#7af0e0', '#fff0f8', '#ff9a6a'), 4, gap=0, S=S); X = q.p[q.f]; 

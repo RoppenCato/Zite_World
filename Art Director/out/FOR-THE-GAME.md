@@ -64,6 +64,10 @@ Mesh `dye` is the cloth to tint; untinted it is near white. The tints we suggest
 - While a boss is still calm, hold the first pose of `enter`: Sekhar is then a ruin in the sand, Ankhamet a closed coffin.
 - `sekhar.gd` digs with `cast` and comes up with `attack2`: use `burrow` and `emerge`. `poison_pool` and `tail_line` have movements of their own names.
 - `ankhamet.gd`: `raise_guards` has its own; for `sun_beams` play `sun_beams` once, then keep `cast`. `royal_curse` is there if it is wanted.
+- `hrimgar.gd`: ring_slam, avalanche and axe_throw have their own (today attack2, cast, attack). `isolde.gd`: ice_floor and ice_tomb have their own (today cast).
+- `mawgrim.gd`: the three breaths (`fire_breath`, `frost_breath`, `venom_breath`) and `head_slam` have their own; after half his health play `fourth` once, then the movements that end in `_4`.
+- `mother_murkroot.gd`: `bog_pools` and `false_images` have their own (today attack and cast).
+- Long deaths of common creatures are squeezed too: yeti 2.1, frost_giant 2.6, trolls 1.9.
 - `mob_moves.gd`: the mummy's `drain`, the priest's `mend` and `curse` and the spirit's `whirl` have their own movements; today `cast` is looped.
 
 ## 8. Feet that slide (`paces`)

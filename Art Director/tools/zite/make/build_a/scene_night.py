@@ -31,7 +31,7 @@ E.load = load; E.still = lambda p, s: write(AD + '/work/build_a/' + p.split('/')
 N, V_, X = 'nature/evernight/', 'ruins/evernight/', 'hero/'
 way = lambda x, y: np.asarray(x, float) - 2.6 * np.sin((np.asarray(y, float) + 6) * .09)
 E.SCENES['evernight'] = dict(files=[], mid=(0, 0), view=(-4, -4, 25, 6.0, 50), way=way, wide=2.2, moon=(-24, 24, 8), r=150, sky=230,
-    things=[(V_ + 'moon_gate', 1.0, 13, 0, 1), (V_ + 'armillary', 15.5, 21, 20, 1, 12.5), (V_ + 'dragon_skull', 10.2, -2.0, -34, 1), (V_ + 'great_sword', -11.6, 3.5, 18, 1), (V_ + 'great_sword', -20, 17, -40, .75), (V_ + 'safe_light', -4.4, -7.5, 14, 1), (X + 'hero_m', -.6, -8.6, 200, 1), (X + 'hero_f', -5.9, -6.6, 60, 1),
+    things=[(V_ + 'moon_gate', 1.0, 13, 0, 1), (V_ + 'armillary', 18.5, 19, 20, 1, 14.0), (V_ + 'dragon_skull', 10.4, -2.0, -46, 1), (V_ + 'great_sword', -11.6, 3.5, 18, 1), (V_ + 'great_sword', -20, 17, -40, .75), (V_ + 'safe_light', -4.4, -7.5, 14, 1), (X + 'hero_m', -.6, -8.6, 200, 1), (X + 'hero_f', -5.9, -6.6, 60, 1),
             (N + 'moonwood_a', -27, 9, 0, 1), (N + 'moonwood_b', 28, 6, 0, 1), (N + 'moonwood_c', 24, 32, 0, 1.2), (N + 'moonwood_a', -16, 36, 90, 1.2), (N + 'shard_b', 17.5, -6, 20, .7), (N + 'ruin_column_a', -10, 24, 0, 1)],
     drifts=[([N + 'violetgrass_a', N + 'starflower_a'], 150, 0, -2, 40, 24), ([N + 'nightrose_a', N + 'glowbush_a'], 26, 0, 4, 44, 26)])
 E.SCENES['evernight_far'] = dict(E.SCENES['evernight'], view=(-4, -5, 40, 8.0, 50))

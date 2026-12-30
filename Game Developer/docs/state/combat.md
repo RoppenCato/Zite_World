@@ -60,6 +60,14 @@ An effect that goes on until it is stopped (`_cast _aura _loop`) is either kept 
 
 **Static Charges** (`Does.spark`): a bead each round the hand that casts, thin arcs at hands and staff; they leak away `Does.LEAK` seconds after the fight, and at her fall.
 
+## What springs out of a body (`combat/drops.gd`)
+
+`Mobs.fallen` hands over all that fell: weapons, armour, trinkets, bags, mounts (`Items.flies`) go to `Drops.lay`, the rest stays on the body (`Mob.gift`). The body lies, a beat (`BEAT`; before a legendary one `HUSH` more), then an arc by rarity (`ARC`: 1.2 m and 0.62 s up to 4.8 m and 1.6 s), two bounces, and it turns in its light. A boss's: one after the other in a ring, the best last and on his side. The place is chosen before it flies (`_fits`): level, dry, out of walls and bushes, in sight of the body, to be walked to; if there is none within 13 m it flies to him.
+
+Taken by walking onto it (`TREAD`), E, F when there is nobody to strike, or a click up to 9 m. Bags full: it stays and says so once. Kept with the save ("drops"). Further off than 80 m, rare and better come into his bag as soon as there is room (until then a star on the map); ordinary ones go after 10 minutes at the latest.
+
+Names are drawn by `Drops.Names` under the boards, none over another. Effects `drop_fly loot_glow drop_taken`; sounds `drop_<rarity> drop_land`, and `loot_<rarity>` as it goes into the bag. To see it: `drop legendary`, `drop epic 6 boss` in play=; Try.bat: the first five he fells give one of each colour.
+
 ## The numbers that are felt
 
 | What | Where | Now |
@@ -80,4 +88,4 @@ Never: the eye shaking or turning by itself, a flash over the picture (Robin).
 ## Tried by
 
 `sh tools/run.sh play="cls warrior; lvl 40; gear 40 epic; learn all; dummy 4; target near; rage 100; use w_cyclone; strip c 12,2" out=C:/folder` (words: head of `src/shot.gd`; his looks: `him f hair 2 hair_colour 4 skin 3 face 1`). `sh tools/play.sh fight C:/folder`: both classes at 60, every ability used and looked after (`look=all`, or ids: twelve pictures of each from the side); `gifts`: every talent, trinket and weapon element; `walk`: his feet; `saves`.
-`steep` (eight walls jumped at, four hills walked), `eye` (how far off it can be, zone by zone, and what stops it), `hero` (pictures: both classes at 1, 20, 40, 60, run to fall; `rows= lvl= cls= turn= sex=`), `lairs` (pictures: narrow places with the eye as far off as the wheel goes, four ways round; `places= off= down=`), `back` (his back to a wall, a trunk, a rock, a corner at thirty places, turned right round: how much of the glass is covered, the largest step of the eye; `only= round=1 at=x,z/x,z who=warrior`), `foe` (pictures: how much of a goblin and a boar is to be seen past him; `ways= near= off=`), `click` (a foe seen through an awning, a tent or a roof is taken by a click).
+`steep` (eight walls jumped at, four hills walked), `eye` (how far off it can be, zone by zone, and what stops it), `hero` (pictures: both classes at 1, 20, 40, 60, run to fall; `rows= lvl= cls= turn= sex=`), `lairs` (pictures: narrow places with the eye as far off as the wheel goes, four ways round; `places= off= down=`), `drops` (200 bodies in all lands and every boss's lair: each piece reached and taken; full bags, a save, going away; `n= bosses=0 pics=1`), `back` (his back to a wall, a trunk, a rock, a corner at thirty places, turned right round: how much of the glass is covered, the largest step of the eye; `only= round=1 at=x,z/x,z who=warrior`), `foe` (pictures: how much of a goblin and a boar is to be seen past him; `ways= near= off=`), `click` (a foe seen through an awning, a tent or a roof is taken by a click).

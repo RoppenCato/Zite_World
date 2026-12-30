@@ -9,6 +9,8 @@
 | Armour, 26 sets | finished | six sets of the warrior are over 24,000 triangles, the worst (`_07`) by 1,250; small patches of cloth through the plate in wide movements; in a long stride a speck of skin at the hip when no breastplate is worn |
 | The dawnling, the magician's dragon (`pets/`) | finished (drop 39) | not seen dyed to the school of its breath |
 | The Dawn Stair's crystals, 5 (`ruins/goldsands/dawn_*`) | finished (drop 40) | not seen on the mesa |
+| The Dawn Stair's way, 8 (`ruins/goldsands/dawn_step_a` ... `dawn_floor`) and Gullsrest's `sea_stair`, `jetty_stair` | finished (drop 44) | not seen on the mesa nor in the sea |
+| The stalls: nine roofs (`town/<hub>/booth`), loom, desk, rolls, racks, signs, `chest_sunken` | finished (drop 43) | the cloth of the roofs does not sway |
 | Icons, 771 | finished (28 for the second lot of quest things, drop 38; the dragon, drop 39; 28 for bags, scrolls and elixirs, drop 42) | the warrior's trousers look much alike |
 | Small things quests ask for, 23 (`props/quest/`) | finished (14 in drop 38) | the first nine are half a metre high and sink in high grass; faces on one side only |
 | Creatures of Sunblossom Valley | finished | King Gloop's `split` wants a burst of slime over it; he has no spitting movement |

@@ -14,7 +14,7 @@ The glass is always 900 units high, whatever the screen (16:9: 1600 wide, 3440x1
 | while playing | `hud frames bars plates numbers track mini fanfare portrait` | his frame and his target's, auras, boss bar with acts; two bars of 12, casts, swing, charges; names over heads; numbers by school; the tracker; the small map; level and rare finds |
 | boards at the left | `character book quest_log quest_page talk shop trainer` | one at a time, beside a board at the right |
 | at the right | `bag_board` | the bags, under the small map |
-| in the middle | `talent_board map_board` | alone |
+| in the middle | `talent_board map_board beasts` | alone |
 | the game stands still | `menu settings saves reports ask over` | |
 | under the pointer | `card` | a thing (against what he wears), an ability, a talent, an aura |
 
@@ -44,9 +44,19 @@ A board is a script that extends `UiPanel` (its head says how) and a line in `Ui
 - **Rest**: there is none in this game for now (Roland, GD), so the xp bar shows none.
 - **Picture low, middle, high**: `World.set_picture`, at once; the board says "One moment" first.
 
+## The Book of Beasts (Vera)
+
+J, or the claw among the small buttons. `Ui.open("beasts")`; with `{"mob": id}` at one creature, `{"item": id}` at whoever drops a thing, `{"find": "gloves 20"}` at what is searched.
+
+- **A page for each land** that has creatures (eight; nobody is hunted in the Crownlands): creatures by level and the rare one last at the left, bosses at the right. It opens where somebody new waits, else at the land he stands in.
+- **Night until the first one**: a shape with slow stars in it (`ui/beasts/night.gdshader`), "???", its place and level told. The first time the book is opened after he felled one, its colours rise from the feet in a second; until then the small button and the land's name bear a star. Who was looked at is kept in the save (`Save.keep("beasts")`); how many he felled is `Sheet.felled`. Ribbons at 10, 50, 100, 500.
+- **One creature** (`beasts_page beasts_stage beasts_figure`): alive, turned by the mouse, a click and it strikes; its line (`data/beasts.json`, one for each), its place on a strip of the map, what it drops out of `Loot.of` for his class: its own things and what it leans to large, the rest small. "Show on the map" is `Ui.open("map", {"mob": id}, "beasts")`: the map rings its grounds, and closing it leads back.
+- **The search** knows what people call things (`UiBeastLore.CALLED`); a number is the level of a piece. The nearest to his level first. While he writes the world stands still, or the letters would walk him.
+- **The pictures** are files, so that a page is there at once: `tests/beast_pics.gd` takes them, `tools/ui/beasts.py` trims them into `ui/beasts/`. **A new or changed creature needs a new picture**, a line in `data/beasts.json`, and `sh tools/play.sh beasts` says what is missing.
+
 ## Keys
 
-`Ui.KEYS` for the boards (C P N B L M), 1 to = and with Shift for the bars, V names over all heads, F8 a report, Esc: boards, then the target, then the menu. Moving and fighting: `Hands.KEYS` (Neil). All can be bound anew in the settings.
+`Ui.KEYS` for the boards (C P N B L J M), 1 to = and with Shift for the bars, V names over all heads, F8 a report, Esc: boards, then the target, then the menu. Moving and fighting: `Hands.KEYS` (Neil). All can be bound anew in the settings.
 
 ## Tried by
 
@@ -57,3 +67,4 @@ A board is a script that extends `UiPanel` (its head says how) and a line in `Ui
 - `W= H= MOST=140 T=160 sh tools/play.sh glass C:/folder` (`only=boss,level`, `of=king_gloop,vexweave`): a boss wakes and is to be seen; a real level up in the middle of a fight.
 - `W= H= MOST=200 T=260 sh tools/play.sh pages C:/folder` (`only=title,name,words,keys,quests,fallen`): what Ross met in the first hour: words over words, the first keys, every page of a quest whole, the card beside the board, the title before its city.
 - `sh tools/play.sh faces C:/folder` (`only=still,mobs,heroes`, `clock=0.5`): every creature, every boss and the hero in every hat on two sheets; his own face does not stir while he casts.
+- `W= H= MOST=580 T=600 sh tools/play.sh beasts C:/folder` (`only=lore,open,lands,joy,ones,search,map,save`): the Book of Beasts whole.

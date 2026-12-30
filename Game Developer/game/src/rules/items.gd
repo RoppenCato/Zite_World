@@ -112,19 +112,19 @@ static func _good(id: String) -> Dictionary:
 	var l := int(g.get("level", 1))
 	if g.has("levels"): l = roundi((float(g.levels[0]) + float(g.levels[1])) / 2.0)
 	var junk: bool = g.kind == "junk"
-	var pay := Rules.coins(l) * float(g.get("price", 0.0)) * (1.0 if junk else 0.2)
+	var pay := Rules.coins(l) * float(g.get("price", 0.0)) * (1.0 if junk else 0.25)
 	return {"id": id, "kind": g.kind, "slot": "", "tier": tier_of(l), "level": 1 if junk else l, "rarity": g.get("rarity", "common"), "element": "", "name": g.name, "icon": g.get("icon", id), "model": "", "cls": g.get("cls", ""), "stats": {}, "worth": maxi(1, roundi(pay)) if float(g.get("price", 0.0)) > 0.0 else 0, "seed": 0, "text": g.get("text", ""), "bound": false, "stack": int(g.get("stack", 1)), "use": g.has("use") or g.kind == "mount"}
 
 static func _quest_thing(id: String) -> Dictionary:
 	if not FileAccess.file_exists("res://data/quests.json"): return {}
-	var q: Variant = Data.table("quests").get("_things", {})
+	var q: Variant = Data.table("quests").get("things", {})
 	return q.get(id, {}) if q is Dictionary else {}
 
 static func _unknown(id: String) -> Dictionary:
 	push_warning("Items: there is no %s" % id)
 	return {"id": id, "kind": "junk", "slot": "", "tier": 0, "level": 1, "rarity": "common", "element": "", "name": id.capitalize(), "icon": id, "model": "", "cls": "", "stats": {}, "worth": 0, "seed": 0, "text": "", "bound": false, "stack": 20}
 
-## What a seller asks for it.
+## What a seller asks for it: four times what he pays (docs/folk-ids.md, 5).
 static func price(item: Dictionary) -> int:
 	var g: Dictionary = Data.table("goods").get(item.id, {})
 	if g.has("price") and g.kind != "junk": return maxi(1, roundi(Rules.coins(item.level) * float(g.price)))

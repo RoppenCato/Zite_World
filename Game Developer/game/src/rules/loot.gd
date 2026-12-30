@@ -88,10 +88,11 @@ static func size(level: int) -> int:
 	while i < 6 and int(Data.table("goods")["potion_health_%d" % (i + 1)].level) <= level: i += 1
 	return i
 
-## The trinkets nobody guards: now and then, one he has not, from five levels under the mob to its own.
+## The trinkets of quests that he left lying (he picked something else, or never went): now and then one he has not, from LATE levels after it on.
+const LATE := 10
 static func _by_chance(o: Dictionary, level: int, dice: RandomNumberGenerator) -> void:
 	var can: Array[String] = []
 	var T := Data.table("trinkets")
 	for t: String in T:
-		if T[t] is Dictionary and T[t]["from"] == "chance" and int(T[t].level) <= level and not Sheet.has_any(t): can.append(t)
+		if T[t] is Dictionary and T[t]["from"] == "quest" and int(T[t].level) + LATE <= level and not Sheet.has_any(t): can.append(t)
 	if can: o.items.append(Items.make(can[dice.randi() % can.size()]))

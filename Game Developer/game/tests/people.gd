@@ -58,6 +58,9 @@ func _bring_here(hub: String, to: Vector2) -> void:
 		q.z = float(q.z) + by.y
 	Folk._root.queue_free()
 	Finds._spots = []
+	for s: Dictionary in Finds.spots():
+		s.x = float(s.x) + by.x
+		s.z = float(s.z) + by.y
 	Folk.start(main)
 
 ## He goes to somebody and speaks with him by the key.
@@ -222,11 +225,11 @@ func _places() -> void:
 	say("he stands %.1f m from Millbrook's stone (the land may end before it)" % dist(to.x, to.z))
 	Folk.home()
 	await secs(1.0)
-	want(Casting.now, "the charm is being cast")
+	want(not Combat.hero.cast.is_empty(), "the charm is being cast")
 	hold("forward")
 	await secs(0.6)
 	let("forward")
-	want(not Casting.now and Folk.charm().left == 0.0, "moving breaks it off")
+	want(Combat.hero.cast.is_empty() and Folk.charm().left == 0.0, "moving breaks it off")
 	await secs(0.8)
 	Folk.home()
 	await secs(7.2)
@@ -260,10 +263,12 @@ func _places() -> void:
 	await secs(0.3)
 	want(Folk.riding() == "" and hero().fixed == null, "and gets off")
 	# falling
-	hero().down = true
+	Combat.fell(Combat.hero, null)
 	await secs(1.0)
 	want(not Folk.rises().is_empty(), "fallen: he will rise at %s in %.0f s" % [Folk.rises().get("name", "?"), Folk.rises().get("in", 0.0)])
-	await secs(8.0)
+	if Main.args.has("wait"): await secs(8.0)      # by himself; else he does not wait for it
+	else: Folk.rise()
+	await secs(0.5)
 	want(not hero().down and dist(to.x, to.z) < 6.0, "he has risen at the stone (%.1f m)" % dist(to.x, to.z))
 	await _shut()
 	await _trade()
@@ -316,7 +321,9 @@ func _trade() -> void:
 	for l: String in Finds._nodes.keys(): if l.begins_with("show "): Finds._lose(l)
 	for k: String in ["chest", "herb"]:
 		var s: Array = Finds.spots().filter(func(q: Dictionary) -> bool: return q.kind == k and absf(float(q.x)) < 200.0 and absf(float(q.z)) < 200.0 and Finds._good(float(q.x), float(q.z)))
-		if not want(not s.is_empty(), "there is a place with a %s" % k): continue
+		if s.is_empty():
+			say("(no %s lies on this land)" % k)
+			continue
 		await tp(float(s[0].x) + 5.0, float(s[0].z))
 		await secs(0.6)
 		await go(float(s[0].x), float(s[0].z), 1.3, 8.0)

@@ -424,10 +424,6 @@ func w_unbroken_cast(e: FxOne) -> void:
 # ---- Worldbreaker: a blade of light as tall as a tower
 
 ## The way it stands to the eye, so that one sees its breadth.
-func _to_eye(e: FxOne) -> void:
-	var c := e.fx.get_viewport().get_camera_3d()
-	if c: e.turn(atan2(c.global_position.x - e.at.x, c.global_position.z - e.at.z))
-
 func w_worldbreaker_cast(e: FxOne) -> void:
 	var secs := e.num("t", 1.2)
 	e.hold(0.3)
@@ -440,7 +436,7 @@ func w_worldbreaker_cast(e: FxOne) -> void:
 func w_worldbreaker_area(e: FxOne) -> void:
 	var r := e.wide(9.0)
 	var secs := maxf(0.5, e.num("t", 1.2))
-	_to_eye(e)
+	e.to_eye()
 	e.ground(1, r, secs + 0.2, {"which": 5, "grow": secs * 0.5, "turn": 0.6})
 	e.ground(11, r * 1.1, secs + 0.1, {"grow": secs, "a": 0.6})
 	e.ground(0, r, secs + 0.1, {"a": 0.6, "grow": secs})
@@ -462,7 +458,7 @@ func w_worldbreaker_area(e: FxOne) -> void:
 func w_worldbreaker_hit(e: FxOne) -> void:
 	var r := e.wide(9.0)
 	var tall := 10.0
-	_to_eye(e)
+	e.to_eye()
 	e.ice("blade", Vector3(tall * 0.72, tall, tall * 0.72), 1.5, {"at": Vector3(0, -1.2, 0), "there": true, "within": 1.6})
 	e.beam(1, e.at + Vector3(0, -1.0, 0), e.at + Vector3(0, tall * 0.92, 0), 1.7, 1.4, {"w1": 1.2, "a": 0.42})
 	e.beam(2, e.at, e.at + Vector3(0, 40, 0), 2.4, 0.7, {"a": 0.5})

@@ -1,5 +1,0 @@
---- a/game/src/snd.gd
-+++ b/game/src/snd.gd
-@@ func _play(n: String, loud: float, pitch: float, where: Variant, bus := "") -> void:
--	if loud <= 0.0 or clock - float(said.get(n, -9.0)) < GAP.get(n, 0.018): return
-+	if loud <= 0.0 or clock - float(said.get(n, -9.0)) < float(e.get("gap", GAP.get(n, 0.018))): return

@@ -87,8 +87,8 @@ static func music(n: String) -> void:
 	if here(): it.wish = n
 static func has_music(n: String) -> bool: return here() and (it.index.music.has(n) or it.index.music.has("music_" + n))
 static func beds_of(begins: String) -> Array: return it.beds.keys().filter(func(n: String) -> bool: return n.begins_with(begins)) if here() else []
+static var fires: Array[Vector3] = []       ## fires that are an effect: whoever lights one adds it here, and takes it out again. Those of the places: Lamps
 static var fighting := false                ## he fights: no new piece begins (Score sets it), but a boss's own
-static var fires: Array[Vector3] = []       ## where fires burn: whoever lights one adds it here, and takes it out again
 
 static func volume(kind: String, v: float) -> void:
 	levels()[kind] = clampf(v, 0.0, 1.0)
@@ -315,7 +315,7 @@ func _look() -> void:
 	for k: String in ["rain", "snow"]: if not _given.has(k): env[k] = clampf(float(N.get(k, 0.0)), 0.0, 1.0)
 	if not _given.has("wind"): env.wind = clampf(0.42 * float(N.get("wind", 1.0)), 0.0, 1.0)      # 1 is an ordinary day, 2.4 a snowstorm
 	if not _given.has("fire"):
-		var f: Variant = null
+		var f: Variant = Lamps.fire_near(p, 14.0)      # campfires, hearths, braziers: whatever the places have lit
 		for q in fires: if p.distance_to(q) < 14.0 and (f == null or p.distance_to(q) < p.distance_to(f)): f = q
 		env.fire = clampf(1.15 - p.distance_to(f) / 12.0, 0.0, 1.0) if f is Vector3 else 0.0
 		env.fire_at = f if f is Vector3 else null
@@ -395,7 +395,7 @@ func _music(dt: float) -> void:
 	var p := wish if wish else "night" if env.night > 0.6 else "village" if _town else "day"
 	if index.music.has("music_" + p): p = "music_" + p
 	var great := p.contains("boss") or p.ends_with("title")      # these begin at once and go round
-	if fighting and not great and clock < due + LONG: rest = maxf(rest, clock + randf_range(6.0, 14.0))      # what plays goes on; a new one waits for the end of the fight, but not for ever: he who goes from fight to fight has music too
+	if fighting and not great and clock < due + LONG: rest = minf(maxf(rest, clock + randf_range(6.0, 14.0)), due + LONG)      # what plays goes on; a new one waits for the end of the fight, but not for ever: he who goes from fight to fight has music too
 	if p != "" and not index.music.has(p): p = "day" if wish != "none" else ""
 	if p != _of:       # he has come to another place: soon there may be a piece, and at the start screen at once
 		_of = p

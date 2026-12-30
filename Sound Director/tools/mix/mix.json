@@ -2,6 +2,16 @@
  "_": "The mix, by what was measured in the running game (tools/mix/): how many dB each family goes up or down over what its render wrote. fixed: rows of the starter, whose own numbers these are. gap: seconds before the same name sounds again (read by snd.gd once it has the line in out/drop-8-mix/NOTES.md). pack.py lays it on. Melvin, SD, 2026-12-30",
  "music": [
   [
+   "boss_zithrael_2",
+   9,
+   "his second act was softer than the first and the third"
+  ],
+  [
+   "boss_zithrael.*",
+   6.5,
+   "the air of the Evernight is thicker than any other"
+  ],
+  [
    "boss_.*",
    5.5,
    "under the blows of a boss it was 13 dB down; with 7 it was only 4"
@@ -13,6 +23,16 @@
   ]
  ],
  "sounds": [
+  [
+   "(@boss)_hurt",
+   1,
+   "rare now (gap), so it should be heard over the blow"
+  ],
+  [
+   "air_evernight",
+   -1.5,
+   "two or three over all other airs"
+  ],
   [
    "(?!hero|m_|w_|rare_).*_hurt",
    -2,
@@ -106,9 +126,24 @@
    "a pack that wakes together was one great noise: two wolves 0.03 s apart"
   ],
   [
-   "(?!hero|m_|w_).*_(tell|attack|death)",
+   "(?!hero|m_|w_).*_attack",
+   0.3,
+   "Vexweave's young bit 51 times a minute"
+  ],
+  [
+   "(?!hero|m_|w_).*_(tell|death)",
    0.12,
    "two at once are one, louder"
+  ],
+  [
+   "slowed",
+   5,
+   "Vexweave's web lays it on him anew every second"
+  ],
+  [
+   "dazed|silenced|frozen",
+   0.5,
+   "five frozen at once are one sound"
   ]
  ]
 }

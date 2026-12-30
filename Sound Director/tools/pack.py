@@ -44,13 +44,13 @@ def table(name):
 def mix(S, U, M):
     """The levels as the running game wants them (tools/mix/mix.json), laid over what each render wrote down."""
     X = json.load(open(os.path.join(HERE, "mix", "mix.json"), encoding="utf-8")); ours = {(m.get("key", n), bool(m.get("music"))) for n, m in M.items()}
+    boss = "|".join(n[:-5] for n in S if n.endswith("_rage"))
     for d, music, rules in ((S, False, X["sounds"]), (U, True, X["music"])):
         for n in d:
             if (n, music) not in ours: continue
             for r, by, _ in rules:
-                if re.fullmatch(r, n): d[n] = dict(d[n], g=round(min(1.4 if not music else 1.0, d[n]["g"] * 10 ** (by / 20)), 4)); break
+                if re.fullmatch(r.replace("@boss", boss), n): d[n] = dict(d[n], g=round(min(1.4 if not music else 1.2, d[n]["g"] * 10 ** (by / 20)), 4)); break
     for n, v in X["fixed"].items(): S[n] = {**S[n], **v}
-    boss = "|".join(n[:-5] for n in S if n.endswith("_rage"))
     for n in S:
         for r, secs, _ in X["gap"]:
             if re.fullmatch(r.replace("@boss", boss), n): S[n] = dict(S[n], gap=secs); break

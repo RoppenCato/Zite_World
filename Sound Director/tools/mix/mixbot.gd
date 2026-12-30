@@ -27,11 +27,13 @@ func play() -> void:
 		c.buffer_length = 2.0
 		AudioServer.add_bus_effect(AudioServer.get_bus_index(b), c)
 		ears[b] = c
-	for s: String in str(Main.args.get("scene", "camp")).split(","):
-		if has_method("_" + s): await _scene(s)
-		else: say("!! no scene " + s)
+	var all := str(Main.args.get("scene", "camp")).split(",")
+	var secs_ := str(Main.args.get("for", "60")).split(",")
+	for i in all.size():
+		if has_method("_" + all[i]) or all[i].begins_with("boss_"): await _scene(all[i], float(secs_[mini(i, secs_.size() - 1)]))
+		else: say("!! no scene " + all[i])
 
-func _scene(s: String) -> void:
+func _scene(s: String, long: float) -> void:
 	var to := out.path_join(str(Main.args.get("as", "")) + s)
 	DirAccess.make_dir_recursive_absolute(to)
 	for b: String in PARTS: tape[b] = FileAccess.open(to.path_join(b.to_lower() + ".f32"), FileAccess.WRITE)
@@ -40,7 +42,8 @@ func _scene(s: String) -> void:
 	_beds_at = 0.0
 	_heard = {}
 	keep = false
-	await call("_" + s, float(Main.args.get("for", "60")))
+	if s.begins_with("boss_"): await _boss(long, s.trim_prefix("boss_"))
+	else: await call("_" + s, long)
 	on = false
 	for b: String in PARTS: tape[b].close()
 	list.store_line("most voices at once\t%d" % _most)
@@ -99,7 +102,7 @@ func _pull() -> void:
 		_beds_at = t + 1.0
 		var l := []
 		for n: String in S.beds: if S.beds[n].v > 0.001: l.append("%s=%.1f" % [n, S._db(S.beds[n].v * S.beds[n].g)])
-		list.store_line("%.2f\tbeds\t%s\tmusic %s" % [t, " ".join(l), ("%s %.2f" % [S.now.of, S.now.v]) if S.now else "-"])
+		list.store_line("%.2f\tbeds\t%s\tmusic %s\t%s" % [t, " ".join(l), ("%s %.2f" % [S.now.of, S.now.v]) if S.now else "-", "fight" if Combat.hero and Combat.hero.in_fight else ""])
 
 func goes(id: String) -> void:
 	Folk.to(id)
@@ -191,17 +194,35 @@ func _mage60(s: float) -> void:
 	say("cast: %s" % " ".join(used))
 	say("not cast: %s" % ", ".join(missed))
 
-func _boss(s: float) -> void:
+## Any boss by scene=boss_<id>. One of more acts than two is brought to each of them in the time there is: his health is set down, the change is his own.
+func _boss(s: float, who := "") -> void:
+	if who == "": who = str(Main.args.get("who", "skarn"))
 	World.at_hour(14.0)
 	World.set_weather("clear", true)
-	warrior(23, true, "epic")
+	warrior(int(Data.table("bosses")[who].level), true, "epic")
 	keep = true
-	Trial.boss(str(Main.args.get("who", "skarn")))
+	var b := Trial.boss(who) as Boss
+	if b == null: return say("!! no boss " + who)
 	await secs(0.5)
 	roll()
+	var n := b.acts.size()
 	while t < s:
-		await fight(s - t)
-		await secs(0.5)
+		var k := int(t / s * n)
+		if k > b.act and not b.dead and b.share() > float(b.acts[b.act + 1].at): b.hp = b.hp_max * float(b.acts[b.act + 1].at) - 1.0
+		await fight(minf(6.0, s - t))
+		await secs(0.1)
+	say("%s: act %d of %d, %d of 100 left" % [who, b.act + 1, n, roundi(b.share() * 100.0)])
+
+## From fight to fight without a rest: does a song still come?
+func _grind(s: float) -> void:
+	World.at_hour(12.0)
+	World.set_weather("clear", true)
+	warrior(5, true, "common")
+	keep = true
+	Trial.area("windmill_fields")
+	await secs(1.5)
+	roll()
+	await battle(s, ["meadow_wolf", "wild_boar", "goblin_scavenger"], 2, 5)
 
 ## Whoever is there, and new ones when they are down.
 func battle(s: float, who: Array, many: int, level: int) -> void:

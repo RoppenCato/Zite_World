@@ -18,7 +18,7 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `monkey` * | presses everything at random: `minutes=10 seed=3` | 1 min |
 | `mobs` | every kind of mob: comes, strikes, uses its special, falls | 2 min |
 | `bosses` | every boss through all its acts, and home again when one flees (`only=skarn`) | 5 min |
-| `folk_check` | every quest can be done, in order, by both classes | 10 s |
+| `sh tools/folk.sh` | every quest can be done, in order, by both classes; everybody and everything a quest names is there (4,800 looks) | 10 s |
 | `life` | **lives a whole life**: hunts what is of his level, wears, learns, goes on; tells for each level how it went. `class=warrior from=1 to=12 kinds=1`, with `T=580 MOST=560` before it | 1 min a level |
 | `frames` | frame time in every zone, in real time. The card must be free | 3 min |
 | `light`, `fx`, `kit`, `icons` | pictures: the light, every effect, every building, every icon | |

@@ -67,6 +67,11 @@ func _risings() -> void:
 		var im := get_viewport().get_texture().get_image()
 		im.resize(600, 338, Image.INTERPOLATE_LANCZOS)
 		all.append(im)
+	for id: String in ["sb_drops", "sb_dress", "sb_talent"]:
+		var c := Quests.card(id)
+		say("%s: %s / %s" % [id, c.say.replace("\n", " "), c.tasks[0].words])
+	want(Quests.card("sb_dress").tasks[0].words.ends_with("(%s)" % Ui.key_of("bag")) and Ui.key_of("bag") != "", "the task says the key")
+	hero().visible = false
 	for id: String in ["nils", "chest_wayside", "herb_wayside_1", "herb_wayside_2"]:
 		var p := Vector3.ZERO
 		if id == "nils": p = Folk.people[id].at
@@ -76,11 +81,22 @@ func _risings() -> void:
 		say("%s at %.0f %.0f, on %s, zone %s" % [id, p.x, p.z, World.ground(p.x, p.z), Zones.at(p.x, p.z)])
 		await tp(p.x + 1.5, p.z + 7.0, p.x, p.z)
 		main.view.pitch = 0.2
-		await secs(2.0)
+		if id == "nils":
+			Sheet.set_level(3)
+			await secs(1.0)
+			Folk.speak("nils")
+			await secs(1.0)
+			want(Quests.state("sb_nephew") == "open", "he has something to ask")
+		else:
+			Ui.shut()
+			main.view.want = 4.0
+			main.view.far = 4.0
+			await secs(2.0)
 		await RenderingServer.frame_post_draw
 		var im := get_viewport().get_texture().get_image()
 		im.resize(600, 338, Image.INTERPOLATE_LANCZOS)
 		all.append(im)
+	hero().visible = true
 	Mobs.peace = false
 	var sheet := Image.create_empty(1800, 338 * ceili(all.size() / 3.0), false, all[0].get_format())
 	for i in all.size(): sheet.blit_rect(all[i], Rect2i(0, 0, 600, 338), Vector2i(i % 3 * 600, i / 3 * 338))

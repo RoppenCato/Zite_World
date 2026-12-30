@@ -10,9 +10,9 @@ func play() -> void:
 			if s == null or s.get_length() < 0.01: say("!! %s of '%s' does not open" % [f, n])
 	for n: String in I.music: for f: String in I.music[n].f: if Snd.it._stream(f) == null: say("!! %s does not open" % f)
 	say("%d sounds, %d kinds of music" % [I.sounds.size(), I.music.size()])
-	var r := RegEx.create_from_string("Snd\\.(?:play|at|cut|bed)\\(\"([a-z_0-9]+)\"")
+	var r := RegEx.create_from_string("Snd\\.(?:play|at|cut|bed)\\(\"([a-z_0-9]+)\"( \\+)?")
 	for f in _scripts("res://src"):
-		for m in r.search_all(FileAccess.get_file_as_string(f)): want_quiet(_is(I.sounds, m.get_string(1)), "%s asks for '%s', and there is none" % [f, m.get_string(1)])
+		for m in r.search_all(FileAccess.get_file_as_string(f)): want_quiet(I.sounds.has(m.get_string(1)) if m.get_string(2) == "" else I.sounds.keys().any(func(n: String) -> bool: return n.begins_with(m.get_string(1))), "%s asks for '%s', and there is none" % [f, m.get_string(1)])
 	Snd.heard.clear()
 	var s := World.spot("start")
 	await tp(s.x, s.z)
@@ -34,10 +34,6 @@ func play() -> void:
 	say("round him: %s" % str(Snd.it.env))
 
 func want_quiet(ok: bool, t: String) -> void: if not ok: say("!! " + t)
-
-## "loot_" + rarity: a name put together is right when any sound begins so
-func _is(sounds: Dictionary, n: String) -> bool:
-	return sounds.has(n) or (n.ends_with("_") and sounds.keys().any(func(k: String) -> bool: return k.begins_with(n)))
 
 func _once(l: Array) -> Array:
 	var o := []

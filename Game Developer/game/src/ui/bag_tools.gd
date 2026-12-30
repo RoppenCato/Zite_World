@@ -9,17 +9,29 @@ static func item(i: int) -> Dictionary: return at(i).get("item", {})
 static func room() -> int:
 	return Sheet.bag_free()
 
+## Sheet.windows: the main bag first, then each peg's that has a bag: [{"peg": -1, "from": 0, "n": 48}, ...]
+static func peg(k: int) -> Dictionary: return Sheet.bags[k]
+static func is_bag(it: Dictionary) -> bool: return it.get("kind", "") == "bag"
+
+static func hang(i: int, k := -1) -> void: _say(Sheet.hang(i, k), "bag_open")
+static func unhang(k: int) -> void: _say(Sheet.unhang(k), "bag_close")
+
+static func _say(no: String, snd: String) -> void:
+	if no: Bus.it.refused.emit(no)
+	else: Ui.sound(snd)
+	for n: String in ["bag", "character"]: Ui.fresh(n)
+
 static func cell(i: int) -> Dictionary:
 	var p := at(i)
 	if p.is_empty(): return {}
 	var o := cell_of(p.item, int(p.get("n", 1)))
 	o["up"] = better(p.item)
-	return o
+	return UiScrolls.shown(o, p.item)
 
 static func cell_of(it: Dictionary, n := 1) -> Dictionary:
 	if it.is_empty(): return {}
 	var why := why_not(it)
-	return {"icon": icon(it), "n": n, "rarity": it.get("rarity", "common"), "tint": Color(1.0, 0.42, 0.38) if why else Color.WHITE}
+	return {"icon": icon(it), "n": n, "plus": Items.plus(it) if Items.takes_scrolls(it) else 0, "rarity": it.get("rarity", "common"), "tint": Color(1.0, 0.42, 0.38) if why else Color.WHITE}
 
 static func icon(it: Dictionary) -> String: return str(it.get("icon", "")) if it.get("icon", "") else str(it.get("id", ""))
 
@@ -50,6 +62,8 @@ static func act(i: int) -> void:
 	var it := item(i)
 	if it.is_empty(): return
 	if "shop" in Ui.shown: return sell(i)
+	if is_bag(it): return hang(i)
+	if UiScrolls.is_scroll(it): return UiScrolls.pick(i)
 	if it.get("slot", ""):
 		wear(i)
 		return

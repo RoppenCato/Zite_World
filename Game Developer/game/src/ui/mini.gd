@@ -47,6 +47,9 @@ func _draw() -> void:
 		u.append(c + d * k)
 	draw_polygon(p, PackedColorArray([Color(0.92, 0.94, 1.0)]), u, t)
 	var px := R / _seen
+	for f in Folk.list: if not UiMap.serves(Folk.people[f.id]): _dot(m, h, f.at, px, Color("8fe07a"), 2.6)
+	for f in Mobs.list:
+		if not f.dead and f.at.distance_to(h.at) < 60.0: _dot(m, h, f.at, px, UiLook.hue("foe") if f != Combat.target else UiLook.hue("crit"), 2.6 if f != Combat.target else 3.6)
 	var L := UiMap.marks()
 	var near := L.filter(func(q: Dictionary) -> bool: return q.kind != "area" and Vector2(q.at.x - h.at.x, q.at.z - h.at.z).length() * px < R + 30.0)
 	_spread(near, px)
@@ -63,9 +66,6 @@ func _draw() -> void:
 			if q.get("dim", false) or not (q.kind == "?" or q.kind == "waystone" and d.length() < R * 3.0): continue      # its rim shows the way to what can be handed in, not every quest of the land
 			d = d.normalized() * (R - 9.0)
 		UiMap.draw_mark(self, q, m + d, 0.74 if q.kind in UiMap.SERVES else 0.82)
-	for f in Folk.list: if not UiMap.serves(Folk.people[f.id]): _dot(m, h, f.at, px, Color("8fe07a"), 2.6)
-	for f in Mobs.list:
-		if not f.dead and f.at.distance_to(h.at) < 60.0: _dot(m, h, f.at, px, UiLook.hue("foe") if f != Combat.target else UiLook.hue("crit"), 2.6 if f != Combat.target else 3.6)
 	UiMap.draw_him(self, m, h.yaw, 0.9)
 	UiLook.put(self, "ring", m, R * 240.0 / 106.0)
 	UiLook.write(self, "N", m + Vector2(0, -R + 14.0), 13, UiLook.hue("head"), UiLook.strong, 0.5, 2.5)

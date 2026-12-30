@@ -126,8 +126,9 @@ func _send(e: InputEvent) -> void:
 	Input.parse_input_event(e)
 	Input.flush_buffered_events()
 
-func key(c: int, on := true) -> void:
+func key(c: int, on := true, shift := false) -> void:
 	var e := InputEventKey.new()
+	e.shift_pressed = shift
 	e.physical_keycode = c as Key
 	e.keycode = c as Key
 	e.pressed = on
@@ -140,7 +141,7 @@ func tap(c: int) -> void:
 ## The key or button an act lies on.
 func hold(name_: String, on := true) -> void:
 	for e in InputMap.action_get_events(name_):
-		if e is InputEventKey: return key(e.physical_keycode, on)
+		if e is InputEventKey: return key(e.physical_keycode, on, e.shift_pressed)      # the upper bar lies on Shift
 		if e is InputEventMouseButton: return button(e.button_index, on)
 
 func let(name_: String) -> void: hold(name_, false)

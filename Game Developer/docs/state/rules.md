@@ -23,7 +23,7 @@ Owner: Norm. Code `game/src/rules/`, tables `game/data/` (`abilities classes cur
 **Prices**: a stall asks `Items.price(item)`, four times what it pays (`worth`); at the first levels the rounding makes it a little less or more.
 **Trinkets**: nineteen from the bosses, nine from quests (`from`). One he left lying at a quest may fall to him by chance from ten levels after it.
 **For the play words** (Roland, GD): `Sheet.make(name, cls, look)`, `Sheet.set_level(l)`, `Sheet.outfit(level, rarity, two_hands, element)`, `Sheet.learn_all()`.
-**Sheet begins by itself** when anybody first asks for it, connects to `Bus.felled` and keeps itself under "sheet". Xp comes from `Bus.felled`; coins and pieces from whoever calls `Loot.roll` once for each fallen one.
+**`Sheet.start()`** at the start of every scene, after `Save.load_settings()` (`main.gd`): it listens to `Bus` and tells Save of "sheet"; called again it changes nothing. A test without the game needs no call: `Sheet.make` does it. Never out of a `_static_init`: Save may not stand yet, and the hero is not saved. Xp comes from `Bus.felled`; coins and pieces from whoever calls `Loot.roll` once for each fallen one.
 
 ## What `numbers` gives
 
@@ -95,23 +95,30 @@ Auras out of it are whole: hand them to `Combat.lay`. Their fields: `of`, `tick`
 | `sprite_dust` | `rage`, or `mana_pct` % |
 | `jarls_horn`, `thunder_drum`, `frozen_tear` | lay `own` |
 
+## The chains in the trees
+
+`needs` in `talents.json`: that talent must be full first (`Talents.why_not`), and cannot be taken from while the other stands (`why_stays`). Four or five a tree. The board draws the arrow straight, or along the row and then down: the places on its way must be empty, `rules_check` looks.
+An older save whose points no longer stand by the rules gets those points back, the rest stay.
+
 ## The tests and the balance bot
+
+`sh tools/run.sh bot=rules_saved`: the sheet through a real save in the game.
 
 `sh tools/rules.sh`: some 46,000 small checks in a few seconds (tables, giving, wearing, full bag, limits, learning, talents, save and load, every thing and every word). `sh tools/rules.sh sim`: the bot, 3 minutes; words after it: `quick mobs trees bosses boss=skarn only=warlord level=30 spell`. A line with `!!` is out of its bounds and the run ends with 1.
 It is a fight in sums (`tests/rules_fight.gd`): the same `Rules` as the game, tenths of a second, distances as a number, a sensible order of skills for each tree, ordinary things (white, green, a blue one). No figure moves in it, so it knows nothing of lag, sight, corners or a hand that is slow.
 **After a change of abilities, talents or things**: `sim fit`, `sim fitmobs`, `sim fit`, `sim fitboss` work out `mob_hp` and `mob_dps` (curves.json), and each mob's and boss's `hp` and `dmg`, and write them; then look at the tables.
 
-**2026-12-30, no fault:**
+**2026-12-30, with the chains, no fault:**
 
 | Tree | A mob of his level | Health it takes | Fell in 840 | Zithrael |
 | --- | --- | --- | --- | --- |
-| Warlord | 6.1 s | 22 % | 1 | 182 s |
-| Berserker | 6.9 s | 25 % | 2 | 165 s |
-| Guardian | 8.5 s | 21 % | 0 | 264 s |
-| Pyromancer | 9.7 s | 22 % | 1 | 235 s |
-| Cryomancer | 8.2 s | 5 % | 0 | 271 s |
-| Stormweaver | 8.1 s | 15 % | 1 | 299 s |
+| Warlord | 6.6 s | 23 % | 3 | 182 s |
+| Berserker | 7.1 s | 26 % | 1 | 174 s |
+| Guardian | 8.4 s | 22 % | 0 | 264 s |
+| Pyromancer | 9.9 s | 23 % | 8 | 234 s |
+| Cryomancer | 8.2 s | 5 % | 0 | 267 s |
+| Stormweaver | 8.0 s | 15 % | 0 | 308 s |
 
-Level 2 in 3 minutes, 10 in 64, 20 in 3.2 hours, 40 in 8.4, 60 in 14.6 (a person is reckoned to fell 58 % of what the bot does, 42 % at the very first).
+Level 2 in 3 minutes, 10 in 64, 20 in 3.3 hours, 40 in 8.6, 60 in 14.7 (a person is reckoned to fell 58 % of what the bot does, 42 % at the very first).
 
-**Known, and let be:** the cryomancer is hardly touched by a single mob (he slows it and walks), the magicians are far better than warriors against five at once, warriors quicker against one. One mob five levels over him is beaten about half the time by a bot that never errs. A mob five levels under him takes a warrior 4 to 6 blows, a magician 2 to 3. Zithrael is easiest for the guardian (even a careless one wins 8 of 8) and the berserker (6 of 8), hardest for the stormweaver (a sensible one wins 2 of 8, a good one all).
+**Known, and let be:** the cryomancer is hardly touched by a single mob (she slows it and walks), right at the edge of what the bot lets pass, the magicians are far better than warriors against five at once, warriors quicker against one. One mob five levels over him is beaten about half the time by a bot that never errs. A mob five levels under him takes a warrior 4 to 6 blows, a magician 2 to 3. Zithrael is easiest for the guardian (even a careless one wins 8 of 8), hardest for the stormweaver (a sensible one wins 3 of 8, a good one all).

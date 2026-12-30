@@ -23,6 +23,7 @@ Owner: Neil. Code `game/src/combat/`, `hero.gd hands.gd view.gd`, `src/body/`; t
 - `Combat.harm(mob, Combat.hero, amount, {"id": "<mob>_<special>" or "swing", "school", "dot", "spell": true (no shield arm stops it), "from": place, "still": true (not felt)})`, before armour. Gives what went through. It lowers hp, sets `dead`, tells `Bus.hit` and `Bus.felled`. In `how` as Bus gives it: `crit miss blocked absorbed raw at way great`.
 - `Combat.lay(unit, aura)`: the keys are listed over `lay` in combat.gd: `slow root stun silence frozen dot+tick heal_pct shield guard takes armour throws free still stats mods fear frog more weak less sealed undying gone hidden on_tick on_end fx`. A boss is not stunned, rooted, frightened, frozen or a frog; slows count half.
 - `Combat.break_cast(unit, silence)`, `Combat.shove(unit, to, secs, up)` (the hero: stopped by walls, or not at all while nothing holds him; a mob: `shoved` is called), `Combat.throw(unit, from, metres, up)`, `Combat.fell(unit, by)`.
+- `Combat.bare(unit)` before a unit's node is freed without falling: its auras and their lights go, nobody is told.
 - A mob with `lives_on()` is asked before it falls; true: it goes on.
 - Read of a mob: `at yaw r tall level rank armour? resist shield auras cast chest() head() spot(what) in_fight target foe dead`.
 - He is missed never, he misses only what is three or more levels above him (5 % a level).
@@ -33,6 +34,8 @@ Ids: the ability's, with `_cast` {unit, to, t, level, school}: at the beginning 
 Talents and trinkets: `conflagration_area flashover_area aftershock_area heart_of_the_phoenix_area icicle_fly icicles_aura absolute_zero_hit zite_wave_area draw_in_area ember_ground_area rime_mirror_area gloop_guard_aura silk_web_aura prism_fly storm_swing_fly thundering_fly flaming_aura wisp_fly acorn_root_aura honey_jar_area volley_fly volley_hit <trinket use>_cast _aura`.
 `Bus.hit` is told for every blow, so sparks and numbers can hang on it: `how.at` (where on the body), `how.way` (from whom), `how.great`, `how.among` (0 the first of several struck at once).
 
+An effect that goes on until it is stopped (`_cast _aura _loop`) is either kept as `aura.fx` (it ends with the aura, also when the aura is laid anew), or played by `Feel.gleam(id, {..}, secs)`. Keep the handle: `later(secs, handle.stop)` alone does not, and the light stays for ever.
+
 ## For the glass (Glenn)
 
 `Combat.ready(id)` -> `{left, of, can, why, near, charges, glow}`; `swing()`; `charges()`; `aiming()` (the ability whose place he chooses; then a left click sets it down, a right click lets it be, a second press sets it at his target); `Combat.use(id)` for `"<ability>" "item:<trinket>" "potion:<id>" "food:<id>" "mount:<id>" "home"`. Why he may not: `Bus.refused(words)`. The bars' keys are the glass's (`bar_1` ...). The other keys and the mouse are `Hands`': names in `KEYS`.
@@ -40,6 +43,10 @@ Talents and trinkets: `conflagration_area flashover_area aftershock_area heart_o
 ## For the people (Dale)
 
 `hero.ride(node, pace)`: the mount goes where he goes, he sits where its `seat` is, `ride(null)` ends it; or `hero.fixed` as before. `hero.rise(at)`, `Combat.rise(at)` (whole again, bad auras gone, tells `Bus.rose`). `Combat.cast_free(id, secs, done, {name, icon, blows})`: the cast bar for what is no ability. A blow takes him off his mount; so does an ability.
+
+## His body and what he wears
+
+`hero.dress_sheet()` (on `Bus.worn`, `Bus.made`) shows what `Sheet.gear` and `Sheet.look` say. Bodies `models/hero/hero_m hero_f`: `body under face_n eyes_n iris_n brows_n hair_n beard_n`; each slot a mesh `<slot>_<m|f>` out of `models/armor/<class>_<tier>`; `models/armor/heads.json` says which hats hide hair or beard. A piece, a weapon or a movement that is not made yet: the nearest lower tier's, the starter's movement. Until the bodies are there he is the starter's hero in a tunic. Colours: `Hero.dyes()` (Percy's `models/hero/colours.json`). Others in his armour: `Hero.another("warrior_08", tall, face)`, `Hero.arm("greataxe_08")`.
 
 ## The numbers that are felt
 
@@ -57,4 +64,4 @@ Never: the eye shaking or turning by itself, a flash over the picture (Robin).
 
 ## Tried by
 
-`sh tools/run.sh play="cls warrior; lvl 40; gear 40 epic; learn all; dummy 4; target near; rage 100; use w_cyclone; strip c 12,2" out=C:/folder` (words: head of `src/shot.gd`). `sh tools/play.sh fight C:/folder`: both classes at 60, every ability used and looked after; `walk`: his feet.
+`sh tools/run.sh play="cls warrior; lvl 40; gear 40 epic; learn all; dummy 4; target near; rage 100; use w_cyclone; strip c 12,2" out=C:/folder` (words: head of `src/shot.gd`; his looks: `him f hair 2 hair_colour 4 skin 3 face 1`). `sh tools/play.sh fight C:/folder`: both classes at 60, every ability used and looked after (`look=all`, or ids: twelve pictures of each from the side); `gifts`: every talent, trinket and weapon element; `walk`: his feet; `saves`.

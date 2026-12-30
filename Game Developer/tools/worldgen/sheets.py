@@ -9,7 +9,7 @@ from plan import DATA, LAND, ZONES, HUBS, LAIRS, AREAS
 
 W, H = 2048, 1365
 TO = os.path.join(LAND, "maps")
-BOX = dict(world=(-2304, -1536, 2304, 1536), sunblossom=(-903, 426, 837, 1586), moonwhisper=(-1953, 278, -3, 1578), dragonspine=(-1894, -638, -64, 582), crownlands=(-971, -601, 949, 679), goldsands=(-31, -678, 1919, 622),      # Vera's: 3 : 2,
+BOX = dict(world=(-2430, -1650, 2430, 1590), sunblossom=(-903, 426, 837, 1586), moonwhisper=(-1953, 278, -3, 1578), dragonspine=(-1894, -638, -64, 582), crownlands=(-971, -601, 949, 679), goldsands=(-31, -678, 1919, 622),      # Vera's: 3 : 2,
            mistveil=(103, 382, 1903, 1582), frostfang=(-1862, -1580, -62, -380), stormcoast=(60, -1586, 1890, -366), evernight=(-953, -1581, 787, -421), aurenhal=(-360, -240, 360, 240))                                           # each zone nine tenths of the height
 
 
@@ -77,7 +77,7 @@ def main():
     zone = np.asarray(Image.open(os.path.join(LAND, "zone.png"))); maps = {}; zones = {}
     for i, n in enumerate(ZONES):
         m = zone == i; r, c = np.where(m); maps[n] = {"file": n + ".webp", "box": BOX[n]}
-        o = fewer(ring(m), 140); o = np.clip(o, -HALF, HALF); zones[n] = {"outline": [[round(float(a)), round(float(b))] for a, b in o], "mid": [round(float(c.mean() * STEP - HALF)), round(float(r.mean() * STEP - HALF))], "sign": [round(q) for q in quiet(m)]}
+        o = fewer(ring(m), 140); o = np.clip(o, -HALF, HALF); zones[n] = {"outline": [[round(float(a)), round(float(b))] for a, b in o], "mid": [round(float(c.mean() * STEP - HALF)), round(float(r.mean() * STEP - HALF))], "sign": [0, 440] if n == "crownlands" else [round(q) for q in quiet(m)]}
         print("%-12s %4d m broad, outline %3d points, sign %s, %s" % (n, BOX[n][2] - BOX[n][0], len(o), zones[n]["sign"], whole(n, m, DATA["hubs"] + DATA["areas"])))
     for n in ("aurenhal", "world"): maps[n] = {"file": n + ".webp", "box": BOX[n]}
     os.makedirs(TO, exist_ok=True)

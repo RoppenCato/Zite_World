@@ -633,8 +633,9 @@ func _elixirs() -> void:
 	await pic("elixirs")
 	var F: Control = Ui.it.hud.frames
 	var S: Array = F._spots.filter(func(s: Array) -> bool: return s[0].size == Vector2(F.AURA, F.AURA))
-	want(S.size() >= 5 and S[0][1].call().title == h.auras.filter(func(a: Dictionary) -> bool: return a.has("good"))[0].name, "they stand first in the row")
-	mouse(F.get_global_transform() * S[0][0].get_center())
+	var brews: Array = h.auras.filter(func(a: Dictionary) -> bool: return a.has("good")).map(func(a: Dictionary) -> String: return a.name)
+	want(S.size() >= 5 and S.slice(-brews.size()).all(func(s: Array) -> bool: return s[1].call().title in brews), "they stand last in the row under his bow, farthest out, and push nothing about")
+	mouse(F.get_global_transform() * S[-1][0].get_center())
 	await secs(0.3)
 	await pic("elixir_card")
 	for id: String in ["scroll_heart_bold_5", "scroll_clean", "scroll_wind_sure_5", "junk_slime_1", "elixir_vigour_2"]:

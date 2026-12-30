@@ -14,7 +14,7 @@ Double-click **`Play.bat`**. It needs the free Godot program (4.8, godotengine.o
 | **Ctrl**, Space in the water | dive, come up: his breath lasts 12 seconds, with Gillwater far longer |
 | Mouse | hold the **right** button and draw: turn him and the eye. Hold the **left**: look about. The wheel: nearer, farther |
 | Left click, **Tab** | choose an enemy, choose the next one |
-| Right click, **F** | attack. On a person: talk. On the fallen: take what lies there |
+| Right click, **F** | attack. On a person: talk. On the fallen: take what lies there (a left click too), from the moment it falls |
 | **1 2 3 … 0 - =** | the skills on the bar; with Shift the second bar. Drag skills onto it from the spellbook |
 | **E** | talk, take, open |
 | **C P N L M B J** | who he is, spellbook, talents, quests, map, bags, the Book of Beasts |

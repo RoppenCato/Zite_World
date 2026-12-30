@@ -393,14 +393,22 @@ static var _names: Names
 
 ## Written as every other name in the world is (Glenn's UiLook), under his boards.
 class Names extends Control:
+	var dt := 0.0
 	var l := []                            ## [words, where, size, colour, where the arrow stands when it is better than what he wears]
-	func _draw() -> void:
+	func _draw() -> void:      # reckoned here, when all else has taken its place in this frame: a boss's words that move had a name under them for one
+		Drops._place_tags(dt)
+		dt = 0.0
 		for q: Array in l:
 			UiLook.write(self, q[0], q[1], q[2], q[3], UiLook.strong, 0.5, 3.0)
 			if q[4] is Vector2: UiCells.arrow(self, q[4], q[2] * 0.56, q[3].a)
 
-## The nearest first; one that would lie on another's goes up over it. What a boss says is read before any of them: a name goes over his words (under them stand the key that takes and her cast).
 static func _tags(dt: float) -> void:
+	_names.dt += dt
+	_names.queue_redraw()
+	if not _names.is_visible_in_tree(): _tag_at.clear()
+
+## The nearest first; one that would lie on another's goes up over it. What a boss says is read before any of them: a name goes over his words (under them stand the key that takes and her cast).
+static func _place_tags(dt: float) -> void:
 	_tag_at.clear()
 	_names.l = []
 	var hide := Ui.pauses() or Ui.shown.has("map") or Ui.it.hud.unseen
@@ -429,7 +437,6 @@ static func _tags(dt: float) -> void:
 		_tag_at[q.id] = r
 		if r.has_point(Main.it.hands.mouse): size += 2
 		_names.l.append([str(q.item.name), Vector2(r.get_center().x + (size * 0.7 if up else 0.0), r.end.y - 6.0).round(), size, Color(q.colour().lightened(0.22), q.shown), Vector2(r.position.x + size * 0.55, r.end.y - 5.0 - size * 0.36) if up else null])
-	_names.queue_redraw()
 
 # ---------------------------------------------------------------- the thing itself
 

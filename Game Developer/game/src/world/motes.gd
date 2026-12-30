@@ -6,7 +6,7 @@ extends Node3D
 ## which form of the shader, how many on high, the box they fill, their colours where a zone says nothing else
 const KINDS := {
 	"pollen":    [0, 700, Vector3(26, 9, 26), "#fff0a8", "#fffbe0"],
-	"petals":    [1, 420, Vector3(34, 12, 34), "#ff9ccc", "#ffe0ee"],
+	"petals":    [1, 1700, Vector3(34, 12, 34), "#ff9ccc", "#ffe0ee"],
 	"leaves":    [1, 200, Vector3(34, 12, 34), "#b8cc58", "#d8b04c"],
 	"fireflies": [2, 260, Vector3(54, 4, 54), "#ffd860", "#d8ff78"],
 	"snow":      [3, 3200, Vector3(24, 14, 24), "#ffffff", "#ffffff"],
@@ -24,7 +24,7 @@ const OWN := {
 	"mistveil": {"fireflies": ["#c8ff6c", "#f0ff9c"], "wisps": ["#8cffb0", "#d8ff9c"]},
 	"evernight": {"embers": ["#ff6cf0", "#a06cff"], "wisps": ["#7cc0ff", "#d88cff"], "spores": ["#d07cff", "#6cc8ff"]},
 	"stormcoast": {"leaves": ["#8cc47c", "#d8e0a0"]}}
-const SHAFTS := 90
+const SHAFTS := 170
 
 var _of := {}
 var _shafts: MultiMeshInstance3D
@@ -41,6 +41,7 @@ func start() -> void:
 		var m := Shade.file("res://shaders/%s.gdshader" % ("motes_soft" if q[0] == 8 else "motes"))
 		m.set_shader_parameter("kind", float(q[0]))
 		m.set_shader_parameter("box", q[2])
+		if k == "petals": m.set_shader_parameter("trees", 1.0)
 		m.render_priority = 20 + int(q[0])
 		o.material_override = m
 		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -117,7 +118,7 @@ func tick(_dt: float, eye: Vector3) -> void:
 	var S: Vector3 = Sky3.now.sun
 	_shafts.visible = M.rays > 0.02
 	_ray.set_shader_parameter("much", M.rays)
-	_ray.set_shader_parameter("hue", (S * 0.055 + (M.glow as Vector3) * 0.05))
+	_ray.set_shader_parameter("hue", (S * 0.075 + (M.glow as Vector3) * 0.05))
 	if eye.distance_squared_to(_at) > 25.0:
 		_at = eye
 		_lay(eye)
@@ -135,7 +136,7 @@ func _lay(eye: Vector3) -> void:
 			var h := hash(Vector2i(i, j))
 			var x := (i + 0.15 + 0.7 * ((h & 1023) / 1023.0)) * G
 			var z := (j + 0.15 + 0.7 * (((h >> 10) & 1023) / 1023.0)) * G
-			if (h >> 20) % 100 > 55: continue
+			if (h >> 20) % 100 > 74: continue
 			var t := Plants.thick(x, z)
 			if t < 0.18: continue
 			var own := ((h >> 5) & 511) / 511.0

@@ -15,5 +15,5 @@ void fragment(){
 	float lean=n1*1.3*y+n2*.9*y*y; lean/=1.+.8*abs(lean); float x=(v0.x-.5)*2.+lean, w=.66*pow(max(1.-y,0.),.72)*smoothstep(-.16,.20,y)+.02, d=1.-abs(x)/w;
 	float h=d*(1.-.30*y)+(n2*1.5+n3*1.1)*smoothstep(.02,.65,y)+n4*.6*y-.62*y*y; h*=1.-smoothstep(.72,1.,abs(v0.x-.5)*2.); h=min(h,(1.-y)*3.2);
 	float ft=smoothstep(.02,.28,y+n2*.12), al=smoothstep(.015,.26,h)*mix(.15,1.,ft)*smoothstep(0.,.08,y)*soft(SCREEN_UV,VERTEX.z,INV_PROJECTION_MATRIX,.10)*near(VERTEX.z);
-	float v=clamp(h*mix(1.15,.55,smoothstep(.12,.85,y))*mix(.5,1.,ft),0.,1.); PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(v)*al*c2.a; ALPHA=al*c2.a*(1.-c1.a);
+	float v=clamp(h*mix(1.15,.55,smoothstep(.12,.85,y))*mix(.5,1.,ft),0.,1.); PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(v)*al*c2.a; ALPHA=al*c2.a*(1.-lit());
 }

@@ -402,15 +402,16 @@ func long_shot(e: FxOne) -> void:
 	e.k = 1.0
 	var way := (e.to - e.from).normalized()
 	e.beam(5, e.from, e.to + Vector3(0, 0.4, 0), 0.05, 0.30, {"w1": 0.13, "c": "steel"})
-	e.beam(1, e.from, e.to + Vector3(0, 0.4, 0), 0.35, 0.34, {"a": 0.5, "c": "gold"})
+	var arrow_: bool = e.row.get("what", "") == "arrow"      # a great arrow has no fire at its mouth
+	e.beam(1, e.from, e.to + Vector3(0, 0.4, 0), 0.35, 0.34, {"a": 0.5, "c": "steel" if arrow_ else "gold"})
 	e.at = e.from
-	e.flare(1, 0.3, 0.9, 0.16, {"c": "gold", "near": 0.2})
+	if not arrow_: e.flare(1, 0.3, 0.9, 0.16, {"c": "gold", "near": 0.2})
 	e.flare(4, 0.15, 0.8, 0.26, {"c": "steel", "a": 0.7})
 	var L := e.from.distance_to(e.to)
 	for i in int(L / 2.5):
 		var p := e.from + way * (i + 0.8) * 2.5
 		e.puff(6, 0.7, "d6c8ae", {"at": e._basis.inverse() * (Vector3(p.x, Fx.ground(p.x, p.z) + 0.15, p.z) - e.at), "d": 0.012 * i, "r1": 0.55, "ball": 0.1, "s0": 0.16, "s1": 0.5, "a": 0.35})
-	e.lamp(6.0, 2.0, 0.2, {"at": Vector3.ZERO, "c": "gold"})
+	if not arrow_: e.lamp(6.0, 2.0, 0.2, {"at": Vector3.ZERO, "c": "gold"})
 
 ## A bolt of a school: a head, its tail. As the plain one, larger with him who throws it. {from, to, t}
 func dart(e: FxOne) -> void:

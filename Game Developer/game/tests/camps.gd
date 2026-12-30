@@ -1,12 +1,16 @@
 extends Bot
 ## Who lives where: every area filled (how many, on dry and level ground, off the roads, levels as the design says), every lair with its boss in it; nobody comes back before his eyes or beside him; and what forty awake cost.
-## sh tools/play.sh camps C:/folder [quick=1] [area=dewdrop_glade]      Owner: Curt.
+## cost=1: only what they cost, in the budget of 2.5 ms a frame (Roland, GD), at places where many stand and with forty at him at once.
+## sh tools/play.sh camps C:/folder [quick=1] [area=dewdrop_glade] [cost=1]      Owner: Curt.
 
 func play() -> void:
 	Save.began = true
 	Mobs.lawless = false
 	magician(60)
 	await secs(0.5)
+	if Main.args.has("cost"):
+		await cost()
+		return
 	var sum := 0
 	var few := []
 	var ids: Array = Camps.all.keys()
@@ -78,34 +82,51 @@ func play() -> void:
 			if Camps.seen(u.at) and u.far(Combat.hero) < 85.0: say("!! one came back before his eyes, %.0f m off" % u.far(Combat.hero))
 	say("%d fell, %d are back within 130 s" % [fell_, back])
 	if back < fell_ / 2: say("!! too few are back")
-	# what they cost
-	var most := 0
-	for id: String in ["duskhowl_wood", "dewdrop_glade", "gravewood"]:
-		if not Camps.all.has(id): continue
-		await tp(Camps.all[id].at.x, Camps.all[id].at.z)
-		await secs(2.0)
-		var us := 0.0
-		for i in 120:
-			await step()
-			var t1 := Time.get_ticks_usec()
-			Mobs.tick(0.0001)
-			us += Time.get_ticks_usec() - t1
-		var n := Mobs.list.filter(func(u: Unit) -> bool: return u is Mob and u.d < Mobs.FAR).size()
-		most = maxi(most, n)
-		say("%s: %d stand about him, a frame of theirs costs %.2f ms" % [id, n, us / 120.0 / 1000.0])
-	Mobs.lawless = true
-	Camps.on = false
-	Mobs.clear()
-	for i in 40: Mobs.spawn(["meadow_wolf", "wild_boar", "green_slime", "forest_sprite", "kobold_miner"][i % 5], Trial.before(8.0 + i % 8 * 2.0, (i / 8 - 2) * 4.0), 5)
+	await cost()
+
+const DEAR := 2.5      ## milliseconds for all of them together in the middle one of 300 frames; the mean may be a little more: other programs run beside a test
+
+func cost() -> void:
+	magician(1)      # everybody dares
 	Combat.lay(Combat.hero, {"id": "straw", "undying": true, "hidden": true})
-	var us2 := 0.0
-	var worst := 0.0
-	for i in 240:
-		await step()
+	Mobs.weighs = true
+	for id: String in str(Main.args.get("where", "mistveil_view_5,gleamcap_path,dewdrop_glade,duskhowl_wood,gravewood")).split(","):
+		if not World._spots.has(id): continue
+		var at := World.spot(id)
+		await tp(at.x, at.z)
+		await secs(4.0)
+		await _weigh(id)
+		# and with all who stand within 45 m at him
+		for u in Mobs.list: if u is Mob and u.d < 45.0 and u.st in ["calm", "wait"]: Minds.begin(u)
+		await secs(1.5)
+		await _weigh(id + ", fight")
+	Camps.on = false
+	Mobs.lawless = true
+	Mobs.clear()
+	await tp(Camps.lair("old_bristleback").at.x, Camps.lair("old_bristleback").at.z)
+	for i in 40: Mobs.spawn(["meadow_wolf", "wild_boar", "green_slime", "forest_sprite", "lizardman_warrior"][i % 5], Trial.before(8.0 + i % 8 * 2.5, (i / 8 - 2) * 4.0), 5)
+	await secs(0.5)
+	for u in Mobs.list: if u is Mob: Minds.begin(u)
+	await secs(2.5)
+	await _weigh("forty at him")
+	Mobs.weighs = false
+
+func _weigh(what: String) -> void:
+	Mobs.parts = {}
+	var L := PackedFloat32Array()
+	for i in 300:
 		Combat.hero.hp = Combat.hero.hp_max
-		var t2 := Time.get_ticks_usec()
-		Mobs.tick(F)
-		var c := float(Time.get_ticks_usec() - t2)
-		us2 += c
-		worst = maxf(worst, c)
-	want(us2 / 240.0 < 4000.0, "forty awake and at him at once: %.2f ms a frame, the worst %.2f" % [us2 / 240.0 / 1000.0, worst / 1000.0])
+		await step()
+		L.append(Mobs.took)
+	L.sort()
+	var sum := 0.0
+	for q in L: sum += q
+	var near := {"60": 0, "90": 0, "far": 0, "awake": 0}
+	for u in Mobs.list:
+		if not u is Mob or u.dead: continue
+		near["60" if u.d < 60.0 else "90" if u.d < 90.0 else "far"] += 1
+		if u.awake(): near.awake += 1
+	var parts := []
+	for k: String in Mobs.parts: parts.append("%s %.2f" % [k, Mobs.parts[k] / 300000.0])
+	var line := "%-16s %.2f ms a frame (the middle one %.2f), one in twenty over %.2f, the worst %.2f; %s; within 60 m %d, 90 m %d, farther %d, awake %d" % [what, sum / 300.0, L[150], L[285], L[299], ", ".join(parts), near["60"], near["90"], near.far, near.awake]
+	say(("!! too dear: " if L[150] > DEAR or sum / 300.0 > DEAR * 1.4 else "") + line)

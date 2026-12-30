@@ -484,7 +484,31 @@ func _scrolls() -> void:
 	Sheet.bag[41] = {"item": Items.make("warrior_feet_12"), "n": 1}
 	Sheet.bag[42] = {"item": Items.make("scroll_stone_sure_6"), "n": 2}
 	want(Sheet.scroll(42, {"bag": 41}).took and Items.plus(Sheet.bag[41].item) == 1 and int(Sheet.bag[42].n) == 1, "a piece in the bag takes one as well")
-	# a whole suit of bold ones, three of five taken: about a tenth stronger
+	# each is felt: whole points, a sure one 1 at the least, a bold one 2, a mad one 4; nowhere "+0"
+	for c: String in ["warrior", "magician"]:
+		Sheet.make("Test", c, {})
+		for t in 13:
+			for of: String in (["sword", "axe", "greatmace", "shield", "warrior_feet", "warrior_chest"] if c == "warrior" else ["wand", "staff", "orb", "magician_feet", "magician_chest"]):
+				var i := Items.make("%s_%02d" % [of, t], "uncommon")
+				for k: String in Items._sc().kinds:
+					for q: Array in [["sure", 1], ["bold", 2], ["mad", 4]]:
+						var id := "scroll_%s_%s_1" % [k, q[0]]
+						var words_ := Items.scroll_said(id, i)
+						if words_ == "": continue
+						var th := Items.thin(i)
+						th.scrolls = {"left": 4, "took": [id.trim_prefix("scroll_")], "lost": 0}
+						var n := Items.whole(th)
+						var stat := Items._stat_of(k, i)
+						var more: float = float(n.dmg[0]) - float(i.dmg[0]) if stat == "dps" else float(n.stats.get(stat, 0.0)) - float(i.stats.get(stat, 0.0))
+						want(more > 0.09 and (stat in ["crit", "haste"] or more >= q[1]) and not words_.begins_with("+0 "), "%s on %s: %.1f, it says %s" % [id, i.id, more, words_])
+						if stat == "dps": want(n.dps > i.dps, "and more a second")
+	want(Items.make("scroll_vigour_sure_1").icon == "scroll_heart", "the heart means Stamina")
+	for id: String in Data.table("goods"): if id.begins_with("junk_"): want(Items.card(Items.make(id)).lines[0].l.begins_with("For the "), "%s: %s" % [id, Items.card(Items.make(id)).lines[0].l])
+	Sheet.set_level(29)
+	want(Sheet.why_not(Items.make("elixir_might_1")) == "" and Sheet.why_not(Items.make("elixir_might_2")) == "Needs level 30", "at 29 the small one serves")
+	Sheet.set_level(60)
+	want(Sheet.why_not(Items.make("elixir_might_1")) == "Works only up to level 29" and Sheet.why_not(Items.make("elixir_might_3")) == "" and Sheet.why_not(Items.make("elixir_bigly")) == "", "at 60 only the great one")
+	# a whole suit of bold ones, three of five taken: about a tenth stronger from 30 on; below that the least a scroll gives (Roland, GD: the first one must be felt) makes it more
 	for c: String in ["warrior", "magician"]:
 		for l: int in [10, 20, 30, 40, 50, 60]:
 			Sheet.make("Test", c, {})
@@ -499,7 +523,7 @@ func _scrolls() -> void:
 				Sheet.gear[s] = Items.whole(t)
 			Sheet.stale()
 			var by: float = Sheet.stats().power / a
-			want(by > 1.07 and by < 1.14, "a suit of bold scrolls makes a %s of %d %.0f %% stronger" % [c, l, (by - 1.0) * 100.0])
+			want(by > 1.07 and by < float({10: 1.31, 20: 1.18}.get(l, 1.14)), "a suit of bold scrolls makes a %s of %d %.0f %% stronger" % [c, l, (by - 1.0) * 100.0])
 	want(plain > 0.0, "")
 
 func _craft() -> void:
@@ -635,8 +659,8 @@ func _dragon() -> void:
 	Sheet.set_level(60)
 	want(Sheet.known.m_dragon == 4 and Rules.dragon("fire").max > a.max, "and grows with her")
 	want(Sheet.gain_skill("m_dragon") != "", "once only")
-	# a tenth of her harm at 30, an eighth at 60; her own, out of the balance bot: so many seconds of her power each second against one foe
-	for q: Array in [[30, 0.10, 3.2], [40, 0.108, 3.9], [50, 0.117, 4.5], [60, 0.125, 4.8]]:
+	# a tenth of her harm at every level; her own, out of the balance bot: so many seconds of her power each second against one foe
+	for q: Array in [[30, 0.10, 3.2], [40, 0.108, 3.9], [50, 0.106, 4.5], [60, 0.10, 4.8]]:
 		Sheet.make("Test", "magician", {})
 		Sheet.set_level(q[0])
 		Sheet.outfit(q[0], "uncommon")

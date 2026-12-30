@@ -1,9 +1,10 @@
 extends SceneTree
 ## The balance bot: every tree of both classes from 1 to 60 against mobs of its level in ordinary things, against packs, five levels under and over it, and every boss. Prints tables, and a line with !! for what is out of its bounds; ends with 1 if there is one.
-##   sh tools/rules.sh sim            words after --: quick (every fifth level), only=warlord, mobs, trees, loot, coins (what an hour brings and what things cost), bosses (not of itself: the real ones are tests/bosses.gd), boss=skarn, level=30, spell (what each skill does)
+##   sh tools/rules.sh sim            words after --: quick (every fifth level), only=warlord, mobs, trees, loot, coins (what an hour brings and what things cost), made (what smith, tailor and scribe make against what falls), all (everything at once against a tier of gear, not of itself: two minutes; with trinkets: each of them), bosses (not of itself: the real ones are tests/bosses.gd), boss=skarn, level=30, spell (what each skill does)
 ## Set aside since 2026-12-30: fit (the curves of mobs), fitmobs (each kind of mob), fitboss. They WRITE curves.json, mobs.json, bosses.json out of these sums, and what stands there now was measured in real fights (tools/survey.sh; the bosses by Curt, factors in minds.json). They run only with the word anyway. Trinkets are not weighed: most of them live in Combat.
 
 const Bout := preload("res://tests/rules_fight.gd")
+const Plays := preload("res://tests/plays.gd")
 const TREES := ["warlord", "berserker", "guardian", "pyromancer", "cryomancer", "stormweaver"]
 const SECOND := {"warlord": "berserker", "berserker": "warlord", "guardian": "berserker", "pyromancer": "cryomancer", "cryomancer": "pyromancer", "stormweaver": "pyromancer"}
 
@@ -15,7 +16,7 @@ func fault(s: String) -> void:
 
 func _init() -> void:
 	for a in OS.get_cmdline_user_args(): args[a.get_slice("=", 0)] = a.get_slice("=", 1) if "=" in a else "1"
-	var all: bool = not (args.has("bosses") or args.has("trees") or args.has("mobs") or args.has("loot") or args.has("coins") or args.has("fit") or args.has("fitmobs") or args.has("fitboss"))
+	var all: bool = not (args.has("bosses") or args.has("trees") or args.has("mobs") or args.has("loot") or args.has("coins") or args.has("made") or args.has("all") or args.has("fit") or args.has("fitmobs") or args.has("fitboss"))
 	var began := Time.get_ticks_msec()
 	if (args.has("fit") or args.has("fitmobs") or args.has("fitboss")) and not args.has("anyway"):
 		print("!! set aside: the numbers of mobs and bosses come from real fights now (tools/survey.sh, tests/bosses.gd); this would write sums over them. With the word anyway it does")
@@ -25,10 +26,12 @@ func _init() -> void:
 	if args.has("fitmobs"): _fit_mobs()
 	if all or args.has("loot"): _loot()
 	if all or args.has("coins"): _coins()
+	if all or args.has("made"): _made()
 	if all or args.has("mobs"): _mobs()
 	if all or args.has("trees"): _trees()
 	if args.has("bosses"): _bosses()      # sums only: Curt's factors (minds.json, feet_*) lie over these numbers in the game
 	if args.has("fitboss"): _fit_bosses()
+	if args.has("all"): _alls()
 	print("BALANCE: %d faults, %.0f s" % [faults, (Time.get_ticks_msec() - began) / 1000.0])
 	quit(1 if faults else 0)
 
@@ -86,39 +89,120 @@ func _loot() -> void:
 		print("   something better every %.1f felled; worn on the way: %s" % [float(kills) / better, str(colours)])
 
 ## What an hour brings a person of a level who sells all he finds (coins, materials, pieces, quests), in coins of one fell of his level; and what he can spend it on, in hours of it.
-func _coins() -> void:
-	print("\n-- an hour of play in coins, and what things cost in hours of it: a whole suit of scrolls (40), an elixir of Might, a potion, hands and chest made by a smith or tailor, a bag, all he can learn in ten levels")
+func _hour(l: int) -> Dictionary:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 21
-	for l: int in [5, 10, 15, 20, 30, 40, 50, 60]:
-		Sheet.make("Rich", "warrior", {})
-		Sheet.set_level(l)
-		Sheet.outfit(l, "uncommon")
-		var id := mob_for(l, 0)
-		var felled := Rules.kills_in(mini(l, 59)) / Rules.line("minutes", l) * 60.0
-		var got := [0.0, 0.0, 0.0]
-		for i in 3000:
-			var r := Loot.roll(id, l, "", dice)
-			got[0] += r.coins
-			for q: Dictionary in r["items"]: got[1 if q.kind == "material" else 2] += q.worth
-		for i in 3: got[i] *= felled / 3000.0
-		var quests := 0.0
-		var L := 0
-		for q: String in Data.table("quests").quests:
-			var at := int(Data.table("quests").quests[q].level)
-			if at >= l - 4 and at <= l + 2: quests += Rules.quest_coins(at)
-		quests *= 60.0 / (7.0 * Rules.line("minutes", l))
-		var hour: float = got[0] + got[1] + got[2] + quests
+	Sheet.make("Rich", "warrior", {})
+	Sheet.set_level(l)
+	Sheet.outfit(l, "uncommon")
+	var o := {"fells": Rules.kills_in(mini(l, 59)) / Rules.line("minutes", l) * 60.0, "coins": 0.0, "materials": 0.0, "pieces": 0.0, "quests": 0.0}
+	for i in 3000:
+		var r := Loot.roll(mob_for(l, i / 200), l, "", dice)
+		o.coins += r.coins * float(o.fells) / 3000.0
+		for q: Dictionary in r["items"]: o["materials" if q.kind == "material" else "pieces"] += q.worth * float(o.fells) / 3000.0
+	for q: String in Data.table("quests").quests:
+		var at := int(Data.table("quests").quests[q].level)
+		if at >= l - 4 and at <= l + 2: o.quests += Rules.quest_coins(at) * 60.0 / (7.0 * Rules.line("minutes", l))
+	o.sum = o.coins + o.materials + o.pieces + o.quests
+	return o
+
+func _coins() -> void:
+	print("\n-- an hour of play in coins if he sells all he finds, and what things cost in minutes of it: five potions, two elixirs of Might, what the trainer teaches in that hour, a made chest, a bag, five bold scrolls on one piece, a whole suit of them (40); all of it together in hours")
+	for l: int in [5, 10, 15, 20, 25, 30, 40, 45, 50, 60]:
+		var H := _hour(l)
+		var hour: float = H.sum
 		var n := 1
 		while n < 6 and int(Items._sc().sizes[n]) <= l: n += 1
-		var suit := {}
-		for h: String in ["sure", "bold", "mad"]: suit[h] = (5 * Items.price(Items.make("scroll_might_%s_%d" % [h, n])) + 35 * Items.price(Items.make("scroll_heart_%s_%d" % [h, n]))) / hour
-		var t := "%02d" % clampi(Items.tier_of(l), 1, 12)
-		var learn := 0.0
-		for a in Rules.abilities("warrior"): for r: Dictionary in Rules.ability(a).ranks: if int(r.level) > l - 10 and int(r.level) <= l and not Rules.ability(a).has("talent"): learn += Rules.learn_cost(int(r.level))
+		var p := {}
+		p["potions"] = 5 * Items.price(Items.make(Loot.potion(l)))
+		p["elixirs"] = 2 * Items.price(Items.make("elixir_might_%d" % (1 if l < 30 else 2 if l < 50 else 3))) if l >= 10 else 0
+		p["trainer"] = 0.0
+		var span := 60.0 / Rules.line("minutes", l)      # so many levels in that hour
+		for a in Rules.abilities("warrior"): for r: Dictionary in Rules.ability(a).ranks: if int(r.level) > l - 5 and int(r.level) <= l and not Rules.ability(a).has("talent"): p.trainer += Rules.learn_cost(int(r.level)) * span / 5.0
+		p["chest"] = Craft.coins("made_warrior_chest_%02d" % clampi(Items.tier_of(l), 1, 12))
 		var bag := Loot.bag_for(l)
-		print("   %2d: %5.0f coins (%3.0f fells; coins %2.0f %%, materials %2.0f, pieces %2.0f, quests %2.0f) | suit sure %.2f h, bold %.2f, mad %.2f | elixir %.3f | potion %.3f | hands %.3f, chest %.3f | %s %.2f | learning %.2f" % [l, hour, felled, got[0] / hour * 100.0, got[1] / hour * 100.0, got[2] / hour * 100.0, quests / hour * 100.0, suit.sure, suit.bold, suit.mad, Items.price(Items.make("elixir_might_%d" % (1 if l < 30 else 2 if l < 50 else 3))) / hour, Items.price(Items.make(Loot.potion(l))) / hour, Craft.coins("made_warrior_hands_" + t) / hour, Craft.coins("made_warrior_chest_" + t) / hour, bag, Craft.coins(bag) / hour if bag else 0.0, learn / hour])
-		if suit.bold < 0.6 or suit.bold > 1.6: fault("a suit of bold scrolls at %d costs %.1f hours" % [l, suit.bold])
+		p["bag"] = Craft.coins(bag) if bag else 0
+		p["five"] = 5 * Items.price(Items.make("scroll_heart_bold_%d" % n))
+		p["suit"] = 8 * int(p.five)
+		var all_ := 0.0
+		for k: String in p: if k != "five": all_ += p[k]
+		var L: Array = p.keys().map(func(k: String) -> String: return "%s %.1f" % [k, p[k] / hour * 60.0])
+		print("   %2d: %5.0f coins (%3.0f fells; coins %2.0f %%, materials %2.0f, pieces %2.0f, quests %2.0f) | %s | all %.1f h" % [l, hour, H.fells, H.coins / hour * 100.0, H.materials / hour * 100.0, H.pieces / hour * 100.0, H.quests / hour * 100.0, ", ".join(L), all_ / hour])
+		if p.suit / hour < 0.6 or p.suit / hour > 1.6: fault("a suit of bold scrolls at %d costs %.1f hours" % [l, p.suit / hour])
+		if all_ / hour < 1.0: fault("at %d an hour pays for everything there is (%.1f h)" % [l, all_ / hour])
+		if (p.potions + p.elixirs + p.trainer + p.chest) / hour > 0.6: fault("at %d potions, elixirs, the trainer and one made piece eat %.0f %% of an hour" % [l, (p.potions + p.elixirs + p.trainer + p.chest) / hour * 100.0])
+
+## What the makers make, against what falls: how good a piece is (Items.score) beside a white, a green and a blue one of its tier and a blue one of the tier before; and how many he fells for the stuff, beside how many until such a piece falls to him by itself.
+func _made() -> void:
+	print("\n-- made pieces: worth of one against what falls of its tier (white, green, blue; and the blue one of the tier before) | fells for its stuff | fells until that place has something as good by itself, the mean and the unlucky tenth | coins in minutes of play")
+	for cls: String in ["warrior", "magician"]:
+		for t: int in [2, 4, 6, 8, 10, 12]:
+			var at := Items.tier_level(t)
+			var than := [0.0, 0.0, 0.0, 0.0]
+			var most := 0.0
+			var n := 0
+			for id in Items.made_ids():
+				var i := Items.make(id)
+				if i.cls != cls or int(i.tier) != t: continue
+				n += 1
+				var dice := RandomNumberGenerator.new()
+				dice.seed = 5
+				var of := id.trim_prefix("made_")
+				for k in 4:
+					var sum := 0.0
+					var least := INF
+					for j in 40:
+						var x := Items.score(Items.make(of if k < 3 else of.left(-2) + "%02d" % (t - 1), ["common", "uncommon", "rare", "rare"][k], dice))
+						sum += x / 40.0
+						least = minf(least, x)
+					than[k] += Items.score(i) / sum
+					if k == 2: most = maxf(most, Items.score(i) / least)
+			for k in 4: than[k] /= n
+			var stuff := 0.0
+			var alone: Array[int] = []
+			var one := "made_%s_chest_%02d" % [cls, t]
+			for life in 60:
+				var dice := RandomNumberGenerator.new()
+				dice.seed = 900 + life
+				_wears(cls, at, t - 1)
+				var have := {}
+				for q: Dictionary in Craft.needs(one):      # he goes to those who carry it, one kind after the other
+					var who := _who_drops(q.id, at)
+					while int(have.get(q.id, 0)) < int(q.n):
+						stuff += 1.0 / 60.0
+						for x: Dictionary in Loot.roll(who, at, "", dice).items: have[x.id] = int(have.get(x.id, 0)) + 1
+				_wears(cls, at, t - 1)
+				var fells := 0
+				while Items.score(Sheet.gear.chest) < Items.score(Items.make(one)) * 0.98 and fells < 400:
+					fells += 1
+					for x: Dictionary in Loot.roll(mob_for(at, fells / 6), at, "", dice).items: if x.has("tier"): Sheet.give(x)
+					_wear_better()
+				alone.append(fells)
+			alone.sort()
+			var mean: float = alone.reduce(func(a: int, b: int) -> int: return a + b, 0) / 60.0
+			var hour := _hour(at)
+			print("   %-9s tier %2d (level %2d): %.2f %.2f %.2f; %.2f | the chest: %2.0f fells | by itself %3.0f, %3d | %.1f minutes" % [cls, t, at, than[0], than[1], than[2], than[3], stuff, mean, alone[53], Craft.coins(one) / float(hour.sum) * 60.0])
+			if than[0] < 1.03 or most > 1.001: fault("%s, tier %d: a made piece is %.2f of a white one, and at best %.2f of a blue one" % [cls, t, than[0], most])
+			if stuff > alone[53]: fault("%s, tier %d: the stuff for a chest takes %.0f fells, an unlucky one finds a chest in %d" % [cls, t, stuff, alone[53]])
+
+func _wears(cls: String, level: int, tier: int) -> void:
+	Sheet.make("Made", cls, {})
+	Sheet.set_level(level)
+	Sheet.outfit(tier * 5, "uncommon")
+
+func _who_drops(material: String, level: int) -> String:
+	var g: Dictionary = Data.table("goods")[material]
+	var best := ""
+	var off := 99
+	for a: Dictionary in Data.table("zones").areas:
+		for w: Dictionary in a.get("mobs", []):
+			var m: Dictionary = Data.table("mobs")[w.id]
+			if m.loot != g.loot or m.get("rank", "") != "": continue
+			var d := maxi(int(w.levels[0]) - level, level - int(w.levels[1]))
+			if d < off:
+				off = d
+				best = w.id
+	return best
 
 func _wear_better() -> int:
 	var n := 0
@@ -462,6 +546,144 @@ func _at_boss(b: String, l: int, tr: String, seed_: int, hand: float) -> Bout:
 	F.potion = "potion_health_%d" % Loot.size(l)
 	F.foe(b, l, "boss", 20.0)
 	return F
+
+# ---------------------------------------------------------------- everything at once
+
+const BOSS := {20: "gorrok", 30: "ankhamet", 40: "mawgrim", 50: "dreadmoor", 60: "zithrael"}
+
+## Pieces of one colour and one tier in every place, his points, his skills, nothing else.
+func plain(tree: String, level: int, tier: int, rarity := "rare") -> void:
+	Sheet.make("Bot", Data.table("talents")[tree].cls, {})
+	Sheet.level = level
+	Sheet.gear = {}
+	Sheet.outfit(tier * 5, rarity, tree != "guardian")
+	spend(tree)
+	Sheet.learn_all()
+	Sheet.stale()
+
+func _bout(tree: String, seed_: int, brews: Array) -> Bout:
+	var F := Bout.new(seed_)
+	F.tree = tree
+	F.brews = brews
+	F.fresh()
+	F.all_out = true
+	F.par = par
+	return F
+
+const STANDS := {"warrior": 80.0, "magician": 100.0}      ## a boss of the real game takes his whole health off him once in about so many seconds (tests/bosses.gd how=real, fourteen bosses); in the sums each strikes as hard as makes that true for the plain one
+var par := 0.0
+var hard := 1.0
+
+func _holds_out(tree: String, l: int, boss: String, brews: Array, n: int) -> float:
+	var t := 0.0
+	for i in n:
+		var F := _bout(tree, 400 + i, brews)
+		F.boss = true
+		F.hand = 0.7
+		F.foe(boss, l, "boss", 20.0)
+		var f := F.foes[0]
+		f.u.hp_max *= 1000.0
+		f.u.hp = f.u.hp_max
+		f.m = f.m.duplicate()
+		f.m.dmg = float(f.m.dmg) * hard
+		t += F.run(600.0).t / n
+	return t
+
+## How hard that boss must strike for the one who stands there now, and how strong he is: what the others are measured by.
+func _yard(tree: String, l: int, boss: String) -> void:
+	par = Sheet.stats().power
+	hard = 1.0
+	for i in 5: hard *= pow(_holds_out(tree, l, boss, [], 8) / float(STANDS[Sheet.cls]), 0.8)
+
+## How he does as he stands there, against those of a level: seconds for an ordinary one, an elite, the boss, and how long he stands before the boss without a potion; what share of his harm came from what.
+func _does(tree: String, l: int, boss: String, brews := [], n := 20) -> Dictionary:
+	var o := {"mob": 0.0, "elite": 0.0, "boss": 0.0, "stands": 0.0, "by": {}}
+	n *= int(args.get("bouts", 1))      # bouts=4: four times as many, for a surer figure
+	for i in n * 2:
+		var F := _bout(tree, 100 + i, brews)
+		F.all_out = false
+		F.sure = true
+		F.foe(mob_for(l, i), l)
+		o.mob += F.run(60.0).t / (n * 2.0)
+	for i in n:
+		var F := _bout(tree, 200 + i, brews)
+		F.sure = true
+		F.foe(mob_for(l, i), l, "elite")
+		o.elite += F.run(200.0).t / n
+	for i in n:
+		var F := _bout(tree, 300 + i, brews)
+		F.sure = true
+		F.boss = true
+		F.hand = 0.7
+		F.foe(boss, l, "boss", 20.0)
+		o.boss += F.run(900.0).t / n
+		for k: String in F.by_skill: o.by[k] = float(o.by.get(k, 0.0)) + F.by_skill[k] / F.dealt / n
+	o.stands = _holds_out(tree, l, boss, brews, n)
+	return o
+
+## [how much more harm, how much longer he stands] than o.
+func _than(a: Dictionary, o: Dictionary) -> Array: return [pow(o.mob / a.mob * o.elite / a.elite * o.boss / a.boss, 1.0 / 3.0), a.stands / o.stands]
+
+func _alls() -> void:
+	print("\n-- everything at once, against rare pieces of his tier and nothing else: how many times as quick an ordinary one, an elite and the boss of his level fall, and how many times as long he stands before that boss; in brackets what both together are worth in tiers of gear")
+	for tr: String in ([args.only] if args.has("only") else TREES if args.has("trees") else ["berserker", "pyromancer"]):
+		for l: int in [20, 30, 40, 50, 60]:
+			if args.has("level") and l != int(args.level): continue
+			var t := Items.tier_of(l)
+			plain(tr, l, t)
+			_yard(tr, l, BOSS[l])
+			var o := _does(tr, l, BOSS[l])
+			plain(tr, l, t - 1)
+			var low := _does(tr, l, BOSS[l])
+			var step := _than(o, low)
+			var one := log(step[0] * step[1])
+			print("%s %d: an ordinary one %.1f s, an elite %.1f, %s %.0f; he stands %.0f s (it strikes %.2f times as hard as in its row)" % [tr, l, o.mob, o.elite, BOSS[l], o.boss, o.stands, hard])
+			_says("a tier of gear", o, low, one)
+			var m := mini(l, 55)      # five levels: he and what he wears, against the same foes
+			if m != l:
+				plain(tr, m, Items.tier_of(m))
+				_yard(tr, m, BOSS[l])
+			var a := o if m == l else _does(tr, m, BOSS[l])
+			plain(tr, m + 5, Items.tier_of(m + 5))
+			_says("five levels", _does(tr, m, BOSS[l]), a, one)
+			if m != l:
+				plain(tr, l, t)
+				_yard(tr, l, BOSS[l])
+			var best: Array = []
+			for id: String in Data.table("trinkets"):
+				if not id.begins_with("trk_") or int(Data.table("trinkets")[id].level) > l: continue
+				plain(tr, l, t)
+				Plays.trinkets([id])
+				var w := _than(_does(tr, l, BOSS[l], [], 10), o)
+				best.append([w[0] * w[1], id, w])
+			best.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+			if args.has("trinkets"): for q: Array in best: print("      %-24s harm %.2f, stands %.2f" % [q[1], q[2][0], q[2][1]])
+			var two: Array = [best[0][1], best[1][1]]
+			var with: Array = [["bold scrolls, all five taken", 1], ["Might and Bigly", 2], ["%s, %s" % two, 4]]
+			if Sheet.cls == "magician" and l >= 30: with.append(["the dragon", 8])
+			with.append(["everything", 15])
+			for q: Array in with:
+				plain(tr, l, t)
+				if q[1] & 1: Plays.scrolled()
+				if q[1] & 4: Plays.trinkets(two)
+				if q[1] & 8 and Sheet.cls == "magician" and l >= 30: Sheet.gain_skill("m_dragon")
+				var x := _does(tr, l, BOSS[l], Plays.brews() if q[1] & 2 else [])
+				var worth := _says(q[0], x, o, one)
+				if q[1] == 15 and (worth > 1.5 or worth < 0.6): fault("everything together is worth %.1f tiers to the %s at %d" % [worth, tr, l])
+				if q[1] == 8:
+					var part := 0.0
+					var top := 0.0
+					for k: String in x.by:
+						if k.begins_with("m_dragon"): part += x.by[k]
+						else: top = maxf(top, x.by[k])
+					print("      the dragon: %.1f of a hundred of all the harm at the boss; the best of her own skills %.0f" % [part * 100.0, top * 100.0])
+					if part < 0.075 or part > 0.125 or part > top: fault("the dragon does %.1f %% of the %s's harm at %d" % [part * 100.0, tr, l])
+
+func _says(what: String, a: Dictionary, o: Dictionary, one: float) -> float:
+	var w := _than(a, o)
+	var worth: float = log(w[0] * w[1]) / one
+	print("   %-44s %.2f  %.2f  %.2f   stands %.2f   (%.1f)" % [what, o.mob / a.mob, o.elite / a.elite, o.boss / a.boss, w[1], worth])
+	return worth
 
 # ---------------------------------------------------------------- the trees beside each other
 

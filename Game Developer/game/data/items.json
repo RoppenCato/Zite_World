@@ -66,7 +66,7 @@
 			"kinds": {
 				"might": {"name": "Might", "icon": "scroll_blade", "or": "scroll_might", "on": "weapon", "adds": "dps", "each": 0.02, "what": "harm"},
 				"fortune": {"name": "Fortune", "on": "weapon", "adds": "crit", "each": 0.3, "what": "critical chance"},
-				"heart": {"name": "Prowess", "icon": {"warrior": "scroll_strength", "magician": "scroll_intellect"}, "or": "scroll_might", "on": "armour", "adds": "main", "each": 0.07, "what": "Strength or Intellect"},
+				"heart": {"name": "Prowess", "icon": {"warrior": "scroll_might", "magician": "scroll_intellect"}, "or": "scroll_might", "on": "armour", "adds": "main", "each": 0.07, "what": "Strength or Intellect"},
 				"vigour": {"name": "Vigour", "icon": "scroll_heart", "on": "armour", "adds": "stamina", "each": 0.07, "what": "Stamina"},
 				"stone": {"name": "Stone", "on": "armour", "adds": "armour", "each": 0.012, "what": "armour"},
 				"wind": {"name": "Wind", "on": "armour", "adds": "haste", "each": 0.1, "what": "haste"}},

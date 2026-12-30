@@ -5,6 +5,7 @@ extends Bot
 ## times_hp=1.0,1.8 times_told=1.0,1.1: to try them harder without touching a table: one factor for each of who=, on its health, and on what is told and what flies (the last goes for all that follow).
 ## how=real takes whoever is no boss too, in the middle of its area (who=rare_dewdrop,rare_khepri potions=0), and several at once, side by side and one pack (who=drowned_dead+bone_archer).
 ## under=3: he is so many levels below them (-2: over).      gear=common: what he wears; gear=real: what he really has on when he comes there by playing, and the hands of one who is new to it: a key in a third of a second, whatever is ready.
+## all=1: everything at once: five bold scrolls on each piece, two elixirs, the dragon, and trk=trk_hollow_acorn,trk_honey_jar (Norm; tests/plays.gd). gear=rare beside it, and once more without all, to compare.
 ## sh tools/play.sh bosses C:/folder [who=king_gloop] [how=well] [cls=near|far] [pics=1] [dps=1.0]      Owner: Curt.
 
 const Plays := preload("res://tests/plays.gd")
@@ -297,6 +298,8 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 		if not _said: say(words)
 		_said = true
 	if tree and Plays.points(tree) > 0: say("!! %d points could not be put" % Sheet.points_free())
+	if Main.args.has("trk") or Main.args.has("all"): Plays.trinkets(Array(str(Main.args.get("trk", "")).split(",", false)))
+	if Main.args.has("all"): Plays.everything(Array(str(Main.args.get("trk", "")).split(",", false)))
 	var old: bool = tree == "" or Main.args.get("order", "") == "old"
 	var pot := 1
 	for i in [12, 22, 32, 42, 52]: if level >= i: pot += 1
@@ -304,6 +307,7 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	Extras._waits.clear()
 	var h := Combat.hero
 	h.auras.clear()
+	if Main.args.has("all"): Plays.drinks()
 	h.dead = false
 	h.hp = h.hp_max
 	taken = 0.0
@@ -331,7 +335,7 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	var mid: Vector3 = (b as Boss).middle() if boss else b.at
 	var room: float = float((b as Boss).lair.r) if boss else 45.0
 	var most := int(Main.args.get("potions", "3"))
-	var all: Array = Sheet.known.keys().filter(func(k: String) -> bool: return Rules.ability(k).kind != "passive" and not k in ["w_attack", "m_wand", "m_crystal_tomb", "m_blink", "m_wellspring", "w_pommel", "m_hush", "w_war_cry", "m_kindled_mind", "w_skyfall", "w_charge", "w_hamstring"])
+	var all: Array = Sheet.known.keys().filter(func(k: String) -> bool: return Rules.ability(k).kind != "passive" and not k in ["w_attack", "m_wand", "m_crystal_tomb", "m_blink", "m_wellspring", "w_pommel", "m_hush", "m_dragon", "w_war_cry", "m_kindled_mind", "w_skyfall", "w_charge", "w_hamstring"])
 	all.sort_custom(func(x: String, y: String) -> bool: return float(Does.num(x).cd) > float(Does.num(y).cd))
 	if not old: for q in ["m_wellspring", "w_war_cry"]: if Sheet.known.has(q): all.append(q)
 	var t := 0.0
@@ -379,6 +383,7 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 			_keys(Vector2.ZERO)
 			main.view.yaw = lerp_angle(main.view.yaw, atan2(u.at.x - h.at.x, u.at.z - h.at.z), 0.5)
 		if h.share() < 0.42 and drunk < most and Combat.use("potion:potion_health_%d" % pot): drunk += 1
+		if Main.args.has("trk"): Plays.presses()
 		if u.is_("gone"): continue
 		if way == Vector3.ZERO and not Does.attacking: Combat.attack(true)
 		pressed -= F

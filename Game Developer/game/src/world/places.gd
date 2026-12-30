@@ -298,8 +298,11 @@ static func tick(dt: float, eye: Vector3) -> void:
 	if World.built != _on: start(it.get_parent())
 	_time += dt
 	if eye.distance_to(_was) > 60.0:      # he was set down somewhere: all of it at once
+		var t := Time.get_ticks_msec()
+		for l in lots: if l.node == null and eye.distance_to(l.mid) - l.r < l.far * 1.06 + 8.0: _mesh(l.m)      # asked for together, they are read side by side
 		for l in lots: _see(l, eye, true)
 		_reads(eye)
+		if World.args.has("quiet"): print("set down at %.0f, %.0f: what is built is read after %d ms" % [eye.x, eye.z, Time.get_ticks_msec() - t])
 	else:
 		var n := ceili(lots.size() / 12.0)      # the whole land is looked through in twelve frames
 		for i in n:
@@ -321,7 +324,7 @@ static func _see(l: Lot, eye: Vector3, now: bool) -> void:
 	var d := eye.distance_to(l.mid) - l.r
 	if l.node == null:
 		if d < l.far * 1.06 + 8.0:
-			var got := _mesh(l.m, now and d < 260.0)
+			var got := _mesh(l.m, now)      # now: the far ones too, or the title shows a bare hill for a second (Ross, 18)
 			if got.size(): l.node = _many(l, got)
 	elif d > l.far * 1.2 + 24.0:
 		l.node.queue_free()
@@ -453,7 +456,7 @@ static func _reads(eye: Vector3) -> void:
 			l.font_size = 64
 			l.outline_size = 0
 			l.pixel_size = minf(w.size / 64.0, w.wide / (l.font.get_string_size(w.say, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x if l.font else w.say.length() * 34.0))
-			l.modulate = Color("5a3820")
+			l.modulate = Color("1c0c06")      # a board in the shade is as brown as brown ink
 			l.double_sided = false
 			l.shaded = false
 			l.position.z = 0.068 if side == 0 else -0.068      # his boards are 0.058 thick to either side

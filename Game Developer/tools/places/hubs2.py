@@ -1,5 +1,10 @@
 """The seven other hubs. Read lay.py and bits.py first. Owner: Chuck.      python tools/places/hubs2.py [lanternroot anvilrest saffra stiltmere emberhall gullsrest lastlight]"""
 from bits import *
+from squares import Square, STORIES
+
+
+EDGE = {"anvilrest": ["nature/dragonspine/heather_a", "nature/dragonspine/alpine_a", "nature/dragonspine/heather_a"], "emberhall": ["nature/frostfang/frostflower_a"], "lastlight": ["nature/evernight/starflower_a", "nature/evernight/violetgrass_a", "nature/evernight/violetgrass_a"],
+        "saffra": ["nature/goldsands/desertrose_a", "nature/goldsands/aloe_a"], "gullsrest": ["nature/stormcoast/thrift_a", "nature/stormcoast/thrift_a", "nature/sunblossom/daisy_a"]}      # what grows in the joints
 
 
 def wayside(L, x, z, r):
@@ -84,6 +89,8 @@ def anvilrest():
     e = gate_on(L, "town/anvilrest/hold_tower", "anvilrest-aurenhal", 60) if 0 else None
     R = road("anvilrest-aurenhal"); x, z, a = next(p for p in along(R if math.hypot(R[0][0] - cx, R[0][1] - cz) < 9 else R[::-1], 1) if math.hypot(p[0] - cx, p[1] - cz) > 58); q = L.frame(x, z, a)
     for s in (-1, 1): q.put(T + "hold_tower", s * 7.4, 0, 0, s=.9); q.put(T + "hold_wall", s * 14.6, 0, 0); q.put(T + "banner", s * 3.6, 1.0, 0)
+    S = Square(L); S.tell("miners", -14, -5); S.tell("smithy_out", 9, -8); S.tell("brewer", 11, .5); S.tell("chess", -10.5, 2.5); S.tell("unload", 13, -12); S.tell("crates_cat", 5.5, -9); S.tell("table", -3, -15, within=5); S.tell("tubs", -3.4, -6); S.tell("tubs", 6.5, 3.5); S.tell("fruit", -11.5, 10); S.tell("tubs", -9.5, -6.5)
+    S.beds(T + "lamp", "props/flower_tub_a", 20); S.edges(EDGE["anvilrest"], 60); S.wide()
     d = lambda x, z: math.hypot(x - cx, z - cz); L.strew([D + "pine_a", D + "pine_b", D + "pine_c"], 26, lambda x, z: 36 < d(x, z) < 74 and x > -896, 2.6, s=(.7, 1.05)); L.strew([D + "crystal_a", D + "crystal_b", D + "crystal_c", D + "rock_a", D + "rock_b", D + "rock_d"], 34, lambda x, z: 22 < d(x, z) < 74, 1.1); L.strew(["nature/crownlands/flowerbed_a", "nature/crownlands/rosebush_b"], 14, lambda x, z: 10 < d(x, z) < 48, 1.0, s=(.6, .9))
     return L.done()
 
@@ -115,6 +122,8 @@ def saffra():
     L.spot("waystone", 911.2, 14.6, 300) if 0 else L.spot("waystone", 888.4, 24.0 - 6.2 + 14.4, 60); L.free(888.4, 32.2, 3.6); L.put("props/quest_board", 906.8, 10.0 - 1.8, 0) if not L.near(906.8, 8.2, 1.2) else L.put("props/quest_board", 903.2, 7.8, 190); signpost(L, 906.4, 26.6, ["aurenhal", "gullsrest", "stiltmere"])
     for n in ("aurenhal-saffra", "saffra-gullsrest", "saffra-stiltmere"): R = road(n, (cx, cz, 80)); lamps(L, R if math.hypot(R[0][0] - cx, R[0][1] - cz) < 9 else R[::-1], 14, 4.0, T + "lamp", 11)
     for x, z in ((890, 14), (884, 12.6), (878, 10.6)): L.put("props/bunting", x, z, 75, y=5.2, s=1.8, clear=False, solid="no")
+    S = Square(L); S.tell("tea", -6, -4); S.tell("spices", 9, -7); S.tell("rugs", 5, -4); S.tell("fruit", -13, -4); S.tell("chess", 10, 1); S.tell("unload", 0, -14); S.tell("tea", 12, 10); S.tell("crates_cat", -14, 5); S.tell("tubs", -4, -8); S.tell("rugs", -2, 13); S.tell("tubs", 6, 1)
+    S.beds(T + "lamp", "props/flower_tub_a", 16); S.edges(EDGE["saffra"], 50); S.wide()
     d = lambda x, z: math.hypot(x - cx, z - cz); w = lambda x, z: math.hypot(x - pool[0], z - pool[1]); L.strew([G + "palm_a", G + "palm_b", G + "palm_c"], 26, lambda x, z: w(x, z) < 42, 2.0); L.strew([G + "palm_a", G + "palm_b", G + "palm_c"], 20, lambda x, z: 12 < d(x, z) < 64, 2.2, s=(.75, 1.05)); L.strew([G + "papyrus_a", "nature/crownlands/flowerbed_a", "nature/crownlands/rosebush_a", G + "papyrus_a"], 40, lambda x, z: 26 < w(x, z) < 38, .8); L.strew([T + "pots", "props/basket_a", "props/crate_a", "props/rug_a"], 26, lambda x, z: 10 < d(x, z) < 52, .8); L.strew([G + "cactus_a", G + "cactus_b", G + "rock_a", G + "rock_b"], 20, lambda x, z: 46 < d(x, z) < 82, 1.4)
     return L.done()
 
@@ -159,6 +168,9 @@ def stiltmere():
     L.spot("square", 875.2, 935.6, 40, Y=TOPY); L.spot("waystone", 885.6, 944.8, 220, Y=TOPY); L.free(885.6, 944.8, 3.2); L.put("props/quest_board", 879.6, 929.2, 0, Y=TOPY)
     x, z = n_ + u1 * 2.5; signpost(L, x + 2.8, z, ["saffra", "stiltmere", "millbrook"])
     for k, (x, z) in enumerate(((869, 953.4), (893.6, 929.4), (883, 925.0), (861, 941.6))): L.put(T + "net_rack" if k % 2 else "props/fish_rack_a", x, z, 40 * k, Y=TOPY) if abs(x - 880) < 11.6 and abs(z - 940) < 11.6 else None
+    S = Square(L, Y=TOPY); S.floor = lambda x, z: abs(x - cx) < 11.4 and abs(z - cz) < 11.4
+    for a, b in (((884, 928), (884, 936)), ((868, 946), (876, 944)), ((892, 936), (884, 938)), ((888, 951.4), (884, 946)), ((892.6, 943), (885, 941)), ((868.4, 928.4), (875, 935)), ((897, 949), (889, 946)), ((859, 951.4), (872, 948)), ((867.4, 934.6), (873, 936)), ((877, 952.6), (878, 946))): S.low.append((*a, *b, 1.9))
+    S.tell("marsh_boat", 6, -7); S.tell("chess", -6.5, 1.5); S.tell("table", -8, -6); S.tell("crates_cat", 9.5, -1.5, within=10); S.tell("fruit", 0, -8); S.tell("tubs", -3, 8); S.tell("tubs", 10, 9, within=10); S.tell("rugs", -8, 9.5, within=9, parts=[("props/rug_a", 0, 0, 90, {}), ("props/pot_b", -1.3, -.4, 0, {}), ("props/cat_a", .2, .1, 0, dict(y=.05)), ("props/basket_a", 1.3, .3, 0, {})]); S.tell("light", 8.6, 9.0, parts=[("props/barrel_a", 0, 0, 0, {}), ("props/barrel_b", .9, .1, 0, {}), ("props/cups", 0, 0, 0, dict(y=.96))]); S.beds(T + "lamp", "props/flower_tub_b", 17, 2); S.wide()
     d = lambda x, z: math.hypot(x - cx, z - cz); depth = lambda x, z: wet(x, z) and high(x, z) > -1.2
     L.strew([M + "willow_a", M + "willow_b", M + "willow_c"], 14, lambda x, z: 26 < d(x, z) < 86 and -1.2 < high(x, z), 4.6, dry=False, s=(.8, 1.15)); L.strew([M + "cattail_a", M + "reeds_a", M + "cattail_a"], 90, lambda x, z: 16 < d(x, z) < 86 and -1.2 < high(x, z) < .5, 1.2, dry=False); L.strew(["nature/crownlands/lily_a", "nature/moonwhisper/lily_a"], 70, lambda x, z: 14 < d(x, z) < 80 and depth(x, z), .8, dry=False, solid="no") if 0 else None
     for k in range(900):
@@ -189,6 +201,8 @@ def emberhall():
     for n in ("yeti", "mirror"): g = gate_on(L, T + "gate", n, 60.5, s=.9); g.put(T + "brazier", 5.0, 2.4); g.put("props/skull_pike_a", -4.6, 2.6)
     L.spot("waystone", -833, -817.0, 200) if 0 else L.spot("waystone", -826.0, -823.0, 230); L.free(-826, -823, 3.6); L.put("props/quest_board", -836.6, -842.6, 20) if not L.near(-836.6, -842.6, 1.) else L.put("props/quest_board", -834.0, -845.0, 30); signpost(L, -831.6, -829.8, ["lastlight", "anvilrest", ("The Yeti's Den", -860, -1100)])
     for n in ("anvilrest-emberhall", "emberhall-lastlight", "yeti", "mirror"): R = road(n, (cx, cz, 58)); lamps(L, R if math.hypot(R[0][0] - cx, R[0][1] - cz) < 9 else R[::-1], 15, 4.0, T + "lamp", 14)
+    S = Square(L); S.tell("snowfolk", 6, -6); S.tell("broth", -6, -4); S.tell("sleds", 0, -10); S.tell("table", 10, -4); S.tell("chess", -11, -4); S.tell("unload", -6, -15); S.tell("crates_cat", 14, -2); S.tell("snowfolk", -14, 14, parts=[p for p in STORIES["snowfolk"][1:4]]); S.tell("warm", 0, 19, within=10, parts=[("town/emberhall/brazier", 0, 0, 0, dict(s=.8))] + STORIES["warm"][1:])
+    [S.tell("light", x, z, parts=[("props/snow_lantern", 0, 0, 0, {})], within=3) for x, z in ((-3, -6), (3, -7), (-8, 1), (9, 3), (-3, 4), (4, 6))]; S.edges(EDGE["emberhall"], 40); S.wide()
     d = lambda x, z: math.hypot(x - cx, z - cz); L.strew([F + "fir_a", F + "fir_b", F + "fir_c"], 34, lambda x, z: 63 < d(x, z) < 81, 2.6); L.strew([F + "fir_a", F + "fir_b"], 9, lambda x, z: 30 < d(x, z) < 57, 2.8, s=(.6, .85)); L.strew([F + "snowdrift_a", F + "snowdrift_b"], 34, lambda x, z: 16 < d(x, z) < 80, 2.0, s=(.7, 1.2)); L.strew([F + "rock_a", F + "rock_b", F + "iceshard_b", F + "iceshard_c"], 22, lambda x, z: 40 < d(x, z) < 80, 1.3); L.strew(["props/barrel_a", "props/crate_b", "props/sack_a", "props/woodpile_a", T + "sled"], 22, lambda x, z: 14 < d(x, z) < 54, 1.0)
     return L.done()
 
@@ -227,6 +241,8 @@ def gullsrest():
     L.spot("waystone", 852.6, -843.2, 60) if 0 else L.spot("waystone", 863.4 + 1.6, -830.4 - .4, 200); L.free(865, -830.8, 3.4); L.put("props/quest_board", 866.6, -843.2, -60) if not L.near(866.6, -843.2, 1) else None; signpost(L, 853.4, -836.2 + 0, ["lastlight", "saffra", ("The Screaming Cliffs", 800, -1000)])
     for n in ("saffra-gullsrest", "lastlight-gullsrest", "scream"): R = road(n, (cx, cz, 76)); lamps(L, R if math.hypot(R[0][0] - cx, R[0][1] - cz) < 9 else R[::-1], 15, 4.0, T + "lamp", 12)
     for z in range(-874, -812, 15): L.near(q(z) - 4.2, z + 3, .4) or L.put(T + "lamp", q(z) - 4.2, z + 3, 90)
+    S = Square(L); S.tell("nets", 4, -9); S.tell("boat_mended", -7, -9); S.tell("table", 5, 1); S.tell("chess", -10, 10); S.tell("crates_cat", 3, -15); S.tell("unload", 12, -11); S.tell("fruit", -3, 14); S.tell("tubs", -5, -4); S.tell("tubs", 8, 6)
+    S.beds(T + "lamp", "props/flower_tub_b", 18); S.edges(EDGE["gullsrest"], 60); S.wide()
     ring(L, T + "wall", 8, 846, -840, 48, 100, 262, 1.6, .5); d = lambda x, z: math.hypot(x - cx, z - cz); L.strew([C + "windpine_a", C + "windpine_b", C + "windpine_c"], 26, lambda x, z: 24 < d(x, z) < 82 and x < 880, 2.8); L.strew([C + "rock_a", C + "rock_b", C + "driftwood_a", C + "driftwood_b", C + "shell_a"], 36, lambda x, z: 20 < d(x, z) < 82, 1.1); L.strew(["nature/crownlands/flowerbed_b", "nature/sunblossom/bush_b", "nature/crownlands/rosebush_b"], 26, lambda x, z: 12 < d(x, z) < 60 and x < 872, 1.0, s=(.6, .9))
     return L.done()
 
@@ -253,6 +269,8 @@ def lastlight():
     for a in (28, 152): L.put(T + "watchtower", *at(46, a), 90 - a) if not L.near(*at(46, a), 2.4) else None
     L.spot("waystone", -12, -634 + 1.2 - 14.6, 60) if 0 else L.spot("waystone", 11.6, -633.4, 230); L.free(11.6, -633.4, 3.6); L.put("props/quest_board", -10.4, -650.6, 30); signpost(L, 7.0, -628.0 + 0, ["aurenhal", "emberhall", "gullsrest"]) if not L.near(7.0, -628, .4) else signpost(L, 9.2, -627, ["aurenhal", "emberhall", "gullsrest"])
     for n in ("aurenhal-lastlight", "emberhall-lastlight", "lastlight-gullsrest"): R = road(n, (cx, cz, 72)); lamps(L, R if math.hypot(R[0][0] - cx, R[0][1] - cz) < 9 else R[::-1], 14, 3.8, T + "lamp", 11)
+    S = Square(L); S.tell("vigil", -5, -5); S.tell("map", 7, -3); S.tell("warm", -8, 4); S.tell("arms", 12, -2); S.tell("unload", -13, -5); S.tell("chess", 9, -11, within=9); S.tell("vigil", 7, -14, parts=STORIES["vigil"][:1] + STORIES["vigil"][3:5]); S.tell("crates_cat", -4, 14); S.tell("table", 14, 12); S.tell("moontubs", -4, 0); S.tell("moontubs", 5.5, -8)
+    S.beds(T + "lamp", "props/flower_tub_c", 18); S.edges(EDGE["lastlight"], 70); S.wide()
     d = lambda x, z: math.hypot(x - cx, z - cz); L.strew([E + "moonwood_a", E + "moonwood_b", E + "moonwood_c", E + "deadtree_a"], 20, lambda x, z: 54 < d(x, z) < 77, 4, s=(.75, 1.05)); L.strew([E + "nightrose_a", E + "glowbush_a", E + "nightrose_a"], 70, lambda x, z: 14 < d(x, z) < 76, .9); L.strew([E + "shard_a", E + "shard_b", E + "rock_a", E + "rock_b", E + "thorn_a"], 40, lambda x, z: 40 < d(x, z) < 77, 1.3)
     for k, (a, r) in enumerate(((225, 58), (300, 61), (320, 64), (246, 66), (200, 63))): x, z = at(r, a); L.put(E + "floating_rock_" + "abc"[k % 3], x, z, a, y=7 + 3 * (k % 3), s=.8, bob=.5, clear=False, solid="no")
     return L.done()

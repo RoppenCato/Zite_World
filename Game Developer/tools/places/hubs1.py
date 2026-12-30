@@ -1,5 +1,6 @@
 """Hearthglade and Millbrook. Read lay.py and bits.py first. Owner: Chuck.      python tools/places/hubs1.py [hearthglade]"""
 from bits import *
+from squares import Square, STORIES
 
 SBN = "nature/sunblossom/"
 OAKS = [SBN + "oak_a", SBN + "oak_b", SBN + "oak_c"]; BUSH = [SBN + "bush_a", SBN + "bush_b", SBN + "flowerbush_a", SBN + "flowerbush_b"]; ROCK = [SBN + "rock_a", SBN + "rock_b", SBN + "rock_c"]
@@ -88,6 +89,7 @@ def millbrook():
     # the old man at the water, the watermill
     L.spot("river", 137.2, 859.6, 120); L.put(T + "lamp", 93.4, 904.9, -90 + 0) if False else None
     lamps(L, RH, 17, 4.6, T + "lamp", 6); lamps(L, RL, 17, 4.6, T + "lamp", 12); lamps(L, RS[::-1], 17, 4.6, T + "lamp", 12); lamps(L, RA, 17, 4.6, T + "lamp", 14)
+    S = Square(L); S.tell("fruit", 6, -6); S.tell("chess", -7, 4); S.tell("unload", -11, -9); S.tell("crates_cat", 12, 3); S.tell("table", -6, -9); S.tell("tubs", 5, 4); S.tell("tubs", -5, 0); S.beds(T + "lamp", "props/flower_tub_a", 16); S.edges(["nature/sunblossom/daisy_a", "nature/sunblossom/buttercup_a", "nature/sunblossom/clover_a"], 60); S.wide()
     L.strew(OAKS + [SBN + "blossom_a", SBN + "blossom_b"], 26, lambda x, z: 44 < here(x, z) < 92, 4.2, s=(.9, 1.2)); L.strew(BUSH, 60, lambda x, z: 12 < here(x, z) < 80, .9, s=(.7, 1.1)); L.strew(["nature/crownlands/flowerbed_a", "nature/crownlands/flowerbed_b"], 46, lambda x, z: 8 < here(x, z) < 60, 1.0, s=(.6, 1.)); L.strew(ROCK, 12, lambda x, z: 40 < here(x, z) < 90, 1, s=(.6, 1.1))
     return L.done()
 

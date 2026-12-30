@@ -1,76 +1,91 @@
 # The first hour, played
 
-Ross, 2026-12-30, late morning. The game from the title on, by the real keys and mouse, as somebody who has never seen it and knows the great online worlds, to level 8 and over the border into Moonwhisper Woods. A picture every 17 seconds from the player's own eye at 1920 x 1080. The player is a bot (`game/tests/first_hour.gd`). **Only what is still true stands here**; what was mended is named at the end. The numbers of the finds are the old ones, since others work from them.
+Ross, 2026-12-30, afternoon. The game from the title on, by the real keys and mouse, as somebody who has never seen it and knows the great online worlds, to level 8 and over the border into Moonwhisper Woods. A picture every 17 seconds from the player's own eye at 1920 x 1080. The player is a bot (`game/tests/first_hour.gd`), **one hour with each class: what stands here once may be luck.** Only what is still true stands here.
 
 | Run | The player | Trunk |
 | --- | --- | --- |
-| `w_warrior`, `w_magician`, `x_warrior`, `x_magician` | buys clothes and potions with his own coins, dodges, strikes a boss's helpers first, stays in the lair; when nothing plain is left in his book he goes to the next sign on the map | 9ea4f451 |
-| `v_warrior`, `v_magician` | the same hand, in the early morning: the old numbers here | 30ca8aba |
+| `y_warrior`, `y_magician` | takes what lies on the fallen and walks onto the pieces that spring out, wears what is better, sells the rest of the gear with a right click, keeps the materials, has gloves made and scrolls read, buys clothes and potions, learns at the trainer first | 2b2c0118 |
+| `g_warrior`, `g_magician` | put into Millbrook at 5, 14 minutes, only to see the new board of the smith and the tailor | 99044549 |
+| before: `w_`, `x_`, two of each class | the same hand, but he **did not loot**: he turned away while the fight's last seconds ran | 9ea4f451 |
 
 The pictures are not in the repo: `tools/worldgen/out/h/<run>/<number>.jpg` in Ross's worktree.
 
 ## Times, in minutes
 
-| | warrior now: `w_`, `x_` | before | magician now: `w_`, `x_` | before |
+| | warrior | before | magician | before |
 | --- | --- | --- | --- | --- |
-| level 2 | 2.7, 2.6 | 2.6 | 2.5, 2.5 | 2.4 |
-| level 3 | 6.5, 6.7 | 6.4 | 7.0, 7.0 | 6.1 |
-| Millbrook | 9.4, 9.6 | 9.7 | 9.7, 9.5 | 9.3 |
-| level 4 | 13.7, 12.3 | 12.3 | 12.7, 12.8 | 12.7 |
-| level 5 | 19.2, 18.0 | 17.8 | 17.1, 16.8 | 17.4 |
-| level 6 | 31.9, 30.4 | 28.0 | 30.6, 30.9 | 29.2 |
-| level 7 | 47.1, **58.0** | 48.9 | **41.7, 43.1** | 51.5 |
-| level 8 | 59.7, **75.6** | 59.0 | **53.6, 51.7** | 68.2 |
-| over the border | 71.1 at level 9, 48.2 at level 6 | never | 65.9, 66.7 at level 9 | never |
-| falls in all | 1, 4 | 6 | 2, 2 | 10 |
+| level 2 | 2.9 | 2.7, 2.6 | 2.7 | 2.5, 2.5 |
+| level 3 | 6.9 | 6.5, 6.7 | 6.8 | 7.0, 7.0 |
+| level 4 | 14.2 | 13.7, 12.3 | 13.9 | 12.7, 12.8 |
+| level 5 | 19.7 | 19.2, 18.0 | 20.0 | 17.1, 16.8 |
+| level 6 | **24.5** | 31.9, 30.4 | **27.5** | 30.6, 30.9 |
+| level 7 | **35.6** | 47.1, 58.0 | 38.6 | 41.7, 43.1 |
+| level 8 | **42.7** | 59.7, 75.6 | 47.0 | 53.6, 51.7 |
+| over the border, at level 9 | 54.5 | 71.1 (`x_` at 6) | 58.5 | 65.9, 66.7 |
+| falls | **0** | 1, 4 | **1** | 2, 2 |
 
-`x_warrior` lost twice to the King, left him, and went into the woods at level 6: that is find 36.
+Until level 5 he is a little slower than before, then ahead: at level 8 the warrior by 17 and 33 minutes, the magician by 5 and 7. That is not the loot alone: the tasks of 5 and 6 were set anew in between. Level 5 took 12 to 14 minutes and takes 4.8 and 7.5 now.
 
-**What a fall costs now.** At a lair he rises outside it and was in the fight again 16 s after; before, 75 to 189 s of walking. In Bristle Hollow, which is no lair, 112 and 118 s from Millbrook. At Bramble Run 45 s, in the woods 30.
+**The longest with nothing**: from Bristleback to the Queen 258 and 263 s; to Lanternroot 227 and 219; from Hearthglade to Millbrook 107 and 107; digging for truffles 103 and 111; to the snoring hill 100 and 109. In the whole hour his book was without something plain for 24 s.
 
-**The longest with nothing.** After a boss: from Bristleback's Den to the Honeycomb Cliffs 258 and 262 s, for the river lies between and the bot keeps to the roads, 1300 m; over the fields it is 720 m, whoever swims has 370. Then the way to Lanternroot, 182 to 230 s; from the King back to Grandpa Dunn 178 to 181; from Millbrook to the King 155 to 161. The first way from Hearthglade to Millbrook is still 92 to 94 s.
+## The bosses
 
-**His book.** In none of the four hours were there only bosses in it. Once, for `w_warrior` at minute 30.4, it was empty and no sign on the map: 96 s at level 5, for the next open at 6.
+| | Warrior | Magician |
+| --- | --- | --- |
+| King Gloop | first try, level 6, 67 s, 36 % left | first try, level 6, 71 s, 42 % left |
+| Old Bristleback | first try, level 7, 57 s, 56 % left | fell once with him at 21 %, then 54 s, 42 % left; 18 s from the fall to the next fight |
+| Queen Honeymaw | first try, level 8, 42 % left | first try, level 8, 80 % left |
 
-**The new tasks on foot.** The round for level 6 is good: truffles, the Hollow and the snoring hill lie together east of Millbrook, 5 to 10 minutes, with a fall in it for three of four. The round for level 5 is not: find 35.
+**6 of 7 won.** To the magician the Queen is easy. Neither has used more than one or two of the 7 to 12 potions he carries.
 
-## The bosses, with what he really has
+## What he wore at level 8
 
-He comes to the King with 352 health at level 6, she with 266 and 281, both with seven to nine potions. They drink one or two in a fight, since the next has to wait a minute, and have four to six left at the end of the hour.
+| | Warrior | Magician |
+| --- | --- | --- |
+| Weapon | Bronzebough, rare, from a goblin at 5; five seconds later Frozen Barleyreaper, **legendary**, out of Bristleback | Sunflower Stalk, uncommon, from the ground at 5 |
+| Clothes | all six pieces of the Meadowguard, tier 1: legs from the ground (uncommon), hands from the ground (common), feet, head, shoulders and chest bought of Bergit, the shoulders later from a task | all six of the Sunpetal, tier 1: hands from King Gloop (**epic**), the rest bought, from the ground or from a task |
+| Trinket | Gloop's Little Crown, rare | none; Jar of Royal Honey, rare, from the Queen |
 
-| | Warrior | Magician | Before, both |
-| --- | --- | --- | --- |
-| King Gloop | `w_` won at the first try with 14 % of his health; `x_` lost twice, the King at 6 and 31 %, won at level 7 with 5 % | both won at the first try, with about 65 and 41 % | 5 of 15 |
-| Old Bristleback | both won at the first try, 41 and 47 % | both at the first try, 39 and 41 % | 1 of 14 |
-| Queen Honeymaw | `w_` won at the first try, 29 %; `x_` did not come to her | both at the first try, 79 and 54 % | 0 of 4 |
+**From the ground**: 24 pieces to the warrior (10 common, 3 uncommon, 6 rare, 3 epic, 2 legendary), 20 to the magician (7, 5, 6, 2, 0). All were taken, none was lost or lay where he could not come. 17 of the 44 came before level 5. Two legendary ones in one hour are luck: of a boss's pieces 4 in 100 are. So the warrior's last ten minutes are better than most will have them.
 
-**11 of 13 fights won**, in 48 to 98 s. The King is the hardest of the three now, though he comes first; to the magician the Queen is easy. No boss was led out of his lair any more.
+## Bags and coins
+
+**The bag is never near full**: of 48 places 5 and 8 at level 2, 11 and 10 at 4, 15 and 18 at 6, 12 and 12 at 8; the most was 20. He sold only gear and kept every material. Nobody found a bag, and nobody needs one before the woods.
+
+**Coins are always enough for the trainer.** He asks 16 to 24 for a skill, 77 in the hour of the warrior and 118 in the magician's.
+
+| | level 2 | 4 | 5, after the stalls | 6 | 7 | 8 | the end |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| warrior, coins | 37 | 85 | 150 | 127 | 247 | 795 | 1787 |
+| magician, coins | 27 | 108 | 39 | 46 | 199 | 537 | 1109 |
+| the trainer asks | 16 | 18 | 0, 19 | 20 | 0, 22 | 23 | 24 |
+
+It is tight only for her at 6, 46 coins with 20 asked, for she had bought five pieces of clothing. From the first boss on he swims in it: the warrior got 1185 for **gear sold**, 977 of them at the two visits after the bosses; the magician 610. It is about what Norm reckons for an hour at 5 to 10 (`sh tools/rules.sh sim coins`: 1300 to 1800). The bot buys no scrolls and no elixirs, so **what a player does with 1000 coins at level 8 has not been played.**
 
 ## The finds, the worst first
 
 | | What he meets | Where, picture | Whose |
 | --- | --- | --- | --- |
-| 35 | **Level 5 is a walk.** 12 to 14 minutes, 9 to 10 of them on ways longer than 150 m, seven times more than a minute with nothing; before the new tasks it was 6 to 8 of 10 to 12. Three tasks lead one after the other to the same Goblin Tors, 340 m there and 340 back: the spoons, the stones, the lanterns; and between them Bergit's sword 436 m to Hearthglade. If the lanterns were given in Millbrook together with the stones, two of these ways would be gone | `w_warrior` from 1155 to 1911 s | Dale |
-| 36 | **Who loses to the King at 6 walks into the woods too early.** "Where the Dusk Begins" is given at 6, and Thessaly gives him "Lanterns Gone Dim" (level 8) at once: sprites of 8 and 9 felled him twice in two minutes, he went the 900 m back, and level 7 came at minute 58. Nothing plain of his level is left then, for the ducks open at 7 | `x_warrior` 2644 to 3481 s | Dale: the ducks from 6, or the dimmed lanterns not before 7 |
-| 34 | **Bristle Hollow still fells three of four**, now at 6: a boar or a raging one with a wolf beside it, and 112 to 118 s until he is back | `w_magician/197` (355, 888), `x_magician/203` (330, 930), `w_warrior` 2183 s | Curt: the pairs, or the raging boar |
-| 37 | **The first boars fell the magician again**, at minute 5.7 and 5.9, in both hours: once from 100 to 47 % in two seconds by two at the gate of Bramble Run, once by the fourth after another | `w_magician/053 054` (107, 1280), `x_magician/054` | Curt |
-| 14 | **The road to Millbrook is empty**: 92 to 94 s in which nothing happens, in all four hours. It has a shrine, a chest and passers-by, but nobody speaks to him and nothing comes near | `w_warrior/062-070` | Curt, Dale |
-| 38 | **In the Queen's pollen he sees neither the ground nor what is painted on it**, and hardly himself | `w_warrior/327` | Stan |
-| 23 | **The red barn stands in the straight way** from the miller to the Humming Meadow, open, and one runs into it. It held two of four players | (143, 928) | Chuck: shut its door, or open the other side |
-| 26 | The fence before Grandpa Dunn (126, 880) stops all four who come straight from the square; so do the corner at (135, 916) on the way from him to the square, all four, the one at (128, 936) on the way south, two, and the one before Kester Vane (62, 876), both warriors. The player goes straight where a person might see them | "STUCK" in every `shots.txt` | Chuck |
-| 12 | **He hides his own foe** when it is no larger than he: of a boar or a goblin one sees the name. The gold burst of his blow covers both besides. Great ones are seen well | `w_magician/053 087` | Neil (`view.gd`), Stan |
-| 5 | A tree between eye and boss hides the boss. Not met in these four hours | `r_magician/293` | Keith |
+| 39 | **"Have Bergit make you a pair of gloves" is done with any piece**: with a shield in `y_warrior`, when the smith had no board yet and his list left the gauntlets out. The board shows them now and both classes had them made, 34 coins (`g_`), but boots of the same two things still count. The quest can name the piece (`what`), `Quests.did` reads it already | `y_warrior/156 157`, `g_warrior/055`, `g_magician/059` | Dale |
+| 40 | **What is made at 5 is soon laid aside**: the magician's Gloves of the Wheatsheaf for a pair out of King Gloop, eleven minutes later. Every boss gives rare or better, and he comes to the first at 6. Perhaps right so; good to know | `y_magician` 1652 to 2319 s | Roland, GD |
+| 14 | **The road to Millbrook is empty**: 107 s in which nothing happens, in both hours | from 492 s | Curt, Dale |
+| 26 | The fence before Grandpa Dunn (126, 880) still stops who comes straight from the square, both; and one corner each at (74, 905) and (55, 909) | `y_warrior/144` | Chuck |
+| 12 | **He hides his own foe** when it is no larger than he. Better since the burst of the blow stands beside it | | Neil (`view.gd`) |
+| 23 | The red barn in the way to the Humming Meadow, open, and one runs into it. Not met in these two hours | (143, 928) | Chuck |
+| 5 | A tree between eye and boss hides the boss. Not met in these hours | `r_magician/293` | Keith |
 
-Smaller: the lamp of the signpost in Lanternroot glares in the corner of the glass whenever he speaks with Thessaly (`x_magician/361`, Chuck). Posy runs about the square while she has a task for him; one has to go after her, a second or two (Dale). A footbridge over the river near (290, 1030) would make one round of the den and the cliffs (Ross, with the next whole bake, if Roland, GD wants it).
+Smaller: the lamp of the signpost in Lanternroot glares in the corner of the glass whenever he speaks with Thessaly (Chuck). A footbridge over the river near (290, 1030) would make one round of the den and the cliffs, and take the longest emptiness out of the hour (Ross, with the next whole bake, if Roland, GD wants it).
 
 ## Mended since, seen in these hours
 
-31 the book of bosses, 32 the edge of the lair, 33 the walk after a fall, 11 the names over names, 1 the King can be won. 34 in part: not before 6 now.
+35 the walk of level 5, 36 the ducks open at 6, 38 the Queen's pollen. **Not met this time, one hour each:** 34 Bristle Hollow and 37 the first boars felled nobody.
+31 the book of bosses, 32 the edge of the lair, 33 the walk after a fall, 11 the names over names, 1 the King can be won.
 Earlier: 2 the first sight, 3 the goblins, 4 he rises in the next town, 6 lanterns, 7 the marsh in the den, 8 the name, 9 the keys, 10 his face, 13 levels on the page, 15 the card, 16 the list of tasks, 17 her thunder, 18 the title, 19 dewcups, 20 "Fallen", 21 the first clothes, 22 the light on his face, 24 signposts, 25 the upper bar, 28 the well, 29 the boar in trees, 30 the cut page. 27 never came again.
 
 ## What is good, and should stay
 
 - The first look over the camp, the valley from the road, Millbrook, and the nights with lanterns and fireflies. **Lanternroot by night** at the end of the hour: after an hour of meadows it is another world.
+- **What springs out of the fallen.** The light of a rare one is seen from afar, and a legendary one under a fallen boss is the picture of the hour (`y_warrior/138, 223, 268`).
 - The words. They are short, funny and clear, and they say where to go.
 - The pace until level 5: slime after 75 s, new boots, a skill and a talent within three minutes, something new to wear every few minutes.
 - **The three bosses.** King Gloop with his pieces about one, won with 48 of 352 health, and level 7 in the same moment (`w_warrior/256-261`). Three of them in 14 to 19 minutes, each a different fight.

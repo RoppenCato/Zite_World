@@ -44,7 +44,7 @@
 			"hrimgar": {"blows": 1.0},
 			"dreadmoor": {"blows": 1.2},
 			"thalassor": {"blows": 1.2},
-			"zithrael": {"hp": 3.0, "blows": 1.75, "patience": 600}
+			"zithrael": {"hp": 2.7, "blows": 1.75, "patience": 600}
 		}
 	},
 	"_boss_more": "who comes to a boss has his points and plays them (Roland, GD, 2026-12-30): from level `from` on it has 1 + `level` for each level over `over` times its health, at the most `most`, strikes `blows` times as hard and grows angry after `patience` seconds; own: what one of them has instead (hp, blows, patience). The rows in bosses.json and the feet_ numbers in minds.json lie under it",

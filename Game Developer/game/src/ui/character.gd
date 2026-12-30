@@ -47,7 +47,7 @@ func make() -> void:
 	end()
 
 func _row(slots: Array, columns: int) -> void:
-	var c := cells(columns, slots.size(), func(i: int) -> Dictionary: return UiBagTools.cell_of(Sheet.gear.get(slots[i], {})))
+	var c := cells(columns, slots.size(), func(i: int) -> Dictionary: return UiScrolls.shown(UiBagTools.cell_of(Sheet.gear.get(slots[i], {})), Sheet.gear.get(slots[i], {})))
 	c.px = 54.0
 	c.sep = 8.0
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -56,8 +56,10 @@ func _row(slots: Array, columns: int) -> void:
 	c.use = func(i: int) -> void: UiBagTools.unwear(slots[i])
 	c.carry = "gear"
 	c.gives = func(i: int) -> Dictionary: return {"slot": slots[i], "item": Sheet.gear[slots[i]], "icon": UiBagTools.icon(Sheet.gear[slots[i]])}
-	c.takes = func(i: int, d: Dictionary) -> bool: return d.from == "bag" and _fits(d.get("item", {}), slots[i])
-	c.take = func(i: int, d: Dictionary) -> void: UiBagTools.wear(int(d.i), slots[i])
+	c.takes = func(i: int, d: Dictionary) -> bool: return d.from == "bag" and (_fits(d.get("item", {}), slots[i]) or UiScrolls.is_scroll(d.get("item", {})) and Sheet.gear.has(slots[i]))
+	c.take = func(i: int, d: Dictionary) -> void:
+		if UiScrolls.is_scroll(d.item): UiScrolls.lay(int(d.i), {"gear": slots[i]}, c.glass_rect(i))
+		else: UiBagTools.wear(int(d.i), slots[i])
 	_cells.append(c)
 
 ## Four pegs: a bag is laid on one or drawn off it. Each that hangs there has its window at the left of the main bag.

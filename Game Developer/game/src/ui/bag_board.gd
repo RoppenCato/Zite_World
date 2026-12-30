@@ -41,7 +41,8 @@ func _places(columns: int, n: int, from: int) -> UiCells:
 	c.gives = func(i: int) -> Dictionary: return {"i": from + i, "item": UiBagTools.item(from + i), "icon": UiBagTools.icon(UiBagTools.item(from + i)), "n": int(UiBagTools.at(from + i).get("n", 1))}
 	c.takes = func(_i: int, d: Dictionary) -> bool: return d.from in ["bag", "gear", "peg"]
 	c.take = func(i: int, d: Dictionary) -> void:
-		if d.from == "bag": UiBagTools.move(int(d.i), from + i)
+		if d.from == "bag" and UiScrolls.is_scroll(d.get("item", {})) and Items.takes_scrolls(UiBagTools.item(from + i)): UiScrolls.lay(int(d.i), {"bag": from + i}, c.glass_rect(i))
+		elif d.from == "bag": UiBagTools.move(int(d.i), from + i)
 		elif d.from == "peg": UiBagTools.unhang(int(d.peg))
 		else: UiBagTools.unwear(d.slot)
 	c.use = func(i: int) -> void: UiBagTools.act(from + i)
@@ -123,6 +124,7 @@ func _card(i: int) -> Dictionary:
 	var foot_ := ""
 	if "shop" in Ui.shown: foot_ = "Right click sells it" if int(it.get("worth", 0)) > 0 else "Nobody buys that"
 	elif UiBagTools.is_bag(it): foot_ = "Right click hangs it on"
+	elif UiScrolls.is_scroll(it): foot_ = "Right click, then the piece; or draw it there"
 	elif it.get("slot", ""): foot_ = "Right click wears it"
 	elif UiBagTools.bar_id(it): foot_ = "Right click uses it; draw it to a bar"
 	return UiCard.item(it, foot_, int(it.get("worth", 0)) * n if n > 1 else 0)

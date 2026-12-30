@@ -26,12 +26,12 @@ static func cell(i: int) -> Dictionary:
 	if p.is_empty(): return {}
 	var o := cell_of(p.item, int(p.get("n", 1)))
 	o["up"] = better(p.item)
-	return o
+	return UiScrolls.shown(o, p.item)
 
 static func cell_of(it: Dictionary, n := 1) -> Dictionary:
 	if it.is_empty(): return {}
 	var why := why_not(it)
-	return {"icon": icon(it), "n": n, "rarity": it.get("rarity", "common"), "tint": Color(1.0, 0.42, 0.38) if why else Color.WHITE}
+	return {"icon": icon(it), "n": n, "plus": Items.plus(it) if Items.takes_scrolls(it) else 0, "rarity": it.get("rarity", "common"), "tint": Color(1.0, 0.42, 0.38) if why else Color.WHITE}
 
 static func icon(it: Dictionary) -> String: return str(it.get("icon", "")) if it.get("icon", "") else str(it.get("id", ""))
 
@@ -63,6 +63,7 @@ static func act(i: int) -> void:
 	if it.is_empty(): return
 	if "shop" in Ui.shown: return sell(i)
 	if is_bag(it): return hang(i)
+	if UiScrolls.is_scroll(it): return UiScrolls.pick(i)
 	if it.get("slot", ""):
 		wear(i)
 		return

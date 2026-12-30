@@ -9,6 +9,7 @@ Owner: Chuck. How everything built stands on the land, and how it is changed. Th
 - `main.gd` starts it (`Places.start`) and tells it the time (`Places.tick`).
 - **Footpaths:** a hub's `"trod"` says where the grass is worn away and the road's own earth lies (`"earth"`: where it is taken from). `Places` changes the land's maps in the memory alone; under tents, rugs and stalls no grass grows either (`OPEN`). The map has a point every 2 m, so nothing finer shows.
 - **The squares** (Roland, GD: "the squares are bare"): `tools/places/squares.py` sets small groups about the middle of nine hubs (Hearthglade has its fire) that tell something (a cart being unloaded, a game of chess left standing, nets and fish, a cat on the crates), tubs of flowers round the lamps, green in the joints of the paving; round Aurenhal's Zite a ring of stalls, seats and banners. A new group: one line in `STORIES`; where it goes: one `S.tell(...)` in the hub's layout, which finds the room by itself.
+- **Aurenhal's market** (by the south gate) holds what a hero needs every day, all within 40 m of the waystone: messenger, bounty board, both smiths, apothecary; tailor and stables 46 and 56 m (Roland, GD). Teachers, library and castle stay up on the hill. The round of the five was 1864 m, now 216 m.
 - Who stands where: `"spots"` in a hub's file; `Places.spot(hub, word)` and `Places.turn(hub, word)`.
 
 ## How a place is changed
@@ -24,6 +25,7 @@ python tools/places/his.py [folder]           after every drop of Percy, AD: wal
 python tools/places/fit.py C:/sheet.png stiltmere [folder]    draws where a shape (red) and its walls (blue) do not agree
 python tools/places/compare.py [folder]       how his sizes differ from the stand-ins'
 python tools/places/overlap.py                which of the land's plants stand inside a thing of mine: writes cut.json, and Plants leaves them out. After every bake and every new layout, last
+python tools/places/eye.py                    what hangs or stands before the eye that follows him: along every written way, by the roads into a hub, and before every person
 python tools/places/make.py props/cat         makes my own small pieces again (small.py: cats, chess table, mugs, snow folk, ice lantern, fruit crates, flower tubs); then his.py
 ```
 
@@ -43,6 +45,8 @@ The ways it walks are written by the layouts into `tools/places/ways/<hub>.json`
 ## Rules that hold
 
 - Behind him who arrives (`hub <id>`: 9 m south of the middle, looking north) no lamp, post or trunk stands within 6 m to each side: `Square` moves the lamps aside by itself.
+- Between somebody and the eye of him who stands before him there is no lamp, tree or flag: `Lay.open_eyes` sees to it for every hub; flags over a street hang higher than 5 m.
+- What hangs over his head (a roof, a bell, the rock over a mine's mouth) has a solid too, or the eye goes into it: `MORE` in `his.py`.
 - One or two real lights a thing: seven on a lantern string burnt a patch into the ground.
 - 4 m stay free to everybody who stands there, 5 m before him, and 10 m of what is higher than 1.35 m, for the eye behind the hero (`squares.py` says so when somebody loses it).
 - Treads: two of them together stay under 0.35 m, heights in millimetres (rounded to centimetres they stopped his foot on the tree house's stair).

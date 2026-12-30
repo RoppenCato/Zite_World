@@ -129,7 +129,9 @@ def area(S, P, st=.15):
     f = filled(m); return (m & ~q).sum() * st * st, (q & ~f).sum() * st * st, f.sum() * st * st
 
 
-MORE = {"town/emberhall/great_hall": [["r", -4.0, 7.8, .85, -1, 4.2], ["r", 4.0, 7.8, .85, -1, 4.2]]}      # what he has added to a house of mine: the two totems before the bear's mouth
+MORE = {"town/emberhall/great_hall": [["r", -4.0, 7.8, .85, -1, 4.2], ["r", 4.0, 7.8, .85, -1, 4.2]],      # what he has added to a house of mine: the two totems before the bear's mouth
+        "town/copperdig/mine_entrance": [["b", 0, 1.3, 0, 2.3, 1.4, 4.1, 6.6], ["b", 0, -1.4, 0, 2.3, 1.7, 6.6, 7.6], ["b", 0, -4.1, 0, 2.3, 1.2, 3.6, 7.5]],      # what hangs over his head there: the eye does not go into it
+        "town/anvilrest/great_bell": [["b", 0, 0, 0, 2.75, 1.2, 4.9, 6.1], ["r", 0, 0, 1.25, 2.3, 4.9]]}
 
 
 def main():

@@ -1,0 +1,31 @@
+# Effects
+
+Owner: Stan. `game/src/fx/`, `game/data/fx.json` (368 rows), `game/shaders/`. Everything that flashes, burns, freezes, thunders or marks the ground.
+
+## How it works
+
+- One door: `Fx.play(id, {"at": where, ...})`. An id is a row in `fx.json` (school, colours, sizes, seconds) and a drawing in `book_*.gd`: the hero's, the mobs', the bosses', the plain ones, the joys.
+- An id nobody has drawn gets a plain burst and says so once.
+- Places call `crystal_hum`, `portal_evernight`, `fire_camp`, `fire_torch`, `fire_brazier`, `magic_lamp`, `chimney`, each with `{"at"}`.
+
+## Rules that hold
+
+- **The foe is read through it.** Of wards, pillars, whirling wind and standing fire the half between the eye and whoever stands inside is thin (mine and Stan's).
+- **A boss's entrance** lies on the ground: rings outward from his feet, sparks below his knee, an arc of light behind him; over in 1.2 seconds.
+- **A warning on the ground** is red with a pale rim, whatever the boss's colour; it fills as the blow comes near.
+- Never a flash over the whole picture, never a shake of the eye (Robin's rule of old). Signs are our own: nobody's letters, nobody's emblem.
+
+## What it costs
+
+At 3440x1440 with 60 effects alive: 0.5 to 0.6 ms on the card spread before the hero, 1.8 to 2.2 ms all close to the eye; 0.6 to 1.0 ms of our own code. Measured in the gallery on 2026-12-30.
+
+## How it is tested
+
+- `sh tools/play.sh fx C:/folder only=m_meteor_hit,enrage` (pictures, evening and day), `cost=1` or `cost=near` with `W=3440 H=1440`.
+- In the game: `play="secs 2; fx m_meteor_hit 9; secs 0.3; snap a"`; the signs too (`mark_circle`, `mark_ring`).
+
+## Weak, and not looked at
+
+- Circles of signs under a caster are thin on sunlit grass, the gold ones most. Glacier Orb and Ball Lightning are small by day at 9 metres. Warnings are weakest on sand.
+- A sign on the ground also paints the feet of who stands on it.
+- Not seen in the real game: King Zithrael's third act; the new entrance on 15 of the 19 bosses; every effect by day.

@@ -115,7 +115,11 @@ func helper(id_: String, at_: Vector3, level_ := 0, more := {}) -> Mob:
 	m.home = m.at
 	m.K.lies = 1.5
 	m.st = "calm"
-	if m.K.post: m.passive = true
+	if m.K.post:
+		m.passive = true
+		m.yaw = m.yaw_to(him().at)      # it never turns: so it stands with its face to him from the start
+		m.face = m.yaw
+		m.home_yaw = m.yaw
 	Mobs.add(m)
 	m.in_fight = began
 	helpers.append(m)

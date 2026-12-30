@@ -4,4 +4,18 @@ Placeholders until Robin names them or says they stay. The studios take their wo
 
 All names stand in `design.md` with their ids (zones, hubs, areas, mobs, bosses, abilities, talents, trinkets) and in `game/data/` (items, people, quests). All are ours (mine, 2026-12-30) but the game's name and the eight zones, which are Robin's.
 
-**The game's own words** (prompts, buttons, messages): _listed as they are written, so that the voice stays one._
+**The game's own words** (mine, all of them his to change). The voice: short, friendly, a little old; it says what is and what to press, never scolds, never shouts. No capitals for a whole word, no exclamation mark but from people.
+
+| Where | Words |
+| --- | --- |
+| The title | Continue, New hero, My heroes, Settings, Leave the game; "Step into the world" when the hero is made |
+| The menu (Esc) | Go on, Settings, Keys, My reports, Save, To the start screen, Leave the game |
+| Waking | "You wake in the woods ..." |
+| A skill that does not go | Not enough rage, Not enough mana, Too far away, Not ready yet, You have no target, You are silenced, You need a shield, You do not know that yet, You moved |
+| Things | Your bag is full, You wear that already, Not enough coins, Nothing lies here |
+| A task | You will get, Your reward, "Done: go back to ..." |
+| Falling | You have fallen. "Nothing of what you carry is lost." |
+| A stone of the way | waystone; the town one last touched is where one rises |
+| The five sorts | common, uncommon, rare, epic, legendary; flaming, frozen, thundering before the name |
+
+Taken from the code on 2026-12-30; no test compares this page with the game.

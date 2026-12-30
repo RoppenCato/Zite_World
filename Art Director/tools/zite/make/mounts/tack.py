@@ -24,6 +24,17 @@ class Steed(Four):
             if n != 'root': b.head[n] = b.head[n] + d; b.tip[n] = b.tip[n] + d
             b.bones[n] = (b.bones[n][0], b.head[n])
         b.J = b.head; b.toe = {l: b.head[l[0] + 'To' + l[1]] for l in LEGS}; b.sh = shift
+    big = 1.0
+    def grow(b, parts, k, sy=.16, keep=.30):
+        """the whole animal k times as large, but as broad as before under the rider (his legs do not grow): called when the body is made and the saddle is not. Whoever has a skin apart from `parts` gives it in there too"""
+        def M(q):
+            q = np.array(q, float); w = ss(.70, .34, np.abs(q[..., 1] - sy)); o = q * k; o[..., 0] -= np.sign(q[..., 0]) * (k - 1) * np.minimum(np.abs(q[..., 0]), keep) * w; o[..., 1] = (q[..., 1] - .16) * k + .16; return o
+        seen = set()
+        for s, _ in parts:
+            if id(s) not in seen: seen.add(id(s)); s.p = M(s.p)
+        for n in b.order:
+            if n != 'root': b.head[n] = M(b.head[n]); b.tip[n] = M(b.tip[n]); b.rad[n] = b.rad[n] * k; b.bones[n] = (b.bones[n][0], b.head[n])
+        b.toe = {l: b.head[l[0] + 'To' + l[1]] for l in LEGS}; b.tipy *= k; b.sh = (b.sh - .16) * k + .16; b.big = k; return M
     def where(b, p, n):
         """where a joint has gone in this pose"""
         c = []; q = n
@@ -41,7 +52,7 @@ class Steed(Four):
     # ------------------------------------------------ gaits
     def go(b, name, frames, speed, duty=.22, ph=None, lift=(.40, .28), fold=(78, 46), rise=.05, sink=.03, pitch=4, flex=5, reach=(0, 0), over=1.1, neck=(14, 8, -16), nod=5, tail=(20, 10), roll=32, narrow=.0, also=None, jaw=4, ears=35):
         """a gallop: hind feet, push, fore feet, all gathered in the air. The seat stays level: the hips and the spine undo one another"""
-        secs = frames / 30; st = speed * secs * duty; ph = ph or {'hL': .02, 'hR': .11, 'fL': .45, 'fR': .57}
+        lift = [q * b.big for q in lift]; reach = [q * b.big for q in reach]; rise, sink, narrow = rise * b.big, sink * b.big, narrow * b.big; secs = frames / 30; st = speed * secs * duty; ph = ph or {'hL': .02, 'hR': .11, 'fL': .45, 'fR': .57}
         def f(u, p):
             g = math.cos(TAU * (u - .97)); a = -math.cos(TAU * (u - .36)); F = {}; b.g = g
             p.move('hips', 0, 0, rise * math.cos(TAU * (u - .92)) - sink); p.rot('hips', pitch * a - flex * g); p.rot('spine', flex * g * .95); p.rot('chest', flex * g * .8 - pitch * a * .3); p.rot('neck1', neck[0] + nod * a * -.9 - flex * .5 * g); p.rot('neck2', neck[1] - nod * .5 * a); p.rot('head', neck[2] + nod * 1.1 * a - flex * .3 * g); p.rot('jaw', jaw + 3 * S(u)); b.tail_(p, u, 4, tail[0], .10, 1, tail[1])
@@ -51,7 +62,7 @@ class Steed(Four):
             b.legs(p, F)
         b.clip(name, secs, f, True); b.hold(name, speed)
     def pace(b, name, frames, speed, duty=.62, ph=None, lift=(.16, .13), fold=(42, 26), rise=.012, sway=2.2, neck=(0, 0, 0), nod=3, tail=(0, 8), roll=26, over=.55, reach=(0, 0), beat=2, sink=.015, also=None, jaw=2, narrow=.03):
-        secs = frames / 30; st = speed * secs * duty; ph = ph or {'hL': 0, 'fL': .25, 'hR': .5, 'fR': .75}
+        lift = [q * b.big for q in lift]; reach = [q * b.big for q in reach]; rise, sink, narrow = rise * b.big, sink * b.big, narrow * b.big; secs = frames / 30; st = speed * secs * duty; ph = ph or {'hL': 0, 'fL': .25, 'hR': .5, 'fR': .75}
         def f(u, p):
             F = {}; p.move('hips', .010 * S(u, .1), 0, rise * S(u * beat, .1) - sink); p.rot('hips', .7 * S(u * beat, .2), sway * S(u), sway * .6 * S(u, .1)); p.rot('spine', 0, -sway * S(u), -sway * .4 * S(u, .1)); p.rot('chest', -.8 * S(u * beat, .3), -sway * .6 * S(u), -sway * .5 * S(u)); p.rot('neck1', neck[0] + nod * S(u * beat, .15), sway * .3 * S(u)); p.rot('neck2', neck[1] - nod * .4 * S(u * beat, .05)); p.rot('head', neck[2] - nod * .5 * S(u * beat, .1), sway * .3 * S(u)); p.rot('jaw', jaw); b.tail_(p, u, tail[1], tail[0])
             for e in 'LR': p.rot('ear' + e, 5 * S(u * beat, .4))
@@ -72,6 +83,7 @@ class Steed(Four):
         print('    %s at %.2f m/s, planted feet go back at: %s' % (name, speed, ' | '.join(o)))
     def leap(b, name='jump', also=None, tuck=(.46, .34), back=.22, pitch=11, neck=(8, 4, -8), tail=20, fold=(88, 58), jaw=4):
         """.9 s in place: a push, all four drawn up, the fore feet reach for the ground, it gives"""
+        tuck = [q * b.big for q in tuck]; back *= b.big
         def f(u, p):
             up = key(u, (0, 0), (.16, 1), (.42, .25), (.70, -.75), (.90, -.2), (1, 0)); h = key(u, (0, 0), (.10, 0), (.36, 1), (.56, 1), (.80, .10), (.90, 0), (1, 0)); hh = key(u, (0, 0), (.20, 0), (.46, 1), (.68, .9), (.90, .05), (1, 0)); pu = key(u, (0, .3), (.10, 1), (.30, 0), (1, 0)); la = bump(u, .84, .94, 1.0); fo = key(u, (0, 0), (.30, 0), (.70, 1), (.92, .3), (1, 0)); g = h
             p.move('hips', 0, 0, .05 * h - .05 * la); p.rot('hips', -pitch * up); p.rot('spine', pitch * .55 * up); p.rot('chest', 3 * h + 3 * la); p.rot('neck1', neck[0] * h + 6 * la + pitch * .3 * up); p.rot('neck2', neck[1] * h); p.rot('head', neck[2] * h + pitch * .25 * up); p.rot('jaw', jaw * h); b.tail_(p, u, 3, tail * h)

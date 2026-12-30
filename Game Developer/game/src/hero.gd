@@ -203,7 +203,7 @@ func falls() -> void:
 	one = {}
 	_sits = false
 	fixed = null
-	act("death", {"dur": 1.3, "hit": 0.5, "root": true, "stay": true, "k": 16.0, "on": func() -> void: Snd.play("fall", 1.0)})
+	act("fall_dead" if fig.has_clip("fall_dead") else "death", {"dur": 1.5, "hit": 0.65, "root": true, "stay": true, "k": 16.0, "on": func() -> void: Snd.play("fall", 1.0)})
 	Heard.play("hero_%s_death" % Heard.sex(), null, 1.0, 1.0, "shout_die")
 	died.emit()
 
@@ -653,13 +653,15 @@ func _carried(dt: float) -> void:
 		land = 1.0 if F.high > 0.4 else 0.0
 	if (F.on as Callable).is_valid(): F.on.call()
 
+func spun() -> float: return _spun
+
 ## Round and round; when it is over the last turn is brought to its end.
 func _whirls(dt: float) -> void:
 	if whirls > 0.0:
 		whirls -= dt
 		_spin_v = toward(_spin_v, 14.5, 8.0, dt)
 		_spun += _spin_v * dt
-		if whirls <= 0.0: _spun = fposmod(_spun, TAU)
+		if whirls <= 0.0 or fig.has_clip("spin_loop"): _spun = fposmod(_spun, TAU)
 	elif _spun > 0.0:
 		_spun += maxf(2.5, (TAU - _spun) * 9.0) * dt
 		if _spun >= TAU: _spun = 0.0
@@ -801,7 +803,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	tilt = toward(tilt, (1.34 if sp > 0.0 else 0.10) if swim else 0.0, 6.0, dt)
 	lean = toward(lean, clampf(turned * -0.035, -0.20, 0.20) if sp > RUNS and ground and not face else 0.0, 7.0, dt)
 	var hopping: bool = not dash.is_empty() and dash.hop
-	var a := yaw + off + _spun
+	var a := yaw + off + (0.0 if fig.has_clip("spin_loop") else _spun)
 	var y := drawn - land * 0.05 + tilt * 0.77 - sink
 	if hopping: y += sin(PI * minf(1.0, dash.t / DASH_T)) * 0.15
 	var turn := Vector3(tilt, a, lean)
@@ -884,7 +886,7 @@ func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 		up = h.name
 		ru = h.get("rate", 1.0)
 		ku = h.get("k", 14.0)
-		if h.get("full") and not moving:
+		if h.get("full") and not moving or h.get("legs"):
 			lo = up
 			rl = ru
 			kl = ku
@@ -902,6 +904,7 @@ func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 			if _idle < -6.2: _idle = 8.0 + randf() * 7.0
 	else: _idle = maxf(_idle, 5.0)
 	var o := one
+	var over_ := ""      # up in the air, before he comes down with the blow
 	var acts := not o.is_empty()
 	var tracked: bool = acts and o.get("track") != null
 	if acts:
@@ -913,10 +916,12 @@ func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 			var c := smoothstep(0.30, 1.0, (u - o.hit) / (1.0 - o.hit))
 			e = o.hit * (1.0 - 0.42 * c) if tracked else o.at - 0.17 * c
 		elif o.has("ease"): e = o.ease.call(u)
+		elif o.get("warp", 0.0) > 0.0: e = u / o.hit * o.warp if u < o.hit else o.warp + (u - o.hit) / (1.0 - o.hit) * (1.0 - o.warp)
 		if o.get("ready", 0.0) > 0.0 and not flight.is_empty() and u >= o.ready and flight.of - flight.t > o.dur * (o.hit - o.ready):      # up over him, and held there while he falls
 			o.t = o.dur * o.ready
 			u = o.ready
 			e = u
+			if o.get("air"): over_ = "leap_up" if flight.t < 0.36 else "leap_air"
 		if not o.get("did") and u >= o.hit:
 			o.did = true
 			if o.get("on"): o.on.call()
@@ -924,9 +929,12 @@ func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 			up = o.get("up", o.name)
 			if o.has("up"): ru = 1.0
 			ku = o.k
-			if o.get("full", true) and not moving and ground and not swim or o.get("root"):
+			if o.get("full", true) and not moving and ground and not swim or o.get("root") or o.get("air"):
 				lo = o.name
 				kl = o.k
+			if over_:
+				up = over_
+				lo = over_
 		o.q = o.from + (o.to - o.from) * e
 		if u >= 1.0 and not o.get("stay"):
 			if is_same(one, o): one = {}
@@ -946,7 +954,11 @@ func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 		var q := fposmod(gait + GO[n], 1.0)
 		L.act(n).set_part(q)
 		U.act(n).set_part(q)
-	if acts and not tracked:
+	if over_ == "leap_up":
+		U.act(over_).set_part(flight.t / 0.4)
+		L.act(over_).set_part(flight.t / 0.4)
+	elif over_: pass
+	elif acts and not tracked:
 		if not o.has("up"): U.act(o.name).set_part(o.q)
 		if lo == o.name: L.act(o.name).set_part(o.q)
 	elif not acts and h.get("at") != null:

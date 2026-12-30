@@ -112,9 +112,10 @@ class Ring extends Control:
 		if gone.is_empty(): gone.resize(RING)
 		for i in RING: gone[i] = move_toward(gone[i], 0.0 if left * RING > float(i) + 0.001 else 1.0, dt * 4.5)
 		var p: Variant = UiHud.on_glass(h.at + Vector3(0, 1.1 * h.grown, 0))
-		if p != null:
-			var to: Vector2 = p + Vector2(112, -34)
-			_at = to if _at == Vector2.INF else _at.lerp(to, 1.0 - exp(-dt * 9.0))
+		var glass := Ui.size()
+		var to: Vector2 = (p if p != null else Vector2(glass.x * 0.5, glass.y)) + Vector2(112, -34)
+		to = to.clamp(Vector2(70, 150), glass - Vector2(70, 230))      # where the eye stands over him he is below the glass: the ring is not, nor under the bars
+		_at = to if _at == Vector2.INF else _at.lerp(to, 1.0 - exp(-dt * 9.0))
 		queue_redraw()
 
 	func _draw() -> void:

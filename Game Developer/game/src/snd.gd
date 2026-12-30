@@ -88,7 +88,6 @@ static func music(n: String) -> void:
 static func has_music(n: String) -> bool: return here() and (it.index.music.has(n) or it.index.music.has("music_" + n))
 static func beds_of(begins: String) -> Array: return it.beds.keys().filter(func(n: String) -> bool: return n.begins_with(begins)) if here() else []
 static var fighting := false                ## he fights: no new piece begins (Score sets it), but a boss's own
-static var fires: Array[Vector3] = []       ## where fires burn: whoever lights one adds it here, and takes it out again
 
 static func volume(kind: String, v: float) -> void:
 	levels()[kind] = clampf(v, 0.0, 1.0)
@@ -315,8 +314,7 @@ func _look() -> void:
 	for k: String in ["rain", "snow"]: if not _given.has(k): env[k] = clampf(float(N.get(k, 0.0)), 0.0, 1.0)
 	if not _given.has("wind"): env.wind = clampf(0.42 * float(N.get("wind", 1.0)), 0.0, 1.0)      # 1 is an ordinary day, 2.4 a snowstorm
 	if not _given.has("fire"):
-		var f: Variant = null
-		for q in fires: if p.distance_to(q) < 14.0 and (f == null or p.distance_to(q) < p.distance_to(f)): f = q
+		var f: Variant = Lamps.fire_near(p, 14.0)      # campfires, hearths, braziers: whatever the places have lit
 		env.fire = clampf(1.15 - p.distance_to(f) / 12.0, 0.0, 1.0) if f is Vector3 else 0.0
 		env.fire_at = f if f is Vector3 else null
 	_town = not Zones.hub_at(p.x, p.z).is_empty()

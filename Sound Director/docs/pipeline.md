@@ -153,6 +153,21 @@ bar count, the per-bar loudness, the notes and the source; every sound with a JS
 `out\music\catalog.json` (group, title, status, verdict, a line per delivery; kept by hand). A delivery is complete when
 it shows there and on the phone page.
 
+## The mix, in the running game (2026-12-30)
+
+A sound's own level says little: what counts is what lies beside it. So the game itself is recorded and weighed:
+
+1. `sh tools/mix/record.sh warrior5 60` plays a scene by itself, out of sight and without a sound in the room, and writes the
+   game's buses to `work\mix\warrior5\`. A second takes two, and one may wait minutes at the gate: several scenes go in one
+   run, with commas between. Always in the background, never two of ours at once.
+2. `python tools\mix\measure.py warrior5` says how loud each part usually is, and which sounds nobody can hear.
+3. Levels: a family in `tools\mix\mix.json`, one sound in its own script. Then `python tools\pack.py`.
+4. The same scene again with `mine=1` (our levels, not the game's) and `TO=after_`, and both compared.
+
+What we aim at, in the measure of `lab.weighted` at Robin's standard sliders (mine, 2026-12-30): the air about -38, calm music
+6 to 7 over the air, a fight about -24 with its music 6 to 9 under it, a blow 15 to 20 over his own steps, the limiter hardly
+ever at work.
+
 ## Studies of the inspiration tracks
 
 `node tools\transcribe.js "Inspiration\<file>.mp3"` then `node tools\study.js work\study\<slug>` (the skill

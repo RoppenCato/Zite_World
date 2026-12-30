@@ -40,6 +40,8 @@ static var _seen := {}
 static var _was := Vector3.ZERO
 static var _parts := {}
 static var cost := 0.0           ## milliseconds the last step needed (tests/frames.gd)
+static var dear := {}            ## the dearest single step of each part since this was last emptied, in ms
+static var _tick := 0
 static var took := {}              ## milliseconds each part needed
 
 # ---------------------------------------------------------------- made
@@ -130,18 +132,31 @@ static func step(dt: float, eye_: Vector3) -> void:
 		_was = walkers[0]
 	var g := Land.height(eye.x, eye.z)
 	low = g if jump else lerpf(low, g, 1.0 - exp(-dt * 0.35))
+	_tick = Time.get_ticks_usec()
 	Sky3.tick(dt, jump)
 	if dt > 0.0: Crown.tick(it)
 	_parts.heaven.tick()
+	_took("sky")
 	_parts.terrain.tick(eye, jump)
+	_took("terrain")
 	_parts.plants.tick(eye, jump)
+	_took("plants")
 	_parts.grass.tick(eye, jump)
+	_took("grass")
 	_parts.sea.tick(eye, jump)
+	_took("sea")
 	_parts.motes.tick(dt, eye)
+	_took("motes")
 	_parts.marks.tick(dt)
 	_parts.lamps.tick(dt, eye)
+	_took("lamps")
 	if dt > 0.0: Pace.tick(dt)
 	cost = (Time.get_ticks_usec() - t0) / 1000.0
+
+static func _took(part_: String) -> void:
+	var t := Time.get_ticks_usec()
+	dear[part_] = maxf(dear.get(part_, 0.0), (t - _tick) / 1000.0)
+	_tick = t
 
 # ---------------------------------------------------------------- asked
 

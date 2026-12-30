@@ -276,6 +276,39 @@ func _loot() -> void:
 	dice.seed = 11
 	Sheet.make("Test", "warrior", {})
 	Sheet.set_level(20)
+	# he still wears what a tier behind him made: the weapon first, then the rest, and nothing of it twice
+	want(Loot.lags()[0] == "weapon" and Loot.lags().size() == 8, "all of it lags behind at 20 (%s)" % str(Loot.lags()))
+	for i in 8:
+		var old := Loot.lags()
+		if old.is_empty(): break
+		var before := old.size()
+		for k in Loot.wait_for_new():
+			for q: Dictionary in Loot.roll("mountain_troll", 20, "", dice).items: if q.has("tier"): Sheet.give(q)
+			if Loot.lags().size() < before: break
+		want(Loot.lags().size() < before, "after %d without there is one that takes an old one's place" % Loot.wait_for_new())
+		if i == 0: want("weapon" not in Loot.lags(), "the weapon first")
+	var low := 0
+	Sheet.outfit(10, "common")
+	Sheet.bag = Sheet.bag.map(func(_q: Variant) -> Dictionary: return {})
+	Sheet.promise = {}
+	for i in 60: for q: Dictionary in Loot.roll("green_slime", 5, "", dice).items: if q.slot not in ["", "trinket"]: low += 1
+	want(low < 14, "but not from those far under him (%d in 60)" % low)
+	Sheet.outfit(20, "uncommon", false)
+	want(Loot.lags().is_empty(), "nothing lags in things of 20 (%s)" % str(Loot.lags()))
+	Sheet.promise = {}
+	var u := Unit.new()
+	u.id = "mountain_troll"
+	u.level = 20
+	u.auras = [{"id": "x", "takes": 0.5, "stacks": 1}]
+	var plain := Unit.new()
+	plain.id = "mountain_troll"
+	plain.level = 20
+	for w: String in Items.ids():
+		var the := Items.make(w)
+		if the.get("slot", "") == "weapon" and str(the.name).begins_with("The "):
+			var hot: String = Items.make(w, "rare", null, "flaming").name
+			want(hot == "The Flaming " + str(the.name).trim_prefix("The "), "the article stays in front: %s" % hot)
+	want(is_equal_approx(Rules.against(100.0, {}, null, u).amount, 1.5 * float(Rules.against(100.0, {}, null, plain).amount)), "takes as a bare number is taken as all harm")
 	var got := 0
 	var his := 0
 	var dry := 0

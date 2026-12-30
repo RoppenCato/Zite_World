@@ -144,6 +144,7 @@ static func finish(id: String, pick := -1) -> void:
 	for s: Dictionary in r.get("gift", []): _hand(s, id)
 	if coins(id): Sheet.gain_coins(coins(id))
 	Bus.it.quest.emit(id, "done")
+	if Folk.people.has(ender(id)): Folk.people[ender(id)].glad()
 	Sheet.gain_xp(xp(id), "quest")
 	if id.begins_with("b."): did("bounty", id)
 

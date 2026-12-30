@@ -32,6 +32,7 @@ func play() -> void:
 			var b := World.spot(w[1])
 			await tp(a.x, a.z, b.x, b.z)
 			await live(1.0)
+			World.dear.clear()
 			var all := []
 			var d := (b - a) * Vector3(1, 0, 1)
 			var t := 0.0
@@ -41,6 +42,7 @@ func play() -> void:
 				hero().place(Vector3(p.x, maxf(World.height(p.x, p.z), World.water(p.x, p.z)), p.z), atan2(d.x, d.z))
 				all.append_array(await live(0.25))
 			tell("%s to %s" % w, all)
+			say("  the world's dearest single steps there: %s" % ", ".join(World.dear.keys().map(func(k: String) -> String: return "%s %.1f" % [k, World.dear[k]])))
 	if Main.args.has("levels"):      # the same place in the three finenesses, one after another
 		var s := World.spot("start")
 		await tp(s.x, s.z)

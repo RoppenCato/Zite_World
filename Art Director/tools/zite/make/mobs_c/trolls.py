@@ -116,4 +116,4 @@ def troll(OUT, aunt=False):
         tilt(p, 'bird', rx(-68 * float(ss(.45, .72, u)))); bagdown(p, .5, u)
         if aunt: G, P_ = p.solve(); f_ = float(ss(.46, .64, u)); p.R['bag'] = G['RightForeArm'].T @ (rx(-82 * f_) @ rz(85))
     m.clip('death', 1.9, death, False); m.ground('death', only=lambda u: u > .5)
-    q = m.posed('idle', 0); print('    standing in idle: %.2f m high' % q[:, 2].max()); whole(m); m.save(OUT)
+    q = m.posed('idle', 0); print('    standing in idle: %.2f m high' % q[:, 2].max()); at45(m, 'attack', .48); at45(m, 'attack2', .46); whole(m); m.save(OUT)

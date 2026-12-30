@@ -84,7 +84,9 @@ static func _gear(id: String, kind: String, tier: int, rarity: String, seed_: in
 		o.dps = float(K.dps) * grown
 		o.dmg = [maxi(1, roundi(o.dps * o.speed * 0.8)), maxi(2, roundi(o.dps * o.speed * 1.2))]
 		o.hands = int(K.hands)
-		if element: o.name = "%s %s" % [G.elements[element].name, o.name]
+		if element:      # "The Flaming Long Dawn": the article stays in front
+			var the := "The " if str(o.name).begins_with("The ") else ""
+			o.name = "%s%s %s" % [the, G.elements[element].name, str(o.name).trim_prefix("The ")]
 	if K.has("spell"): o.spell = float(K.spell) * grown
 	o.worth = maxi(1, roundi(Rules.coins(o.level) * float(G.slots[slot].price) * float(R.worth) * (0.6 if K.get("hands", 0) == 1 and slot == "weapon" else 1.0)))
 	return o

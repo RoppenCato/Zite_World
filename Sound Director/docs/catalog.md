@@ -11,3 +11,4 @@ All of it lies as the game wants it in `out\game\sounds\`. **Delivered** means m
 | The songs of the title, the zones and the hubs | `music\hall\lands.py`, `homes.py` | `out\drop-4-songs\` | delivered 2026-12-30 |
 | The songs of the bosses, Zithrael, the ending | `music\hall\foes.py` | `out\drop-5-boss-songs\` | delivered 2026-12-30 |
 | The air of each zone | `sfx\zw\airs.py` | `out\drop-6-air\` | delivered 2026-12-30 |
+| The mix of all of it, in the running game | `tools\mix\mix.json` | `out\drop-8-mix\` | delivered 2026-12-30 |

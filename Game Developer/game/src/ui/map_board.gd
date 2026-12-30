@@ -46,4 +46,4 @@ func fit() -> void:
 	position = Vector2(g.position.x + (g.size.x - s.x) * 0.5, OVER + maxf(0.0, (h - s.y) * 0.45)).round()
 
 func tick(dt: float) -> void: _pic.tick(dt)
-func gone() -> void: UiPages.only(UiPages.at(Main.it.hero.at.x, Main.it.hero.at.z))
+func gone() -> void: UiPages.only([UiPages.at(Main.it.hero.at.x, Main.it.hero.at.z)])

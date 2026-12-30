@@ -173,7 +173,9 @@ func tick(dt: float) -> void:
 		_k = minf(1.0, _k + dt / GLIDE)
 		var e := smoothstep(0.0, 1.0, _k)
 		see = Rect2(_from.position.lerp(_goal.position, e), _from.size.lerp(_goal.size, e))
-		if _k >= 1.0: _was = ""
+		if _k >= 1.0:
+			_was = ""
+			UiPages.only([page, UiPages.over(page)])
 	if _again <= 0.0: _gather()
 	_runs = move_toward(_runs, 1.0 if h.speed > 1.0 and not _held else 0.0, dt * 4.0)
 	_land.modulate.a = 1.0 - 0.34 * _runs
@@ -586,9 +588,12 @@ func _point(p: Vector2) -> void:
 	_at = p
 	if _k < 1.0: return
 	var was := _over
+	var lit := _lit
 	_over = {} if _cross().has_point(p) or _back().has_point(p) else _under(p)
 	_lit = UiPages.land_at(land(p)) if page == "world" and not _cross().has_point(p) else ""
-	if _lit: UiPages.ahead(_lit)
+	if _lit and _lit != lit:
+		UiPages.only([page, _lit])
+		UiPages.ahead(_lit)
 	if _over.is_empty(): return Ui.it.tip.away(self)
 	if was.is_empty() or not is_same(was, _over): Ui.it.tip.lay(UiCard.words(_over.title, _over.text, _over.foot), self)
 

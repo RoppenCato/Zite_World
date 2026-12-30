@@ -73,16 +73,16 @@ static func picture(id: String) -> Array:
 	var b := box(id)
 	var k := t.get_width() / UiMap.wide()
 	return [t, Rect2((b.position + Vector2.ONE * UiMap.wide() * 0.5) * k, b.size * k)]
-## All of them but this one are let go.
-static func only(id: String) -> void:
-	for q: String in _tex.keys(): if q != id: _tex.erase(q)
+## All of them but these are let go: each is 15 to 20 MB of the card's memory.
+static func only(ids: Array) -> void:
+	for q: String in _tex.keys(): if not q in ids: _tex.erase(q)
 	for q: String in _asked.keys():
-		if q == id or ResourceLoader.load_threaded_get_status(_file(q)) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
+		if q in ids or ResourceLoader.load_threaded_get_status(_file(q)) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
 		ResourceLoader.load_threaded_get(_file(q))      # else it is kept for whoever asked
 		_asked.erase(q)
 ## He is in this page's land now: it is there when he opens the map, and the one before is let go.
 static func here(id: String) -> void:
-	if not "map" in Ui.shown: only(id)
+	if not "map" in Ui.shown: only([id])
 	ahead(id)
 
 # ---- what he has walked ----

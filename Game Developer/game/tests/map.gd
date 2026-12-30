@@ -56,7 +56,7 @@ func _far() -> void:
 	await secs(0.5)
 
 func _open() -> void:
-	UiPages.only("")
+	UiPages.only([])
 	var t := Time.get_ticks_usec()
 	UiPages.picture("sunblossom")
 	var read := (Time.get_ticks_usec() - t) / 1000.0

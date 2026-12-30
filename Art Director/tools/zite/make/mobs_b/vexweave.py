@@ -93,4 +93,4 @@ b._go('death', 2.4, sink, False, None); b.ground('death', 'body', only=lambda u:
 def eggs_(u, p):      # rises, bends her hind body under her, shivers three times, and at .72 the clutch lies on the ground
     k = b.h; g = key(u, (0, 0), (.24, 1), (.82, 1), (1, 0)); s = sum(bump(u, c - .06, c, c + .06) for c in (.38, .50, .62)); d = bump(u, .66, .72, .86); p.move('body', 0, -.10 * k * g, (.30 * g + .05 * s - .12 * d) * k); p.rot('body', -16 * g + 5 * d); p.rot('head', 22 * g + 6 * s, 0, 4 * S(u * 2) * g); p.rot('abdomen', -58 * g - 6 * s - 8 * d, 4 * S(u * 12) * s); p.rot('rear', -14 * g - 12 * s); b.extras(p, u, 4, 4, 6); kids(u, p, 1, 4)
     b.feet(p, {(4, x): V(y * .18, .10, 0) * k * g for x, y in (('L', 1), ('R', -1))})
-b.clip('eggs', 2.5, eggs_, False); b.save(OUT)
+b.clip('eggs', 2.5, eggs_, False); beats(b, attack=.63, attack2=.90, web=1.14, eggs=1.80); b.save(OUT)

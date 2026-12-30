@@ -241,8 +241,8 @@ func _bird_light(e: FxOne, s: float) -> void:
 ## It stays and fights: {unit} the called one, or {at} and move().
 func m_phoenix_aura(e: FxOne) -> void:
 	e.hold(0.6)
-	e.bird(2.0, 0.0, {"on": "mid", "beat": 5.0, "go": 0.6})
-	_bird_light(e, 2.0)
+	e.bird(1.25, 0.0, {"on": "mid", "at": Vector3(0, 1.1, 0), "beat": 5.0, "go": 0.6})      # small enough that he sees past it
+	_bird_light(e, 1.25)
 
 func m_phoenix_hit(e: FxOne) -> void:
 	m_fireball_hit(e)

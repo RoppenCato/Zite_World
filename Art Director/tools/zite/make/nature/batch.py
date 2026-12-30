@@ -2,6 +2,7 @@
 import importlib, os, sys, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from grow import args, run
+import grow, twin; grow.still = twin.last(grow.still)      # leaves and grass on stones, crystals and ice get a back
 a = args(); t = [q for q in a if q == 'trial']
 for q in a:
     if ':' not in q: continue

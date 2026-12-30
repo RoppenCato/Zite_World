@@ -13,11 +13,11 @@ from grow import *
 from moonwhisper import shelf, spark, fungi, crystals_, curl
 from sunblossom import fern, turf
 def run2(zone, MAKE, a=None):
-    import time, traceback
+    import time, traceback, twin, zw; put = twin.last(zw.still)      # leaves and grass on stones and crystals get a back
     a = args() if a is None else a; trial = 'trial' in a; want = [q for q in a if q != 'trial']; to = AD + ('/work/nature2/' if trial else '/out/game/models/nature/') + zone; os.makedirs(to, exist_ok=True); bad = 0
     for name, fn in MAKE.items():
         if want and not any(name.startswith(q) for q in want): continue
-        try: q = fn(); s, kw = q if isinstance(q, tuple) else (q, {}); kw = {**getattr(s, 'hand', {}), **kw}; still('%s/%s.glb' % (to, name), finish(s, **kw)); sys.stdout.flush()
+        try: q = fn(); s, kw = q if isinstance(q, tuple) else (q, {}); kw = {**getattr(s, 'hand', {}), **kw}; put('%s/%s.glb' % (to, name), finish(s, **kw)); sys.stdout.flush()
         except Exception: traceback.print_exc(file=sys.stdout); print('BROKEN', name); bad += 1
     print('MADE', zone, 'broken: %d' % bad, flush=True); return bad
 def hand(s, **kw): s.hand = {**getattr(s, 'hand', {}), **kw}; return s
@@ -156,10 +156,11 @@ def vault(w, z0, t, d, n, col, seed=0, point=.0, skip=(), light=None, moss=None,
             a = (i + .5) / h * a1; m = r + t / 2; p = V(c + sd * math.cos(a) * m, y, z0 + math.sin(a) * m); l = a1 / h * (r + t * .55); L.append(brick(p, (t, d, l * .97), (0, -sd * math.degrees(a), 0), seed + j, col, light, moss, much, bevel=t * .09, wob=t * .035))
     return fuse(L)
 # ================================================================ small life
-def frog(k=1.0, col='#7fc84a', belly='#f2f0a0', eye_='#ffcf4a'):
-    """sitting at the nought, looking to -y, about .3 long at k 1"""
-    b = ball((0, .03, .10), (.115, .15, .09), col, 8, 5); hd = ball((0, -.09, .145), (.11, .095, .072), col, 8, 5); s = fuse([b, hd]); s.normals(); dye(s, belly, ss(-.05, -.5, s.n[:, 2]) + ss(.12, .09, s.p[:, 2]) * ss(-.12, -.17, s.p[:, 1])); L = [s]
-    for x in (1, -1): L += [ball((x * .065, -.105, .215), .042, eye_, 6, 4), ball((x * .072, -.138, .222), (.018, .014, .024), 'ink', 5, 3), ball((x * .125, .09, .07), (.05, .105, .062), dusky(C(col), .15), 6, 4), pipe([(x * .08, -.05, .10), (x * .12, -.09, .05), (x * .11, -.13, .01)], [.028, .022, .024], 4, 2, col, ends=(None, None)), kites([(x * .11, -.12, .015)] * 2, [(x * .5, -1, 0), (-x * .2, -1, 0)], [(0, 0, 1)] * 2, .035, .06, col, sunny(C(col), .6)), kites([(x * .13, .05, .015)] * 2, [(x * 1, -.8, 0), (x * .3, -1, 0)], [(0, 0, 1)] * 2, .05, .10, col, sunny(C(col), .6))]
+def frog(k=1.0, col='#7fc84a', belly='#f2f0a0', eye_='#ffcf4a', few=False):
+    """sitting at the nought, looking to -y, about .3 long at k 1; few: some 220 faces instead of 360"""
+    N = ((7, 4), (5, 3), (4, 2), (5, 3), 3) if few else ((8, 5), (6, 4), (5, 3), (6, 4), 4)
+    b = ball((0, .03, .10), (.115, .15, .09), col, *N[0]); hd = ball((0, -.09, .145), (.11, .095, .072), col, *N[0]); s = fuse([b, hd]); s.normals(); dye(s, belly, ss(-.05, -.5, s.n[:, 2]) + ss(.12, .09, s.p[:, 2]) * ss(-.12, -.17, s.p[:, 1])); L = [s]
+    for x in (1, -1): L += [ball((x * .065, -.105, .215), .042, eye_, *N[1]), ball((x * .072, -.138, .222), (.018, .014, .024), 'ink', *N[2]), ball((x * .125, .09, .07), (.05, .105, .062), dusky(C(col), .15), *N[3]), pipe([(x * .08, -.05, .10), (x * .12, -.09, .05), (x * .11, -.13, .01)], [.028, .022, .024], N[4], 2, col, ends=(None, None)), kites([(x * .11, -.12, .015)] * 2, [(x * .5, -1, 0), (-x * .2, -1, 0)], [(0, 0, 1)] * 2, .035, .06, col, sunny(C(col), .6)), kites([(x * .13, .05, .015)] * 2, [(x * 1, -.8, 0), (x * .3, -1, 0)], [(0, 0, 1)] * 2, .05, .10, col, sunny(C(col), .6))]
     s = at(fuse(L), k=k); s.w[:] = 0; return s
 def crow(k=1.0, col='#45408c', beak='#d8b04a', eye_='#ffd24a'):
     s = bird(k, col, tone(C(col), 1.25), beak); e = [ball((x * k, -.118 * k, .226 * k), .021 * k, eye_, 5, 4) for x in (.038, -.038)]; [glow(q, eye_, .10) for q in e]; o = fuse([s] + e); o.w[:] = 0; return o
@@ -214,6 +215,9 @@ def windblades(P, n, h, w, cols, way=(1, 0, 0), lean=.75, seed=0, spread=.3, seg
         b = P[g.randint(len(P))] + V(g.normal() * spread, g.normal() * spread, 0) * .6; hh = h * g.uniform(.6, 1.12); l = lean * hh * g.uniform(.55, 1.2); d = unit(d0 + V(g.normal() * .28, g.normal() * .28, 0)); T = np.linspace(0, 1, seg + 1); Q = [b + d * l * t ** 1.9 + V(0, 0, hh * (t - .34 * t ** 2.4)) for t in T]; L.append(ribbon(Q, [w * .6, w, w * .7, 0], cols[0], tone(C(cols[1]), g.uniform(.9, 1.08), 1, g.uniform(-8, 8)), V(-d[1], d[0], 0) + V(0, 0, .15) if g.rand() < .35 else d - V(0, 0, .3), (0, 1), g.rand() if k0 is None else k0, True))
         if L[-1].n[0][2] < 0: L[-1].n = -L[-1].n
     return fuse(L)
+def block(size, col, c=(0, 0, 0)):
+    """twelve faces: what is only seen through the joints"""
+    h = np.asarray(size, float) / 2; p = np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]) * h + np.asarray(c, float); f = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]; s = Skin(p, f).facet(); s.normals(); return paint_(s, col)
 def wall(w, h, t, sw, sh, col, seed=0, only=None, light=None, moss=None, much=.4, shine=None, share=.4, dark=None, gap=.045, out=.05, x0=0.0):
     """a wall of through-stones standing on nought from -w / 2 to w / 2; only(x, z): where a stone lies; shine: the light that comes out of `share` of its joints"""
     g = rng(seed); L = []; z = 0; row = 0
@@ -221,14 +225,14 @@ def wall(w, h, t, sw, sh, col, seed=0, only=None, light=None, moss=None, much=.4
         hh = sh * g.uniform(.88, 1.15); x = -w / 2; first = True
         while x < w / 2 - sw * .3:
             ww = sw * g.uniform(.75, 1.3) * (.55 if first and row % 2 else 1); ww = w / 2 - x if w / 2 - x - ww < sw * .5 else ww; first = False; c = (x + ww / 2, z + hh / 2)
-            if only is None or only(*c): L.append(brick((x0 + c[0], g.uniform(-out, out) * .5, c[1]), (ww - gap, t + g.uniform(0, out), hh - gap), (g.uniform(-1, 1), g.uniform(-1.5, 1.5), g.uniform(-1.5, 1.5)), seed * 7 + len(L), col, light, moss, much, bevel=.05, wob=.018)); q = shine is not None and g.rand() < share and (only is None or all(only(c[0] + i * ww * .95, c[1] + j * hh) for i, j in ((1, 0), (-1, 0), (0, 1), (1, 1), (-1, 1)))) and abs(c[0]) + ww * .6 < w / 2 and row > 0; k = box((ww + gap * .6, t * .86, hh + gap * .6), .01, shine if q else (dark or dusky(C(col), 1.2)), at_=(x0 + c[0], 0, c[1])); k.a[:] = .12 if q else 1; L.append(k)
+            if only is None or only(*c): L.append(brick((x0 + c[0], g.uniform(-out, out) * .5, c[1]), (ww - gap, t + g.uniform(0, out), hh - gap), (g.uniform(-1, 1), g.uniform(-1.5, 1.5), g.uniform(-1.5, 1.5)), seed * 7 + len(L), col, light, moss, much, bevel=.05, wob=.018)); q = shine is not None and g.rand() < share and (only is None or all(only(c[0] + i * ww * .95, c[1] + j * hh) for i, j in ((1, 0), (-1, 0), (0, 1)))) and abs(c[0]) + ww * .6 < w / 2 and row > 0; k = block((ww + gap * .6, t * .86, hh + gap * .6), shine if q else (dark or dusky(C(col), 1.2)), (x0 + c[0], 0, c[1])); k.a[:] = .12 if q else 1; L.append(k)
             x += ww
         z += hh; row += 1
     return fuse(L)
 def star5(r, thick=.3, col='#ffe89a', a=.05, seed=0, inner=.46):
     """a small star, standing, face to -y"""
     A = np.arange(10) / 10 * TAU + math.pi / 2; q = np.where(np.arange(10) % 2, inner, 1.0) * r; o = np.stack([np.cos(A) * q, A * 0, np.sin(A) * q], 1); p = np.concatenate([o, [[0, -thick * r, 0], [0, thick * r, 0]]]); f = [t for i in range(10) for t in ((i, (i + 1) % 10, 10), ((i + 1) % 10, i, 11))]; s = Skin(p, f); n = s.normals(); s.f = s.f if n[10][1] < 0 else s.f[:, ::-1]; s = s.facet(); s.normals(); paint_(s, col); s.a[:] = a; s.w[:] = 0; return s
-def briar(P, r, n, seed, col='#5a3f9c', light='#a884f0', tip='#ff7ad8', a=.15, sides=5, seg=None, long=3.4, sway=.05):
+def briar(P, r, n, seed, col='#8a4aa8', light='#f0a0e0', tip='#ff7ad8', a=.15, sides=5, seg=None, long=3.4, sway=.05):
     """a thorny bough along P, its thorns lit at their tips"""
     g = rng(seed); P = np.asarray(P, float); m = seg or (len(P) - 1) * 4; s = pipe(P, r, sides, m, col, ends=(None, 'tip')); streaks(s, light, seed, 0, 6, .45, .1, .8); L = [s]; R0 = np.atleast_1d(np.asarray(r, float))
     for i in range(n):

@@ -25,8 +25,7 @@ def _(m, i):
     c, c2 = [("f8ecd0", "8cc152"), ("f3e0b8", "e08a5a"), ("eef0d8", "5fae8a")][V(i)]
     m.tent(4.0, 4.2, 3.0, c, c2, 8); m.lathe(0, 2.6, 2.1, [(.07, 0, HG["wood"]), (.09, .4, HG["wood"]), (.02, .9, GOLD)], 6); m.lathe(0, 0, 2.05, [(.07, -.3, HG["wood"]), (.06, 2.9, HG["wood"])], 6); m.lathe(0, 0, -2.0, [(.07, -.3, HG["wood"]), (.06, 3.3, HG["wood"])], 6)
     m.box(.7, .1, -.5, .9, .3, 2.0, "8a5a3a"); m.box(.7, .38, -.5, .84, .14, 1.6, c2, bev=.05); m.box(-.4, .02, .3, 1.3, .04, 2.2, "c4453a", bev=.01); lantern(m, 0, 2.7, 1.2, s=.8)
-    for s in (-1, 1): sb(m, s * 1.55, 0, .4, 2.1, 0, 2.2)
-    sb(m, 0, -2.0, 1.8, .15, 0, 2.6)
+    sb(m, 0, 0, 1.75, 2.0, 0, 2.4)      # shut: the eye behind the hero must not end inside
 
 
 @K("town/hearthglade/bigtent", 400)
@@ -51,8 +50,8 @@ def tree(m, r, h, bark, leaves, crown=1., seed=0, limbs=6, low=.55, glow=0., roo
         a = 2 * math.pi * k / limbs + g.random() * .7; y = h * (low + .3 * k / limbs); L = h * .24 * crown * (1.15 - .4 * k / limbs)
         e = (math.sin(a) * L, y + L * .55, math.cos(a) * L); m.tube([(0, y, 0), (e[0] * .5, y + L * .18, e[2] * .5), e], r * .30, bark, 6, r * .08)
         for q in range(3):
-            c = leaves[g.integers(len(leaves))]; R = h * .105 * crown * (1.1 + .5 * g.random()); m.ball(e[0] + (g.random() - .5) * R * 1.5, e[1] + R * (.2 + .5 * q * .6), e[2] + (g.random() - .5) * R * 1.5, R, (shade(c, .14), glow), 9, .72, low=(shade(c, -.22), glow), bumps=.22, seed=k * 7 + q)
-    for q in range(4): c = leaves[q % len(leaves)]; R = h * .15 * crown; m.ball((g.random() - .5) * R * 1.4, h * .84 + (q - 1) * R * .28, (g.random() - .5) * R * 1.4, R, (shade(c, .18), glow), 10, .72, low=(shade(c, -.2), glow), bumps=.2, seed=q)
+            c = leaves[g.integers(len(leaves))]; R = h * .105 * crown * (1.1 + .5 * g.random()); m.crown(e[0] + (g.random() - .5) * R * 1.5, e[1] + R * (.2 + .5 * q * .6), e[2] + (g.random() - .5) * R * 1.5, R, c, g, 46, .74, glow=glow, leaf=min(.62, R * .4))
+    for q in range(4): c = leaves[q % len(leaves)]; R = h * .15 * crown; m.crown((g.random() - .5) * R * 1.4, h * .84 + (q - 1) * R * .28, (g.random() - .5) * R * 1.4, R, c, g, 64, .74, glow=glow, leaf=min(.66, R * .36))
 
 
 def windstair(m, r0, w, h, turns, c, a0=0., rise=.28, rail=True):
@@ -83,7 +82,7 @@ def _(m, i):
     for s in (-1, 1):
         for z in np.linspace(-1.8, 1.8, 6): m.tube([(s * 2.3, -.3, z), (s * 2.35, 1.4, z), (s * 1.5, 2.7, z), (0, 3.3, z)], .1, "8a5f42", 6, .05)
     g = np.random.default_rng(2)
-    for k in range(70): a = g.random() * math.pi; z = (g.random() - .5) * 4; m.ball(math.cos(a) * 2.45, .5 + math.sin(a) * 2.85, z, .3 + g.random() * .22, ["7fc04a", "9ad05a", "5fa848", "f7a0c4", "fff0f4"][g.integers(5)], 6, .7)
+    for k in range(70): a = g.random() * math.pi; z = (g.random() - .5) * 4; m.crown(math.cos(a) * 2.45, .5 + math.sin(a) * 2.85, z, .34 + g.random() * .22, ["6fb04a", "88c458", "5a9c48", "f7a0c4", "fff0f4"][g.integers(5)], g, 7, .8, core=False, leaf=.26)
     m.box(0, .02, 0, 3.0, .05, 3.2, "c99658", bev=.01); lantern(m, 0, 2.9, 1.2); sb(m, 2.3, 0, .25, 2.0, 0, 2.6); sb(m, -2.3, 0, .25, 2.0, 0, 2.6); sb(m, 0, -1.9, 2.3, .15, 0, 2.6)
     m.raw([(math.cos(a) * 2.3, .1 + math.sin(a) * 2.9, -1.9) for a in np.linspace(0, math.pi, 9)], [q for k in range(1, 8) for q in ((0, k, k + 1), (0, k + 1, k))], "5f9a45")
 
@@ -110,7 +109,7 @@ def _(m, i): m.on(0, .36, 0, 0, 1, 0, 90); m.lathe(0, -1, 0, [(.24, 0, "e8c48c")
 def _(m, i):
     for s in (-1, 1): m.tube([(s * 2.9, -.6, 0), (s * 3.0, 1.6, .1), (s * 2.7, 3.6, 0), (s * 1.4, 5.3, 0), (-s * .3, 5.9, .1 * s)], .42, "8a5f42", 9, .16); m.lathe(s * 3.0, 0, 0, [(1.0, -.6, "7a5238"), (.62, .4, "8a5f42"), (.4, 1.2, "8a5f42")], 9); sr(m, s * 2.95, 0, .6, 0, 4); lantern(m, s * 1.7, 4.8, .1, s=1.2)
     g = np.random.default_rng(4)
-    for k in range(34): a = math.pi * (k + .5) / 34; m.ball(math.cos(a) * 3.1, 2.6 + math.sin(a) * 3.3, (g.random() - .5) * .8, .38 + g.random() * .3, ["7fc04a", "9ad05a", "5fa848", "f7a0c4"][g.integers(4)], 7, .7, bumps=.2, seed=k)
+    for k in range(34): a = math.pi * (k + .5) / 34; m.crown(math.cos(a) * 3.1, 2.6 + math.sin(a) * 3.3, (g.random() - .5) * .8, .42 + g.random() * .3, ["6fb04a", "88c458", "5a9c48", "f7a0c4"][g.integers(4)], g, 18, .8, leaf=.27)
     m.box(0, 4.2, .1, 1.9, .55, .12, "d8b07a", bev=.05); m.tube([(-.7, 4.7, .1), (-.7, 5.6, .1)], .02, ROPE, 4); m.tube([(.7, 4.7, .1), (.7, 5.6, .1)], .02, ROPE, 4)
 
 
@@ -131,7 +130,7 @@ def _(m, i):
     k = V(i); w, d, h = [(7, 6, 6.2), (7.6, 5.6, 6.0), (5.6, 6, 7.2)][k]; st = dict(MILL, door=["4f86d6", "d8605a", "3f9a8a"][k]); al = ["z", "x", "z"][k]
     house(m, w, d, h, st, doorx=[0, -1.8, .9][k], floors=2 if k == 2 else 1, along=al, seed=k, flowers=True, roofh=h * .58 if k != 2 else h * .42, swoop=.2, chimney=1)
     rh = h * .58 if k != 2 else h * .42; t = m.T.copy(); m.on(0, 0, 0, 90 if al == "x" else 0); flowers_on_roof(m, w if al == "z" else d, d if al == "z" else w, rh, h - rh - .06, n=110, seed=k); m.T = t
-    [m.ball(s * (w / 2 - .4), .4, d / 2 + .45, .42, "6fae44", 7, .8) for s in (-1, 1)]; [m.ball(s * (w / 2 - .4) + q * .2, .75, d / 2 + .6, .12, c, 5) for s in (-1, 1) for q, c in ((-1, "f58ab8"), (0, "fff6e8"), (1, "ffd75a"))]
+    [m.crown(s * (w / 2 - .4), .4, d / 2 + .45, .46, "6fae44", np.random.default_rng(int(s) + 5), 20, .8, leaf=.2) for s in (-1, 1)]; [m.ball(s * (w / 2 - .4) + q * .2, .75, d / 2 + .6, .12, c, 5) for s in (-1, 1) for q, c in ((-1, "f58ab8"), (0, "fff6e8"), (1, "ffd75a"))]
 
 
 @K(["town/millbrook/windmill"], 3000)
@@ -238,7 +237,7 @@ def _(m, i):
 def _(m, i):
     posts(m, (-1.35, 1.35), (-.5, .5), 2.4, "fff8ea", .07); g = np.random.default_rng(6)
     for z in (-.5, .5): m.tube([(math.cos(a) * 1.4, 2.3 + math.sin(a) * .9, z) for a in np.linspace(0, math.pi, 9)], .06, "fff8ea", 6)
-    for k in range(60): a = g.random() * math.pi * 1.25 - .125 * math.pi; r = 1.42; m.ball(math.cos(a) * r, 2.3 + math.sin(a) * (.95 if math.sin(a) > 0 else 2.4), (g.random() - .5) * 1.3, .16 + g.random() * .14, ["6fae44", "7fc04a", "f58ab8", "ff9ac4", "fff0f4"][g.integers(5)], 6)
+    for k in range(60): a = g.random() * math.pi * 1.25 - .125 * math.pi; r = 1.42; m.crown(math.cos(a) * r, 2.3 + math.sin(a) * (.95 if math.sin(a) > 0 else 2.4), (g.random() - .5) * 1.3, .24 + g.random() * .16, ["6fae44", "7fc04a", "f58ab8", "ff9ac4", "fff0f4"][g.integers(5)], g, 6, .9, core=False, leaf=.17)
     [sr(m, s * 1.4, 0, .3, 0, 2.6) for s in (-1, 1)]
 
 
@@ -297,7 +296,7 @@ def _(m, i):
 
 @K("town/aurenhal/bridge", 4000)
 def _(m, i):
-    stone_span(m, 40, 9, 0, "f2e8e2", "f8f0ea", 9, arches=3, rh=1.1)
+    stone_span(m, 40, 9, 0, "d9cdc6", "e8ddd5", 9, arches=3, rh=1.1)
     for z in (-20, -6.67, 6.67, 20):
         for s in (-1, 1): m.box(s * 4.35, -9, z, 1.3, 10.8, 1.5 if abs(z) < 19 else .8, "f8f0ea", bev=.08); m.box(s * 4.35, 1.8, z, 1.5, .25, 1.7 if abs(z) < 19 else 1.0, GOLD, bev=.05); (m.lathe(s * 4.35, 2.05, z, [(.1, 0, GOLD), (.08, 1.5, GOLD), (.3, 1.7, GOLD), (.42, 2.0, ("7ff0e6", .95)), (.3, 2.6, ("c8fff6", .95)), (.05, 2.9, GOLD)], 8) if abs(z) < 19 else 0)
 
@@ -398,11 +397,19 @@ def _(m, i):
 
 @K("town/aurenhal/plaza", 900)
 def _(m, i):
-    R = [(26, "e6dade"), (24.5, "3fbcb8"), (24.0, "f4eae6"), (19, "e0d2da"), (18.6, "f8f0ea"), (13, GOLD), (12.7, "e6dade"), (9, "3fbcb8"), (8.6, "f8f0ea")]
-    for (r, c), (r1, _) in zip(R, R[1:] + [(0.01, "")]): m.lathe(0, 0, 0, [(r1, .06, c), (r, .06, c)][::-1], 48, cap=False, smooth=False)
-    m.lathe(0, 0, 0, [(26.1, -.6, "d0c4cc"), (26, .06, "e6dade")], 48, cap=False)
-    for k in range(24): a = k * 15; q = math.radians(a); m.box(math.sin(q) * 21.5, .06, math.cos(q) * 21.5, .5 + .3 * (k % 2), .02, 2.2, ("5fe8e0", .85) if k % 2 else ("b58af0", .8), yaw=a, bev=.004)
-    for k in range(12): a = k * 30 + 15; q = math.radians(a); m.box(math.sin(q) * 15.9, .06, math.cos(q) * 15.9, .22, .015, 5.0, GOLD, yaw=a, bev=.003)
+    """A star of eight points, half light and half dark, in rings of stone; small lights along its rim."""
+    R = [(26, "bdb0b2"), (24.5, "3f9d9c"), (24.0, "cabdb9"), (19.2, "a99cae"), (18.7, "c6b8b4"), (8.4, "4f9f9f"), (8.0, "bfb1b4"), (3.4, GOLD), (3.1, "8f7fb8")]
+    for (r, c), (r1, _) in zip(R, R[1:] + [(0.01, "")]): m.lathe(0, 0, 0, [(r1, .06, c), (r, .06, c)][::-1], 64, cap=False, smooth=False)
+    m.lathe(0, 0, 0, [(26.1, -.6, "a89ca4"), (26, .06, "bdb0b2")], 64, cap=False); at = lambda r, a, y=.075: (r * math.sin(math.radians(a)), y, r * math.cos(math.radians(a)))
+    for k in range(16):      # long points between short ones
+        a = k * 22.5; tip, w, y = ((18.4, 45, .09) if k % 4 == 0 else (15.4, 45, .084) if k % 2 == 0 else (12.4, 45, .076)); b = 6.4 if k % 2 == 0 else 7.6
+        for s, c in ((-1, "e2cfa4" if k % 2 == 0 else "9fd0cc"), (1, "b98f5a" if k % 2 == 0 else "4f9c9c")):
+            P = [at(3.4, a, y), at(b, a + s * w * .5, y), at(tip, a, y)]; m.raw(P, [(0, 1, 2), (0, 2, 1)], c)
+    for k in range(24):
+        a = k * 15 + 7.5; P = [at(20.7, a, .08), at(21.6, a + .8, .08), at(22.5, a, .08), at(21.6, a - .8, .08)]; m.raw(P, [(0, 1, 2), (0, 2, 3), (0, 2, 1), (0, 3, 2)], ("4fbfb8", .45) if k % 2 else ("9a7cd0", .4))
+    for k in range(48): a = k * 7.5; m.box(math.sin(math.radians(a)) * 25.2, .06, math.cos(math.radians(a)) * 25.2, .12, .012, 1.3, "8f8290", yaw=a, bev=.003)
+    for r in (10.6, 13.2, 15.8, 20.1, 23.1): m.lathe(0, 0, 0, [(r - .05, .066, "9b8f98"), (r, .066, "9b8f98")][::-1], 64, cap=False, smooth=False)
+    for k in range(40): a = k * 9; m.box(math.sin(math.radians(a)) * 13.6, .058, math.cos(math.radians(a)) * 13.6, .07, .012, 10.0, "9b8f98", yaw=a, bev=.002)
     m.solids.append(["r", 0, 0, 26, -.6, .06])
 
 
@@ -415,8 +422,11 @@ def _(m, i):
 
 @K("town/aurenhal/terrace_wall", 2600)
 def _(m, i):
-    w = "efe4e0"; t = m.T.copy(); m.on(0, 0, 0, -90); m.prism([(1.0, -1), (.72, 3.7), (-.9, 3.7), (-.9, -1)], -5.02, 5.02, w); m.T = t; m.box(0, 3.66, -.05, 10.05, .34, 2.1, "f8f0ea", bev=.06); m.box(0, -1, .95, 10.05, 1.45, .3, "d9cfd6", bev=.06); [m.box(x, -1, .82, .8, 4.75, .5, "f8f0ea", taper=.05, bev=.06) for x in (-5, -1.66, 1.66)]
-    g = np.random.default_rng(3); [m.ball(-3.6 + g.random() * 1.6 + 3.4 * (k % 2) * 1.0, 3.9 - g.random() ** 1.5 * 2.8, .95 + g.random() * .12, .2 + g.random() * .2, ["6fae58", "8cc86a", "5a9a58", "f7a0c8", "fff0f6"][g.integers(5)], 6, .8) for k in range(26)]; [m.box(-4 + k * 1.3, .6 + 1.0 * (k % 3), .86 - .05 * (k % 3), .7, .28, .1, "e4d8da", bev=.02) for k in range(7)]
+    w = "e4d8d1"; t = m.T.copy(); m.on(0, 0, 0, -90); m.prism([(1.0, -1), (.72, 3.7), (-.9, 3.7), (-.9, -1)], -5.02, 5.02, w); m.T = t; m.box(0, 3.66, -.05, 10.05, .34, 2.1, "e8ddd4", bev=.06); m.box(0, -1, .95, 10.05, 1.45, .3, "c9bdc2", bev=.06); [m.box(x, -1, .82, .8, 4.75, .5, "e8ddd4", taper=.05, bev=.06) for x in (-5, -1.66, 1.66)]
+    g = np.random.default_rng(3); GREEN = ["5f9a4e", "78b85c", "4f8a50", "8cc86a"]
+    for x, long in ((-3.7, 2.9), (-2.4, 1.6), (.4, 3.2), (3.0, 2.2), (4.1, 1.2)):      # ivy that hangs from the edge, with flowers in it
+        for k in range(int(long / .42)): q = k * .42; m.leaves(x + .35 * math.sin(q * 2 + x), 3.75 - q, .82 + .07 * q, .42 - .07 * q, 6, GREEN, g, .24); (k % 3 == 1 and m.leaves(x + .3 * math.sin(q * 2 + x), 3.7 - q, .95 + .07 * q, .3, 2, ["f7a0c8", "fff0f6", "ffc8e0"], g, .15))
+    [m.box(-4 + k * 1.3, .6 + 1.0 * (k % 3), .86 - .05 * (k % 3), .7, .28, .1, "e4d8da", bev=.02) for k in range(7)]
     sb(m, 0, 0, 5.03, 1.02, -1, 4)
 
 
@@ -429,11 +439,11 @@ def stairs(m, w, rise, run, c, trim, n=None, side=True, low=1.):
 
 
 @K("town/aurenhal/stairs", 1500)
-def _(m, i): stairs(m, 7.4, 4, 9, "f0e6e4", "f8f0ea")
+def _(m, i): stairs(m, 7.4, 4, 9, "cfc2bd", "e6dad2")
 
 
 @K("town/aurenhal/balustrade", 500)
-def _(m, i): m.box(0, 0, 0, 5.02, .2, .5, "e6dade", bev=.04); m.box(0, .9, 0, 5.02, .2, .5, "fbf4ee", bev=.05); [m.lathe(-2.2 + k * .55, .2, 0, [(.09, 0, "f8f0ea"), (.16, .25, "f8f0ea"), (.07, .7, "f8f0ea")], 7) for k in range(9)]; [m.box(x, -.2, 0, .5, 1.45, .6, "f8f0ea", bev=.06) for x in (-2.5,)]; m.ball(-2.5, 1.45, 0, .25, GOLD, 8); sb(m, 0, 0, 2.52, .25, 0, 1.1)
+def _(m, i): m.box(0, 0, 0, 5.02, .2, .5, "d2c6c4", bev=.04); m.box(0, .9, 0, 5.02, .2, .5, "e6dbd2", bev=.05); [m.lathe(-2.2 + k * .55, .2, 0, [(.09, 0, "dfd3cb"), (.16, .25, "dfd3cb"), (.07, .7, "dfd3cb")], 7) for k in range(9)]; [m.box(x, -.2, 0, .5, 1.45, .6, "dfd3cb", bev=.06) for x in (-2.5,)]; m.ball(-2.5, 1.45, 0, .25, GOLD, 8); sb(m, 0, 0, 2.52, .25, 0, 1.1)
 
 
 @K("town/aurenhal/arch", 1500)
@@ -452,7 +462,7 @@ def _(m, i):
 
 
 @K("town/aurenhal/flower_urn")
-def _(m, i): m.lathe(0, 0, 0, [(.36, -.1, "e6dade"), (.2, .15, "f8f0ea"), (.42, .6, "f8f0ea"), (.48, .72, GOLD), (.36, .7, "5a8a4a")], 11); g = np.random.default_rng(4); [m.ball((g.random() - .5) * .7, .8 + g.random() * .4, (g.random() - .5) * .7, .15 + .08 * g.random(), ["f7a0c8", "fff0f6", "8cc86a", "6fae58", "c8a0f8"][k % 5], 6) for k in range(16)]; sr(m, 0, 0, .42, 0, .9)
+def _(m, i): m.lathe(0, 0, 0, [(.36, -.1, "e6dade"), (.2, .15, "f8f0ea"), (.42, .6, "f8f0ea"), (.48, .72, GOLD), (.36, .7, "5a8a4a")], 11); g = np.random.default_rng(4); m.crown(0, .86, 0, .44, "6fae58", g, 26, .8, leaf=.17); [m.crown((g.random() - .5) * .7, 1.0 + g.random() * .3, (g.random() - .5) * .7, .13, ["f7a0c8", "fff0f6", "ffd0e4", "c8a0f8"][k % 4], g, 5, .9, core=False, leaf=.1) for k in range(12)]; sr(m, 0, 0, .42, 0, .9)
 
 
 @K(["town/aurenhal/sign_%s" % q for q in "abcd"], 90)
@@ -486,7 +496,7 @@ def _(m, i): stone_span(m, 8, 3.4, 1.3, "f0e6e4", "fbf4ee", 2.4, rh=.8)
 
 
 @K("town/aurenhal/pergola", 500)
-def _(m, i): posts(m, (-1.9, 1.9), (-1.5, 1.5), 2.8, "fbf4ee", .12); [m.box(0, 2.8, z, 4.05, .2, .2, "fbf4ee", bev=.03) for z in (-1.5, 1.5)]; [m.box(-1.8 + k * .72, 2.98, 0, .12, .14, 3.7, "f0e6e6", bev=.02) for k in range(6)]; g = np.random.default_rng(5); [m.ball((g.random() - .5) * 4, 3.2 - (g.random() ** 3) * 1.1, (g.random() - .5) * 3.6, .2 + g.random() * .2, ["b58af0", "c8a4f8", "a478e0", "7ab85a", "e0c8ff"][g.integers(5)], 6, .9) for k in range(60)]; [sr(m, x, z, .15, 0, 2.8) for x in (-1.9, 1.9) for z in (-1.5, 1.5)]
+def _(m, i): posts(m, (-1.9, 1.9), (-1.5, 1.5), 2.8, "fbf4ee", .12); [m.box(0, 2.8, z, 4.05, .2, .2, "fbf4ee", bev=.03) for z in (-1.5, 1.5)]; [m.box(-1.8 + k * .72, 2.98, 0, .12, .14, 3.7, "f0e6e6", bev=.02) for k in range(6)]; g = np.random.default_rng(5); [m.crown((g.random() - .5) * 4, 3.2 - (g.random() ** 3) * 1.1, (g.random() - .5) * 3.6, .3 + g.random() * .2, ["b58af0", "c8a4f8", "a478e0", "7ab85a", "e0c8ff"][g.integers(5)], g, 8, 1.1, core=False, leaf=.2) for k in range(64)]; [sr(m, x, z, .15, 0, 2.8) for x in (-1.9, 1.9) for z in (-1.5, 1.5)]
 
 
 @K("town/aurenhal/glasshouse", 900)
@@ -554,6 +564,14 @@ def _(m, i):
 def _(m, i):
     m.lathe(0, -.25, 0, [(3.4, 0, "7a5a90"), (3.5, .05, "b08ab8"), (3.5, .25, "c49ac4")], 14); [m.tube([(math.sin(a) * 1.6, -2.4, math.cos(a) * 1.6), (math.sin(a) * 3.1, -.2, math.cos(a) * 3.1)], .13, LRB, 6) for a in np.linspace(0, 6.283, 8)[:-1]]; sr(m, 0, 0, 3.5, -.5, 0)
     [(m.lathe(math.sin(a) * 3.35, 0, math.cos(a) * 3.35, [(.08, 0, LRB), (.07, 1.0, LRB), (.13, 1.05, ("ffc868", .8))], 7)) for a in np.linspace(.45, 5.85, 10)]; m.tube([(math.sin(a) * 3.35, .95, math.cos(a) * 3.35) for a in np.linspace(.45, 5.85, 20)], .045, "c49ac4", 5)
+
+
+@K("town/lanternroot/stair_walk", 300)
+def _(m, i):
+    """From the last tread of Percy, AD's winding stair (it ends in front) round the trunk to its landing (it lies at the back)."""
+    A = [math.radians(-8 + 14.5 * k) for k in range(12)]
+    for k, a in enumerate(A): m.box(math.sin(a) * 1.0, -.09, math.cos(a) * 1.0, .43, .09, 1.42, ["9a6a48", "a87650", "8e6042"][k % 3], bev=.02, yaw=math.degrees(a)); sb(m, math.sin(a) * .98, math.cos(a) * .98, .22, .74, .7, 0, math.degrees(a))
+    m.tube([(math.sin(a) * 1.66, .92, math.cos(a) * 1.66) for a in A], .04, "b98552", 6); [m.lathe(math.sin(a) * 1.66, -.1, math.cos(a) * 1.66, [(.05, 0, "7a5238"), (.045, 1.05, "a5744a")], 6) for a in A[::3]]
 
 
 @K("town/lanternroot/spiral_stair", 600)
@@ -1057,7 +1075,7 @@ def _(m, i): m.lathe(0, 0, 0, [(.24, 0, "8a5434"), (.31, .35, "a86a40"), (.24, .
 
 
 @K("town/blackwake/tent", 700)
-def _(m, i): m.tent(4, 4.4, 2.8, "d8c8a8", "b84a3a", 8); [sb(m, s * 1.55, 0, .4, 2.1, 0, 2) for s in (-1, 1)]; sb(m, 0, -2.1, 1.8, .15, 0, 2.4)
+def _(m, i): m.tent(4, 4.4, 2.8, "d8c8a8", "b84a3a", 8); sb(m, 0, 0, 1.75, 2.1, 0, 2.3)
 
 
 @K("town/blackwake/flag", 700)
@@ -1176,8 +1194,19 @@ def _(m, i): w, h2 = "54548c", "9a98d4"; m.box(-4, -1.5, 0, 2, 15.5, 1.4, w, bev
 
 
 # ---------------------------------------------------------------- what the city's hill asked for besides (mine)
+@K("town/aurenhal/wall_foot", 900)
+def _(m, i):
+    """A bench of stone along the foot of a terrace wall, flower troughs on it: it covers the teeth where the ground's 2 m points run up to the wall."""
+    m.box(0, -1, 1.12, 10.05, 1.42, 1.18, "c9bdc2", bev=.05); m.box(0, .42, 1.14, 10.05, .1, 1.34, "eee4da", bev=.03); [m.box(x, -1, 1.72, .5, 1.42, .14, "ddd0cc", bev=.03) for x in (-5, -2.5, 0, 2.5)]
+    g = np.random.default_rng(11); GREEN = ["5f9a4e", "78b85c", "4f8a50", "8cc86a"]
+    for x, w, c in ((-3.4, 2.3, ["f7a0c8", "ffc8e0", "fff0f6"]), (2.6, 1.7, ["ffd45c", "fff2b0", "ff9e5c"])):
+        m.box(x, .5, .92, w, .26, .52, "cdbfc4", bev=.04)
+        for k in range(int(w / .3)): q = x - w / 2 + .2 + k * .3; m.leaves(q, .86, .92, .24, 6, GREEN, g, .17); m.leaves(q + .1, 1.0, .95, .2, 3, c, g, .12)
+    sb(m, 0, 1.13, 5.03, .66, -1, .5)
+
+
 @K("town/aurenhal/terrace_walk", 1500)
-def _(m, i): m.box(0, 3.55, -2.6, 10.05, .5, 3.4, "e6dade", bev=.04); [m.box(-4 + 2 * k, 4.05, -2.6, 1.86, .02, 3.1, ["f0e4e2", "e9dcdf"][k % 2], bev=.006) for k in range(5)]; sb(m, 0, -2.6, 5.02, 1.7, 3.5, 4.06)
+def _(m, i): m.box(0, 3.55, -2.6, 10.05, .5, 3.4, "cdc1bf", bev=.04); [m.box(-4 + 2 * k, 4.05, -2.6, 1.86, .02, 3.1, ["cbbeba", "c2b4b4"][k % 2], bev=.006) for k in range(5)]; sb(m, 0, -2.6, 5.02, 1.7, 3.5, 4.06)
 
 
 @K("town/aurenhal/canal", 700)

@@ -22,7 +22,7 @@ def ring(m, r, step, Y, gaps=(), skip=None, turn=0., f0=0., **more):
         for a, b in zip(at, at[1:]):
             if skip and skip((a + b) / 2 % 360): continue
             p, q = np.array(P(r(a), a)), np.array(P(r(b), b)); m_ = (p + q) / 2; l = float(np.hypot(*(q - p))); y = Y((a + b) / 2) if callable(Y) else Y
-            L.put(A + m, m_[0], m_[1], deg(math.atan2(-(q - p)[1], (q - p)[0])) + turn, Y=y, sx=(l + .06) / step, **more)
+            L.put(A + m, m_[0], m_[1], deg(math.atan2(-(q - p)[1], (q - p)[0])) + 180 + turn, Y=y, sx=(l + .06) / step, **more)
 
 
 between = lambda f, a, b: (f - a) % 360 < (b - a) % 360
@@ -35,20 +35,23 @@ def stone(edge, lo, ids, axis):
     """Both walls of a terrace, their gardens between, a rail on top."""
     cut = lambda f, w: any(off(f, a) * math.pi / 180 * edge(f) < w for a in axis); climbs = lambda f: any(between(f, ramp[i]["f0"], land_end[i]) for i in ids); lands = lambda f: any(between(f, ramp[i]["f1"] - 1.2, land_end[i]) for i in ids)
     G = [(a, 3.9) for a in axis]; mid = lambda i: (ramp[i]["f1"] + land_end[i]) / 2; open_ = [(mid(i), math.radians(land_end[i] - ramp[i]["f1"]) * edge(mid(i)) / 2 - .4) for i in ids]
-    ring("terrace_wall", lambda f: edge(f) + .55, 10, lo, G); ring("terrace_wall", lambda f: edge(f) - 5.3, 10, lo + 4, G + open_); ring("terrace_walk", lambda f: edge(f) - 5.3, 10, lo + 4, G + open_, clear=False); ring("balustrade", lambda f: edge(f) - 4.9, 5, lo + 8, [(a, 4.2) for a in axis] + open_)
+    # the ground (2 m from point to point) runs out as far as edge + 2.6 below and falls from edge - 8 above: the walls' faces stand before it, slabs lie over it
+    for d, y, q in ((1.9, lo, G), (-3.6, lo + 4, G + open_)): ring("terrace_wall", lambda f: edge(f) + d, 10, y, q); ring("terrace_walk", lambda f: edge(f) + d, 10, y, q, clear=False)
+    ring("wall_foot", lambda f: edge(f) + 1.9, 10, lo, [(a, 4.9) for a in axis], skip=climbs)
+    ring("balustrade", lambda f: edge(f) - 3.4, 5, lo + 8, [(a, 4.2) for a in axis] + open_)
     k = 0
     for f in np.arange(0, 360, math.degrees(2.3 / edge(0))):      # the garden band
         if climbs(f % 360) or cut(f, 5.2): continue
-        k += 1; x, z = P(edge(f) - 2.6 + .3 * math.sin(f * 7), f); m = ["flowerbed_a", "rosebush_a", "flowerbed_b", "rosebush_b", "flowerbed_a", "topiary_a", "flowerbed_b", "rosebush_a"][k % 8]
-        L.put(CL + m, x, z, f * 40, s=.95 if "bed" in m else .8, clear=False)
-        if k % 11 == 4: L.put(CL + ["cypress_a", "blossom_a", "cypress_b"][k % 3], x, z, f, s=.62 if k % 3 == 1 else .8, clear=False)
+        k += 1; x, z = P(edge(f) - .5 + .3 * math.sin(f * 7), f); m = ["flowerbed_a", "rosebush_a", "flowerbed_b", "rosebush_b", "flowerbed_a", "topiary_a", "flowerbed_b", "rosebush_a"][k % 8]
+        L.put(CL + m, x, z, f * 40, Y=lo + 4.03, s=.95 if "bed" in m else .8, clear=False)
+        if k % 11 == 4: L.put(CL + ["cypress_a", "blossom_a", "cypress_b"][k % 3], x, z, f, Y=lo + 4.0, s=.62 if k % 3 == 1 else .8, clear=False)
 
 
 stone(r2, T1, "ad", [AX]); stone(r3, T2, "bc", [AX])
 STAIRS4 = [90.0, 180.0, 285.0, 0.0]
 def round_plaza():
-    for m, dr, step, y, w in (("terrace_wall", .5, 6.4, T3, 4.0), ("terrace_walk", .5, 6.4, T3, 4.0), ("balustrade", .9, 3.3, TOP, 4.3)):
-        L_ = {"terrace_wall": 10, "terrace_walk": 10, "balustrade": 5}[m]; n0 = len(L.things); ring(m, lambda f: r4(f) + dr, step, y, [(a, w) for a in STAIRS4], clear=m != "terrace_walk")
+    for m, dr, step, y, w in (("terrace_wall", 1.9, 6.4, T3, 4.0), ("terrace_walk", 1.9, 6.4, T3, 4.0), ("balustrade", 2.1, 3.3, TOP, 4.3), ("wall_foot", 1.9, 6.4, T3, 4.9)):
+        L_ = {"terrace_wall": 10, "wall_foot": 10, "terrace_walk": 10, "balustrade": 5}[m]; n0 = len(L.things); ring(m, lambda f: r4(f) + dr, step, y, [(a, w) for a in STAIRS4], clear=m != "terrace_walk")
         for t in L.things[n0:]: t["sx"] = round(t.get("sx", 1) * step / L_, 3)
         if m != "terrace_walk": L.occ[-(len(L.things) - n0):] = [L.foot(t) for t in L.things[n0:]]
 
@@ -69,11 +72,14 @@ def slope(q):
     """The outer side of a slope: wall under wall, a rail that climbs with it, and the wall at its upper end."""
     lo = q["y0"]; f1 = land_end[q["id"]]; R = lambda f: q["r"](f) + q["half"] + .3; y = lambda f: lo + (q["y1"] - lo) * min(1, max(0, (f - q["f0"]) / (q["f1"] - q["f0"]))); n = int(math.radians(f1 - q["f0"]) * R(q["f0"]) / 5)
     for k in range(n):
-        a, b = q["f0"] + (f1 - q["f0"]) * k / n, q["f0"] + (f1 - q["f0"]) * (k + 1) / n; c = (a + b) / 2; Y = y(b) - 3.98; p, s = np.array(P(R(a), a)), np.array(P(R(b), b)); m = (p + s) / 2; w = float(np.hypot(*(s - p))); yaw = deg(math.atan2(-(s - p)[1], (s - p)[0]))
+        a, b = q["f0"] + (f1 - q["f0"]) * k / n, q["f0"] + (f1 - q["f0"]) * (k + 1) / n; c = (a + b) / 2; Y = y(b) - 3.98; p, s = np.array(P(R(a), a)), np.array(P(R(b), b)); m = (p + s) / 2; w = float(np.hypot(*(s - p))); yaw = deg(math.atan2(-(s - p)[1], (s - p)[0])) + 180
         if y(b) - lo < .5: continue
         L.put(A + "terrace_wall", m[0], m[1], yaw, Y=Y, sx=w / 10)
         if Y > lo + .1: L.put(A + "terrace_wall", m[0], m[1], yaw, Y=Y - 4, sx=w / 10)
         L.put(A + "balustrade", m[0], m[1], yaw, Y=y(b) + .02, sx=w / 5)
+        o = P(R(c) + 1.7, c); wd = w * (R(c) + 1.7) / R(c)
+        L.put(A + "wall_foot", o[0], o[1], yaw, Y=lo, sx=wd / 10)
+        if y(b) - lo > 1.6: L.put(A + "terrace_wall", o[0], o[1], yaw, Y=lo - 3.0, sx=wd / 10); L.put(CL + ["flowerbed_a", "rosebush_a", "flowerbed_b", "rosebush_b"][k % 4], o[0], o[1], k * 50, Y=lo + .95, s=.7, clear=False)
     a = f1 + .25; e = (r2 if lo == T1 else r3)(q["f1"]); r0, r1 = e - 6.0, R(f1) + .6; m = P((r0 + r1) / 2, a); w = r1 - r0
     for k in (0, 4): L.put(A + "terrace_wall", m[0], m[1], -a, Y=lo + k, sx=w / 10)      # looks along the way he came up
     for k in range(3): c = P(r0 + w * (k + .5) / 3, a - .3); L.put(A + "balustrade", c[0], c[1], -a, Y=lo + 8, sx=w / 15)
@@ -149,15 +155,23 @@ L.spot("plaza", *P(15.5, 100), look(*P(15.5, 100), 0, 0)); L.spot("waystone", 14
 def big(m, r, f, yaw=None, s=1.): x, z = P(r, f); y = out(f) + 180 if yaw is None else yaw; ok, _ = flat_there(A + m, x, z, y, s, 0); print("   %-14s at %5.0f %5.0f %s" % (m, x, z, "" if ok else "NOT LEVEL")); L.put(A + m, x, z, y, s=s); return L.frame(x, z, y)
 
 
-crown = big("crown_hall", 53.2, 243); big("temple", 49.4, 140, s=.94); tower = big("mages_tower", 53.5, 0)
+crown = big("crown_hall", 52.6, 243, s=1.07); big("temple", 49.4, 140, s=.94); tower = big("mages_tower", 53.5, 0)
 f = tower; f.spot("tower", 5.2, 9.8, 0)
 x, z = P(50, 337); my = L.frame(x, z, 60); L.put(A + "orrery", x, z, 0, y=2.6, spin=["y", .35], bob=.2, clear=False); L.put(A + "pavilion", x, z, 20, s=1.15); L.put(A + "book_ring", *P(48, 352), 0, y=3.4, spin=["y", -.3], bob=.3, clear=False)
 L.spot("trainer_magician", *P(45, 344), 160); L.spot("mages_yard", *P(46, 329), 200)
 for f, r in ((322, 47), (347, 57), (15, 51), (19, 45.5)): L.put("props/orb", *P(r, f), f)
 for f, r in ((325, 53), (343, 52), (12, 45)): L.put("props/book_stand_a", *P(r, f), look(*P(r, f), *P(48, 336)))
-row(20, 80, lambda f: r3(f) - 13.4, True, ["house_a", "house_c", "house_f", "house_narrow"], limit=5); row(100, 130, lambda f: r3(f) - 13.4, True, ["house_b", "house_c", "house_a"], limit=2); row(155, 222, lambda f: r3(f) - 13.2, True, ["house_c", "house_a", "house_f", "house_narrow"]); row(292, 325, lambda f: r3(f) - 13.4, True, ["house_e", "house_a", "house_narrow"])
-for f in (88 - 13, 88 + 17, 197, 262, 305): x, z = P(r3(f) - 9.4, f); (fits(A + "spire", x, z, out(f)) and L.put(A + "spire", x, z, out(f) + 180))
+def spires(R, fs, s, n):
+    k = 0
+    for f in fs:
+        if k >= n: break
+        x, z = P(R(f), f)
+        if min([math.hypot(x - t["x"], z - t["z"]) for t in L.things if t["m"] == A + "spire"] or [99]) > 24 and fits(A + "spire", x, z, out(f), s): L.put(A + "spire", x, z, out(f) + 180, s=s); k += 1
+    print("   spires:", k)
 
+
+spires(lambda f: r3(f) - 14.4, (75, 105, 197, 262, 305, 180, 285, 230, 330, 40, 60, 160, 215), 1.5, 6)
+row(20, 80, lambda f: r3(f) - 13.4, True, ["house_a", "house_c", "house_f", "house_narrow"], limit=5); row(100, 130, lambda f: r3(f) - 13.4, True, ["house_b", "house_c", "house_a"], limit=2); row(155, 222, lambda f: r3(f) - 13.2, True, ["house_c", "house_a", "house_f", "house_narrow"]); row(292, 325, lambda f: r3(f) - 13.4, True, ["house_e", "house_a", "house_narrow"])
 # ================================================================ the second terrace: warriors in the west, the inn above the market
 wh = big("warriors_hall", 94.5, 190, 90 - 190 + 180 + 78); L.spot("warriors_hall", *wh.at(3.8, 11.6), 90 - 190 + 180 + 78)
 wx, wz = P(97.5, 171.5); L.free(wx, wz, 9.5) if 0 else None; yf = L.frame(*P(104.0, 172.5), out(172.5) + 180)
@@ -171,6 +185,7 @@ lib = big("house_f", 81.6, 127, out(127), 1.2); lib.spot("library", 0, 8.4, 0); 
 tail = big("house_b", 105.5, 28, out(28) + 180); tail.spot("tailor", -1.6, 7.3, 0); tail.put(A + "sign_a", 0, 5.0, 0, y=3.2, clear=False); tail.put(A + "stall_b", -4.0, 7.0, 0)
 apo = big("house_e", 105.5, 41, out(41) + 180); apo.spot("apothecary", -.8, 7.2, 0); apo.put(A + "sign_b", 0, 5.0, 0, y=3.2, clear=False); apo.put("props/pot_a", -3.0, 6.2); apo.put("props/pot_b", -3.8, 6.4); apo.put("props/cauldron_a", 3.4, 7.0)
 big("bell_tower", 103.8, 74)
+spires(lambda f: r2(f) - 16.2, (20, 60, 100, 140, 210, 240, 300, 335, 10, 80, 165, 260, 285, 320), 1.3, 7)
 row(0, 86, lambda f: r2(f) - 15.2, True, ALL, skip=.12); row(94, 180, lambda f: r2(f) - 15.2, True, ALL, skip=.12); row(196, 352, lambda f: r2(f) - 15.2, True, ALL, skip=.18)
 row(66, 88, lambda f: r3(f) + 10.4, False, ALL); row(93, 220, lambda f: r3(f) + 10.4, False, ALL, skip=.1); row(284, 372, lambda f: r3(f) + 10.4, False, ALL, skip=.1)
 
@@ -211,7 +226,7 @@ def garden(f0, f1):
 garden(236, 266); garden(274, 306); L.put(A + "glasshouse", *GA(180, 252), out(252) + 180); L.put(A + "swan_boat", *GA(158, 251.4), 0, y=.2, s=.5, bob=.03)
 for f in (249, 262, 279, 292, 304): L.put(A + "pergola", *GA(181, f), out(f)); 
 # houses: along the wall, along the street, along the lane; spires stand up out of the roofs
-for f, r in ((33, 160), (57, 180), (122, 161), (147, 181), (207, 180), (228, 162), (322, 180), (340, 161)): x, z = P(rw(f) - 196 + r, f); (fits(A + "spire", x, z, out(f)) and L.put(A + "spire", x, z, out(f) + 180, s=.95))
+spires(lambda f: rw(f) - 34, range(26, 360, 29), 1.12, 6); spires(lambda f: rw(f) - 15.5, range(12, 360, 31), 1.12, 6)
 row(4, 86, lambda f: rw(f) - 15.4, True, ALL, skip=.1); row(94, 176, lambda f: rw(f) - 15.4, True, ALL, skip=.1); row(184, 236, lambda f: rw(f) - 15.4, True, ALL, skip=.1); row(308, 356, lambda f: rw(f) - 15.4, True, ALL, skip=.1)
 row(4, 76, lambda f: rw(f) - 34.6, False, ALL, skip=.1); row(108, 176, lambda f: rw(f) - 34.6, False, ALL, skip=.1); row(184, 234, lambda f: rw(f) - 34.6, False, ALL, skip=.1); row(309, 356, lambda f: rw(f) - 34.6, False, ALL, skip=.1)
 for a, b in ((4, 78), (160, 176), (184, 232), (240, 300)): row(a, b, lambda f: IN(f) + 8.2, True, ["house_narrow", "house_a", "house_d"], pad=.2, skip=.35)

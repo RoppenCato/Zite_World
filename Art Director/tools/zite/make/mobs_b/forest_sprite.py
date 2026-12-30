@@ -99,4 +99,4 @@ def death(u, p):      # the light goes out of the wings; she comes down turning,
     for s in 'LR': p.lift('wa' + s, -10 * a + 20 * S(u * 7) * k); p.swing('wa' + s, 27 * a); p.lift('wa2' + s, -6 * a); p.swing('wa2' + s, 8 * a); p.lift('wb' + s, 10 * a); p.swing('wb' + s, 30 * a)
     skirt(u, p, 24 * a, 2, k); hang(u, p, 1, k, 0); p.rot('legL', 14 * a); p.rot('shinL', -8 * a); arms(p, (34 * a, -26 * a, 0), (52 * a, -14 * a, -12 * a), 0, 26 + 50 * a)
 r.clip('death', 1.7, death, False); r.ground('death', 'body', .004, only=lambda u: u > .60)
-r.save(OUT)
+beats(r, attack=.40, attack2=.50, pollen=1.05); r.save(OUT)

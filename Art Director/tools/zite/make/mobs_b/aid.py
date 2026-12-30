@@ -32,7 +32,7 @@ def star(r=.05, n=4, inner=.34, col='white', a=.1, turn_=0.0): t = np.arange(2 *
 def dot(r=.03, col='cyan', a=.12, n=8): t = np.arange(n) / n * TAU; return fan_(np.stack([np.cos(t) * r, np.sin(t) * r], 1), col, a, 1)
 def ring(r=.08, w=.02, col='cyan', a=.12, n=18, part=1.0, sq=1.0): t = np.linspace(0, TAU * part, n + 1); return stroke(np.stack([np.cos(t) * r, np.sin(t) * r * sq], 1), [w] * 2, col, a, n)
 def curl(r=.1, turns=1.4, w=.025, col='cyan', a=.12, n=20): t = np.linspace(0, 1, n + 1); g = TAU * turns * t; q = r * (1 - t) ** .8 + r * .08; return stroke(np.stack([np.cos(g) * q, np.sin(g) * q], 1), [w * .3, w, w, w * .8], col, a, n)
-def sign(i, h=.12, thick=.14, col='cyan', a=.12): return fuse([stroke([((x0 - .25) * h, (z0 - .5) * h), ((x1 - .25) * h, (z1 - .5) * h)], [h * thick] * 2, col, a, 2) for x0, z0, x1, z1 in RUNES[i % 10]])
+def sign(i, h=.12, thick=.12, col='cyan', a=.12): return fuse([stroke([((x0 - .25) * h, (z0 - .5) * h), ((x1 - .25) * h, (z1 - .5) * h)], [h * thick] * 2, col, a, 1) for x0, z0, x1, z1 in RUNES[i % 10]])
 from zw import _RUNES as RUNES
 def near(k, p):
     from mathutils.kdtree import KDTree
@@ -78,3 +78,26 @@ def fastest(m, src, bone='RightHand'):
 def cost(parts, n=14):
     """the dearest parts of a thing, in triangles: to know where to save"""
     q = sorted(((len(s.f), i, '%02x%02x%02x' % tuple((np.clip(s.c.mean(0), 0, 1) * 255).astype(int)), np.round(s.p.mean(0), 2).tolist()) for i, (s, _) in enumerate(parts)), reverse=True); print('   cost', sum(a for a, *_ in q), '; '.join('%d #%d %s %s' % a for a in q[:n]))
+def world_of(m, name, f):
+    """where every bone is in that picture of a finished clip: (turns, places)"""
+    Q, T = m.clips[name]; f = f % len(Q); G, P = {}, {}
+    for i, b in enumerate(m.order): a = m.bones[b][0]; G[b] = Q[f, i] if a is None else G[a] @ Q[f, i]; P[b] = m.head[b] + T[f, i] if a is None else P[a] + G[a] @ (m.head[b] - m.head[a] + T[f, i])
+    return G, P
+def own_way(m, name, bone, fn):
+    """a finished clip in which one bone goes its own way through the world. fn(u, G, P) -> (turn, place) or None: as it was"""
+    Q, T = m.clips[name]; n = len(Q); i = m.ix(bone); a = m.bones[bone][0]
+    for f in range(n):
+        G, P = world_of(m, name, f); o = fn(f / (n - 1), G, P)
+        if o is not None: Q[f, i] = G[a].T @ o[0]; T[f, i] = G[a].T @ (np.asarray(o[1], float) - P[a]) - (m.head[bone] - m.head[a])
+def turned(p, b, M, k): U, _, V_ = np.linalg.svd(p.R.get(b, np.eye(3)) * (1 - k) + M * k); p.R[b] = U @ V_
+def bring(m, p, bones, to, pole, k=1.0):
+    """an arm (or any chain) brought to a place of the world, k: how far"""
+    if k < .01: return
+    old = {b: p.R.get(b, np.eye(3)).copy() for b in bones}; reach_to_(m, p, bones, to, pole)
+    for b in bones: M = p.R[b]; p.R[b] = old[b]; turned(p, b, M, k)
+from many import reach_to as reach_to_
+def beats(m, **t):
+    """before saving: every blow at .45 of its clip, as the game plays them. t: clip=second at which it lands now. The way up keeps its rhythm; a clip whose blow lay far off gets a new length, so that what comes after keeps about its pace"""
+    for name, at_ in t.items():
+        Q, T = m.clips[name]; n = len(Q); D = (n - 1) / 30; new = D if abs(at_ / D - .45) < .045 else float(np.clip((D - at_) / .55, .78 * D, 1.30 * D)); k = int(round(new * 30)) + 1; u = np.linspace(0, 1, k); s = np.interp(u, [0, .45, 1], [0, at_ / D, 1]) * (n - 1); i = np.minimum(s.astype(int), n - 2); f = s - i
+        A = Q[i] * (1 - f)[:, None, None, None] + Q[i + 1] * f[:, None, None, None]; U, _, V_ = np.linalg.svd(A); m.clips[name] = (U @ V_, T[i] * (1 - f)[:, None, None] + T[i + 1] * f[:, None, None]); print('  %-14s blow %.2f of %.2f s -> %.2f of %.2f s' % (name, at_, D, .45 * (k - 1) / 30, (k - 1) / 30))

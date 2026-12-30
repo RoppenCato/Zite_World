@@ -18,7 +18,7 @@ HAIRS.update({'white': '#ffffff', 'ginger': '#ff8a3a', 'straw': '#ffd98a', 'blac
 DYE = '#f6f0e6'      # the cloth the game tints
 def mul(s, hexc, k=1.0): s.c = _srgb(_lin(s.c) * (1 - k + k * _lin(C(hexc)))); return s
 # ---------------------------------------------------------------- lighter heads: the hero's own, with fewer corners
-_strand, _cap, _braid, _patch, _ball, _coil = HA.strand, HA.cap, HA.braid, heads.patch, heads.ball_cap, HA.coil; LITE = [5, 5]
+_strand, _cap, _braid, _patch, _ball, _coil = HA.strand, HA.cap, HA.braid, heads.patch, heads.ball_cap, HA.coil; _pipe = HA.pipe; LITE = [5, 5]
 def _st(P, w, th=.012, tone=0.0, sex='m', seg=7, sides=7, **k): return _strand(P, w, th, tone, sex, min(seg, LITE[0]), LITE[1], **k)
 HA.strand = _st
 HA.cap = lambda tris=520, *a, **k: _cap(min(tris, 240), *a, **k)
@@ -88,7 +88,7 @@ def bowl(m, sex='m'):
 MORE = dict(bun=bun, wreath=wreath, tails=tails, bowl=bowl)
 def hair_(sex, name, **k):
     def make():
-        LITE[:] = k.pop('lite', [5, 5]); m = B.hero(sex); HA._rs = np.random.RandomState(5)
+        LITE[:] = k.pop('lite', [5, 5]); cs = k.pop('coils', None); rp = k.pop('ropes', None); HA.pipe = _pipe if rp is None else (lambda P, r, n=8, seg=None, *a, **q: _pipe(P, r, rp[0], max(3, int((seg or 6) * rp[1])), *a, **q)); HA.coil = _coil if cs is None else (lambda P, R_, r_, turns, sides=5, seg=None, *a, **q: _coil(P, R_, r_ * 1.12, turns, cs[0], max(4, int((seg or turns * 7) * cs[1])), *a, **q)); m = B.hero(sex); HA._rs = np.random.RandomState(5)
         if name in MORE: s, W = MORE[name](m, sex=sex, **k)
         else: m2 = B.hero(name[0]); s, W = HA.hair(m2, int(name[1]))
         LITE[:] = [5, 5]; return {'hair': (s, W)}
@@ -185,6 +185,11 @@ class Folk:
         for i, (n, s, W) in enumerate(p.done):
             if n == name: o, WW = cut_(s, ~where(s.p[s.f].mean(1)), W); p.done[i] = (n, o, WW)
         return p
+    def lit(p, a=.85, names=('face',)):
+        """a face in the shade of a hat or a veil: its skin shines a little by itself (a: 1 not at all)"""
+        for n, s, _ in p.done:
+            if n in names: s.a = np.minimum(s.a, a)
+        return p
     def save(p, out=None, clips=True):
         m = p.m; N = len(m.order); bend = Bend(m, p.build); W_ = lambda k, w: m.solid(k, w) if isinstance(w, str) else np.asarray(w)
         for n, k, w in p.done:      # hair and face were painted when they were made
@@ -235,9 +240,9 @@ def sleeves(p, kind='long', col='linen', cuffcol=None, n=11, m=6, amp=.004, k=4,
 def ring_on_arm(p, x, w, col, r0=.014, r1=.018, n=11):
     """a thick turned-up edge, a wrap, a bracelet round the left arm at x"""
     N = cuff(p.c, x - w, x + w, r0, r0, n=n, m=5, rows=[0, .12, .5, .88, 1]); a = p.c.arm; o = np.array([-.010, r1 - r0 + .004, r1 - r0 + .010, r1 - r0 + .004, -.010]); mid = N.P.mean(1, keepdims=True); d = unit((N.P - mid) * [0, 1, 1]); N.P = N.P + d * o[:, None, None]; N._n = None; q = N.skin(col, fold=0); return [q] if isinstance(q, tuple) else q
-def skirt(p, col='linen', a=.33, z0=1.0, z1=.12, n=30, m=6, k=8, amp=.020, seed=1, hem=None, hemcol=None, under=None, bands=None, back=.92, ramp=None, front=.62, snug=.020):
-    """a skirt to z1; a: half its width at the ground; bands: [(from, to, colour)] parts of its length; hem: a function of the angle"""
-    pr = [q for q in flare(a, front, back)]; H = Hang(p.c, pr, snug); T = list(np.linspace(0, 1, m)); lab, cols = None, None
+def skirt(p, col='linen', a=.33, z0=1.0, z1=.12, n=30, m=6, k=8, amp=.020, seed=1, hem=None, hemcol=None, under=None, bands=None, back=.92, ramp=None, front=.62, snug=.020, prof=None):
+    """a skirt to z1; a: half its width at the ground; bands: [(from, to, colour)] parts of its length; hem: a function of the angle; prof: its outline said outright, [(z, half its width, before, behind)] from below upward"""
+    pr = prof or [q for q in flare(a, front, back)]; H = Hang(p.c, pr, snug); T = list(np.linspace(0, 1, m)); lab, cols = None, None
     if hemcol or bands:
         bs = list(bands or []) + ([(.90, 1.0, hemcol)] if hemcol else []); T = sorted({round(t, 3) for t in T if not any(abs(t - e) < .05 for b in bs for e in b[:2])} | {e for b in bs for e in b[:2]}); cols = [col] + [b[2] for b in bs]; lab = np.zeros((len(T) - 1, n), int)
         for i in range(len(T) - 1):
@@ -274,15 +279,35 @@ def on_waist(p, s, ang, z, out=.03, hang=None, bone='Hips', turn=0.0, up=(0, 0, 
     """a stiff thing made with its face to -y, its nought where it is fastened, set round his waist at an angle (0 before, 90 his left, 180 behind)"""
     r = float(p.c.torso(ang, z)) + out; r = max(r, float(hang.r(ang, z)) + .008) if hang else r; return (at(s, (r * math.sin(rad(ang)), .012 - r * math.cos(rad(ang)), z), R(0, 0, ang) @ R(0, turn, 0)), bone)
 def waist_pt(p, ang, z, out=.03): r = float(p.c.torso(ang, z)) + out; return V(r * math.sin(rad(ang)), .012 - r * math.cos(rad(ang)), z)
-def apron(p, N, col='cream', w=(.30, .42), z0=1.02, z1=.40, ang=0, out=.030, bib=None, rimcol=None, m=6, n=7, tip=0.0, tie='', pocket=None, bibw=(.20, .24), bibtop=1.36, straps=True, end=0):
-    """an apron over a skirt or over trousers (N: the skirt's net, or None); bib: with its breast piece and straps"""
-    H = N.h if N is not None else Hang(p.c, [(1.02, .20, .135, .150), (.90, .220, .150, .185), (.60, .235, .165, .20), (.30, .25, .18, .21)], .036); f = flap(H, ang, z0, z1, list(w), out, m, n, tip=tip, end=end); o = []; lab = rimmed_(f) if rimcol else None; q = f.skin(col, lab, [col, rimcol] if rimcol else None, hem=.010, fold=.35); o += q if isinstance(q, list) else [q]
+def apron(p, N, col='cream', w=(.30, .42), z0=1.02, z1=.40, ang=0, out=.030, bib=None, rimcol=None, m=6, n=7, tip=0.0, tie='', pocket=None, bibw=(.20, .24), bibtop=1.36, straps=True, end=0, rimw=None):
+    """an apron over a skirt or over trousers (N: the skirt's net, or None); bib: with its breast piece and straps; rimw: the border's width in metres (without it a whole row and column)"""
+    H = N.h if N is not None else Hang(p.c, [(1.02, .20, .135, .150), (.90, .220, .150, .185), (.60, .235, .165, .20), (.30, .25, .18, .21)], .036); f = flap(H, ang, z0, z1, list(w), out, m, n, tip=tip, end=end); o = []; lab = rimmed_(f) if rimcol else None
+    if rimcol and rimw: f, lab = edged(f, rimw)
+    q = f.skin(col, lab, [col, rimcol] if rimcol else None, hem=.010, fold=.35); o += q if isinstance(q, list) else [q]
     if bib:
-        b = breast(p, bibw, z0 - .03, bibtop, out + .018, n=5, m=5); q = b.skin(col, rimmed_(b, top=True) if rimcol else None, [col, rimcol] if rimcol else None, hem=None, fold=.0); o.append(q)
+        b = breast(p, bibw, z0 - .03, bibtop, out + .018, n=5, m=5); lb = rimmed_(b, top=True) if rimcol else None
+        if rimcol and rimw: b, lb = edged(b, rimw, top=True)
+        q = b.skin(col, lb, [col, rimcol] if rimcol else None, hem=None, fold=.0); o.append(q)
         if straps:
             for x in (1, -1): o.append(strip(p.over, [(x * bibw[1] * .42, -.10, bibtop - .02), (x * .092, -.055, 1.475), (x * .082, .04, 1.505), (x * .030, .115, 1.30), (-x * .06, .11, 1.10)], .026, out + .018, .006, rimcol or col, m=8))
     if tie: o.append(on_waist(p, bowknot(.070, tie), 180 + ang, z0, out + .030, N.h if N is not None else None))
     f.H = H; f.out = out; return o, f
+def edged(N, w=.024, top=False, sides=True, foot=True):
+    """the net with narrow rows and columns set in along its edges, and the labels (1: the border): a border w wide instead of a whole row"""
+    P, W, F_ = N.P, N.W, N.fold; st = isinstance(W, str); A = None if N.ang is None else np.asarray(N.ang, float)
+    def put_(ax, i, j, k):      # a new line between i and j, w from i
+        nonlocal P, W, F_, A
+        a, b = P.take(i, ax), P.take(j, ax); t = np.minimum(.6, w / np.maximum(np.linalg.norm(b - a, axis=1), 1e-6))[:, None]; P = np.insert(P, k, lerp(a, b, t), ax); F_ = np.insert(F_, k, lerp(F_.take(i, ax), F_.take(j, ax), t[:, 0]), ax)
+        if not st: W = np.insert(W, k, lerp(W.take(i, ax + 1), W.take(j, ax + 1), t[None, :, 0]), ax + 1)
+        if ax == 1 and A is not None and A.ndim == 1: A = np.insert(A, k, lerp(A[i], A[j], float(t.mean())))
+    if sides: put_(1, 0, 1, 1); n = P.shape[1]; put_(1, n - 1, n - 2, n - 1)
+    if top: put_(0, 0, 1, 1)
+    if foot: m = P.shape[0]; put_(0, m - 1, m - 2, m - 1)
+    M = Net(P, W, N.closed, N.up, A); M.fold = F_; M.__dict__.update({k: v for k, v in N.__dict__.items() if k not in M.__dict__ and k not in ('U', 'Z')}); l = np.zeros((M.m - 1, M.nc), int)
+    if sides: l[:, 0] = l[:, -1] = 1
+    if top: l[0] = 1
+    if foot: l[-1] = 1
+    return M, l
 def rimmed_(N, top=False): l = np.zeros((N.m - 1, N.nc), int); l[:, 0] = l[:, -1] = 1; l[-1] = 1; return l
 def breast(p, w, z0, z1, out=.030, n=5, m=5, back=False):
     """a net on his breast (or back), w wide below and above"""

@@ -192,11 +192,19 @@ def flat(o, thick=.012, col='white'):
     from mathutils.geometry import tessellate_polygon
     from mathutils import Vector
     o = np.asarray(o, float); o = o if (o[:, 0] * np.roll(o[:, 1], -1) - np.roll(o[:, 0], -1) * o[:, 1]).sum() > 0 else o[::-1]; n = len(o); T = np.array([t if np.cross(np.append(o[t[1]] - o[t[0]], 0), np.append(o[t[2]] - o[t[0]], 0))[2] > 0 else t[::-1] for t in tessellate_polygon([[Vector((x, z, 0)) for x, z in o]])]); k = np.arange(n); j = (k + 1) % n; p = np.concatenate([np.stack([o[:, 0], np.full(n, y), o[:, 1]], 1) for y in (-thick / 2, thick / 2)]); s = Skin(p, np.concatenate([T, np.stack([k, k + n, j + n], 1), np.stack([k, j + n, j], 1)])); s = crisp(s, 30); return dye(s, col, 1.0)
-def rune_(i, h, thick=.18, col=RUNE, a=.08, deep=.012, both=False):
-    """zw.rune made to lie on cloth: flat strokes, its middle at the nought; both: written on both sides"""
-    import zw; L = []
-    for x0, z0, x1, z1 in zw._RUNES[i % 10]:
-        a_, b_ = np.array([x0 - .25, z0 - .5]) * h, np.array([x1 - .25, z1 - .5]) * h; d = unit(b_ - a_); q = np.array([-d[1], d[0]]) * h * thick / 2; e = d * h * thick * .3; L.append(flat([a_ - e - q, b_ + e - q, b_ + e + q, a_ - e + q], deep, col))
+def rune_(i, h, thick=.13, col=RUNE, a=.08, deep=.012, both=False):
+    """zw.SIGNS made to lie on cloth: each line one flat band with mitred corners, its middle at the nought; both: written on both sides"""
+    import zw; L = []; r = h * thick / 2
+    for P in zw.SIGNS[i % 10]:
+        p = np.array([(x * .62, z - .5) for x, z in P], float) * h; ring = len(p) > 3 and np.linalg.norm(p[0] - p[-1]) < h * .01; p = p[:-1] if ring else p; n = len(p); mid = p.mean(0); w_ = np.linalg.norm(p - mid, axis=1).mean()
+        if ring and w_ < r * 1.6: L.append(flat(mid + (p - mid) * (1 + r / w_), deep, col)); continue      # too small for a hole (the eye's pupil)
+        d = unit(np.diff(np.concatenate([p, p[:1]]), axis=0)); d = d if ring else np.concatenate([d[:n - 1], d[n - 2:n - 1]]); b = np.roll(d, 1, 0) if ring else np.concatenate([d[:1], d[:-1]])
+        m = unit(b + d); q = np.stack([-m[:, 1], m[:, 0]], 1); q = q * (r / np.maximum((q * np.stack([-d[:, 1], d[:, 0]], 1)).sum(1), .55))[:, None]
+        if not ring: p = p.copy(); p[0] -= d[0] * r * .5; p[-1] += d[-1] * r * .5
+        A, B_ = p + q, p - q; V_ = np.concatenate([np.stack([Q[:, 0], np.full(n, y), Q[:, 1]], 1) for y in (-deep / 2, deep / 2) for Q in (A, B_)]); k = np.arange(n if ring else n - 1); e = (k + 1) % n; F = []      # corners: before left, before right, behind left, behind right
+        for a_, b_, c_, e_ in ((k, k + n, e + n, e), (k + 2 * n, k, e, e + 2 * n), (k + n, k + 3 * n, e + 3 * n, e + n)): F += [np.stack([a_, b_, c_], 1), np.stack([a_, c_, e_], 1)]
+        if not ring: z_ = n - 1; F += [np.array([[0, 2 * n, 3 * n], [0, 3 * n, n], [z_, z_ + n, z_ + 3 * n], [z_, z_ + 3 * n, z_ + 2 * n]])]
+        s = Skin(V_, np.concatenate(F)); s = crisp(s, 30); L.append(dye(s, col, 1.0))
         if both: L.append(at(L[-1], (0, 0, 0), (0, 0, 180)))
     s = glow(fuse(L), col, a); s.k[:] = 1; return s
 def halo(r0, r1, thick=.014, n=30, holes=True):

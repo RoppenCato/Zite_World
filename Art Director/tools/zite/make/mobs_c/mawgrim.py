@@ -201,4 +201,6 @@ def hatch(u, p):
     p.rot('egg', e * .4, 0, e); k = float(ss(1.10, 2.20, t)); wob = 26 * S_(t * .9) * bump(t, 2.3, 2.5, 2.8); fourth_(p, k, off('d', 0, 0, .15 * bump(t, 1.8, 2.2, 2.6) + .25 * ro, -26 * ro, wob, 10 * bump(t, 2.3, 2.5, 2.8), 26 * ro + 8 * bump(t, 2.35, 2.5, 2.7)), 1 - float(ss(2.35, 2.50, t)), .22 * bump(t, 1.08, 1.18, 1.45))
 r.clip('fourth', 4.2, hatch, False); print('    fourth: the egg cracks at 1.1 s, out at 2.2, eyes open 2.4, all roar 2.9 to 3.6 s')
 for n in 'abcd': k = {'a': 1.30, 'b': 1.16, 'c': 1.14, 'd': .95}[n]; r.marks['mouth_' + n] = (n + 'h', tuple(r.head[n + 'h'] + V(0, -.80 * k, -.02)))
-whole(r); r.save(OUT)
+for q in ('', '_4'):
+    at45(r, 'attack' + q, .48); retime(r, 'attack2' + q, [(0, 0), (.45, .335), (.68, .59), (1, 1)], 1.8); at45(r, 'head_slam' + q, .567); at45(r, 'cast' + q, .42); [at45(r, n + '_breath' + q, .35) for n in ('fire', 'frost', 'venom')]
+print('    attack2: the frost head at .81, the venom head at 1.22 of 1.80 s; breaths blow from .45 to .82 of the clip'); whole(r); r.save(OUT)

@@ -338,7 +338,7 @@
 		"bandit_archer_arrow_rain_cast": {"do": "tell", "on": "weapon"},
 		"bone_archer_volley_cast": {"do": "tell", "on": "weapon"},
 		"rare_nell_broadside_cast": {"do": "tell", "on": "weapon"},
-		"goblin_hunter_aimed_shot": {"do": "long_shot"},
+		"goblin_hunter_aimed_shot": {"do": "long_shot", "what": "arrow"},
 		"bandit_archer_arrow_rain": {"do": "slam", "school": "earth"},
 		"enchanted_wolf_blink_behind_out": {"do": "vanish"},
 		"rare_moonfang_blink_behind_out": {"do": "vanish"},

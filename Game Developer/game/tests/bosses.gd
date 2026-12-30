@@ -235,7 +235,7 @@ func truly(id: String, at: Vector3) -> void:
 ## At 6 that makes 342 health for him and 261 for her, as in Ross's hours. In the first level of a tier only the weapon is new.
 const OWN := {"warrior": ["weapon", "feet", "hands", "head", "legs", "chest", "shoulders", "offhand"], "magician": ["weapon", "feet", "hands", "legs", "head", "chest", "shoulders"]}
 const MANY := {"warrior": [1, 4, 4, 5, 6], "magician": [1, 3, 3, 4, 5]}      ## how many of them, when the tier has been open for 0, 1, 2 ... levels
-func _as_he_comes() -> void:
+static func as_he_comes() -> String:
 	var t := Items.tier_of(Sheet.level)
 	var n: int = MANY[Sheet.cls][Sheet.level % 5]
 	var l: Array = OWN[Sheet.cls]
@@ -246,9 +246,7 @@ func _as_he_comes() -> void:
 		Sheet.gear[l[i]] = Items.make("%s_%02d" % [kind, tier], "uncommon" if i < n else "common")
 	Sheet._changed()
 	Combat.hero.hp = Combat.hero.hp_max
-	if not _said:
-		_said = true
-		say("(as he really comes at level %d: %.0f health; %s)" % [Sheet.level, Combat.hero.hp_max, ", ".join(Sheet.gear.values().map(func(q: Dictionary) -> String: return "%s (%s)" % [q.name, q.rarity]))])
+	return "(as he really comes at level %d: %.0f health; %s)" % [Sheet.level, Combat.hero.hp_max, ", ".join(Sheet.gear.values().map(func(q: Dictionary) -> String: return "%s (%s)" % [q.name, q.rarity]))]
 
 ## The heaviest single blow he took: which, and what share of his health.
 func _heaviest() -> String:
@@ -283,7 +281,10 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	var as_he_is: bool = gear == "real"
 	var tree := Plays.tree(cls)
 	_be(cls, maxi(1, level - int(Main.args.get("under", "0"))), Plays.hands(tree), "common" if as_he_is else gear)
-	if as_he_is: _as_he_comes()
+	if as_he_is:
+		var words := as_he_comes()
+		if not _said: say(words)
+		_said = true
 	if tree and Plays.points(tree) > 0: say("!! %d points could not be put" % Sheet.points_free())
 	var old: bool = tree == "" or Main.args.get("order", "") == "old"
 	var pot := 1

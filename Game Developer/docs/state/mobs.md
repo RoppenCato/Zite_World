@@ -32,7 +32,9 @@ Owner: Curt. Code `game/src/mobs/`, tables `game/data/minds.json` (how each look
 - **Nobody stands in a trunk**: a body wider than a metre keeps 0.8 of its own width from what is solid, and one that rushes into a stone is dazed by it though he strikes it off the middle.
 - **A blow lights** a small one white; one over 3 m and every boss only round the edge, at most four times a second.
 - **Never in a hub**, nor within 26 m of one, nor within 11 m of a road.
-- **A boss** begins when he comes within 0.85 of its lair's radius or strikes it, goes home whole when he is 20 m outside it for 4 s or falls, is angry after 5 minutes (a third harder every 20 s), back 10 minutes after falling.
+- **A boss** begins when he comes within 0.85 of its lair's radius or strikes it, is angry after 5 minutes (a third harder every 20 s), back 10 minutes after falling.
+- **The edge of a lair** (Roland, GD; `lair_edge.gd`, `boss.gd`): while he fights, a thin broken line lies on the ground 20 m outside the lair (`LETS_GO`), hardly seen from far, plain within 16 m of it, painted on grass and stones as the red shapes are. Over it: "King Gloop will not leave the lair", four seconds of grace (`GRACE`), then "King Gloop turns back, and mends": he walks home, his bar fills over five seconds (`MENDS`), nothing reaches him and he fights nobody until he is there and whole. A tree in his way he goes straight through. If the hero has fallen or is over 90 m off, he is home and whole at once, as before. The boss's bar and his music stay until he is home.
+- **Why a hero came over the edge**: not thrown (the farthest throw is Old Bristleback's rush, 7 m, and the line is 20 m from the floor), but drawn: he stepped back from a blow, the boss came after him, and so on, until both were outside. Now a boss's own feet carry him 8 m beyond his floor and no farther (`STAYS`); his leaps and rushes may.
 - **For one who has feet**: `feet_hp feet_swing feet_told` in `minds.json` are what is left of the health, the plain blows and the told ones in Norm's `bosses.json`. His sums let the hero strike all the time; one who walks out of what he is told strikes less. Found with `bosses how=real hand=0.8`; change these, not his.
 - **He waits**: until somebody comes a boss holds the first pose of his `enter` (Sekhar a ruin, Ankhamet a coffin); Gorrok sits on his throne and leaps down. Entrance and death last as long as the model's own.
 - Helpers of a boss (`owner_`) leave nothing and go with him.
@@ -97,7 +99,7 @@ The rule (Roland, GD): one of his own level costs 15 to 35 % of his health, two 
 | `goblin_hunter+goblin_hunter` | 0.23, 17 s | 0.35, 18 s |
 | `yeti` | 0.14, 10 s | 0.03, 7 s |
 
-The hunters are under the rule and were left so: two of them felled Ross's magician of 9, for they stood so near each other that she got none alone. Three levels below them a warrior still falls to the marsh pair (0 of 5). Ross's own player after the change: the hunters' task done without a fall, five yetis without a fall, in the marsh six foes one after the other before the seventh, an archer of 36, felled him.
+The hunters are under the rule and were left so: two of them felled Ross's magician of 9, for they stood so near each other that she got none alone. Three levels below them a warrior without a talent point fell to the marsh pair five times of five, on numbers a little harder than these; not tried again since. Ross's own player after the change: the hunters' task done without a fall, five yetis without a fall, in the marsh five Drowned Dead and four archers one after the other before an archer of 36 felled him.
 
 ## A new kind, a new special
 

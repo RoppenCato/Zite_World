@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath
 from night import moon, star, stars, moonlit, shine, two, collar, gold, shard, cluster, slabstone, Field
 BLUE_, PLUM_, PALE_, GOLD1, AMB_, CYAN_, MOON_, INK_ = '#5f6ad0', '#8a5cc0', '#d3d8ff', '#ffc94a', '#ffae38', '#38e0e8', '#e6ecff', '#3a2a7a'
 BONE, BONEL, BONED = '#d8ceff', '#fbf4ff', '#8f7ad8'; GRASS = ('#2450a0', '#48b4d8'); NIGHTL = ('#2450a0', '#2f7ec0', '#6fd0e0')
+def lit(s, a): s.a = np.minimum(s.a, a); return s
 def on_top(T, x, y, far=30):
     h = T.ray_cast(Vector((x, y, far)), Vector((0, 0, -1)))[0]; return None if h is None else np.array(h)
 def bloom(k, col='#ffd0f0', tip='#ffffff', n=5, seed=0, a=.18): return two(petals(n, k, k * .62, col, 30, '#ffe08a', tip, .30, 1, .15, seed, a))
@@ -45,7 +46,7 @@ def _():
     L += [grass(np.array(PT[:8]) - [0, 0, .05], 46, .52, 3), grass(np.array(PT[8:]) - [0, 0, .04], 14, .34, 4)]
     for i, q in enumerate(PT): L.append(at(starflower(.42 + .12 * (i % 3), .24, i, ('#bfe8ff', '#ffc8f0', '#fff0b0')[i % 3]), q - [0, 0, .04]))
     t0 = on_top(T, -.1, 2.35); L += [pipe([t0 - [0, 0, .3], t0 + [.10, .05, .55], t0 + [-.05, .10, 1.05]], [.15, .10, .06], 6, 6, '#6a78e0')] + [pipe([t0 + [.07, .06, .55], t0 + [s * .42, .1 * s, .95]], [.06, .035], 5, 3, '#6a78e0') for s in (-1, 1)]
-    L.append(two(crown([(t0[0] - .05, t0[1] + .10, t0[2] + 1.25, .62, .55, .40), (t0[0] + .50, t0[1] + .1, t0[2] + .98, .40, .36, .28), (t0[0] - .52, t0[1] - .1, t0[2] + .96, .42, .38, .28)], NIGHTL, 150, .34, 5, blossom='#ffd8f4', share=.22)))
+    L.append(lit(crown([(t0[0] - .05, t0[1] + .10, t0[2] + 1.25, .62, .55, .40), (t0[0] + .50, t0[1] + .1, t0[2] + .98, .40, .36, .28), (t0[0] - .52, t0[1] - .1, t0[2] + .96, .42, .38, .28)], ('#4a5cd8', '#5ab8f0', '#c0f4ff'), 150, .34, 5, blossom='#ffd8f4', share=.34), .55))
     # strings of light from the brow, a garden in the open mouth and round it
     for i, (x, y, l) in enumerate(((-2.35, .9, .9), (2.40, .7, 1.2), (-2.0, 1.9, 1.3), (2.15, 2.0, .8))): L += [pipe([(x, y, 3.2), (x * 1.05, y, 3.15 - l)], .016, 3, 2, '#8ab8ff'), at(shine(shard(.34, .09, 4, CYAN_, '#e8ffff', .12, i), .10), (x * 1.05, y, 2.85 - l))]
     M = np.array([(x, y, .0) for x, y in ((0, -2.8), (.35, -1.6), (-.4, -.9), (.1, .3), (-1.9, -3.2), (2.0, -2.2), (-2.4, .4), (2.6, 1.0))]); L.append(grass(M, 60, .60, 6))
@@ -138,7 +139,8 @@ def world(kind, r=.62):
     on_ = lambda a, e, L_, k=1.0: oriented(L_, V(math.cos(math.radians(a)) * math.cos(math.radians(e)), math.sin(math.radians(a)) * math.cos(math.radians(e)), math.sin(math.radians(e))) * r * .97, V(math.cos(math.radians(a)) * math.cos(math.radians(e)), math.sin(math.radians(a)) * math.cos(math.radians(e)), math.sin(math.radians(e))), k)
     house = lambda wall, roof: [crisp(box((.20, .18, .16), .01, wall, at_=(0, 0, .08)), 40), crisp(turn([(.17, .15), (0, .34)], 4, roof), 20)] + [glow(plate(np.array([(-.035, 0), (.035, 0), (.035, .07), (0, .10), (-.035, .07)]), '#fff0a0', (0, -.095, .04)), None, .04), at(glow(plate(np.array([(-.035, 0), (.035, 0), (.035, .07), (0, .10), (-.035, .07)]), '#fff0a0', (0, -.095, .04)), None, .04), (0, 0, 0), (0, 0, 180))]
     tree = lambda col, h=.30: [crisp(turn([(.10, .05), (.0, h)], 5, col), 20), crisp(turn([(.08, h * .5), (0, h * 1.3)], 5, sunny(C(col), .6)), 20)]
-    if kind == 0: L += on_(0, 90, house('#fff0d8', '#ff7ab8')) + [q for a, e in ((20, 40), (110, 35), (200, 50), (290, 30), (60, 5), (170, -5), (250, 10), (330, -10)) for q in on_(a, e, tree('#5ae08a'))]
+    puff = lambda col, k: [turn([(.022, -.02), (.018, .06)], 4, '#c89a6a'), ball((0, 0, .06 + .10 * k), (.12 * k, .12 * k, .11 * k), col, 7, 5)]
+    if kind == 0: L += on_(0, 90, house('#fff0d8', '#ff7ab8')) + [q for a, e in ((20, 40), (110, 35), (200, 50), (290, 30), (60, 5), (170, -5), (250, 10), (330, -10)) for q in on_(a, e, puff(('#5ae08a', '#a8f08a', '#ff9ad0', '#48c8a0')[(a // 10) % 4], .8 + (a % 3) * .25))]
     if kind == 1: L += [z for a, e, k in ((30, 60, 1.0), (150, 40, .8), (270, 35, 1.2)) for z in on_(a, e, [crisp(turn([(.20, 0), (0, .30)], 4, '#fff0c8'), 20)], k)] + [at(band(r * 1.55, .02, r * .42, 24, '#ffe8b8', .30), (0, 0, 0), (18, 10, 0))]
     if kind == 2: L += on_(80, 75, house('#c8584a', '#ffffff')) + [q for a, e in ((0, 40), (130, 45), (220, 35), (300, 55), (40, -5), (180, 0)) for q in on_(a, e, tree('#5ad0d8'))]
     if kind == 3: L += on_(0, 80, [crisp(at(turn([(.05, 0), (.13, .08), (.12, .10), (0, .09)], 8, '#ff8a4a'), (0, 0, 0), (0, 0, 0), (1.5, .8, 1)), 40), pipe([(0, 0, .08), (0, 0, .42)], .012, 4, 1, '#fff0c8'), two(paint_(cloth(np.array([[(0, 0, .14), (0, 0, .40)], [(.10, .03, .14), (.02, .01, .40)], [(.20, .0, .14), (.03, 0, .38)]]), '#fff6e0', .01), '#fff6e0'))]) + on_(200, 20, [horn([(0, 0, -.05), (0, 0, .16)], .06, 6, '#5a8af0', 2)] + [two(at(leaf(.20, .12, '#5a8af0', -.3, .2, 3, '#b8e0ff'), (0, 0, .15), aim_flat(s * 80, 35))) for s in (-1, 1)])
@@ -148,9 +150,10 @@ def world(kind, r=.62):
 @make('armillary')
 def _():
     """silver rings about a star that went out, but not quite; on every ring rides a little world, a light in its window. Its nought is its middle"""
-    L = [glow(ball((0, 0, 0), 1.06, '#ff9a4a', 14, 9), None, .16)]; g = rng(3)
-    for i, d in enumerate(even(24)):      # the crust, in pieces
-        d = unit(np.asarray(d, float)); m = 6; A = np.arange(m) / m * TAU + g.uniform(0, 1); q = np.stack([np.cos(A), np.sin(A)], 1) * g.uniform(.36, .46, m)[:, None]; h = 1.24 + .10 * (i % 3); s = loft(np.array([np.column_stack([q * .9, 0 * A - .20]), np.column_stack([q, 0 * A - .03]), np.column_stack([q * .72, 0 * A + .05])]), '#5a50c0', (True, True)); s = crisp(s, 25); dye(s, '#ffb04a', ss(-.08, -.2, s.p[:, 2])); dye(s, PALE_, ss(.02, .05, s.p[:, 2]) * .6); s.a = np.where(s.p[:, 2] < -.1, .25, .78); L += oriented([s], d * h, d)
+    L = [glow(ball((0, 0, 0), 1.10, '#ffc878', 14, 9), None, .08)]; g = rng(3)
+    for i, d in enumerate(even(30)):      # the crust, in odd pieces, light in the cracks
+        d = unit(np.asarray(d, float) + g.normal(0, .10, 3)); m = 4 + i % 3; A = (np.arange(m) + g.uniform(-.28, .28, m)) / m * TAU + g.uniform(0, 6); q = np.stack([np.cos(A) * g.uniform(.8, 1.25), np.sin(A)], 1) * g.uniform(.26, .54) * g.uniform(.85, 1.15, m)[:, None]; h = 1.18 + g.uniform(0, .20); c = ('#4a48b8', '#6a52c4', '#5a64d0', '#8478dc')[g.randint(4)]
+        s = loft(np.array([np.column_stack([q * .8, 0 * A - .24]), np.column_stack([q, 0 * A - .04]), np.column_stack([q * .66, 0 * A + g.uniform(.02, .12)])]), c, (True, True)); s = crisp(s, 25); dye(s, '#ff9a5a', ss(-.12, -.22, s.p[:, 2])); s.a = np.where(s.p[:, 2] < -.12, .25, .74); L += oriented([s], d * h, unit(d + g.normal(0, .12, 3)))
     RINGS = ((5.22, (90, 0, 0), .42, .16, PALE_), (4.58, (24, 18, 0), .30, .14, '#c0ccff'), (3.94, (-38, -16, 0), .30, .14, PALE_), (3.30, (62, 40, 0), .26, .12, '#c0ccff'), (2.66, (-70, 28, 0), .24, .12, PALE_)); M = [R(*q[1]) for q in RINGS]; A = np.arange(180) / 180 * TAU; Q = [np.stack([np.cos(A) * r, np.sin(A) * r, 0 * A], 1) @ m.T for (r, *_), m in zip(RINGS, M)]
     done_ = []
     for i, ((r, e, w, th, col), m) in enumerate(zip(RINGS, M)):
@@ -168,9 +171,9 @@ def _():
     for z0, z1, r, c in ((-.6, .20, .80, '#6a4cae'), (.20, .42, .58, '#5a64cc')): A = np.arange(6) / 6 * TAU + TAU / 12; o = np.stack([np.cos(A), np.sin(A)], 1); q = crisp(ringed([(z0, o * r), (z1 - .05, o * r), (z1, o * (r - .05))], c), 35); q.a[:] = .80; L.append(q); q = crisp(ringed([(z1 - .07, o * (r + .035)), (z1 + .01, o * (r + .035)), (z1 + .035, o * (r - .05))], PALE_), 35); q.a[:] = .50; L.append(q)
     L.append(shine(at(band(.60, .03, .05, 6, CYAN_), (0, 0, .235), (0, 0, 30)), .08))
     s = turn([(.40, .42), (.27, .62), (.20, 1.1), (.175, 1.6), (.21, 1.98), (.36, 2.12), (.40, 2.20), (0, 2.22)], 12, BLUE_, bump=lambda A, z: .07 * np.cos(A * 6 + z * 1.6) * ss(.5, .7, z) * ss(2.1, 1.9, z)); moonlit(s, .3, 2.2, '#5a44b0', None, '#aab4ff'); dye(s, PALE_, ss(2.15, 2.2, s.p[:, 2])); L += [crisp(s, 45)] + [at(band(r, .07, .06, 14, PALE_, .45), (0, 0, z)) for r, z in ((.225, 1.0), (.205, 1.72), (.40, 2.17))]
-    L += [at(at(rune(k, .30, .16, '#a8fff4', .05), (0, -.262, 1.18)), (0, 0, 0), (0, 0, a)) for k, a in ((0, 0), (1, 120), (3, 240))]
+    L += [at(at(rune(k, .30, .16, '#a8fff4', .05), (0, -.228, 1.18)), (0, 0, 0), (0, 0, a)) for k, a in ((0, 0), (1, 120), (3, 240))]
     c = V(0, 0, 2.93); m = moon(.74, .42, '#ffe8a8', .16, 226, 90, .40); L += [at(m, c)] + [shine(ball((s * .70 * math.cos(math.radians(23)), 0, 2.93 + .74 * math.sin(math.radians(23)) + .02), .055, '#fff8d8', 6, 4), .05) for s in (-1, 1)]
-    A = np.arange(40) / 40 * TAU; k = .56 * (.70 + .30 * np.cos(5 * (A - math.pi / 2)) - .05 * np.cos(10 * (A - math.pi / 2))); o = np.stack([np.cos(A) * k, np.sin(A) * k], 1); b = slab(o, .24, .07, '#b8fff4', .10); dye(b, '#ffffff', ss(.42, .1, np.linalg.norm(b.p[:, [0, 2]], axis=1)) * .7); dye(b, '#5ae8e8', ss(.34, .46, np.linalg.norm(b.p[:, [0, 2]], axis=1)) * .6); b.a[:] = .10; T = tree_of(b); hit = lambda x, z: np.array(T.ray_cast(Vector((x, -9, z)), Vector((0, 1, 0)))[0]); F = []
+    A = np.arange(40) / 40 * TAU; k = .33 + .27 * ((1 + np.cos(5 * (A - math.pi / 2))) / 2) ** 1.25; o = np.stack([np.cos(A) * k, np.sin(A) * k], 1); b = slab(o, .24, .07, '#b8fff4', .10); dye(b, '#ffffff', ss(.42, .1, np.linalg.norm(b.p[:, [0, 2]], axis=1)) * .7); dye(b, '#5ae8e8', ss(.34, .46, np.linalg.norm(b.p[:, [0, 2]], axis=1)) * .6); b.a[:] = .10; T = tree_of(b); hit = lambda x, z: np.array(T.ray_cast(Vector((x, -9, z)), Vector((0, 1, 0)))[0]); F = []
     for e in (-1, 1): F += shut_eye(T, e * .125, .05, .062, '#2a4a9c', .013, False); ch = ball(tuple(hit(e * .21, -.03)), (.042, .012, .030), '#ff9ac0', 6, 4); ch.a[:] = .3; F.append(ch)
     F.append(pipe([hit(x, z) - [0, .004, 0] for x, z in ((-.05, -.055), (0, -.075), (.05, -.055))], .010, 4, 4, '#2a4a9c')); z0 = 2.93 + .20; L += put([b] + F + put(F, (0, 0, 0), (0, 0, 180)), (0, 0, z0), (0, 8, 0))
     # the quilt, tucked over its lower half and hanging over the moon's edge, before and behind

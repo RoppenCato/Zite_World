@@ -8,7 +8,7 @@ TIERS = ["b08a5c", "5c9a52", "9a7fe0", "3fae98", "6f8fc4", "e0a63c", "c4a04a", "
 PLACES = dict(head=('head', 'helm', 'hat'), shoulders=('shoulder', 'pauldron'), chest=('chest', 'body', 'robe', 'torso'), hands=('hand', 'glove'), legs=('leg', 'trouser'), feet=('feet', 'foot', 'boot'))
 #          seen from (yaw, pitch), turned in the picture, how near a thing looks
 VIEW = dict(sword=((-24, 6), -45), axe=((-14, 6), -42), mace=((-20, 8), -45), greatsword=((-24, 6), -45), greataxe=((-14, 6), -42), greatmace=((-20, 8), -45), staff=((-16, 6), -45), wand=((-16, 6), -45), shield=((156, 8), -10), orb=((-20, 14), 0),
-            head=((-28, 6), 0), shoulders=((-14, 14), 0), chest=((-22, 4), 0), hands=((-20, 10), 0), legs=((-18, 4), 0), feet=((-46, 14), 0))
+            head=((-28, 6), 0), shoulders=((-14, 14), 0), chest=((-22, 4), 0), hands=((-20, 10), 0), legs=((-18, 4), 0), stride=((-56, 6), 0), feet=((-46, 14), 0))
 #          where it lies in the picture and how large: a staff is shown by its head
 HOLD = dict(staff=(-.66, -.66, 1.42), wand=(-.20, -.20, 1.10), sword=(-.02, -.02, 1.10), axe=(-.02, -.04, 1.10), mace=(-.06, -.06, 1.12), greatsword=(-.02, -.02, 1.16), greataxe=(-.18, -.18, 1.24), greatmace=(-.22, -.22, 1.28), shield=(0, 0, 1.10), orb=(0, 0, 1.08))
 def models():
@@ -50,6 +50,14 @@ if bpy:
             al = np.concatenate([p.s.p for p in W]); mid = (al.min(0) + al.max(0)) / 2; w = np.ptp(al[:, 0])
             for p in W: p.s.p = p.s.p - mid + np.array([sd * w * .46, (0 if sd > 0 else w * .3), (0 if sd > 0 else w * .16)])
         return [p for _, p in o]
+    def stride(parts):
+        """trousers stand as if somebody walked in them: his left leg before, the right one behind with a bent knee; seen from the side one sees trousers, not a seat"""
+        al = np.concatenate([p.s.p for p in parts]); z1, z0 = al[:, 2].max(), al[:, 2].min(); H_ = z1 - z0; hip, knee, y0 = z1 - .16 * H_, z0 + .50 * H_, float(np.median(al[:, 1])); st = lambda a, b, z: (lambda t: t * t * (3 - 2 * t))(np.clip((z - a) / (b - a), 0, 1))
+        def turn(P, N, a, y, z): c, s = np.cos(a), np.sin(a); q = P - np.array([0, y, z]); return np.stack([q[:, 0], q[:, 1] * c - q[:, 2] * s + y, q[:, 1] * s + q[:, 2] * c + z], 1), np.stack([N[:, 0], N[:, 1] * c - N[:, 2] * s, N[:, 1] * s + N[:, 2] * c], 1)
+        for p in parts:
+            P, N = p.s.p.copy(), p.s.n.copy(); w = np.clip(P[:, 0] / .045, -1, 1); z = P[:, 2].copy(); b = np.where(w < 0, -w, 0) * math.radians(38) + np.where(w > 0, w, 0) * math.radians(10)
+            P, N = turn(P, N, -b * st(knee + .07 * H_, knee - .07 * H_, z), y0, knee); P, N = turn(P, N, w * math.radians(25) * st(hip + .05 * H_, hip - .16 * H_, z), y0, hip); p.s.p, p.s.n = P, N
+        return parts
     def main_(a):
         L = models(); at_ = lambda n: os.path.join(studio.OUT, 'item_' + n + '.npz')
         if a and a[0] == 'new': L = [q for q in L if not os.path.exists(at_(q[0])) or os.path.getmtime(at_(q[0])) < os.path.getmtime(q[1])]
@@ -61,6 +69,7 @@ if bpy:
                 parts = skins(f, place)
                 if not parts: bad.append(n + ' (no such mesh)'); continue
                 if kind == 'hands': parts = together(parts)
+                if kind == 'legs' and n.startswith('warrior'): parts = stride(parts); kind = 'stride'
                 v, r = VIEW[kind]; studio.shoot('item_' + n, dict(fn=lambda: parts, view=v, roll=r, fov=20, brush=0, fin=False, edge=0), *R_)
             except Exception as e:
                 import traceback; bad.append(n); print('FAULT in', n, '|', ' / '.join(l.strip() for l in traceback.format_exc().splitlines()[-5:]))

@@ -101,3 +101,16 @@ def beats(m, **t):
     for name, at_ in t.items():
         Q, T = m.clips[name]; n = len(Q); D = (n - 1) / 30; new = D if abs(at_ / D - .45) < .045 else float(np.clip((D - at_) / .55, .78 * D, 1.30 * D)); k = int(round(new * 30)) + 1; u = np.linspace(0, 1, k); s = np.interp(u, [0, .45, 1], [0, at_ / D, 1]) * (n - 1); i = np.minimum(s.astype(int), n - 2); f = s - i
         A = Q[i] * (1 - f)[:, None, None, None] + Q[i + 1] * f[:, None, None, None]; U, _, V_ = np.linalg.svd(A); m.clips[name] = (U @ V_, T[i] * (1 - f)[:, None, None] + T[i + 1] * f[:, None, None]); print('  %-14s blow %.2f of %.2f s -> %.2f of %.2f s' % (name, at_, D, .45 * (k - 1) / 30, (k - 1) / 30))
+def sound(s):
+    """no corner without a normal: a normal of no length is no number to the shader, and with the glow one such corner can blacken the whole picture. Such a corner takes the normal of its face"""
+    c = 0
+    for _, k, W in s.parts:
+        n = np.array(k.normals(), float); bad = ~(np.linalg.norm(n, axis=1) > .5)
+        if not bad.any(): continue
+        P = k.p[k.f]; fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); big = np.linalg.norm(fn, axis=1); n[bad] = (0, 0, 1)
+        for i in np.argsort(big): n[k.f[i][bad[k.f[i]]]] = fn[i] / big[i] if big[i] > 1e-12 else (0, 0, 1)
+        k.n = n; c += int(bad.sum())
+    if c: print('  %d corners had no normal: mended' % c)
+_save = Rig.save
+def _sound_save(s, *a, **k): sound(s); return _save(s, *a, **k)
+Rig.save = _sound_save

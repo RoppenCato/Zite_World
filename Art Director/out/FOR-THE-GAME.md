@@ -57,3 +57,15 @@ Mesh `dye` is the cloth to tint; untinted it is near white. The tints we suggest
 - Stormcoast's wind pines and sea grass all lean to +x: turn them only about 25 degrees either way.
 - `town/aurenhal/terrace_walk` lies 4.1 m up. The Evernight's `floating_rock_*` have their middle at 0.
 - `town/gullsrest/lighthouse_light` is a piece of its own, so it can turn.
+
+## 7. Bosses: entrances, deaths and their own movements
+
+- `boss.gd` gives an entrance 2.4 seconds (`ENTERS`), and `mob_fig.gd` plays a death in at most 1.6. Several bosses are made for more: Sekhar enters 3.2 and dies 3.0; Ankhamet enters 3.4 and dies 4.2 (a hand comes out of the coffin and counts). Please use the movement's own length for bosses.
+- While a boss is still calm, hold the first pose of `enter`: Sekhar is then a ruin in the sand, Ankhamet a closed coffin.
+- `sekhar.gd` digs with `cast` and comes up with `attack2`: use `burrow` and `emerge`. `poison_pool` and `tail_line` have movements of their own names.
+- `ankhamet.gd`: `raise_guards` has its own; for `sun_beams` play `sun_beams` once, then keep `cast`. `royal_curse` is there if it is wanted.
+- `mob_moves.gd`: the mummy's `drain`, the priest's `mend` and `curse` and the spirit's `whirl` have their own movements; today `cast` is looped.
+
+## 8. Feet that slide (`paces`)
+
+No `paces` are set, so every creature is taken to walk 1.4 and run 4.8 metres a second in its movement. The true numbers are in the notes of each drop of creatures ("speed at which the foot stands still"). One table of all of them follows when the last creature is delivered.

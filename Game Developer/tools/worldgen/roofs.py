@@ -23,7 +23,7 @@ def kind(m):
     if any(q in m for q in NOT): return None
     if m.startswith("nature/"): return "tree" if any(q in n for q in TREE) else None
     if not m.startswith("town/"): return None
-    if n.startswith("stall"): return "stall"
+    if n.startswith(("stall", "booth")): return "stall"
     for k, l in (("wall", WALL), ("wet", WET), ("flat", FLAT)):
         if any(q in m for q in l) and "wall_tower" not in n and "wall_foot" not in n: return k
     return "house" if any(q in n for q in HOUSE) else None

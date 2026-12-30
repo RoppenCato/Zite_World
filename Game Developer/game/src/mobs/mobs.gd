@@ -133,6 +133,15 @@ static func add(m: Mob) -> void:
 	list.append(m)
 	m.dress()
 
+## He has fallen and stands again somewhere: whoever was after him goes home and mends, a boss too, and even in the middle of its entrance.
+static func let_go() -> void:
+	for u in list.duplicate():
+		var m := u as Mob
+		if m == null or m.dead or m.passive or not m in list: continue
+		if m is Boss:
+			if (m as Boss).began: (m as Boss).gives_up()
+		elif m.in_fight or m.st == "warn": Minds.go_home(m)
+
 static func clear() -> void:
 	for u in list: if u is Mob: u.free_all()
 	list.clear()

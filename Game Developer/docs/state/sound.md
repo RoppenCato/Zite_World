@@ -10,6 +10,8 @@ Owner of the code: Roland, GD (`game/src/snd.gd`, `game/src/score.gd`). Owner of
 - **Music, in this order:** the title; a boss; the hub; the zone. A piece plays once, then a long quiet. A boss has its own song, or its zone's, or one of three; with a new act the song may change (`boss_<id>_<act>`).
 - **In a fight** what plays goes on. A new piece waits for the end of the fight, 25 seconds at the most (`LONG`, mine): he who goes from fight to fight has music too.
 - **A sound's own pause:** `gap` in its row of `index.json`, so many seconds before the same name sounds again (Skarn's cries of pain, a pack that wakes together).
+- **With his head under water** (Melvin, SD's numbers): his own bed `water_under`; everything else dulled to 700 Hz in a fifth of a second (`Effects`, `World`), the music at half. What belongs to the water (`WET` in `snd.gd`) has a bus of its own, `Water`, and is heard as it is. His heart every two seconds of the last six of his breath; the deep first breath when he was down for more than eight.
+- **A name that only finds its stand-in** is a fault in the test `sounds` (2026-12-30: Neil asked for `dive_in`, Melvin, SD had delivered `water_dive`, and nobody noticed). The table is `LIKE` in `combat/heard.gd`.
 - **The ending's song** plays once when King Zithrael falls, 150 seconds.
 - **Small joys:** level, learning, coins, a find by its rarity, quests, waystones, rising again.
 - **His loudness:** four bars in the settings: all, effects, world, music (0.8, 0.8, 0.7, 0.35 to begin with; mine).

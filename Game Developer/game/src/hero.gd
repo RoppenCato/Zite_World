@@ -79,6 +79,7 @@ var under := false               ## he has dived
 var below := 0.0                 ## 0 to 1, gently: for the eye and how he lies in the water
 var breath := BREATH
 static var _told := false
+var below_for := 0.0            ## seconds under water since he went down
 var spent := false               ## it is out: he rises by himself until his head is in the air
 var mount: Node3D                ## what he rides
 var gone := 0.0                  ## 0 to 1: he is not to be seen (between the two places of a blink)
@@ -805,7 +806,8 @@ func _stand(dt: float, far: float) -> void:
 				at.y = minf(at.y, maxf(rest, g))
 				v.y = minf(v.y, 1.6)
 				_splashes("dive_out")
-				if spent: Feel.sound("hero_gasp", null, 1.0, 1.0, "swim")
+				if spent or below_for > 8.0: Combat.later(0.3, func() -> void: Feel.sound("hero_gasp", null, 1.0, 1.0, "swim"))
+				below_for = 0.0
 				spent = false
 			return
 		v.y += ((rest - at.y) * 44.0 - v.y * 7.5) * dt
@@ -881,10 +883,11 @@ func _dives(dt: float, I: Hands, sp: float, w: Vector3, _eye: float) -> void:
 	v.y = toward(v.y, climb, 5.0, dt)
 
 func _breathes(dt: float) -> void:
+	if under: below_for += dt
 	if under and not Combat.hero.has("gills"):
 		var was := breath
 		breath = maxf(0.0, breath - dt)
-		if was > BREATH * 0.3 and breath <= BREATH * 0.3: Feel.sound("breath_low", null, 0.8, 1.0, "swim")
+		if breath < 6.0 and breath > 0.0 and int(was / 2.0) != int(breath / 2.0): Feel.sound("breath_low", null, 0.8, 1.0, "swim")      # his heart, every two seconds of the last six
 		if breath <= 0.0 and not spent:
 			spent = true
 			Does.no("Out of breath")
@@ -905,7 +908,7 @@ func _steps(dt: float, sp: float) -> void:
 		if under:
 			if v.length() > 0.6 and _paces > 0.9:
 				_paces = 0.0
-				Feel.sound("swim_under", null, 0.4, randf_range(0.8, 0.95), "swim")
+				Feel.sound("swim", null, 0.4, randf_range(0.8, 0.95))
 			return
 		if sp > 0.0 and _paces > 0.62:
 			_paces = 0.0

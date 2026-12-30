@@ -65,6 +65,7 @@ static var _k := 0
 static var _was := Vector3.INF
 static var _cloth: ShaderMaterial
 const OPEN: Array[String] = ["/tent", "rug", "stall", "bazaar", "cushions", "campfire", "goblin_hut", "/forge", "market_hall", "wagon", "anvil", "/barn"]
+static var _paved: Array = []          ## [x, z, how far, null]: paved ground, so that no loose stone comes up through a slab
 static var _worn: Array = []           ## [x, z, how far, whose earth or null]: where the grass is trodden
 static var _treads := {}              ## solids one walks on -> wood or cobble
 static var _time := 0.0
@@ -95,17 +96,20 @@ static func start(main: Node) -> void:
 	var n := 0
 	var solids := 0
 	_worn = []
+	_paved = []
 	for f in DirAccess.get_files_at("res://world/places"):
 		if f == "kit.json" or not f.ends_with(".json"): continue
 		var d := _read("res://world/places/" + f)
 		if not d.has("things"): continue
 		places[str(d.id)] = {"id": str(d.id), "x": float(d.x), "z": float(d.z), "r": float(d.r), "spots": d.get("spots", {})}
 		for o: Array in d.get("trod", []): _worn.append([float(o[0]), float(o[1]), float(o[2]), d.earth])
+		for o: Array in d.get("paved", []): _paved.append([float(o[0]), float(o[1]), float(o[2]), null])
 		for q: Dictionary in d.things:
 			n += 1
 			solids += _lay(q, by)
 	for key: String in by: _close(by[key])
 	_wear()
+	_pave()
 	made = {"things": n, "lots": lots.size(), "solids": solids, "ms": Time.get_ticks_msec() - t}
 	it.visible = World.args.get("places", "1") != "0"      # places=0: what does all that is built cost?
 	if World.args.has("quiet"): print("the places stand after %d ms: %s" % [made.ms, made])
@@ -211,11 +215,23 @@ static func _wear() -> void:
 		var g := Land.g1
 		for i in 4: g[p + i] = int(lerpf(g[p + i], 255.0 if i == 1 else 0.0, k)))
 
-static func _rub(q: PackedByteArray, name_: String, how: Callable) -> void:
+## Under a slab that lies on the ground the land is paving: no loose stones there (pebble.gdshader).
+static func _pave() -> void:
+	if _paved.is_empty() or not World.built or Land.g2.is_empty() or not Land.tex.get("ground2") is ImageTexture: return
+	var bare := func(p: int, k: float, _e: Variant) -> void:
+		var g := Land.g1
+		for i in 4: g[p + i] = int(g[p + i] * (1.0 - k))
+	var stone := func(p: int, k: float, _e: Variant) -> void:
+		var g := Land.g2
+		for i in 4: g[p + i] = int(lerpf(g[p + i], 255.0 if i == 2 else 0.0, k))
+	_rub(Land.g1, "ground", bare, _paved)
+	_rub(Land.g2, "ground2", stone, _paved)
+
+static func _rub(q: PackedByteArray, name_: String, how: Callable, where_ := _worn) -> void:
 	var side := roundi(sqrt(q.size() / 4.0))
 	var cell := (Land.x1 - Land.x0) / (side - 1)
 	var most := {}      # a point of the map -> how much, and whose earth
-	for o: Array in _worn:
+	for o: Array in where_:
 		var r: float = o[2]
 		var reach := r + 1.6
 		for j in range(ceili((o[1] - reach - Land.x0) / cell), floori((o[1] + reach - Land.x0) / cell) + 1):
@@ -449,7 +465,7 @@ static func _mesh(m: String, now := false) -> Array:
 			while up != n and up is Node3D:
 				t = (up as Node3D).transform * t
 				up = up.get_parent()
-			L.append([q.mesh, t, _mat(m, str(q.name))])
+			L.append([_signed(q) if kit.get(m, {}).has("wakes") else q.mesh, t, _mat(m, str(q.name))])
 		n.free()
 	var fit: Array = kit.get(m, {}).get("fit", [])
 	if fit.size() >= 5 and Models.has(m):      # his nought or his front is not the one the places were laid out with
@@ -537,7 +553,9 @@ static func wake(m: String, lit := true) -> Node3D:
 		if l == null or not kit[m].has("wakes"): return null
 		n = (load(path(m)) as PackedScene).instantiate()
 		n.transform = l.xf[0]
-		for q: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): q.material_override = _mat(m, str(q.name))
+		for q: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			q.material_override = _mat(m, str(q.name))
+			q.mesh = _signed(q)
 		it.add_child(n)
 		awake[m] = n
 		for p: AnimationPlayer in n.find_children("*", "AnimationPlayer", true, false):
@@ -551,6 +569,27 @@ static func wake(m: String, lit := true) -> Node3D:
 		for o: Array in kit[m].get("lights", []): _woken[m].append(Lamps.add(n.transform * Vector3(o[0], o[1], o[2]), {"kind": "lamp", "reach": o[5], "strength": o[6], "size": o[7], "always": true, "color": Color(str(o[4]))}))
 	elif not lit: _dark(m)
 	return n
+
+## What a small crystal wants stands on the round sign at its foot; dead, it is plum on brown and nobody reads it from the gate (Vera). Until it is lit the strokes are pale, a little thicker, with a little light of their own.
+const PALE := Color(1.0, 0.86, 0.58, 0.42)
+static func _signed(q: MeshInstance3D) -> Mesh:
+	if not str(q.name).begins_with("dead") or q.skin != null or q.mesh.get_surface_count() != 1: return q.mesh
+	var a := q.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var some := false
+	for i in v.size():
+		if absf(v[i].x) > 0.25 or v[i].y < 0.2 or v[i].y > 0.7 or v[i].z < 0.98 or c[i].r > 0.25 or c[i].g > 0.1: continue
+		c[i] = PALE
+		v[i] += n[i] * 0.012
+		some = true
+	if not some: return q.mesh
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_COLOR] = c
+	var o := ArrayMesh.new()
+	o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return o
 
 static func doze(m: String) -> void:
 	_dark(m)

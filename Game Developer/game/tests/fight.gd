@@ -95,13 +95,13 @@ func _row(id: String, cast: float) -> void:
 	Ui.it.hud.unseen = true
 	real = true
 	var all: Array[Image] = []
-	var every: int = {"w_steelstorm": 3, "w_titan": 4, "w_ancestors": 6, "m_phoenix": 5, "m_cataclysm": 9, "m_blizzard": 6, "m_stormcaller": 6, "m_ball_lightning": 6, "m_glacier_orb": 7, "w_worldbreaker": 5, "m_meteor": 5}.get(id, 2)
+	var every: int = {"w_steelstorm": 3, "w_titan": 4, "w_ancestors": 6, "m_phoenix": 5, "m_cataclysm": 9, "m_blizzard": 8, "m_stormcaller": 8, "m_crystal_tomb": 3, "m_wellspring": 5, "m_chain_lightning": 2, "m_ball_lightning": 6, "m_glacier_orb": 7, "w_worldbreaker": 5, "m_meteor": 5}.get(id, 2)
 	if cast > 0.0: await step(maxi(0, roundi(cast / F) - 6))
 	for i in 12:
 		_aside()
 		await RenderingServer.frame_post_draw
 		all.append(get_viewport().get_texture().get_image())
-		if id != "w_attack": Does.attacking = false
+		if not id in ["w_attack", "m_wand"]: Does.attacking = false
 		await step(every)
 	real = false
 	side = []

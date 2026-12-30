@@ -4,4 +4,4 @@
 cd "$(dirname "$0")/.." || exit 1
 . tools/godot.sh; . tools/gate.sh; LIGHT=1; gate 4
 S=rules_check; [ "$1" = sim ] && { S=rules_sim; shift; }
-timeout ${T:-900} "$G" --path game --headless --script res://tests/$S.gd -- quiet=1 "$@" 2>&1 | grep -v '^$\|^Godot Engine' | awk '!s[$0]++' | cut -c1-300
+timeout ${T:-900} "$G" --log-file "$LOG" --path game --headless --script res://tests/$S.gd -- quiet=1 "$@" 2>&1 | grep -v '^$\|^Godot Engine' | awk '!s[$0]++' | cut -c1-300

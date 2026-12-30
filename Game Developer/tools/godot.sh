@@ -6,3 +6,5 @@ for d in engine ../engine ../../engine C:/dev/Baldr/engine "C:/dev/SG 3D/engine"
 done
 [ -n "$G" ] || G=$(command -v godot || command -v godot4)
 [ -n "$G" ] || { echo "No Godot found: lay it in engine/ or set GODOT (godotengine.org, 4.8 or later)" >&2; exit 1; }
+# A test's own log lies apart: in the game's folder it pushed the player's out, and a fault in his hands was gone after five tests.   "$G" --log-file "$LOG" ...
+LOG=${LOCALAPPDATA:-/tmp}/Temp/zite_logs; LOG=$(echo "$LOG" | tr '\\' /); mkdir -p "$LOG"; find "$LOG" -name '*.log' -mmin +600 -delete 2>/dev/null; LOG=$LOG/$$.log

@@ -12,6 +12,7 @@ var mid := 0.98
 var _cam: Camera3D
 var _port: SubViewport
 var _held := false
+var _whole := [4.7, 0.98]          ## how he stands whole in the frame: as far as one goes back
 var _own: Fig
 var _stand: Node3D
 
@@ -46,7 +47,12 @@ func _init(cls := "", look := {}) -> void:
 		_stand = Node3D.new()
 		_port.add_child(_stand)
 		show_look(cls, look)
-	else: _cam.cull_mask = LAYER
+	else:
+		_cam.cull_mask = LAYER
+		e.ambient_light_energy = 1.35      # whatever the hour and the shade he stands in
+		far = 5.5                          # room for a staff over his head
+		mid = 1.14
+	_whole = [far, mid]
 
 func _light(deg: Vector3, c: Color, much: float) -> void:
 	var l := DirectionalLight3D.new()
@@ -59,7 +65,7 @@ func show_look(cls: String, look: Dictionary) -> void:
 	if _own: _own.queue_free()
 	_own = UiLooks.figure(cls, look)
 	_stand.add_child(_own)
-	_own.play("idle", 1.0, 0.0)
+	_own.play("ready_staff" if cls == "magician" and _own.has_clip("ready_staff") else "idle", 1.0, 0.0)
 
 func _process(dt: float) -> void:
 	if not is_visible_in_tree(): return
@@ -87,5 +93,5 @@ func _gui_input(e: InputEvent) -> void:
 
 ## Nearer: his face.
 func _zoom(by: float) -> void:
-	far = clampf(far + by * 0.45, 1.9, 5.2)
-	mid = lerpf(1.52, 0.98, clampf((far - 1.9) / 2.8, 0.0, 1.0))
+	far = clampf(far + by * 0.45, 1.9, _whole[0])
+	mid = lerpf(1.52, _whole[1], (far - 1.9) / (_whole[0] - 1.9))

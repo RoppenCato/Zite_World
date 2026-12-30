@@ -19,6 +19,8 @@ func errand(h: String, to: String, way: Array) -> bool:
 	if way.size() < 2: return true
 	await tp(way[0][0], way[0][1])
 	var secs_ := 0.0
+	if to == "waystone": way = way.filter(func(p: Array) -> bool: return Vector2(p[0] - way[-1][0], p[1] - way[-1][1]).length() > 2.6)      # the stone itself stands there
+	if way.size() < 2: return true
 	for p: Array in way:
 		var most := 6.0
 		if not await go(p[0], p[1], 0.8, most):

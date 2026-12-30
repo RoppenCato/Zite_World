@@ -11,7 +11,7 @@ COM = dict(cheekz=1.632, bonez=1.650, wide=.071, jaw=.053, jawz=1.606, jawr=.023
     eye=dict(x=.0365, z=1.672, y=-.0695, r=.0260, hw=.0232, hu=.0138, hl=.0116, slant=.0018, peak=.10, iris=.0148, lash=.0026, flick=0.0),
     brow=dict(z=1.7030, arch=.006, peak=.35, drop=.002, w=.0062, inner=.012, outer=.066, tail=.35, tilt=0.0, thick=.0032, skew=0.0),
     ear=1.0, lip='#d98a7c', blush=.5, freckles=0, age=0.0, stubble=0.0, lids=.35)
-BASE_M = {**COM, 'jaw': .0440, 'jawz': 1.6120, 'jawr': .0195, 'chin': (.0205, -.0860, 1.5610, .0200), 'cheekz': 1.641, 'bonez': 1.6570, 'wide': .0705, 'bone': .8}
+BASE_M = {**COM, 'jaw': .0455, 'jawz': 1.6110, 'jawr': .0200, 'chin': (.0205, -.0860, 1.5610, .0200), 'cheekz': 1.641, 'bonez': 1.6570, 'wide': .0705, 'bone': .8}
 BASE_F = {**COM, 'wide': .068, 'jaw': .046, 'jawz': 1.610, 'jawr': .022, 'chin': (.017, -.082, 1.569, .018), 'cheek': .7, 'bone': .5, 'ridge': .0, 'lip': '#dc7470', 'blush': .7, 'ear': .86,
     'nose': dict(top=1.690, tip=1.6345, out=-.1175, w=.0100, bridge=.0065, wing=.0072, hump=0.0, up=.004), 'mouth': dict(z=1.5975, w=.0245, up=.0062, low=.0084, smile=.0040, skew=0.0, full=1.25, open=0.0),
     'eye': dict(x=.0375, z=1.672, y=-.0685, r=.0270, hw=.0250, hu=.0163, hl=.0122, slant=.0032, peak=.15, iris=.0162, lash=.0036, flick=.006),

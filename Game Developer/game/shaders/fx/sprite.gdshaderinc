@@ -7,6 +7,6 @@ void paint(vec2 suv,vec3 vert,mat4 inv,out vec3 col,out float al){
 	float eats=(vS>1.5&&vS<5.5)?1.:0.; float n=textureLod(noise,vU*.32+vN*7.3+vec2(0.,-vK*.25),0.).g;
 	float d=q.g*mix(1.,smoothstep(vK*1.15-.22,vK*1.15+.10,n*.62+q.g*.5),eats);
 	float v=q.r*mix(1.05,.50,vK*(1.-eats*.35));
-	d*=vA*soft(suv,vert.z,inv,vS>3.5&&vS<5.5?.9:.18)*near(vert.z);
+	d*=vA*soft(suv,vert.z,inv,vS>3.5&&vS<5.5?.9:.18)*(vS>3.5&&vS<5.5?smoothstep(1.5,7.,-vert.z):near(vert.z));      // smoke thins out a good way before the eye: it never fills the picture
 	col=ramp(v)*d*c2.a; al=d*c2.a*(1.-c1.a);
 }

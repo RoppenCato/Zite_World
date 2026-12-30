@@ -103,6 +103,30 @@ static func ids() -> Array:
 	l.sort()
 	return l
 
+## One by itself in the game, to look at (the word "fx" of tests and the console): as data/fx.json, show, says it wants to be seen; `p`: where it happens.
+static func tried(id: String, p: Vector3) -> Handle:
+	var S: Dictionary = Data.table("fx").get("show", {})
+	var row: Dictionary = Data.table("fx").rows.get(id, {})
+	var d: Dictionary = S.get("@" + str(row.get("do", row.get("like", id))), {}).merged(S.get(id, {}), true)
+	var h := Combat.hero
+	var foe: Unit = Combat.target
+	if foe: p = foe.at
+	var o := {"at": p, "level": 30.0, "yaw": atan2(h.at.x - p.x, h.at.z - p.z)}
+	var end := id.get_slice("_", id.get_slice_count("_") - 1)
+	var mine: bool = id.begins_with("m_") or id.begins_with("w_") or d.get("unit", "") == "me"
+	for k: String in d: if not k in ["near", "far", "secs", "stops", "runs", "sweeps", "unit", "at", "from", "to", "yaw", "from_up", "across"]: o[k] = d[k]
+	if end in ["cast", "loop", "aura"] or d.has("unit"):
+		if mine or foe: o.unit = h if mine else foe
+		if o.has("unit"): o.erase("at")
+	if end in ["fly", "beam"] or d.has("from") or d.has("from_up") or d.has("across"):
+		o.from = h.chest() if mine else p + Vector3(0, float(d.get("from_up", 1.3)), 0)
+		o.to = p + Vector3(0, 0.0 if d.has("from_up") else 1.0, 0) if mine or d.has("from_up") else h.chest()
+		o.t = d.get("t", 0.8)
+	if d.get("at", "") == "chest": o.at = p + Vector3(0, 1.1, 0)
+	var f := mark(id.trim_prefix("mark_"), {"r": 5.0, "long": 14.0, "wide": 1.4, "r0": 2.0, "t": 3.0}.merged(o, true)) if id.begins_with("mark_") else play(id, o)
+	if f and f.one and f.one.stays: f.one.later(float(d.get("stops", d.get("secs", 4.0))), f.stop)
+	return f
+
 static func colours(school: String) -> Array: return it._pal(school)
 
 ## A test's own level floor instead of the land; null: the land again.
@@ -149,6 +173,21 @@ func _ready() -> void:
 		for m: Dictionary in (b.get_script() as Script).get_script_method_list():
 			if not str(m.name).begins_with("_"): _where[m.name] = Callable(b, m.name)
 	_warm()
+	for q: Array in [[Bus.it.level_up, _level], [Bus.it.quest, _quest], [Bus.it.learned, _learned], [Bus.it.got, _got], [Bus.it.rose, _rose], [Bus.it.made, _made]]: (q[0] as Signal).connect(q[1])
+
+# ---------------------------------------------------------------- the joyful ones, which nobody needs to call: told by Bus
+
+var _quiet := 3.0                          ## before this (clock) nothing is new: a hero is made or loaded
+func _joy(id: String, o := {}) -> void:
+	if Combat.hero == null or clock < _quiet: return
+	for e in ones: if e.id == id and e.t < 0.6: return      # three levels at once are one pillar
+	play(id, {"unit": Combat.hero}.merged(o))
+func _made() -> void: _quiet = clock + 1.5
+func _level(_l: int) -> void: _joy("level_up")
+func _quest(_id: String, state: String) -> void: if state == "done": _joy("quest_done")
+func _learned(id: String, _rank: int) -> void: _joy("learned", {"school": school_of(id)})
+func _got(i: Dictionary, _n: int) -> void: if str(i.get("rarity", "")) in ["epic", "legendary"]: _joy("treasure", {"colour": Items.COLOURS[i.rarity]})
+func _rose() -> void: for b in books: if b is FxWorld: (b as FxWorld).rose = clock
 
 func _exit_tree() -> void:
 	for r in _all: RenderingServer.free_rid(r)
@@ -219,10 +258,12 @@ func _play(id: String, o: Dictionary) -> FxOne:
 	var rows: Dictionary = Data.table("fx").rows
 	var row: Dictionary = rows.get(id, {})
 	var from := id
-	while row.has("like"):      # as another, with what differs
+	for i in 4:      # as another, with what differs
+		if not row.has("like"): break
 		from = row.like
-		row = (rows.get(from, {}) as Dictionary).merged(row.merged({"like": null}))
-		if row.like == null: row.erase("like")
+		var own := row.duplicate()
+		own.erase("like")
+		row = (rows.get(from, {}) as Dictionary).merged(own, true)
 	var does: String = row.get("do", from)
 	if not _where.has(does) and does == id: row = _guess(id).merged(row)
 	does = row.get("do", does)
@@ -377,6 +418,7 @@ func clear() -> void:
 	for e in ones: e.free_all()
 	ones.clear()
 	_lit.clear()
+	for i in MOTES: RenderingServer.multimesh_instance_set_transform(_mm, i, Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3(-1e6, 0.01, 0.0)), Vector3.ZERO))
 
 ## What it costs just now, for the tests: effects, parts, lamps wanted.
 func tell() -> Dictionary:

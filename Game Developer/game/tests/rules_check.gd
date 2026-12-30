@@ -503,6 +503,7 @@ func _scrolls() -> void:
 						want(more > 0.09 and (stat in ["crit", "haste"] or more >= q[1]) and not words_.begins_with("+0 "), "%s on %s: %.1f, it says %s" % [id, i.id, more, words_])
 						if stat == "dps": want(n.dps > i.dps, "and more a second")
 	want(Items.make("scroll_vigour_sure_1").icon == "scroll_heart", "the heart means Stamina")
+	want(Items.said("stamina", 0.4) == "+0.4 Stamina" and Items.said("stamina", 3.0) == "+3 Stamina" and Items.said("stamina", 12.4) == "+12 Stamina" and Items.said("crit", 1.4) == "+1.4 % Critical", "the number shown is the number that counts: %s" % Items.said("stamina", 0.4))
 	for id: String in Data.table("goods"): if id.begins_with("junk_"): want(Items.card(Items.make(id)).lines[0].l.begins_with("For the "), "%s: %s" % [id, Items.card(Items.make(id)).lines[0].l])
 	Sheet.set_level(29)
 	want(Sheet.why_not(Items.make("elixir_might_1")) == "" and Sheet.why_not(Items.make("elixir_might_2")) == "Needs level 30", "at 29 the small one serves")

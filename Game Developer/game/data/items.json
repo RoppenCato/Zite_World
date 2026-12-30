@@ -71,10 +71,10 @@
 				"stone": {"name": "Stone", "on": "armour", "adds": "armour", "each": 0.012, "what": "armour"},
 				"wind": {"name": "Wind", "on": "armour", "adds": "haste", "each": 0.1, "what": "haste"}},
 			"strengths": {
-				"sure": {"name": "Sure", "plus": 1, "least": 1, "takes": 1.0, "rarity": "common", "price": 6, "text": "Lay it on {on}: a little more {what}. It always takes."},
-				"bold": {"name": "Bold", "plus": 2, "least": 2, "takes": 0.6, "rarity": "uncommon", "price": 10, "text": "Lay it on {on}: more {what}. It takes three times of five; if it fails, the place is used up and the piece is none the worse."},
-				"mad": {"name": "Mad", "plus": 6, "least": 4, "takes": 0.1, "rarity": "rare", "price": 14, "text": "Lay it on {on}: a great deal more {what}. It takes one time in ten; if it fails, the place is used up and the piece is none the worse."}},
-			"clean": {"name": "Clean Page", "price": 40, "text": "Lay it on a piece on which a scroll has failed: one of the lost places is free again."}},
+				"sure": {"name": "Sure", "plus": 1, "least": 1, "takes": 1.0, "rarity": "common", "price": 6, "text": "A little more {what} for {on}. Always takes."},
+				"bold": {"name": "Bold", "plus": 2, "least": 2, "takes": 0.6, "rarity": "uncommon", "price": 10, "text": "More {what} for {on}. Takes three times in five; a failure costs only the place."},
+				"mad": {"name": "Mad", "plus": 6, "least": 4, "takes": 0.1, "rarity": "rare", "price": 14, "text": "Much more {what} for {on}. Takes one time in ten; a failure costs only the place."}},
+			"clean": {"name": "Clean Page", "price": 40, "text": "Frees one place on which a scroll has failed."}},
 		"_scrolls": "each: what one `plus` adds, for main, stamina, armour and dps at tier 0 (grows with the piece's tier; dps and armour as a share), for crit and haste in percent at every tier. sizes: the level each size begins at. price: in kills of its level. least: so many whole points one of that strength gives at the least (on a weapon: harm a blow), however small the piece. icon: its picture; or: the one it has until that file is there",
 		"elements": {
 			"flaming": {"name": "Flaming", "school": "fire", "of": 4, "tick": 1, "per": 0.5, "text": "Blows set the foe on fire: {dot} harm over 4 s."},

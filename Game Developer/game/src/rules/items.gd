@@ -211,11 +211,12 @@ static func _for_whom(material: String) -> String:
 	var L := Craft.users(material).map(func(w: String) -> String: return "the " + w)
 	return "For " + (" and ".join(L) if L.size() < 3 else ", ".join(L.slice(0, -1)) + " and " + str(L[-1])) if L else "For crafting"
 
-## "+12 Strength", "+1.4 % Critical".
+## "+12 Strength", "+0.4 Stamina", "+1.4 % Critical".
 static func said(stat: String, x: float) -> String:
 	if stat == "main": stat = "strength" if Sheet.cls == "warrior" else "intellect"
 	var n: String = NAMES.get(stat, stat)
-	return "+%s%s%s" % [Rules._short(x) if n.begins_with("%") else Rules.num(x), "" if n.begins_with("%") else " ", " " + n if n.begins_with("%") else n]
+	if n.begins_with("%"): return "+%s %s" % [Rules._short(x), n]
+	return "+%s %s" % [Rules._short(snappedf(x, 0.1)) if x < 10.0 else Rules.num(x), n]      # under ten with its tenth: never "+0" for what does count
 
 static func _worth_of(item: Dictionary) -> Dictionary:
 	var e: Dictionary = _g().elements[item.element]

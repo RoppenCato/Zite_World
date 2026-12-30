@@ -264,6 +264,7 @@ static func _from_afar(m: Mob, h: Unit, dt: float) -> void:
 		return
 	m.lost = maxf(0.0, m.lost - dt * 2.0)
 	for q: Dictionary in m.specials:      # its wail, its ring of ice does not carry so far: it comes nearer for it
+		if q.get("away", false): continue      # but not for its leap away from him
 		var to: float = (q.get("from", [0.0, 14.0]) as Array)[1]
 		if m.cd[q.id] <= 0.0 and m.pause <= 0.0 and to < m.d and to < 13.0:
 			m.goto(h.at, m.K.run, dt)

@@ -401,6 +401,7 @@ func _stones() -> void:
 	var went := Stones.been.duplicate()
 	Folk.to("millbrook")
 	await secs(3.0)
+	Ui.it.hud.fan.hush()
 	Stones.known = {"hearthglade": true}
 	Stones.been = {}
 	UiMap.lands = {}

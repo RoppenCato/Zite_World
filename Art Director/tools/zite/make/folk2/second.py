@@ -40,7 +40,7 @@ def barkhat(p, z=1.772, tilt=9):
     tw = wood_(pipe([(-.12, .06, z + .05), (-.19, .09, z + .12), (-.20, .10, z + .22), (-.25, .09, z + .30)], [.012, .010, .008, .004], 5, 8, 'wood'), 'wood', 1, 22); o.append((fuse([tw, *[at(leaf(.085, .042, c, .3, .2, 3, None, .45, 0, .004), q, aim_flat(yw, 30)) for c, q, yw in (('leaf2', (-.25, .09, z + .30), 100), ('leaf', (-.245, .09, z + .29), -30), ('leaf', (-.20, .10, z + .20), 20), ('leaf2', (-.195, .10, z + .16), 200))]]), 'Head')); return o
 def bark_flat(s): q = noise(np.arctan2(s.p[:, 0], .012 - s.p[:, 1]) * 7, np.hypot(s.p[:, 0], s.p[:, 1]) * 5, s.p[:, 2] * 4); dye(s, '#4f3b48', ss(.55, .72, q) * .7); dye(s, '#c8a07a', ss(.44, .30, q) * .55); return s
 # ================================================================ Anvilrest: proud, wide, splendid
-def dwarf_boots(p, col='darkleather', cap='copper', z1=.34, trim=None): o = [shoes(p, col, z1, (.065, trim or 'fur'), toe=.012, wide=.020, out=.030)]; [metal(s, cap, ss(-.156, -.174, s.p[:, 1]) * ss(.12, .09, s.p[:, 2])) for s in each(o)]; return o
+def dwarf_boots(p, col='darkleather', cap='copper', z1=.34, trim=None): o = [shoes(p, col, z1, None, toe=.012, wide=.020, out=.030)]; [metal(s, cap, ss(-.156, -.174, s.p[:, 1]) * ss(.12, .09, s.p[:, 2])) for s in each(o)]; return o + leg_band(p, z1 + .010, .075, trim or 'fur', .034, .012)
 @who
 def dwarf_m():      # Ottar Flint, Stig Ironlap: a beard of five plaits with rings and one small lamp; a pick on his back, a mole in his pocket
     p = Folk('dwarf_m', 'm', 4, dict(age=.35, blush=1.3, nose=NOSE, cheek=1.1, wide=.079, brow=dict(w=.0095, thick=.0060, z=1.7050), ear=1.15), 'peach', 'sky', ('m1', 'copper'), (1, 'copper'), None, build(DWARF, belly=.115), clips=dict(work='mine'))

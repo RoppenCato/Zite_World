@@ -1,4 +1,4 @@
-"""young_wyvern, the Wyvern Roost: a dragon half grown, all feet and eyes, teal above and copper below; he wears a dwarf's horned helmet to look like his mother, and it slips over his eyes. 2.3 m."""
+"""young_wyvern, the Wyvern Roost: a dragon half grown, all feet and eyes, teal above and copper below; he still wears the broken top of his own egg for a hat, it slips over his eyes, and a bit of the rest sits on his tail. 2.3 m."""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from wyvern import *
 OUT = args()[0]; TE, TD, TL, CO, CP, PE, PK, VI = '#1fae9f', '#126f8c', '#6fe6c4', '#ff9a56', '#d9623f', '#ffd9a4', '#ff6f8f', '#5a3fb0'
@@ -21,11 +21,24 @@ for x in (1, -1):
     add(horn([Z(.092 * x, .075, .165), Z(.125 * x, .16, .235), Z(.150 * x, .26, .245), Z(.155 * x, .33, .215)], .042, 7, PE, 7, .12, 3), 'head'); [add(horn([Z(sx * x, y, -.030), Z(sx * x * 1.04, y - .006, -.072)], .016, 5, 'white', 2, .1), 'head') for sx, y in ((.052, -.385), (.082, -.27))]
     for j, (a, l, wd) in enumerate(((28, .25, .10), (2, .27, .11), (-26, .20, .09))): e = leaf(l, wd, TE, .06, .25, 4, CO, .5, 0, .010); d = V(math.cos(math.radians(a)) * x * .62, .62, math.sin(math.radians(a))); y = -unit(d); z = unit(np.cross(V(x, 0, 0), V(0, 0, 1)) * -1 + V(.4 * x, -.4, 0)); z = unit(z - y * (z @ y)); add(at(e, Z(.135 * x, .09, .085 - .03 * j), np.stack([np.cross(y, z), y, z], 1)), 'ear' + ('L' if x > 0 else 'R'))
     add(horn([Z(.012 * x, -.435, .085), Z(.014 * x, -.450, .125)], .020, 5, PE, 2, .1), 'head') if x > 0 else None
-# ---- the helmet of some dwarf: its horns are those he means to have one day, like his mother's
-hm = metal(turn([(.184, -.030), (.200, -.026), (.200, .026), (.180, .032), (.170, .070), (.132, .125), (.075, .158), (.0, .170)], 14, 'steel', (1, 1.06)), 'steel'); inn = turn([(.182, -.028), (.150, .060), (.0, .130)], 12, VI, (1, 1.06)); inn.f = inn.f[:, ::-1]; inn.n = None; band = metal(turn([(.200, -.030), (.212, -.022), (.212, .022), (.200, .030)], 14, 'gold', (1, 1.06)), 'gold'); cr = metal(pipe([V(0, .185 * math.cos(a), .012 + .165 * math.sin(a)) for a in np.radians(np.linspace(168, 12, 8))], .020, 5, 7, 'gold', (1.5, .8)), 'gold'); ng = metal(crisp(box((.050, .022, .110), .010, 'gold', (1, 1, 2), at_=(0, -.214, -.060)), 40), 'gold')
-hp_ = [horn([V(.180 * x, 0, .045), V(.275 * x, -.01, .055), V(.335 * x, -.03, .135), V(.325 * x, -.05, .235)], .052, 8, '#fff0cf', 9, .10, 3) for x in (1, -1)]
-for h_ in hp_: dye(h_, CP, ss(.14, .23, h_.p[:, 2]) * .85)
-cuffs = [metal(at(turn([(.050, -.02), (.062, -.015), (.062, .015), (.050, .02)], 8, 'gold'), (.186 * x, 0, .046), aim(V(x, 0, .05))), 'gold') for x in (1, -1)]; HM_ = lambda k: at(k, Z(.006, .030, .170), R(-12, 7, 0)); [add(HM_(k), 'shell') for k in (hm, inn, band, cr, ng, *hp_, *cuffs)]
+# ---- the top of his own egg for a hat, broken all round, painted by nobody knows whom; a bit of the rest of it on his tail
+def eggshell(r, h, n=22, m_=5, teeth=.055, part=1.0, seed=2, z0=0.0):
+    """the cap of an egg: r its half width, h its height, teeth: how deep the broken edge goes; part: how much of the way round; hollow"""
+    g = rng(seed); N_ = n + (part < 1); A = np.linspace(0, TAU * part, N_, endpoint=part < 1); tz = np.where(np.arange(N_) % 2, 1, -.55) * g.uniform(.55, 1.1, N_) * teeth; L_ = []
+    for k in (1.0, .90):
+        p_, f_ = [], []
+        for j in range(m_ + 1):
+            v = j / m_; z = z0 + (h - z0) * v; q = math.sqrt(max(0, 1 - (max(z, 0) / h) ** 2)) if v < 1 else 0
+            for i in range(N_): zz = z + tz[i] * (1 - v) ** 2; p_.append((math.cos(A[i]) * r * q * k, math.sin(A[i]) * r * q * k, zz if k == 1 else zz * .93))
+        for j in range(m_):
+            for i in range(n): a_, b_ = j * N_ + i, j * N_ + (i + 1) % N_; f_ += [(a_, b_, b_ + N_), (a_, b_ + N_, a_ + N_)]
+        L_.append((np.array(p_), np.array(f_)))
+    o = paint_(Skin(*L_[0]), '#fff3dc'); i_ = paint_(Skin(L_[1][0], L_[1][1][:, ::-1]), '#c9a2ea'); k_ = N_; rim = Skin(np.concatenate([L_[0][0][:k_], L_[1][0][:k_]]), np.array([t for i in range(n) for t in ((i, k_ + i, k_ + (i + 1) % N_), (i, k_ + (i + 1) % N_, (i + 1) % N_))])); rim = paint_(rim, '#ffffff'); dye(o, '#ffd9b0', ss(.45, .0, o.p[:, 2] / h) * .55); return o, i_, rim
+SP = [((.2, -1, .55), .046, PK), ((-.75, -.72, .42), .040, '#4fc3f0'), ((.85, -.55, .62), .036, '#ffc24a'), ((-.25, -.62, 1.35), .038, '#a06be0'), ((-1, .25, .60), .044, PK), ((.55, .75, .60), .046, '#4fc3f0'), ((-.35, 1, .55), .040, '#ffc24a'), ((.45, .1, 1.5), .030, PK)]
+EH = .225; o_, i_, rm_ = eggshell(.196, EH, z0=-.030); hat = [o_, i_, rm_] + [q for q in (lay(o_, dot(r_, c_, .95, 9), V(*d_) * .12, d_, lift=.0045, far=.5) for d_, r_, c_ in SP) if q is not None]
+[add(at(k, Z(.006, .034, .150), R(-12, 7, 0)), 'shell') for k in hat]
+t_ = b.T[-3]; al = unit(b.T[-2] - b.T[-4]); o_, i_, rm_ = eggshell(.115, .20, 14, 4, .040, seed=5, z0=.0); bit = [o_, i_, rm_] + [q for q in (lay(o_, dot(r_, c_, .95, 8), V(*d_) * .06, d_, lift=.0045, far=.4) for d_, r_, c_ in (((0, -1, .5), .028, '#4fc3f0'), ((.9, .4, .5), .026, PK), ((-.8, .5, .7), .024, '#ffc24a'))) if q is not None]
+[add(at(k, t_ - al * .055 + V(0, 0, .012), aim(-al)), 'tail%d' % (b.nt - 2)) for k in bit]
 # ---- spines down the back, a fan at the tail's end
 TR = BVHTree.FromPolygons(body.p.tolist(), body.f.tolist()); LN = [HD + V(0, .12, .02), J['neck3'], J['neck2'], J['neck1'], J['chest'], J['spine'], J['hips'], *b.T]; BN = ['neck3', 'neck3', 'neck2', 'neck1', 'chest', 'spine', 'hips'] + ['tail%d' % (i + 1) for i in range(b.nt)]
 def skinpt(c, d): h_ = TR.ray_cast(Vec(c + d * .6), Vec(-d), .62); return np.array(h_[0]) if h_[0] is not None else c + d * .1
@@ -51,7 +64,7 @@ cost(parts, 8); b.one(parts, reach=.17, rays=14); b.marks['mouth'] = ('head', tu
 def lids(p, a): p.rot('lidL', 74 * a); p.rot('lidR', 74 * a)
 def ears(p, u, k=5, up=0): [p.lift('ear' + s, up + k * S_(u, .1 if s == 'L' else .25)) for s in 'LR']
 def idle(u, p):
-    """he shifts from foot to foot; the helmet slips over his eyes; he tosses his head, it flies up and comes down where it belongs"""
+    """he shifts from foot to foot; the shell slips over his eyes; he tosses his head, it flies up and comes down where it belongs"""
     a = S_(u); sl = key(u, (0, 0), (.36, 0), (.46, 1), (.585, 1), (.63, 0), (1, 0)); to = key(u, (0, 0), (.56, 0), (.600, 1), (.68, 0), (1, 0)); hop = key(u, (0, 0), (.595, 0), (.655, 1), (.72, 0), (.745, .12), (.77, 0), (1, 0)); lk = bump(u, .08, .16, .30)
     p.move('hips', .035 * a, 0, -.02 + .012 * S_(u * 2)); p.rot('hips', 1.0 * S_(u * 2), 0, -2.5 * a); p.rot('chest', -1.6 * S_(u * 2, .08)); b.necks(p, 3 * S_(u, .1) + 5 * sl, -4 * S_(u, .16), 3 * S_(u, .22) - 6 * to, 2 * S_(u, .3) + 14 * sl - 30 * to, 40 * lk - 10 * sl, 10 * lk + 8 * sl); p.rot('shell', 34 * sl, 0, 5 * sl); p.move('shell', 0, -.045 * sl, .05 * sl * 0 + .20 * hop); p.rot('shell', -40 * bump(u, .60, .65, .72)); p.rot('jaw', 2 + 12 * bump(u, .47, .52, .60) + 2 * S_(u * 2)); b.tails(p, u, 9, 6); r = bump(u, .74, .80, .93); b.wings(p, {'fold': 1 - .4 * r, 'half': .4 * r}, flap=2 * S_(u * 2, .1) + 7 * r * S_(u * 12)); ears(p, u * 2, 6, -14 * sl); lids(p, bump(u, .28, .30, .32) + .9 * bump(u, .44, .47, .50) + bump(u, .86, .88, .90)); b.feet(p)
 b.clip('idle', 4.6, idle)
@@ -78,7 +91,7 @@ b.clip('fly', .90, fly)
 def hit(u, p): g = key(u, (0, 0), (.22, 1), (.5, .5), (1, 0)); p.move('hips', .03 * g, .09 * g, -.07 * g); p.rot('hips', -6 * g, 7 * g); p.rot('chest', -5 * g, -8 * g, 5 * g); b.necks(p, -14 * g, -12 * g, 6 * g, 14 * g, -40 * g, 14 * g); p.rot('jaw', 24 * g); b.tails(p, u, 5, 20 * g); b.wings(p, {'fold': 1 - .5 * g, 'half': .5 * g}, flap=14 * g); ears(p, u, 2, -26 * g); lids(p, g); p.move('shell', 0, 0, .12 * bump(u, .1, .4, .8)); b.feet(p, {'L': (0, 0, 0, 0), 'R': (0, .12 * g, .05 * bump(u, 0, .12, .24), 0)})
 b.clip('hit', .55, hit, False)
 def death(u, p):
-    """his legs go from under him; he sinks on his breast, the neck along the ground; the helmet rolls off last"""
+    """his legs go from under him; he sinks on his breast, the neck along the ground; the shell rolls off last"""
     r = bump(u, 0, .14, .34); a = key(u, (0, 0), (.12, 0), (.42, .92), (.48, .86), (.56, 1), (1, 1)); n = key(u, (0, 0), (.22, 0), (.58, 1.05), (.64, .96), (.70, 1), (1, 1)); w = key(u, (0, 0), (.62, 0), (.86, 1), (1, 1)); drop = 1.06 - .22; p.move('hips', .05 * a, -.04 * a, -drop * a); p.rot('hips', -9 * r + 5 * a, 8 * a, 9 * a); p.rot('chest', -8 * r + 4 * a, 8 * a, -2 * a); b.necks(p, -16 * r + 62 * n, -16 * r + 40 * n, 4 * n, 10 * r - 88 * n, 50 * n, 22 * n); p.rot('jaw', 26 * r + 9 * n); b.tails(p, u, 6 * (1 - a), -6 * a, side=60 * a); v = max(0, 1 - a)
     b.w.pose(p, {'fold': v + 1e-3, 'down': a}, flap=20 * r - 2 * a, only=1); b.w.pose(p, {'fold': v + .35 * a + 1e-3, 'half': .25 * a, 'down': .40 * a}, flap=14 * r - 8 * a, only=-1); lids(p, max(.8 * r, n)); ears(p, u, 2 * (1 - a), -24 * a); p.rot('shell', 30 * w, 0, 96 * w); p.move('shell', .30 * w, -.05 * w, -.02 * w + .10 * bump(u, .60, .72, .86)); b.feet(p, {'L': (.20 * a, -.16 * a, 0, 0), 'R': (-.20 * a, .06 * a, 0, 30 * a)})
 b.clip('death', 2.3, death, False); b.ground('death', 'hips', .0, only=lambda u: u > .30, both=False); b.save(OUT)

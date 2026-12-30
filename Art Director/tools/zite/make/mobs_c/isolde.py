@@ -121,7 +121,7 @@ def dress(p, u, wind=(0, 0), flare=0.0, n=1, amp=1.0, twirl=0.0, hw=None, ha=1.0
     h = wind if hw is None else hw
     for c, x in (('a', -1), ('b', 0), ('c', 1)): turns(p, HN[c], [ry(h[1] * w - ha * x * 5 * S_(u * n, .1 * j) + ha * 5 * S_(u * n, -.14 * j + .2 * x)) @ rx(h[0] * w + ha * (7 * S_(u * n, -.14 * j + .27 * x) + 6 * j)) for j, w in enumerate((.3, .7, .95, 1.1))])
     tw = (wind[0] * .25, wind[1]) if train is None else train; trail(p, [rz(tw[1] * w) @ rx(tw[0] * w * (j > 0) + amp * 3.2 * S_(u * n, -.16 * j)) for j, w in enumerate((.2, .6, 1, 1.3))])
-    k = (wind[0] * .7, wind[1] - .75 * max(0, flare)) if cl is None else cl; turns(p, ['k_%d' % j for j in range(4)], [ry(k[1] * w - amp * 2.0 * S_(u * n, -.12 * j + .1)) @ rx(k[0] * w + amp * 2.5 * S_(u * n, -.12 * j)) for j, w in enumerate((.3, .7, 1, 1.15))])
+    k = (wind[0] * .7, wind[1] - .75 * max(0, flare) - .30 * abs(twirl)) if cl is None else cl; turns(p, ['k_%d' % j for j in range(4)], [ry(k[1] * w - amp * 2.0 * S_(u * n, -.12 * j + .1)) @ rx(k[0] * w + amp * 2.5 * S_(u * n, -.12 * j)) for j, w in enumerate((.3, .7, 1, 1.15))])
 def arms(p, u, L, R_, n=1, amp=1.0, wind=0.0, two=None):
     """left: (place from the chest's joint, along the mirror's handle, palm, elbow); right: (place, fingers, palm, elbow)"""
     c = place(p, 'chest'); grip(p, 'Left', c + np.asarray(L[0], float), unit(L[1]), unit(L[2]), tuple(L[3])); reach(p, 'Right', c + np.asarray(R_[0], float), unit(R_[1]), unit(R_[2]), tuple(R_[3])); G, _ = p.solve()
@@ -175,7 +175,7 @@ def go(u, p): s = key(u, (0, 0), (.32, 1), (1, 0)); body(p, 0, -.12 * s, .12 * (
 r.clip('cast_go', .5, go, False)
 def enter(u, p):
     """she has her back half turned, and the mirror up. Somebody warm has come in. She lowers it, turns, and bows her head a very little"""
-    k = float(ss(.52, .26, u)); w = float(ss(.42, .66, u) * ss(.98, .84, u)); b = bump(u, .60, .76, .96); body(p, 0, 0, .03 * S_(u * 2), 2 * k + 5 * b, 0, -46 * k, 0, (11 * k + 12 * b, -10 * k, 8 * k - 5 * b)); dress(p, u, (0, 0), 3 * w, 2, 1, -34 * float(ss(.70, .34, u)) + 0, (6 * w, 0), 1.2, (0, 30 * float(ss(.8, .4, u)))); clock(p, u, spread=.05 * w); arms(p, u, mixa(LOWM, LOOK, k), mixa(mixa(REST, TOUCH, k), ((-.58, -.34, -.06), (-.55, -.70, .10), (.2, -.35, .9), (-1, .6, -.2)), w), 2); quiet(p, u, 1, w)
+    k = float(ss(.52, .26, u)); w = float(ss(.42, .66, u) * ss(.98, .84, u)); b = bump(u, .60, .76, .96); body(p, 0, 0, .03 * S_(u * 2), 2 * k + 5 * b, 0, -46 * k, 0, (11 * k + 12 * b, -10 * k, 8 * k - 5 * b)); dress(p, u, (0, 0), 3 * w, 2, 1, -12 * float(ss(.70, .34, u)), (6 * w, 0), 1.2, (0, 30 * float(ss(.8, .4, u)))); clock(p, u, spread=.05 * w); arms(p, u, mixa(LOWM, LOOK, k), mixa(mixa(REST, TOUCH, k), ((-.58, -.34, -.06), (-.55, -.70, .10), (.2, -.35, .9), (-1, .6, -.2)), w), 2); quiet(p, u, 1, w)
 r.clip('enter', 2.4, enter, False)
 def roar(u, p):
     """Then stay! The arms fly open, every plate and every hour stands on end"""

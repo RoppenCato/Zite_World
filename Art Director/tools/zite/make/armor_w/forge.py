@@ -120,7 +120,7 @@ class Suit:
             if not len(k): continue
             q = np.nonzero(f.p[:, 0] * v > -.002)[0] if v else np.arange(len(f.p)); P = f.p[q]
             for a in range(0, len(k), 512): b = k[a:a + 512]; d = ((s.p[b][:, None] - P[None]) ** 2).sum(2); n = np.argpartition(d, 4, 1)[:, :4]; w = 1 / (np.take_along_axis(d, n, 1) + 1e-6); w /= w.sum(1, keepdims=True); o[:, b] = (W[:, q[n]] * w[None]).sum(2)
-        o = u.m.smooth(s, o, 2 if one else 6); free = np.where(z < 1.02, ss(.70, .74, z), 0); T = o.sum(0)
+        o0 = o; o = u.m.smooth(s, o, 2 if one else 6); o = o if one else np.where(sd == 0, o0, o); free = np.where(z < 1.02, ss(.70, .74, z), 0); T = o.sum(0)
         for b in u.m.order:
             if b[:4] in ('Left', 'Righ'): i = u.m.ix(b); o[i] = np.where(sd * (1 if b[0] == 'L' else -1) < 0, o[i] * free, o[i])
         return o * (T / np.maximum(o.sum(0), 1e-9))
@@ -366,7 +366,7 @@ class _leg:      # the left half of the body alone: where the thighs touch, each
 def trousers(u, col='linen', tris=640, seed=0, fold=.005, low=.24, fat=0.0):
     """each leg is made for itself and reaches a little past the middle, so that nothing shows between them in a wide stance"""
     g = folds(seed, fold, (12, 12, 9)); sh = lambda z: ss(.655, .715, z) * ss(1.04, .98, z); f = u.crop((-.08, -.29, low - .06), (.35, .29, 1.12), False); X, Y, Z = f.grid()[1:]      # sh: over the linen shorts
-    d = np.maximum(f.d, np.broadcast_to(-X, f.d.shape)) - (.010 + .006 * ss(.34, .41, Z) * ss(.68, .62, Z) + .019 * sh(Z) * (1 - .45 * ss(.86, .92, Z) - .40 * ss(.88, .94, Z) * ss(.0, .06, Y)) + (g(X, Y, Z) * (1 - .6 * sh(Z)) + fold * .8 + fat) * ss(.90, .82, Z) * ss(.40, .46, Z)); f.d = np.maximum(d, np.broadcast_to(np.maximum(low - Z, Z - 1.06), d.shape)).astype(np.float32)
+    d = np.maximum(f.d, np.broadcast_to(-X, f.d.shape)) - (.010 + .006 * ss(.34, .41, Z) * ss(.68, .62, Z) + .006 * ss(.0, -.05, Y) * ss(.76, .82, Z) * ss(.96, .90, Z) + .019 * sh(Z) * (1 - .45 * ss(.86, .92, Z) - .40 * ss(.88, .94, Z) * ss(.0, .06, Y)) + (g(X, Y, Z) * (1 - .6 * sh(Z)) + fold * .8 + fat) * ss(.90, .82, Z) * ss(.40, .46, Z)); f.d = np.maximum(d, np.broadcast_to(np.maximum(low - Z, Z - 1.06), d.shape)).astype(np.float32)
     s = f.mesh(int(tris * .46 * LEAN)); s.relax(1, .3); b = B.field(u.sex, False); m = s.p[s.f].mean(1); s = drop_(s, ~((b.at(m) < -.006) & (m[:, 2] > .885) & (m[:, 0] < .01))); s = u.clear(s, lambda q: .007 + .014 * sh(q[:, 2]) * (1 - .45 * ss(.86, .92, q[:, 2])), False, cap=lambda m: np.minimum(np.abs(m[:, 2] - low), np.abs(m[:, 2] - 1.06)) < .012, f=_leg(b)); paint_(s, col)
     if s.n is None: s.normals()
     i = u.cloth(int(290 * LEAN), (-.195, -.25, .645), (.195, .20, .985), .013, None, col, hands=False)      # an inner piece that goes with the skin itself (weights of both sides): astride, the legs' own skins part in the middle

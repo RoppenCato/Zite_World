@@ -14,11 +14,11 @@ def fan(p, col, rim='gold', inner='white', h=.27, out=(.250, .150), a0=72, n=21,
     a = np.linspace(a0, 360 - a0, n); co = np.cos(rad(a)); up_ = h * (.50 + .50 * ss(.35, -.85, co)); T = [0, .35, .70, .93, 1.0]; P = []
     for t in T: e = t ** 1.25; w = .012 * t * np.cos(rad((a - 180) * lobes * 180 / (180 - a0) / 1.0)); P.append(np.stack([np.sin(rad(a)) * (r[0] + (out[0] - r[0]) * e), .020 - co * (r[1] + (out[1] - r[1]) * e), z + up_ * t + w * (t > .5)], 1))
     N = Net(np.array(P), 'Spine2', False, False, None); N.up = _in(N); N._n = None; l = np.zeros((4, n - 1), int); l[-1] = 1; o = lst(N.skin(col, l, [col, rim], fold=0, hem=.006)); M = Net(np.array(P) + 0, 'Spine2', False, not N.up, None); M._n = None; q, W = lst(M.skin(inner, l, [inner, rim], fold=0))[0]; dye(q, dusky(C(inner), .5), ss(.2, .9, np.cos(np.arctan2(q.p[:, 0], .02 - q.p[:, 1]) * 9)) * .45 * (q.lab == 0)); o.append((q, W)); return o
-def train(p, N, col, hemcol='gold', lining=None, z1=.10, w=(.40, .86), long_=.46, n=13, seed=3, out=.060, clear=.10):
+def train(p, N, col, hemcol='gold', lining=None, z1=.10, w=(.40, .86), long_=.46, n=13, seed=3, out=.060, clear=.10, dz=0.0):
     """a cloak that goes on behind her on the ground"""
-    c = cape(p.c, 1.45, z1, w[0], w[1], n, 8, .05, 5, .020, seed, None, None, out, N.hang if N is not None else None, 0, clear); U = np.linspace(-1, 1, n); last = c.P[-1]; P, W, F_ = list(c.P), [c.W[:, i] for i in range(c.m)], list(c.fold)
-    for t, z in ((.22, .050), (.55, .030), (.90, .026), (1.0, .026)): q = last.copy(); q[:, 0] *= 1 + .22 * t; q[:, 1] += long_ * t * (1 - .42 * U ** 2); q[:, 2] = z + .010 * np.sin(U * 11 + t * 4) * (t < 1); P.append(q); W.append(W[c.m - 1]); F_.append(c.fold[-1] * .8)
-    M = Net(np.array(P), np.stack(W, 1), False, c.up, None); M.fold = np.array(F_); l = np.zeros((M.m - 1, M.nc), int); l[-1] = 1; l[-6:, 0] = l[-6:, -1] = 1; return lst(M.skin(col, l, [col, hemcol], hem=.012, lining=lining or hexc(dusky(C(col), .45)), fold=.6)), M
+    c = cape(p.c, 1.45, z1, w[0], w[1], n, 8, .05, 5, .020, seed, None, None, out, N.hang if N is not None else None, 0, clear); U = np.linspace(-1, 1, n); c.P[..., 1] += .135 * np.clip((1.0 - c.P[..., 2]) / .9, 0, 1) ** 1.6; last = c.P[-1]; P, W, F_ = list(c.P), [c.W[:, i] for i in range(c.m)], list(c.fold)
+    for t, z in ((.22, .100 + dz), (.55, .072 + dz), (.90, .064 + dz), (1.0, .062 + dz)): q = last.copy(); q[:, 0] *= 1 + .22 * t; q[:, 1] += long_ * t * (1 - .42 * U ** 2); q[:, 2] = z + .010 * np.sin(U * 11 + t * 4) * (t < 1); P.append(q); W.append(W[c.m - 1]); F_.append(c.fold[-1] * .8)
+    M = Net(np.array(P), np.stack(W, 1), False, c.up, None); M.fold = np.array(F_); M0 = M; M, l = edged(M, .040); return lst(M.skin(col, l, [col, hemcol], hem=.012, lining=lining or hexc(dusky(C(col), .45)), fold=.6)), M0
 def on_train(M, s, u, row, out=.0, turn=0):
     """a thing standing on the train, u -1..1 across, its face turned"""
     i = int(round((u + 1) / 2 * (M.n - 1))); q = M.P[row, i] + V(0, 0, out); return (at(s, q, R(0, 0, turn)), np.repeat(M.W[:, row, i][:, None], len(s.p), 1))

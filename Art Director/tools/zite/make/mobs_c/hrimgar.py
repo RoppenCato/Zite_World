@@ -57,7 +57,7 @@ def hn_(P, r, cols, rid=0, seg=9, n=7): s = horn([np.asarray(q) for q in P], r *
 hn_([CW(0, .118), CW(0, .128, .16), CW(0, .118, .36)], .021, ('#fff2cf', '#ffe2ff', '#8dffd2'), 12, 12)      # a narwhal's
 for x in (1, -1):
     hn_([CW(24 * x, .12), CW(30 * x, .165, .10), CW(38 * x, .150, .20), CW(52 * x, .105, .255)], .021, ('#6a3a8a', '#b06bd0', '#ffd0f0'), 7)      # a goat's
-    P0, sp = CW(78 * x, .125, .005), []; ctr = P0 + V(.055 * x, .015, -.035) * K; sp = [P0] + [ctr + V((.045 + .030 * i / 9) * x + .010 * x * i / 3, math.sin(1.9 - i * .62) * (.085 - .0045 * i), math.cos(1.9 - i * .62) * -(.085 - .0045 * i) + .0) * K for i in range(1, 10)]; hn_(sp, .040, ('#f2b45a', '#ffe0a0', '#fff6e0'), 9, 18, 8)      # a ram's, rolled round his ears
+    P0, sp = CW(118 * x, .120, .000), []; ctr = P0 + V(.030 * x, .030, -.030) * K; sp = [P0] + [ctr + V((.028 + .030 * i / 8) * x, math.sin(1.9 - i * .52) * (.058 - .0030 * i), -math.cos(1.9 - i * .52) * (.058 - .0030 * i)) * K for i in range(1, 9)]; hn_(sp, .026, ('#a85a3a', '#d98a52', '#f0b070', '#fff0d0'), 9, 16, 8)      # a ram's, rolled round his ears
     a0 = 112 * x; T_ = [CW(a0, .12), CW(a0, .24, .10), CW(a0 * .97, .34, .26), CW(a0 * .88, .33, .44), CW(a0 * .80, .27, .58)]; hn_(T_, .026, ('#a85a3a', '#f0b070', '#fff0d0', '#b8fff0'), 0, 12)      # a stag's, the largest that ever was
     for t, d, l in ((.24, V(.35 * x, -.75, .55), .17), (.44, V(.75 * x, -.35, .75), .20), (.62, V(-.10 * x, -.75, .75), .18), (.80, V(.55 * x, .10, .85), .15)): o = spline(np.array(T_), t); hn_([o, o + unit(d) * l * .55 * K, o + (unit(d) * l + V(0, 0, .04)) * K], .017, ('#f0b070', '#fff0d0', '#b8fff0'), 0, 5, 6)
     hn_([CW(152 * x, .12), CW(148 * x, .24, .02), CW(140 * x, .32, .12), CW(138 * x, .31, .24)], .032, ('#4a3a6a', '#8a7ad0', '#ffe9b8'), 0, 9)      # an ox's
@@ -119,8 +119,12 @@ m.clip('idle', 6.0, idle)
 CAR = ((-.36, -.24, -.12), (-.20, .72, .66), (.93, .01, .27), (-1, .3, -.7))      # the axe over his shoulder
 def walk(u, p): b = S_(u * 2, .12); trunk(p, 5 + 1.5 * b, .010 + .010 * b, .022 * S_(u, .12), 0, 9 * S_(u, .02), -4 * S_(u, .12), -5 * S_(u, .02), (1 * b, -6 * S_(u, .02), 3 * S_(u))); feet(p, *[step(u, ph, .58, .070, .60, 24, -14) for ph in (0, .5)]); cape(p, u, 13, -3 * S_(u, .1), 2, 1.6); face(p, u, 4, 0, 2, 1.5, -3); right(p, (V(*CAR[0]) + V(0, 0, .010 * b), *CAR[1:])); left(p, (V(.46, -.10 - .20 * S_(u, .52), -.36 + .05 * abs(S_(u))), *FREE[1:]))
 m.clip('walk', 2.1, walk); print('    walk: %.2f m/s keeps the feet still' % (.58 * S / .60 / 2.1))
-def run(u, p): b = S_(u * 2, .10); trunk(p, 16 + 2 * b, .030 - .024 * b, .015 * S_(u, .12), 0, 12 * S_(u, .02), -4 * S_(u, .12), -8 * S_(u, .02), (-10, -8 * S_(u, .02), 0)); feet(p, *[(y + .02, z, q) for y, z, q in [step(u, ph, .76, .13, .38, 40, -18) for ph in (0, .5)]]); cape(p, u, 46, -4 * S_(u, .1), 2, 3); face(p, u, 14, 6, 2, 2.5, -14); right(p, (V(*CAR[0]) + V(0, -.03, .020 * b), *CAR[1:])); left(p, (V(.42, -.10 - .30 * S_(u, .52), -.26 + .08 * abs(S_(u))), (-.1, -.8, .3 + .3 * S_(u, .52)), (-1, .1, -.1), (.6, 1, -.2)))
-RT = 1.57; m.clip('run', RT, run); print('    run: %.2f m/s keeps the feet still' % (.76 * S / .38 / ((len(m.clips['run'][0])) / 30)))
+RAX = ((-.50, .20, -.20), (-.30, .86, .30), (.55, -.10, .80), (-.8, .5, -.2))      # the axe held back in a long arm, the blade trailing
+def run(u, p):
+    """he comes: bounds, both boots off the ground between one foot and the other, chin out, beard and cloak flat on the wind"""
+    c = math.cos(2 * TAU * (u - .13)); w = S_(u, .12); fl = S_(u * 2, .30); trunk(p, 33 + 4 * c, .028 + .052 * c, .018 * w, -.03, 17 * w, -5 * w, -11 * w, (-27 - 3 * c, -13 * w, 4 * w)); feet(p, *[(y - .05, z, q) for y, z, q in [step(u, ph, .52, .25, .26, 74, -30) for ph in (0, .5)]]); cape(p, u, 74 + 5 * fl, -6 * w, 2, 4.5, 5); face(p, u, 20 + 7 * c, 12, 2, 5.5, 24)
+    right(p, (V(*RAX[0]) + V(0, .05 * w, .030 * fl), unit(V(*RAX[1]) + V(0, 0, .10 * fl)), *RAX[2:])); left(p, (V(.40 - .10 * max(0, -w), -.22 + .34 * w, -.10 + .20 * max(0, -w)), (-.25, -.75, .45 - .5 * w), (-1, .1, -.1), (.8, 1, -.1)))
+RT = 1.47; m.clip('run', RT, run); print('    run: %.2f m/s keeps the feet still' % (.52 * S / .26 / ((len(m.clips['run'][0])) / 30)))
 HIGH = ((-.36, .02, .50), (-.10, .60, .80), (1, 0, .1), (-1, -.2, .2)); HIT1 = ((-.12, -.50, -.30), (.02, -.88, -.46), (1, 0, 0), (-1, .2, .2))
 def chop(u, p):
     """one hand, one step, the blade into the ground before his feet: what stands close by is thrown"""
@@ -135,10 +139,14 @@ CALL = ((-.46, -.10, .32), (-.18, -.10, .98), (.6, -.8, 0), (-1, .1, -.4)); MOUT
 def blow(u, p, k, puff, tr):
     """the horn at his lips, its mouth to the mountain; the axe lifted"""
     mo_ = MOUTH(p); left(p, (lerp(np.asarray(BELT[0], float), mo_ + V(.015, -.115, .045), k), lerp(unit(BELT[1]), unit(V(-.92, .25, .28)), k), lerp(unit(BELT[2]), unit(V(-.3, .95, -.1)), k), (1, .1 + .8 * (1 - k), -.4 * k))); take(p, k, rx(-78 - 14 * puff + 2 * tr) @ rz(180))
+UPR_ = ((-.06, -.06, .56), (.02, .10, 1), (1, 0, 0), (-1, .1, -.1)); UPR2 = ((-.06, -.02, .61), (.02, .20, .98), (1, 0, 0), (-1, .1, -.1)); SKY = ((.52, -.26, .44), (.45, -.35, .82), (-.1, -1, .2), (1, .5, -.5))
 def avalanche(u, p):
-    """takes the drinking horn from his belt and blows it at the mountains; they answer"""
-    k = float(ss(.06, .22, u) * ss(.96, .82, u)); pf = key(u, (0, 0), (.24, 0), (.36, -1), (LAND, 1), (.74, 1), (.82, 0), (1, 0)); up = float(ss(.08, .30, u) * ss(.95, .80, u)); tr = S_(u * 34) * max(0, pf) * float(ss(LAND, .5, u)); trunk(p, -8 * up - 7 * max(0, -pf) - 5 * max(0, pf) + .5 * tr, -.010 * max(0, -pf), 0, .02 * up, 0, 0, 0, (-10 * up - 5 * max(0, pf), 0, 0)); feet(p, (.07 * up, 0, 0), (-.05 * up, 0, 0), .02 * up); cape(p, u, 4 + 20 * max(0, pf) + 2 * tr, 0, 3, 1.5, 6 * up); face(p, u, 4 + 3 * max(0, pf), 14 * max(0, pf), 3, 1, 4 * max(0, pf)); right(p, path(u, ((0, PLANT), (.30, CALL), (.78, CALL), (1, PLANT)))); blow(u, p, k, pf, tr)
-m.clip('avalanche', 3.3, avalanche, False)
+    """both arms go up, the axe on end over his crown, and he rams its foot into the ground so that the mountain hears it; then he looks up, a hand out: there, it comes"""
+    gt = bump(u, .0, .11, .22); a = key(u, (0, 0), (.09, 0), (.28, 1), (.395, 1.06), (LAND, 0), (1, 0)); s = key(u, (0, 0), (.40, 0), (LAND, 1), (.54, .92), (.66, .10), (1, 0)); lk = float(ss(.54, .68, u) * ss(.98, .86, u)); sh = S_(u * 40) * bump(u, LAND, .465, .62) + .5 * S_(u * 24) * lk; sm = bump(u, .34, .40, LAND)
+    trunk(p, 13 * gt - 15 * a + 30 * s - 12 * lk + 1.4 * sh, .040 * gt - .030 * min(a, 1) + .120 * s + .006 * sh, 0, .030 * a - .030 * s, 0, 0, 0, (6 * gt - 16 * a - 12 * s - 24 * lk + 2 * sh, -10 * lk, 6 * lk)); feet(p, (.10 * s + .02, .13 * sm, 26 * min(a, 1) * (u < .30) + 8 * sm), (-.03, 0, 24 * min(a, 1) * (1 - s)), .045 * s + .01)
+    cape(p, u, 8 * gt - 8 * a + 34 * s + 34 * bump(u, .40, .48, .66) + 10 * lk, 0, 2, 1.8, 12 * min(a, 1) + 10 * s); face(p, u, 4 + 22 * bump(u, .20, .34, .43) + 26 * bump(u, .42, .47, .60) + 20 * lk, 16 * (min(a, 1) + s) - 12 * lk, 2, 2.2, 12 * a - 16 * s - 8 * lk); o = O(p); W0 = J['Spine2'] + V(*PLANT[0]) * S + V(0, 0, -.022 * S); dn = V(*((W0 + V(.33, -.24, 0) * S - o) / S)); DOWN = (tuple(dn), (.0, .02, 1), (1, 0, 0), (-1, .3, .1))
+    A = path(u, ((0, PLANT), (.11, GATH), (.28, UPR_), (.395, UPR2), (LAND, DOWN), (.82, DOWN), (1, PLANT))); right(p, A); left(p, mixa(BELT, SKY, float(ss(.52, .66, u) * ss(1, .84, u))), float(ss(.04, .12, u) * ss(.60, .52, u)), A)
+m.clip('avalanche', 3.4, avalanche, False)
 def cast(u, p): tr = S_(u * 8); up = 1; trunk(p, -14 + .6 * tr + S_(u), -.008 + .004 * S_(u), 0, .02, 3 * S_(u), 0, 0, (-14, 0, 0)); feet(p, (.07, 0, 0), (-.05, 0, 0), .02); cape(p, u, 22, 0, 2, 2.4, 6); face(p, u, 6 + 1.5 * tr, 14, 2, 1.4, 4); right(p, (V(*CALL[0]) + V(0, 0, .012 * S_(u)), *CALL[1:])); blow(u, p, 1.0, .8, tr)
 m.clip('cast', 1.6, cast)
 def throw(u, p):

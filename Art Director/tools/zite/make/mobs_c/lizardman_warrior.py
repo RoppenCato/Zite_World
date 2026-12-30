@@ -78,4 +78,5 @@ def dash(u, s):
     if u < .30: A = at_time(m, 'thrust', .17 * ss(0, .9, u / .30)); return (*A, lo)
     legs = at_time(m, 'sprint', (s - .3) * 1.05, True); arm = at_time(m, 'thrust', key(u, (.30, .17), (.38, .33), (.78, .36), (1, .87))); A = above(legs, arm); k = ss(.78, .92, u); A = blend(A, at_time(m, 'thrust', .87), k) if k else A; k = ss(.38, .30, u); return (*(blend(A, at_time(m, 'thrust', .17), k) if k else A), lo)
 compose(m, 'dash', 1.2, dash, also=lambda u, p, s: ([p.rot(n, -10 * bump(u, .25, .5, .95), 14 * S_(s * 3, -.12 * i)) for i, n in enumerate(TN)], over(p, TN), point(p, 'Right', V(0, -1, -.05), ss(.25, .36, u) * ss(1, .85, u)), p.rot('jaw', 4 + 26 * bump(u, .25, .4, .9))))
-whole(m); m.save(OUT)
+at45(m, 'attack2', .48); SP = (len(m._src('sprint', False)[0]) / 30 / 1.05) / 1.2; print('    a round of the run: %.2f of the clip' % SP)
+retime(m, 'dash', [(0, 0), (1, .27)], .7, 'windup'); around(m, 'dash', .72 - SP, .72, SP * 1.2, 'spear_dash', .2); whole(m); m.save(OUT)

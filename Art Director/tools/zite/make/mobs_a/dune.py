@@ -156,3 +156,16 @@ def wound(m, t, A, B, hs, n=12, tilt=12, seed=0, bones=None, tau=.02, gap=.12, t
         if i not in miss: k = winding(t, c, np.asarray(B, float) - A, h, thick * g.uniform(.8, 1.3), col, col2, tilt * g.uniform(.5, 1.3) * (-1) ** i, g.uniform(0, 360), n, .002, seed * 17 + i, .4, grow); o.append((k, m.weigh(k.p, bones, tau) if not isinstance(bones, str) else bones))
         z += h * (1 + g.uniform(-.06, gap * 2)); i += 1
     return o
+def striped(f, bands, thick=.02, back=None, e=.0012, more=()):
+    """a net of cloth with stripes that have sharp edges: f(v) gives the row at v; bands: [(v where it begins, colour), ...], the last begins at 1 and is None; more: extra rows between. .v is where each corner lies"""
+    B = [v for v, _ in bands]; R_ = sorted([v + (e if i == 0 else -e) for a, z in zip(B, B[1:]) for i, v in enumerate((a, z))] + [v for v in more if min(abs(v - b) for b in B) > .01]); net = np.array([f(min(1, max(0, v))) for v in R_], float); s = cloth(net, bands[0][1], thick, back); j = np.array([int(((net - q) ** 2).sum(2).min(1).argmin()) for q in s.p]); s.v = np.array(R_)[j]
+    c = np.array([C([k for b, k in bands if k is not None and b <= v + 1e-6][-1]) for v in s.v]); keep = s.c.copy(); s.c = c if back is None else np.where((np.abs(keep - C(back)).sum(1) < 1e-3)[:, None], keep, c); s.net = net; return s
+def mask_grid(MC, W, H_, dep=.125, nose=.050, u=(-1, 1), v=(.95, -.425), n=(19, 17), thick=.016, col='gold', brow=0.0, jawline=.40):
+    """the golden face of the old kings: (skin, where(u, v, out)); u across -1..1, v 1 the brow .. -1 the chin; sizes as the sand spirit's (.185 wide)"""
+    k = W / .185
+    def face(u, v, d=0.0):
+        w = W * (1 - jawline * max(0, -v) ** 2.0 - .10 * max(0, v) ** 2); a = u * 1.05; g_ = lambda x, c, s_: math.exp(-((x - c) / s_) ** 2); de = dep * k * (1 - .10 * abs(v) ** 2)
+        h = nose * g_(u, 0, .13) * ss(.34, -.02, v) * ss(-.24, -.10, v) + .012 * g_(u, 0, .10) * ss(.5, .3, v) * ss(-.0, .2, v)
+        h += (.018 + brow) * g_(abs(u), .42, .22) * g_(v, .40 - .10 * (abs(u) - .4) + 4 * brow * (abs(u) - .4), .09) - .022 * g_(abs(u), .40, .20) * g_(v, .19, .11) + .014 * g_(abs(u), .52, .22) * g_(v, -.12, .20)
+        h += .020 * g_(u, 0, .20) * g_(v, -.375, .045) + .022 * g_(u, 0, .16) * g_(v, -.50, .05) + .020 * g_(u, 0, .22) * g_(v, -.82, .16); return MC + V(math.sin(a) * w * 1.12, -math.cos(a) * de - h * k - d, v * H_)
+    s = cloth(np.array([[face(a, b) for a in np.linspace(*u, n[0])] for b in np.linspace(*v, n[1])]), col, thick); return s, face

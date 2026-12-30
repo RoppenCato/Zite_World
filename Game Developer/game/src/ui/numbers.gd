@@ -97,7 +97,6 @@ func _top(from: float, to: float) -> float:
 
 func _draw() -> void:
 	boxes.clear()
-	var stand := {}      # who -> what stands there already: the newer gives way to the older, so nothing that is being read jumps
 	var shown := []
 	var fast: Dictionary = Ui.it.hud.fast() if _all else {}
 	for q: Dictionary in _all:
@@ -140,13 +139,11 @@ func _draw() -> void:
 		r.position += q.off
 		p = (p as Vector2) + q.off
 		var way := -1.0 if mine else 1.0      # what he takes himself falls: there the newer one stays over the older
-		var by := _gives_way(r, stand.get(q.who, []) if q.off == Vector2.ZERO else boxes, way)      # at the foot of what stands fast those of others are held too
+		var by := _gives_way(r, boxes, way)      # the newer gives way to the older, whoever's it is, so nothing that is being read jumps
 		q.by = maxf(by, move_toward(q.get("by", 0.0), by, 120.0 * _dt))
 		y += q.by * way
 		r.position.y += q.by * way
 		if a > 0.3:
-			if not stand.has(q.who): stand[q.who] = []
-			stand[q.who].append(r)
 			boxes.append(r)
 		shown.append([q, p + Vector2(x, y), roundi(float(K[0]) * pop), a, from])
 	for great: bool in [false, true]:      # the great ones over the small

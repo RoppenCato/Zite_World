@@ -98,7 +98,6 @@
 {"m":"town/saffra/wall","x":919.39,"z":-43.31,"yaw":-0.171,"sx":1.004},
 {"m":"town/saffra/wall","x":927.21,"z":-41.32,"yaw":-0.327,"sx":1.017},
 {"m":"town/saffra/wall","x":934.6,"z":-37.95,"yaw":-0.527,"sx":1.023},
-{"m":"town/saffra/wall","x":950.78,"z":-20.22,"yaw":-1.094},
 {"m":"props/quest_board","x":903.2,"z":7.8,"yaw":-2.967},
 {"m":"props/signpost","x":906.4,"z":26.6},
 {"m":"props/sign_arm","x":906.4,"z":26.6,"yaw":3.112,"y":2.55,"say":"Aurenhal"},

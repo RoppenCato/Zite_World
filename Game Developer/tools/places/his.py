@@ -129,6 +129,9 @@ def area(S, P, st=.15):
     f = filled(m); return (m & ~q).sum() * st * st, (q & ~f).sum() * st * st, f.sum() * st * st
 
 
+MORE = {"town/emberhall/great_hall": [["r", -4.0, 7.8, .85, -1, 4.2], ["r", 4.0, 7.8, .85, -1, 4.2]]}      # what he has added to a house of mine: the two totems before the bear's mouth
+
+
 def main():
     R = sys.argv[1] if len(sys.argv) > 1 else GAME + "/models"; kit = json.load(open(F)); k = 0; bad = []; new = []
     for m, v in kit.items():
@@ -145,6 +148,7 @@ def main():
                 else: s = w; new.append(m)
         if m in SMOKE: h["smokes"] = [SMOKE[m]] if SMOKE[m] else []
         if m in RINGS: s = (walls(P[np.hypot(P[:, 0], P[:, 2]) < 9], 24) if m != "town/aurenhal/zite_anchor" else [["r", 0, 0, 1.4, 0, 3.7], *[["r", math.sin(a) * 4.5, math.cos(a) * 4.5, .35, 0, 4] for a in np.arange(8) * math.pi / 4]]) if m != "ruins/moonwhisper/moon_well" else [["r", 0, 0, 1.95, -1, 1.25]]; s = [["r", 0, 0, a, -1.5, y] for a, y in RINGS[m]] + s
+        if m in MORE: s = [*(s if s is not None else v.get("solids", [])), *MORE[m]]
         if m in STEPS: s = [["b", (a + b) / 2, (c + d) / 2, 0, (b - a) / 2, (d - c) / 2, -1.5, y] for a, b, c, d, y in STEPS[m]] + (s or [])
         if s is not None: h["solids"] = [[v if isinstance(v, str) else round(float(v), 3) for v in q] for q in s]      # millimetres: treads of 0.17 rounded to 0.18 stop his foot
         if h: h["box"] = [r2(P.min(0)), r2(P.max(0))]; k += 1

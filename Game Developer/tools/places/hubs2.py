@@ -19,10 +19,14 @@ def wayside(L, x, z, r):
 def ring(L, m, long, cx, cz, r, a0=0., a1=360., wob=1.2, open_=.45, **more):
     """A wall round a place that opens by itself where a way goes through."""
     n = max(3, round(math.radians(a1 - a0) * r / long)); R = lambda a: r + wob * math.sin(rad(a * 5))
+    P_ = []
     for k in range(n):
         a, b = a0 + (a1 - a0) * k / n, a0 + (a1 - a0) * (k + 1) / n; p, q = polar(cx, cz, R(a), a), polar(cx, cz, R(b), b); x, z = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2; w = math.hypot(q[0] - p[0], q[1] - p[1])
         if wayside(L, x, z, long * open_) or wet(x, z): continue
-        L.put(m, x, z, deg(math.atan2(-(q[1] - p[1]), q[0] - p[0])), sx=w / long, **more)
+        P_.append((k, x, z, deg(math.atan2(-(q[1] - p[1]), q[0] - p[0])), w / long))
+    K = {q[0] % n if a1 - a0 >= 360 else q[0] for q in P_}
+    for k, x, z, yaw, sx in P_:
+        if any((k + d) % n in K if a1 - a0 >= 360 else k + d in K for d in (-1, 1)): L.put(m, x, z, yaw, sx=sx, **more)      # no piece stands alone between two gaps
 
 
 def gate_on(L, m, name, r, say=None, cx=None, cz=None, **more):

@@ -18,4 +18,15 @@ All names stand in `design.md` with their ids (zones, hubs, areas, mobs, bosses,
 | A stone of the way | waystone; the town one last touched is where one rises |
 | The five sorts | common, uncommon, rare, epic, legendary; flaming, frozen, thundering before the name |
 
+**What came with Robin's ten additions** (all mine, 2026-12-30, his to change):
+
+| What | Names |
+| --- | --- |
+| the little dragon | a "dawnling"; he gives his own its name himself. Its place: The Dawn Stair |
+| the board of who drops what | Book of Beasts |
+| bags | Flour Sack, Mooncloth Satchel, Saddlebag, Carpet Bag, Sailor's Chest, Bag of Stars; of bosses: Gloop's Spare Stomach, Weaver's Purse, Pharaoh's Pocket, Drowned Sea Chest, Pocket of Night |
+| elixirs | (Lesser, Great) Elixir of Might, Vigour, Fortune, Wind; Gillwater (breath under water), Lightfoot (faster), Bigly (larger), Tiny Tea (smaller), Firefly Syrup (glows), Feather Fizz (falls slowly) |
+| scrolls | sure, bold and mad; Might, Fortune, Heart, Vigour, Stone, Wind; the clean scroll gives a lost place back |
+| what smith, tailor and scribe make | `docs/additions.md`, part 2 |
+
 Taken from the code on 2026-12-30; no test compares this page with the game.

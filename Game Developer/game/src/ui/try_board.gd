@@ -70,6 +70,7 @@ static func go(cls_: String, level_: int, dress_: String, where_: String) -> voi
 	Sheet.gain_coins(Rules.coins(level_) * 200)
 	for kind: String in ["health", "mana"] if cls_ == "magician" else ["health"]: Sheet.give(Items.make(Loot.potion(level_, null, kind)), 5)
 	for id: String in trinkets(cls_, level_): Sheet.give(Items.make(id))
+	pack(cls_, level_)
 	for h: Dictionary in Zones.hubs(): Stones.known[h.id] = true
 	for m: String in Mounts.ALL: if int(Data.table("goods")[m].level) <= level_: Mounts.owned[m] = true
 	Combat.left_with(1e9, 1e9 if Combat.hero.power_kind == "mana" else 0.0)
@@ -79,6 +80,34 @@ static func go(cls_: String, level_: int, dress_: String, where_: String) -> voi
 	if falls: Drops.shows = Items.RARITY.duplicate()
 	Save.began = true
 	Save.write(1))
+
+## Of all that Robin added on 2026-12-30 something in his bag, to be tried at once: two bags hung and one to hang, scrolls of each strength, every elixir, and what the smith, the tailor and the scribe want for two pieces of his level.
+static func pack(cls_: String, l: int) -> void:
+	var G := Data.table("goods")
+	var bags := G.keys().filter(func(id: String) -> bool: return G[id] is Dictionary and G[id].get("kind", "") == "bag" and int(G[id].level) <= maxi(l, 6))
+	bags.sort_custom(func(a: String, b: String) -> bool: return int(G[a].level) > int(G[b].level))
+	for i in 3:
+		Sheet.give(Items.make(bags[i % bags.size()]))
+		if i < 2: for k in Sheet.bag.size(): if not Sheet.bag[k].is_empty() and Sheet.bag[k].item.id == bags[i % bags.size()]:
+			Sheet.hang(k)
+			break
+	var size := clampi(ceili(l / 10.0), 1, 6)
+	for id: String in Items.scroll_ids(): if id == "scroll_clean" or id.ends_with("_%d" % size): Sheet.give(Items.make(id), 2 if id == "scroll_clean" else 5)
+	for id: String in G: if G[id] is Dictionary and G[id].get("kind", "") == "elixir" and int(G[id].level) <= maxi(l, 10):
+		if not id.right(1).is_valid_int() or id.right(1) == str(clampi(1 + l / 20, 1, 3)): Sheet.give(Items.make(id), 2)
+	var made := made_for(cls_, l)
+	for id: String in made: for q: Dictionary in Craft.needs(id): Sheet.give(Items.make(q.id), int(q.n))
+
+## Two pieces of his level that somebody can make for him: something for the hands and a weapon.
+static func made_for(cls_: String, l: int) -> Array[String]:
+	var o: Array[String] = []
+	for slot: String in ["hands", "weapon"]:
+		var best := ""
+		for who: String in ["smith", "tailor", "scribe"]: for id: String in Craft.ids(who):
+			var i := Items.make(id)
+			if i.slot == slot and i.cls in ["", cls_] and Craft.at_level(id) <= l and (best == "" or Craft.at_level(id) > Craft.at_level(best)): best = id
+		if best: o.append(best)
+	return o
 
 ## The four newest trinkets one of that level may wear, for him to choose from.
 static func trinkets(cls_: String, l: int) -> Array:

@@ -24,6 +24,9 @@ func play() -> void:
 	if Main.args.has("stones"):
 		await stones()
 		return
+	if Main.args.has("tea"):
+		await tea(at)
+		return
 	if Main.args.has("many"):
 		await many(at)
 		return
@@ -225,3 +228,22 @@ func taken_away() -> void:
 		await secs(1.0)
 	Bus.it.felled.disconnect(count)
 	want(fell[0] == 0 and Mobs.list.filter(func(u: Unit) -> bool: return u is Mob).is_empty(), "what is taken away is struck by nobody and falls for nobody")
+
+## tea=1: from how far a wolf notices him as he walks up to its face, plain and with the Tiny Tea in him.
+func tea(at: Vector3) -> void:
+	var far := []
+	for small: bool in [false, true]:
+		Mobs.clear()
+		Combat.lift(Combat.hero, "tiny")
+		await tp(at.x, at.z + 25.0, at.x, at.z)
+		var m := Mob.new("meadow_wolf", at, Sheet.level)
+		m.roam = 0.0
+		m.yaw = 0.0      # its face to him
+		Mobs.add(m)
+		if small: Combat.lay(Combat.hero, {"id": "tiny", "seen": 0.5, "of": 600.0})
+		hold("forward")
+		await until(func() -> bool: return m.st != "calm", 12.0)
+		let("forward")
+		far.append(snappedf(m.d, 0.1))
+	say("a wolf notices him at %.1f m, with the Tiny Tea at %.1f m" % [far[0], far[1]])
+	want(far[1] < far[0] * 0.7, "the Tiny Tea hides him")

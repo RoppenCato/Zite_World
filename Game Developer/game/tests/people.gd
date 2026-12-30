@@ -1092,10 +1092,12 @@ func _fast() -> void:
 		Mounts._get_on("mount_starwyrm")
 		await secs(0.4)
 		Places.told.clear()
-		var o := {"low": 0.0, "near": 9.0, "far": 0.0, "fast": 0.0, "off": 0, "was": hero().at, "jump": 0.0}
+		var o := {"low": 0.0, "near": 9.0, "far": 0.0, "fast": 0.0, "off": 0, "was": hero().at, "jump": 0.0, "where": ""}
 		var look := func() -> bool:
 			var h := hero()
-			o.low = minf(o.low, h.at.y - World.height(h.at.x, h.at.z))
+			if h.at.y - World.height(h.at.x, h.at.z) < o.low:
+				o.low = h.at.y - World.height(h.at.x, h.at.z)
+				o.where = "%.1f, %.1f, %.1f, from %.1f, %.1f, %.1f, the floor %.1f, %s" % [h.at.x, h.at.y, h.at.z, o.was.x, o.was.y, o.was.z, World.floor_at(h.at.x, h.at.z, h.at.y + 0.9), "on it" if h.ground else "in the air"]
 			var e: float = View.cam.global_position.distance_to(h.at)
 			o.near = minf(o.near, e)
 			o.far = maxf(o.far, e)
@@ -1108,6 +1110,7 @@ func _fast() -> void:
 			return false
 		var there: bool = await go(float(leg[3]), float(leg[4]), 14.0, 90.0, look)
 		want(o.low > -0.5 and o.far < 14.0, "%s: %s, at most %.1f m/s, never more than %.2f m under the land, the eye %.1f to %.1f m off, the greatest step in a frame %.2f m, off it %d frames, %d things late" % [leg[0], "there" if there else "held up %.0f m before, at %.0f, %.0f (he only knows straight on)" % [dist(float(leg[3]), float(leg[4])), hero().at.x, hero().at.z], o.fast, -o.low, o.near, o.far, o.jump, o.off, Places.told.filter(func(l: String) -> bool: return l.begins_with("LATE")).size()])
+		if o.low < -0.3: say("  under it at " + o.where)
 		for l: String in Places.told.filter(func(l: String) -> bool: return l.begins_with("LATE")).slice(0, 4): say("  " + l)
 	# into the city by each of its roads, over the bridges and through the gates
 	var city := Zones.one("aurenhal")

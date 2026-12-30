@@ -7,3 +7,6 @@
 **Open:** the rest of the armour pieces (about 116) come when the armour is done.
 **Not tested:** not seen in the game's own bars and bags.
 **Origin:** all painted here by script (`tools\zite\make\icons\`), from our own models or from shapes made for them.
+
+**Added in drop 3j (2026-12-30):** the armour's 156 icons (`<class>_<place>_<tier>`, `armour.jpg`): both classes, six places, thirteen tiers, photographed from the finished models. The tenfold of tier 04's weapons was photographed anew. In all 714 icons; `checkids.py` finds none missing that the game's data ask for. 100 pairs show one picture under two names on purpose (`bleed` and `bleeding`).
+**What is weak:** trousers and gloves look alike from tier to tier when small (the colour tells them apart); `mace_12` and `wand_12`, `axe_11` and `greataxe_11` are close.

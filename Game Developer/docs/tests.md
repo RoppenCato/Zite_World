@@ -1,23 +1,36 @@
 # The tests of this game
 
-How to test, what finds which fault, and the list before anything is shown: `C:\dev\Baldr\testing\README.md`; the skill `test-round`. Here is only what this game has. A new test adds its line the same day.
+How to test, what finds which fault, and the list before anything is shown: `C:\dev\Baldr\testing\README.md`; the skill `test-round`. Here is only what this game has. A new test adds its line the same day. All: `sh tools/play.sh <name> C:/folder [words]`; those marked * run together with `sh tools/all.sh C:/folder`. The head of each script says what words it takes.
 
-| What it looks at | Command | How long |
+| Test | What it looks at | How long |
 | --- | --- | --- |
-| _every script parses_ | _the starter's short check (`README.md`)_ | _seconds_ |
-| _the rules_ | _…_ | |
-| _a new game, each level loads_ | _…_ | |
-| _the bot: chapter 1, part by part_ | _…_ | |
-| _the bot: chapter 1 in one go_ | _…_ | |
-| _what a save keeps_ | _…_ | |
-| _frame time, the same places each time_ | _…_ | |
-| people, quests, stalls, bounties, saving: the data and all 89 quests by events, both classes | `sh tools/folk.sh` | seconds |
-| the bot in Hearthglade: first six quests, save in the middle, stall, inn, waystone, riding, falling | `sh tools/play.sh people C:/folder [cls=magician]` | 2 minutes |
+| `sh tools/check.sh` | every script and shader parses; new files are taken in | 20 s |
+| `sh tools/rules.sh` | the numbers without the game: tables hold together, items, levels, talents, saves (46,000 looks) | 5 s |
+| `sh tools/rules.sh sim` | the balance: six trees from 1 to 60 against mobs, packs and bosses, in sums. After a change of numbers: `sim fit`, `sim fitmobs`, `sim fit`, `sim fitboss` (they WRITE the numbers) | 3 min |
+| `walk` * | runs, jumps, dodges, swims, comes everywhere, never falls through | 40 s |
+| `fight` * | both classes at sixty use every skill; casts broken, bars pressed | 40 s |
+| `gifts` * | every talent, trinket and element that changes how something behaves | 1 min |
+| `people` * | the first quests by a player's own keys; waystone, inn, mount, falling and rising, a save | 1 min |
+| `errands` * | to every person and thing in every town, on foot | 1 min |
+| `boards` * | the start screen, every board, drag, wear, learn, buy. Pictures | 1 min |
+| `saves` * | saved, left, gone on with; a broken save, one of a newer game | 30 s |
+| `sounds` * | every sound is there, opens, and is heard where it should | 30 s |
+| `monkey` * | presses everything at random: `minutes=10 seed=3` | 1 min |
+| `mobs` | every kind of mob: comes, strikes, uses its special, falls | 2 min |
+| `bosses` | every boss through all its acts, and home again when one flees (`only=skarn`) | 5 min |
+| `folk_check` | every quest can be done, in order, by both classes | 10 s |
+| `life` | **lives a whole life**: hunts what is of his level, wears, learns, goes on; tells for each level how it went. `class=warrior from=1 to=12 kinds=1`, with `T=580 MOST=560` before it | 1 min a level |
+| `frames` | frame time in every zone, in real time. The card must be free | 3 min |
+| `light`, `fx`, `kit`, `icons` | pictures: the light, every effect, every building, every icon | |
+| `report_test` | a voice report from a made voice file, never the microphone | |
+
+A picture of any place or moment: `tools/run.sh looks=` and `play=` (`README.md`; the words stand in `game/src/shot.gd`).
 
 ## Frame time
 
-| Date, version | Where | Pictures a second | The slowest hundredth | Frames over 25 ms |
-| --- | --- | --- | --- | --- |
+| Date, version | Where | Milliseconds on the card | Note |
+| --- | --- | --- | --- |
+| 2026-12-30, before the towns | all nine zones, 3440x1440, picture high | 3 to 6 (budget 12) | Keith; other games ran beside it. Our own code 13 to 27 ms near mistveil_view_5: the mobs, given to Curt |
 
 ## Rounds
 

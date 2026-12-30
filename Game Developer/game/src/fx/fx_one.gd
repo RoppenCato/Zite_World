@@ -73,9 +73,8 @@ func _init(fx_: Fx, id_: String, o_: Dictionary, row_: Dictionary) -> void:
 	if school == "": school = fx.school_of(id_)
 	pal = fx._pal(school)
 	if o.has("tint") or o.has("colour"):
-		var c := Color(o.get("tint", o.get("colour"))) if not o.get("tint", o.get("colour")) is Color else o.get("tint", o.get("colour")) as Color
-		var q := c.srgb_to_linear()
-		pal = [Vector4(lerpf(q.r, 1.0, 0.7), lerpf(q.g, 1.0, 0.7), lerpf(q.b, 1.0, 0.7), 1.4), Vector4(q.r, q.g, q.b, 0.7), Vector4(q.r * q.r * 0.5, q.g * q.g * 0.5, q.b * q.b * 0.5, 1.0)]
+		var c: Variant = o.get("tint", o.get("colour"))
+		dye(c if c is Color else Color(str(c)))
 	unit = o.get("unit") as Unit
 	crit = bool(o.get("crit", false))
 	n = int(o.get("charges", o.get("n", 0)))
@@ -96,6 +95,11 @@ func _init(fx_: Fx, id_: String, o_: Dictionary, row_: Dictionary) -> void:
 		to = _point(o.to, null)
 		if not o.has("yaw") and Vector2(to.x - from.x, to.z - from.z).length() > 0.05: yaw = atan2(to.x - from.x, to.z - from.z)
 	_basis = Basis(Vector3.UP, yaw)
+
+## All of it in one colour of its own.
+func dye(c: Color) -> void:
+	var q := c.srgb_to_linear()
+	pal = [Vector4(lerpf(q.r, 1.0, 0.7), lerpf(q.g, 1.0, 0.7), lerpf(q.b, 1.0, 0.7), 1.4), Vector4(q.r, q.g, q.b, 0.7), Vector4(q.r * q.r * 0.5, q.g * q.g * 0.5, q.b * q.b * 0.5, 1.0)]
 
 func _point(q: Variant, other: Variant) -> Vector3:
 	if q is Vector3: return q
@@ -350,11 +354,11 @@ func mist(many: int, secs: float, p := {}) -> Part: return swarm(many, 4, secs, 
 func bits(many: int, sprite: int, secs: float, colour: String, p := {}) -> Part: return swarm(many, sprite, secs, {"paint": colour, "add": 0.0, "hot": 0.25, "r0": 0.1, "r1": 1.4, "s0": 0.12, "s1": 0.07, "fall": 8.0, "spin": 6.0}.merged(p, true))
 
 ## On the ground: 0 light, 1 circle of signs (which 0 arcane 1 sun 2 snow 3 storm 4 shield 5 rose 6 wreath 7 night), 2 a wave out, 3 embers, 4 frost, 5 cracks, 6 pool, 7 web, 8 a tear ahead, 9 a track ahead, 10 a whirl, 11 rays, 12 soot.
-## p: which, grow (s), turn, long (for 8 and 9: r is then half its breadth), over (true: above the other signs)
+## p: which, grow (s), turn, long (for 8 and 9: r is then half its breadth), way (which way it lies, radians), over (true: above the other signs)
 func ground(kind: int, r: float, secs: float, p := {}) -> Part:
 	r *= k
 	var long: float = p.get("long", 0.0) * k
-	var q := part("ground2" if p.get("over", kind in [1, 2, 11]) else "ground", "box", Transform3D.IDENTITY, secs, {"go": 0.6}.merged(p, true))
+	var q := part("ground2" if p.get("over", kind in [1, 2, 11]) else "ground", "box", Transform3D(Basis(Vector3.UP, p.get("way", 0.0)), Vector3.ZERO), secs, {"go": 0.6}.merged(p, true))
 	var high := clampf(maxf(r, long) * 0.8, 3.0, 14.0)
 	put(q, "H", Vector4(r, high, r if long == 0.0 else long * 0.5, long * 0.5))
 	put(q, "G", Vector4(kind, p.get("which", 0.0), p.get("grow", 0.25), p.get("turn", 0.35)))
@@ -410,7 +414,7 @@ func bolt(a: Vector3, b: Vector3, w: float, secs: float, p := {}) -> Part:
 ## The band behind what moves: 0 fire 1 light 2 crackling 3 steel 4 smoke.   p: on, w, life, blade (true: from the hand to the weapon's tip), low (that far from the tip it begins, 0..1)
 func trail(kind: int, w: float, life: float, p := {}) -> Dictionary:
 	var s := fx.take_trail(self)
-	var q := {"slot": s, "life": life, "a": [], "b": [], "on": p.get("on", ""), "at": p.get("at", Vector3.ZERO), "blade": p.get("blade", false), "low": p.get("low", 0.35), "live": true, "last": Vector3.INF, "gone": 0.0, "f": p.get("f", Callable())}
+	var q := {"slot": s, "life": life, "a": [], "b": [], "on": p.get("on", ""), "at": p.get("at", Vector3.ZERO), "blade": p.get("blade", false), "low": p.get("low", 0.35), "live": true, "last": Vector3.INF, "gone": 0.0, "ends": p.get("secs", INF), "f": p.get("f", Callable())}
 	var c: Array = fx._pal(p.c) if p.has("c") else pal
 	var c0: Vector4 = c[0]; var c1: Vector4 = c[1]; var c2: Vector4 = c[2]
 	c0.w = p.get("hot", c0.w); c1.w = p.get("add", c1.w); c2.w = p.get("a", 1.0)
@@ -426,6 +430,7 @@ func trail(kind: int, w: float, life: float, p := {}) -> Dictionary:
 func _follow(q: Dictionary) -> void:
 	var a: Array = q.a
 	var b: Array = q.b
+	if q.live and t > float(q.ends): q.live = false
 	if q.live:
 		var p: Vector3
 		var tip := Vector3.ZERO
@@ -502,7 +507,7 @@ func lamp(r: float, strong: float, secs: float, p := {}) -> void:
 	fx._lit.append({"one": self, "at": at, "on": p.get("on", ""), "off": p.get("at", Vector3(0, 0.6, 0)), "c": Color(c.x / m, c.y / m, c.z / m).linear_to_srgb(), "e": strong, "r": r * sqrt(k), "born": fx.clock + float(p.get("d", 0.0)), "t": secs, "over": INF, "n": randf()})
 	if secs <= 0.0: stays = true
 
-## Motes left in the air as it goes: per second, at a place that follows it.   p: on, at, wide, v (way), wild (m/s all round), up, fall, air, life, s0 s1, stretch, add, sprite kinds, c (colour name), of (0 heart 1 body)
+## Motes left in the air as it goes: per second, at a place that follows it.   p: on, at, wide, v (way), local (true: the way turns with it), wild (m/s all round), flat (how much of that up and down), up, fall, air, life, s0 s1, stretch, add, sprite kinds, c (colour name), of (0 heart 1 body)
 func emit(per: float, sprite: int, p := {}) -> void:
 	var c: Array = fx._pal(p.c) if p.has("c") else pal
 	var q: Vector4 = c[int(p.get("of", 1))]
@@ -527,8 +532,9 @@ func emit(per: float, sprite: int, p := {}) -> void:
 		for i in m:
 			var r := Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 2.0
 			var s := Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 2.0
+			s.y *= float(p.get("flat", 1.0))
 			var z := 0.6 + randf() * 0.8
-			fx.mote(was.lerp(here, randf()) + r * wide, (p.get("v", Vector3.ZERO) as Vector3) + s * wild + Vector3(0, p.get("up", 0.0), 0), col, sprite + randi() % kinds, p.get("life", 0.8) * (0.7 + randf() * 0.6), s0 * z, s1 * z, p.get("fall", 0.0), p.get("air", 1.5), p.get("add", 1.0), p.get("stretch", 0.0)))
+			fx.mote(was.lerp(here, randf()) + r * wide, (_basis * (p.v as Vector3) if p.has("local") else p.get("v", Vector3.ZERO) as Vector3) + s * wild + Vector3(0, p.get("up", 0.0), 0), col, sprite + randi() % kinds, p.get("life", 0.8) * (0.7 + randf() * 0.6), s0 * z, s1 * z, p.get("fall", 0.0), p.get("air", 1.5), p.get("add", 1.0), p.get("stretch", 0.0)))
 
 # ---------------------------------------------------------------- flight
 

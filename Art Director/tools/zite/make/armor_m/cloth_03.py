@@ -13,7 +13,7 @@ def legs(c):
     s = cone(c, flare(.345), .985, n=36, m=7, k=9, amp=.018, seed=7, hem=lambda a: .035 * abs(math.sin(rad(a * 4.5)))); o = s.skin(DEEP, ramp=[(0, '#2a4f7a'), (.6, DEEP), (1, '#28b79c')], hem=.010); b = cone(c, flare(.345), .985, n=24, m=8, k=0, amp=0); L = []
     for j, (z, ln, w, n, cs) in enumerate(((.44, .30, .15, 11, ('#1c6f73', DEEP, '#38c49c')), (.63, .30, .15, 10, (DEEP, '#2f9a62', '#72cf58')), (.82, .30, .15, 9, ('#2f8f57', LEAFG, TIP)))):
         for i in range(n): L.append(leafs(b, (i + .5 * (j % 2)) / n * 360 + 7 * math.sin(i * 3 + j), (.985 - z) / .865 * 7, ln * (1 + .16 * math.sin(i * 2.4 + j)), w, *cs, out=[.008 + .008 * j, .022 + .010 * j], curl=.045, cup=.012, lean=.03 * math.sin(i * 5.1)))
-    return [trousers(c, col='#4b3a5e', tris=480), o, L]
+    return [trousers(c, col='#4b3a5e', tris=480, thigh='#3aa05a'), o, L]
 def chest(c):
     b = body_(c, .022, 950, col=BARK); bark(b); h = Hang(c, [(1.02, .20, .135, .150), (.90, .245, .175, .195), (.70, .290, .230, .245)], .045); t = cone(c, h, 1.02, n=30, m=4, k=0, amp=0, z1=.70); L = []
     for i in range(12): q = tongue(t, i * 30 + 10, 0, .27 + .07 * math.sin(i * 2.7) ** 2, [.12, .13, .11, .075, .02], out=.004 + .010 * (i % 2), curl=.030, m=6, n=3, lean=.03 * math.sin(i * 4)); L.append((bark(q.skin(BARK, fold=.6)[0], i), q.skin(BARK)[1]))

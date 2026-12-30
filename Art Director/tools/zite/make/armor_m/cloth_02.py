@@ -8,7 +8,7 @@ def legs(c):
     s = cone(c, flare(.345), .985, n=36, m=7, k=9, amp=.016, seed=5, rows=[0, .2, .42, .64, .84, .92, 1]); lab = np.zeros((6, 36), int); lab[5] = 1; o = s.skin(NIGHT, lab, [NIGHT, '#cfdcff'], ramp=[(0, NIGHT), (1, '#4340a8')], hem=.012); b = cone(c, flare(.375), .985, n=24, m=8, k=0, amp=0.0); L = []
     for a in (0, 120, 240): L.append(pet(b, a + 60, .5, .72, .46, '#3b2a98', DEEP, VIO, out=[.018, .026, .030], curl=.05, cup=.022))
     for a in (0, 120, 240): L.append(pet(b, a, .5, .66, .42, DEEP, VIO, LIL, out=[.026, .040, .046], curl=.065, cup=.026))
-    return [trousers(c, col=NIGHT, tris=480), o, L]
+    return [trousers(c, col=NIGHT, tris=480, thigh='#8a55e0'), o, L]
 def chest(c):
     b = body_(c, .020, 800, col=NIGHT); q = b.p; dye(b, DEEP, ss(1.0, 1.4, q[:, 2]) * .7); h = Hang(c, [(1.02, .20, .135, .150), (.90, .245, .175, .195), (.72, .285, .225, .240)], .045); t = cone(c, h, 1.02, n=30, m=4, k=0, amp=0, z1=.72); L = []
     for i, a in enumerate(range(0, 360, 60)): L.append(pet(t, a + 30, 0, .27, .25, DEEP, VIO, LIL, sil=i % 2 == 0, out=.006 + .010 * (i % 2), curl=.05, cup=.018, m=6))

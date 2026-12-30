@@ -6,7 +6,7 @@ func do_ring_slam(v: MobMove) -> void:
 	var n := 2 if act == 0 else 4
 	var s := 0.0
 	for i in n:
-		var secs := 1.8 if i == 0 else 1.45 / lerpf(1.0, quick, 0.5)
+		var secs := 2.3 if i == 0 else 1.45 / lerpf(1.0, quick, 0.5)
 		var first := s
 		v.after(first, func() -> void:
 			v.tell(secs, "attack2" if i % 2 == 0 else "attack")
@@ -31,10 +31,9 @@ func do_avalanche(v: MobMove) -> void:
 	for w in waves:
 		v.after(w * 2.3, func() -> void:
 			var n := 7
-			var free := [rng.randi() % n]
-			free.append((int(free[0]) + 3) % n)
-			lanes(v, middle(), a + w * PI * 0.5, n, (float(lair.r) * 2.0 + 4.0) / n, free, 1.9, -1.0, 0.0, ""))
-	v.after((waves - 1) * 2.3 + 2.5, v.done)
+			var f := rng.randi() % 3      # from every lane it is one step to one that stays free
+			lanes(v, middle(), a + w * PI * 0.5, n, (float(lair.r) * 2.0 + 4.0) / n, range(n).filter(func(i: int) -> bool: return i % 3 == f), 2.1, -1.0, 0.0, ""))
+	v.after((waves - 1) * 2.3 + 2.7, v.done)
 
 func do_axe_throw(v: MobMove) -> void:
 	var secs := told_(1.3)

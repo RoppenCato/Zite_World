@@ -12,6 +12,7 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `gifts` * | every talent, trinket and element that changes how something behaves | 1 min |
 | `people` * | the first quests by a player's own keys; waystone, inn, mount, falling and rising, a save | 1 min |
 | `people passers=all` | who has somewhere to go, in all ten towns by day and night; what the people cost. `T=900 MOST=880` before it. `squares=all`: a sheet of the squares | 8 min |
+| `people quests=sunblossom` | every quest of a land that is no boss's (or `quests=sb_ducks,sb_snore`), each by itself, by the keys. `T=900 MOST=880` before it | 2 to 5 min |
 | `errands` * | to every person and thing in every town, on foot | 1 min |
 | `boards` * | the start screen, every board, drag, wear, learn, buy. Pictures | 1 min |
 | `saves` * | saved, left, gone on with; a broken save, one of a newer game | 30 s |
@@ -22,7 +23,7 @@ How to test, what finds which fault, and the list before anything is shown: `C:\
 | `camps` | every area and lair on the land: how many, where, coming back; `cost=1`: only what the mobs cost a frame (budget 2.5 ms, 40 near); `ride=1`: a gallop through three lands, whose the longest frames are and which part of the mobs' work (`nomobs=1`: the same without them); `lonely=1`: on every road the longest stretch with nobody within 30 m | 1 to 5 min |
 | `bosses` | every boss through all its acts, and home again when one flees (`who=skarn quick=1`); `how=real hand=0.8 n=4`: does a player win, in how long, what hurt him. `how=real potions=0 who=rare_khepri` takes any creature, in its own land, and several at once (`who=drowned_dead+bone_archer`); `under=3`: he is three levels below them | 20 s a boss; real: 20 s a fight |
 | `tomb` | Isolde's tomb of ice stands round him, holds him, breaks under his own blows and lets him go; egg, sapling and crystal stand with their face to him | 20 s |
-| `sh tools/folk.sh` | every quest can be done, in order, by both classes; everybody and everything a quest names is there (4,800 looks) | 10 s |
+| `sh tools/folk.sh` | every quest can be done, in order, by both classes; everybody and everything a quest names is there; no way onward hangs on a boss; two plain quests open at every level (7,900 looks) | 10 s |
 | `life` | **lives a whole life**: hunts what is of his level, wears, learns, goes on; tells for each level how it went. `class=warrior from=1 to=12 kinds=1`, with `T=580 MOST=560` before it | 1 min a level |
 | `pages` | what stands on the glass in the first hour: words over words, first keys, every quest's page whole and with its level, the reward's card, the title. At both sizes | 3 min |
 | `hands` | dragging with the mouse, press to letting go, through Godot's own drag (`FLAGS=--headless`) | 30 s |

@@ -24,8 +24,11 @@ Owner: Dale. Code `game/src/folk/`, tables `game/data/npcs.json passers.json que
 ## How a quest goes
 
 `Quests.take(id)` -> counted from `Bus.felled learned worn talents_changed mounted`, from where he stands, whom he speaks with, what he picks up -> `ready` -> `Quests.finish(id, pick)` with its ender. Told by `Bus.quest(id, "taken" "step" "ready" "done" "dropped")`.
-It can be taken two levels before its own (or from `from`), and is seen in grey five before that. A thing that falls by chance is never long in coming: each fall without it adds a fifth.
-`xp` is a share of its level's own (all quests of a level together 0.42 to 0.5 of it), `coins` are kills of its level. The eight pieces of the Zite hang on each other in order.
+It can be taken two levels before its own (or from `from`; a boss's from its own, `Quests.hard`), and is seen in grey five before that. A thing that falls by chance is never long in coming: each fall without it adds a fifth.
+`xp` is a share of its level's own (all quests of a level together 0.25 to 0.75 of it, 0.46 in the middle), `coins` are kills of its level. The eight pieces of the Zite hang on each other in order, boss after boss; nothing else hangs on a boss but the end of the story and `cr_half`.
+**Two rules, both checked by `folk.sh`:** no way onward (a quest that sends him to a land of higher level) has a boss behind it, however deep; and a hero who does each quest as it comes, the easiest first, and never goes to a boss, has two open at once at every level from 1 to 60. So each level from 8 on needs two plain quests that open there (`level` two above it), and whoever takes one away hears of it.
+With the 62 plain quests of 2026-12-30 the levels' experience was shared out anew: all levels together 28.6 levels' worth instead of 26.7, no level below 60 changed by more than 0.28; levels 12, 29, 35, 43, 46 and 50 had none before and have 0.28 now; a boss's quest gives a fifth less experience than it did, and up to twice the coins. Coins of all quests together 650 kills' worth instead of 476.
+A thing to pick up has its own model (`props/quest/<id>`), or another's that will do (`model` in its row), or a turned shape (`looks`). Where he may look at a lair without waking who lives there is a row in `places` (`snore_spot`, `palace_view`).
 A new quest is a row in `quests.json`; a new person a row in `npcs.json`. Then `sh tools/folk.sh`.
 
 ## The passers-by
@@ -41,8 +44,9 @@ Whoever is far beside the picture or behind the eye is moved only every fourth f
 
 | Command | What |
 | --- | --- |
-| `sh tools/folk.sh` | without the game, seconds: everybody and everything a quest names is there; a warrior and a magician do all 89 in order by events alone; bounties, stalls, saving |
+| `sh tools/folk.sh` | without the game, seconds: everybody and everything a quest names is there; a warrior and a magician do all 152 in order by events alone; the two rules above; bounties, stalls, saving |
 | `sh tools/play.sh people C:/folder [cls=magician]` | the first six quests by the keys, one slime fought for real (the others felled by word), a save in the middle, trainer, stall, inn, bounty, waystone, charm, the three mounts and what is heard of them, falling, the nearest chest and herb |
+| `sh tools/play.sh people C:/folder quests=sunblossom` | every quest of a land that is no boss's (or `quests=sb_ducks,sb_snore`), each by itself, by the keys: asked for, gone to, picked up, looked at, brought and told; whether its beasts live there is looked at, they fall by word. Pictures `<id>_a` the page, `_b` the place, `_c` the thanks. Some 20 s of play each: `T=900 MOST=880` |
 | `sh tools/play.sh people C:/folder only=mounts` | half a minute: the three mounts alone, how they rear, run, leap and sound (`course=1` says each step) |
 | `sh tools/play.sh people C:/folder see=aurenhal lvl=20 from=20` | a picture of a hub and of twenty of its people, and what a frame of them costs |
 | `sh tools/play.sh people C:/folder looks_of=all` | three minutes: every one of `models/folk` alone in a field: beside the hero, talking, working (or names with commas instead of `all`) |

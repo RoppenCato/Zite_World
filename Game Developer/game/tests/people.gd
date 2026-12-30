@@ -488,16 +488,21 @@ func _bring_here(hub: String, to: Vector2) -> void:
 func _to(who: String) -> bool:
 	if not Folk.people.has(who): return want(false, "%s lives" % who)
 	var p: Person = Folk.people[who]
-	if dist(p.at.x, p.at.z) > 30.0: await tp(p.at.x + 6.0, p.at.z + 3.0)
-	await go(p.at.x, p.at.z, 2.0, 15.0)
-	look_at_(p.at.x, p.at.z)
-	hold("forward")
-	await step(2)
-	let("forward")
-	await step(4)
-	if Folk.near().get("id", "") != who: Folk.speak(who)
-	else: act("use")
-	await step(6)
+	var far := dist(p.at.x, p.at.z) > 30.0
+	for side_: Vector2 in [Vector2(6, 3), Vector2(-5, 4), Vector2(4, -6), Vector2(-6, -4)]:
+		if far: await tp(p.at.x + side_.x, p.at.z + side_.y)
+		await go(p.at.x, p.at.z, 2.0, 15.0)
+		look_at_(p.at.x, p.at.z)
+		hold("forward")
+		await step(2)
+		let("forward")
+		await step(4)
+		if Folk.near().get("id", "") != who: Folk.speak(who)
+		else: act("use")
+		await step(6)
+		if Ui.panel != "": break
+		say("(%s is %.1f m off, the key is for %s: from another side)" % [who, dist(p.at.x, p.at.z), str(Folk.near().get("do", "nobody"))])
+		far = true
 	return want(Ui.panel != "", "%s speaks (%s)" % [who, Ui.panel])
 
 func _fell(mob: String, n: int, l := 1) -> void:
@@ -570,7 +575,7 @@ func _hand_in(id: String) -> void:
 	await _to(Quests.ender(id))
 	await _choose(GIVE)
 	_is(id, "done")
-	want(Sheet.level * 100000 + Sheet.xp > xp and Sheet.coins >= had, "it was worth it: level %d, %d xp, %d coins" % [Sheet.level, Sheet.xp, Sheet.coins])
+	want((Sheet.level * 100000 + Sheet.xp > xp or Sheet.level == 60) and Sheet.coins >= had, "it was worth it: level %d, %d xp, %d coins" % [Sheet.level, Sheet.xp, Sheet.coins])
 
 ## quests=sunblossom (all of a land that are no boss's) or quests=sb_ducks,sb_snore: each by itself, by the keys: asked for, the place gone to, what lies there picked up, looked at, brought and told. What must fall falls by word (_fell); whether it lives there is looked at.
 func _each_quest(which: String) -> void:
@@ -592,7 +597,7 @@ func _each_quest(which: String) -> void:
 		await pic(id + "_a", true)
 		await _choose(TAKE)
 		await _shut()
-		if not _is(id, "taken"): continue
+		if not want(Quests.state(id) in ["taken", "ready"], "%s is taken (%s)" % [id, Quests.state(id)]): continue      # a word to bring is ready at once
 		for i: int in r.tasks.size(): await _does(id, i, r.tasks[i])
 		if r.tasks[-1].kind == "talk" and Quests.entry(id).get("counts", [0]).size() == 1:
 			await _to(Quests.ender(id))
@@ -617,6 +622,7 @@ func _does(id: String, i: int, t: Dictionary) -> void:
 		await secs(0.6)
 		want(there.call(), "%s: he has been there (%.0f m from it)" % [id, dist(p.x, p.z)])
 		look_at_(p.x, p.z)
+		for a: Dictionary in Zones.areas(): if a.has("boss") and dist(a.x, a.z) < 100.0: look_at_(a.x, a.z)
 		await secs(1.5)
 		want(not Mobs.list.any(func(u: Unit) -> bool: return u.rank == "boss" and u.in_fight), "%s: no boss has noticed him" % id)
 		await pic(id + "_b", true)
@@ -635,7 +641,9 @@ func _does(id: String, i: int, t: Dictionary) -> void:
 			await go(q.at.x, q.at.z, 1.2, 8.0)
 			if n == 0:
 				await step(10)
+				side = [0.5, 2.6, 5.0]
 				await pic(id + "_b", true)
+				side = []
 			await until(func() -> bool: return Folk.near().get("kind", "") == "thing", 1.0)
 			var had := int(Quests.entry(id).counts[i])
 			act("use")

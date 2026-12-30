@@ -162,7 +162,7 @@ static func _round(at: Vector3) -> void:
 		if _aside(s) == Vector2.INF or not Models.ready(_model(s.id, s.kind, "")): continue
 		_make(s.id, Vector3(_aside(s).x, 0, _aside(s).y), {"looks": s.kind, "glow": "#ffe08a" if s.kind == "chest" else "#8affb0"}, {"spot": s})
 
-## A thing's own model (props/quest/<its id>), else another's that will do ("model" in its row), else a turned shape ("looks").
+## A thing's own model (props/quest/<its id>), else another's that will do ("model" in its row, "size" times as large), else a turned shape ("looks").
 static func _model(id: String, looks: String, of: String) -> String: return "props/quest/" + of if of and Models.has("props/quest/" + of) else str(Quests.thing(of).get("model", "none")) if of else "props/chest" if looks == "chest" else "props/herb_%d" % (1 + absi(hash(id)) % 3)
 
 static func _gone(id: String) -> bool:
@@ -183,7 +183,9 @@ static func _make(id: String, where: Vector3, th: Dictionary, more: Dictionary) 
 	var looks: String = th.get("looks", "box")
 	var hue := Color(str(th.get("glow", "#ffe9a0")))
 	var model := _model(id, looks, more.get("of", ""))
-	n.add_child(Models.make(model) if Models.has(model) else _stand_in(looks, hue))
+	var it: Node3D = Models.make(model) if Models.has(model) else _stand_in(looks, hue)
+	it.scale *= float(th.get("size", 1.0))
+	n.add_child(it)
 	var glow := Glow.motes(hue, 0.45, 1.3, 9)
 	n.add_child(glow)
 	_nodes[id] = {"node": n, "glow": glow, "at": n.position, "looks": looks, "floats": looks == "wisp", "hue": hue}

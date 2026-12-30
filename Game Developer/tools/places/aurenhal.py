@@ -94,7 +94,7 @@ for f in (14, 30, 39.6, 50.4, 64, 77, 103, 118, 134, 149, 165, 195, 211, 228, 24
 # the harbour stairs, the quay, swan boats
 x, z = P(rw(HARB), HARB); L.put(A + "arch", x, z, out(HARB), Y=T1, s=1.3); x, z = P(rw(HARB) + 9.6, HARB); L.put(A + "stairs", x, z, out(HARB), Y=41.15); x, z = P(rw(HARB) + 3.2, HARB); L.put(A + "terrace_wall", x, z, out(HARB), Y=T1 - 4, sx=.84, clear=False)
 qx, qz = 158, 158
-L.run("town/gullsrest/quay", [P(213.6, f) for f in (38.6, 45, 51.4)], 8, Y=41.2)
+L.run("town/gullsrest/quay", [P(213.6, f) for f in (38.6, 45, 51.4)], 8, Y=38.75)
 for s, a in ((9, 30), (-9, 60)): x, z = P(219, HARB + s * .45); L.put(A + "swan_boat", x, z, out(HARB) + 80, Y=40, bob=.12)
 for s in (-1, 1): x, z = P(211, HARB + s * 5.2); L.put(A + "lamp", x, z, out(HARB), Y=41.2)
 x, z = P(208, HARB + 4.2); goods(L, x, z, 6); x, z = P(217.4, HARB - 1); L.put("props/rowboat", x, z, 20, Y=39.95, bob=.1); x, z = P(208.5, HARB - 4.4); L.put("props/fish_rack_a", x, z, 45); L.put("props/crate_b", x + 1.8, z - .9)

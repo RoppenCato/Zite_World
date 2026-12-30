@@ -183,7 +183,7 @@ class Lay:
         todo = [st]; seen[st] = True; up = .52
         FL = Fl.tolist(); OK = ok.tolist(); SE = seen.tolist()
         while todo:
-            i, k = todo.pop(); y = FL[i][k]; a, b = divmod(i, n)
+            i, k = todo.pop(); y = FL[i][k]; a, b = divmod(i, n); ground = k == 0
             for da, db in ((0, 1), (0, -1), (1, 0), (-1, 0)):
                 p, q = a + da, b + db
                 if not (0 <= p < n and 0 <= q < n): continue
@@ -191,7 +191,7 @@ class Lay:
                 for h in range(K):
                     e = FL[j][h]
                     if e != e: break
-                    if e <= y + up and (best is None or e > FL[j][best]): best = h
+                    if e <= y + (.62 if ground and h == 0 else .37) and (best is None or e > FL[j][best]): best = h
                 if best is not None and OK[j][best] and not SE[j][best] and FL[j][best] > y - 3: SE[j][best] = True; todo.append((j, best))
         self.seen = np.array(SE); good = True
         for name, s in self.spots.items():

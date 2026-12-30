@@ -99,7 +99,7 @@ def _(m, i):
 
 @K(["town/hearthglade/rope_bridge", "town/lanternroot/rope_bridge"], 300)
 def _(m, i):
-    L = 8 if "hearth" in i else 10; deck(m, L, 1.8, -.55, "c99a68", "rope", posts_=False, thick=.09)
+    L = 8 if "hearth" in i else 10; deck(m, L, 1.8, -.55, "c99a68", "rope", posts_=False, thick=.09); m.solids = [["b", 0, 0, 0, .95, L / 2, -.19, 0]] + [["b", s * 1.0, 0, 0, .08, L / 2, -.3, .67] for s in (-1, 1)]
 
 
 @K("town/hearthglade/log_bench")
@@ -1194,3 +1194,14 @@ def _(m, i):
 
 @K("town/aurenhal/bridge_pier", 3000)
 def _(m, i): m.lathe(0, 0, 0, [(3.6, -9, "c8bcc6"), (3.2, -5.5, "e0d4da"), (2.7, -4.8, "f2e8e2"), (2.5, -.9, "f2e8e2"), (3.0, -.5, "fbf4ee"), (3.0, 0, "fbf4ee"), (2.7, .02, "e6dade")], 18); sr(m, 0, 0, 3.0, -9, .02)
+
+
+@K("town/stiltmere/deck", 1200)
+def _(m, i):
+    g = np.random.default_rng(4); [m.box(0, 1.02, -3.75 + k * .5, 8.04, .18, .46, ["8f7458", "a08464", "7d664e"][int(g.integers(3))], bev=.03) for k in range(16)]; [m.box(x, .8, 0, .22, .24, 8.0, "6a5440", bev=.04) for x in (-3.4, 0, 3.4)]
+    [m.lathe(x, -4, z, [(.2, 0, "5c4a3c"), (.17, 5.0, "7a624c")], 7) for x in (-3.4, 0, 3.4) for z in (-3.4, 0, 3.4)]; sb(m, 0, 0, 4.02, 4.02, .8, 1.2)
+
+
+@K("town/anvilrest/great_bell", 900)
+def _(m, i):
+    [m.box(s * 1.9, -1, 0, .7, 6.2, .9, "9a86b4", taper=.12, bev=.1) for s in (-1, 1)]; m.box(0, 5.0, 0, 5.2, .7, 1.1, "b4a0cc", bev=.12); m.box(0, 5.7, 0, 3.0, .4, .8, GOLD, bev=.08); m.lathe(0, 2.6, 0, [(1.25, 0, GOLD), (1.15, .2, GOLD), (.85, .7, "f0c860"), (.7, 1.5, GOLD), (.35, 2.0, GOLD), (.1, 2.15, GOLD)], 16); m.ball(0, 2.55, 0, .24, "8a6a30", 8); m.box(0, 4.7, 0, .16, .4, .16, "6a5440"); [sb(m, s * 1.9, 0, .4, .5, -1, 5.7) for s in (-1, 1)]

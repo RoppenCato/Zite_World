@@ -19,6 +19,7 @@ func play() -> void:
 		await _open("talents", c, "talents", _talents)
 		if _wanted("trainer"): await _trainer(c)
 		if _wanted("shop"): await _shop(c)
+		if _wanted("craft"): await _craft(c)
 	await _open("map", "map", "map", _map)
 	if _wanted("quests"): await _quests()
 	if _wanted("talk"): await _talk()
@@ -343,6 +344,15 @@ func _shop(c: String) -> void:
 	click(_row("shop", "").get_global_rect().get_center())
 	await secs(0.2)
 	want(Sheet.coins == coins and _place("%s_feet_11" % c) >= 0, "and it can be had back for the same")
+	Ui.close()
+
+## The smith for the one, the tailor for the other: packs.gd goes into it, here it only stands with the rest.
+func _craft(c: String) -> void:
+	Ui.open("craft", {"who": "smith" if c == "warrior" else "tailor", "npc": "Edda" if c == "warrior" else "Tilly Thimble"})
+	await secs(0.5)
+	want("craft" in Ui.shown, "the craft board is open")
+	_whole("craft")
+	await pic(c + "_craft")
 	Ui.close()
 
 func _map() -> void:

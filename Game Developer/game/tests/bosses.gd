@@ -462,6 +462,7 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 			var N := Does.num(k)
 			if N.kind in ["cast", "channel"] and not N.get("moves", false) and (way != Vector3.ZERO or hot) or h.has(k) or N.aim == "round" and u.far(h) > 4.0: continue
 			if k == "w_second_wind" or Does.soon(k) > 0.0 or Does.why_not(N, u): continue
+			if k == "w_armorbreaker" and float(u.aura(k).get("left", 0.0)) > 3.0: continue      # it does not grow by being laid again, and he sees that it lies there
 			if Combat.use(k, u.at if N.aim in ["place", "line"] else null):
 				pressed = 0.35
 				break

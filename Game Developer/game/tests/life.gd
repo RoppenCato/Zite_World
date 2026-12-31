@@ -250,6 +250,7 @@ func _duel(level: int, ids: Array, at: int) -> void:
 	var mean := 0.0
 	for x: int in took: mean += float(x) / n
 	say("level %d %s against %s of level %d%s: %.1f s, struck off him %.0f %% (each: %s), left at the end: %s, %d falls in %d" % [level, Sheet.cls, " and ".join(ids), at, " " + str(Main.args.rank) if Main.args.has("rank") else "", time, mean, took, left, falls - fell, n])
+	if tree: for l: String in Plays.told(tree): say("   %s: %s" % [tree, l])
 	now = []
 
 ## The middle of the levels of those who live there.

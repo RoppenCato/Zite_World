@@ -65,6 +65,23 @@ What was promised stands in `docs/additions.md`; here is how it is made.
 Auras out of it are whole: hand them to `Combat.lay`. Their fields: `of`, `tick` with `dot` (harm each bite) or `heal_pct` (percent each bite), `bleed`, `slow`, `root`, `frozen`, `stun`, `most`, `armour` (share of armour gone, each stack), `takes {school or "bleed" or "all": share more}`, `guard` (share of harm kept off), `throws`, `shield`, `free` (nothing holds him), `still`, `stats` and `mods` (they work by lying on him: `Sheet` reads the hero's auras).
 `Bus.aura_on` and `aura_off` of the hero make the sheet reckon anew; whoever changes stacks or lays one without telling Bus calls `Sheet.stale()`.
 
+## Her own attack: staff and wand (Robin, 2026-12-31)
+
+"Wand is faster but do less damage, staff is slow but does more damage. They both do way less than spells tho." How it goes on by itself: `combat.md` (Neil). How much it does: `shot` of staff and wand in `items.json`, the share of her power that goes into the sparks (`Sheet.shot()`). The shares are mine.
+
+| Level | Staff: one spark | every | a second, of her basic spell | Wand (with an orb): one spark | every | a second, of her basic spell |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5 | 8 | 3.0 s | 20 % | 4 | 1.8 s | 17 % |
+| 20 | 19 | 3.0 s | 20 % | 10 | 1.8 s | 16 % |
+| 40 | 59 | 3.0 s | 18 % | 29 | 1.8 s | 15 % |
+| 60 | 182 | 3.0 s | 18 % | 90 | 1.8 s | 15 % |
+
+- In common things, no talents. Her basic spell: of Fireball, Frostbolt and Thunderbolt the one that does most (`Rules.basic_spell()`, `Rules.a_second(id)`), its burn reckoned in. The skill's card says the share as she is now: talents for her spells make it smaller.
+- The staff's spark is twice the wand's and a fifth more a second; the orb gives wand and orb the same harm in spells as the staff.
+- The card of a staff or wand says what it adds to her harm a second, as an orb's does, no longer "so much a blow": her spells draw on it, the sparks take only their share. A scroll on it likewise.
+- `rules_check` holds the numbers at 5, 20, 40 and 60 (`sh tools/rules.sh shot` prints them). `sim` does not see the sparks at all: its magician never runs out of mana. Only real fights tell (`life`, with `shot=0.6` for the old share, `hands=one` for wand and orb).
+@@FIGHTS@@
+
 ## Hooks: what Combat plays itself (Neil)
 
 `Rules.hook(id)`; talents give `v`, `w` and `dmg` where harm is meant, trinkets their own numbers.
@@ -148,7 +165,7 @@ An older save whose points no longer stand by the rules gets those points back, 
 - `sh tools/play.sh afar C:/folder`: every kind that fights from afar must harm one who stands at its full reach. A bolt without `from` in `minds.gd` flies 14 m and no farther; that was the fault.
 - Wanted (Robin, 2026-12-30: "way too easy"; the numbers mine): 9 to 13 s and 25 to 40 % of his health a fight with one of his level, the first three levels kinder but not free; two at once dangerous, three a mistake. `want_t` and `want_c` in `tools/survey.py`.
 - Bosses: their row in `bosses.json` is a sum; Curt's three factors in `minds.json` (health, plain blows, told blows), measured in real fights (`tests/bosses.gd`), lie over it.
-- `cloth` in a boss's row: how much of its plain blow meets a magician (`Rules.on_cloth`; King 0.4, Bristleback 0.6, Vexweave 0.45, Elderbark 0.5, Gorrok 0.3, Zithrael 1.2). `steel`: which of its blows armour holds off though they have a school (`Rules.is_steel`; Zithrael's sword). Why: `docs/state/mobs.md`, "Why newcomers fell".
+- `cloth` in a boss's row: how much of its plain blow meets a magician (`Rules.on_cloth`; King 0.4, Bristleback 0.6, Vexweave 0.35, Elderbark 0.5, Gorrok 0.3, Zithrael 1.2). `steel`: which of its blows armour holds off though they have a school (`Rules.is_steel`; Zithrael's sword). Why: `docs/state/mobs.md`, "Why newcomers fell".
 - **Who comes to a boss has his points and plays them** (Roland, GD, 2026-12-30): `boss_more` in `curves.json` gives a boss from level 20 on more health by level, blows 1.1 times as hard and 360 s of patience; `own` in it is what one of them has instead (nine have). The results: `docs/state/mobs.md`. `Rules.mob` has it in already, `Rules.boss_more(id, level)` tells it by itself.
 - **Whoever changes a number of the classes or of `curves.json` tells Curt first**: all nineteen bosses are measured on them.
 

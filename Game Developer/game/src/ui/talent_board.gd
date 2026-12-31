@@ -96,6 +96,19 @@ class Tree_ extends Control:
 	func _rect(q: Dictionary) -> Rect2:
 		var x := size.x * 0.5 + (int(q.col) - (_cols - 1) * 0.5) * DX * (1.18 if _cols < 4 else 1.0)
 		return Rect2(roundf(x - PX * 0.5), 62.0 + int(q.row) * DY, PX, PX)
+	## The arrow to a talent from the one it needs: straight down, or along that one's row and then down; it ends before the picture. Empty: it needs none.
+	func way(q: Dictionary) -> PackedVector2Array:
+		var n: String = q.get("needs", "")
+		if n == "" or not by.has(n): return PackedVector2Array()
+		var a := _rect(by[n]).get_center()
+		var b := _rect(q).get_center()
+		var p := PackedVector2Array([a, b]) if absf(a.x - b.x) < 2.0 or absf(a.y - b.y) < 2.0 else PackedVector2Array([a, Vector2(b.x, a.y), b])
+		p[-1] = b - (p[-1] - p[-2]).normalized() * (PX * 0.5 + 9.0)
+		return p
+	## Where the points stand that a talent has.
+	func chip(q: Dictionary) -> Rect2:
+		var r := _rect(q)
+		return Rect2(r.end.x - 21.0, r.end.y - 11.0, 31.0, 19.0)
 	func _draw() -> void:
 		var hue := Color(str(T.get("colour", "8fb0ff")))
 		UiLook.lay(self, "well", Rect2(Vector2.ZERO, size))
@@ -104,19 +117,22 @@ class Tree_ extends Control:
 		UiLook.write(self, str(T.name), Vector2(14, 33), 21, hue.lightened(0.25), UiLook.title, 0.0, 1.5)
 		UiLook.write(self, str(spent()), Vector2(size.x - 14, 34), 24, UiLook.hue("text"), UiLook.strong, 1.0, 1.5)
 		draw_line(Vector2(14, 46), Vector2(size.x - 14, 46), Color(hue, 0.45), 1.5)
+		var stands := {}
+		for q: String in by: stands[int(by[q].row)] = true
+		for row: int in stands:      # at the edge: how many points in the rows above open this one; a row without a talent says nothing
+			var asks := Talents.asks(row)
+			if asks <= 0: continue
+			var opens := Talents.spent(id, row) >= asks
+			UiLook.write(self, str(asks), Vector2(20, 62.0 + row * DY + PX * 0.5 + 5.0), 14, Color(hue.lightened(0.3), 0.85) if opens else UiLook.hue("dim", 0.75), UiLook.strong, 0.5)
 		for q: String in by:      # what stands on what
-			var n: String = by[q].get("needs", "")
-			if n == "" or not by.has(n): continue
-			var a := _rect(by[n]).get_center()
-			var b := _rect(by[q]).get_center()
-			var full := Sheet.talent(n) >= int(by[n].max)
-			var c := UiLook.hue("metal") if full else Color(0.45, 0.5, 0.72, 0.8)
-			var p := PackedVector2Array([a, b]) if absf(a.x - b.x) < 2.0 or absf(a.y - b.y) < 2.0 else PackedVector2Array([a, Vector2(b.x, a.y), b])
-			var end_ := b - (p[-1] - p[-2]).normalized() * (PX * 0.5 + 9.0)
-			p[-1] = end_
+			var p := way(by[q])
+			if p.is_empty(): continue
+			var n: String = by[q].needs
+			var c := UiLook.hue("metal") if Sheet.talent(n) >= int(by[n].max) else Color(0.45, 0.5, 0.72, 0.8)
 			draw_polyline(p, Color(0.02, 0.03, 0.12), 6.0, true)
 			draw_polyline(p, c, 3.0, true)
-			var d := (b - end_).normalized()
+			var end_ := p[-1]
+			var d := (p[-1] - p[-2]).normalized()
 			var e := Vector2(-d.y, d.x)
 			draw_colored_polygon(PackedVector2Array([end_ + d * 8.0, end_ + e * 7.0 - d * 2.0, end_ - e * 7.0 - d * 2.0]), c)
 		for q: String in by:
@@ -128,7 +144,7 @@ class Tree_ extends Control:
 			if open: UiBox.nine(get_canvas_item(), "cell_glow", r.grow(12.0), Color(hue.lightened(0.2), 0.55))
 			UiCells.draw_place(self, r, {"icon": t.get("icon", q), "rarity": "", "tint": Color.WHITE if has or open else Color(0.66, 0.68, 0.80)}, q == _on)
 			if has == most: UiBox.nine(get_canvas_item(), "cell_rim", r, UiLook.hue("metal"))
-			var k := Rect2(r.end.x - 21.0, r.end.y - 11.0, 31.0, 19.0)
+			var k := chip(t)
 			UiLook.lay(self, "chip", k)
 			UiLook.write(self, "%d/%d" % [has, most], k.get_center() + Vector2(0, 5), 13, UiLook.hue("metal") if has == most else UiLook.hue("good") if has or open else UiLook.hue("text", 0.85), UiLook.strong, 0.5)
 	func _at(p: Vector2) -> String:

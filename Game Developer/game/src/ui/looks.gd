@@ -42,7 +42,7 @@ static func figure(cls: String, look: Dictionary, items := []) -> Fig:
 		var bare := true
 		if items.is_empty(): items = Data.table("classes")[cls].first.wear.map(func(id: String) -> Dictionary: return Items.make(id))      # what he will wear when he steps into the world, no hat over the hair one chooses
 		for i: Dictionary in items:
-			if i.slot == "weapon": f.hold("R", Hero.arm(i.model))
+			if i.slot == "weapon": f.hold("L" if f.held.has("R") else "R", Hero.arm(i.model))      # a second one, with Warcrime
 			elif i.slot == "offhand": f.hold("arm", Hero.arm(i.model))
 			else:
 				var m := "%s_%s" % [i.slot, "m" if man else "f"]

@@ -21,6 +21,11 @@ func play() -> void:
 		await _open("bag", c, "bag", _bag.bind(c))
 		await _open("book", c, "book", _book)
 		await _open("talents", c, "talents", _talents)
+		if _wanted("trees"): await _trees(c)
+		if _wanted("waits"): await _waits(c)
+		if _wanted("two") and c == "warrior": await _two()
+		if _wanted("cards"): await _cards(c)
+		if _wanted("news") and c == "warrior": await _news()
 		if _wanted("trainer"): await _trainer(c)
 		if _wanted("shop"): await _shop(c)
 		if _wanted("craft"): await _craft(c)
@@ -151,7 +156,7 @@ func _hud(c: String) -> void:
 	Mobs.list.append(more)
 	Combat.aim_at(him)
 	var U := Combat.hero
-	U.auras.append({"id": "w_battle_cry", "name": "Battle Cry", "icon": "w_battle_cry", "left": 1500.0, "of": 1800.0, "stacks": 1, "bad": false, "school": "holy", "text": "You do 10 % more harm."})
+	U.auras.append({"id": "w_battle_cry", "name": "Battle Cry", "icon": "w_battle_cry", "left": 1500.0, "of": 1800.0, "stacks": 1, "bad": false, "school": "holy", "text": "You do 10 % more damage."})
 	U.auras.append({"id": "dazed", "name": "Dazed", "icon": "dazed", "left": 3.2, "of": 5.0, "stacks": 1, "bad": true, "school": "physical", "text": "You run at half your pace."})
 	Ui.plate("edda", {"at": h.at + f * 6.0 - Vector3(f.z, 0, -f.x) * 4.5, "name": "Edda", "words": "Smith", "mark": "!"})
 	Ui.head("Sunblossom Valley", "Level 1 to 7")
@@ -304,6 +309,215 @@ func _talents() -> void:
 			want(l.size() == 2 and str(Talents.asks(int(k.by[q].row))) in l[0] and str(k.by[n2].name) in l[1], "%s says what it lacks: %s" % [q, l])
 			break
 	await pic(Sheet.cls + "_talents_empty")
+
+## Warcrime: a great weapon in each hand. Without the talent the off hand's place takes none and says why; with it a right click goes for the weaker one, Shift or a drag into the off hand; arrow, card and craft board go by the weaker.
+func _two() -> void:
+	if not Talents.rows().has("warcrime"): return say("Warcrime is not there yet: two great weapons are not tried")
+	_great("warrior")
+	Sheet.reset_talents()
+	for i in range(Sheet.bag.size() - 1, -1, -1): Sheet.bag[i] = {}
+	var A := Items.make("greatsword_11", "rare")
+	var B := Items.make("greataxe_10", "rare")
+	var C := Items.make("greatmace_12", "epic")
+	Sheet.gear.erase("offhand")
+	Sheet.gear.weapon = A
+	Sheet.give(B)
+	Sheet.stale()
+	Ui.open("character")
+	Ui.open("bag")
+	await _drawn()
+	want(not Sheet.two_great() and not UiBagTools.better(B), "without Warcrime a weaker one is no better")
+	var no := [""]
+	var hear := func(w: String) -> void: no[0] = w
+	Bus.it.refused.connect(hear)
+	await carry(_cell("bag", _place("greataxe_10")), _cell("character", 1, _hands()))
+	await _drawn()
+	want(no[0] != "" and not Sheet.gear.has("offhand"), "and the off hand takes none: %s" % no[0])
+	await pic("two_without")
+	for q: Dictionary in Data.table("talents").berserker.talents: for i in int(q.max): Sheet.put_talent(q.id)
+	want(Sheet.two_great(), "he has Warcrime")
+	Ui.fresh("bag")
+	Ui.fresh("character")
+	await _drawn()
+	want(UiBagTools.better(B), "with it whatever fills the free hand is better")
+	mouse(_cell("bag", _place("greataxe_10")))
+	await _drawn()
+	await pic("two_card_free")
+	click(_cell("bag", _place("greataxe_10")), MOUSE_BUTTON_RIGHT)
+	await _drawn()
+	want(is_same(Sheet.gear.weapon, A) and is_same(Sheet.gear.get("offhand", {}), B), "a right click takes it into the free hand")
+	want(Sheet.stats().get("off", []).size() == 3, "and it has a line of its own on his page (%s)" % [Sheet.stats().get("off")])
+	Sheet.give(C)
+	Ui.fresh("bag")
+	await _drawn()
+	want(UiBagTools.better(C) and is_same(UiBagTools.gives_way(C), B), "a third one is held against the weaker of the two")
+	mouse(_cell("bag", _place("greatmace_12")))
+	await _drawn()
+	await pic("two_page")
+	key(KEY_SHIFT)
+	await _drawn()
+	await pic("two_beside")
+	want(Ui.it.tip._worn.size() == 2, "Shift lays both beside it (%d)" % Ui.it.tip._worn.size())
+	key(KEY_SHIFT, false)
+	click(_cell("bag", _place("greatmace_12")), MOUSE_BUTTON_RIGHT)
+	await _drawn()
+	want(is_same(Sheet.gear.weapon, C) and is_same(Sheet.gear.offhand, A) and _place("greataxe_10") >= 0, "the best goes into his main hand, that one into the other, the weakest into the bag (%s, %s)" % [Sheet.gear.weapon.name, Sheet.gear.offhand.name])
+	want(not UiBagTools.better(B), "which is no better now")
+	await carry(_cell("bag", _place("greataxe_10")), _cell("character", 1, _hands()))
+	await _drawn()
+	want(is_same(Sheet.gear.weapon, C) and is_same(Sheet.gear.offhand, B), "a drag takes it into the off hand all the same")
+	await carry(_cell("bag", _place("greatsword_11")), _cell("character", 0, _hands()))
+	await _drawn()
+	want(is_same(Sheet.gear.weapon, A) and is_same(Sheet.gear.offhand, B), "or into the main hand")
+	await carry(_cell("character", 0, _hands()), _cell("character", 1, _hands()))
+	await _drawn()
+	want(is_same(Sheet.gear.weapon, B) and is_same(Sheet.gear.offhand, A), "and drawn from one hand to the other they change")
+	_whole("character")
+	await pic("two_after")
+	while Sheet.bag_free() > 0: Sheet.give(Items.make("greatsword_01"))
+	Sheet.reset_talents()
+	want(Sheet.news.size() == 1, "no room for the second one, and he shall be told (%s)" % [Sheet.news])
+	Ui.close()
+	await secs(0.5)
+	await pic("two_told")
+	Sheet.news.clear()
+	Ui.it.hud._said.clear()
+	for i in 6: Sheet.bag[i] = {}
+	Sheet._let_go()
+	for q: Dictionary in Data.table("talents").berserker.talents: for i in int(q.max): Sheet.put_talent(q.id)
+	Bus.it.refused.disconnect(hear)
+	Ui.open("craft", {"who": "smith", "npc": "Edda"})
+	var K := Ui.get_panel("craft")
+	for q: Dictionary in K._list: if UiBagTools.great(q.item) and int(q.item.tier) == 12: K._id = q.id
+	K._tier = 12
+	Ui.fresh("craft")
+	await secs(0.4)
+	await _drawn()
+	want(K._hero._own.held.has("R") and K._hero._own.held.has("L"), "the craft board shows him with both")
+	await pic("two_craft")
+	Ui.close()
+
+## What he shall be told once: one after the other, long enough to be read, never while a boss has his bar; and what is told while a board covers the place stands at the foot of that board.
+func _news() -> void:
+	var H: UiHud = Ui.it.hud
+	Ui.close()
+	H.hush()
+	await secs(0.2)
+	Sheet.news.assign(["The talent trees have changed: 12 points are yours again to spend", "Your bag is full: Greataxe of the Fallen King stays in your other hand, but does nothing until there is room for it"])
+	var seen := {}
+	var t := 0.0
+	while t < 24.0 and (Sheet.news or H._said):
+		await secs(0.1)
+		t += 0.1
+		want(H._said.filter(func(q: Dictionary) -> bool: return q.has("for")).size() <= 1, "one at a time") if H._said.size() > 1 else null
+		for q: Dictionary in H._said: if q.has("for"): seen[q.text] = seen.get(q.text, 0.0) + 0.1
+		if absf(t - 1.0) < 0.05: await pic("news")
+	want(seen.size() == 2 and seen.values().all(func(s: float) -> bool: return s > 5.0), "both were told, each long enough: %s" % [seen.values()])
+	Ui.open("talents")
+	await _drawn()
+	want(H.covered().has_area(), "the talents lie over the place where he is told something")
+	Ui.say("Bloodscent needs it", "bad")
+	await _drawn()
+	await pic("news_board")
+	Ui.close()
+	await _drawn()
+	want(not H.covered().has_area(), "and without a board nothing does")
+	H.hush()
+
+func _hands() -> int:
+	var L := Ui.get_panel("character")._cells as Array
+	return L.find(L.filter(func(q: UiCells) -> bool: return q.count == 2)[0])
+
+func _drawn() -> void:
+	await secs(0.2)
+	for k in 2: await get_tree().process_frame
+
+## The longest cards there are, whole on the glass and none of their words cut off.
+func _cards(c: String) -> void:
+	var L := []
+	for a in Rules.abilities(c): L.append([Rules.words(a, Rules.ability(a).ranks.size()).length(), UiCard.ability(a, Rules.ability(a).ranks.size()), a])
+	for t in Talents.ids(c): for q: Dictionary in Data.table("talents")[t].talents: L.append([Talents.words(q.id, 1).length(), UiCard.talent(q, Data.table("talents")[t], ["Needs 20 points in the rows above: you have 3", "Needs Merciless: 1 of 2"]), q.id])
+	var sums := RegEx.create_from_string("([\\d ]+) to ([\\d ]+) damage[^(]{0,60}\\((\\d+) % weapon damage(?: and ([\\d ]+) more)?\\)")
+	var page := roundf(Sheet.weapon_damage())      # what stands on his page
+	var tried := 0
+	var off := []
+	for a in Rules.abilities(c):
+		var m := sums.search(Rules.words(a, Rules.ability(a).ranks.size()))
+		if m == null: continue
+		tried += 1
+		var n := func(i: int) -> float: return float(m.get_string(i).replace(" ", ""))
+		var is_: float = (n.call(1) + n.call(2)) * 0.5
+		var by: float = page * n.call(3) / 100.0 + n.call(4)
+		if absf(is_ - by) > page * 0.006 + 1.5: off.append("%s: %s, but %.0f" % [a, m.get_string(), by])
+	want(tried > 6 and off.is_empty(), "%d cards can be reckoned with the %d on his page %s" % [tried, page, off])
+	L.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+	Ui.close()
+	for i in 6:
+		mouse(Ui.stage().get_center() - Vector2(0, 200))
+		Ui.it.tip.lay(L[i][1])
+		await _drawn()
+		var r := Ui.it.tip.get_global_rect()
+		want(Rect2(Vector2.ZERO, Ui.size()).encloses(r) and r.size.y < 420.0, "%s: %d letters on a card of %d x %d" % [L[i][2], L[i][0], r.size.x, r.size.y])
+		if i < 3: await pic("%s_longest_%d" % [c, i])
+	Ui.it.tip.away()
+
+## Waits of minutes on the keys ("30m", "4m"), of seconds, and what has charges; and one that is always at work tells in the book and on its card when it is there again.
+func _waits(c: String) -> void:
+	var L := ["w_worldbreaker", "w_charge", "w_ancestors", "w_cyclone", "w_titan"] if c == "warrior" else ["m_cataclysm", "m_blink", "m_stormcaller", "m_time_warp", "m_ice_lance"]
+	var secs_ := [1800.0, 260.0, 95.0, 48.0, 7.4]
+	var had := Sheet.bar.duplicate()
+	for i in L.size():
+		Sheet.set_bar(i, L[i])
+		var uses := maxi(1, int(Rules.numbers(L[i], 1).uses))
+		for k in uses: Does.wait(L[i], secs_[i] / uses)
+	await secs(0.2)
+	for k in 2: await get_tree().process_frame
+	for q: Array in [[1800.0, "30m", "30 min"], [260.0, "4m", "4 min"], [95.0, "2m", "2 min"], [89.0, "89", "89 s"], [7.4, "8", "8 s"], [0.8, "0.8", "0.8 s"], [7300.0, "2h", "2 h"]]: want(UiLook.time(q[0]) == q[1] and UiLook.lasts(q[0]) == q[2], "%.1f s is said as %s and %s (%s, %s)" % [q[0], q[1], q[2], UiLook.time(q[0]), UiLook.lasts(q[0])])
+	await pic(c + "_waits")
+	if c == "warrior":
+		Does.wait("w_unbroken", 1200.0)
+		Ui.open("book")
+		Ui.get_panel("book").tab = "other"
+		Ui.get_panel("book").fresh()
+		await secs(0.2)
+		for k in 2: await get_tree().process_frame
+		var s: Array = Ui.get_panel("book").find_children("*", "Control", true, false).filter(func(q: Control) -> bool: return "rank" in q and not q.is_queued_for_deletion() and q.id == "w_unbroken")
+		if want(s.size() == 1, "Unbroken stands in the book"):
+			mouse((s[0] as Control).get_global_rect().get_center())
+			await secs(0.2)
+			want(UiCard.ability("w_unbroken").lines.any(func(l: Dictionary) -> bool: return l.l == "Ready in 20 min"), "and tells when it is there again")
+			await pic(c + "_waits_book")
+		Ui.close()
+	Does.waits.clear()
+	for i in 24: Sheet.set_bar(i, had[i])
+
+## Nothing over another in any of the six trees: talents, their points, the arrows, the numbers at the edge, the name.
+func _trees(c: String) -> void:
+	Ui.open("talents")
+	for full: bool in [false, true]:
+		if full: _great(c)
+		else: Sheet.reset_talents()
+		Ui.open("talents")
+		await secs(0.4)
+		for k in 2: await get_tree().process_frame
+		_whole("talents")
+		for t: Control in Ui.get_panel("talents")._trees:
+			var L: Array = t.by.values()
+			var bad := []
+			for i in L.size():
+				var r: Rect2 = t._rect(L[i])
+				var own := r.merge(t.chip(L[i]))
+				if not Rect2(Vector2(34, 50), t.size - Vector2(38, 54)).encloses(own): bad.append("%s hangs out" % L[i].id)
+				for j in L.size():
+					if j > i and own.grow(3.0).intersects(t._rect(L[j]).merge(t.chip(L[j]))): bad.append("%s over %s" % [L[i].id, L[j].id])
+					var w: PackedVector2Array = t.way(L[j])
+					if L[j].id == L[i].id or L[j].get("needs", "") == L[i].id: continue
+					for k in range(1, w.size()): for m in 21: if own.grow(3.0).has_point(w[k - 1].lerp(w[k], m / 20.0)) and not "the arrow to %s through %s" % [L[j].id, L[i].id] in bad: bad.append("the arrow to %s through %s" % [L[j].id, L[i].id])
+			want(bad.is_empty(), "%s, %s: nothing lies over another %s" % [t.id, "full" if full else "empty", ", ".join(bad)])
+			var name_ := UiLook.wide(str(t.T.name), 21, UiLook.title)
+			want(name_ < t.size.x - 60.0, "%s: its name has room" % t.id)
+		await pic("%s_trees%s" % [c, "" if full else "_empty"])
+	Ui.close()
 
 func _trainer(c: String) -> void:
 	Sheet.make("Pupil", c, {"sex": "m"})

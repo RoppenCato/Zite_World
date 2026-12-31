@@ -522,7 +522,6 @@ static func _may(u: Unit) -> bool: return u != null and u.foe and not u.dead and
 
 func _breath(dt: float, to: Unit) -> void:
 	_breathes -= dt
-	if flames(): _alight(to)
 	if _breathes > 0.0 or _t < 0.5: return
 	var B := Rules.dragon(breathes())
 	if B.is_empty(): return
@@ -538,21 +537,16 @@ func _breath(dt: float, to: Unit) -> void:
 		Fx.play("dawnling_breath_" + str(B.school), {"from": spot("mouth"), "to": to, "t": 0.22, "school": B.school, "level": Sheet.level})
 		Combat.later(0.2, _burns.bind(B, to)))
 
-## Whom the dragon of flame is at burns: as its breath burns, but without an end while it is there, and two seconds more.
-func _alight(to: Unit) -> void:
-	if not _may(to) or at.distance_to(to.chest()) > NEAR + to.r: return
-	var a := to.aura("sunfire")
-	if a:
-		a.left = a.of
-		return
-	var L: Array = Rules.dragon("fire").get("lays", [])
-	if L: Combat.lay(to, {"id": "sunfire", "name": "Sunfire", "icon": "sunfire", "school": "fire", "of": 2.0, "tick": L[0].tick, "dot": L[0].dot, "bad": true, "src": _him(), "text": Talents.words("sunfire"), "fx": Fx.play("sunfire_burn_aura", {"unit": to, "school": "fire"})})
-
 ## Its breath comes there. It is his: told, counted and paid as his own, but it sets off none of his trinkets.
 func _burns(B: Dictionary, to: Unit) -> void:
 	if not _may(to): return
 	_strikes(B, to, 1.0)
-	for a: Dictionary in B.lays: if not to.dead and not flames(): Combat.lay(to, a.merged({"src": _him()}))
+	for a: Dictionary in B.lays:      # Sunfire (Rules.dragon): it burns longer than one breath to the next, so it burns as long as he is at it, and takes more from all fire
+		if to.dead: continue
+		var o := a.merged({"src": _him()})
+		if a.id == "sunfire" and not to.has("sunfire"): o.fx = Fx.play("sunfire_burn_aura", {"unit": to, "school": "fire"})
+		if a.id == "sunfire": o.text = "Takes %s %% more damage from fire." % Rules.num(float(Extras.on("sunfire").get("v", 0.0)))
+		Combat.lay(to, o)
 	if B.jump.is_empty(): return
 	var done: Array[Unit] = [to]
 	for i in int(B.jump.n):

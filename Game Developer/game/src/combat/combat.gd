@@ -353,8 +353,8 @@ static func _auras(u: Unit, dt: float) -> void:
 
 ## What burns or bleeds bites; part: so much of a bite.
 static func _bite(u: Unit, a: Dictionary, part := 1.0) -> void:
-	var B: Dictionary = Rules.bite(a, dice) if a.get("src") == hero else {"amount": float(a.dot) * int(a.get("stacks", 1)), "crit": false}
-	harm(a.get("src"), u, B.amount * part, {"id": a.id, "school": a.school, "dot": true, "crit": B.crit, "bleed": a.get("bleed", false)})
+	var B: Dictionary = Rules.bite(a, dice, part) if a.get("src") == hero else {"amount": float(a.dot) * int(a.get("stacks", 1)) * part, "crit": false}
+	harm(a.get("src"), u, B.amount, {"id": a.id, "school": a.school, "dot": true, "crit": B.crit, "bleed": a.get("bleed", false)})
 
 static func _beat(u: Unit, a: Dictionary) -> void:
 	var n := int(a.get("stacks", 1))

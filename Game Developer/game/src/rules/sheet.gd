@@ -155,7 +155,8 @@ static func stats() -> Dictionary:
 	o.power = dps + float(s[C.main]) * float(T.power_each) * Rules.his_harm()      # the weapon has it in its own numbers
 	o.crit_mult = float(T.crit_mult) + s.crit_harm / 100.0
 	o.run = 1.0 + s.run / 100.0
-	o.dps = [o.power * speed * 0.8, o.power * speed * 1.2, speed]
+	var part := shot() if cls == "magician" else 1.0
+	o.dps = [o.power * speed * 0.8 * part, o.power * speed * 1.2 * part, speed]
 	o.held = 1.0 - Rules.share_through(s.armour, level)
 	var shield: bool = gear.get("offhand", {}).get("kind", "") == "shield"
 	o.block = {"chance": 10.0 + s.block if shield else 0.0, "share": 0.4}
@@ -165,6 +166,11 @@ static func stats() -> Dictionary:
 	for k: String in ["strength", "intellect", "stamina", "armour", "crit", "haste", "leech", "guard", "guard_spell", "luck", "swing_haste", "rage_swing", "rage_taken", "ebb", "reach"]: o[k] = s[k]
 	_stats = o
 	return o
+
+## How much of a magician's power goes into the sparks of what she holds: `shot` of its kind in data/items.json; bare hands as a wand.
+static func shot() -> float:
+	var K: Dictionary = Data.table("items").gear.kinds
+	return float(K.get(gear.get("weapon", {}).get("kind", "wand"), K.wand).get("shot", 0.35))
 
 ## What he holds: "two_hands", "shield", or a weapon by its family: "sword" is the greatsword too.
 static func holds(what: String) -> bool:

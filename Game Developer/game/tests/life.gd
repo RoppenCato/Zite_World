@@ -5,6 +5,7 @@ extends Bot
 ##     taste=10: he does not live from level to level: he goes from area to area (those of the levels from= to=, or area=moonpool,silkwood), is set to its level in uncommon things of it, under 8 in common ones (dress=rare: others) and fights ten times; kinds=1: each kind of mob by itself, and what struck him; trace=1: a line each second
 ##     duel=4v5:goblin_scavenger,goblin_scavenger/5v5:meadow_wolf: he, of level 4, against just those two of level 5, ten times, then the next (rank=elite, dress=, n=)
 ##     tree=warlord: his points go down that tree, he presses his skills as it is played (plays.gd) and says at the end of each level or area what he used; the guardian carries his shield. Without it: the class's main tree, whatever is ready, the longest wait first
+##     shot=0.6: so much of her power in the sparks of staff and wand, whatever the table says; hands=one: wand and orb (or sword and shield) whatever the tree
 ##     as=24 with taste: he is of that level in all those areas
 ##     trees=warlord,berserker,guardian as=24,44,59: a row for each tree at each of those levels: taste= fights (10) in two areas, then the whole level lived lives= times (2); "| tree | level | ..." for the table in docs/state/rules.md
 ## He is carried between areas; the way is reckoned at a run (5.4 m/s). What he cannot tell: whether it is fun.
@@ -30,17 +31,20 @@ var last := []           ## what struck him since: "3.2 swing 12"
 var many := 1            ## and how many were at him at once
 var sums := [0, 0.0, 0.0, 0]   ## of the level: fights, seconds, share struck off him, falls
 
+func _hands() -> bool: return Plays.hands(tree) and Main.args.get("hands", "") != "one"
+
 func play() -> void:
 	var cls := str(Main.args.get("class", "warrior"))
 	var from := int(Main.args.get("from", "1"))
 	var to := int(Main.args.get("to", "60"))
 	Save.began = true
 	Sheet.make("Wanderer", cls, {})
+	if Main.args.has("shot"): for k: String in ["staff", "wand"]: Data.table("items").gear.kinds[k].shot = float(Main.args.shot)
 	if Main.args.has("tree"): tree = Plays.tree(cls)
 	if tree: Plays.listen(tree)
 	if from > 1:
 		Sheet.set_level(from)
-		Sheet.outfit(from, "uncommon", Plays.hands(tree))
+		Sheet.outfit(from, "uncommon", _hands())
 		Sheet.learn_all()
 	Bus.it.felled.connect(_felled)
 	Bus.it.hit.connect(_hurt)
@@ -111,7 +115,7 @@ func _taste(from: int, to: int) -> void:
 		only = a
 		var level := int(Main.args.get("as", _level_of(a)))
 		Sheet.set_level(level)
-		Sheet.outfit(level, str(Main.args.get("dress", "common" if level < 8 else "uncommon")), Plays.hands(tree))
+		Sheet.outfit(level, str(Main.args.get("dress", "common" if level < 8 else "uncommon")), _hands())
 		Sheet.learn_all()
 		_grow()
 		await _tastes(level, n)
@@ -198,7 +202,7 @@ func _duel(level: int, ids: Array, at: int) -> void:
 	Mobs.lawless = true
 	var n := int(Main.args.get("n", "10"))
 	Sheet.set_level(level)
-	Sheet.outfit(level, str(Main.args.get("dress", "common" if level < 8 else "uncommon")), Plays.hands(tree))
+	Sheet.outfit(level, str(Main.args.get("dress", "common" if level < 8 else "uncommon")), _hands())
 	Sheet.learn_all()
 	_grow()
 	var c := World.spot("start")

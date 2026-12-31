@@ -24,12 +24,14 @@ var _met := {}      ## how often each thing met him, in all the tries together (
 var _near := 0.0
 var _back := 0.0      ## what the boss gave itself back, times its health
 var _dry := 0.0
+var _did := {}          ## of what his own harm was: {id: harm}
 
 func play() -> void:
 	Save.began = true
 	Camps.on = false
 	Mobs.lawless = true
 	Trial.watches = true
+	if Main.args.has("shot"): for k: String in ["staff", "wand"]: Data.table("items").gear.kinds[k].shot = float(Main.args.shot)      # the share of her power in her sparks, whatever the table says
 	var at := World.spot("start")
 	if Main.args.has("at"): at = Vector3(float(str(Main.args.at).get_slice(",", 0)), 0, float(str(Main.args.at).get_slice(",", 1)))
 	await tp(at.x, at.z)
@@ -47,6 +49,7 @@ func play() -> void:
 	Bus.it.boss_ended.connect(func(u: Unit, won: bool) -> void:
 		ends.append([u.id, won])
 		if not won: gave_up += 1)
+	Bus.it.hit.connect(func(s: Unit, u: Unit, n: float, how: Dictionary) -> void: if s == Combat.hero and u is Mob: _did[str(how.get("id", ""))] = float(_did.get(str(how.get("id", "")), 0.0)) + n)
 	Bus.it.hit.connect(func(s: Unit, u: Unit, n: float, how: Dictionary) -> void: if u == Combat.hero and s is Mob and how.get("id") == "swing": one_blow = n / u.hp_max)
 	var who: Array = str(Main.args.who).split(",") if Main.args.has("who") else Array(Data.table("bosses").keys()).filter(func(k: String) -> bool: return not k.begins_with("_"))
 	for id: String in who:
@@ -241,6 +244,7 @@ func truly(id: String, at: Vector3) -> void:
 		_near = 0.0
 		_back = 0.0
 		_dry = 0.0
+		_did = {}
 		for i in n:
 			var o := await _bout(id, at, cls)
 			won += 1 if o.won else 0
@@ -253,6 +257,10 @@ func truly(id: String, at: Vector3) -> void:
 
 		if tree: for l: String in Plays.told(tree): say("   %s %s, %s: %s" % [id, cls, tree, l])
 		say("   %s %s, why: met him a minute (each so much of him): %s; it was at him %.0f %% of the time, no mana for %.0f %%; it got back %.2f of its health a try" % [id, cls, ", ".join(list.slice(0, 6).map(func(k: String) -> String: return "%s %.1f (%.3f)" % [k.trim_prefix(id + "_"), _met.get(k, 0) * 60.0 / maxf(1.0, secs_), sums[k] * n / maxf(1.0, _met.get(k, 0))])), _near * 100.0 / maxf(1.0, secs_), _dry * 100.0 / maxf(1.0, secs_), _back / n])
+		var mine: float = _did.values().reduce(func(x: float, y: float) -> float: return x + y, 0.0)
+		var ways := _did.keys()
+		ways.sort_custom(func(x: String, y: String) -> bool: return _did[x] > _did[y])
+		say("   %s %s, his own harm: %s" % [id, cls, ", ".join(ways.slice(0, 9).map(func(k: String) -> String: return "%s %.0f %%" % [k, _did[k] * 100.0 / maxf(1.0, mine)]))])
 		say("   %s %s, worst blow %s; came: %s; hurt by: %s" % [id, cls, _heaviest(), ", ".join(_came.keys().map(func(k: String) -> String: return "%s %d" % [k, _came[k]])), ", ".join(list.slice(0, 7).map(func(k: String) -> String: return "%s %.2f" % [k, sums[k]]))])
 
 ## adds=1 (or adds=dragon,elixir,scrolls): what Robin added on 2026-12-30, the most anyone has of it without luck: five sure scrolls on every piece, the elixir of might of his level, and from 30 on the dawnling beside her.

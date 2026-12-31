@@ -4,9 +4,15 @@ from things_arms import *
 from glb import Glb, up as up_
 G_ = {}
 def down(p): p = np.asarray(p, float); return np.stack([p[..., 0], -p[..., 2], p[..., 1]], -1)      # from the file's room to ours
+def ours(g, clip):
+    """a movement of our own hero ('z:swing_2h_a'), on the bones of the one the figures are cut from: they are the same"""
+    z = G_.setdefault('z', Glb(os.path.join(ROOT, 'out', 'game', 'models', 'hero', 'hero_m.glb'))); F_ = z.clip(clip); bare = lambda n: (n or '').replace('mixamorig:', ''); at_ = {bare(q.get('name')): i for i, q in enumerate(z.nodes)}; o = np.repeat(np.array(g.rest()[0])[None], len(F_), 0)
+    for i, q in enumerate(g.nodes):
+        if bare(q.get('name')) in at_: o[:, i] = F_[:, at_[bare(q['name'])]]
+    return o
 def fig(clip, t, hold=None, left=None, helm='great', plate=True, cape=None, fists='RL', kh=1.12, col='#3a3f66', legs=1.0, robe=False, extra=()):
     """the hero in one moment of a movement: hold, left: lists of Parts (made standing on z, grip at the nought); helm: great, horned, hood, hat or None"""
-    g = G_.setdefault('h', Glb('C:/dev/Baldr/library/models/figures/hero.glb')); a = G_.setdefault('a', Glb('C:/dev/Baldr/library/models/figures/armour.glb')); ix = {q.get('name'): i for i, q in enumerate(g.nodes)}; F_ = g.clip(clip); G = F_[min(len(F_) - 1, int(round(t * 30)))]; Rst = g.rest()[0]; L = []
+    g = G_.setdefault('h', Glb('C:/dev/Baldr/library/models/figures/hero.glb')); a = G_.setdefault('a', Glb('C:/dev/Baldr/library/models/figures/armour.glb')); ix = {q.get('name'): i for i, q in enumerate(g.nodes)}; F_ = g.clip(clip) if ':' not in clip else ours(g, clip[2:]); G = F_[min(len(F_) - 1, int(round(t * 30)))]; Rst = g.rest()[0]; L = []
     names = ['body', 'armL', 'armR', 'face', 'trousers', 'shoes', 'tunic', 'fistR' if 'R' in fists else 'looseR', 'fistL' if 'L' in fists else 'looseL']
     if helm: names.remove('face')
     for i, q in enumerate(g.nodes):

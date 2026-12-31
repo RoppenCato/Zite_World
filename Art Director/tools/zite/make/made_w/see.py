@@ -32,7 +32,7 @@ def main(a):
         p = '%s/try/made_warrior_%s.glb' % (WORK, t); q = '%s/made_warrior_%s.glb' % (OUT, t); return p if K.get('try') and os.path.exists(p) else q
     def job(over, wear, shots, t='00'):
         hold = {}
-        if K.get('hold'): W = AD + '/out/game/models/weapons/'; hold = {s: [W + '%s_%s.glb' % (k, t.lstrip('w'))] for s, k in (('R', K.get('right', 'sword')), ('L', K.get('left', 'shield'))) if os.path.exists(W + '%s_%s.glb' % (k, t.lstrip('w')))}
+        if K.get('hold'): W = AD + '/out/game/models/weapons/'; hold = {s: [W + '%s_%s.glb' % (k, t.lstrip('w'))] for s, k in (('R', K.get('right', 'sword')), ('arm', K.get('left', 'shield'))) if os.path.exists(W + '%s_%s.glb' % (k, t.lstrip('w')))}
         return {'glb': man, 'w': w, 'h': h, 'wear': wear, 'drop': [], 'over': over, 'dye': {'hair_' + hair: 'c98b4a' if sx == 'm' else 'b4543a', 'brows_' + face: 'a06a3a', **({'body': K['skin']} if K.get('skin') else {})}, 'far': [], 'hold': hold, 'night': float(K.get('night', 0)), 'clear': False, 'air': False, 'post': False, 'lift': False, 'shots': shots}
     def shot(v, clip, t, label, high, mid): f = '%s/%04d.png' % (tmp, len(cells)); y, p = look.view(v); return f, {'file': f, 'clip': clip, 't': t, 'yaw': y, 'pitch': p, 'high': high, 'mid': mid, 'root': True}, label
     def skin(t): return ['body'] + (['under'] if K.get('under') else []) + ['%s_%s' % (q, face) for q in ('face', 'eyes', 'iris', 'brows')] + ([] if (HEADW if t[0] == 'w' else HEADS).get(('' if t[0] == 'w' else 'made_') + 'warrior_' + t.lstrip('w'), {}).get('hides_hair') else ['hair_' + hair])

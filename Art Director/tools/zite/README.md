@@ -46,4 +46,6 @@ Make the first thing all the way, look at it large and at the game's size, mend 
 - `four.py`: in `tail_` (and `tup` of the gaits) a POSITIVE `up` lowers the tail. It stays so, for finished beasts were judged with it: give a negative number to lift it, and look at the run from the side.
 - `fall_dead` and `rise` lent to a body much larger or smaller than a man go into the earth: call `m.ground('fall_dead')` after lending.
 
+**Movements**: `make/moves/more.py` makes them (its top says how), `make/hero/add_clips.py` puts new ones into the finished heroes without touching anything else, `make/moves/blow.py` and `plate.py` measure a blow and what the weapon goes through, `make/moves/film.py` makes a film for Robin's phone.
+
 **Checks for figures** (`see/`): `drift.py file.glb` shows movements that walk away from their place; `whole.py file.glb` gives every bone that moves at all a track in every movement (rig.py's `save` does it by itself now): Godot's import throws away tracks that lie at rest, and the bone keeps the pose of the movement before. `dress.py` pictures the hero in his armour.

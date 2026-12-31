@@ -21,3 +21,4 @@ All of it lies as the game wants it in `out\game\sounds\`. **Delivered** means m
 | The great crystal calls her | `sfx\zw\dawn.py` | `out\drop-15-the-great-one-calls\` | delivered 2026-12-30 |
 | After round 1: the roll, whom he means, the map's leaves, the mounts' run and calls, more swings | `steel.py`, `glass.py`, `mounts.py` | `out\drop-16-first-round\` | delivered 2026-12-30 |
 | His own blows: swings and hits by weapon, what he takes himself, staff and wand; the foes' cries set under his blow | `steel.py`, `spells.py`, `mobs.py` | `out\drop-17-his-own-blows\` | delivered 2026-12-31 |
+| Robin's new talents and skills: Bladestorm, the breath of Second Wind, Executioner, Static Overload, Cold Blood, the wild phoenix, Sunfire; Storm of Steel anew | `talents.py`, `steel.py` | `out\drop-18-talents\` | delivered 2026-12-31 |

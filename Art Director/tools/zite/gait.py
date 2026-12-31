@@ -24,8 +24,8 @@ def foot(k, speed, u):
     z = curve([(0, V(b)), (.10, V(b - w * .035)), (.55, V(b + (a - b) * .52)), (.90, V(a + w * .030)), (1, V(a))], q)[0]
     y = curve([(0, V(0)), (.34, V(k['lift'])), (.66, V(k['lift'] * .50)), (.88, V(.045 + k['lift'] * .06)), (1, V(max(0, -math.sin(math.radians(k['land']))) * heel))], q)[0]
     pitch = curve([(0, V(k['off'] * .62)), (.26, V(k['off'])), (.62, V(k['off'] * .30)), (.90, V(k['land'] * .9)), (1, V(k['land']))], q)[0]; return y, z, pitch, curve([(0, V(k['off'] * .53)), (.22, V(4)), (1, V(0))], q)[0]
-def gait(p, name, speed, kind=None, **more):
-    """writes the clip `name` for the Person p; more: anything of KIND, to be changed"""
+def gait(p, name, speed, kind=None, rounds=1, **more):
+    """writes the clip `name` for the Person p; more: anything of KIND, to be changed; rounds: so many rounds of two steps in the one clip (for something slower that goes on over them)"""
     k = {**KIND[kind or name], **more}
     def f(t, u, v):
         c, s = math.cos(TAU * u), math.sin(TAU * u); v[AT['hr']] = [-k['yaw'] * math.cos(TAU * (u + .03)), k['lean'] * .55, k['roll'] * math.sin(TAU * (u - .02))]; v[AT['c']] = [k['twist'] * math.cos(TAU * (u - .02)), k['lean'], -k['side'] * s]; v[AT['hd']] = [k['twist'] * .12 * c, k['lean'] * .22 + 1.2 * math.cos(2 * TAU * u), -k['side'] * .25 * s]
@@ -38,7 +38,7 @@ def gait(p, name, speed, kind=None, **more):
         v[AT['sh']] = [1.5 * c, -4 * c, -1.5 * c, 4 * c]
         if k['low'] is None: p.straight(v, .992)
         else: v[AT['h']][1] = -k['low'] - k['bob'] * math.cos(2 * TAU * (u - k['on'] / 2 + .01))
-    n = max(2, round(k['secs'] * 30)); p.clip(name, n / 30, [(0, {}), (n / 60, {})], more=lambda t, u, v: f(t, t * 30 / n, v)); print('             made for %.2f m/s, %.2f m a round' % (speed, speed * n / 30))
+    n = max(2, round(k['secs'] * 30)); p.clip(name, n * rounds / 30, [(0, {}), (n * rounds / 60, {})], more=lambda t, u, v: f(t, t * 30 / n, v)); print('             made for %.2f m/s, %.2f m a round' % (speed, speed * n / 30))
 # ---------------------------------------------------------------- four legs
 # when each foot lands: hind left, fore left, hind right, fore right
 STEP = {'walk': dict(order=dict(hL=0, fL=.25, hR=.5, fR=.75), on=.64, lift=.13, bend=1.2, nod=2.2, bob=.010), 'trot': dict(order=dict(hL=0, fR=.02, hR=.5, fL=.52), on=.44, lift=.20, bend=1.5, nod=1, bob=.022), 'run': dict(order=dict(hL=0, hR=.11, fL=.46, fR=.58), on=.27, lift=.30, bend=11, nod=5, bob=.045)}

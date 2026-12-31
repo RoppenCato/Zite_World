@@ -10,18 +10,20 @@ static func him() -> Hero: return Hero.it
 
 # ---------------------------------------------------------------- the common parts of a blow
 
-static func swing(W: Dictionary, to: Unit) -> void:
-	var quick := clampf(2.4 / maxf(0.6, Does.swing_of), 0.85, 1.7) if Hero.it.grip != "2h" else clampf(3.2 / maxf(0.8, Does.swing_of), 0.85, 1.6)
-	Heard.swing(0.7, Moves.play("swing", {"to": to, "quick": quick, "on": func() -> void: _swung(W, to)}))
+## off: the great weapon in his other hand strikes (Warcrime), by its own numbers, with its own sound and its own fire.
+static func swing(W: Dictionary, to: Unit, off := false) -> void:
+	var of := Does.off_of if off else Does.swing_of
+	var quick := clampf(3.2 / maxf(0.8, of), 0.85, 1.6) if Hero.it.grip == "2h" else clampf(2.6 / maxf(0.6, of), 0.75, 1.5) if Hero.it.twin else clampf(2.4 / maxf(0.6, of), 0.85, 1.7)
+	Heard.swing(0.7, Moves.play("swing_off" if off else "swing", {"to": to, "quick": quick, "off": off, "on": func() -> void: _swung(W, to, off)}), off)
 	_close(to)
 
-static func _swung(W: Dictionary, to: Unit) -> void:
+static func _swung(W: Dictionary, to: Unit, off: bool) -> void:
 	if not _there(to): return
-	var n := Does.hit(W, to, 1.0, {"id": "swing"})
-	Does.swung(n)
+	var n := Does.hit(W, to, 1.0, {"id": "swing", "off": true, "part": "off"} if off else {"id": "swing"})
+	Does.swung(n, off)
 	Extras.swung(to, n)
 	var T := me().aura("w_titan")
-	if T: titan_wave(T)
+	if T: titan_wave(T, 0.5 if off else 1.0)
 
 ## He is still close enough as the blow lands.
 static func _there(to: Unit) -> bool: return to != null and not to.dead and to.far(me()) < Does.reach() + 2.2
@@ -101,7 +103,7 @@ func w_iron_skin(N: Dictionary, _to: Unit, _at: Vector3) -> void: shout(N, {"fx"
 const BREATHES := 2.0              ## seconds a breath takes
 func w_second_wind(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 	shout(N, {"text": "You get your breath back: you heal, and walk 60 % slower. Charge or a dodge ends it.", "fx": Fx.play("w_second_wind_aura", {"unit": me(), "t": float(N.own[0].of)}), "on_end": func(_u: Unit, _how: String) -> void: Combat.never("breath")})
-	for i in roundi(float(N.own[0].of) / BREATHES): Combat.later(0.25 + i * BREATHES, func() -> void: Heard.play("w_second_wind_breath", null, 0.9, 1.0, "hero_gasp"), "breath")
+	for i in roundi(float(N.own[0].of) / BREATHES): Combat.later(0.25 + i * BREATHES, func() -> void: Heard.play("w_second_wind_breath", null, 0.9, 1.0, "water_breath"), "breath")
 func w_aegis(N: Dictionary, _to: Unit, _at: Vector3) -> void: shout(N, {"fx": Fx.play("w_aegis_aura", {"unit": me(), "r": 1.9})})
 
 ## He is there: over the ground, not through it. What stops him on the way takes the blow from him, not the rage.
@@ -200,7 +202,7 @@ func w_titan(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 	for u in Combat.near(me().at, 6.0): Combat.throw(u, me().at, 1.5)
 
 ## While he is a giant every swing sends out a wave.
-static func titan_wave(T: Dictionary) -> void:
+static func titan_wave(T: Dictionary, k := 1.0) -> void:
 	var G: Dictionary = T.get("wave", {})
 	if G.is_empty(): return
 	var h := me()
@@ -211,7 +213,7 @@ static func titan_wave(T: Dictionary) -> void:
 	var i := 0
 	for u in Combat.near(h.at, r):
 		if absf(angle_difference(h.yaw, atan2(u.at.x - h.at.x, u.at.z - h.at.z))) > deg_to_rad(float(G.get("arc", 140.0))) * 0.5: continue
-		Does.hit(N.merged({"min": G.min, "max": G.max}, true), u, 1.0, {"among": 1 + i, "still": true})
+		Does.hit(N.merged({"min": G.min, "max": G.max}, true), u, k, {"among": 1 + i, "still": true})
 		Combat.throw(u, h.at, 0.5)
 		i += 1
 		if i >= int(G.get("most", 6)): break
@@ -292,7 +294,7 @@ func w_blood_frenzy(N: Dictionary, to: Unit, _at: Vector3) -> void:
 		Combat.later(i * every, func() -> void:
 			if to.dead or me().dead: return
 			Feel.sound("w_blood_frenzy_cast", null, 0.8, 1.0 + i * 0.05, "swish")
-			Moves.play("w_blood_frenzy", {"to": to, "quick": 2.4, "on": func() -> void:
+			Moves.play("w_blood_frenzy", {"to": to, "quick": 2.4, "off": Hero.it.twin and i % 2 == 1, "on": func() -> void:
 				if not _there(to): return
 				var n := Does.hit(N, to, 1.0, {"feel": 0.03 if i < many - 1 else 0.07, "from": me().at})
 				if N.has("leech"): Combat.heal(me(), me(), n * float(N.leech), {"id": "w_blood_frenzy"})}))

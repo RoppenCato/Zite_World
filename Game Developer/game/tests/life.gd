@@ -5,6 +5,7 @@ extends Bot
 ##     taste=10: he does not live from level to level: he goes from area to area (those of the levels from= to=, or area=moonpool,silkwood), is set to its level in uncommon things of it, under 8 in common ones (dress=rare: others) and fights ten times; kinds=1: each kind of mob by itself, and what struck him; trace=1: a line each second
 ##     duel=4v5:goblin_scavenger,goblin_scavenger/5v5:meadow_wolf: he, of level 4, against just those two of level 5, ten times, then the next (rank=elite, dress=, n=)
 ##     tree=warlord: his points go down that tree, he presses his skills as it is played (plays.gd) and says at the end of each level or area what he used; the guardian carries his shield. Without it: the class's main tree, whatever is ready, the longest wait first
+##     builds=16,31,45,60: only what each tree has at those levels: its points, its skills, what he holds; nothing is fought
 ##     shot=0.6: so much of her power in the sparks of staff and wand, whatever the table says; hands=one: wand and orb (or sword and shield) whatever the tree
 ##     as=24 with taste: he is of that level in all those areas
 ##     trees=warlord,berserker,guardian as=24,44,59: a row for each tree at each of those levels: taste= fights (10) in two areas, then the whole level lived lives= times (2); "| tree | level | ..." for the table in docs/state/rules.md
@@ -56,6 +57,7 @@ func play() -> void:
 			var w := d.get_slice(":", 0).split("v")
 			await _duel(int(w[0]), Array(d.get_slice(":", 1).split(",")), int(w[1]))
 		return
+	if Main.args.has("builds"): return _builds()
 	if Main.args.has("trees"):
 		await _rows()
 		return
@@ -171,6 +173,20 @@ func _rows() -> void:
 			say("| %s | %d | %.1f s | %.0f %% | %d of %d | %.1f min | %d of %d | %s | %.1f min of it on the way |" % [t, level, all[1] / maxf(1.0, all[0]), all[2] / maxf(1.0, all[0]) * 100.0, all[3], all[0], time, falls - fell, did, "; ".join(each), on_way])
 			for x: String in told: say("   %s %d: %s" % [t, level, x])
 
+## What the player of the computer makes of each tree (Plays.points, Plays.arms).
+func _builds() -> void:
+	for l: String in str(Main.args.builds).split(","):
+		for t: String in Plays.SECOND:
+			_be(str(Data.table("talents")[t].cls), int(l), Plays.hands(t), "uncommon")
+			var over := Plays.points(t)
+			Sheet.learn_all()
+			Plays.arms()
+			var R := Talents.rows()
+			var has := Sheet.points.keys()
+			has.sort_custom(func(a: String, b: String) -> bool: return [R[a].tree != t, R[a].row, R[a].col] < [R[b].tree != t, R[b].row, R[b].col])
+			say("%s%s %s: %s" % ["" if over == 0 else "!! %d points left; " % over, t, l, ", ".join(has.map(func(k: String) -> String: return "%s%s %d/%d" % ["" if R[k].tree == t else "+", k, Sheet.points[k], int(R[k].max)]))])
+			say("   presses %s; holds %s and %s" % [", ".join(Plays.skills()), Sheet.gear.weapon.name, Sheet.gear.get("offhand", {}).get("name", "nothing")])
+
 ## Another hero: of that tree and level, whole, in uncommon things of it, with coins for food and potions.
 func _anew(t: String, level: int) -> void:
 	Combat.let_go()
@@ -234,6 +250,7 @@ func _duel(level: int, ids: Array, at: int) -> void:
 	var mean := 0.0
 	for x: int in took: mean += float(x) / n
 	say("level %d %s against %s of level %d%s: %.1f s, struck off him %.0f %% (each: %s), left at the end: %s, %d falls in %d" % [level, Sheet.cls, " and ".join(ids), at, " " + str(Main.args.rank) if Main.args.has("rank") else "", time, mean, took, left, falls - fell, n])
+	if tree: for l: String in Plays.told(tree): say("   %s: %s" % [tree, l])
 	now = []
 
 ## The middle of the levels of those who live there.
@@ -405,7 +422,7 @@ func bout(first: Unit, most := 45.0) -> Dictionary:
 		elif not warrior and to.is_("root") and to.far(h) < 9.0 and h.cast.is_empty(): go_ = (h.at - to.at).normalized()      # it is frozen to the ground: away from it
 		elif to.far(h) > (reach if warrior or t < 5.0 else 28.0) or not warrior and to.far(h) > 4.0 and not Combat.sees(h, to): go_ = (to.at - h.at).normalized()      # he goes where he sees it
 		_keys(go_)
-		if go_ != Vector3.ZERO and danger and heeds and hero().dash_wait <= 0.0 and Trial.reds.any(func(r: Dictionary) -> bool: return not r.misses and r.until - Mobs.clock < 0.45): act("dodge")      # too late to walk: he dodges the way he goes
+		if go_ != Vector3.ZERO and danger and heeds and hero().dash_wait <= 0.0 and not h.has("w_bladestorm") and Trial.reds.any(func(r: Dictionary) -> bool: return not r.misses and r.until - Mobs.clock < 0.45): act("dodge")      # too late to walk: he dodges the way he goes
 		if go_ == Vector3.ZERO or warrior:
 			if not Does.attacking: Combat.attack(true)
 			if roundi(t / F) % 6 == 0 and h.cast.is_empty():
@@ -413,7 +430,7 @@ func bout(first: Unit, most := 45.0) -> Dictionary:
 				for id: String in (Plays.turn(tree, all, to) if tree else all):
 					if h.share() > float(LATE.get(id, 1.0)): continue
 					var N := Does.num(id)
-					if N.kind in ["cast", "channel"] and go_ != Vector3.ZERO or h.has(id) or N.aim == "round" and to.far(h) > 4.0: continue
+					if N.kind in ["cast", "channel"] and not N.get("moves", false) and go_ != Vector3.ZERO or h.has(id) or N.aim == "round" and to.far(h) > 4.0: continue
 					if Does.soon(id) > 0.0 or Does.why_not(N, to): continue
 					if Combat.use(id, to.at if N.aim in ["place", "line"] else null): break
 		if Main.args.has("trace") and fmod(t, 1.0) < F and to is Mob: say("   %4.1f s: %s %s hp %.2f, %.1f m off, sees him %s, %s, swing in %.1f, does %s; he %.2f, casts %s" % [t, to.id, to.st, to.share(), to.far(h), to.sees_him(), to.auras.map(func(x: Dictionary) -> String: return str(x.id)), to.swing_t, to.move.o.id if to.move else "-", h.share(), h.cast.get("id", "-")])
@@ -449,7 +466,11 @@ func _dress() -> void:
 		if tree == "guardian" and int(i.get("hands", 1)) == 2: continue      # he keeps his shield
 		if slot == "trinket": slot = "trinket1" if Sheet.gear.get("trinket1", {}).is_empty() else "trinket2"
 		var now := _worth(Sheet.gear.get(slot, {}))
-		if slot == "weapon" and int(i.get("hands", 1)) == 2: now += _worth(Sheet.gear.get("offhand", {}))
+		if slot == "weapon" and int(i.get("hands", 1)) == 2 and Sheet.two_great() and int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2:      # Warcrime: it takes the place of the weaker of his two
+			var other := _worth(Sheet.second())
+			if _worth(i) > minf(now, other) * 1.02: Sheet.wear(p, "offhand" if other <= now else "")
+			continue
+		if slot == "weapon" and (int(i.get("hands", 1)) == 2 or Sheet.second()): now += _worth(Sheet.gear.get("offhand", {}))
 		if slot == "offhand" and int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2: continue
 		if _worth(i) > now * 1.02: Sheet.wear(p)
 	var room := 0
@@ -479,6 +500,7 @@ func _grow() -> void:
 	walked += 40.0
 	if tree:
 		if Plays.points(tree) > 0: say("!! level %d: %d points could not be put" % [Sheet.level, Sheet.points_free()])
+		Plays.arms()
 		return
 	var name_: String = Plays.MAIN[Sheet.cls]
 	for round_ in 60:

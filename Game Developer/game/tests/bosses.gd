@@ -345,6 +345,7 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 		if not _said: say(words)
 		_said = true
 	if tree and Plays.points(tree) > 0: say("!! %d points could not be put" % Sheet.points_free())
+	Plays.arms()
 	if Main.args.has("trk") or Main.args.has("all"): Plays.trinkets(Array(str(Main.args.get("trk", "")).split(",", false)))
 	if Main.args.has("all"): Plays.everything(Array(str(Main.args.get("trk", "")).split(",", false)))
 	var old: bool = tree == "" or Main.args.get("order", "") == "old"
@@ -441,7 +442,7 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 		if way != Vector3.ZERO and h.can_move():
 			main.view.yaw = lerp_angle(main.view.yaw, atan2(way.x, way.z), 0.5)
 			_keys(Vector2(0, 1))
-			if hot and hero().dash_wait <= 0.0 and Trial.reds.any(func(r: Dictionary) -> bool: return not r.misses and r.until - Mobs.clock < 0.45): act("dodge")
+			if hot and hero().dash_wait <= 0.0 and not h.has("w_bladestorm") and Trial.reds.any(func(r: Dictionary) -> bool: return not r.misses and r.until - Mobs.clock < 0.45): act("dodge")
 		else:
 			_keys(Vector2.ZERO)
 			main.view.yaw = lerp_angle(main.view.yaw, atan2(u.at.x - h.at.x, u.at.z - h.at.z), 0.5)
@@ -455,12 +456,13 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 		if u.cast and u.cast.get("can_break", true) and float(u.cast.get("t", 0.0)) > 0.4:
 			var k := "m_hush" if far else "w_pommel"
 			if Sheet.known.has(k) and Does.soon(k) <= 0.0 and Combat.use(k): continue
-		if h.share() < 0.5 and Sheet.known.has("w_second_wind") and Does.soon("w_second_wind") <= 0.0: Combat.use("w_second_wind")
+		if h.share() < 0.5 and Sheet.known.has("w_second_wind") and Does.soon("w_second_wind") <= 0.0 and Does.why_not(Does.num("w_second_wind"), null) == "" and Plays.clear(): Combat.use("w_second_wind")
 		if as_he_is and randf() < 0.5: all.reverse()      # who is new to his skills presses what comes to hand, and so does Ross's player
 		for k: String in (all if old or as_he_is else Plays.turn(tree, all, u)):
 			var N := Does.num(k)
-			if N.kind in ["cast", "channel"] and (way != Vector3.ZERO or hot) or h.has(k) or N.aim == "round" and u.far(h) > 4.0: continue
+			if N.kind in ["cast", "channel"] and not N.get("moves", false) and (way != Vector3.ZERO or hot) or h.has(k) or N.aim == "round" and u.far(h) > 4.0: continue
 			if k == "w_second_wind" or Does.soon(k) > 0.0 or Does.why_not(N, u): continue
+			if k == "w_armorbreaker" and float(u.aura(k).get("left", 0.0)) > 3.0: continue      # it does not grow by being laid again, and he sees that it lies there
 			if Combat.use(k, u.at if N.aim in ["place", "line"] else null):
 				pressed = 0.35
 				break

@@ -98,8 +98,11 @@ var _stowed := false             ## what he holds is on his back
 var _wields := 0.0               ## seconds he still keeps it in his hands in the water
 var in_hand := {}                ## what is where: "R", "L", "arm" (the shield)
 var held := {}                   ## and the thing itself
+var tip_l := Vector3(0, 0.95, 0) ## of the one in his left hand
 var tip := Vector3(0, 0.95, 0)   ## the end of his weapon, in its own measure
 var hang: Hang
+var twin := false                 ## a great weapon in each hand (Warcrime; Sheet.second): each is then led as a weapon for one hand is
+var arms_l := ""                 ## and what the left one is
 var palm := {"R": "open", "L": "open"}
 
 # ---- how he is shown
@@ -331,22 +334,24 @@ func ride(node: Node3D, pace := 1.6) -> void:
 # ---------------------------------------------------------------- where things leave him
 
 ## The blade as it is now, from the hand to its point.
-func blade() -> Array:
-	var g: Node3D = held.get("R")
+func blade(hand := "R") -> Array:
+	var g: Node3D = held.get(hand)
 	if g == null: return [spot("hand_r"), spot("hand_r") + Vector3(sin(yaw), 0, cos(yaw)) * 0.2]
 	var T := g.global_transform
-	return [T * (tip * 0.12), T * tip]
+	var end := tip if hand == "R" else tip_l
+	return [T * (end * 0.12), T * end]
 
 func spot(what: String) -> Vector3:
 	match what:
 		"tip", "weapon":
 			if held.has("R"): return blade()[1]
 			return spot("hand_r")
+		"tip_l": return blade("L")[1]
 		"grip": return blade()[0] if held.has("R") else spot("hand_r")
 		"hand_r", "hand": return fig.place("R").global_position if fig.place("R") else at + Vector3(0, 1.1, 0)
 		"hand_l", "orb":
 			var g := fig.place("L")
-			return g.global_position + Vector3(0, 0.10 if held.has("L") else 0.0, 0) if g else at + Vector3(0, 1.1, 0)
+			return g.global_position + Vector3(0, 0.10 if held.has("L") and not twin else 0.0, 0) if g else at + Vector3(0, 1.1, 0)
 		"head", "mouth": return fig.bone("Head").origin
 		"feet": return at
 	return at + Vector3(0, 1.2 * grown, 0)
@@ -456,12 +461,17 @@ func wield(w: Dictionary, o := {}) -> void:
 	var k := str(w.get("kind", ""))
 	grip = GRIPS.get(k, "")
 	arms = k
+	arms_l = str(o.get("kind", ""))
+	var great: bool = grip == "2h" and GRIPS.get(arms_l, "") == "2h"
+	twin = great and Sheet.two_great()
+	if twin: grip = "1h"
 	_give("R", w)
 	_give("arm", o if o.get("kind") == "shield" and grip != "2h" and grip != "staff" else {})
-	_give("L", o if o.get("kind") == "orb" and grip != "2h" and grip != "staff" else {})
+	_give("L", o if twin or o.get("kind") == "orb" and grip != "2h" and grip != "staff" else {})
+	_give("back2", o if great and not twin else {})      # he may no longer hold two, and his bag is full: it hangs on his back
 	_stowed = false
 	fists()
-	Extras.glow(str(w.get("element", "")))
+	Extras.glow(str(w.get("element", "")), str(o.get("element", "")) if twin else "")
 
 func _give(where: String, q: Dictionary) -> void:
 	var n := str(q.get("model", q.get("kind", "")))
@@ -472,12 +482,17 @@ func _give(where: String, q: Dictionary) -> void:
 	fig.hold(where, m)
 	if m: held[where] = m
 	else: held.erase(where)
-	if where != "R" or m == null: return
+	if m == null: return
+	if where == "R": tip = _end(m)
+	elif where == "L": tip_l = _end(m)
+
+## The point of a weapon, from where it is held.
+static func _end(m: Node3D) -> Vector3:
 	var t := m.find_child("tip", true, false) as Node3D
-	tip = Vector3(0, 0.9, 0)
-	if t: tip = m.transform * _within(t, m)
-	else:
-		for c: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false) + ([m] if m is MeshInstance3D else []): if c.mesh: tip = Vector3(0, c.mesh.get_aabb().end.y * c.scale.y, 0)
+	if t: return m.transform * _within(t, m)
+	var o := Vector3(0, 0.9, 0)
+	for c: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false) + ([m] if m is MeshInstance3D else []): if c.mesh: o = Vector3(0, c.mesh.get_aabb().end.y * c.scale.y, 0)
+	return o
 
 static func _within(n: Node3D, root: Node3D) -> Vector3:
 	var T := Transform3D.IDENTITY
@@ -511,7 +526,7 @@ func _stows() -> void:
 	var away := swim and not wields()
 	if _stowed == away: return
 	_stowed = away
-	for q: Array in [["R", "back"], ["arm", "shieldBack"], ["L", ""]]:
+	for q: Array in [["R", "back"], ["arm", "shieldBack"], ["L", "back2" if twin else ""]]:
 		var m: Node3D = held.get(q[0])
 		if m == null: continue
 		var to: Node3D = (fig.place(q[1]) if q[1] else null) if away else fig.place(q[0])
@@ -747,7 +762,7 @@ func _whirls(dt: float) -> void:
 		whirls -= dt
 		_spin_v = toward(_spin_v, 14.5, 8.0, dt)
 		_spun += _spin_v * dt
-		if whirls <= 0.0 or fig.has_clip("spin_loop"): _spun = fposmod(_spun, TAU)
+		if whirls <= 0.0 or fig.has_clip("spin_loop") and not twin: _spun = fposmod(_spun, TAU)
 	elif _spun > 0.0:
 		_spun += maxf(2.5, (TAU - _spun) * 9.0) * dt
 		if _spun >= TAU: _spun = 0.0
@@ -1016,7 +1031,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 		tilt += (toward(tilt, clampf(PI * 0.5 + atan2(-v.y, maxf(q, 0.05)) * 0.8, 0.25, 2.5) if v.length() > 0.5 else 0.12, 5.0, dt) - tilt) if below > 0.02 else 0.0
 	lean = toward(lean, clampf(turned * -0.035, -0.20, 0.20) if sp > RUNS and ground and not face else 0.0, 7.0, dt)
 	var hopping: bool = not dash.is_empty() and dash.hop
-	var a := yaw + off + (0.0 if fig.has_clip("spin_loop") else _spun)
+	var a := yaw + off + (0.0 if fig.has_clip("spin_loop") and not twin else _spun)
 	var y := drawn + (tilt * 0.77 - land * 0.05 - sink) * grown
 	if hopping: y += sin(PI * minf(1.0, dash.t / DASH_T)) * 0.15
 	var turn := Vector3(tilt, a, lean)

@@ -25,6 +25,8 @@ static var waits := {}             ## id -> [[over at (Combat.clock), for each u
 static var shared := [0.0, 1.3]
 static var swing_t := 9.0
 static var swing_of := 2.0
+static var off_t := 9.0            ## the same of the great weapon in his other hand (Warcrime): it goes by its own speed
+static var off_of := 2.0
 static var crit := false           ## the last blow rolled was one
 static var rolled := 0.0           ## and so hard it was, before armour
 static var row := 0                ## blows in a row, for the chain of strokes
@@ -50,6 +52,7 @@ static func start() -> void:
 	waits = {}
 	shared = [0.0, 1.3]
 	swing_t = 9.0
+	off_t = 9.0
 	row = 0
 	_num = {}
 	_next = {}
@@ -452,31 +455,37 @@ static func _swing(dt: float) -> void:
 	var W := num("w_attack" if warrior else "m_wand")
 	swing_of = maxf(0.4, float(W.get("every", 2.0)))
 	swing_t += dt
+	var O: Dictionary = W.get("off", {}) if Hero.it.twin else {}
+	off_of = maxf(0.4, float(O.get("every", 2.0)))
+	off_t += dt
 	var to := Combat.target
 	if attacking and not fights(to): attacking = false
-	if not attacking or swing_t < swing_of or not engaged() or to.is_("gone"): return
+	var off := swing_t < swing_of      # the first hand first, when both are ready
+	if off and (O.is_empty() or off_t < off_of): return
+	if not attacking or not engaged() or to.is_("gone"): return
 	if not Hero.it.dash.is_empty(): return      # first he comes out of the dodge
 	if not h.can_act() or h.cast or Hero.it.busy() or not Hero.it.free_hands() or h.is_("sealed") or h.is_("spins"): return
 	if not warrior and (_next or Combat.clock < float(shared[0]) + 0.15 or Combat.clock < _spoke + LETS or not h.can_cast()): return
 	if not faces(to) or not Combat.sees(h, to): return
 	if Folk.riding(): Folk.mount("")
 	Hero.it.sit(false)
-	swing_t = 0.0
+	if off: off_t = clampf(off_t - off_of, 0.0, 0.7)      # what he had to wait for the other hand is not lost
+	else: swing_t = 0.0
 	row += 1
 	_row_t = 0.0
-	if warrior: deeds.w.swing(W, to)
+	if warrior: Warrior.swing(W, to, off)
 	else: deeds.m.spark(W, to)
 
 ## An ability's blow on one, rolled, crit and all; k: a share of it. what: more for `how` (Combat.harm); "sure_crit". Gives what went through.
 static func hit(N: Dictionary, to: Unit, k := 1.0, what := {}) -> float:
 	if to == null or to.dead or float(N.max) <= 0.0: return 0.0
-	var S := Rules.strike(N, to, Combat.dice, "", float(what.get("add", 0.0)), k, what.get("sure_crit", false) or Extras.sure_crit(N))
+	var S := Rules.strike(N, to, Combat.dice, what.get("part", ""), float(what.get("add", 0.0)), k, what.get("sure_crit", false) or Extras.sure_crit(N))
 	crit = S.crit
 	rolled = S.amount
 	return Combat.harm(Combat.hero, to, S.amount, {"id": N.id, "school": N.school, "crit": S.crit, "great": N.great, "spell": N.id.begins_with("m_")}.merged(what, true))
 
 ## His own swing has landed.
-static func swung(n: float) -> void: if n > 0.0: Combat.gain(Rules.rage_swing(crit))
+static func swung(n: float, off := false) -> void: if n > 0.0: Combat.gain(Rules.rage_swing(crit, "offhand" if off else "weapon"))
 
 ## The same on everybody within r of a place; gives whom it struck.
 static func burst(N: Dictionary, at: Vector3, r: float, k := 1.0, what := {}) -> Array[Unit]:

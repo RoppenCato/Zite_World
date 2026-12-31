@@ -127,6 +127,32 @@ static func track(keys: Array, two := 0.0) -> Track:
 		T.v.append(v)
 	return T
 
+## A stroke of the right hand made by the left: every key the other way about. The right one is not led by it.
+static func mirrored(T: Track) -> Track:
+	var o := Track.new()
+	o.t = T.t.duplicate()
+	o.has_l = true
+	o.has_hd = T.has_hd
+	o.rides_l = T.rides_r
+	for v in T.v:
+		var w := v.duplicate()
+		w[H] = Vector4(-v[H].x, v[H].y, v[H].z, v[H].w)
+		for i: int in [HR, C]: w[i] = Vector4(-v[i].x, v[i].y, -v[i].z, v[i].w)
+		w[HD] = Vector4(-v[HD].x, v[HD].y, v[HD].z, v[HD].w)
+		w[FL] = Vector4(-v[FR].x, v[FR].y, -v[FR].z, v[FR].w)
+		w[FR] = Vector4(-v[FL].x, v[FL].y, -v[FL].z, v[FL].w)
+		w[UP] = Vector4(v[UP].y, v[UP].x, 0, 0)
+		w[LP] = Vector4(-v[RP].x, v[RP].y, v[RP].z, v[RP].w)
+		var q := Quaternion(v[RQ].x, v[RQ].y, v[RQ].z, v[RQ].w).normalized()
+		var y := q * UPY
+		var x := q * XX
+		q = aimed(Vector3(-y.x, y.y, y.z), Vector3(-x.x, x.y, x.z))
+		w[LQ] = Vector4(q.x, q.y, q.z, q.w)
+		w[LE] = Vector4(-v[RE].x, v[RE].y, v[RE].z, v[RE].w)
+		if o.v.size(): twin(o.v[-1], w)
+		o.v.append(w)
+	return o
+
 ## The same turning said the way round that lies nearer to `a`.
 static func twin(a: PackedVector4Array, b: PackedVector4Array) -> void:
 	if a[RQ].dot(b[RQ]) < 0.0: b[RQ] = -b[RQ]

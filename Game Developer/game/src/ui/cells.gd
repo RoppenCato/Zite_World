@@ -89,7 +89,7 @@ static func draw_place(c: CanvasItem, r: Rect2, q: Dictionary, over := false, fa
 		var left := float(q.get("left", 0.0))
 		if left > 0.0:
 			sweep(c, i, clampf(left / maxf(float(q.get("of", left)), 0.01), 0.0, 1.0))
-			if float(q.get("of", left)) > 1.6: UiLook.write(c, UiLook.time(left), r.get_center() + Vector2(0, 7 * k), roundi((20.0 if left < 90.0 else 15.0) * k), UiLook.hue("swing") if left > 3.0 else UiLook.hue("bad"), UiLook.strong, 0.5, 3.0)
+			if float(q.get("of", left)) > 1.6: UiLook.write(c, UiLook.time(left), r.get_center() + Vector2(0, 7 * k), roundi((20.0 if left < 90.0 else 17.0) * k), UiLook.hue("swing") if left > 3.0 else UiLook.hue("bad"), UiLook.strong, 0.5, 3.0)
 		var n := int(q.get("n", 1))
 		if n > 1 or q.get("counts", false): UiLook.write(c, str(n), r.end - Vector2(5, 6) * k, roundi(14 * k), UiLook.hue("hud") if n else UiLook.hue("bad"), UiLook.strong, 1.0, 2.5)
 		if int(q.get("plus", 0)) > 0: UiLook.write(c, "+%d" % int(q.plus), Vector2(r.end.x - 4 * k, r.position.y + 14 * k), roundi(13 * k), UiLook.hue("coin"), UiLook.strong, 1.0, 2.5)

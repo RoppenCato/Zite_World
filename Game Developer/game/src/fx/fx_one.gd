@@ -372,7 +372,7 @@ func mist(many: int, secs: float, p := {}) -> Part: return swarm(many, 4, secs, 
 ## Pieces of what was struck, in its own colour: chips 11, leaves 10, splinters 6, drops 12.
 func bits(many: int, sprite: int, secs: float, colour: String, p := {}) -> Part: return swarm(many, sprite, secs, {"paint": colour, "add": 0.0, "hot": 0.25, "r0": 0.1, "r1": 1.4, "s0": 0.12, "s1": 0.07, "fall": 8.0, "spin": 6.0}.merged(p, true))
 
-## On the ground: 0 light, 1 circle of signs (which 0 arcane 1 sun 2 snow 3 storm 4 shield 5 rose 6 wreath 7 night), 2 a wave out, 3 embers, 4 frost, 5 cracks, 6 pool, 7 web, 8 a tear ahead, 9 a track ahead, 10 a whirl, 11 rays, 12 soot.
+## On the ground: 0 light, 1 circle of signs (which 0 arcane 1 sun 2 snow 3 storm 4 shield 5 rose 6 wreath 7 night), 2 a wave out, 3 embers, 4 frost, 5 cracks, 6 pool, 7 web, 8 a tear ahead, 9 a track ahead, 10 a whirl, 11 rays, 12 soot, 13 the edge of a whirl: sickles of light that chase each other round, nothing within.
 ## p: which, grow (s), turn, long (for 8 and 9: r is then half its breadth), high (so far up and down it finds ground: more for what goes over hills), way (which way it lies, radians), over (true: above the other signs)
 func ground(kind: int, r: float, secs: float, p := {}) -> Part:
 	r *= k
@@ -504,6 +504,16 @@ func slash(a0: float, a1: float, r0: float, r1: float, secs: float, p := {}) -> 
 	put(q, "Y", Vector4(p.get("climb", 0.0), p.get("run", 0.45), p.get("tail", 0.7), p.get("stand", 0.12)))
 	put(q, "Z", Vector4(randf(), p.get("grows", 1.05), 1.0 if p.get("crescent", false) else 0.0, p.get("eaten", 0.0)))
 	_box(q, r1 * 1.4 + absf(p.get("climb", 0.0)) + 0.5)
+	return q
+
+## A round of so many swords of light that fly about somebody, so far from him.   p: high, fast (radians a second), lean (0 flat, 1.57 standing), long, wide, band (m behind each), bob, beat, out (m they fly out at the end)
+func blades(many: int, r: float, secs: float, p := {}) -> Part:
+	var q := part("storm", "blades%d" % many, _size(), secs, {"on": "feet", "turns": false, "go": 0.45}.merged(p, true))
+	var out: float = p.get("out", 3.0)
+	put(q, "S", Vector4(r, p.get("high", 0.6), p.get("fast", 6.0), p.get("lean", 0.5)))
+	put(q, "Y", Vector4(p.get("long", 2.4), p.get("wide", 0.34), p.get("band", 3.4), p.get("bob", 0.1)))
+	put(q, "Z", Vector4(randf(), p.get("beat", 0.5), out, 0.0))
+	_box(q, r + out + 2.0)
 	return q
 
 ## Fire that stands, so wide and so tall.   p: cards 3 5 9, lean (Vector2, world metres)

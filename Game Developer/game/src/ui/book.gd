@@ -141,7 +141,9 @@ class Spell extends Control:
 		elif rank < ranks.size() and Sheet.level >= int(ranks[rank].get("level", 1)) and not a.has("talent") and not a.has("quest"):
 			w += ", the next at the trainer"
 			hue = UiLook.hue("good")
-		elif a.get("kind", "") == "passive": w += ", always at work"
+		elif a.get("kind", "") == "passive":
+			var left := UiCard.back(id)
+			w += ", always at work" if left <= 0.0 else ", ready in %s" % UiLook.lasts(left)
 		UiLook.write_in(self, w, Vector2(H + 5, 46), size.x - H - 12, 14, hue, UiLook.soft, 0.0)
 		if id in Sheet.bar: UiLook.put(self, "gem", Vector2(size.x - 11, 15), 9.0)
 	func takes_right(_p: Vector2) -> bool: return true

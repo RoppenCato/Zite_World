@@ -47,10 +47,21 @@ Owner: Neil. Code `game/src/combat/`, `hero.gd hands.gd view.gd`, `src/body/`; t
 ## For the effects and sounds (Stan, Melvin's list)
 
 Ids: the ability's, with `_cast` {unit, to, t, level, school}: at the beginning of a cast, or as the blow begins; `_go` (sound only): thrown; `_fly` {from, to, t, scale}; `_hit` {at, unit}; `_area` {at, r, t, yaw, long, wide}; `_aura` {unit, t} until stopped. Of its own: `m_phoenix_rise`, `m_stormcaller_sky m_stormcaller_hit`, `m_cataclysm_hit` {at, r, school}, `static_charges` {unit, n}, `weapon_flaming weapon_frozen weapon_thundering` {unit} (along his weapon: `unit.spot("weapon")` is its tip, `spot("grip")` its beginning), `quick_aura`, `potion_cast`.
-Talents and trinkets: `conflagration_area flashover_area aftershock_area heart_of_the_phoenix_area icicle_fly icicles_aura absolute_zero_hit zite_wave_area draw_in_area ember_ground_area rime_mirror_area gloop_guard_aura silk_web_aura prism_fly storm_swing_fly thundering_fly flaming_aura wisp_fly acorn_root_aura honey_jar_area volley_fly volley_hit <trinket use>_cast _aura`.
+Talents and trinkets: `executioner_aura static_overload_hit cold_blood_aura grounded_aura wild_phoenix_cast _aura _fly _hit dawnling_sunfire_aura sunfire_burn_aura` {unit}; `conflagration_area flashover_area aftershock_area icicle_fly icicles_aura absolute_zero_hit zite_wave_area draw_in_area ember_ground_area rime_mirror_area gloop_guard_aura silk_web_aura prism_fly storm_swing_fly thundering_fly flaming_aura wisp_fly acorn_root_aura honey_jar_area volley_fly volley_hit <trinket use>_cast _aura`.
 `Bus.hit` is told for every blow, so sparks and numbers can hang on it: `how.at` (where on the body), `how.way` (from whom), `how.great`, `how.among` (0 the first of several struck at once).
 
 An effect that goes on until it is stopped (`_cast _aura _loop`) is either kept as `aura.fx` (it ends with the aura, also when the aura is laid anew), or played by `Feel.gleam(id, {..}, secs)`. Keep the handle: `later(secs, handle.stop)` alone does not, and the light stays for ever.
+
+## The skills and talents of round 3 (Robin, 2026-12-31; `docs/plans/round-3.md`)
+
+Numbers come from `Rules.hook(id)` (its `aura` is laid as it is), played in `extras.gd` (`first`: before a skill's deed; `gave`: after a blow; `felled`: at a kill). What answers a blow is marked `proc` and nothing answers it.
+- **Executioner**: the aura raises the ten main skills by itself (`numbers(id).main`); the first one used takes it off, and all its blows heal him, one number a frame (`_due`). Their keys glow (`Extras.moment`).
+- **Bladestorm** (`Warrior._storms`, with Storm of Steel): what holds or slows him falls off; no other skill, no dodge, no jump, no mount until it ends, potions go (mine); he turns wide (`Hero.HEFT`). `Hero.storms`: `bladestorm_loop`, both hands on one great weapon, one turn to a beat; a second one is on his back meanwhile. Storm of Steel ends when pressed again (`Does.STOPS`, not in its first 0.4 s).
+- **Warcrime**: `Hero.twin`: a great weapon in each hand, `arms_l` the left one's kind, `grip` then "1h". `Does.off_t off_of` count its own swing; the right goes first when both are ready, and what the left waited is not lost. In `how` such a blow has `off`: by it go element, family, sound, rage and the trail. An effect along the left weapon: `Extras.other()`, a unit whose weapon it is. A second one he may not use hangs on his back (`back2`). Movements (Percy, AD, drop 57): rows `twin` and `swing_off` in `moves.json`: a blow of each hand, `heavy_two_great` with both for the heavy skills and into the ground for Faultline and Worldbreaker; `ready_two_great`, `run_two_great`. A trail for each hand (`Feel.Trail`). Storm of Steel with two: `whirl_twin`.
+- **Second Wind**: 60 % slower, which nothing takes off; charge and dodge end it and the healing. He walks as `breathe_walk`, in time with the sound of his breath (`Warrior.BREATHES` 2.4 s).
+- **Titan's Wrath**: `Hero.grow`: 1.2 in three surges over 1.25 s, or its light hides the growing; the eye stays where it is.
+- **Wild phoenix** (`Called.Wild`), one at a time, gone with its foe or with her. **Sunfire**: `Rules.dragon` is always fire and brings the burn. **Static Overload** takes the leap before its armour (`Does.rolled`). **Grounded** 0.5 s after she stands; casting is standing. **Cold Blood** is only made new.
+- **A burn's last bite** is a part of one when it ends between two (`Combat._auras`). **Waits** of `Does.LONG` (2 minutes) or more, trinkets' too, are kept with the save and into another land; the time out of the game does not count.
 
 ## For the glass (Glenn)
 
@@ -121,6 +132,8 @@ Dived he does not fight ("Not under water": attack, abilities, trinkets; potions
 | its place | `View.SIDE HIGH pitch` | 0.12 and 0.10 m for each metre it is off; begins at 0.24 rad down |
 | his back to a wall | `View.LIFT THIN ELBOW LEAP` | 1.9 m, 1.4 m, 1.25 m, 10.5 m a second |
 | her charges | `Does.LEAK` | 6 s after the fight |
+| Bladestorm's weight | `Hero.HEFT` | he changes his way by 7 m/s each second |
+| his growing | `Hero.SURGES` | 1.25 s |
 | the held breath | `Feel.STOP` | swing 0.040, blow 0.065, critical 0.085, great 0.115 s |
 | a click | `Hands.CLICK QUICK STILL SLACK` | under 0.24 s and 14 pixels, or under 0.4 s and 7; held longer than 0.24 s or drawn farther than 7 the right one steers |
 | a press kept | `Does.KEPT` | 0.4 s |
@@ -131,5 +144,5 @@ Never: the eye shaking or turning by itself, a flash over the picture (Robin).
 
 ## Tried by
 
-`sh tools/run.sh play="cls warrior; lvl 40; gear 40 epic; learn all; dummy 4; target near; rage 100; use w_cyclone; strip c 12,2" out=C:/folder` (words: head of `src/shot.gd`; his looks: `him f hair 2 hair_colour 4 skin 3 face 1`). `sh tools/play.sh fight C:/folder`: both classes at 60, every ability used and looked after (`look=all`, or ids: twelve pictures of each from the side); `gifts`: every talent, trinket and weapon element; `walk`: his feet; `saves`.
+`sh tools/run.sh play="cls warrior; lvl 40; gear 40 epic; learn all; dummy 4; target near; rage 100; use w_cyclone; strip c 12,2" out=C:/folder` (words: head of `src/shot.gd`; his looks: `him f hair 2 hair_colour 4 skin 3 face 1`). `sh tools/play.sh fight C:/folder`: both classes at 60, every ability used and looked after (`look=all`, or ids: twelve pictures of each from the side); `gifts`: every talent, trinket and weapon element, and of round 3 that each does no more than it should; `walk`: his feet; `saves`.
 `steep` (eight walls jumped at, four hills walked), `eye` (how far off it can be, zone by zone, and what stops it), `hero` (pictures: both classes at 1, 20, 40, 60, run to fall; `rows= lvl= cls= turn= sex=`), `lairs` (pictures: narrow places with the eye as far off as the wheel goes, four ways round; `places= off= down=`), `brews` (every odd elixir), `dive`, `surface` (he fights in deep water), `drops` (200 bodies in all lands and every boss's lair: each piece reached and taken; full bags, a save, going away; `n= bosses=0 pics=1`), `back` (his back to a wall, a trunk, a rock, a corner at thirty places, turned right round: how much of the glass is covered, the largest step of the eye; `only= round=1 at=x,z/x,z who=warrior`), `foe` (pictures: how much of a goblin and a boar is to be seen past him; `ways= near= off=`), `click` (a foe seen through an awning, a tent or a roof is taken by a click).

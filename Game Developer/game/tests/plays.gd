@@ -1,5 +1,5 @@
 extends RefCounted
-## How each of the six trees is played: which points it takes, which skill it presses now, and what came of it. For the tests that fight by the keys (life.gd, bosses.gd). Owner: Norm.
+## How each of the six trees is played: which points it takes, which skill it presses now, and what came of it. For the tests that fight by the keys (life.gd, bosses.gd). Owner: Norm; how the skills are pressed since Robin's plan of 2026-12-31: Curt.
 ##     const Plays := preload("res://tests/plays.gd")
 ##     Plays.points("warlord"); for id: String in Plays.turn("warlord", Plays.skills(), foe): ...; for l: String in Plays.told("warlord"): say(l)
 ## The same heads as in rules_fight.gd, which only reckons. A sensible player, no perfect one.
@@ -16,25 +16,53 @@ static func tree(cls: String) -> String:
 	return "" if t == "none" else t if Data.table("talents").get(t, {}).get("cls", "") == cls else str(MAIN[cls])
 static func hands(t: String) -> bool: return t != "guardian" and str(Main.args.get("hands", "2")) == "2"      ## a weapon in both hands? The guardian has his shield
 
-## All points he has: down his tree as deep as it lets him, first what something below needs, then the second tree. How many are left: 0, or something is wrong.
+## What he likes of each tree, the dearest first: each point goes to the first of these that takes it (Robin's trees of 2026-12-31; the order is mine).
+const LIKES := {
+	"warlord": ["bladestorm", "mortal_wound", "bloodscent", "ruin", "weapon_lore", "merciless", "opened_guard", "gorestorm", "executioner", "rolling_blows", "heavy_hand", "deep_cuts", "tactician", "long_stride", "quick_study"],
+	"berserker": ["warcrime", "blood_frenzy", "steel_tempest", "rampage", "savage", "pain_is_fuel", "bloodthirst", "frenzy", "fury", "quick_hands", "battle_trance", "wild_swings", "whirl", "unstoppable", "thick_blood"],
+	"guardian": ["aegis", "shield_slam", "bulwark", "reprisal", "vitality", "steady", "shield_mastery", "toughness", "thorns", "living_wall", "second_skin", "colossus", "aftershock", "taunting_blows", "firm_grip"],
+	"pyromancer": ["heart_of_the_phoenix", "combustion", "hot_streak", "pyre", "kindling", "quick_spark", "singe", "slow_burn", "ember_heart", "conflagration", "scorched_earth", "backdraft", "cinderstorm", "sunfire", "flameskin"],
+	"cryomancer": ["absolute_zero", "ice_lance", "avalanche", "icicles", "shatter", "deep_cold", "bitter_wind", "cold_blood", "frozen_heart", "thin_ice", "permafrost", "ice_barrier", "orbiter", "hoarfrost", "winters_reach"],
+	"stormweaver": ["eye_of_the_storm", "overload", "thunderhead", "storm_cell", "high_voltage", "surge", "charged_air", "conductor", "static_field", "arc", "static_overload", "grounded", "superconductor", "live_wire", "quicksilver", "flashover"],
+}
+
+## What she wants of the second tree before the rest of it: her own fire or thunder has nothing of more frost, but her ward holds half as much again.
+const BESIDE := {
+	"pyromancer": ["ice_barrier", "shatter", "bitter_wind", "thin_ice", "cold_blood"],
+	"cryomancer": ["kindling", "scorched_earth", "singe", "slow_burn"],
+	"stormweaver": ["kindling", "scorched_earth", "singe", "slow_burn"],
+}
+
+## All points he has: down his own tree as he likes it, then the second one. How many are left: 0, or something is wrong. points=rows: as before 2026-12-31, always the deepest row that is open, to compare.
 static func points(t: String) -> int:
 	for tr: String in [t, SECOND[t]]:
-		var l: Array = Data.table("talents")[tr].talents
-		var leads := {}
-		for q: Dictionary in l: if q.get("needs", "") != "": leads[q.needs] = true
-		var by_row := {}
-		for want: int in [0, 1, 2]:      # a new skill before all, then what leads on, then the rest
-			for q: Dictionary in l: if (0 if q.has("gives") else 1 if leads.has(q.id) else 2) == want: by_row.get_or_add(int(q.row), []).append(q)
+		var l: Array = _by_rows(tr) if Main.args.get("points", "") == "rows" else LIKES[tr] if tr == t else BESIDE.get(t, []) + LIKES[tr]
+		for q: Dictionary in Data.table("talents")[tr].talents: if not q.id in l: l = l + [q.id]
 		var again := true
 		while again and Sheet.points_free() > 0:
 			again = false
-			for r in range(6, -1, -1):
-				for q: Dictionary in by_row.get(r, []):
-					if Sheet.put_talent(q.id) == "":
-						again = true
-						break
-				if again: break
+			for id: String in l:
+				if Sheet.put_talent(id) == "":
+					again = true
+					break
 	return Sheet.points_free()
+
+## The deepest row first; in it a new skill before all, then what leads on, then the rest.
+static func _by_rows(tr: String) -> Array:
+	var l: Array = Data.table("talents")[tr].talents
+	var leads := {}
+	for q: Dictionary in l: if q.get("needs", "") != "": leads[q.needs] = true
+	var o := []
+	for row in range(6, -1, -1):
+		for want: int in [0, 1, 2]:
+			for q: Dictionary in l: if int(q.row) == row and (0 if q.has("gives") else 1 if leads.has(q.id) else 2) == want: o.append(q.id)
+	return o
+
+## With Warcrime he has a second great weapon in his other hand: the like of the first, as he has no better one. After points().
+static func arms() -> void:
+	if not Sheet.two_great() or not Sheet.second().is_empty() or int(Sheet.gear.get("weapon", {}).get("hands", 1)) != 2: return
+	Sheet.gear.offhand = Items.whole(Items.thin(Sheet.gear.weapon))
+	Sheet._changed()
 
 static func skills() -> Array: return Sheet.known.keys().filter(func(k: String) -> bool: return Rules.ability(k).kind != "passive" and not k in NEVER)
 
@@ -48,13 +76,38 @@ static func turn(t: String, all: Array, to: Unit) -> Array:
 		if u.far(h) < 6.0: near += 1
 		if u.far(h) < 30.0: many += 1
 	var wish := {}
+	var gift := h.has("executioner")
 	for id: String in all:
-		if h.share() > float(LATE.get(id, 1.0)): continue
+		if h.has(id) or h.share() > float(LATE.get(id, 1.0)): continue      # what is on him already he does not press again: Storm of Steel would end
 		var w := _w(id, t, to, near) if id.begins_with("w_") else _m(id, t, to, near, many)
+		if gift and Does.num(id).get("main", false) and (w > 0.0 or id != "w_worldbreaker"): w = 93.0 + minf(0.9, _blow(id, to) / float(Sheet.stats().power) * 0.01)      # Executioner: the next main skill has the gift, so the hardest that is ready takes it
 		if w > 0.0: wish[id] = w
 	var l := wish.keys()
 	l.sort_custom(func(a: String, b: String) -> bool: return wish[a] > wish[b])
 	return l
+
+## What he sees leaves him some seconds: nothing on the ground where he stands, nothing red about him that has yet to go off, and none of them at one of its great blows. Then he may begin what he cannot break off (Bladestorm), or what makes him slow (Second Wind).
+static func clear() -> bool:
+	var h := Combat.hero
+	if Trial.danger(h.at) > 0.0: return false
+	for r: Dictionary in Trial.reds:
+		if r.misses or r.until <= Mobs.clock or r.shape == "but": continue
+		if not r.q.at is Vector3 or (r.q.at as Vector3).distance_to(h.at) < float(r.q.get("r", r.q.get("long", 6.0))) + 3.0: return false
+	for u in Mobs.list: if u is Mob and not u.dead and u.in_fight and u.far(h) < 30.0 and (u as Mob).move != null: return false
+	return true
+
+## What a main skill does now, on all whom it reaches.
+static func _blow(id: String, to: Unit) -> float:
+	var N := Does.num(id)
+	var n := 1
+	if N.has("aoe"): for u in Mobs.list: if u != to and not u.dead and u.foe and u.in_fight and u.far(Combat.hero) < float(N.aoe.r): n += 1
+	return (float(N.min) + float(N.max)) * 0.5 * mini(n, int(N.get("aoe", {}).get("most", 1)))
+
+## So many seconds of his plain harm are left in all of them who stand at him together.
+static func _all_last(within: float) -> float:
+	var n := 0.0
+	for u in Mobs.list: if not u.dead and u.foe and u.in_fight and u.far(Combat.hero) < within: n += u.hp
+	return n / float(Sheet.stats().power)
 
 static func _breaks(to: Unit) -> bool: return not to.cast.is_empty() and to.cast.get("can_break", true) and float(to.cast.get("t", 0.0)) > 0.4
 
@@ -63,15 +116,16 @@ static func _w(id: String, t: String, to: Unit, near: int) -> float:
 	var lasts: float = to.hp / float(Sheet.stats().power)      # so many seconds of plain harm are left in it
 	var rage := h.power
 	match id:
-		"w_charge": return 99.0
+		"w_charge": return 0.0 if h.has("w_second_wind") else 99.0      # it would end his breathing
 		"w_pommel": return 98.0 if _breaks(to) else 0.0
 		"w_aegis", "w_iron_skin": return 97.0
 		"w_war_cry": return 96.0
-		"w_second_wind": return 95.0
+		"w_second_wind": return 95.0 if clear() else 0.0      # 60 % slower for 6 s, and a dodge ends it: only when there is nothing to run from
 		"w_titan", "w_ancestors", "w_worldbreaker": return 94.0 if lasts > 5.0 or near > 2 else 0.0
-		"w_steelstorm":
-			if Sheet.talent("endless_rage") and h.has("w_titan") and near < 3: return 0.0      # first all that costs nothing now
-			return 92.0 if lasts > 6.0 or near > 1 else 0.0
+		"w_bladestorm":      # 8 s, nothing ends it: among three and more at once; on a great one its armour and its wounds first, and never into what it is about to do
+			if near > 2: return 92.5 if _all_last(6.0) > 12.0 and Trial.danger(h.at) <= 0.0 else 0.0
+			return 79.0 if to.rank != "" and lasts > 14.0 and clear() else 0.0
+		"w_steelstorm": return 92.0 if near > 1 and _all_last(5.0) > 5.0 and not h.has("w_bladestorm") else 0.0      # every 10 s; on one alone two plain blows and two skills are worth as much
 		"w_headsman": return 90.0
 		"w_cyclone": return 88.0 if near > 2 or near > 1 and t == "warlord" else 78.0 if near > 1 else 55.0 if rage > 75.0 else 0.0
 		"w_skyfall": return 87.0 if near > 2 else 70.0 if lasts > 3.0 else 0.0
@@ -81,9 +135,7 @@ static func _w(id: String, t: String, to: Unit, near: int) -> float:
 		"w_blood_frenzy": return 84.0 if rage < 80.0 else 0.0
 		"w_mortal_wound": return 83.0
 		"w_open_wounds": return 80.0 if not Rules.is_so(to, "bleeding") and lasts > (7.0 if t == "warlord" else 12.0) else 0.0
-		"w_armorbreaker":
-			var a := to.aura(id)
-			return 72.0 if to.rank != "" and (a.is_empty() or int(a.get("stacks", 1)) < 5 or float(a.get("left", 9.0)) < 4.0) else 0.0
+		"w_armorbreaker": return 84.5 if to.rank != "" and lasts > 10.0 and float(to.aura(id).get("left", 0.0)) < 1.5 else 0.0      # once in 30 s, and first of all: every blow after it goes deeper
 		"w_crushing_blow": return 50.0
 	return 1.0
 
@@ -111,7 +163,7 @@ static func _m(id: String, t: String, to: Unit, near: int, many: int) -> float:
 		"m_meteor": return 82.0 if (many > 2 or lasts > 9.0) and (t != "stormweaver" or many > 1 or boss) else 0.0
 		"m_ball_lightning": return 80.0 if (t == "stormweaver" or boss) and (many > 1 or lasts > 7.0) else 0.0
 		"m_glacier_orb": return 80.0 if (t == "cryomancer" or boss) and (many > 1 or lasts > 7.0) else 0.0
-		"m_cinderbrand": return 78.0 if t == "pyromancer" and to.aura(id).is_empty() and lasts > 7.0 else 0.0
+		"m_cinderbrand": return 78.0 if t == "pyromancer" and to.aura(id).is_empty() and lasts > 0.5 * float(Does.num(id).lays[0].of) else 0.0      # Slow Burn makes it longer: not before the last has burnt out, and not on one who falls before it has burnt
 		"m_wildfire": return 76.0 if t == "pyromancer" and Rules.is_so(to, "burning") and lasts > 1.5 else 0.0
 		"m_chain_lightning": return 70.0 if t == "stormweaver" and (many > 1 or mana > 0.4) else 60.0 if t == "pyromancer" and many > 2 else 0.0
 	return 0.0
@@ -136,21 +188,19 @@ static func listen(t: String) -> void:
 		var h := Combat.hero
 		var works := false
 		match _tree:
-			"berserker": works = Sheet.talent("endless_rage") > 0 and id.begins_with("w_") and (h.has("w_titan") or h.has("w_steelstorm")) and not id in ["w_titan", "w_steelstorm"]
+			"warlord": works = id == "w_bladestorm"
 			"guardian": works = id == "w_aegis"
-			"pyromancer": works = Sheet.talent("heart_of_the_phoenix") > 0 and id == "m_fireball" and int(did[id][0]) % 8 == 0
 			"stormweaver": works = Sheet.talent("eye_of_the_storm") > 0 and id == "m_discharge" and Combat.charges() >= Does.most
 		if works: great += 1)
 	Bus.it.hit.connect(func(s: Unit, _u: Unit, n: float, how: Dictionary) -> void:
 		if s != Combat.hero: return
 		var id := str(how.get("id", "?"))
 		(did.get_or_add(id, [0, 0.0]) as Array)[1] += n
-		if id == "absolute_zero": great += 1)
+		if id in ["absolute_zero", "wild_phoenix"] or how.get("off", false): great += 1)      # the cold that comes of itself, a strike of the wild phoenix, a blow of the second great weapon
 	Bus.it.healed.connect(func(_s: Unit, u: Unit, n: float, how: Dictionary) -> void:
 		if u != Combat.hero: return
 		var id := str(how.get("id", "?"))
-		mends[id] = float(mends.get(id, 0.0)) + n / u.hp_max
-		if id == "red_harvest": great += 1)
+		mends[id] = float(mends.get(id, 0.0)) + n / u.hp_max)
 
 ## "w_crushing_blow 31 (28 %) ...": how often he used each and its share of all his harm, what he never used, and how often the last talent worked; then it counts anew.
 static func told(t: String) -> Array:

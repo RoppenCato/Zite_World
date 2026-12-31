@@ -11,7 +11,8 @@ extends RefCounted
 ##   use_of(id) "aura", "lasts"                 an elixir: its aura whole, as Combat.lay wants it
 ##   dragon(school)                             the little dragon's breath
 ##   hook(id)                                   a talent or trinket that Combat plays itself: {} when he has it not, else its numbers
-##   element() use_of(id) charges_most()        the weapon's fire, frost or thunder; what a trinket or potion does; how many Static Charges he can hold
+##   element(hand) use_of(id) charges_most()    the weapon's fire, frost or thunder ("offhand": that of the second one); what a trinket or potion does; how many Static Charges he can hold
+##   a skill = so many percent of weapon damage (Sheet.stats().weapon) + so much by its rank; words(id) says both. docs/state/rules.md, "A better weapon is a better skill"
 
 const MAX_LEVEL := 60
 const SCHOOLS := {"physical": Color("e9d8b8"), "fire": Color("ff8a3c"), "frost": Color("7fd8ff"), "thunder": Color("b9a2ff"), "nature": Color("86e07a"), "shadow": Color("a56bff"), "holy": Color("ffe58a")}
@@ -24,7 +25,7 @@ static func curve(name: String, x: float) -> float: return _curve(name, x, false
 static func line(name: String, x: float) -> float: return _curve(name, x, true)
 
 ## The plain multipliers at the top of curves.json, and what each lies on. his_harm lies on the weapon and on his main stat too (Items.make, Sheet.stats).
-const TURNED := {"par_power": "his_harm", "mob_dps": "mobs_harm", "mob_hp": "mobs_health"}
+const TURNED := {"par_power": "his_harm", "rank_more": "his_harm", "mob_dps": "mobs_harm", "mob_hp": "mobs_health"}
 static func his_harm() -> float: return _c("his_harm", 1.0)
 
 static var _curves := {}
@@ -77,6 +78,7 @@ static var _stamp := -1
 ## {"cost", "power" ("rage"/"mana"), "cast", "cd", "range", "min", "max", "school", "crit", "crit_mult", "dot": {"each", "every", "for"}, "aoe": {"r", "most"}, "slow", "for", ...}
 ## and what is ready to be laid: "lays" (auras on whoever is struck), "own" (auras on himself), each whole as Combat.lay wants it; "goes" and "burst" {"min", "max", "of", "every", "r", "most", "n"};
 ## "extra" {"each", "most"} (each further rage, each Static Charge), "gain", "uses", "heal" (percent), "shield", "ifs" (what hangs on whom it strikes; strike() knows them).
+## "main": a main skill (the Executioner's); "off": of his own attack, with two great weapons: {"min", "max", "every"} of the second one's swing, all reckoned in. "worth": what one second of `per` is: {"one", "pct" of weapon damage, "plus", "of"}: for words().
 static func numbers(id: String, rank := 0) -> Dictionary:
 	if _stamp != Sheet.stamp:
 		_stamp = Sheet.stamp
@@ -93,14 +95,14 @@ static func numbers(id: String, rank := 0) -> Dictionary:
 	var S := Sheet.stats()
 	var M := _mods(id, R)
 	var harm := _m(1.0, "harm", M)
-	var flat := float(T._flat)
-	var one: float = S.power * (1.0 - flat) + curve("par_power", float(R.level)) * flat      # what one second of his power is worth to it
+	var W := _worth_one(R)
+	var one: float = W.one      # what one second of his power is worth to it
 	var swing: bool = R.kind == "swing"
 	if swing: one = S.power * float(S.dps[2]) * (Sheet.shot() if R.cls == "magician" else 1.0)
 	var wide := 0.2 if swing else float(T._spread)
 	var haste: float = 1.0 + S.haste / 100.0
 	var mage: bool = R.cls == "magician"
-	var n := {"id": id, "name": R.name, "rank": rank, "level": int(R.level), "kind": R.kind, "aim": R.aim, "school": R.school, "great": R.great, "icon": R.icon, "power": "mana" if mage else "rage"}
+	var n := {"id": id, "name": R.name, "rank": rank, "level": int(R.level), "kind": R.kind, "aim": R.aim, "school": R.school, "great": R.great, "icon": R.icon, "power": "mana" if mage else "rage", "main": R.get("main", false), "worth": W}
 	var cost := float(R.get("cost", 0.0))
 	if mage: cost = curve("par_mana", float(R.level)) * cost / 100.0 * float(Data.table("classes").magician.costs)
 	n.cost = roundi(maxf(0.0, _m(cost, "cost", M)))
@@ -118,7 +120,10 @@ static func numbers(id: String, rank := 0) -> Dictionary:
 	else:
 		n.min = 0.0
 		n.max = 0.0
-	if swing: n.every = float(S.dps[2]) / ((haste + S.swing_haste / 100.0) if not mage else haste)
+	if swing:
+		var quick: float = haste + (0.0 if mage else S.swing_haste / 100.0)
+		n.every = float(S.dps[2]) / quick
+		if S.off: n.off = {"min": float(S.off[0]) * harm, "max": float(S.off[1]) * harm, "every": float(S.off[2]) / quick}
 	for k: String in ["speed", "len", "wide", "arc", "delay", "silence", "breaks", "frees", "spreads", "fills", "moves", "rise", "hits", "hit_every", "leech", "charge_each", "needs", "v", "talent"]:
 		if R.has(k): n[k] = R[k]
 	if R.has("under"): n.under = _m(float(R.under), "under", M)
@@ -143,13 +148,34 @@ static func numbers(id: String, rank := 0) -> Dictionary:
 	for a: Dictionary in R.get("own", []): n.own.append(_aura(a, R, n, M, one * harm, false))
 	if R.has("full"): n.full = _aura(R.full, R, n, M, one, true)
 	for a: Dictionary in n.lays:
-		if a.has("dot") and not n.has("dot"): n.dot = {"each": a.dot, "every": a.tick, "for": a.of, "total": a.dot * roundf(a.of / a.tick)}
+		if a.has("dot") and not n.has("dot"): n.dot = {"each": a.dot, "every": a.tick, "for": a.of, "total": a.dot * a.of / a.tick}      # the last bite may be a part of one
 		if a.has("slow") and not n.has("slow"):
 			n.slow = a.slow
 			n["for"] = a.of
 	n.ifs = M.ifs
 	_cache[key] = n
 	return n
+
+## What one second of `per` is worth to a skill: so many percent of weapon damage and so much by its rank. Shield Slam (by_shield) takes the armour of his shield instead; without one, that of a plain one of his level, so that its card always says something.
+static func _worth_one(R: Dictionary) -> Dictionary:
+	var share := float(Data.table("abilities")._share)
+	var plus := curve("rank_more", float(R.level))
+	var from := Sheet.weapon_damage()
+	var part := share / Sheet.blow()
+	if R.has("by_shield"):
+		var s: Dictionary = Sheet.gear.get("offhand", {})
+		if s.get("kind", "") != "shield": s = Items.make("shield_%02d" % Items.tier_of(Sheet.level))
+		from = float(s.stats.armour)
+		part = share * float(R.by_shield) * his_harm()
+	return {"one": from * part + plus, "pct": part * 100.0, "plus": plus, "of": "of your shield's armour" if R.has("by_shield") else "weapon damage"}
+
+## So much damage in percent of weapon damage and what is added: "75 % weapon damage and 14 more"; short: "33 % and 1 more".
+static func _is(x: float, W: Dictionary, short := false) -> String:
+	var k := x / maxf(0.0001, float(W.one))
+	var plus := num(k * float(W.plus))
+	return "%s %%%s%s" % [num(k * float(W.pct)), "" if short else " " + str(W.of), "" if plus == "0" else " and %s more" % plus]
+## The same for what hangs on his power alone (a talent's or a trinket's deed, his own swing): "30 % weapon damage".
+static func is_weapon(x: float) -> String: return "%s %% weapon damage" % num(100.0 * x / maxf(0.0001, Sheet.weapon_damage()))
 
 static func _span(o: Dictionary, mean: float, wide: float) -> void:
 	o.min = mean * (1.0 - wide)
@@ -159,15 +185,17 @@ static func _span(o: Dictionary, mean: float, wide: float) -> void:
 static func _aura(a: Dictionary, R: Dictionary, n: Dictionary, M: Dictionary, one: float, bad: bool) -> Dictionary:
 	var o := {"name": R.name, "icon": R.icon, "school": R.school, "bad": bad, "stacks": 1, "most": 1, "from": R.get("id", n.id)}
 	o.merge(a, true)
-	o.of = float(o.of)
+	o.of = float(n.goes.of) if a.of is String else float(a.of)      # "goes": as long as the skill goes on
 	if a.has("per"):
 		o.tick = float(a.tick)
 		var bites := roundf(o.of / o.tick)
 		o.dot = _m(float(a.per) * one / bites, "dot", M)
-		o.of = maxf(1.0, roundf(_m(o.of, "dot_for", M) / o.tick)) * o.tick
+		o.of = maxf(1.0, _m(o.of, "dot_for", M))      # every second counts: the last bite may be a part of one (bite)
 		o.most = int(_m(float(a.get("most", 1)), "dot_most", M))
 		o.erase("per")
 	if a.has("slow"): o.slow = minf(0.8, _m(float(a.slow), "slow", M))
+	if a.get("armour") is String: o.armour = float(R.v) / 100.0
+	if a.has("mods"): o.mods = _filled(a.mods, float(R.get("v", 0.0)))
 	if a.has("shield"): o.shield = n.shield
 	if a.has("heal_pct"): o.heal_pct = float(n.heal) / roundf(o.of / float(o.tick))      # percent of his health each tick
 	for k: String in ["stats", "takes"]:
@@ -177,6 +205,9 @@ static func _aura(a: Dictionary, R: Dictionary, n: Dictionary, M: Dictionary, on
 				var v := float(R.v) if a[k][s] is String else float(a[k][s])
 				o[k][s] = v / 100.0 if k == "takes" else v
 	return o
+
+## Changes of abilities that an aura brings: where they say "v" stands the number of the rank or of the talent.
+static func _filled(L: Array, v: float) -> Array: return L.map(func(m: Dictionary) -> Dictionary: return m.merged({"v": v}, true) if m.get("v") is String else m)
 
 # ---------------------------------------------------------------- what changes an ability: talents, trinkets, auras
 
@@ -217,6 +248,7 @@ static func _means(to: Variant, id: String, R: Dictionary) -> bool:
 	var t: String = to
 	if t == "all" or t == id: return true
 	if t == "great": return R.great
+	if t == "main": return R.get("main", false)
 	if t == "swing": return R.kind == "swing"
 	return t.begins_with("school:") and t.substr(7) == R.school
 
@@ -313,9 +345,9 @@ static func share_through(armour: float, from_level: int) -> float:
 	var k := curve("armour_k", float(from_level))
 	return k / (k + maxf(0.0, armour))
 
-## Harm of one bite of a burn or a bleed laid from numbers().lays; critical only with the Hydra's Tooth.
-static func bite(a: Dictionary, dice: RandomNumberGenerator) -> Dictionary:
-	var x: float = float(a.dot) * float(a.get("stacks", 1))
+## Harm of one bite of a burn or a bleed laid from numbers().lays; critical only with the Hydra's Tooth. part: when it ends between two bites (Slow Burn), the last one is only so much of one: the seconds since the last / tick.
+static func bite(a: Dictionary, dice: RandomNumberGenerator, part := 1.0) -> Dictionary:
+	var x: float = float(a.dot) * float(a.get("stacks", 1)) * part
 	var hard := false
 	if Sheet.wears("trk_hydra_tooth"):
 		var S := Sheet.stats()
@@ -323,11 +355,12 @@ static func bite(a: Dictionary, dice: RandomNumberGenerator) -> Dictionary:
 		if hard: x *= S.crit_mult
 	return {"amount": x, "crit": hard, "school": a.get("school", "physical")}
 
-## Rage of a swing that landed, and of harm taken.
-static func rage_swing(crit: bool) -> float:
+## Rage of a swing that landed, and of harm taken. hand "offhand": of the second great weapon, which gives half.
+static func rage_swing(crit: bool, hand := "weapon") -> float:
 	var r: Dictionary = Data.table("classes").warrior.rage
 	var S := Sheet.stats()
-	return float(r.swing) * float(S.dps[2]) * (float(r.crit) if crit else 1.0) * (1.0 + float(S.rage_swing) / 100.0)
+	var secs: float = float(S.dps[2]) if hand == "weapon" else float(S.off[2]) * 0.5 if S.off else 0.0
+	return float(r.swing) * secs * (float(r.crit) if crit else 1.0) * (1.0 + float(S.rage_swing) / 100.0)
 static func rage_taken(amount: float) -> float:
 	var S := Sheet.stats()
 	return float(Data.table("classes").warrior.rage.taken) * amount / maxf(1.0, S.hp) * (1.0 + float(S.rage_taken) / 100.0)
@@ -342,7 +375,7 @@ static func wait_shared() -> float:
 
 # ---------------------------------------------------------------- what Combat plays itself
 
-## A talent or a trinket's deed that is played by Combat: {} when he has it not, else its numbers: a talent's "v" and "w" and "dmg", a trinket's own ("dmg", "dot" reckoned from `per`). The list: docs/state/rules.md.
+## A talent or a trinket's deed that is played by Combat: {} when he has it not, else its numbers: a talent's "v" and "w" and "dmg", what stands under `does` in its row, and "aura": what it lays, whole as Combat.lay wants it; a trinket's own ("dmg", "dot" reckoned from `per`). The list: docs/state/rules.md.
 static func hook(id: String) -> Dictionary:
 	var S := Sheet.stats()
 	var p := Sheet.talent(id)
@@ -351,6 +384,15 @@ static func hook(id: String) -> Dictionary:
 		if t.is_empty(): return {}
 		var o := {"v": _nth(t.each, p), "w": _nth(t.get("also", [0.0]), p)}
 		if t.has("per"): o.dmg = float(o[t.per]) * S.power
+		o.merge(t.get("does", {}))
+		if t.has("aura"):
+			var a: Dictionary = {"name": t.name, "icon": t.icon, "school": "holy", "bad": false, "stacks": 1, "most": 1, "text": Talents.words(id)}
+			a.merge(t.aura, true)
+			if a.has("mods"): a.mods = _filled(a.mods, o.v)
+			if a.has("mana_pct"):      # points each tick, as Combat.lay knows it ("power")
+				a.power = S.mana * o.v / 100.0 * float(a.tick) / float(a.of)
+				a.erase("mana_pct")
+			o.aura = a
 		return o
 	for s: String in ["trinket1", "trinket2"]:
 		if not Sheet.gear.has(s): continue
@@ -368,9 +410,10 @@ static func _worth(d: Dictionary) -> Dictionary:
 	return o
 
 ## The fire, frost or thunder on his weapon: {} or {"id", "name", "school", "dmg", "dot" ...}: flaming: a burn "dot" each "tick" for "of" s, one at a time; frozen: "harm" more as frost, "slow" for "of", "freeze" chance of "freeze_for" s, not more often than "every"; thundering: "chance" of "dmg" to "most" within "r".
-static func element() -> Dictionary:
-	var e: String = Sheet.gear.get("weapon", {}).get("element", "")
-	if e == "": return {}
+## hand "offhand": that of the second great weapon.
+static func element(hand := "weapon") -> Dictionary:
+	var e: String = Sheet.gear.get(hand, {}).get("element", "")
+	if e == "" or hand == "offhand" and Sheet.stats().off.is_empty(): return {}
 	var o := _worth(Data.table("items").gear.elements[e])
 	o.id = e
 	return o
@@ -417,6 +460,8 @@ static func _brew(id: String, g: Dictionary, u: Dictionary) -> Dictionary:
 static func dragon(school := "fire") -> Dictionary:
 	if int(Sheet.known.get("m_dragon", 0)) <= 0: return {}
 	var n := numbers("m_dragon")
+	var sun := hook("sunfire")      # a dragon of flame: whatever she casts it breathes fire, and whom it breathes on takes more from all her fire
+	if sun: school = "fire"
 	var o := {"id": "m_dragon", "name": n.name, "icon": n.icon, "kind": "instant", "school": school, "min": n.goes.min, "max": n.goes.max, "crit": n.crit, "crit_mult": n.crit_mult, "ifs": [], "every": float(n.goes.every), "range": n.range, "lays": [], "jump": {}}
 	var B: Dictionary = ability("m_dragon").breath.get(school, {})
 	if B.has("jump"): o.jump = (B.jump as Dictionary).duplicate()
@@ -427,6 +472,7 @@ static func dragon(school := "fire") -> Dictionary:
 			a.dot = (float(o.min) + float(o.max)) * 0.5 * float(a.share) / roundf(float(a.of) / float(a.tick))
 			a.erase("share")
 		o.lays.append(a)
+	if sun: o.lays.append({"id": "sunfire", "name": "Sunfire", "icon": "sunfire", "school": "fire", "bad": true, "stacks": 1, "most": 1, "from": "m_dragon", "of": o.every * 2.0, "takes": {"fire": float(sun.v) / 100.0}})
 	return o
 
 ## What a plain blow, a spark or a spell cast over and over does a second, criticals not reckoned; the burn it keeps up is in it.
@@ -448,16 +494,19 @@ static func words(id: String, rank := 0) -> String:
 	var row := ability(id)
 	if row.is_empty(): return ""
 	var n := numbers(id, rank)
+	var W: Dictionary = n.worth
 	var f := {"dmg": span(n), "cost": num(n.cost), "gain": num(n.gain), "range": _short(n.range), "v": _short(float(n.get("v", 0.0)))}
 	if n.kind == "swing": f.speed = _short(n.every)
+	if n.has("off"): f.speed += ", and the other hand's {off} every {off_speed}".format({"off": span(n.off), "off_speed": _short(n.off.every)})
 	if id == "m_wand":
 		var basic := basic_spell()
 		f.basic = ability(basic).name
 		f.share = num(100.0 * a_second(id) / maxf(0.001, a_second(basic)))
-	else: f.speed = _short(float(n.get("speed", 0.0)))
+	elif n.has("speed"): f.speed = _short(float(n.speed))
 	if n.has("dot"):
 		f.dot = num(n.dot.total)
 		f.dot_for = _short(n.dot["for"])
+		f.dot_is = float(n.dot.total)
 	if n.has("slow"):
 		f.slow = num(n.slow * 100.0)
 		f.slow_for = _short(n["for"])
@@ -469,21 +518,36 @@ static func words(id: String, rank := 0) -> String:
 		f.r = _short(n.aoe.r)
 		f.most = str(n.aoe.most)
 	if n.has("extra"):
-		f.extra = num(n.extra.each) if n.extra.each >= 10.0 else _short(n.extra.each)
+		f.extra = num(n.extra.each)
+		f.extra_is = float(n.extra.each)
+		f.extra_all = num(n.extra.each * n.extra.most)
 		f.extra_most = str(n.extra.most)
 	if n.has("jump"): f.jump = str(n.jump.n)
 	if n.has("under"): f.under = num(n.under * 100.0)
 	if n.has("heal"): f.heal = num(n.heal)
-	if n.has("shield"): f.shield = num(n.shield)
+	if n.has("shield"):
+		f.shield = num(n.shield)
+		f.shield_is = float(n.shield)
 	if n.has("silence"): f.silence = _short(float(n.silence))
 	if n.has("leech"): f.leech = num(float(n.leech) * 100.0)
 	if n.has("len"): f.len = _short(float(n.len))
 	if n.has("goes"):
-		if n.goes.has("min"): f.goes = span(n.goes)
+		if n.goes.has("min"):
+			f.goes = span(n.goes)
+			f.goes_is = (n.goes.min + n.goes.max) * 0.5
 		f.goes_for = _short(float(n.goes.get("of", 0.0)))
 		f.goes_of = f.goes_for
 		f.goes_r = _short(float(n.goes.get("r", 0.0)))
-	if n.has("burst"): f.burst = span(n.burst)
+	if n.has("burst"):
+		f.burst = span(n.burst)
+		f.burst_is = (n.burst.min + n.burst.max) * 0.5
+	if n.max > 0.0: f.dmg_is = (n.min + n.max) * 0.5
+	var first := true      # the first of them says weapon damage, those after it only the numbers
+	for q in RegEx.create_from_string("\\{(\\w+_is)\\}").search_all(str(row.text)):
+		var k := q.get_string(1)
+		if not f.get(k) is float: continue
+		f[k] = is_weapon(f[k]) if n.kind == "swing" else _is(f[k], W, not first)
+		first = false
 	return str(row.text).format(f)
 
 ## "120 to 140", or one number where both are the same.

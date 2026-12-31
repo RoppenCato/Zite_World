@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, depth_test_disabled, cull_front, shadows_disabled;
 /* What an effect leaves on the ground. G.x: 0 a pool of light, 1 a circle of signs (G.y which: world/fx/runes_a, runes_b), 2 a wave running out, 3 burnt earth whose embers die, 4 frost, 5 cracks with light in them,
-   6 a pool that seethes, 7 web, 8 a tear ahead (long H.z*2), 9 a burning track ahead, 10 a whirl, 11 rays of light, 12 a cooled mark of soot alone */
+   6 a pool that seethes, 7 web, 8 a tear ahead (long H.z*2), 9 a burning track ahead, 10 a whirl, 11 rays of light, 12 a cooled mark of soot alone, 13 the edge of a whirl: sickles of light that chase each other round, nothing within */
 #include "res://shaders/fx/cast.gdshaderinc"
 uniform sampler2D runes_a : repeat_disable, filter_linear_mipmap; uniform sampler2D runes_b : repeat_disable, filter_linear_mipmap; uniform sampler2D masks : repeat_disable, filter_linear_mipmap;
 instance uniform vec4 G = vec4(0.,0.,.3,0.);       // kind, which, how long it takes to grow (s), how fast it turns
@@ -25,6 +25,7 @@ void fragment(){
 		float in2=texture(noise,vec2(q.x*.4,y*H.z*.12-T*.4)+own).b; vec3 c3=ramp(clamp(.35+.75*in2-.30*(x/max(wide,.01)),0.,1.))*hole*heat*1.25+ramp(.9)*lip*heat*.8+ramp(.45)*(gl*.55+side*.8)*heat; float o=on*k*going()*fade*smoothstep(0.,.10,y); PREMUL_ALPHA_FACTOR=1.; ALBEDO=c3*o*c2.a; ALPHA=clamp(hole*.95+lip*.5+side*.35,0.,1.)*o*c2.a; }
 	else if(K==9){ float y=q.y, n=texture(noise,vec2(m.x*.24,m.y*.24-T*.25)+own).g, f=texture(noise,vec2(m.x*.17,m.y*.17-T*.12)+own).b; float ed=.72+.5*(texture(noise,vec2(m.y*.12+own,.3)).r-.5), s=smoothstep(ed,ed-.45,abs(q.x))*smoothstep(0.,.05,y)*smoothstep(1.,.95,y)*smoothstep(y-.01,y+.02,g*1.03); float heat=when.y>0.?pow(max(1.-u,0.),.8):1.; float soot=s*.55; d=max(s*smoothstep(.25,.75,n*.7+f*.5)*(.3+.7*heat),soot*.6); v=clamp((f*1.0+n*.5-.25)*heat*(1.1-abs(q.x)*.6),0.,1.); }
 	else if(K==10){ float a=atan(q.y,q.x), w=a*4.+log(r+.08)*7.+T*G.w*4.; float n=texture(noise,vec2(a/PI2*2.+T*.12*G.w,r*.7+T*.1)).b, arm=smoothstep(-.1,1.,sin(w)); d=(arm*.75+.30+n*.4)*smoothstep(1.,.72,r)*g; v=.18+arm*.5*n*1.6+.45*exp(-sq((r-.92)/.05))+.5*exp(-r*r*40.); }
+	else if(K==13){ float a=atan(q.x,q.y)/PI2, e=.955, s=fract((a+(e-r)*.10)*9.-T*G.w*9./PI2+own), th=(.012+.105*s*s)*mix(.2,1.,g), in_=e-r; float hook=smoothstep(th,th*.55,in_)*smoothstep(-.012,.0,in_)*smoothstep(.02,.35,s)*smoothstep(1.,.965,s), line=exp(-sq(in_/max(.0065,far*.0009/R)))*.55, beat=.45*exp(-fract(T/.5)*4.); d=max(hook*(.55+.45*s+beat),line*(.75+beat)); v=.30+.62*smoothstep(th,0.,in_)*s+.25*beat+line*.2; }
 	else { float a=atan(q.y,q.x)/PI2, n=texture(noise,vec2(a*2.+own+T*.02,.4)).b, n2=texture(noise,vec2(a*5.-own-T*.03,.8)).r; d=pow(max(n*n2*2.1,0.),1.4)*smoothstep(max(g,.01),0.,r)*smoothstep(0.,.12,r)+exp(-r*r*14.)*.7; v=d; }
 	if(K!=3&&K!=12&&K!=5&&K!=8){ d=clamp(d*fade*going()*k*coming(.15),0.,1.); PREMUL_ALPHA_FACTOR=1.; ALBEDO=ramp(clamp(v,0.,1.))*d*c2.a; ALPHA=d*c2.a*(1.-lit()); }
 }

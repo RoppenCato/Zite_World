@@ -97,15 +97,21 @@ static func piece(level: int, rank: String, dice: RandomNumberGenerator, his := 
 static func lags() -> Array[String]:
 	var tier := Items.tier_of(Sheet.level)
 	var has := {}
+	var great := 0      # two-handed weapons of his tier: who holds two lacks the second as well
 	var all: Array = Sheet.gear.values()
 	for q: Variant in Sheet.bag: if q: all.append(q.item)
 	for i: Dictionary in all:
 		if i.get("cls", "") != Sheet.cls or not i.has("tier"): continue
 		if tier == 0 and i.slot == "weapon" and i.rarity == "common": continue      # what he set out with: the first one he finds shall be seen
-		if int(i.tier) >= tier or int(i.tier) == tier - 1 and i.rarity in ["epic", "legendary"]: has[i.slot] = true
+		if int(i.tier) >= tier or int(i.tier) == tier - 1 and i.rarity in ["epic", "legendary"]:
+			has[i.slot] = true
+			if Sheet._great(i): great += 1
+	var both: bool = int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2
+	if both and (not Sheet.two_great() or great > 1): has.offhand = true
+	elif both: has.erase("offhand")
 	var l: Array[String] = []
 	for s: String in ["weapon", "chest", "legs", "head", "shoulders", "hands", "feet", "offhand"]:
-		if has.has(s) or s == "offhand" and int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2: continue
+		if has.has(s): continue
 		l.append(s)
 	return l
 
@@ -119,6 +125,7 @@ static func instead(old: Array[String], rank: String, dice: RandomNumberGenerato
 	if slot in ["weapon", "offhand"]:
 		var K: Dictionary = Data.table("items").gear.kinds
 		var hands := int(Sheet.gear.get("weapon", {}).get("hands", 2))
+		if hands == 2 and Sheet.two_great(): slot = "weapon"      # the one for his other hand
 		var can: Array = Data.table("classes")[Sheet.cls].kinds.filter(func(k: String) -> bool: return K[k].slot == slot and (slot == "offhand" or int(K[k].hands) == hands))
 		if Items.tier_of(Sheet.level) == 0 and slot == "weapon":
 			var others: Array = Data.table("classes")[Sheet.cls].kinds.filter(func(k: String) -> bool: return K[k].slot == slot and k != Sheet.gear.get("weapon", {}).get("kind", ""))

@@ -8,6 +8,8 @@ const KEPT := 0.4                  ## a press so much too early is kept and done
 const PUSHED := [0.35, 2]          ## struck while he casts, he loses so many seconds, at most so many times a cast
 const TURNED := 2.0                ## he strikes on the run only what lies less than this to either side of his way
 
+const LONG := 120.0                ## what waits two minutes or longer goes on waiting through a save and into another land; the time out of the game does not count
+const STOPS := ["w_steelstorm"]    ## pressed again they end (Robin, 2026-12-31: Bladestorm is the one that is "less controlled")
 const LETS := 0.35                 ## after a spell her wand lets so many seconds go by: the next spell comes first
 const NEXT := [8.0, 28.0]          ## his foe has fallen: so near him, or her, stands the next that is taken by itself
 
@@ -23,7 +25,10 @@ static var waits := {}             ## id -> [[over at (Combat.clock), for each u
 static var shared := [0.0, 1.3]
 static var swing_t := 9.0
 static var swing_of := 2.0
+static var off_t := 9.0            ## the same of the great weapon in his other hand (Warcrime): it goes by its own speed
+static var off_of := 2.0
 static var crit := false           ## the last blow rolled was one
+static var rolled := 0.0           ## and so hard it was, before armour
 static var row := 0                ## blows in a row, for the chain of strokes
 static var deeds := {}
 
@@ -47,11 +52,25 @@ static func start() -> void:
 	waits = {}
 	shared = [0.0, 1.3]
 	swing_t = 9.0
+	off_t = 9.0
 	row = 0
 	_num = {}
 	_next = {}
 	_go = {}
 	deeds = {"w": Warrior.new(), "m": Magician.new()}
+	Save.keep("waits", func() -> Dictionary: return {"skills": _long(waits), "things": Extras.waits()}, _waits_back)
+
+## Of the waits those that are long, in seconds that are left.
+static func _long(W: Dictionary) -> Dictionary:
+	var o := {}
+	for id: String in W:
+		var l := (W[id][0] as Array).filter(func(t: float) -> bool: return t > Combat.clock)
+		if float(W[id][1]) >= LONG and l: o[id] = [l.map(func(t: float) -> float: return t - Combat.clock), W[id][1]]
+	return o
+static func _waits_back(d: Dictionary) -> void:
+	waits = {}
+	for id: String in d.get("skills", {}): waits[id] = [(d.skills[id][0] as Array).map(func(t: float) -> float: return Combat.clock + t), float(d.skills[id][1])]
+	Extras.take_waits(d.get("things", {}))
 
 ## He has dived: there he does not fight (Roland, GD). A chest is opened all the same ("free").
 static func _dived() -> void:
@@ -66,7 +85,7 @@ static func let_go() -> void:
 	drop_aim()
 	attacking = false
 	_next = {}
-	waits = {}
+	for id: String in waits.keys(): if float(waits[id][1]) < LONG: waits.erase(id)
 
 static func tick(dt: float) -> void:
 	var h := Combat.hero
@@ -157,6 +176,7 @@ static func why_not(N: Dictionary, to: Unit) -> String:
 	if not h.can_act() and not Extras.breaks_out(N.id): return "You cannot do that now"
 	if N.id.begins_with("m_") and not h.can_cast(): return "You are silenced"
 	if h.is_("sealed"): return "You cannot do that now"
+	if h.has("w_bladestorm"): return "Not while you spin"
 	if N.kind == "passive": return "It works by itself"
 	if Hero.it.under: return "Not under water"
 	if N.id in LEAPS and (Hero.it.swim or deep(h.at)): return "Not in deep water"
@@ -207,7 +227,7 @@ static func ready(id: String) -> Dictionary:
 	var o := {"left": 0.0, "of": 0.0, "can": true, "why": "", "near": true, "charges": 0, "glow": false, "on": false}
 	if id == "": return o
 	if id.contains(":") or id == "home": return Extras.ready(id, o)
-	o.on = attacking and id in ["w_attack", "m_wand"]
+	o.on = attacking and id in ["w_attack", "m_wand"] or id in STOPS and Combat.hero.has(id)
 	var N := num(id)
 	o.left = wait_left(id)
 	o.of = float(waits[id][1]) if waits.has(id) else 0.0
@@ -233,6 +253,9 @@ static func use(id: String, where: Variant = null) -> bool:
 	var h := Combat.hero
 	if N.get("own") and h.is_("still") and h.has(id):      # out of the crystal again
 		Combat.lift(h, id)
+		return true
+	if id in STOPS and h.has(id):
+		if float(h.aura(id).of) - float(h.aura(id).left) > 0.4: Combat.lift(h, id)      # not by one who hammers on it
 		return true
 	var to: Unit = where if where is Unit else Combat.target
 	if N.aim == "foe" and (to == null or to.dead or not to.foe):      # nobody chosen: the nearest before him, if it is in reach
@@ -432,30 +455,37 @@ static func _swing(dt: float) -> void:
 	var W := num("w_attack" if warrior else "m_wand")
 	swing_of = maxf(0.4, float(W.get("every", 2.0)))
 	swing_t += dt
+	var O: Dictionary = W.get("off", {}) if Hero.it.twin else {}
+	off_of = maxf(0.4, float(O.get("every", 2.0)))
+	off_t += dt
 	var to := Combat.target
 	if attacking and not fights(to): attacking = false
-	if not attacking or swing_t < swing_of or not engaged() or to.is_("gone"): return
+	var off := swing_t < swing_of      # the first hand first, when both are ready
+	if off and (O.is_empty() or off_t < off_of): return
+	if not attacking or not engaged() or to.is_("gone"): return
 	if not Hero.it.dash.is_empty(): return      # first he comes out of the dodge
 	if not h.can_act() or h.cast or Hero.it.busy() or not Hero.it.free_hands() or h.is_("sealed") or h.is_("spins"): return
 	if not warrior and (_next or Combat.clock < float(shared[0]) + 0.15 or Combat.clock < _spoke + LETS or not h.can_cast()): return
 	if not faces(to) or not Combat.sees(h, to): return
 	if Folk.riding(): Folk.mount("")
 	Hero.it.sit(false)
-	swing_t = 0.0
+	if off: off_t = clampf(off_t - off_of, 0.0, 0.7)      # what he had to wait for the other hand is not lost
+	else: swing_t = 0.0
 	row += 1
 	_row_t = 0.0
-	if warrior: deeds.w.swing(W, to)
+	if warrior: Warrior.swing(W, to, off)
 	else: deeds.m.spark(W, to)
 
 ## An ability's blow on one, rolled, crit and all; k: a share of it. what: more for `how` (Combat.harm); "sure_crit". Gives what went through.
 static func hit(N: Dictionary, to: Unit, k := 1.0, what := {}) -> float:
 	if to == null or to.dead or float(N.max) <= 0.0: return 0.0
-	var S := Rules.strike(N, to, Combat.dice, "", float(what.get("add", 0.0)), k, what.get("sure_crit", false) or Extras.sure_crit(N))
+	var S := Rules.strike(N, to, Combat.dice, what.get("part", ""), float(what.get("add", 0.0)), k, what.get("sure_crit", false) or Extras.sure_crit(N))
 	crit = S.crit
+	rolled = S.amount
 	return Combat.harm(Combat.hero, to, S.amount, {"id": N.id, "school": N.school, "crit": S.crit, "great": N.great, "spell": N.id.begins_with("m_")}.merged(what, true))
 
 ## His own swing has landed.
-static func swung(n: float) -> void: if n > 0.0: Combat.gain(Rules.rage_swing(crit))
+static func swung(n: float, off := false) -> void: if n > 0.0: Combat.gain(Rules.rage_swing(crit, "offhand" if off else "weapon"))
 
 ## The same on everybody within r of a place; gives whom it struck.
 static func burst(N: Dictionary, at: Vector3, r: float, k := 1.0, what := {}) -> Array[Unit]:

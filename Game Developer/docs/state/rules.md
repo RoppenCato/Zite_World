@@ -10,11 +10,14 @@ Owner: Norm. Code `game/src/rules/`, tables `game/data/` (`abilities classes cur
 | its words | `Rules.words(id)`, `Rules.words(id, rank)`; a talent's `Talents.words(id, points)`; a thing's `Items.card(item)` |
 | one blow rolled | `Rules.strike(n, whom, dice, part, add, times, sure)` gives `{amount, crit, school}`: talents that hang on whom it strikes (bleeding, slowed, dazed, boss, how hurt he is himself) are in it |
 | what of it comes through | `Rules.against(amount, how, src, dst, dice)` gives `{amount, blocked}`: levels, armour, resistance, `guard`, `takes`, shield arm, Steady, Permafrost. For the hero's blows and for those he takes. After it Combat takes off `Unit.shield` |
-| one bite of a burn or bleed | `Rules.bite(aura, dice)`, then `against` with `{"dot": true, "bleed": aura.bleed, "school"}` |
-| rage | `Rules.rage_swing(crit)` for each swing that lands, `Rules.rage_taken(amount)` for harm taken; ebbing: `classes.json`, `warrior.rage`, times `1 - stats().ebb / 100` |
+| one bite of a burn or bleed | `Rules.bite(aura, dice, part)` (part: the last bite of a burn that runs out between two, seconds since the last one / `tick`), then `against` with `{"dot": true, "bleed": aura.bleed, "school"}` |
+| rage | `Rules.rage_swing(crit)` for each swing that lands (`Rules.rage_swing(crit, "offhand")`: the second weapon's, half), `Rules.rage_taken(amount)` for harm taken; ebbing: `classes.json`, `warrior.rage`, times `1 - stats().ebb / 100` |
 | his numbers | `Sheet.stats()`; reckoned once until something changes (`Sheet.stamp`) |
+| his weapon damage | `Sheet.weapon_damage()`, the middle of `Sheet.stats().weapon` = `[least, most]`: every percent on a card is taken of it |
+| two two-handed weapons | `Sheet.two_great()` (may he), `Sheet.second()` (the one in his other hand, `{}` when it does nothing), `Sheet.no_second()` (why not), `Sheet.swap_hands()` |
+| what he shall be told once | `Sheet.news`: sentences; whoever shows one takes it out |
 | a mob or boss | `Rules.mob(id, level, rank)`: its row with `hp`, `dmg` (one plain swing, before armour, roll it by `spread`), `armour`, `xp`, `coins` |
-| the weapon's element | `Rules.element()`: `{}` or its numbers |
+| the weapon's element | `Rules.element()`, `Rules.element("offhand")`: `{}` or its numbers |
 | a trinket or potion used | `Rules.use_of(id)`: `wait`, `shared`, `heal`, `mana`, `own` (an aura, whole) ... |
 | a talent or trinket Combat plays itself | `Rules.hook(id)`: `{}` when he has it not |
 | quests, trainers, prices | `Rules.quest_xp(level, size)`, `quest_coins`, `Sheet.can_learn`, `Sheet.learn`, `Items.price(item)`, `Sheet.buy`, `Sheet.sell(place)`, `Sheet.sell_junk` (all materials) |
@@ -22,6 +25,36 @@ Owner: Norm. Code `game/src/rules/`, tables `game/data/` (`abilities classes cur
 | what a smith, tailor or scribe makes | `Craft.list(who, cls)`, `Craft.make(id)`; for the Book also `Craft.users(material)`, `Craft.made_of(material)` |
 | what falls from whom | `Loot.of(mob_id)`; how many he has felled: `Sheet.felled` |
 | the little dragon's breath | `Rules.dragon(school)`, one breath rolled: `Rules.strike(it, whom, dice)`; a quest gives it: `Sheet.gain_skill("m_dragon")` |
+
+## A better weapon is a better skill (Robin, 2026-12-31)
+
+"Skills/spells should scale with the weapon equipped, so that it does better damage with a better weapon." So **every skill is a percent of his weapon damage and something more**: "17 to 20 damage (55 % weapon damage and 2 more)". The "more" comes from the rank alone.
+
+- **Weapon damage.** A warrior's is the mean blow of the weapon in his main hand, Strength in it: the 24 to 36 on its card and on his page. Hers is the power of staff, or wand and orb, with Intellect, for three seconds: one number.
+- **The sum comes out.** Percent times the middle of his weapon damage, plus the more, is the middle of what the card says; `rules_check` reckons it after for every skill at 5, 20, 40 and 60. A percent is rounded to a whole one.
+- **How it is set**: `per` in `abilities.json` (seconds of his power, as ever) times `_share` (0.75) is the part on the weapon; the more is `per` times `rank_more` in `curves.json` at the rank's level. Talents and trinkets with `per` hang on his power alone and are said as a percent.
+- **Shield Slam** hangs on the shield: 119 % of its armour (`by_shield`) and the more. Without one the card reckons with a plain shield of his level.
+- To let the weapon count for more turn `_share` up and `rank_more` down, and lay the skills beside the ones before; the main stat's own part is `power_each` in `classes.json`.
+
+What a skill is made of, percent: weapon, Strength or Intellect, rank. Common things of the level, no talents.
+
+| Level | Two hands, and staff: before | now | Warrior's one hand: before | now | Wand and orb: before | now |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5 | 42, 37, 21 | **62**, 25, 13 | 35, 41, 24 | **57**, 28, 14 | 41, 38, 21 | **61**, 26, 13 |
+| 20 | 40, 37, 23 | **60**, 25, 15 | 34, 40, 26 | **55**, 28, 17 | 40, 37, 23 | **59**, 25, 16 |
+| 40 | 39, 36, 25 | **57**, 25, 18 | 33, 39, 28 | **52**, 27, 21 | 38, 36, 26 | **57**, 25, 18 |
+| 60 | 37, 35, 28 | **55**, 24, 21 | 31, 38, 31 | **50**, 27, 23 | 36, 36, 28 | **54**, 25, 21 |
+
+So a weapon a third better, about one tier, makes every skill 17 to 21 % stronger; before it was 10 to 14. The whole at gear of his level is what it was: 0.1 to 1.1 % less in common things, at most 3 % more in rare ones. Mobs and bosses stand on that.
+
+**He says "damage", never "harm"** (Robin, 2026-12-31): in every text of the tables and of `src/rules`, `rules_check` looks; `tests/words.gd` (Glenn) looks at all that is drawn. Names in the code keep their word (`his_harm`, `what: "harm"`).
+
+## Two two-handed weapons: Warcrime
+
+- The second one brings its numbers, scrolls and element, swings by its own speed (`stats().off` = `[]` or `[least, most, seconds]`; with talents and haste `numbers("w_attack").off`) and gives half the rage. **It swings for 35 % of a blow** (`each` of `warcrime`; mine). The plan said half: that was 26 to 28 % more on one foe, 35 % is 20 to 22 % on one, 9 to 12 % among three. Skills take the main hand's weapon damage.
+- `wear(place)` puts a two-handed weapon into the main hand and leaves the second where it is; `wear(place, "offhand")` into the other one, or says why not. A shield or a weapon for one hand sends the second away. The main hand emptied: the other one's weapon goes there.
+- The talent gone: the second goes into the bag. Bag full: it stays in his hand and does nothing at all, he is told once, and it goes as soon as there is room; also through a save.
+- A card compares with the weaker of the two (`card.hand` says which). Loot counts a second one of his tier among what he lacks. `Sheet.outfit` lays a second one when he may hold it, so the points come first.
 
 ## To make it harder or easier: five numbers
 
@@ -52,7 +85,7 @@ What was promised stands in `docs/additions.md`; here is how it is made.
 - **Materials**: kind `material`, ids `junk_...`, from eight of ten, each kind of mob has two; so three of one material are about eight fells. They sell for what they sold before, taken together.
 - **Made pieces**: `made_` before the id of the found one, tiers 1 to 12, always uncommon, the same each time. Names in `items.json` (`made`), what they want in `recipes.json`. A piece wears the look and the icon of the found one until its own file is there (`models/armor/made_warrior_04.glb`, `models/weapons/made_sword_04.glb`, `ui/icons/made_sword_04.png`). `rules_check.gd` looks that every material falls from somebody of that level and that somebody wants every one.
 - **Bags**: `Sheet.bag` is one row, the main 48 first, then the places of each peg; `Sheet.BAG` is the main bag only, count to `Sheet.bag.size()`. `Sheet.windows()` says where each begins. What cannot be done changes nothing.
-- **Scrolls** (`items.json`, `scrolls`): `each` is what one plus adds, reckoned from the piece's tier; a sure one counts 1, a bold one 2, a mad one 6. **Whole points, and never fewer than `least`: 1, 2 and 4** (on a weapon: harm a blow), so the first one is felt; that least counts up to about level 35 for sure ones, 25 for bold ones. A whole suit of bold ones, three of five taken: 28 % stronger at 10, 16 at 20, 7 to 14 from 30 on. The bonus is laid in by `Items.whole`, so a new number reaches old saves. The heart is Stamina's picture, the fist Strength's; `icon` names a picture, `or` the one used until that file is there.
+- **Scrolls** (`items.json`, `scrolls`): `each` is what one plus adds, reckoned from the piece's tier; a sure one counts 1, a bold one 2, a mad one 6. **Whole points, and never fewer than `least`: 1, 2 and 4** (on a weapon: damage a blow), so the first one is felt; that least counts up to about level 35 for sure ones, 25 for bold ones. A whole suit of bold ones, three of five taken: 28 % stronger at 10, 16 at 20, 7 to 14 from 30 on. The bonus is laid in by `Items.whole`, so a new number reaches old saves. The heart is Stamina's picture, the fist Strength's; `icon` names a picture, `or` the one used until that file is there.
 - **Elixirs** (`goods.json`): the strong ones all lay the aura `elixir`, so one at a time; the odd ones each their own. All sizes are equally strong for their level; `upto` ends the small ones at 29 and the middle ones at 49 (`Sheet.why_not` says so). `keeps`: it stays through a save, the sheet lays it again. `calm`: its stats count only out of battle.
 - **The little dragon**: a tenth of her harm at every level, on the mean of the three schools; its ranks come by themselves.
 - **What an hour brings and costs** (`sh tools/rules.sh sim coins`; reckoned, not played): about 98 fells and the quests of that hour, everything sold. 1650 coins at 10, 3400 at 25, 14100 at 45, 29600 at 60 (with his whole harm and 130 fells: 1570, 3490, 15240, 28400). Pieces he can wear: 14 an hour, 11 to 12 before; a third of it lies in the bodies, a third is pieces sold, the rest materials and quests. In minutes of that hour: five potions 1 to 2, two elixirs 2 to 5, the trainer 2 to 5, one made chest 3 to 4, a bag 3 to 7, five bold scrolls 6 to 12: together about a quarter to a half of the hour. The big wish is a whole suit of bold scrolls, 40 of them: 51 to 94 minutes. Tightest at 20, where one hour pays for just about all of it.
@@ -61,8 +94,8 @@ What was promised stands in `docs/additions.md`; here is how it is made.
 ## What `numbers` gives
 
 `cost power cast cd shared range min_range min max school crit crit_mult every` (a swing's seconds) and, where the skill has them: `aoe {r, most, fall}`, `lays` (auras for whoever is struck), `own` (auras for himself), `goes {of, every, min, max, r, most, n}` (what goes on by itself after it), `burst {min, max, r, most}`,
-`extra {each, most}` (Headsman's Due: each further rage; Discharge: each charge), `jump {n, r, share}`, `gain`, `uses` (how often before he must wait), `heal` percent, `shield`, `under`, `silence`, `breaks`, `charges`, `hits` with `hit_every`, `leech`, `len`, `wide`, `delay`, `more` (Cinderbrand: so many foes besides), `full` (Discharge at five and more).
-Auras out of it are whole: hand them to `Combat.lay`. Their fields: `of`, `tick` with `dot` (harm each bite) or `heal_pct` (percent each bite), `bleed`, `slow`, `root`, `frozen`, `stun`, `most`, `armour` (share of armour gone, each stack), `takes {school or "bleed" or "all": share more}`, `guard` (share of harm kept off), `throws`, `shield`, `free` (nothing holds him), `still`, `stats` and `mods` (they work by lying on him: `Sheet` reads the hero's auras).
+`extra {each, most}` (Headsman's Due: each further rage; Discharge: each charge), `jump {n, r, share}`, `gain`, `uses` (how often before he must wait), `heal` percent, `shield`, `under`, `silence`, `breaks`, `charges`, `hits` with `hit_every`, `leech`, `len`, `wide`, `delay`, `main` (true: one of the ten that Executioner makes stronger), `worth` (what the card says in percent), `off {min, max, every}` (only `w_attack`, with a second weapon), `more` (Cinderbrand: so many foes besides), `full` (Discharge at five and more).
+Auras out of it are whole: hand them to `Combat.lay`. Their fields: `of`, `tick` with `dot` (harm each bite) or `heal_pct` (percent each bite), `bleed`, `slow`, `root`, `frozen`, `stun`, `most`, `armour` (share of armour gone, each stack), `takes {school or "bleed" or "all": share more}`, `guard` (share of harm kept off), `power` (rage or mana each `tick`), `breathes`, `big` (how much he grows), `throws`, `shield`, `free` (nothing holds him), `still`, `stats` and `mods` (they work by lying on him: `Sheet` reads the hero's auras).
 `Bus.aura_on` and `aura_off` of the hero make the sheet reckon anew; whoever changes stacks or lays one without telling Bus calls `Sheet.stale()`.
 
 ## Her own attack: staff and wand (Robin, 2026-12-31)
@@ -78,21 +111,21 @@ Auras out of it are whole: hand them to `Combat.lay`. Their fields: `of`, `tick`
 
 - In common things, no talents. Her basic spell: of Fireball, Frostbolt and Thunderbolt the one that does most (`Rules.basic_spell()`, `Rules.a_second(id)`), its burn reckoned in. The skill's card says the share as she is now: talents for her spells make it smaller.
 - The staff's spark is twice the wand's and a fifth more a second; the orb gives wand and orb the same harm in spells as the staff.
-- The card of a staff or wand says what it adds to her harm a second, as an orb's does, no longer "so much a blow": her spells draw on it, the sparks take only their share. A scroll on it likewise.
+- The card of a staff, wand or orb says what it adds to her weapon damage ("+143 weapon damage"): her spells draw on it, the sparks take only their share. A scroll on it likewise.
 - `rules_check` holds the numbers at 5, 20, 40 and 60 (`sh tools/rules.sh shot` prints them). `sim` does not see the sparks at all: its magician never runs out of mana. Only real fights tell (`life`, with `shot=0.6` for the old share, `hands=one` for wand and orb).
 - Whole fights are no quicker for it (fifteen each in the six areas of 5, 6, 25, 26, 45 and 46): 14.6 s and 25 % of her health a fight with the staff on Neil's auto-attack; just before it 13.8 s and 26 %, with wand and orb 14.0 s and 27 %, with the old share 13.9 s and 23 %. The sparks are 3 to 15 % of what she does there. The warrior the same, before and after his attack went by itself again: 12.1 s and 30 %, 11.4 s and 30 % from level 25 on.
 - Against bosses it was felt where helpers keep coming: `mobs.md`, "Why newcomers fell".
 
 ## Hooks: what Combat plays itself (Neil)
 
-`Rules.hook(id)`; talents give `v`, `w` and `dmg` where harm is meant, trinkets their own numbers.
+`Rules.hook(id)`; talents give `v`, `w`, `dmg` where harm is meant, what stands under `does` in their row, and `aura`, whole for `Combat.lay`. Trinkets give their own numbers.
 
 | Talent | What |
 | --- | --- |
-| `weapon_lore` | axes (`Sheet.holds("axe")`): a critical blow bleeds for `w` % of its harm over 6 s; maces: `v` % of blows daze 1 s and strike half as hard again. Swords are reckoned already |
+| `weapon_lore` | axes (`Sheet.holds("axe")`): a critical blow bleeds for `w` % of its harm over 6 s; maces: `v` % of blows stun for `stun` s. Each hand by its own weapon (`Sheet.holds("mace", "offhand")`). Swords are reckoned already |
 | `gorestorm` | whoever Cyclone Slash strikes gets the aura of Open Wounds, `v` % of the time (if he knows it) |
-| `executioner` | a kill: `v` rage; with Headsman's Due also `w` % of the rage it took |
-| `red_harvest` | Headsman's Due kills: Cyclone Slash and Skyfall Leap ready, heal `v` %; its `w` % more harm is reckoned already |
+| `executioner` | a kill, at most once in `every` s: `aura` on him for `of` s; its `v` % more on the main skills is reckoned by its lying there. The next main skill (`numbers(id).main`) takes it off and heals `w` % of what it did |
+| `warcrime` | nothing: ask `Sheet.two_great()` |
 | `bloodthirst` | a critical blow heals `v` % of his health |
 | `battle_trance` | a critical blow: `v` % chance that the next Crushing Blow costs nothing |
 | `frenzy` | a critical blow lays `{"id": "frenzy", "of": 8, "stats": {"swing_haste": v}}` on him |
@@ -113,7 +146,11 @@ Auras out of it are whole: hand them to `Combat.lay`. Their fields: `of`, `tick`
 | `hot_streak` | two critical fire spells in a row: `v` % chance that the next Fireball needs no casting |
 | `flameskin` | who strikes him by hand burns, `dmg` over 4 s |
 | `conflagration` | a foe that falls burning: `v` % of its full health as fire within 8 m |
-| `heart_of_the_phoenix` | every eighth Fireball: `v` % more, to all within `w` m |
+| `sunfire` | the little dragon is one of fire whatever she casts, and its breath lays the burn and `v` % more from fire on its target: all in `Rules.dragon()` |
+| `heart_of_the_phoenix` | a Fireball on a target under `w` % health: `v` % chance of a wild phoenix, which strikes every `every` s for a Fireball (`strike(numbers("m_fireball"))`) until target or she is dead |
+| `cold_blood` | frost harm of hers: `chance` % to lay `aura` for `of` s (`power`: mana each second); Frozen Heart's armour waits for it by itself |
+| `grounded` | stands still `still` s: `aura` until she moves; the less harm is reckoned by its lying there |
+| `static_overload` | each jump of a thunder skill: `v` % chance of a bolt for `w` % of what the jump did |
 | `permafrost` | reckoned in `against` |
 | `icicles` | a Frostbolt leaves `v` icicles; all fly with the next Frostbolt or Ice Lance, `dmg` each |
 | `avalanche` | each strike of Blizzard: `v` % chance to freeze (root, frozen) 2 s |
@@ -149,7 +186,7 @@ Auras out of it are whole: hand them to `Combat.lay`. Their fields: `of`, `tick`
 ## The chains in the trees
 
 `needs` in `talents.json`: that talent must be full first (`Talents.why_not`), and cannot be taken from while the other stands (`why_stays`). Four or five a tree. The board draws the arrow straight, or along the row and then down: the places on its way must be empty, `rules_check` looks.
-An older save whose points no longer stand by the rules gets those points back, the rest stay.
+An older save whose points no longer stand by the rules gets those points back, the rest stay, and `Sheet.news` says so once. The six trees as they were before 2026-12-31, each full, are opened in `rules_check`: one point comes back in Warlord and Berserker, three in Pyromancer, none in the others; 258 other old builds at 12 to 60 lost nothing either, at most 26 points came back (a Pyromancer without the ten points that Kindling now asks before it).
 
 ## What falls, and when
 
@@ -347,11 +384,42 @@ The rule (Roland, GD): none more than a quarter slower, deadlier or quicker than
 - **How sure:** little. The berserker at 24, measured twice within the hour with his own numbers untouched (the loot had changed between): 5.0 and 6.7 minutes, 0 and 4 falls. The magicians were measured two hours earlier; none of their numbers has changed since.
 - **At bosses** (`bosses how=real hand=0.7`, won of five: Vyrathax, Hrimgar, Nyxaroth): warlord 5, 4, 4; guardian 5, 5, 5; cryomancer 4, 3, 5; stormweaver 4, 5, 3. The berserker and the pyromancer are in `mobs.md`.
 
+## The six trees against each other, in sums (2026-12-31, `sh tools/rules.sh sim trees`)
+
+What he does a second, in seconds of his power; rare and uncommon things, all skills. One foe for two minutes; three, and five, for 25 s with everything ready.
+
+| Level | Warlord | Berserker | Guardian | Pyromancer | Cryomancer | Stormweaver |
+| --- | --- | --- | --- | --- | --- | --- |
+| 15 | 2.84, 3.66, 4.10 | 2.66, 3.09, 3.72 | 3.06, 3.62, 4.38 | 2.65, 3.39, 4.01 | 2.44, 2.89, 3.47 | 2.27, 4.91, 7.60 |
+| 25 | 3.25, 4.96, 6.43 | 3.88, 5.41, 7.31 | 3.41, 5.29, 7.23 | 3.21, 6.44, 9.70 | 3.11, 6.35, 10.46 | 2.55, 6.47, 11.79 |
+| 35 | 3.94, 9.91, 15.21 | 4.63, 6.33, 9.66 | 3.50, 6.16, 8.71 | 3.98, 9.16, 13.44 | 3.40, 7.97, 13.48 | 3.22, 9.03, 13.97 |
+| 45 | 4.73, 13.74, 21.97 | 5.65, 8.73, 13.27 | 4.12, 8.46, 12.92 | 4.86, 10.15, 15.08 | 4.59, 11.00, 17.93 | 4.61, 12.79, 19.01 |
+| 60 | 6.90, 17.78, 27.15 | 7.55, 12.68, 19.08 | 4.66, 11.48, 16.88 | 5.67, 18.25, 29.06 | 4.81, 15.07, 25.50 | 4.82, 17.71, 26.80 |
+
+Before round 3:
+
+| Level | Warlord | Berserker | Guardian | Pyromancer | Cryomancer | Stormweaver |
+| --- | --- | --- | --- | --- | --- | --- |
+| 15 | 2.77, 3.68, 4.20 | 2.59, 3.00, 3.61 | 3.02, 3.58, 4.32 | 2.38, 3.14, 3.85 | 2.37, 2.67, 3.28 | 2.29, 4.96, 7.69 |
+| 25 | 3.58, 4.81, 6.26 | 4.29, 5.23, 7.07 | 3.73, 5.24, 7.16 | 3.01, 6.81, 10.10 | 2.92, 5.02, 8.49 | 2.57, 6.31, 11.53 |
+| 35 | 3.67, 6.02, 6.76 | 4.23, 6.40, 9.11 | 3.57, 5.93, 8.04 | 3.78, 9.53, 14.01 | 3.21, 6.40, 10.88 | 3.26, 8.96, 13.78 |
+| 45 | 4.95, 9.14, 13.96 | 4.89, 8.55, 12.56 | 4.09, 7.79, 11.45 | 4.73, 10.25, 15.19 | 4.34, 9.72, 16.13 | 4.67, 13.27, 19.25 |
+| 60 | 6.76, 13.08, 18.93 | 6.79, 12.61, 18.26 | 4.96, 10.35, 14.85 | 5.24, 18.71, 29.49 | 4.80, 13.66, 23.39 | 4.94, 18.60, 26.99 |
+
+- **The Berserker's power is 3 % more besides**: his second weapon's Strength. So from 31 on he is 13 to 23 % ahead of the Warlord on one foe.
+- **The Warlord is the tree for many** (Roland, GD, 2026-12-31): Bladestorm, 40 % each half second for 8 s, once a minute. Among three foes over a whole minute he does 1.24 to 1.33 times the Berserker's damage, in a short fight with it ready 1.36 to 1.52 times. On one foe a Bladestorm is worth 1.45 times his ordinary eight seconds at 35, 1.2 at 45, 1.0 at 60; among five 6.3, 4.0 and 2.9 times.
+- **Storm of Steel** every 10 s instead of 45 (Robin) makes every warrior stronger among many, by up to a tenth, though each strike of it is now 18 %.
+- **From 25 on, before the capstones, warriors do 9 to 10 % less on one foe** that lives long: Armorbreaker takes 10, 20, 30 % of its armour once (Robin), no longer in stacks. War Cry's percents (Robin) are on all damage instead of Strength.
+- **The Guardian is lower, as ever**: his shield.
+- **Magicians**: within a tenth of the mean of the three on one foe, but for the Pyromancer at 35 and 60 (12 %) and the Stormweaver at 25 (14 % under, and 8 % over among many). At 15 the Stormweaver does half as much again among many: Chain Lightning, as before.
+- Frost got more of what it lacked among many, out of the skills and not out of the talents' percents: Blizzard 1.75 seconds of her power each second, Ice Lance 1.96, Icicles 0.5, Absolute Zero 5.0 (mine). Hoarfrost's 8, 16, 24 % are Robin's.
+- Words after `trees`: `spell` (what each skill does), `without=w_bladestorm`, `one` (no second weapon), `secs=60`.
+
 ## The tests and the balance bot
 
 `sh tools/run.sh bot=rules_saved`: the sheet through a real save in the game.
 
-`sh tools/rules.sh`: some 46,000 small checks in a few seconds (tables, giving, wearing, full bag, limits, learning, talents, save and load, every thing and every word). `sh tools/rules.sh sim`: the bot, half a minute; words after it: `quick mobs trees loot bosses boss=skarn only=warlord level=30 spell`. A line with `!!` is out of its bounds and the run ends with 1.
+`sh tools/rules.sh`: some 104,000 small checks in a few seconds (tables, giving, wearing, full bag, limits, learning, talents, save and load, every thing and every word). `sh tools/rules.sh sim`: the bot, half a minute; words after it: `quick mobs trees loot bosses boss=skarn only=warlord level=30 spell`. A line with `!!` is out of its bounds and the run ends with 1.
 It is a fight in sums (`tests/rules_fight.gd`): the same `Rules` as the game, tenths of a second, distances as a number, a sensible order of skills for each tree, ordinary things (white, green, a blue one). No figure moves in it, so it knows nothing of lag, sight, corners or a hand that is slow.
 **What the sums are for now:** the six trees beside each other, and whether something falls out of line after a change. They make the warlord the quickest everywhere (4.3 s on the mean; nobody walks in them), the real game does not at 24: so his lower bound there is 4.2 s, it was 4.5. `fit`, `fitmobs` and `fitboss`, which write numbers, are set aside (above); they ask for the word `anyway`. `bosses` only when named.
 

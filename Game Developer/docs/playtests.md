@@ -73,3 +73,13 @@ _A round with nothing to mend is written too: "all six work well" makes six numb
 His words: "I change lots of talents and skills. Also i change the word "harm" to "damage" so keep that in mind if i missed any. In general, skills/spells should scale with the weapon equipped, so that it does better damage with a better weapon."
 
 71 wishes, word for word in `docs/plans/talents-and-skills.md`; what we make of them and who does it: `docs/plans/round-3.md`.
+
+Built the same day (Roland, GD), word by word against his plan; what was ours to choose stands in `round-3.md`. During the work he said: "dont do too much work, you dont have to do lots of testing etc. I want you to fix the things and get done faster, rather than work too long." So the boss tables were stopped halfway and no pictures of the running game were taken.
+
+**To look at next time**
+1. **Titan's Wrath**: does he see himself grow now? (He had grown by 45 % before, in 0.3 s behind a column of light.)
+2. **Bladestorm**: strong and heavy enough, is it seen what it reaches? 40 % weapon damage each half second (mine).
+3. **Warcrime**: do two great weapons feel heavy? Second weapon 35 % (mine).
+4. **A better weapon**: is it felt at once on the cards and in the fight? 50 to 62 % of a skill hangs on the weapon now, 31 to 42 before.
+5. **The early bosses for a magician**: 17 to 36 % shorter with Quick Spark's five points. Too easy?
+6. **Mawgrim and Skarn for a magician who is new to them**: the computer lost four of four. Too hard?

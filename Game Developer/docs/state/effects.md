@@ -65,6 +65,18 @@ Owner: Stan. `game/src/fx/`, `game/data/fx.json` (368 rows), `game/shaders/`. Ev
 - The faint light of a weapon with five and more on it nobody need call: `fx.gd` looks twice a second at the weapon in his hand. Pale from +5, blue from +10, violet from +16, gold with stars from +22.
 - `sh tools/play.sh charms C:/folder`.
 
+## The talents of round 3 (Robin's plan of 2026-12-31; how each looks is mine)
+
+- **Bladestorm** (`w_bladestorm_cast _aura _hit`): three rounds of swords of light fly about him, point ahead, the widest low and the narrowest over his head, each with a band of red light behind it (`storm.gdshader`, `e.blades(...)`); a faint red wind, dust and leaves drawn in to him. Deep red, gold, white edges. They come out of him in half a second and fly out when it ends. The swords between him and the eye are thin, so that he is seen. Storm of Steel is white wind and strokes; this is red and made of swords.
+- **Its edge on the ground is gold, broken and empty** (`e.ground(13, ...)`), and shines a little at each half second. What is red and filled on the ground is a warning, and must never be taken for his own.
+- A light in the middle of him burnt his head white: for both storms it now hangs over him.
+- **The wild phoenix** (`wild_phoenix_cast _aura _fly _hit`): orange where the great one is gold, smaller, beats twice as fast, never flies straight, and leaves fire behind it. It springs out of the burst on `to`, wherever it is called from; the one that circles waits until it is up. While it stoops the circling one is hidden: there is only ever one. `unit` may be the called one or the foe: then it circles over his head.
+- **Static Overload** (`static_overload_hit`): one thread out of the sky, four parts, over in a fifth of a second.
+- **The little dragon of flame** (`dawnling_sunfire_aura`): flames on its back from its nape to a torch at its tail and along both wings, bent by the way it flies, embers, a warm rim. They stand on its back however it banks (reckoned from its own bones). Its face stays free, and its skin is the same. Whom it burns: `sunfire_burn_aura`, small flames low about him and one at his shoulder.
+- **Executioner** (`executioner_aura`): a dark red gleam before and round the blade with a thin gold line, swelling slowly. **Cold Blood**: breath before her mouth, a few flakes. **Grounded**: thin arcs from her feet over the ground.
+- **Second Wind breathes**: three seconds a breath, light rises to his breast as he draws it in and leaves his mouth as he lets it go. Before, two bands raced round him.
+- `sh tools/play.sh talents C:/folder [only=storm,birds,dragon,quiet] [clock=12,23]`, then `python tools/fx/talents.py C:/folder`: a sheet of each. `cost=1` with `W=3440 H=1440`: Bladestorm among ten, beside Storm of Steel.
+
 ## The dawn scene (`book_dawn.gd`, first half)
 
 - `dawn_answer {at, school, to}` as each small crystal is lit.

@@ -458,7 +458,12 @@ func _cards(c: String) -> void:
 		await _drawn()
 		var r := Ui.it.tip.get_global_rect()
 		want(Rect2(Vector2.ZERO, Ui.size()).encloses(r) and r.size.y < 420.0, "%s: %d letters on a card of %d x %d" % [L[i][2], L[i][0], r.size.x, r.size.y])
-		if i < 3: await pic("%s_longest_%d" % [c, i])
+		if i < 2: await pic("%s_longest_%d" % [c, i])
+	for id: String in ["w_crushing_blow", "w_shield_slam"] if c == "warrior" else ["m_fireball"]:      # percent of weapon damage and so much more
+		Ui.it.tip.lay(UiCard.ability(id))
+		want("% weapon damage" in UiCard.ability(id).text or "% of your shield's armour" in UiCard.ability(id).text, "%s: %s" % [id, UiCard.ability(id).text])
+		await _drawn()
+		await pic("card_" + id)
 	Ui.it.tip.away()
 
 ## Waits of minutes on the keys ("30m", "4m"), of seconds, and what has charges; and one that is always at work tells in the book and on its card when it is there again.

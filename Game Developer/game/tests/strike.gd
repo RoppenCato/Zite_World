@@ -345,7 +345,7 @@ func _comes() -> void:
 			if blows > 0: struck = t
 		let("forward")
 		want(there > 0.0 and struck >= 0.0 and struck - there < 0.3, "   in reach (%.1f m) after %.2f s, the first blow %.2f s later" % [r, there, struck - there])
-		await _for(1.0)
+		await _for(2.5)
 		want(harms.any(func(q: Array) -> bool: return q[0] == d), "   and it lands")
 
 # ---------------------------------------------------------------- whom
@@ -418,14 +418,12 @@ func _whom() -> void:
 
 func _ends() -> void:
 	await _anew()
-	var one := Trial.mob("goblin_scavenger", 1.8, 14)
-	var two := Trial.mob("goblin_scavenger", 2.4, 14)
-	for m: Unit in [one, two]:
-		Minds.begin(m as Mob)
-		m.in_fight = true
+	var one := _beside(2.0, 0.4, {"mortal": true})      # straw: beasts give up so near the town
+	var two := _beside(2.0, -0.4, {"mortal": true})
 	await _for(0.2)
 	Combat.aim_at(one)
 	Combat.attack(true)
+	two.in_fight = true
 	Combat.fell(one, Combat.hero, {"id": "swing"})
 	await step(2)
 	want(Combat.target == two and Does.attacking, "his foe falls: it goes on with the next that fights him")

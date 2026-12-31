@@ -250,6 +250,7 @@ func stand(tree: String, level: int, good := false) -> void:
 	spend(tree)
 	if Sheet.two_great() and not args.has("one"): Sheet.gear.offhand = Items.make(Sheet.gear.weapon.id, Sheet.gear.weapon.rarity)      # the word one: without it
 	Sheet.learn_all()
+	if args.has("without"): Sheet.known.erase(args.without)      # without=w_bladestorm: what a skill is worth to him
 	Sheet.stale()
 
 ## Points as a sensible player sets them: down his tree as deep as it lets him, in each row first what something below needs, then what is left of it, then the second tree.
@@ -700,8 +701,8 @@ func _trees() -> void:
 			stand(tr, l, true)
 			var P: float = Sheet.stats().power
 			var a := _dps(tr, l, 1, 120.0) / P
-			var b := _dps(tr, l, 3, 25.0) / P
-			var c := _dps(tr, l, 5, 25.0) / P
+			var b := _dps(tr, l, 3, float(args.get("secs", "25"))) / P
+			var c := _dps(tr, l, 5, float(args.get("secs", "25"))) / P
 			one[tr] = a * P
 			many[tr] = (b + c) * P
 			row += "%4.2f %5.2f %5.2f %4.0fs   " % [a, b, c, _stands(l)]

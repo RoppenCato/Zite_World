@@ -183,6 +183,13 @@ func _sums() -> void:
 						n += 1
 						want(absf(sum - (a + b) * 0.5) <= from * 0.005 + 1.6, "%s at %d: %s; reckoned %.1f of %.1f" % [id, l, m.get_string(0), sum, from])
 	want(n > 200, "so many sums were tried: %d" % n)
+	Sheet.make("Test", "warrior", {})
+	Sheet.set_level(60)
+	Sheet.outfit(60, "common", true)
+	Sheet.known.w_bladestorm = 1
+	Sheet.stale()
+	var said_ := "%d %%" % int(Talents.rows().bladestorm.each[0])
+	want("(%s weapon damage" % said_ in Rules.words("w_bladestorm"), "the talent Bladestorm says the percent of its skill: %s, %s" % [said_, Rules.words("w_bladestorm")])
 static func _int(s: String) -> float: return float(s.replace(" ", ""))
 
 func _bag() -> void:

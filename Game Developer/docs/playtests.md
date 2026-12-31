@@ -67,3 +67,9 @@ Robin's first hour with it. One picture (the shield lies flat across his front a
 **To look at next time**, in the order he will meet it: 1. A short stroke with the right button over a foe: does it begin an attack he did not want? 2. The new blows one after another in a long fight. 3. The new sounds of swing and hit (drop 17), which nobody has heard in the game. 4. Tab, Q and the dodge's 3 seconds.
 
 _A round with nothing to mend is written too: "all six work well" makes six numbers felt._
+
+## Round 3, 2026-12-31, 11:45: his plan for the talents and the skills, from `Plan.bat`
+
+His words: "I change lots of talents and skills. Also i change the word "harm" to "damage" so keep that in mind if i missed any. In general, skills/spells should scale with the weapon equipped, so that it does better damage with a better weapon."
+
+71 wishes, word for word in `docs/plans/talents-and-skills.md`; what we make of them and who does it: `docs/plans/round-3.md`.

@@ -391,6 +391,10 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 	var way := Vector3.ZERO
 	var tick := 0
 	gave_up = 0
+	var held := 0           ## so many frames he has pressed on and not moved
+	var been := Vector3.ZERO
+	var round_ := 0
+	var side_ := 1.0
 	var was_ := {}
 	var pressed := 0.0      ## gear=real: one key in a third of a second, as Ross's player
 	var _on: Mob = null
@@ -424,6 +428,15 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 			if (far and u.far(h) < 26.0 or u.is_("gone")) and h.at.distance_to(mid) < room * 0.75: stand = h.at      # no need to go anywhere
 			elif far: stand = mid
 			way = Trial.step(stand)
+			# a stump or a stone before him: he goes round it (pressed straight on he stood there and was shot, 8 fights in 60 with a goblin hunter)
+			held = held + 3 if way != Vector3.ZERO and h.can_move() and h.at.distance_to(been) < 0.05 else 0
+			been = h.at
+			if held > 24:
+				round_ = 40
+				held = 0
+				side_ = -side_
+			round_ = maxi(0, round_ - 3)
+			if round_ > 0 and way != Vector3.ZERO: way = way.rotated(Vector3.UP, side_ * 1.4)
 		var hot := Trial.danger(h.at) > 0.0
 		if way != Vector3.ZERO and h.can_move():
 			main.view.yaw = lerp_angle(main.view.yaw, atan2(way.x, way.z), 0.5)
@@ -432,6 +445,7 @@ func _bout(id: String, at: Vector3, cls: String) -> Dictionary:
 		else:
 			_keys(Vector2.ZERO)
 			main.view.yaw = lerp_angle(main.view.yaw, atan2(u.at.x - h.at.x, u.at.z - h.at.z), 0.5)
+		if Main.args.has("trace") and fmod(t, 3.0) < F: say("      he at %.1f, %.1f, %.1f, the foe at %.1f, %.1f, %.1f; his way %s, may strike it: '%s', attacks %s" % [h.at.x, h.at.y, h.at.z, u.at.x, u.at.y, u.at.z, way, Does.why_not(Does.num("w_attack"), u) if not far else "", Does.attacking])
 		if h.share() < 0.42 and drunk < most and Combat.use("potion:potion_health_%d" % pot): drunk += 1
 		if Main.args.has("trk"): Plays.presses()
 		if u.is_("gone"): continue

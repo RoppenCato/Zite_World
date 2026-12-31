@@ -83,21 +83,21 @@ Tries won, the mean time, what it cost of his health (over 1 he drank and healed
 | `vexweave` | 13 | 4 of 4, 116 s, 0.94 | 4 of 4, 122 s, 0.90 | 9 of 12, 154 s, 1.33 | 5 of 16, 171 s, 1.74 | plain blows, web_lines; plain blows, web_lines |
 | `elderbark` | 15 | 8 of 8, 132 s, 1.00 | 4 of 4, 77 s, 0.67 | 7 of 20, 196 s, 1.70 | 4 of 8, 150 s, 1.61 | blue_fire, root_rings; blue_fire, plain blows |
 | `gorrok` | 20 | 8 of 8, 127 s, 0.87 | 4 of 4, 128 s, 0.33 | 4 of 16, 180 s, 1.58 | 4 of 16, 218 s, 1.30 | king_slam, throw_rock; throw_rock, king_slam |
-| `skarn` | 22 | 4 of 4, 156 s, 1.45 | 3 of 4, 302 s, 1.64 | 3 of 4, 255 s, 2.16 | 2 of 4, 300 s, 2.09 | beams, plain blows; beams, colossal_stomp |
-| `vyrathax` | 23 | 4 of 4, 149 s, 1.48 | 4 of 4, 203 s, 1.30 | 3 of 4, 216 s, 2.25 | 1 of 4, 289 s, 2.02 | dive, plain blows; lightning_rings, dive |
-| `sekhar` | 28 | 4 of 4, 133 s, 1.23 | 4 of 4, 143 s, 0.76 | 2 of 4, 189 s, 1.98 | 2 of 4, 257 s, 1.73 | plain blows, burrow; burrow, poison |
-| `ankhamet` | 31 | 3 of 4, 164 s, 1.53 | 4 of 4, 130 s, 0.40 | 2 of 4, 240 s, 2.35 | 2 of 4, 221 s, 1.56 | sun_beams, plain blows; sun_beams, royal_curse |
-| `mother_murkroot` | 37 | 4 of 4, 184 s, 1.58 | 4 of 4, 102 s, 0.51 | 2 of 4, 263 s, 2.45 | 3 of 4, 315 s, 1.96 | bog_pools, bolt; bog_pools, bolt |
-| `mawgrim` | 39 | 3 of 4, 177 s, 1.87 | 4 of 4, 162 s, 0.79 | 3 of 4, 236 s, 2.46 | 4 of 4, 275 s, 1.40 | head_slam, plain blows; head_slam, plain blows |
-| `hrimgar` | 45 | 3 of 4, 178 s, 1.95 | 4 of 4, 188 s, 0.95 | 3 of 4, 277 s, 3.23 | 0 of 4, 255 s, 2.56 | avalanche, axe_throw; avalanche, ring_slam |
-| `isolde` | 47 | 4 of 4, 238 s, 2.10 | 4 of 4, 138 s, 0.69 | 0 of 4, 268 s, 2.76 | 3 of 4, 239 s, 1.68 | frost_lances, bolt; frost_lances, ice_floor |
-| `dreadmoor` | 52 | 4 of 4, 169 s, 1.61 | 4 of 4, 158 s, 0.96 | 2 of 4, 314 s, 3.66 | 0 of 4, 205 s, 2.30 | plain blows, cannon_rows; cannon_rows, pistol |
-| `thalassor` | 54 | 4 of 4, 172 s, 1.70 | 2 of 4, 156 s, 2.22 | 4 of 4, 300 s, 2.73 | 0 of 4, 275 s, 2.71 | sea_breath, tidal_wave; sea_breath, bolt |
-| `morvane` | 57 | 4 of 4, 225 s, 2.45 | 4 of 4, 189 s, 1.50 | 2 of 4, 310 s, 3.60 | 4 of 4, 253 s, 1.28 | fire_turn, bolt; fire_turn, bolt |
-| `nyxaroth` | 59 | 3 of 4, 215 s, 2.42 | 4 of 4, 234 s, 0.88 | 3 of 4, 302 s, 3.05 | 4 of 4, 291 s, 1.56 | breath_lanes, tail_sweep; breath_lanes, plain blows |
+| `skarn` | 22 | 4 of 4, 156 s, 1.45 | 4 of 4, 272 s, 1.09 | 3 of 4, 255 s, 2.16 | 2 of 4, 300 s, 2.09 | beams, plain blows; beams, colossal_stomp |
+| `vyrathax` | 23 | 8 of 8, 143 s, 1.34 | 7 of 8, 221 s, 1.38 | 3 of 4, 216 s, 2.25 | 1 of 4, 289 s, 2.02 | dive, plain blows; lightning_rings, dive |
+| `sekhar` | 28 | 4 of 4, 133 s, 1.23 | 4 of 4, 163 s, 1.14 | 2 of 4, 189 s, 1.98 | 2 of 4, 257 s, 1.73 | plain blows, burrow; burrow, poison |
+| `ankhamet` | 31 | 3 of 4, 164 s, 1.53 | 4 of 4, 145 s, 0.46 | 2 of 4, 240 s, 2.35 | 2 of 4, 221 s, 1.56 | sun_beams, plain blows; sun_beams, royal_curse |
+| `mother_murkroot` | 37 | 4 of 4, 184 s, 1.58 | 4 of 4, 122 s, 0.80 | 2 of 4, 263 s, 2.45 | 3 of 4, 315 s, 1.96 | bog_pools, bolt; bog_pools, bolt |
+| `mawgrim` | 39 | 3 of 4, 177 s, 1.87 | 4 of 4, 168 s, 1.08 | 3 of 4, 236 s, 2.46 | 4 of 4, 275 s, 1.40 | head_slam, plain blows; head_slam, plain blows |
+| `hrimgar` | 45 | 3 of 4, 178 s, 1.95 | 4 of 4, 196 s, 0.84 | 3 of 4, 277 s, 3.23 | 0 of 4, 255 s, 2.56 | avalanche, axe_throw; avalanche, ring_slam |
+| `isolde` | 47 | 4 of 4, 238 s, 2.10 | 4 of 4, 141 s, 0.83 | 0 of 4, 268 s, 2.76 | 3 of 4, 239 s, 1.68 | frost_lances, bolt; frost_lances, ice_floor |
+| `dreadmoor` | 52 | 4 of 4, 169 s, 1.61 | 4 of 4, 167 s, 1.29 | 2 of 4, 314 s, 3.66 | 0 of 4, 205 s, 2.30 | plain blows, cannon_rows; cannon_rows, pistol |
+| `thalassor` | 54 | 4 of 4, 172 s, 1.70 | 4 of 4, 191 s, 2.12 | 4 of 4, 300 s, 2.73 | 0 of 4, 275 s, 2.71 | sea_breath, tidal_wave; sea_breath, bolt |
+| `morvane` | 57 | 4 of 4, 225 s, 2.45 | 4 of 4, 201 s, 1.52 | 2 of 4, 310 s, 3.60 | 4 of 4, 253 s, 1.28 | fire_turn, bolt; fire_turn, bolt |
+| `nyxaroth` | 59 | 3 of 4, 215 s, 2.42 | 3 of 4, 242 s, 1.18 | 3 of 4, 302 s, 3.05 | 4 of 4, 291 s, 1.56 | breath_lanes, tail_sweep; breath_lanes, plain blows |
 | `zithrael` | 60 | 8 of 8, 248 s, 2.32 | 4 of 4, 318 s, 1.17 | 0 of 8, 290 s, 3.62 | 0 of 8, 250 s, 2.32 | great_cleave, plain blows; plain blows, great_cleave |
 
-Four tries are few: a row of 2 of 4 may be 1 or 3 the next time. The seven rows with eight tries and more were measured anew on 2026-12-31, on the numbers of the next chapter.
+Four tries are few: a row of 2 of 4 may be 1 or 3 the next time. "Magician, knows it" of the twelve from Skarn to Nyxaroth (and Vyrathax's warrior) is from the evening of 2026-12-31, with her weaker sparks (Curt). The seven rows with eight tries and more were measured anew on 2026-12-31, on the numbers of the next chapter.
 
 From level 20 on every boss has more health by its level and strikes 1.1 times as hard: `boss_more` in `curves.json`, with a number of its own for nine of them, over the row and the `feet_` numbers. It grows angry after 480 s, below level 20 after 420, the King after 600.
 
@@ -119,6 +119,8 @@ Roland, GD wanted a newcomer to beat the first four bosses about 6 to 8 times of
 - Honeymaw: a Royal Drone has 0.018 of her health instead of 0.022 (`queen_honeymaw.gd`, with Curt's leave; at 0.015 the warrior always won). Her plain blow is half as hard again on him, 0.41 of that on a magician.
 - Vexweave: an eighth less health, what it tells a tenth softer; its plain blow half as hard again on him (or he had won 12 of 12), 0.23 of that on a magician.
 - King Gloop: 0.3 of his plain blow on a magician instead of 0.4.
+
+- The twelve from Skarn to Nyxaroth, for a magician who knows them (Curt): none has grown much longer, also not the four with helpers (Skarn, Ankhamet, Mother Murkroot, Dreadmoor). Only Vyrathax, who has none, was lost too often: 6 of 12, 227 s; what it tells is a tenth softer (`feet_told` 0.30, was 0.33), now 7 of 8, and the warrior 8 of 8 in 143 s for 1.34 (3 of 4 before). Not tried since the sparks: newcomers against these twelve.
 
 First four bosses, newcomers: he wins about 12 of 16, she about 8 (before all this 13 and 7). The table of the evening before had said 2 of 16 for her: four tries a boss were too few.
 
@@ -182,6 +184,8 @@ The hunters are under the rule and were left so: two of them felled Ross's magic
 **The special comes once in a fight, also at one who stays at its heels** (2026-12-30, after Robin's first round, his harm halved): wolf, boar, harpy, scarab, lizardman, slinger and bandit archer needed two to four metres for theirs and never got them from the warrior. No common rush, leap or bomb has a least distance now; only the hunter's aimed shot has one (4 m). A fight with one of his own level lasts the warrior 6 to 16 s, the magician 2 to 11, the ancient dragon 26 and 15 (all 47 kinds, `hand=0 n=3 potions=0`, uncommon things), so the special comes about once. Fewer than one in two fights for the magician: siren, swamp witch, corrupted mage, sand spirit, mummy priest, scarab, drowned dead, lizardman shaman, bog troll, bone archer; she hushes the casters or fells them in 4 to 6 s. The green slime has none.
 
 After Norm's new numbers eight told blows took more than a quarter of him (frost giant 0.48, bog troll 0.45, mountain troll 0.43); `feet_told` brought them to 0.28 and less, the wolf's leap at the magician to 0.32 at 0.75, then turned to 0.65 and not measured since.
+
+**Once more on Norm's last rows** (2026-12-31, all 47 kinds, both classes, `hand=0 n=3 potions=0`, uncommon things): no told blow takes more than 0.27 of his health, so nothing was turned. The highest: the boar's rush and the harpy's swoop 0.27 of her, the wolf's leap 0.26 of her, the scorpion's tail 0.26 of him. Plain swings are heavier than that for her: the mountain troll 0.28, the frost giant 0.24. The warrior needs 6 to 17 s for one, the magician 2 to 12, the ancient dragon 26 and 15.
 
 **Two camps in one fight** (`camp_falls`, 60 fights a tree, berserker and pyromancer, on the numbers of that evening): as seldom as before though a fight now lasts 10 to 17 s. Goblin Tors 3 and 0 of 60, Scarab Dunes 0 and 0, Necropolis 2 and 0, Sunken Graves 0 and 0, Howling Firs 3 and 1. Falls there: Necropolis 16 and 17 (2 and 4 before), Dunes 0 and 8 (0 and 0), Howling Firs 2 and 0, the others none; Norm has these figures and turns the rows.
 

@@ -23,7 +23,8 @@ The third version is on `main` since 01:50 (2a4f9d01): the auto-attack by a righ
 Still open:
 
 - **On `trunk`, not on `main`:** the sounds of his blows (drop 17, Melvin, SD), a left click on somebody far off.
-- **Norm** measures how hard wand and staff shoot, and Honeymaw and Vexweave with the weaker shots.
+- **Wand and staff** and three bosses made fair for them (Norm, 4e202b9a), on `trunk` too.
+- **Curt** looks at the thirteen other bosses with the magician's weaker shot, and at the ordinary mobs once more.
 - **Then I:** a whole silent round, the fourth version to `main`, the packed program, worktrees away (`team.sh done`), the report.
 
 ## The last report

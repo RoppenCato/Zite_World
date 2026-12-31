@@ -71,10 +71,10 @@ static func on(id: String) -> Dictionary:
 	if not _has.has(id): _has[id] = Rules.hook(id)
 	return _has[id]
 
-static func _element() -> Dictionary:
+static func _element(hand := "weapon") -> Dictionary:
 	on("")
-	if not _has.has("?element"): _has["?element"] = Rules.element()
-	return _has["?element"]
+	if not _has.has("?" + hand): _has["?" + hand] = Rules.element(hand)
+	return _has["?" + hand]
 
 static func _luck(percent: float) -> bool: return Combat.dice.randf() * 100.0 < percent
 ## Not more often than once in so many seconds.
@@ -95,6 +95,7 @@ static func tick(dt: float) -> void:
 			Combat.heal(h, h, _leech, {"id": "leech", "quiet": true})
 			_leech = 0.0
 			_leech_t = 0.0
+	if _other: _other.stand()
 	if _due_heals > 0.0:
 		Combat.heal(h, h, _due_heals, {"id": "executioner"})
 		_due_heals = 0.0
@@ -182,7 +183,7 @@ static func weigh(_src: Unit, _dst: Unit, n: float, how: Dictionary) -> float:
 	return n
 
 ## What he struck with: the weapon in his main hand, or the other's (how.off).
-static func _with(how: Dictionary, family: String) -> bool: return str(Sheet.gear.get("offhand" if how.get("off") else "weapon", {}).get("kind", "")).ends_with(family)
+static func _with(how: Dictionary, family: String) -> bool: return Sheet.holds(family, "offhand" if how.get("off") else "weapon")
 
 ## His harm has gone through, of any kind.
 static func gave(to: Unit, n: float, how: Dictionary, died: bool) -> void:
@@ -240,7 +241,7 @@ static func _crit(to: Unit, n: float, how: Dictionary) -> void:
 
 ## The fire, frost or thunder on his weapon goes over with the blow.
 static func _burns(to: Unit, n: float, how: Dictionary) -> void:
-	var E := _element()
+	var E := _element("offhand" if how.get("off") else "weapon")
 	if E.is_empty() or int(how.get("among", 0)) > 3: return
 	match E.id:
 		"flaming":
@@ -262,9 +263,30 @@ static func _burns(to: Unit, n: float, how: Dictionary) -> void:
 
 static var _glow: Fx.Handle
 ## The weapon in his hand is another: it burns, frosts or sparks (weapon_flaming, weapon_frozen, weapon_thundering, along the weapon of the unit).
-static func glow(element: String) -> void:
-	if _glow: _glow.stop()
-	_glow = Fx.play("weapon_" + element, {"unit": Combat.hero, "school": {"flaming": "fire", "frozen": "frost", "thundering": "thunder"}.get(element, "holy")}) if element and Combat.hero else null
+## in the other: that of the great weapon in his left hand.
+static func glow(element: String, in_other := "") -> void:
+	for f: Fx.Handle in [_glow, _glow_l]: if f: f.stop()
+	_glow = _shines(element, me())
+	_glow_l = _shines(in_other, other())
+static func _shines(element: String, on_: Unit) -> Fx.Handle: return Fx.play("weapon_" + element, {"unit": on_, "school": {"flaming": "fire", "frozen": "frost", "thundering": "thunder"}.get(element, "holy")}) if element and Combat.hero else null
+
+static var _glow_l: Fx.Handle
+static var _other: Other
+## His left hand, as an effect that lies along the weapon of a unit asks for it.
+static func other() -> Unit:
+	if _other == null: _other = Other.new()
+	_other.stand()
+	return _other
+class Other extends Unit:
+	func stand() -> void:
+		var h := Combat.hero
+		if h == null: return
+		at = h.at
+		yaw = h.yaw
+		tall = h.tall
+		r = h.r
+		node = h.node
+	func spot(what: String) -> Vector3: return Hero.it.spot({"weapon": "tip_l", "tip": "tip_l", "hand_r": "hand_l", "hand": "hand_l"}.get(what, what)) if Hero.it else super(what)
 
 static func _freeze(to: Unit, secs: float, stun := false) -> void:
 	Combat.lay(to, {"id": "frozen_fast", "name": "Frozen", "icon": "m_frost_ring", "of": secs, "root": true, "stun": stun, "frozen": true, "school": "frost", "bad": true, "src": me(), "fx": Fx.play("m_frost_ring_aura", {"unit": to, "t": secs})})
@@ -282,9 +304,13 @@ static func swung(to: Unit, _n: float) -> void:
 			done.append(q)
 			_harm(q, float(S.dmg), "storm_swing", "thunder")
 
+static func _out(f: Fx.Handle) -> void: if f: f.stop()
+
 static func felled(u: Unit, _how: Dictionary) -> void:
 	var X := on("executioner")
-	if X and _once_in("executioner", float(X.every)): _give(X.aura.merged({"school": "physical", "heals": float(X.w), "fx": Fx.play("executioner_aura", {"unit": me()}),
+	if X and _once_in("executioner", float(X.every)):
+		var on_l := Fx.play("executioner_aura", {"unit": other()}) if Hero.it.twin else null
+		_give(X.aura.merged({"on_end": func(_u: Unit, _how: String) -> void: _out(on_l), "school": "physical", "heals": float(X.w), "fx": Fx.play("executioner_aura", {"unit": me()}),
 		"text": "Your next main ability does %s %% more damage and heals you for %s %% of it." % [Rules.num(float(X.v)), Rules.num(float(X.w))]}, true))
 	if _burnt and on("conflagration") and Combat.clock > float(_again.get("conflagration", 0.0)):
 		_again.conflagration = Combat.clock + 0.05

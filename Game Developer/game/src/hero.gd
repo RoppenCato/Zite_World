@@ -92,6 +92,7 @@ var aloud := true                ## his feet are heard
 var fig: Fig
 var body: Body
 var grip := ""                   ## what is in his hands, as data/moves.json says it: 1h 2h staff wand, "" nothing
+var arms := ""                   ## and what it is, as the items say it: sword axe mace greatsword greataxe greatmace staff wand, "" nothing
 var _stowed := false             ## what he holds is on his back
 var _wields := 0.0               ## seconds he still keeps it in his hands in the water
 var in_hand := {}                ## what is where: "R", "L", "arm" (the shield)
@@ -446,6 +447,7 @@ const GRIPS := {"sword": "1h", "axe": "1h", "mace": "1h", "greatsword": "2h", "g
 func wield(w: Dictionary, o := {}) -> void:
 	var k := str(w.get("kind", ""))
 	grip = GRIPS.get(k, "")
+	arms = k
 	_give("R", w)
 	_give("arm", o if o.get("kind") == "shield" and grip != "2h" and grip != "staff" else {})
 	_give("L", o if o.get("kind") == "orb" and grip != "2h" and grip != "staff" else {})

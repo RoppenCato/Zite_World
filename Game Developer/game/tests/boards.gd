@@ -25,6 +25,7 @@ func play() -> void:
 		if _wanted("waits"): await _waits(c)
 		if _wanted("two") and c == "warrior": await _two()
 		if _wanted("cards"): await _cards(c)
+		if _wanted("news") and c == "warrior": await _news()
 		if _wanted("trainer"): await _trainer(c)
 		if _wanted("shop"): await _shop(c)
 		if _wanted("craft"): await _craft(c)
@@ -325,7 +326,7 @@ func _two() -> void:
 	Ui.open("character")
 	Ui.open("bag")
 	await _drawn()
-	want(not UiBagTools.two() and not UiBagTools.better(B), "without Warcrime a weaker one is no better")
+	want(not Sheet.two_great() and not UiBagTools.better(B), "without Warcrime a weaker one is no better")
 	var no := [""]
 	var hear := func(w: String) -> void: no[0] = w
 	Bus.it.refused.connect(hear)
@@ -334,7 +335,7 @@ func _two() -> void:
 	want(no[0] != "" and not Sheet.gear.has("offhand"), "and the off hand takes none: %s" % no[0])
 	await pic("two_without")
 	for q: Dictionary in Data.table("talents").berserker.talents: for i in int(q.max): Sheet.put_talent(q.id)
-	want(UiBagTools.two(), "he has Warcrime")
+	want(Sheet.two_great(), "he has Warcrime")
 	Ui.fresh("bag")
 	Ui.fresh("character")
 	await _drawn()
@@ -368,9 +369,22 @@ func _two() -> void:
 	await carry(_cell("bag", _place("greatsword_11")), _cell("character", 0, _hands()))
 	await _drawn()
 	want(is_same(Sheet.gear.weapon, A) and is_same(Sheet.gear.offhand, B), "or into the main hand")
+	await carry(_cell("character", 0, _hands()), _cell("character", 1, _hands()))
+	await _drawn()
+	want(is_same(Sheet.gear.weapon, B) and is_same(Sheet.gear.offhand, A), "and drawn from one hand to the other they change")
 	_whole("character")
 	await pic("two_after")
+	while Sheet.bag_free() > 0: Sheet.give(Items.make("greatsword_01"))
+	Sheet.reset_talents()
+	want(Sheet.news.size() == 1, "no room for the second one, and he shall be told (%s)" % [Sheet.news])
 	Ui.close()
+	await secs(0.5)
+	await pic("two_told")
+	Sheet.news.clear()
+	Ui.it.hud._said.clear()
+	for i in 6: Sheet.bag[i] = {}
+	Sheet._let_go()
+	for q: Dictionary in Data.table("talents").berserker.talents: for i in int(q.max): Sheet.put_talent(q.id)
 	Bus.it.refused.disconnect(hear)
 	Ui.open("craft", {"who": "smith", "npc": "Edda"})
 	var K := Ui.get_panel("craft")
@@ -382,6 +396,33 @@ func _two() -> void:
 	want(K._hero._own.held.has("R") and K._hero._own.held.has("L"), "the craft board shows him with both")
 	await pic("two_craft")
 	Ui.close()
+
+## What he shall be told once: one after the other, long enough to be read, never while a boss has his bar; and what is told while a board covers the place stands at the foot of that board.
+func _news() -> void:
+	var H: UiHud = Ui.it.hud
+	Ui.close()
+	H.hush()
+	await secs(0.2)
+	Sheet.news.assign(["The talent trees have changed: 12 points are yours again to spend", "Your bag is full: Greataxe of the Fallen King stays in your other hand, but does nothing until there is room for it"])
+	var seen := {}
+	var t := 0.0
+	while t < 24.0 and (Sheet.news or H._said):
+		await secs(0.1)
+		t += 0.1
+		want(H._said.filter(func(q: Dictionary) -> bool: return q.has("for")).size() <= 1, "one at a time") if H._said.size() > 1 else null
+		for q: Dictionary in H._said: if q.has("for"): seen[q.text] = seen.get(q.text, 0.0) + 0.1
+		if absf(t - 1.0) < 0.05: await pic("news")
+	want(seen.size() == 2 and seen.values().all(func(s: float) -> bool: return s > 5.0), "both were told, each long enough: %s" % [seen.values()])
+	Ui.open("talents")
+	await _drawn()
+	want(H.covered().has_area(), "the talents lie over the place where he is told something")
+	Ui.say("Bloodscent needs it", "bad")
+	await _drawn()
+	await pic("news_board")
+	Ui.close()
+	await _drawn()
+	want(not H.covered().has_area(), "and without a board nothing does")
+	H.hush()
 
 func _hands() -> int:
 	var L := Ui.get_panel("character")._cells as Array
@@ -396,6 +437,19 @@ func _cards(c: String) -> void:
 	var L := []
 	for a in Rules.abilities(c): L.append([Rules.words(a, Rules.ability(a).ranks.size()).length(), UiCard.ability(a, Rules.ability(a).ranks.size()), a])
 	for t in Talents.ids(c): for q: Dictionary in Data.table("talents")[t].talents: L.append([Talents.words(q.id, 1).length(), UiCard.talent(q, Data.table("talents")[t], ["Needs 20 points in the rows above: you have 3", "Needs Merciless: 1 of 2"]), q.id])
+	var sums := RegEx.create_from_string("([\\d ]+) to ([\\d ]+) damage[^(]{0,60}\\((\\d+) % weapon damage(?: and ([\\d ]+) more)?\\)")
+	var page := roundf(Sheet.weapon_damage())      # what stands on his page
+	var tried := 0
+	var off := []
+	for a in Rules.abilities(c):
+		var m := sums.search(Rules.words(a, Rules.ability(a).ranks.size()))
+		if m == null: continue
+		tried += 1
+		var n := func(i: int) -> float: return float(m.get_string(i).replace(" ", ""))
+		var is_: float = (n.call(1) + n.call(2)) * 0.5
+		var by: float = page * n.call(3) / 100.0 + n.call(4)
+		if absf(is_ - by) > page * 0.006 + 1.5: off.append("%s: %s, but %.0f" % [a, m.get_string(), by])
+	want(tried > 6 and off.is_empty(), "%d cards can be reckoned with the %d on his page %s" % [tried, page, off])
 	L.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
 	Ui.close()
 	for i in 6:

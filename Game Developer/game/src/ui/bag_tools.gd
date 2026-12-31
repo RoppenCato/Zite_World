@@ -46,18 +46,16 @@ static func better(it: Dictionary) -> bool: return not str(it.get("slot", "")) i
 
 # ---------------------------------------------------------------- a great weapon in each hand (the talent Warcrime)
 
-## May he? The one place where the boards ask it.
-static func two() -> bool: return Sheet.cls == "warrior" and Talents.of("warcrime") > 0.0
 static func great(it: Dictionary) -> bool: return it.get("slot", "") == "weapon" and int(it.get("hands", 1)) == 2
-static func pair() -> bool: return great(Sheet.gear.get("weapon", {})) and great(Sheet.gear.get("offhand", {}))
+static func pair() -> bool: return not Sheet.second().is_empty()
 static func worn_now(it: Dictionary) -> bool: return Sheet.gear.values().any(func(o: Dictionary) -> bool: return is_same(o, it))
 
 ## What he holds once he has taken this great weapon up, [main hand, off hand]: it goes for the weaker of the two, and is it better than the one in his main hand, that one goes into the other.
 static func after(it: Dictionary) -> Array:
 	var a: Dictionary = Sheet.gear.get("weapon", {})
-	var b: Dictionary = Sheet.gear.get("offhand", {})
-	if not two() or not great(a): return [it, b if two() and great(b) else {}]
-	if great(b) and Items.score(a) < Items.score(b): return [it, b]
+	var b := Sheet.second()
+	if not Sheet.two_great() or not great(a): return [it, {}]
+	if b and Items.score(a) < Items.score(b): return [it, b]
 	return [it, a] if Items.score(it) > Items.score(a) else [a, it]
 ## And which one goes for it: {} when a hand is free.
 static func gives_way(it: Dictionary) -> Dictionary:
@@ -69,7 +67,7 @@ static func gives_way(it: Dictionary) -> Dictionary:
 static func _beats(it: Dictionary) -> bool:
 	var both: bool = int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2
 	if it.slot == "offhand" and both: return false
-	if great(it) and two() and both: return Items.score(it) > Items.score(gives_way(it)) * 1.005 + 0.01
+	if great(it) and Sheet.two_great() and both: return Items.score(it) > Items.score(gives_way(it)) * 1.005 + 0.01
 	var has := Items.score(Sheet.gear.get(it.slot, {}))
 	if it.slot == "weapon" and (int(it.get("hands", 1)) == 2 and not both or pair()): has += Items.score(Sheet.gear.get("offhand", {}))
 	return Items.score(it) > has * 1.005 + 0.01
@@ -176,7 +174,7 @@ static func wear(i: int, slot := "") -> void:
 		Bus.it.refused.emit(no)
 		return
 	var to := [slot]
-	if slot == "" and great(it) and two():
+	if slot == "" and great(it) and Sheet.two_great():
 		if Input.is_key_pressed(KEY_SHIFT): to = ["offhand"]
 		else:
 			var n := after(it)
@@ -187,6 +185,10 @@ static func wear(i: int, slot := "") -> void:
 		if no:
 			Bus.it.refused.emit(no)
 			return
+
+static func swap() -> void:
+	var no := Sheet.swap_hands()
+	if no: Bus.it.refused.emit(no)
 
 static func unwear(slot: String) -> void:
 	var r: Variant = Sheet.unwear(slot)

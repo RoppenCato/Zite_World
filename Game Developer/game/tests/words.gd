@@ -4,6 +4,8 @@ extends Bot
 
 var bad := RegEx.create_from_string("(?i)\\bharm(s|ed|ful|ing)?\\b")
 
+var holes := RegEx.create_from_string("\\{[^}]*\\}")      ## {harm} in a text is filled with a number
+
 func play() -> void:
 	Ui.close()
 	Camps.on = false
@@ -46,7 +48,7 @@ func _walk(v: Variant, at: String, l: Array, n: Array) -> void:
 	if v is Array: for i in v.size(): _walk(v[i], "%s/%d" % [at, i], l, n)
 	if v is String and " " in v:
 		n[0] += 1
-		if bad.search(v): l.append("%s  %s" % [at, v.left(150)])
+		if bad.search(holes.sub(v, "", true)): l.append("%s  %s" % [at, v.left(150)])
 
 ## Every skill at every rank, every talent at every point, every thing there is, with every scroll on it, and what the cards add of their own.
 func _cards() -> void:

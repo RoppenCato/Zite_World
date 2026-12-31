@@ -14,6 +14,7 @@ var mini: UiMini
 var vitals: UiVitals
 var still := false                  ## a scene plays (the little dragon comes out of its egg): whatever is to be told waits until it is over
 var fan: UiFanfare
+var above: Control                  ## lies over the boards: what is told while one of them covers the place where it is told else
 
 var _said: Array = []               ## {text, hue, t}
 var _got: Array = []                ## {name, icon, n, kind, t}
@@ -39,6 +40,9 @@ func start() -> void:
 	frames = _part(UiFrames.new())
 	bars = _part(UiBars.new())
 	fan = _part(UiFanfare.new())
+	above = Control.new()
+	above.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	above.draw.connect(_over_board)
 	var B := Bus.it
 	B.refused.connect(func(why: String) -> void:
 		say(why, "bad")
@@ -82,7 +86,7 @@ func say(text: String, hue: String) -> void:
 			q.t = 0.15
 			return
 	_said.append({"text": text, "hue": hue, "t": 0.0})
-	if _said.size() > 5: _said.pop_front()
+	if _said.size() > 5: _said.erase(_said.filter(func(q: Dictionary) -> bool: return not q.has("for"))[0])
 
 ## Nothing of what was said before hangs in the world he steps into.
 func hush() -> void:
@@ -156,7 +160,8 @@ func tick(dt: float) -> void:
 ## The words, the names of places, what he got: each has its time.
 func _tells(dt: float) -> void:
 	for q: Dictionary in _said: if not _holds(q): q.t += dt
-	_said = _said.filter(func(q: Dictionary) -> bool: return q.t < 3.2)
+	_said = _said.filter(func(q: Dictionary) -> bool: return q.t < _long(q))
+	_news()
 	for q: Dictionary in _got: q.t += dt
 	while _got and _got[0].t > 5.0: _got.pop_front()
 	_quiet = move_toward(_quiet, 1.0 if frames.boss() else 0.0, dt / 0.3)
@@ -176,6 +181,15 @@ func _tells(dt: float) -> void:
 	if _story and not Ui.pauses():
 		_story.t += dt
 		if _story.t > _story.for: _story = {}
+
+static func _long(q: Dictionary) -> float: return q.get("for", 3.2)
+
+## What he shall be told once (Sheet.news: points that came back, a hand that could not be emptied): one after the other, each as long as one reads at it, and only in a quiet moment.
+func _news() -> void:
+	if Sheet.news.is_empty() or not bars.visible or Combat.hero == null or Combat.hero.in_fight or frames.boss() or _told or fan.busy() or place_area().has_area() or _story: return
+	if _said.any(func(q: Dictionary) -> bool: return q.has("for")): return
+	var l: String = Sheet.news.pop_front()
+	_said.append({"text": l, "hue": "news", "t": 0.0, "for": 3.0 + l.length() * 0.06})
 
 ## A place in the world on the glass, or null when it is behind the eye or far beside it.
 static func on_glass(p: Vector3) -> Variant:
@@ -202,7 +216,8 @@ func _draw() -> void:
 	if bars.visible:
 		_prompt(mid, s)
 		_teach(mid, s)
-	if not still: _lines(mid, s)
+	if not still and not covered().has_area(): _lines(mid, s)
+	above.queue_redraw()
 	if bars.visible: _boss_words(mid, s)
 	Report.draw(self, Ui.size().x)
 
@@ -324,7 +339,7 @@ func _holds(q: Dictionary) -> bool: return q.hue in ["quest", "good"] and q.t < 
 func lines_area() -> Rect2:
 	var w := 0.0
 	var n := 0
-	if still: return Rect2()
+	if still or covered().has_area(): return Rect2()
 	for q: Dictionary in _said:
 		if _holds(q): continue
 		for l in UiLook.broken(q.text, 640.0, 20, UiLook.strong):
@@ -336,10 +351,31 @@ func _lines(mid: float, s: Rect2) -> void:
 	var y := _lines_top()
 	for q: Dictionary in _said:
 		if _holds(q): continue
-		var a := clampf(q.t * 9.0, 0.0, 1.0) * clampf((3.2 - q.t) * 1.8, 0.0, 1.0)
 		for l in UiLook.broken(q.text, 640.0, 20, UiLook.strong):
-			UiLook.write(self, l, Vector2(mid, y), 20, UiLook.on_glass(q.hue, a), UiLook.strong, 0.5, 3.0)
+			UiLook.write(self, l, Vector2(mid, y), 20, UiLook.on_glass(q.hue, _seen(q)), UiLook.strong, 0.5, 3.0)
 			y += 27.0
+
+static func _seen(q: Dictionary) -> float: return clampf(q.t * 9.0, 0.0, 1.0) * clampf((_long(q) - q.t) * 1.8, 0.0, 1.0)
+
+## The board that lies over the place where he is told something; no size: none.
+func covered() -> Rect2:
+	var p := Vector2(Ui.stage().get_center().x, 140.0)
+	for n in Ui.shown:
+		var r := Ui.get_panel(n).get_global_rect()
+		if r.has_point(p): return r
+	return Rect2()
+
+## Then the last thing that was told lies across the foot of that board, on a small plate: why it could not be must be seen where he pressed.
+func _over_board() -> void:
+	var r := covered()
+	if unseen or still or _said.is_empty() or not r.has_area(): return
+	var q: Dictionary = _said[-1]
+	var L := UiLook.broken(q.text, minf(r.size.x, 900.0) - 60.0, 18, UiLook.strong)
+	var w := 0.0
+	for l in L: w = maxf(w, UiLook.wide(l, 18, UiLook.strong))
+	var k := Rect2(roundf(r.get_center().x - w * 0.5 - 18.0), minf(r.end.y - 12.0, Ui.size().y - 24.0 * L.size() - 16.0), w + 36.0, 24.0 * L.size() + 10.0)
+	UiLook.lay(above, "plate", k.grow(3.0), _seen(q))
+	for i in L.size(): UiLook.write(above, L[i], Vector2(k.get_center().x, k.position.y + 23.0 + 24.0 * i), 18, UiLook.on_glass(q.hue, _seen(q)), UiLook.strong, 0.5, 2.0)
 
 ## What a boss says: a narrow band under the hero's feet and over his bars, never between the eye and the boss.
 func words_band(s: Rect2) -> Rect2:

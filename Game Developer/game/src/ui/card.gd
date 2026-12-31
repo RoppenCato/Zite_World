@@ -194,7 +194,9 @@ static func against(i: Dictionary, o: Dictionary) -> Array:
 	var L := []
 	var a := Items._sums(i)
 	var b := Items._sums(o)
-	for k: String in a.keys() + b.keys().filter(func(q: String) -> bool: return not a.has(q)):
+	var K := ["Weapon damage", "Damage a second"]
+	for k: String in a.keys() + b.keys(): if not k in K: K.append(k)
+	for k: String in K:
 		var by := snappedf(float(a.get(k, 0.0)) - float(b.get(k, 0.0)), 0.1)
 		if absf(by) >= 0.05: L.append({"stat": Items.NAMES.get(k, k), "by": by})
 	return L
@@ -229,10 +231,10 @@ static func item(i: Dictionary, foot := "", worth := -1) -> Dictionary:
 	q.worth = maxi(0, worth)      # Items.card says itself what it sells for
 	if i.get("slot", ""): q.item = i
 	if i.get("slot", "") == "offhand" and i.cls in ["", Sheet.cls] and UiBagTools.great(Sheet.gear.get("weapon", {})) and UiScrolls.place < 0 and not UiBagTools.worn_now(i): q.compare = against(i, Sheet.gear.weapon)      # what takes both hands goes for it
-	if UiBagTools.great(i) and UiBagTools.two() and UiBagTools.great(Sheet.gear.get("weapon", {})) and UiScrolls.place < 0:      # with Warcrime: against the weaker of the two, or a free hand
-		var o := UiBagTools.gives_way(i)
-		q.compare = [] if UiBagTools.worn_now(i) else against(i, o)
-		if o: q.beside = "Instead of %s" % o.name
+	if UiBagTools.great(i) and Sheet.two_great() and UiBagTools.great(Sheet.gear.get("weapon", {})):      # with Warcrime: against the weaker of the two, or a free hand
+		if UiBagTools.worn_now(i): q.compare = []
+		elif UiScrolls.place < 0: q.compare = against(i, UiBagTools.gives_way(i))
+		q.beside = "Instead of %s" % UiBagTools.gives_way(i).name if UiBagTools.pair() else "In your free hand"
 	return q
 
 ## What a material is good for: who makes something of it that his class can use, a quest, or nothing but coins.

@@ -103,6 +103,13 @@ lessons of the 3D games are in Baldr (`lessons\3d.md`, `craft\`).
 37. **Play clips at the real delays.** A row of frames can look fine and still jitter from a moving origin. The same
     head on every walk frame keeps a face from flickering.
 
+53. **A blow comes from the feet up.** Robin, 2026-12-31, after playing Zite World: "It should look like from the 3D
+survival game animation when attacking." Our swings turned as far as Skargard's (hips 70 to 105 degrees, chest 135 to
+170), so the turning was not it. Skargard's: a step of 30 cm into the first blow, the hips carried up to 37 cm forward and
+15 down, the back heel rising with the turn, the hips a tenth of the stroke ahead of the chest, the head of the weapon
+last and on past the mark; each blow begins where the last one ended. Ours: feet moving 4 to 13 cm, hips and chest nearly
+at once, so it read as an arm. A new blow is measured on the step, the hips' way and who leads, before it is shown.
+
 ## Process
 
 38. **One still first.** Words and written review lists did not converge: every round moved proportion, construction

@@ -254,14 +254,15 @@ func stand(tree: String, level: int, good := false) -> void:
 	Sheet.stale()
 
 ## Points as a sensible player sets them: down his tree as deep as it lets him, in each row first what something below needs, then what is left of it, then the second tree.
+const BEST := ["quick_spark"]      ## what nobody would leave out: a fifth off every Fireball's casting
 func spend(tree: String) -> void:
 	for tr: String in [tree, SECOND[tree]]:
 		var L: Array = Data.table("talents")[tr].talents
 		var leads := {}
 		for q: Dictionary in L: if q.get("needs", "") != "": leads[q.needs] = true
 		var by_row := {}
-		for first: bool in [true, false]:
-			for q: Dictionary in L: if leads.has(q.id) == first: by_row.get_or_add(int(q.row), []).append(q)
+		for first: int in [0, 1, 2]:
+			for q: Dictionary in L: if (0 if q.id in BEST else 1 if leads.has(q.id) else 2) == first: by_row.get_or_add(int(q.row), []).append(q)
 		var again := true
 		while again and Sheet.points_free() > 0:
 			again = false

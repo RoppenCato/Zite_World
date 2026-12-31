@@ -46,10 +46,10 @@ const POINTS := 32
 const LAMPS := 12
 const MOST := 140                          ## so many effects at once; then the oldest that is only for show ends
 ## What a part is drawn with: its shader, when it is drawn among the see-through things.
-const LOOKS := {"ground": ["ground", 1], "front": ["front", 1], "ground2": ["ground", 2], "low": ["flare", 2], "smoke": ["swarm", 3], "shell": ["shell", 4], "flame": ["flame", 5], "swarm": ["swarm", 6], "flare": ["flare", 6], "beam": ["beam", 6], "slash": ["slash", 7], "bird": ["bird", 6],
+const LOOKS := {"ground": ["ground", 1], "front": ["front", 1], "ground2": ["ground", 2], "low": ["flare", 2], "smoke": ["swarm", 3], "shell": ["shell", 4], "flame": ["flame", 5], "swarm": ["swarm", 6], "flare": ["flare", 6], "beam": ["beam", 6], "storm": ["storm", 6], "slash": ["slash", 7], "bird": ["bird", 6],
 	"bolt": ["bolt", 8], "ice": ["ice", 0], "glass": ["glass", 3], "rock": ["rock", 0], "mark": ["mark", 30], "ring": ["ring", 31]}
 const TEX := {"noise": "noise", "sprites": "sprites", "runes_a": "runes_a", "runes_b": "runes_b", "masks": "ground", "streak": "streak"}
-const SHADES := ["ground", "front", "flare", "swarm", "shell", "flame", "beam", "slash", "bird", "bolt", "ice", "glass", "rock", "mark", "ring", "edge", "trail", "mote", "skin", "ghost"]
+const SHADES := ["ground", "front", "flare", "swarm", "shell", "flame", "beam", "slash", "storm", "bird", "bolt", "ice", "glass", "rock", "mark", "ring", "edge", "trail", "mote", "skin", "ghost"]
 
 var clock := 1.0
 var ones: Array[FxOne] = []
@@ -259,7 +259,7 @@ func _warm() -> void:
 	var at := cam.global_position - cam.global_basis.z * 6.0
 	for k: String in LOOKS:
 		var e := FxOne.new(self, "warm", {"at": at}, {})
-		var p := e.part(k, {"ground": "box", "ground2": "box", "front": "box", "mark": "box", "ring": "box", "shell": "ball", "flame": "flame5", "swarm": "swarm12", "smoke": "swarm12", "beam": "strip24", "slash": "strip40", "bird": "bird", "bolt": "bolt", "ice": "crystals9", "glass": "crystals9", "rock": "rock"}.get(k, "quad"), Transform3D(Basis.from_scale(Vector3.ONE * 0.02), Vector3.ZERO), 0.4, {"a": 0.004})
+		var p := e.part(k, {"ground": "box", "ground2": "box", "front": "box", "mark": "box", "ring": "box", "shell": "ball", "flame": "flame5", "swarm": "swarm12", "smoke": "swarm12", "beam": "strip24", "slash": "strip40", "storm": "blades7", "bird": "bird", "bolt": "bolt", "ice": "crystals9", "glass": "crystals9", "rock": "rock"}.get(k, "quad"), Transform3D(Basis.from_scale(Vector3.ONE * 0.02), Vector3.ZERO), 0.4, {"a": 0.004})
 		p.free = true
 		ones.append(e)
 

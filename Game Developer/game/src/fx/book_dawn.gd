@@ -378,3 +378,59 @@ func dawnling_come(e: FxOne) -> void:
 	e.swarm(20, 8, 1.1, {"r0": 0.1, "r1": 1.0, "rise": 0.3, "fall": 0.6, "turn": 1.5, "s0": 0.18, "s1": 0.03, "spin": 1.5, "spread": 0.3})
 	e.swarm(12, 1, 0.5, {"r1": 1.3, "s0": 0.05, "s1": 0.015, "stretch": 1.6, "c": "gold"})
 	e.lamp(4.0, 1.4, 0.6)
+
+# ---- Sunfire: it turns into a dragon of flame
+
+## where a flame stands on it: between which two bones and how far, how wide, how tall, so far out of its back (m). From its nape along the spine to a torch at the tail; then along the front of either wing
+const BURNS := [["neck", "head", 0.3, 0.11, 0.20, 0.075], ["chest", "neck", 0.3, 0.13, 0.26, 0.10], ["spine", "chest", 0.4, 0.14, 0.29, 0.105], ["hips", "spine", 0.3, 0.13, 0.26, 0.10], ["tail1", "tail2", 0.2, 0.11, 0.22, 0.07], ["tail2", "tail3", 0.4, 0.10, 0.20, 0.055], ["tail4", "tail5", 0.2, 0.10, 0.20, 0.03], ["tail5", "tail5", 0.0, 0.16, 0.34, 0.0],
+	["wingL", "tin1L", 0.45, 0.08, 0.15, 0.03], ["wingR", "tin1R", 0.45, 0.08, 0.15, 0.03], ["wingL", "tin1L", 0.95, 0.09, 0.19, 0.03], ["wingR", "tin1R", 0.95, 0.09, 0.19, 0.03]]
+## Fire along its spine, its wings and its tail, embers behind it, a warm rim. Its face stays free: it is the same friendly little thing.  {unit}
+func dawnling_sunfire_aura(e: FxOne) -> void:
+	e.k = 1.0
+	e.hold(0.45)
+	var own: bool = e.unit != null and e.unit.spot("tail3").distance_to(e.unit.spot("no such bone")) > 0.05      # a figure without such bones burns about its middle
+	var l: Array[FxOne.Part] = []
+	for q: Array in BURNS: l.append(e.flame(q[3], q[4], 0.0, {"free": true, "cards": 3, "go": 0.4}))
+	var u := {"was": Vector3.INF, "v": Vector3.ZERO, "back": Vector3.UP}
+	var where := func(i: int) -> Vector3:
+		var q: Array = BURNS[i]
+		if own: return e.unit.spot(q[0]).lerp(e.unit.spot(q[1]), q[2]) + (u.back as Vector3) * float(q[5])
+		return e.place("mid") + e._basis * Vector3([-0.3, 0.3, -0.5, 0.5][i - 8] if i > 7 else 0.0, 0.1, 0.3 - 0.12 * i if i < 8 else 0.0)
+	e.each(func(dt: float) -> void:
+		var c := e.place("mid")
+		if u.was != Vector3.INF and dt > 0.0: u.v = (u.v as Vector3).lerp((c - (u.was as Vector3)) / dt, 1.0 - exp(-8.0 * dt))
+		u.was = c
+		if own:      # which way its back looks, however it hovers or banks: the flames stand on it, not in it
+			var b := (e.unit.spot("neck") - e.unit.spot("hips")).cross(e.unit.spot("wingL") - e.unit.spot("wingR"))
+			if b.length() > 0.001: u.back = b.normalized()
+		var away: Vector3 = -(u.v as Vector3).limit_length(9.0) * 0.040      # the way it flies bends them
+		for i in l.size():
+			var q: Array = BURNS[i]
+			var lean: Vector3 = away + (u.back as Vector3) * float(q[4]) * (0.45 if i < 7 else 0.0)
+			RenderingServer.instance_set_transform(l[i].r, Transform3D(Basis.IDENTITY, where.call(i)))
+			FxOne.put(l[i], "F", Vector4(q[3], q[4], lean.x, lean.z)))
+	e.trail(0, 0.085, 0.36, {"f": where.bind(7), "a": 0.8})
+	for i: int in [10, 11]:
+		e.trail(1, 0.022, 0.20, {"f": where.bind(i), "a": 0.7})
+		e.emit(9.0, 2, {"kinds": 2, "f": where.bind(i), "wide": 0.04, "life": 0.42, "s0": 0.12, "s1": 0.03, "wild": 0.15, "up": 0.35})
+	e.emit(20.0, 1, {"f": func() -> Vector3: return where.call(randi() % 8), "wide": 0.06, "life": 1.1, "s0": 0.040, "s1": 0.010, "wild": 0.35, "up": 0.5, "fall": -0.3, "stretch": 0.6})
+	e.emit(9.0, 2, {"kinds": 2, "f": where.bind(7), "wide": 0.06, "life": 0.6, "s0": 0.13, "s1": 0.03, "wild": 0.25, "up": 0.3})
+	e.flare(0, 0.95, 0.95, 0.0, {"on": "mid", "near": -0.5, "low": true, "a": 0.40})
+	e.lamp(5.0, 1.1, 0.0, {"on": "mid", "at": Vector3.ZERO})
+	if e.unit and e.unit.node:
+		Fx.coat(e.unit.node, "fire", 0.0, 0.03, 0.008)
+		e.at_end(func() -> void: if e.unit: Fx.uncoat(e.unit.node))
+
+## Whom it is at burns, for a whole boss's fight if need be: a few small flames low about him, one on his shoulder, no smoke and nothing before his face.  {unit}
+func sunfire_burn_aura(e: FxOne) -> void:
+	e.k = 1.0
+	e.hold(0.5)
+	var r := e.unit.r if e.unit else 0.5
+	var s := clampf(sqrt(r / 0.5), 0.8, 2.4)
+	for i in 4:
+		var a := TAU * i / 4.0 + 0.7
+		e.flame(0.24 * s, 0.40 * s * [1.0, 0.75, 0.9, 0.65][i], 0.0, {"on": "feet", "at": Vector3(sin(a), 0, cos(a)) * r * 0.85, "cards": 3})
+	e.flame(0.17 * s, 0.28 * s, 0.0, {"on": "chest", "at": Vector3(r * 0.45, 0.12 * s, -0.05), "cards": 3, "a": 0.85})
+	e.swarm(6, 1, -1.6, {"on": "feet", "r0": r * 0.6, "r1": r * 0.95, "ball": 0.0, "rise": 1.1 * s, "s0": 0.038, "s1": 0.010, "wob": 0.12})
+	e.ground(0, r * 1.9, 0.0, {"on": "feet", "a": 0.35})
+	e.lamp(3.5, 0.6, 0.0, {"on": "feet"})

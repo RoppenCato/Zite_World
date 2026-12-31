@@ -35,6 +35,7 @@ static func _make(name: String) -> Mesh:
 		"rubble": return _rubble(n)
 		"blade": return _blade()
 		"bird": return _bird()
+		"blades": return _blades(n)
 	push_warning("FxMesh: there is no '%s'" % name)
 	return _cards(1)
 
@@ -108,6 +109,18 @@ static func _strip(n: int) -> ArrayMesh:
 	for i in n + 1:
 		for j in 2: b.at(Vector3(float(i) / n, 0, j), Vector2(float(i) / n, j))
 		if i: b.quad(i * 2 - 2, i * 2 - 1, i * 2 + 1, i * 2)
+	return b.done()
+
+## So many swords of a round, each a strip of 26 steps that its shader (storm) lays along the circle.
+static func _blades(n: int) -> ArrayMesh:
+	var b := Build.new()
+	var r := _dice(70 + n)
+	for q in n:
+		var own := Vector4(float(q) / n, r.randf(), r.randf(), 0)
+		for i in 27:
+			for j in 2: b.at(Vector3.ZERO, Vector2(i / 26.0, j), own)
+			var f := b.v.size() - 2
+			if i: b.quad(f - 2, f - 1, f + 1, f)
 	return b.done()
 
 ## A stem of 72 steps and nine forks of 14.

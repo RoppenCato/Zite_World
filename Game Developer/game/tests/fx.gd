@@ -196,12 +196,13 @@ func _strip(id: String, hour: float) -> Image:
 		if show_.has("sweeps"): h.reach(b.spot("mouth"), Vector3(lerpf(-7.0, 7.0, f / float(frames)), Y + 0.6, 2.0))
 		if g[2] > 0.0 and f == roundi(g[2] / F): h.stop()
 		var see := f in at
-		if see:
+		var blind := DisplayServer.get_name() == "headless"      # without a screen nothing is ever drawn: it only plays them, and says what is wrong
+		if see and not blind:
 			await RenderingServer.frame_post_draw
 		await _go(1)
-		if see:
+		if see and not blind:
 			await RenderingServer.frame_post_draw
-			pics.append(get_viewport().get_texture().get_image())
+		if see: pics.append(Image.create_empty(16, 9, false, Image.FORMAT_RGB8) if blind else get_viewport().get_texture().get_image())
 	h.stop()
 	real = false
 	var w := int(Main.args.get("cell", "400"))

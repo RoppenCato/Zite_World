@@ -248,6 +248,91 @@ func m_phoenix_hit(e: FxOne) -> void:
 	m_fireball_hit(e)
 	e.swarm(12, 14, 1.3, {"r1": 1.8, "s0": 0.24, "s1": 0.12, "fall": 1.2, "spin": 2.0})
 
+# ---- the wild phoenix (Heart of the Phoenix): it springs out of a Fireball's burst and stays with whom it struck. The great one is gold, slow and as wide as a gate; this one is orange, no larger than an eagle, beats twice as fast and never flies straight
+
+## {at, to}: out of the burst on `to`, wherever it is called from. The one that has just been called to circle waits until this one is up, and goes on from there.
+func wild_phoenix_cast(e: FxOne) -> void:
+	e.k = 1.0
+	if e.to_unit: e.at = e.to_unit.chest()
+	for q in e.fx.ones:
+		if q.id != "wild_phoenix_aura" or q.over < INF or q.t > 0.2 or not q.o.has("wild"): continue
+		q.o.wild.p = e.at + Vector3(0, 2.6, 0)
+		q.o.wild.away = q.t + 0.60
+		q.o.wild.waits = q.t + 0.55
+	e.flare(3, 0.35, 1.0, 0.40, {"near": 0.3})
+	e.swarm(20, 2, 0.75, {"r0": 1.0, "r1": 0.25, "ball": 0.0, "rise": 2.6, "turn": 7.0, "kinds": 2.0, "s0": 0.34, "s1": 0.10, "spread": 0.3})
+	e.swarm(12, 14, 1.2, {"r0": 0.2, "r1": 1.4, "rise": 1.0, "fall": 1.4, "s0": 0.20, "s1": 0.10, "spin": 2.5})
+	var b := e.bird(0.95, 0.75, {"beat": 15.0, "swing": 0.85})
+	e.each(func(_dt: float) -> void:
+		var u := clampf(e.t / 0.7, 0.0, 1.0)
+		b.xf.origin = Vector3(0, 0.2 + 2.4 * (1.0 - pow(1.0 - u, 2.0)), 0)
+		b.xf.basis = Basis(Vector3.UP, u * 2.6) * Basis(Vector3.RIGHT, -0.7 * (1.0 - u))
+		e._moved = true)
+	e.trail(0, 0.22, 0.35, {"secs": 0.7, "f": func() -> Vector3: return e.at + b.xf.origin})
+	e.lamp(8.0, 3.0, 0.5)
+
+## {unit}: the called one itself, or whom it is after: then it circles over his head.
+func wild_phoenix_aura(e: FxOne) -> void:
+	e.k = 1.0
+	e.hold(0.45)
+	var u := {"p": e.unit.chest() if e.unit else e.at + Vector3(0, 2.6, 0), "yaw": e.yaw, "roll": 0.0, "away": 0.0, "waits": 0.0, "seen": 0.0}
+	e.o.wild = u
+	var rnd := randf() * 9.0
+	var b := e.bird(1.0, 0.0, {"free": true, "beat": 11.0, "swing": 0.80, "go": 0.4})
+	e.each(func(dt: float) -> void:
+		if e.over < INF: return
+		u.seen = move_toward(u.seen, 0.0 if e.t < float(u.away) else 1.0, dt * 9.0)      # while it springs up or stoops it is not here too
+		if e.t < float(u.waits):
+			RenderingServer.instance_set_transform(b.r, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), u.p))
+			return
+		var at := _wild_at(e, e.t + rnd)
+		var v: Vector3 = (at - (u.p as Vector3)) / maxf(dt, 0.001)
+		u.p = (u.p as Vector3).lerp(at, 1.0 - exp(-9.0 * dt)) if e.t > 0.05 or float(u.waits) > 0.0 else at
+		var turn := 0.0
+		if Vector2(v.x, v.z).length() > 0.3:
+			var to := atan2(v.x, v.z)
+			turn = wrapf(to - float(u.yaw), -PI, PI)
+			u.yaw = lerp_angle(u.yaw, to, 1.0 - exp(-8.0 * dt))
+		u.roll = lerpf(u.roll, clampf(turn * 2.2, -0.75, 0.75), 1.0 - exp(-6.0 * dt))
+		RenderingServer.instance_set_transform(b.r, Transform3D(Basis(Vector3.UP, u.yaw) * Basis(Vector3.BACK, -float(u.roll)) * Basis.from_scale(Vector3.ONE * maxf(0.001, u.seen)), u.p)))
+	e.trail(0, 0.24, 0.55, {"f": func() -> Vector3: return u.p})
+	e.emit(26.0, 2, {"kinds": 2, "f": func() -> Vector3: return u.p, "wide": 0.32, "life": 0.5, "s0": 0.20, "s1": 0.04, "wild": 0.7, "up": -0.2})
+	e.emit(20.0, 1, {"f": func() -> Vector3: return u.p, "wide": 0.45, "life": 0.9, "s0": 0.045, "s1": 0.012, "wild": 1.2, "fall": 1.6})
+	e.emit(2.5, 14, {"f": func() -> Vector3: return u.p, "wide": 0.3, "life": 1.4, "s0": 0.15, "s1": 0.08, "wild": 0.4, "fall": 0.8, "air": 2.5, "add": 0.6})
+	e.lamp(8.0, 2.0, 0.0, {"on": "mid", "at": Vector3(0, 1.4, 0)})
+## Where it is: a loop that never closes, now wide, now near, with a drop in it.
+func _wild_at(e: FxOne, t: float) -> Vector3:
+	if e.unit == null: return e.at + Vector3(sin(t * 3.1) * 0.6, 2.6 + 0.3 * sin(t * 4.3), cos(t * 3.1) * 0.6)
+	var on_foe: bool = e.unit.foe and e.unit.tall > 0.0
+	var r := (e.unit.r + 0.9 if on_foe else 0.35) * (1.0 + 0.30 * sin(t * 1.7))
+	var mid := e.unit.head() + Vector3(0, 0.75, 0) if on_foe else e.unit.chest()
+	return mid + Vector3(sin(t * 3.3) * r, 0.32 * sin(t * 4.7) + 0.16 * sin(t * 7.9), cos(t * 3.3) * r)
+
+## It stoops with its wings laid back: {from, to, t}. The one that circles is this one: it is not seen twice.
+func wild_phoenix_fly(e: FxOne) -> void:
+	e.k = 1.0
+	for q in e.fx.ones:
+		if q.id != "wild_phoenix_aura" or q.over < INF or not q.o.has("wild"): continue
+		if q.unit != null and q.unit == e.to_unit or (q.o.wild.p as Vector3).distance_to(e.from) < 5.0:
+			e.from = q.o.wild.p
+			q.o.wild.away = q.t + e.num("t", 0.3) + 0.35
+	e.fly(20.0, 0.25)
+	e.bird(1.1, 0.0, {"beat": 4.0, "swing": 0.25, "fold": 0.65, "go": 0.08})
+	e.flare(0, 0.9, 0.9, 0.0, {"a": 0.5, "go": 0.1})
+	e.trail(0, 0.36, 0.34)
+	e.trail(1, 0.11, 0.24, {"hot": 1.7})
+	e.emit(50.0, 2, {"kinds": 2, "life": 0.4, "s0": 0.18, "s1": 0.05, "wild": 0.7, "wide": 0.12})
+	e.lamp(7.0, 2.4, 0.0, {"at": Vector3.ZERO})
+
+func wild_phoenix_hit(e: FxOne) -> void:
+	e.k = 0.9
+	e.flare(1, 0.3, 1.25, 0.15, {"near": 0.45, "rays": 7.0})
+	e.flare(3, 0.35, 1.05, 0.42, {"near": 0.3})
+	e.swarm(12, 2, 0.5, {"r0": 0.15, "r1": 1.0, "rise": 0.9, "kinds": 2.0, "s0": 0.26, "s1": 0.08})
+	e.swarm(20, 1, 0.6, {"r1": 1.9, "s0": 0.055, "s1": 0.014, "stretch": 1.8, "fall": 7.0})
+	e.swarm(6, 14, 1.1, {"r1": 1.2, "s0": 0.18, "s1": 0.09, "fall": 1.4, "spin": 2.5})
+	e.lamp(8.0, 3.2, 0.32)
+
 ## He rises out of his ashes.
 func m_phoenix_rise(e: FxOne) -> void:
 	e.down()
@@ -262,6 +347,16 @@ func m_phoenix_rise(e: FxOne) -> void:
 	e.lamp(18.0, 6.0, 1.8, {"at": Vector3(0, 2, 0)})
 
 # ---------------------------------------------------------------- frost
+
+## Cold Blood: her breath is cold and gives her mana back. Breath before her mouth, a few flakes that rise slowly, no shell round her.  {unit, t}
+func cold_blood_aura(e: FxOne) -> void:
+	e.k = 1.0
+	e.hold(0.6)
+	if e.num("t", 0.0) > 0.0: e.later(e.num("t", 10.0), e.stop)
+	e.mist(6, -1.7, {"on": "head", "at": Vector3(0, -0.02, 0.16), "r0": 0.02, "r1": 0.42, "dir": Vector3(0, -0.28, 1), "tight": 0.85, "s0": 0.06, "s1": 0.26, "rise": -0.08, "a": 0.30})
+	e.swarm(12, 7, -2.8, {"on": "feet", "r0": 0.40, "r1": 0.62, "ball": 0.0, "rise": 1.7, "turn": 1.6, "s0": 0.075, "s1": 0.06, "spin": 1.2, "a": 0.9})
+	e.swarm(6, 8, -2.0, {"on": "chest", "r0": 0.25, "r1": 0.5, "ball": 0.6, "rise": 0.4, "s0": 0.12, "s1": 0.02, "spin": 1.0, "a": 0.8})
+	e.ground(0, 1.1, 0.0, {"on": "feet", "a": 0.35})
 
 func m_frostbolt_cast(e: FxOne) -> void:
 	e.hold(0.22)
@@ -698,6 +793,36 @@ func m_stormcaller_hit(e: FxOne) -> void:
 	e.bolt(a, b, 0.05, 0.36, {"wild": 0.09, "rate": 15.0, "forks": 1.0})
 	e.bolt(a, b, 0.020, 0.30, {"wild": 0.16, "rate": 19.0})
 	Fx.play("chain_strike", {"at": b, "school": e.school})
+
+## Static Overload: a thread out of the sky on whom a thunder spell has just leapt to. Many may fall at once: four parts, over in a quarter of a second. Thunderhead's is twice as thick, has a second beside it and breaks the ground.
+func static_overload_hit(e: FxOne) -> void:
+	e.k = 1.0
+	if e.unit: e.at = e.unit.chest()
+	var a := e.at + Vector3(randf_range(-0.9, 0.9), 8.0, randf_range(-0.9, 0.9))
+	e.bolt(a, e.at, 0.016, 0.20, {"wild": 0.055, "rate": 22.0, "forks": 0.3})
+	e.flare(1, 0.16, 0.62, 0.13, {"near": 0.4, "hot": 1.9, "rays": 7.0})
+	e.swarm(12, 1, 0.36, {"r1": 0.9, "s0": 0.045, "s1": 0.01, "stretch": 1.8, "fall": 7.0})
+	e.lamp(4.5, 1.6, 0.18)
+
+## Grounded: she stands, and what would strike her runs off through her feet. Thin arcs over the ground, nothing higher than her ankles.
+func grounded_aura(e: FxOne) -> void:
+	e.k = 1.0
+	e.hold(0.3)
+	var u := {"n": 1.0}
+	e.each(func(dt: float) -> void:
+		if e.over < INF: return
+		u.n += dt * 7.0 * (0.5 + randf())
+		while u.n >= 1.0:
+			u.n -= 1.0
+			var a := randf() * TAU
+			var f := e.place("feet")
+			var p := f + Vector3(sin(a), 0, cos(a)) * 0.18 + Vector3(0, 0.16, 0)
+			a += randf_range(-0.7, 0.7)
+			var q := f + Vector3(sin(a), 0, cos(a)) * randf_range(0.6, 1.05)
+			q.y = Fx.ground(q.x, q.z) + 0.04
+			e.bolt(p, q, 0.010, 0.20, {"wild": 0.16, "rate": 20.0, "forks": 0.3, "a": 0.9}))
+	e.swarm(6, 15, -0.7, {"on": "feet", "at": Vector3(0, 0.08, 0), "r0": 0.25, "r1": 0.75, "ball": 0.0, "s0": 0.14, "s1": 0.08, "spin": 4.0, "a": 0.7})
+	e.ground(0, 1.05, 0.0, {"on": "feet", "a": 0.45})
 
 func m_overload_aura(e: FxOne) -> void:
 	e.hold(0.4)

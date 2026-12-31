@@ -108,7 +108,14 @@ survival game animation when attacking." Our swings turned as far as Skargard's 
 170), so the turning was not it. Skargard's: a step of 30 cm into the first blow, the hips carried up to 37 cm forward and
 15 down, the back heel rising with the turn, the hips a tenth of the stroke ahead of the chest, the head of the weapon
 last and on past the mark; each blow begins where the last one ended. Ours: feet moving 4 to 13 cm, hips and chest nearly
-at once, so it read as an arm. A new blow is measured on the step, the hips' way and who leads, before it is shown.
+at once, so it read as an arm. A new blow is measured on the step, the hips' way and who leads, before it is shown
+(`tools\zite\make\moves\blow.py`).
+
+54. **A long weapon has a butt, and it goes through him where nobody looks.** With a great axe in one hand, 58 cm of haft
+stand out behind the fist. The first blows looked right in every picture, and the butt went 15 cm
+through his chest. Swing such a weapon over the top, not flat round him, and test it by number against the real plate of
+the greatest tiers (`plate.py`). And look at the arm that does *not* strike: asked for more than the wrist can do it
+lets go, and snaps home faster than the blow.
 
 ## Process
 

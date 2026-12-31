@@ -164,23 +164,24 @@ func _over(n: Node3D, other: Node3D) -> void:
 		mi.skeleton = NodePath("..")
 	other.queue_free()
 
-## Where a thing lies in the fist (grip at its nought, haft up +y, edge toward +x); the numbers are a man's of 1.8 m on our bones.
+## Where a thing lies in the fist (grip at its nought, haft up +y, edge toward +x), as the game has it (fig.gd, _hands): "R" and "L" a weapon in that hand, "arm" a shield on the left arm.
 func _hold(n: Node3D, h: String, v: Array) -> void:
 	var sk: Skeleton3D = n.find_children("*", "Skeleton3D", true, false)[0]
-	var s := "Left" if h == "L" else "Right"
+	var s := "Right" if h == "R" else "Left"
 	var i := -1
 	for b in sk.get_bone_count():
 		if sk.get_bone_name(b).ends_with(s + "Hand"): i = b
 	if i < 0: return
-	var y := Vector3(0, 0, 1) if h == "L" else Vector3(-0.340, 0, 0.940).normalized()
-	var x := Vector3(1, 0, 0) if h == "L" else Vector3(-0.940, 0, -0.340)
+	var side := -1.0 if h == "R" else 1.0
+	var y := Vector3(0, 0, 1) if h == "arm" else Vector3(0.340 * side, 0, 0.940).normalized()
+	var x := Vector3(1, 0, 0) if h == "arm" else Vector3(0.940 * side, 0, -0.340)
 	x = (x - y * y.dot(x)).normalized()
 	var at := BoneAttachment3D.new()
 	sk.add_child(at)
 	at.bone_name = sk.get_bone_name(i)
 	var hand := Node3D.new()
 	var rest := n.global_transform.affine_inverse() * sk.global_transform * sk.get_bone_global_rest(i)
-	hand.transform = rest.affine_inverse() * Transform3D(Basis(x, y, x.cross(y)), Vector3(0.836 if h == "L" else -0.836, 1.386, -0.008))
+	hand.transform = rest.affine_inverse() * Transform3D(Basis(x, y, x.cross(y)), Vector3(0.820 * side, 1.384, -0.003))
 	at.add_child(hand)
 	var p := load_glb(v[0])
 	for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", true, false):

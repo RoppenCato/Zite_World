@@ -80,7 +80,8 @@ Auras out of it are whole: hand them to `Combat.lay`. Their fields: `of`, `tick`
 - The staff's spark is twice the wand's and a fifth more a second; the orb gives wand and orb the same harm in spells as the staff.
 - The card of a staff or wand says what it adds to her harm a second, as an orb's does, no longer "so much a blow": her spells draw on it, the sparks take only their share. A scroll on it likewise.
 - `rules_check` holds the numbers at 5, 20, 40 and 60 (`sh tools/rules.sh shot` prints them). `sim` does not see the sparks at all: its magician never runs out of mana. Only real fights tell (`life`, with `shot=0.6` for the old share, `hands=one` for wand and orb).
-@@FIGHTS@@
+- Whole fights are no quicker for it (fifteen each in the six areas of 5, 6, 25, 26, 45 and 46): 14.6 s and 25 % of her health a fight with the staff on Neil's auto-attack; just before it 13.8 s and 26 %, with wand and orb 14.0 s and 27 %, with the old share 13.9 s and 23 %. The sparks are 3 to 15 % of what she does there. The warrior the same, before and after his attack went by itself again: 12.1 s and 30 %, 11.4 s and 30 % from level 25 on.
+- Against bosses it was felt where helpers keep coming: `mobs.md`, "Why newcomers fell".
 
 ## Hooks: what Combat plays itself (Neil)
 
@@ -165,7 +166,7 @@ An older save whose points no longer stand by the rules gets those points back, 
 - `sh tools/play.sh afar C:/folder`: every kind that fights from afar must harm one who stands at its full reach. A bolt without `from` in `minds.gd` flies 14 m and no farther; that was the fault.
 - Wanted (Robin, 2026-12-30: "way too easy"; the numbers mine): 9 to 13 s and 25 to 40 % of his health a fight with one of his level, the first three levels kinder but not free; two at once dangerous, three a mistake. `want_t` and `want_c` in `tools/survey.py`.
 - Bosses: their row in `bosses.json` is a sum; Curt's three factors in `minds.json` (health, plain blows, told blows), measured in real fights (`tests/bosses.gd`), lie over it.
-- `cloth` in a boss's row: how much of its plain blow meets a magician (`Rules.on_cloth`; King 0.4, Bristleback 0.6, Vexweave 0.35, Elderbark 0.5, Gorrok 0.3, Zithrael 1.2). `steel`: which of its blows armour holds off though they have a school (`Rules.is_steel`; Zithrael's sword). Why: `docs/state/mobs.md`, "Why newcomers fell".
+- `cloth` in a boss's row: how much of its plain blow meets a magician (`Rules.on_cloth`; King 0.3, Bristleback 0.6, Honeymaw 0.41, Vexweave 0.23, Elderbark 0.5, Gorrok 0.3, Zithrael 1.2). `steel`: which of its blows armour holds off though they have a school (`Rules.is_steel`; Zithrael's sword). Why: `docs/state/mobs.md`, "Why newcomers fell".
 - **Who comes to a boss has his points and plays them** (Roland, GD, 2026-12-30): `boss_more` in `curves.json` gives a boss from level 20 on more health by level, blows 1.1 times as hard and 360 s of patience; `own` in it is what one of them has instead (nine have). The results: `docs/state/mobs.md`. `Rules.mob` has it in already, `Rules.boss_more(id, level)` tells it by itself.
 - **Whoever changes a number of the classes or of `curves.json` tells Curt first**: all nineteen bosses are measured on them.
 

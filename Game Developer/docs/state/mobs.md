@@ -77,12 +77,12 @@ Tries won, the mean time, what it cost of his health (over 1 he drank and healed
 
 | Boss | Level | Warrior, knows it | Magician, knows it | Warrior, new to it | Magician, new to it | what hurts him; her |
 | --- | --- | --- | --- | --- | --- | --- |
-| `king_gloop` | 6 | 8 of 8, 107 s, 0.82 | 8 of 8, 146 s, 1.07 | 5 of 8, 150 s, 1.30 | 4 of 8, 133 s, 1.41 | plain blows, jump; jump, plain blows |
-| `old_bristleback` | 7 | 8 of 8, 111 s, 0.70 | 5 of 8, 109 s, 1.04 | 6 of 8, 165 s, 1.14 | 5 of 8, 111 s, 1.20 | long_rush, plain blows; long_rush, plain blows |
-| `queen_honeymaw` | 7 | 8 of 8, 120 s, 0.81 | 7 of 8, 143 s, 1.17 | 5 of 8, 170 s, 1.44 | 5 of 8, 149 s, 1.53 | plain blows, great_sting; plain blows, great_sting |
-| `vexweave` | 13 | 8 of 8, 132 s, 1.00 | 8 of 8, 114 s, 0.85 | 6 of 8, 187 s, 1.51 | 3 of 8, 168 s, 1.53 | plain blows, web_lines; plain blows, web_lines |
-| `elderbark` | 15 | 8 of 8, 132 s, 1.00 | 8 of 8, 66 s, 0.52 | 7 of 20, 196 s, 1.70 | 5 of 20, 159 s, 1.69 | blue_fire, root_rings; blue_fire, plain blows |
-| `gorrok` | 20 | 8 of 8, 127 s, 0.87 | 8 of 8, 121 s, 0.21 | 4 of 16, 180 s, 1.58 | 3 of 16, 202 s, 1.29 | king_slam, throw_rock; throw_rock, king_slam |
+| `king_gloop` | 6 | 8 of 8, 107 s, 0.82 | 6 of 8, 149 s, 1.14 | 9 of 16, 151 s, 1.26 | 5 of 8, 148 s, 1.45 | plain blows, jump; jump, plain blows |
+| `old_bristleback` | 7 | 8 of 8, 111 s, 0.70 | 4 of 4, 116 s, 0.99 | 6 of 8, 165 s, 1.14 | 9 of 16, 112 s, 1.16 | long_rush, plain blows; long_rush, plain blows |
+| `queen_honeymaw` | 7 | 4 of 4, 105 s, 0.82 | 8 of 8, 177 s, 1.32 | 10 of 12, 167 s, 1.47 | 7 of 12, 161 s, 1.52 | plain blows, great_sting; plain blows, great_sting |
+| `vexweave` | 13 | 4 of 4, 116 s, 0.94 | 4 of 4, 122 s, 0.90 | 9 of 12, 154 s, 1.33 | 5 of 16, 171 s, 1.74 | plain blows, web_lines; plain blows, web_lines |
+| `elderbark` | 15 | 8 of 8, 132 s, 1.00 | 4 of 4, 77 s, 0.67 | 7 of 20, 196 s, 1.70 | 4 of 8, 150 s, 1.61 | blue_fire, root_rings; blue_fire, plain blows |
+| `gorrok` | 20 | 8 of 8, 127 s, 0.87 | 4 of 4, 128 s, 0.33 | 4 of 16, 180 s, 1.58 | 4 of 16, 218 s, 1.30 | king_slam, throw_rock; throw_rock, king_slam |
 | `skarn` | 22 | 4 of 4, 156 s, 1.45 | 3 of 4, 302 s, 1.64 | 3 of 4, 255 s, 2.16 | 2 of 4, 300 s, 2.09 | beams, plain blows; beams, colossal_stomp |
 | `vyrathax` | 23 | 4 of 4, 149 s, 1.48 | 4 of 4, 203 s, 1.30 | 3 of 4, 216 s, 2.25 | 1 of 4, 289 s, 2.02 | dive, plain blows; lightning_rings, dive |
 | `sekhar` | 28 | 4 of 4, 133 s, 1.23 | 4 of 4, 143 s, 0.76 | 2 of 4, 189 s, 1.98 | 2 of 4, 257 s, 1.73 | plain blows, burrow; burrow, poison |
@@ -95,7 +95,7 @@ Tries won, the mean time, what it cost of his health (over 1 he drank and healed
 | `thalassor` | 54 | 4 of 4, 172 s, 1.70 | 2 of 4, 156 s, 2.22 | 4 of 4, 300 s, 2.73 | 0 of 4, 275 s, 2.71 | sea_breath, tidal_wave; sea_breath, bolt |
 | `morvane` | 57 | 4 of 4, 225 s, 2.45 | 4 of 4, 189 s, 1.50 | 2 of 4, 310 s, 3.60 | 4 of 4, 253 s, 1.28 | fire_turn, bolt; fire_turn, bolt |
 | `nyxaroth` | 59 | 3 of 4, 215 s, 2.42 | 4 of 4, 234 s, 0.88 | 3 of 4, 302 s, 3.05 | 4 of 4, 291 s, 1.56 | breath_lanes, tail_sweep; breath_lanes, plain blows |
-| `zithrael` | 60 | 8 of 8, 248 s, 2.32 | 7 of 8, 288 s, 1.41 | 0 of 8, 290 s, 3.62 | 0 of 8, 250 s, 2.32 | great_cleave, plain blows; plain blows, great_cleave |
+| `zithrael` | 60 | 8 of 8, 248 s, 2.32 | 4 of 4, 318 s, 1.17 | 0 of 8, 290 s, 3.62 | 0 of 8, 250 s, 2.32 | great_cleave, plain blows; plain blows, great_cleave |
 
 Four tries are few: a row of 2 of 4 may be 1 or 3 the next time. The seven rows with eight tries and more were measured anew on 2026-12-31, on the numbers of the next chapter.
 
@@ -114,9 +114,15 @@ Roland, GD wanted a newcomer to beat the first four bosses about 6 to 8 times of
 | Gorrok | too long: he fell with the troll at 18 %, she had no mana for 36 % of the time | a sixth less health; his plain blow a third harder on him, less than half as hard on her; what he tells a twelfth softer |
 | Zithrael (him) | his sword was reckoned as shadow, so mail did nothing against the two things that hurt most | `steel` in `bosses.json`: armour counts against his plain blow and `great_cleave`. His sword itself is a tenth softer, his sky, lances and heartbeat a seventh harder; on her his plain blow counts 1.2 |
 
-First four bosses, newcomers, eight tries each: warrior 22 of 32 (26 before), magician 17 of 32 (14 before, none of them against Vexweave). The table of the evening before had said 2 of 16 for her: four tries a boss were too few.
+**Then her sparks grew weaker** (Robin, 2026-12-31; `rules.md`, "Her own attack") and she fell more often to the two whose helpers keep coming: newcomers against Honeymaw and Vexweave 4 of 48, with the old sparks 13 of 36. The helpers come at a fixed beat and take their share of her harm first, so a little less of it leaves much less for the boss: Honeymaw took a practised hand 252 s instead of 143. Mended there and nowhere else:
 
-**Zithrael is still not to be had in the first minutes of 60**, with one piece of the last tier: 0 of 8 for both. With five pieces of it, after about an hour at 60 (a guess from what falls), it is 2 of 8 for him (343 s) and 2 of 8 for her (332 s); before, 0 of 6 and 2 of 6. To let the newest win too he would have to live or strike about a third less, and then he is no fight for one who knows him: that one wins 15 of 16 already. (`gear=real pieces=5`)
+- Honeymaw: a Royal Drone has 0.018 of her health instead of 0.022 (`queen_honeymaw.gd`, with Curt's leave; at 0.015 the warrior always won). Her plain blow is half as hard again on him, 0.41 of that on a magician.
+- Vexweave: an eighth less health, what it tells a tenth softer; its plain blow half as hard again on him (or he had won 12 of 12), 0.23 of that on a magician.
+- King Gloop: 0.3 of his plain blow on a magician instead of 0.4.
+
+First four bosses, newcomers: he wins about 12 of 16, she about 8 (before all this 13 and 7). The table of the evening before had said 2 of 16 for her: four tries a boss were too few.
+
+**Zithrael is still not to be had in the first minutes of 60**, with one piece of the last tier: 0 of 8 for both. With five pieces of it, after about an hour at 60 (a guess from what falls), it is 2 of 8 for him (343 s) and 2 of 6 for her (365 s); before, 0 of 6 and 2 of 6. To let the newest win too he would have to live or strike about a third less, and then he is no fight for one who knows him: that one wins 15 of 16 already. (`gear=real pieces=5`)
 
 ## The rare ones
 

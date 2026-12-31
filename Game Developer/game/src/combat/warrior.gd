@@ -91,7 +91,6 @@ func w_headsman(N: Dictionary, to: Unit, _at: Vector3) -> void:
 	var add := used * float(E.get("each", 0.0))
 	Combat.gain(-used)
 	Extras.spent(used)
-	Extras._took += used
 	blow(N.merged({"min": N.min + add, "max": N.max + add, "great": N.get("great", false) or used >= 40.0}, true), to)
 
 func w_war_cry(N: Dictionary, _to: Unit, _at: Vector3) -> void:
@@ -165,20 +164,31 @@ func w_skyfall(N: Dictionary, _to: Unit, at: Vector3) -> void:
 		Feel.hold(0.10, 0.0)
 		Feel.nudge(0.45))
 
-## Round and round for as long as it goes, wherever he runs; nothing holds or slows him.
-func w_steelstorm(N: Dictionary, _to: Unit, _at: Vector3) -> void:
+## Round and round for as long as it goes, wherever he runs; nothing holds or slows him. Pressed again it ends (Does.STOPS).
+func w_steelstorm(N: Dictionary, _to: Unit, _at: Vector3) -> void: _storms(N, 0.022, 0.35, "You whirl and strike all round you. Nothing holds or slows you. Press it again and it ends.")
+
+## The greater one goes on to its end, whatever he does: no other skill, no dodge, no jump meanwhile (Does.why_not, Hero), and he turns as wide as a heavy thing in motion does (Hero.HEFT).
+func w_bladestorm(N: Dictionary, _to: Unit, _at: Vector3) -> void:
+	Feel.gleam("w_bladestorm_cast", {"unit": me(), "at": me().at, "level": N.level}, 0.8)
+	Heard.play("hero_%s_cry" % Heard.sex(), null, 0.8)
+	_storms(N, 0.016, 0.2, "A storm of steel that nothing holds or slows, and that nothing ends before its time. You turn wide.")
+
+func _storms(N: Dictionary, feel: float, metres: float, text: String) -> void:
+	var id: String = N.id
 	var G: Dictionary = N.goes
-	var M := N.merged({"min": G.min, "max": G.max, "aoe": G}, true)
+	var M := N.merged({"min": G.min, "max": G.max, "aoe": {"r": G.r, "most": G.get("most", 15)}}, true)
+	for a in me().auras.duplicate(): if a.get("bad") and (a.get("root") or a.get("slow")): Combat.lift(me(), a.id)
 	Hero.it.finish()
 	Hero.it.whirl(float(G.of))
-	var fx := Fx.play("w_steelstorm_aura", {"unit": me(), "r": float(G.r) * _reach(), "t": float(G.of), "level": N.level})
-	Feel.sound("w_steelstorm_cast", null, 1.0, 1.0, "shout_charge")
-	Heard.on("w_steelstorm_loop")
-	own(N, {"tick": float(G.every), "free": true, "spins": true, "fx": fx,
+	var fx := Fx.play(id + "_aura", {"unit": me(), "r": float(G.r) * _reach(), "t": float(G.of), "level": N.level})
+	Feel.sound(id + "_cast", null, 1.0, 1.0, "shout_charge")
+	var loop := id + "_loop" if Snd.has(id + "_loop") else "w_steelstorm_loop"
+	Heard.on(loop)
+	own(N, {"of": float(G.of), "tick": float(G.every), "free": true, "spins": true, "text": text, "fx": fx,
 		"on_tick": func(_u: Unit, _a: Dictionary) -> void:
-			for q in round_(N.merged(M, true), 1.0, 0.0, 0.0, {"feel": 0.022}): Combat.throw(q, me().at, 0.35),
+			for q in round_(M, 1.0, 0.0, 0.0, {"feel": feel}): Combat.throw(q, me().at, metres),
 		"on_end": func(_u: Unit, _how: String) -> void:
-			Heard.off("w_steelstorm_loop")
+			Heard.off(loop)
 			Hero.it.whirls = minf(Hero.it.whirls, 0.05)})
 
 const TITAN := 1.2

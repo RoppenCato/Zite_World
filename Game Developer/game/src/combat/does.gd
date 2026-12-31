@@ -26,6 +26,7 @@ static var shared := [0.0, 1.3]
 static var swing_t := 9.0
 static var swing_of := 2.0
 static var crit := false           ## the last blow rolled was one
+static var rolled := 0.0           ## and so hard it was, before armour
 static var row := 0                ## blows in a row, for the chain of strokes
 static var deeds := {}
 
@@ -172,6 +173,7 @@ static func why_not(N: Dictionary, to: Unit) -> String:
 	if not h.can_act() and not Extras.breaks_out(N.id): return "You cannot do that now"
 	if N.id.begins_with("m_") and not h.can_cast(): return "You are silenced"
 	if h.is_("sealed"): return "You cannot do that now"
+	if h.has("w_bladestorm"): return "Not while you spin"
 	if N.kind == "passive": return "It works by itself"
 	if Hero.it.under: return "Not under water"
 	if N.id in LEAPS and (Hero.it.swim or deep(h.at)): return "Not in deep water"
@@ -470,6 +472,7 @@ static func hit(N: Dictionary, to: Unit, k := 1.0, what := {}) -> float:
 	if to == null or to.dead or float(N.max) <= 0.0: return 0.0
 	var S := Rules.strike(N, to, Combat.dice, "", float(what.get("add", 0.0)), k, what.get("sure_crit", false) or Extras.sure_crit(N))
 	crit = S.crit
+	rolled = S.amount
 	return Combat.harm(Combat.hero, to, S.amount, {"id": N.id, "school": N.school, "crit": S.crit, "great": N.great, "spell": N.id.begins_with("m_")}.merged(what, true))
 
 ## His own swing has landed.

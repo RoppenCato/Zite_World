@@ -123,6 +123,97 @@ func skills_w() -> void:
 	want(not h.has("w_steelstorm") and did("w_steelstorm") == beats and H.whirls <= 0.0 and Does.wait_left("w_steelstorm") > 5.0, "   pressed again it ends")
 	await waits()
 
+## How hard an ability strikes on the average, its spread and its luck taken out: so many of them on whoever stands there.
+func _mean(id: String) -> float: return sum(id) / maxf(1.0, did(id))
+
+func _kill() -> void:
+	var w := dummy(3.0, 60, {"mortal": true, "hp_max": 10.0})
+	Combat.harm(h, w, 1e6, {"id": "swing"})
+	Combat.others.erase(w)
+
+func executioner() -> void:
+	var X := {}
+	for id: String in Extras.MAIN:
+		await anew("warrior", {"talents": ["executioner"], "two": id != "w_shield_slam"})
+		X = Extras.on("executioner")
+		var at: Variant = d.at if Rules.ability(id).aim == "place" else null
+		Combat.dice.seed = 5
+		await does(id, 2.2, at)
+		var plain := sum(id)
+		_kill()
+		d.at = h.at + Vector3(sin(h.yaw), 0, cos(h.yaw)) * 2.2
+		if id == "w_skyfall": d.at = h.at + Vector3(sin(h.yaw), 0, cos(h.yaw)) * 9.0
+		for i in 2: Combat.others[1 + i].at = d.at + Vector3(1.5 - 3.0 * i, 0, 0)
+		h.hp = h.hp_max * 0.3
+		clean()
+		var had: bool = h.has("executioner") and Combat.ready(id).glow and not Combat.ready("w_hamstring").glow
+		await does("w_hamstring", 0.7)
+		had = had and h.has("executioner")
+		Combat.dice.seed = 5
+		clean()
+		await does(id, 2.2, d.at if at != null else null)
+		var more := sum(id) / plain * 100.0 - 100.0
+		want(had and not h.has("executioner") and absf(more - float(X.v)) < 1.0, "Executioner: %s does %.1f %% more, heals %.1f %% of it" % [id, more, heals("executioner") / sum(id) * 100.0])
+		want(absf(heals("executioner") / sum(id) - float(X.w) / 100.0) < 0.01, "   (%.0f %%)" % float(X.w))
+		clean()
+		Combat.dice.seed = 5
+		await does(id, 2.2, d.at if at != null else null)
+		want(heals("executioner") == 0.0 and sum(id) < plain * 1.02, "   once") if id in ["w_crushing_blow", "w_blood_frenzy"] else null
+	await anew("warrior", {"talents": ["executioner"]})
+	_kill()
+	Combat.lift(h, "executioner")
+	await secs(3.0)
+	_kill()
+	var soon := h.has("executioner")
+	await secs(2.2)
+	_kill()
+	want(not soon and h.has("executioner"), "   another only 5 s after the last")
+	await secs(20.2)
+	want(not h.has("executioner"), "   and after 20 s it is gone")
+
+## Eight seconds, all round him; he turns wide, uses nothing else, and nothing ends or slows it.
+func bladestorm() -> void:
+	await anew("warrior", {"talents": ["bladestorm"]})
+	if not want(Does.known("w_bladestorm") > 0 and not Rules.numbers("w_bladestorm").is_empty(), "Bladestorm is his"): return
+	var G: Dictionary = Does.num("w_bladestorm").goes
+	Combat.lay(h, {"id": "x", "of": 20.0, "slow": 0.5, "bad": true, "src": d})
+	Does.shared = [0.0, 1.3]
+	want(Combat.use("w_bladestorm") and not h.has("x"), "Bladestorm: he is off, and what slowed him falls off")
+	await secs(1.0)
+	Combat.lay(h, {"id": "x", "of": 20.0, "root": true, "stun": true, "bad": true, "src": d})
+	for id: String in ["w_crushing_blow", "w_charge", "w_iron_skin", "w_bladestorm"]: Combat.use(id)
+	act("dodge")
+	act("jump")
+	await secs(0.3)
+	want(not h.has("x") and not h.has("w_iron_skin") and h.has("w_bladestorm") and Hero.it.dash.is_empty() and Hero.it.ground, "   no other skill, no dodge, no jump, and nothing holds him")
+	hold("forward")
+	await secs(1.2)
+	var fast := Hero.it.v.length()
+	let("forward")
+	hold("back")
+	await secs(0.5)
+	var still := Hero.it.v.normalized().dot(Vector3(sin(main.view.yaw), 0, cos(main.view.yaw)))
+	await secs(1.2)
+	var round_ := Hero.it.v.normalized().dot(Vector3(sin(main.view.yaw), 0, cos(main.view.yaw)))
+	let("back")
+	want(fast > 5.0 and still > 0.5 and round_ < -0.5, "   he runs %.1f m/s; half a second after he would turn back he still goes on, after 1.7 he comes" % fast)
+	var t := 4.2
+	while h.has("w_bladestorm") and t < 12.0:
+		d.at = h.at + Vector3(1.5, 0, 0)
+		await step()
+		t += F
+	want(absf(t - float(G.of)) < 0.3, "   %.1f s" % t)
+	want(absf(Does.wait_left("w_bladestorm") + t - 60.0) < 1.0, "   a minute to wait")
+	await anew("warrior", {"talents": ["bladestorm", "steel_tempest"]})
+	await does("w_bladestorm", 8.3)
+	var n := hits.filter(func(q: Array) -> bool: return q[0] == "w_bladestorm" and q[2] == d).size()
+	var blade := sum("w_bladestorm")
+	want(n == 16, "   %d beats on one" % n)
+	await anew("warrior", {"talents": ["bladestorm"]})
+	await does("w_steelstorm", 4.0)
+	say("   Bladestorm %.1f times Storm of Steel" % (blade / sum("w_steelstorm")))
+	want(Does.num("w_steelstorm").goes.of == 3.0 and Does.num("w_steelstorm").cd == 10.0, "   that one lasts %.0f s and waits %.0f" % [Does.num("w_steelstorm").goes.of, Does.num("w_steelstorm").cd])
+
 ## A wait of minutes stands through a save, a short one does not; another hero has none of it.
 func waits() -> void:
 	await anew("warrior", {"trinket": "trk_leviathan_pearl"})
@@ -148,22 +239,20 @@ func talents_w() -> void:
 	await does("w_crushing_blow")
 	want(lay_on("deep_cut", d), "Weapon Lore, axe: a critical blow bleeds")
 	await anew("warrior", {"talents": ["weapon_lore"], "weapon": Items.make("greatmace_10", "rare")})
-	for i in 150: Combat.harm(h, d, 10.0, {"id": "w_crushing_blow"})
-	want(lay_on("dazed", d), "Weapon Lore, mace: some blows daze")
+	for i in 1000: Combat.harm(h, d, 10.0, {"id": "w_crushing_blow"})
+	var stuns := laid.filter(func(q: Array) -> bool: return q[0] == "dazed").size()
+	var V := float(Extras.on("weapon_lore").v)
+	want(absf(stuns / 10.0 - V) < 2.5 and float(d.aura("dazed").of) == 2.0 and d.is_("stun"), "Weapon Lore, mace: %.1f %% of the blows stun for %.0f s (%.0f %%)" % [stuns / 10.0, float(d.aura("dazed").get("of", 0.0)), V])
+	want(hits.all(func(q: Array) -> bool: return absf(q[1] - hits[0][1]) < 1.0), "   and none strikes harder than another")
+	d.rank = "boss"
+	Combat.lift(d, "dazed")
+	for i in 100: Combat.harm(h, d, 10.0, {"id": "w_crushing_blow"})
+	want(not d.is_("stun"), "   a boss is not stunned")
 	await anew("warrior", {"talents": ["gorestorm"]})
 	await does("w_cyclone")
 	want(lay_on("w_open_wounds", d), "Gorestorm: Cyclone Slash opens wounds")
-	await anew("warrior", {"talents": ["executioner", "red_harvest"]})
-	await does("w_cyclone", 0.8)
-	want(Does.wait_left("w_cyclone") > 1.0, "Cyclone Slash waits")
-	d.set("mortal", true)
-	d.hp = 100.0
-	d.at = h.at + Vector3(sin(h.yaw), 0, cos(h.yaw)) * 2.0
-	h.hp = h.hp_max * 0.5
-	var had := h.power_max
-	await does("w_headsman", 1.0)
-	want(d.dead and h.power > had * 0.2, "Executioner: the kill gives rage back (%.0f)" % h.power)
-	want(Does.wait_left("w_cyclone") <= 0.0 and heals("red_harvest") > 0.0, "Red Harvest: Cyclone Slash is ready again, healed %.0f" % heals("red_harvest"))
+	await executioner()
+	await bladestorm()
 	await anew("warrior", {"talents": ["bloodthirst", "frenzy", "battle_trance", "rampage"], "crit": 1})
 	for i in 5: await does("w_crushing_blow", 0.7)
 	want(heals("bloodthirst") > 0.0, "Bloodthirst heals")
@@ -224,13 +313,10 @@ func talents_m() -> void:
 	d.hp = 10.0
 	await does("m_ice_lance", 0.8)
 	want(did("conflagration") == 2, "Conflagration: it bursts, %d are burnt" % did("conflagration"))
-	await anew("magician", {"talents": ["heart_of_the_phoenix"]})
-	var first := 0.0
-	for i in 8:
-		hits.clear()
-		await does("m_fireball", 0.9)
-		if i == 0: first = sum("m_fireball")
-	want(sum("m_fireball") > first * 3.0, "Heart of the Phoenix: the eighth does %.0f, the first %.0f" % [sum("m_fireball"), first])
+	await phoenix()
+	await fires()
+	await frosts()
+	await thunders()
 	await anew("magician", {"talents": ["icicles"]})
 	await does("m_frostbolt", 1.0)
 	await does("m_ice_lance", 1.4)
@@ -252,6 +338,117 @@ func talents_m() -> void:
 	await does("m_blink", 0.3)
 	want(h.pace() * float(Combat.stats().get("run", 1.0)) > 1.0 and h.has("quicksilver"), "Quicksilver: he runs")
 	want(did("flashover") >= 1, "Flashover where he was: %d" % did("flashover"))
+
+## The wild phoenix: only of one who is badly hurt, one at a time, as hard as a Fireball, and gone with him.
+func phoenix() -> void:
+	await anew("magician", {"talents": ["heart_of_the_phoenix"]})
+	for i in 40: Extras.wild(d)
+	want(not Called.has("wild_phoenix"), "Heart of the Phoenix: none for one who is whole")
+	d.hp = d.hp_max * 0.28
+	d.set("mortal", true)
+	var came := 0
+	for i in 400:
+		Extras.wild(d)
+		if Called.has("wild_phoenix"):
+			came += 1
+			Called.clear("wild_phoenix")
+	want(absf(came / 4.0 - 30.0) < 7.0, "   %.0f %% of the Fireballs call one" % (came / 4.0))
+	while not Called.has("wild_phoenix"): Extras.wild(d)
+	for i in 50: Extras.wild(d)
+	want(Called.list.filter(func(t: Called.Thing) -> bool: return t.id == "wild_phoenix").size() == 1, "   one at a time")
+	clean()
+	await secs(12.2)
+	var N := Does.num("m_fireball")
+	want(did("wild_phoenix") == 4, "   it strikes %d times in 12 s" % did("wild_phoenix"))
+	var n := 0.0
+	for q: Array in hits: if q[0] == "wild_phoenix": n = maxf(n, q[3].raw)
+	want(n >= N.min and n <= N.max * 1.001, "   %.0f before its armour, a Fireball %.0f to %.0f" % [n, N.min, N.max])
+	Combat.harm(h, d, 1e9, {"id": "swing"})
+	await secs(0.2)
+	want(d.dead and not Called.has("wild_phoenix"), "   and gone with him")
+
+func fires() -> void:
+	for t: Array in [["slow_burn", []], ["pyre", []]]:
+		await anew("magician", {})
+		var was: Dictionary = Does.num("m_fireball").lays[0].duplicate()
+		await anew("magician", {"talents": [t[0]]})
+		var now: Dictionary = Does.num("m_fireball").lays[0]
+		if t[0] == "slow_burn":
+			want(is_equal_approx(float(now.of), float(was.of) + 5.0) and is_equal_approx(float(now.dot), float(was.dot)), "Slow Burn: a Fireball burns %.0f s, not %.0f, each bite as before" % [now.of, was.of])
+			await does("m_fireball", float(now.of) + 2.0)
+			var S: float = hits.filter(func(q: Array) -> bool: return q[0] == "m_fireball" and q[3].dot).reduce(func(a: float, q: Array) -> float: return a + q[3].raw, 0.0)
+			want(absf(S / float(now.dot) - float(now.of) / float(now.tick)) < 0.05, "   %.2f bites" % (S / float(now.dot)))
+		else:
+			await does("m_fireball", 0.9)
+			await does("m_fireball", 0.9)
+			await does("m_fireball", 0.9)
+			want(int(d.aura("m_fireball").stacks) == 2, "Pyre: twice over, not more")
+	await anew("magician", {"talents": ["sunfire"], "far": 7.0})
+	Sheet.known.m_dragon = 1
+	Dawnling.school = "frost"
+	Dawnling.out = false
+	Dawnling.calls()
+	Combat.harm(h, d, 1.0, {"id": "swing"})
+	await secs(9.0)
+	want(d.has("sunfire") and did("sunfire") >= 4 and did("m_dragon") > 0 and hits.all(func(q: Array) -> bool: return q[0] != "m_dragon" or q[3].school == "fire"), "Sunfire: whom the dragon is at burns (%d bites), and it breathes fire" % did("sunfire"))
+	var other: Unit = Combat.others[1]
+	want(not other.has("sunfire") and Rules.strike(Does.num("m_fireball").merged({"min": 100.0, "max": 100.0, "crit": -999.0}, true), d, Combat.dice).amount > 100.0 + float(Extras.on("sunfire").v) - 0.01 and is_equal_approx(Rules.strike(Does.num("m_fireball").merged({"min": 100.0, "max": 100.0, "crit": -999.0}, true), other, Combat.dice).amount, 100.0), "   her fire does %.0f %% more to that one and to no other" % float(Extras.on("sunfire").v))
+	Dawnling.calls()
+	await secs(4.5)
+	want(not d.has("sunfire") and Dawnling.it == null, "   and it goes out when the dragon has left")
+
+func frosts() -> void:
+	await anew("magician", {"talents": ["cold_blood", "frozen_heart"], "crit": -1})
+	var plain := float(Combat.stats().armour)
+	h.power = 0.0
+	Combat.lay(h, {"id": "none", "of": 0.0, "stats": {"mana_regen": -999.0}, "hidden": true})
+	var n := 0
+	for i in 400:
+		Combat.lift(h, "cold_blood")
+		Combat.harm(h, d, 5.0, {"id": "m_frostbolt", "school": "frost"})
+		if h.has("cold_blood"): n += 1
+	want(absf(n / 4.0 - 30.0) < 7.0, "Cold Blood: %.0f %% of her frost" % (n / 4.0))
+	for i in 40: Combat.harm(h, d, 5.0, {"id": "m_frostbolt", "school": "frost"})
+	var armour := float(Combat.stats().armour)
+	want(int(h.aura("cold_blood").stacks) == 1 and absf(armour / plain * 100.0 - 100.0 - float(Extras.on("frozen_heart").v)) < 1.0, "   once on her; Frozen Heart: %.0f %% more armour" % (armour / plain * 100.0 - 100.0))
+	Combat.harm(h, d, 5.0, {"id": "m_fireball", "school": "fire"})
+	var gives: float = h.aura("cold_blood").power
+	await secs(10.1)
+	want(not h.has("cold_blood") and is_equal_approx(gives * 10.0, h.power_max * float(Extras.on("cold_blood").v) / 100.0) and float(Combat.stats().armour) == plain, "   %.0f mana over 10 s, then it is gone" % (gives * 10.0))
+	for i in 60: Combat.harm(h, d, 5.0, {"id": "m_fireball", "school": "fire"})
+	want(not h.has("cold_blood"), "   and not from fire")
+
+func thunders() -> void:
+	await anew("magician", {"talents": ["grounded"], "crit": -1})
+	hold("forward")
+	await secs(0.6)
+	var runs := h.has("grounded")
+	let("forward")
+	await secs(0.4)
+	var soon := h.has("grounded")
+	await secs(0.3)
+	want(not runs and not soon and h.has("grounded") and float(Combat.stats().guard) > 0.0, "Grounded: half a second after she stands (%.0f %% less, %.0f %% of spells)" % [Combat.stats().guard, Combat.stats().guard_spell])
+	await does("m_frostbolt", 0.2)
+	want(h.has("grounded"), "   casting is standing")
+	hold("forward")
+	await secs(0.1)
+	let("forward")
+	want(not h.has("grounded") and float(Combat.stats().guard) == 0.0, "   and it goes with the first step")
+	await anew("magician", {"talents": ["static_overload"], "crit": -1})
+	var O := Extras.on("static_overload")
+	if not want(not O.is_empty(), "Static Overload is hers"): return
+	for i in 60:
+		Does.waits.clear()
+		h.power = h.power_max
+		(Does.deeds.m as Magician)._leaps(Does.num("m_chain_lightning"), d, [], 1.0)
+		await step(2)
+	await secs(1.0)
+	var leapt := hits.filter(func(q: Array) -> bool: return q[0] == "m_chain_lightning" and q[2] != d)
+	var over := hits.filter(func(q: Array) -> bool: return q[0] == "static_overload")
+	want(absf(100.0 * over.size() / leapt.size() - float(O.v)) < 14.0 and over.all(func(q: Array) -> bool: return q[2] != d), "Static Overload: %d of %d leaps (%.0f %%), never on the first" % [over.size(), leapt.size(), float(O.v)])
+	var a: float = leapt.reduce(func(x: float, q: Array) -> float: return x + q[1], 0.0) / leapt.size()
+	var b: float = over.reduce(func(x: float, q: Array) -> float: return x + q[1], 0.0) / maxf(1.0, over.size())
+	want(absf(b / a - float(O.w) / 100.0) < 0.06, "   and %.0f %% of what the leap did" % (b / a * 100.0))
 
 func elements() -> void:
 	for e: String in ["flaming", "frozen", "thundering"]:

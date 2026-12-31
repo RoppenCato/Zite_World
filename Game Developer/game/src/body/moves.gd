@@ -140,8 +140,7 @@ static func carry(h: Hero, dt: float) -> void:
 			h.reach = {"R": null, "L": null}
 			h.hold = {"name": "breathe_walk", "rate": h.speed / 2.16, "legs": true, "k": 9.0}
 			return
-		h.body.puff = 2.5      # until Percy, AD's movement is there: bowed over what he holds, his chest goes up and down
-		h.pitch = -0.17 + 0.11 * sin(b - 1.2)
+		h.pitch = -0.17 + 0.11 * sin(b - 1.2)      # until Percy, AD's movement is there: bowed over what he holds, his chest goes up and down
 	if not o.is_empty() and o.get("aim") != null: _at(h, o)
 	elif o.is_empty() and h.alert and h.speed <= 0.4 and h.ground and not dashing and h.land < 0.1 and h.fig.has_clip("ready_1h") and g != "bare":
 		h.reach = {"R": null, "L": null}

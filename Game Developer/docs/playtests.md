@@ -56,11 +56,13 @@ Robin's first hour with it. One picture (the shield lies flat across his front a
 
 **Afterwards, in the chat (Robin, 2026-12-30), about 21 and 22:** "Actually let target be on Tab, skip the tab opens bboth character panel and bags. Q for dodge instead of ctrl."
 
-## Round 2, _date_: _what he played, which version_
+## Round 2, 2026-12-31, 00:45 to 00:54: Zite World from `Play.bat`, version c2ba6065
 
 | # | Note (his words) | Found | Done | Who, state | Rule |
 | --- | --- | --- | --- | --- | --- |
-| 1 | _"…"_ | _the cause, in a line_ | _the change, with its number_ | _built / checked (date)_ | _or "none"_ |
+| 1 | "I think you missunderstood the swingtimer thing. I dont want that visually. I think we actually go with the normal world of warcraft combat. So you autoattack (with hidden swingtimer, based on speed of weapon) if you rightclick a target and are in melee range. If you rightclick and are outside melerange but go inside you should start autoattacking." | Mouse1 struck, and an arc beside him showed the swing | Under way | Neil | _none_ |
+| 2 | "As a mage your autoattack is instead from wand or staff. Wand is faster but do less damage, staff is slow but does more damage. They both do way less than spells tho." | Both shot already: the wand every 1.8 s, the staff every 3.0 | Under way | Neil, Norm | _none_ |
+| 3 | "Also, looks like attack animation changed? maybe because you switched away from autoattacking. It should look like from the 3D survival game animation when attacking. (unless this looks better, try what looks best)" | They were the same as in the first version: Percy, AD's own, which move the arm only. The survival game's lay in the code and only stood in where one was missing | The survival game's blows for sword, axe, mace, greatsword, greataxe and great mace; the shield held 5 cm farther out in them | Roland, GD; built, for Robin to judge | film the older one beside the newer before the older goes |
 
 **To look at next time**, in the order he will meet it: 1. _…_
 

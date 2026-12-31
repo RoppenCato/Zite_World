@@ -192,8 +192,9 @@ func _round(at: Vector2, r: float, t: Texture2D, tint: Color) -> void:
 func _auras(at: Vector2, u: Unit, wide_: float, him: bool, rightward := false) -> void:
 	var L: Array = []
 	for bad: bool in [true, false]:
-		for a: Dictionary in u.auras: if bool(a.get("bad", false)) == bad and not a.get("hidden", false) and not (not bad and a.has("good")): L.append(a)
+		for a: Dictionary in u.auras: if bool(a.get("bad", false)) == bad and not a.get("hidden", false) and not (not bad and (a.has("good") or _comes_and_goes(a))): L.append(a)
 	for a: Dictionary in u.auras: if a.has("good") and not a.get("bad", false): L.append(a)      # his elixirs last: they stay longest, so the short ones do not push them about
+	for a: Dictionary in u.auras: if not a.get("bad", false) and not a.has("good") and not a.get("hidden", false) and _comes_and_goes(a): L.append(a)      # and outside them what is there whenever she stands still (Grounded)
 	var n := maxi(1, int((wide_ + GAP) / (AURA + GAP)))
 	for i in L.size():
 		var a: Dictionary = L[i]
@@ -212,7 +213,10 @@ func _auras(at: Vector2, u: Unit, wide_: float, him: bool, rightward := false) -
 			var blink := 1.0 if left > 4.0 else 0.65 + 0.35 * sin(_t * 9.0)
 			UiLook.write(self, UiLook.time(left), Vector2(r.get_center().x, r.end.y + 10.0), 12, UiLook.hue("hud", blink * strong), UiLook.strong, 0.5, 2.5)
 		if int(a.get("stacks", 1)) > 1: UiLook.write(self, str(int(a.stacks)), r.end - Vector2(1, 3), 14, UiLook.hue("hud"), UiLook.strong, 1.0, 2.5)
-		_spots.append([r, func() -> Dictionary: return UiCard.aura(a), func(b: int) -> void: if b == MOUSE_BUTTON_RIGHT and him and not bad: Combat.lift(u, str(a.id))])
+		_spots.append([r, func() -> Dictionary: return UiCard.aura(a), func(b: int) -> void: if b == MOUSE_BUTTON_RIGHT and him and not bad and not _comes_and_goes(a) and (not a.get("spins", false) or a.id in Does.STOPS): Combat.lift(u, str(a.id))])      # Bladestorm goes on to its end
+
+## It has no end of its own and no number.
+static func _comes_and_goes(a: Dictionary) -> bool: return float(a.get("of", 0.0)) <= 0.0
 
 func _boss_bar(s: Rect2) -> void:
 	var w := minf(470.0, room()) if room() > 0.0 else 470.0      # as high as it goes: he himself is to be seen

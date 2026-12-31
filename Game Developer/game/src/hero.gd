@@ -60,6 +60,7 @@ var reach := {"R": null, "L": null}   ## a hand led somewhere (Stance)
 var hold := {}                   ## a movement held by the body: {name, rate, at (a place in it), full (the legs too, when he stands), k}
 var twist := 0.0
 var pitch := 0.0
+var bowed := 0.0        ## how far his chest is bowed over what he does (Second Wind)
 var look: Variant = null         ## what he looks at, a place in the world
 var alert := false               ## something near means him harm
 var shove: Variant = null        ## what pushes him, metres a second
@@ -1304,7 +1305,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	var spread := 0.0
 	if hurts and tracked: spread = 1.1 * (1.0 - o.t / o.dur)
 	_wing = toward(_wing, spread, 40.0 if hurts else 14.0, maxf(dt, real) if hurts else dt)
-	_bow = toward(_bow, 0.0 if F or P != null and P.chest != 0.0 else _bend, 10.0, dt)
+	_bow = toward(_bow, 0.0 if F or P != null and P.chest != 0.0 else _bend + bowed, 10.0, dt)
 	_long = toward(_long, 1.19 if fast else 0.8 if backing and speed > 0.2 else 1.0, 6.0 if fast else 9.0, dt)
 	B.real = real
 	B.yaw = yaw

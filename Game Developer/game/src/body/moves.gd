@@ -47,7 +47,7 @@ static func play(id: String, o := {}) -> float:
 	var K := of(id)
 	var quick := float(o.get("quick", 1.0))
 	var clip := str(K.get("clip", ""))
-	var own: bool = clip != "" and h.fig.has_clip(clip) and not (o.get("off") and not K.has("off"))
+	var own: bool = clip != "" and h.fig.has_clip(clip) and not o.get("off") and not (h.twin and K.get("sweep", false))      # his own have the left hand on the one haft: the other weapon would go through him
 	var dur := float(K.dur) / quick
 	var at := float(K.hit)
 	var warp := 0.0
@@ -105,6 +105,7 @@ static var TWINRUN_L := across(TWINRUN)
 
 static func carry(h: Hero, dt: float) -> void:
 	h.pitch = 0.0
+	h.bowed = 0.0
 	h.twist = 0.0
 	h.stance = null
 	h.hold = {}
@@ -160,7 +161,8 @@ static func carry(h: Hero, dt: float) -> void:
 			h.reach = {"R": null, "L": null}
 			h.hold = {"name": "breathe_walk", "rate": h.speed / 2.16, "legs": true, "k": 9.0}
 			return
-		h.pitch = -0.17 + 0.11 * sin(b - 1.2)      # until Percy, AD's movement is there: bowed over what he holds, his chest goes up and down
+		h.bowed = 0.34 - 0.16 * sin(b - 1.2)      # until Percy, AD's movement is there: bowed, his chest goes up and down
+		h.pitch = -0.5 * h.bowed      # and what he holds with it
 	if h.twin and o.is_empty() and h.ground and not dashing and h.mount == null and h.speed > 2.0 and h.fig.has_clip("run_two_great"):
 		h.reach = {"R": null, "L": null}
 		h.hold = {"name": "run_two_great", "rate": h.speed / float(Hero.MOVE.run), "legs": true, "k": 14.0}

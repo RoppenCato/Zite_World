@@ -43,11 +43,12 @@ SIZE = dict(s=(-24.5, -23, -21.5, -22, 26), m=(-23, -22, -20.5, -20.5, 32), l=(-
 NAMES = {}
 
 
-def mob(name, size, call, attack, hurt, death, idle=None, n=(3, 3, 3, 2), words=""):
-    c, a, h, d, far = SIZE[size]; NAMES[name] = words
-    snd(name + "_call", n[0], c, far=far, what=words + ": it has seen you")(call); snd(name + "_attack", n[1], a, far=far, what=words + ": it strikes")(attack)
-    snd(name + "_hurt", n[2], h, far=far, what=words + ": hurt")(hurt); snd(name + "_death", n[3], d, far=far, what=words + ": it falls")(death)
-    snd(name + "_idle", 2, c - 9, far=far * .6, what=words + ": to itself")(idle or (lambda i, r: lowpass(call(i + 1, r), 3500)))
+def mob(name, size, call, attack, hurt, death, idle=None, n=(3, 3, 3, 2), words="", close=True):
+    """close: its cries keep under his blow also when it stands before him (2026-12-31: all 55 kinds cried 8 dB over it there). A boss may be louder: his was weighed in his own fight."""
+    c, a, h, d, far = SIZE[size]; NAMES[name] = words; near = lambda v, reach=1.4: dict(near=v, reach=reach) if close else {}
+    snd(name + "_call", n[0], c, far=far, **near(c + 3.5, 2), what=words + ": it has seen you")(call); snd(name + "_attack", n[1], a, far=far, **near(a + 2.4), what=words + ": it strikes")(attack)
+    snd(name + "_hurt", n[2], h, far=far, **near(h + 2.4), what=words + ": hurt")(hurt); snd(name + "_death", n[3], d, far=far, **near(d + 1), what=words + ": it falls")(death)
+    snd(name + "_idle", 2, c - 9, far=far * .6, **near(c - 3, 4), what=words + ": to itself")(idle or (lambda i, r: lowpass(call(i + 1, r), 3500)))
 
 
 def V(ask, one=False, **q): return lambda i, r: voice(ask, i, one=one, **q)
@@ -150,7 +151,7 @@ mob("ancient_dragon", "b", V("dragon_call", r=1.0, most=3.5), lambda i, r: mix((
 H = lambda x, sec=1.2, wet=-11, dark=3500: hall(x, sec, wet, dark)
 def deep(x, k=.5, g=-5): return mix((x, 0, 0), (lowpass(rate(x, k), 500)[:len(x) + SR // 2], 0, g))                       # an octave under itself: twice as large
 def boss(name, words, call, attack, hurt, death, rage=None, n=(2, 3, 4, 1)):
-    mob(name, "b", call, attack, hurt, death, None, n, words); snd(name + "_rage", 1, -14, far=120, what=words + ": at half his health he changes")(rage or (lambda i, r: H(mix((deep(call(2, r)), 0, 0), (skin("bdrumhard", 0)[:SR], 0, -4)), 1.5)))
+    mob(name, "b", call, attack, hurt, death, None, n, words, close=False); snd(name + "_rage", 1, -14, far=120, what=words + ": at half his health he changes")(rage or (lambda i, r: H(mix((deep(call(2, r)), 0, 0), (skin("bdrumhard", 0)[:SR], 0, -4)), 1.5)))
 boss("king_gloop", "King Gloop", lambda i, r: H(mix((slime(i, .45), 0, 0), (slime(i + 2, .6), .3, -2), (bubble(1.6, r, i), 0, -7), (voice("troll_call", i, .8, 1.6, hi=900), .05, -5))), lambda i, r: mix((slime(i + 1, .55), 0, 0), (ref("slap_%02d" % (2 + i), r=.5), .25, 0), (thud(i, .5, .3), .25, -2)), lambda i, r: mix((ref("squish_0%d" % (2 + i), r=.55), 0, 0), (slime(i + 4, .7), 0, -3)), lambda i, r: H(mix((slime(1, .4), 0, 0), (ref("splat_2", r=.45), .5, 0), (ref("splat_5", r=.55), .8, -2), (bubble(2.4, r) * np.linspace(1, 0, int(2.4 * SR)), .6, -5), *[(raw("lib:doors/coins:%d" % j), 1.0 + .1 * j, -9) for j in range(5)])))
 boss("old_bristleback", "Old Bristleback", lambda i, r: H(deep(voice("boarboss_call", i, .75, 2.6))), lambda i, r: mix((voice("boarboss_call", i + 1, .85, .8, one=True), 0, 0), (thud(i, .5, .25), .15, -3)), lambda i, r: voice("squeal", i, .55, .8, one=True), lambda i, r: H(mix((deep(voice("squeal", 0, .5, 2.4)), 0, 0), (fall(1, 2.6), 1.9, 2), (ref("bushbrush_2", a=0, b=1), 1.9, -7))))
 boss("queen_honeymaw", "Queen Honeymaw", lambda i, r: H(mix((shape(_bee(1.8, i, r, .6), .25), 0, 0), (voice("insect_call", i, .6, 1.4), .1, -5))), lambda i, r: env(_bee(.7, i, r, .8), (0, -14), (.25, 0), (.7, -22)), lambda i, r: mix((voice("spider_hurt", i, .75, .6, one=True), 0, 0), (env(_bee(.5, i, r, .9), (0, 0), (.5, -20)), 0, -3)), lambda i, r: H(mix((voice("bee_death", 0, .55, 2.6), 0, 0), (voice("spider_death", 1, .7, 1.8), .1, -4), (fall(0, 2), 2.0, 0))))

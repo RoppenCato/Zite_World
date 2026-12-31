@@ -1,9 +1,9 @@
 extends Bot
 ## What is seen of the three mounts and of the step aside: called, running (from his own eye, from the side, from 60 and 120 metres), leaving; by day and by night. Owner: Stan.
-##   sh tools/play.sh ride C:/folder [ground=grass,night,sand,snow] [only=moonstag,emberlion,starwyrm,dodge,red] [boss=gorrok: out of whose blow] [cost=1: what they cost the card, W=3440 H=1440 before it]
+##   sh tools/play.sh ride C:/folder [ground=grass,night,sand,snow,town,shallow] [only=moonstag,emberlion,starwyrm,dodge,red] [boss=gorrok: out of whose blow] [cost=1: what they cost the card, W=3440 H=1440 before it]
 ## ARGS W=1600 H=900 hud=0 most=900
 
-const AT := {"grass": [20, 1080, 0, 10.0], "night": [20, 1080, 0, 23.0], "sand": [700, 110, 60, 12.0], "snow": [-812, -1090, 200, 12.0]}
+const AT := {"grass": [20, 1080, 0, 10.0], "night": [20, 1080, 0, 23.0], "sand": [700, 110, 60, 12.0], "snow": [-812, -1090, 200, 12.0], "town": ["aurenhal"], "shallow": ["wet"]}      # shallow: the nearest water to the first camp in which he rides ten metres at 0.3 to 0.9 m deep
 const ALL := ["moonstag", "emberlion", "starwyrm"]
 var cam: Camera3D
 
@@ -26,12 +26,36 @@ func play() -> void:
 
 func _stand(id: String) -> void:
 	var q: Array = AT[id]
+	if q.size() == 1: q = _found(q[0])
 	World.at_hour(q[3])
 	await tp(q[0], q[1])
 	Mobs.clear()
 	main.view.yaw = deg_to_rad(q[2])
 	hero().yaw = main.view.yaw
 	await step(30)
+
+## A town's middle, looking the way he comes in; or shallow water with room to ride.
+func _found(w: String) -> Array:
+	if w != "wet":
+		var s := World.spot(w)
+		return [s.x, s.z, rad_to_deg(World.turn(w)), 12.0]
+	var from := World.spot("start")
+	for far in range(20, 900, 6):
+		for k in 48:
+			var a := TAU * k / 48.0
+			var p := from + Vector3(sin(a), 0, cos(a)) * far
+			for t in 8:
+				var u := Vector3(sin(TAU * t / 8.0), 0, cos(TAU * t / 8.0))
+				var ok := true
+				for i in 9:
+					var z := p + u * i * 2.0
+					var deep := World.water(z.x, z.z) - World.height(z.x, z.z)
+					if deep < 0.3 or deep > 0.9: ok = false
+					if not ok: break
+				if ok:
+					say("shallow water at %.0f, %.0f" % [p.x, p.z])
+					return [p.x, p.z, 45.0 * t, 12.0]
+	return AT.grass
 
 func _way() -> Vector3: return Vector3(sin(hero().yaw), 0, cos(hero().yaw))
 
@@ -92,12 +116,12 @@ func _dodges(id: String) -> void:
 	for c: String in ["warrior", "magician"]:
 		if c == "warrior": warrior(60)
 		else: magician(60)
-		for way: String in ["forward", "right"]:
+		for way: String in ["forward", "right", "back"]:
 			await _stand(id)
 			hero().dash_wait = 0.0
 			hold(way)
 			await secs(0.6)
-			await _dodge("dodge_%s_%s_%s" % [c, id, way], way == "forward")
+			await _dodge("dodge_%s_%s_%s" % [c, id, way], way != "right")
 			let(way)
 			await secs(1.0)
 			want(_seen() == 0, "%s %s: nothing is left of it" % [c, way])

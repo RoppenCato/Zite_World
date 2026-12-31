@@ -231,7 +231,7 @@ FLAT = False
 
 
 def snd(name, takes=3, at=-22, **how):
-    """how: far, spread, bus, loop, kind (hit: loud within 25 ms), what (in plain words), hold (kept as long as it is), q (packing)."""
+    """how: near (how loud close up, in the file itself: whatever is nearer than `far` stands at the file's own level, whatever its row says), far, spread, bus, loop, kind (hit: loud within 25 ms), what (in plain words), hold (kept as long as it is), q (packing)."""
     def put(f): RECIPES[name] = (f, takes, at, how); return f
     return put
 
@@ -259,14 +259,18 @@ def finish(n, X, marks, takes, at, how, doc=""):
     loop_ = how.get("loop"); L = [float(db(np.sqrt((weighted(x) ** 2).mean()))) if loop_ else loud50(x) for x in [x if x.ndim == 1 else x.mean(1) for x in X]]; head_ = [-1.5 - float(db(np.abs(x).max())) for x in X]; to = min(l + h for l, h in zip(L, head_)); g = lin(at - to); note_ = []
     if g > 1.35:       # too thin a peak: held a little, so that it can be as loud as it should
         X = [np.tanh(norm(x, 0) * 2.2) / np.tanh(2.2) for x in X]; L = [loud50(x) for x in X]; to = min(l - 1.5 - float(db(np.abs(x).max())) for l, x in zip(L, X)); g = lin(at - to); note_.append("held")
+    if how.get("near") is not None and how["near"] > to + .3 and how.get("round"):       # its first peak rounded off, `round` times over: a slap is a millisecond of peak and hardly any loudness
+        d = how["round"]; X = [np.tanh(norm(x, 0) * d) / np.tanh(d) for x in X]; L = [loud50(x) for x in X]; to = min(l - 1.5 - float(db(np.abs(x).max())) for l, x in zip(L, X)); g = lin(at - to); note_.append("rounded")
     X = [x * lin(to - l) for x, l in zip(X, L)]; files = []; size = 0
     for p in glob.glob(os.path.join(glob.escape(OUT), n + "_[0-9]*.ogg")):
         if re.fullmatch(re.escape(n) + r"_\d+\.ogg", os.path.basename(p)): os.remove(p)
-    flat = g if FLAT and "far" in how and not how.get("loop") else 1.0; g = g / flat
+    flat = g if FLAT and "far" in how and not how.get("loop") else 1.0; far_ = how.get("far")
+    if how.get("near") is not None: far_ = round(far_ * g * how.get("reach", 1.4), 1); flat = min(1.0, lin(how["near"] - to)); g = flat      # so loud close up, and it fades from `reach` times as far as it did
+    g = g / flat
     for i, x in enumerate(X): f = "%s_%d.ogg" % (n, i); p = os.path.join(OUT, f); write(p, x * flat, SR, how.get("q", 4)); files.append(f); size = max(size, os.path.getsize(p))
     M = [measure(x if x.ndim == 1 else x.mean(1)) for x in X]; late = []
     for x in [x if x.ndim == 1 else x.mean(1) for x in X]: e = frames(x, .005, .001); late.append(round(float(np.nonzero(e > e.max() * .7)[0][0]) * .001, 3))
-    e = {"f": files, "g": round(g, 4)}; e.update({k: how[k] for k in ("bus", "spread", "far", "loop") if k in how})
+    e = {"f": files, "g": round(g, 4)}; e.update({k: how[k] for k in ("bus", "spread", "far", "loop") if k in how}); e.update({"far": far_} if far_ else {})
     if how.get("kind") == "hit" and max(late) > .025: note_.append("LATE %s" % late)
     if size > 60 * 1024 and not loop_: note_.append("BIG %d KB" % (size // 1024))
     if g > 1.4: note_.append("TOO QUIET g %.2f" % g)

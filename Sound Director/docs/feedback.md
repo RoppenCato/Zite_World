@@ -22,3 +22,7 @@ His words are quoted as he wrote them. The rules drawn from them stand under the
 - 2026-12-30 (mine): two beds that are right by themselves (a coast's wind, a storm) are too much together: when the weather comes, the land's own air steps back.
 - 2026-12-30 (mine): count how often a sound comes in real play before deciding how many takes it needs.
 - 2026-12-30 (mine): before a beast's run is made, read its animation: when do the feet come down, does it touch the ground at all. One sound for one round of the legs stays with them at any speed.
+- 2026-12-31 (mine): read the numbers in Baldr's `craft\sound.md` before a sound is made, not after: a swing is a low "whoom" that rises to the blow, a hit is led by its slap (1 to 4 kHz), under a fifth of it below 250 Hz.
+- 2026-12-31 (mine): when somebody asks whether a sound tires the ear, count every sound of a long fight. The one asked about is seldom the one that tires.
+- 2026-12-31 (mine): what he gives and what he takes must not sound alike, or the ear cannot tell whose blow it was.
+- 2026-12-31 (mine): a whoosh is timed back from the landing, and ends a hair before it: at the same moment the hit hides it.

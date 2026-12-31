@@ -540,6 +540,130 @@ func _alone(_s: float) -> void:
 		await secs(1.3)
 	await secs(2.0)
 
+## His plain blows by themselves, each weapon for an eighth of the time: at a post that counts as a boar and never falls. blades.txt: every frame how fast the point of it goes, seen from him; every landing. what= only these.
+func _weapons(s: float) -> void:
+	World.at_hour(11.0)
+	World.set_weather("clear", true)
+	Trial.area("windmill_fields")
+	Mobs.peace = true
+	Camps.on = false
+	Mobs.clear()
+	var kinds := str(Main.args.get("what", "sword axe mace greatsword greataxe greatmace staff wand")).split(" ")
+	var f := FileAccess.open(out.path_join(str(Main.args.get("as", "")) + "weapons/blades.txt"), FileAccess.WRITE)
+	var lands := func(src: Unit, _d: Unit, n: float, how: Dictionary) -> void: if src == Combat.hero: f.store_line("%.3f\tlands\t%s\t%.0f\t%s" % [t, how.id, n, "crit" if how.crit else ""])
+	Bus.it.hit.connect(lands)
+	for k: String in kinds:
+		var mage := k in ["staff", "wand"]
+		_be("magician" if mage else "warrior", 20, Hero.GRIPS[k] in ["2h", "staff"], "rare")
+		Sheet.gear.weapon = Items.make("%s_%02d" % [k, Items.tier_of(20)], "rare")
+		Bus.it.worn.emit("weapon", Sheet.gear.weapon)
+		var d := dummy(9.0 if mage else 2.0, 20, {"hp_max": 9.0e6, "id": "wild_boar", "race": "beast"})
+		await secs(1.0)
+		if k == kinds[0]: roll()
+		Combat.aim_at(d)
+		var end := t + s / kinds.size() - 1.5
+		f.store_line("%.3f\tholds\t%s" % [t, Hero.it.arms])
+		Combat.attack(true)
+		var was := hero().spot("tip") - hero().at
+		while t < end:
+			await step()
+			var now := hero().spot("tip") - hero().at
+			f.store_line("%.3f\ttip\t%.1f\t%s" % [t, now.distance_to(was) / F, hero().one.get("move", "-")])
+			was = now
+		Combat.attack(false)
+		await secs(0.5)
+		Combat.aim_at(null)
+		(d as PracticeDummy).gone()
+	Bus.it.hit.disconnect(lands)
+	f.close()
+	Mobs.peace = false
+
+## A long fight with one beast that does not fall, with nothing but his plain attack: does the ear tire? arms= what he holds.
+func _longfight(s: float) -> void:
+	World.at_hour(12.0)
+	World.set_weather("clear", true)
+	var k := str(Main.args.get("arms", "sword"))
+	_be("warrior", 5, Hero.GRIPS[k] == "2h", "common")
+	Sheet.gear.weapon = Items.make("%s_%02d" % [k, Items.tier_of(5)], "common")
+	Bus.it.worn.emit("weapon", Sheet.gear.weapon)
+	keep = true
+	Trial.area("windmill_fields")
+	await secs(1.5)
+	Mobs.clear()
+	Camps.on = false
+	Trial.mob("wild_boar", 5.0, 5)
+	await secs(0.5)
+	roll()
+	while t < s:
+		var u := Combat.nearest(30.0)
+		if u:
+			u.hp = u.hp_max
+			Combat.aim_at(u)
+			main.view.yaw = lerp_angle(main.view.yaw, atan2(u.at.x - hero().at.x, u.at.z - hero().at.z), 0.3)
+			hold("forward", u.far(Combat.hero) > 1.8)
+			if not Does.attacking: Combat.attack(true)
+		await step()
+	let("forward")
+	Combat.attack(false)
+	Camps.on = true
+
+## Real fights with all he has, his attack going on between: a warrior with a great axe (axefight), a magician with a staff (sparks).
+func _axefight(s: float) -> void: await _with("greataxe", 20, s)
+func _sparks(s: float) -> void: await _with("staff", 8, s)
+func _with(k: String, lvl: int, s: float) -> void:
+	World.at_hour(12.0)
+	World.set_weather("clear", true)
+	_be("magician" if k in ["staff", "wand"] else "warrior", lvl, Hero.GRIPS[k] in ["2h", "staff"], "rare")
+	Sheet.gear.weapon = Items.make("%s_%02d" % [k, Items.tier_of(lvl)], "rare")
+	Bus.it.worn.emit("weapon", Sheet.gear.weapon)
+	keep = true
+	Trial.area("windmill_fields")
+	await secs(1.5)
+	roll()
+	await battle(s, ["meadow_wolf", "wild_boar", "goblin_scavenger"], 2, lvl)
+
+## With his own keys: Q for the dodge, standing and running; Tab through foes, and a person; M, in and out with the wheel, and M again.
+func _keys(_s: float) -> void:
+	World.at_hour(10.0)
+	World.set_weather("clear", true)
+	Trial.area("windmill_fields")
+	warrior(12)
+	keep = true
+	await secs(1.5)
+	Mobs.clear()
+	Mobs.peace = true
+	roll()
+	for cls: String in ["warrior", "magician"]:
+		if cls == "magician": magician(12)
+		say("%s dodges at %.1f" % [cls, t])
+		for i in 4:
+			hold("forward", i >= 2)
+			await secs(0.8)
+			tap(KEY_Q)
+			await secs(2.6)
+		let("forward")
+	say("targets at %.1f" % t)
+	for q: float in [-4.0, 0.0, 4.0]: Trial.mob("wild_boar", 9.0 + absf(q), 5)
+	await secs(1.0)
+	for i in 6:
+		tap(KEY_TAB)
+		await secs(0.9)
+	Combat.aim_at(null)
+	await secs(1.0)
+	say("the map at %.1f" % t)
+	Mobs.clear()
+	tap(KEY_M)
+	await secs(2.0)
+	var mid: Vector2 = Ui.size() * 0.5
+	mouse(mid)
+	for b: int in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
+		button(b, true, mid)
+		button(b, false, mid)
+		await secs(1.6)
+	tap(KEY_M)
+	await secs(1.5)
+	Mobs.peace = false
+
 ## From the camp to the city by the road, on foot, then riding: about three minutes and a half, whatever for= says.
 func _walk(s: float) -> void:
 	World.at_hour(8.0)

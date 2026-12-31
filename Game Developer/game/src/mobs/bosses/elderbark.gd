@@ -31,7 +31,7 @@ func do_saplings(v: MobMove) -> void:
 	v.after(1.2, func() -> void:
 		var a0 := rng.randf() * TAU
 		for i in (2 if act == 0 else 3) - alive(helpers).size():
-			var q := helper("sapling", on_floor(a0 + TAU * i / 3.0, float(lair.r) * 0.5), level, {"hp": 0.02})
+			var q := helper("sapling", on_floor(a0 + TAU * i / 3.0, float(lair.r) * 0.5), level, {"hp": 0.014})
 			link(q, "saplings")
 		v.after(1.6, v.done))
 

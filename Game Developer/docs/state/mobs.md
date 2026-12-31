@@ -77,12 +77,12 @@ Tries won, the mean time, what it cost of his health (over 1 he drank and healed
 
 | Boss | Level | Warrior, knows it | Magician, knows it | Warrior, new to it | Magician, new to it | what hurts him; her |
 | --- | --- | --- | --- | --- | --- | --- |
-| `king_gloop` | 6 | 4 of 4, 108 s, 0.64 | 3 of 4, 144 s, 1.29 | 4 of 4, 148 s, 1.11 | 1 of 4, 136 s, 1.44 | plain blows, jump; jump, plain blows |
-| `old_bristleback` | 7 | 4 of 4, 120 s, 0.72 | 3 of 4, 113 s, 1.03 | 4 of 4, 173 s, 1.05 | 0 of 4, 100 s, 1.35 | long_rush, plain blows; long_rush, plain blows |
-| `queen_honeymaw` | 7 | 4 of 4, 132 s, 0.88 | 2 of 4, 130 s, 1.27 | 3 of 4, 174 s, 1.42 | 1 of 4, 142 s, 1.46 | plain blows, great_sting; plain blows, great_sting |
-| `vexweave` | 13 | 4 of 4, 128 s, 0.79 | 3 of 4, 102 s, 1.01 | 3 of 4, 188 s, 1.46 | 0 of 4, 149 s, 1.85 | plain blows, web_lines; plain blows, web_lines |
-| `elderbark` | 15 | 4 of 4, 147 s, 0.98 | 4 of 4, 78 s, 0.63 | 0 of 4, 230 s, 1.81 | 0 of 4, 103 s, 1.38 | blue_fire, root_rings; blue_fire, plain blows |
-| `gorrok` | 20 | 4 of 4, 146 s, 0.98 | 4 of 4, 146 s, 0.57 | 0 of 4, 209 s, 1.63 | 0 of 4, 191 s, 1.28 | king_slam, throw_rock; throw_rock, king_slam |
+| `king_gloop` | 6 | 8 of 8, 107 s, 0.82 | 8 of 8, 146 s, 1.07 | 5 of 8, 150 s, 1.30 | 4 of 8, 133 s, 1.41 | plain blows, jump; jump, plain blows |
+| `old_bristleback` | 7 | 8 of 8, 111 s, 0.70 | 5 of 8, 109 s, 1.04 | 6 of 8, 165 s, 1.14 | 5 of 8, 111 s, 1.20 | long_rush, plain blows; long_rush, plain blows |
+| `queen_honeymaw` | 7 | 8 of 8, 120 s, 0.81 | 7 of 8, 143 s, 1.17 | 5 of 8, 170 s, 1.44 | 5 of 8, 149 s, 1.53 | plain blows, great_sting; plain blows, great_sting |
+| `vexweave` | 13 | 8 of 8, 132 s, 1.00 | 8 of 8, 114 s, 0.85 | 6 of 8, 187 s, 1.51 | 3 of 8, 168 s, 1.53 | plain blows, web_lines; plain blows, web_lines |
+| `elderbark` | 15 | 8 of 8, 132 s, 1.00 | 8 of 8, 66 s, 0.52 | 7 of 20, 196 s, 1.70 | 5 of 20, 159 s, 1.69 | blue_fire, root_rings; blue_fire, plain blows |
+| `gorrok` | 20 | 8 of 8, 127 s, 0.87 | 8 of 8, 121 s, 0.21 | 4 of 16, 180 s, 1.58 | 3 of 16, 202 s, 1.29 | king_slam, throw_rock; throw_rock, king_slam |
 | `skarn` | 22 | 4 of 4, 156 s, 1.45 | 3 of 4, 302 s, 1.64 | 3 of 4, 255 s, 2.16 | 2 of 4, 300 s, 2.09 | beams, plain blows; beams, colossal_stomp |
 | `vyrathax` | 23 | 4 of 4, 149 s, 1.48 | 4 of 4, 203 s, 1.30 | 3 of 4, 216 s, 2.25 | 1 of 4, 289 s, 2.02 | dive, plain blows; lightning_rings, dive |
 | `sekhar` | 28 | 4 of 4, 133 s, 1.23 | 4 of 4, 143 s, 0.76 | 2 of 4, 189 s, 1.98 | 2 of 4, 257 s, 1.73 | plain blows, burrow; burrow, poison |
@@ -95,13 +95,28 @@ Tries won, the mean time, what it cost of his health (over 1 he drank and healed
 | `thalassor` | 54 | 4 of 4, 172 s, 1.70 | 2 of 4, 156 s, 2.22 | 4 of 4, 300 s, 2.73 | 0 of 4, 275 s, 2.71 | sea_breath, tidal_wave; sea_breath, bolt |
 | `morvane` | 57 | 4 of 4, 225 s, 2.45 | 4 of 4, 189 s, 1.50 | 2 of 4, 310 s, 3.60 | 4 of 4, 253 s, 1.28 | fire_turn, bolt; fire_turn, bolt |
 | `nyxaroth` | 59 | 3 of 4, 215 s, 2.42 | 4 of 4, 234 s, 0.88 | 3 of 4, 302 s, 3.05 | 4 of 4, 291 s, 1.56 | breath_lanes, tail_sweep; breath_lanes, plain blows |
-| `zithrael` | 60 | 2 of 4, 223 s, 3.16 | 3 of 4, 283 s, 1.84 | 0 of 4, 127 s, 2.22 | 0 of 4, 233 s, 2.17 | great_cleave, plain blows; plain blows, great_cleave |
+| `zithrael` | 60 | 8 of 8, 248 s, 2.32 | 7 of 8, 288 s, 1.41 | 0 of 8, 290 s, 3.62 | 0 of 8, 250 s, 2.32 | great_cleave, plain blows; plain blows, great_cleave |
 
-Four tries are few: a row of 2 of 4 may be 1 or 3 the next time. The man who knows it and wears the whole tier wins nearly every first try, the one who is new to it about every second. **Not as wished:** a magician new to it loses the first four bosses nearly always (2 of 16), the warrior wins them (14 of 16); at Elderbark and Gorrok the tier has just opened (15, 20), so who comes with only a new weapon loses all, and wins one or two levels later. A boss too hard or too easy is turned by `dmg` and `hp` of its row in `bosses.json`.
+Four tries are few: a row of 2 of 4 may be 1 or 3 the next time. The seven rows with eight tries and more were measured anew on 2026-12-31, on the numbers of the next chapter.
 
 From level 20 on every boss has more health by its level and strikes 1.1 times as hard: `boss_more` in `curves.json`, with a number of its own for nine of them, over the row and the `feet_` numbers. It grows angry after 480 s, below level 20 after 420, the King after 600.
 
 The tables of before (his whole harm, without the dodge) are in the history of this file: 33 to 239 s.
+
+## Why newcomers fell, and what was mended (Norm, 2026-12-31)
+
+Roland, GD wanted a newcomer to beat the first four bosses about 6 to 8 times of 16 (magician) and 10 to 12 (warrior), Elderbark, Gorrok and Zithrael 1 to 2 times of 8. The test says now why one falls: how often each thing met him and how much it took, how long the boss was at him, how long she had no mana, how much it healed itself (the line `why:`).
+
+| Boss | Why they fell | What was mended |
+| --- | --- | --- |
+| King Gloop, Old Bristleback, Vexweave (her) | the boss is at her 60 to 95 % of the time, and each plain blow takes 1.2 to 1.8 times the share it takes of him: she has neither mail nor a ward below 16 | `cloth` in `bosses.json`: that share of its plain blow meets a magician. For him the plain blows of the King and of Vexweave are two fifths harder and what they tell a tenth softer; Bristleback strikes a twelfth harder |
+| Elderbark | his saplings gave him back 0.58 of his health in a try (him), 0.38 (her) | a sapling has 0.014 of his health instead of 0.02 (`elderbark.gd`, with Curt's leave). Who leaves them standing loses 20 of 20, and he gets back 1.3 to 1.4 |
+| Gorrok | too long: he fell with the troll at 18 %, she had no mana for 36 % of the time | a sixth less health; his plain blow a third harder on him, less than half as hard on her; what he tells a twelfth softer |
+| Zithrael (him) | his sword was reckoned as shadow, so mail did nothing against the two things that hurt most | `steel` in `bosses.json`: armour counts against his plain blow and `great_cleave`. His sword itself is a tenth softer, his sky, lances and heartbeat a seventh harder; on her his plain blow counts 1.2 |
+
+First four bosses, newcomers, eight tries each: warrior 22 of 32 (26 before), magician 17 of 32 (14 before, none of them against Vexweave). The table of the evening before had said 2 of 16 for her: four tries a boss were too few.
+
+**Zithrael is still not to be had in the first minutes of 60**, with one piece of the last tier: 0 of 8 for both. With five pieces of it, after about an hour at 60 (a guess from what falls), it is 2 of 8 for him (343 s) and 2 of 8 for her (332 s); before, 0 of 6 and 2 of 6. To let the newest win too he would have to live or strike about a third less, and then he is no fight for one who knows him: that one wins 15 of 16 already. (`gear=real pieces=5`)
 
 ## The rare ones
 

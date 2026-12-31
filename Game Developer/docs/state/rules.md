@@ -148,6 +148,7 @@ An older save whose points no longer stand by the rules gets those points back, 
 - `sh tools/play.sh afar C:/folder`: every kind that fights from afar must harm one who stands at its full reach. A bolt without `from` in `minds.gd` flies 14 m and no farther; that was the fault.
 - Wanted (Robin, 2026-12-30: "way too easy"; the numbers mine): 9 to 13 s and 25 to 40 % of his health a fight with one of his level, the first three levels kinder but not free; two at once dangerous, three a mistake. `want_t` and `want_c` in `tools/survey.py`.
 - Bosses: their row in `bosses.json` is a sum; Curt's three factors in `minds.json` (health, plain blows, told blows), measured in real fights (`tests/bosses.gd`), lie over it.
+- `cloth` in a boss's row: how much of its plain blow meets a magician (`Rules.on_cloth`; King 0.4, Bristleback 0.6, Vexweave 0.45, Elderbark 0.5, Gorrok 0.3, Zithrael 1.2). `steel`: which of its blows armour holds off though they have a school (`Rules.is_steel`; Zithrael's sword). Why: `docs/state/mobs.md`, "Why newcomers fell".
 - **Who comes to a boss has his points and plays them** (Roland, GD, 2026-12-30): `boss_more` in `curves.json` gives a boss from level 20 on more health by level, blows 1.1 times as hard and 360 s of patience; `own` in it is what one of them has instead (nine have). The results: `docs/state/mobs.md`. `Rules.mob` has it in already, `Rules.boss_more(id, level)` tells it by itself.
 - **Whoever changes a number of the classes or of `curves.json` tells Curt first**: all nineteen bosses are measured on them.
 

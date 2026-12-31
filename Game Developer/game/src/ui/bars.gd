@@ -156,8 +156,9 @@ func _place(i: int) -> void:
 		_ready[i] = left
 	else: _ready.erase(i)
 	if glow: UiBox.nine(get_canvas_item(), "cell_glow", r.grow(16.0 * PX / 56.0), Color(1.0, 0.82, 0.30, 0.75 + 0.25 * sin(_t * 6.0)))
-	elif goes: UiBox.nine(get_canvas_item(), "cell_glow", r.grow(12.0 * PX / 56.0), Color(UiLook.hue("head"), 0.42 + 0.08 * sin(_t * 1.6)))      # his attack goes on: a quiet light, no clock (Robin)
+	elif goes: UiBox.nine(get_canvas_item(), "cell_glow", r.grow(16.0 * PX / 56.0), Color(1.0, 0.90, 0.62, 0.70 + 0.10 * sin(_t * 1.6)))      # his attack goes on: a quiet light, no clock (Robin)
 	UiCells.draw_place(self, r, q, i == _over)
+	if goes: UiBox.nine(get_canvas_item(), "cell_on", r, Color(1.0, 0.90, 0.62, 0.85))
 	var k := Ui.key_of(("bar_%d" % (i + 1)) if i < 12 else ("bar2_%d" % (i - 11)))
 	var label := UiBars.short(k)
 	if k.begins_with("Shift "): _shift(Vector2(r.end.x - 9.0 - UiLook.wide(label, 12, UiLook.strong), r.position.y + 8.5), 0.95 if q else 0.45)

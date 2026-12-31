@@ -44,12 +44,32 @@ static func why_not(it: Dictionary) -> String:
 ## It is better than what he wears in its place: a small green arrow (UiCells.arrow).
 static func better(it: Dictionary) -> bool: return not str(it.get("slot", "")) in ["", "trinket"] and why_not(it) == "" and _beats(it)
 
-## Whether he may wear it yet is not asked here. What takes both hands is held against all that he has in the two; a shield does not beat a weapon for two hands, that would go out of them.
+# ---------------------------------------------------------------- a great weapon in each hand (the talent Warcrime)
+
+static func great(it: Dictionary) -> bool: return it.get("slot", "") == "weapon" and int(it.get("hands", 1)) == 2
+static func pair() -> bool: return not Sheet.second().is_empty()
+static func worn_now(it: Dictionary) -> bool: return Sheet.gear.values().any(func(o: Dictionary) -> bool: return is_same(o, it))
+
+## What he holds once he has taken this great weapon up, [main hand, off hand]: it goes for the weaker of the two, and is it better than the one in his main hand, that one goes into the other.
+static func after(it: Dictionary) -> Array:
+	var a: Dictionary = Sheet.gear.get("weapon", {})
+	var b := Sheet.second()
+	if not Sheet.two_great() or not great(a): return [it, {}]
+	if b and Items.score(a) < Items.score(b): return [it, b]
+	return [it, a] if Items.score(it) > Items.score(a) else [a, it]
+## And which one goes for it: {} when a hand is free.
+static func gives_way(it: Dictionary) -> Dictionary:
+	if not pair(): return {}
+	var n := after(it)
+	return Sheet.gear.weapon if not is_same(n[0], Sheet.gear.weapon) and not is_same(n[1], Sheet.gear.weapon) else Sheet.gear.offhand
+
+## Whether he may wear it yet is not asked here. What takes both hands is held against all that he has in the two, or with Warcrime against the weaker one; a shield does not beat a weapon for two hands, that would go out of them.
 static func _beats(it: Dictionary) -> bool:
 	var both: bool = int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2
 	if it.slot == "offhand" and both: return false
+	if great(it) and Sheet.two_great() and both: return Items.score(it) > Items.score(gives_way(it)) * 1.005 + 0.01
 	var has := Items.score(Sheet.gear.get(it.slot, {}))
-	if it.slot == "weapon" and int(it.get("hands", 1)) == 2 and not both: has += Items.score(Sheet.gear.get("offhand", {}))
+	if it.slot == "weapon" and (int(it.get("hands", 1)) == 2 and not both or pair()): has += Items.score(Sheet.gear.get("offhand", {}))
 	return Items.score(it) > has * 1.005 + 0.01
 
 # ---------------------------------------------------------------- what is still wanted, and what is only to sell
@@ -146,13 +166,29 @@ static func act(i: int) -> void:
 	elif b == "home": Combat.use("home")
 	elif b: Combat.use(b)
 
+## slot: where he let go of it. None: where it belongs; a second great weapon goes as `after` says, with Shift held into the off hand.
 static func wear(i: int, slot := "") -> void:
-	var no := why_not(item(i))
+	var it := item(i)
+	var no := why_not(it)
 	if no:
 		Bus.it.refused.emit(no)
 		return
-	var r: Variant = Sheet.wear(i, slot)
-	if r is String and r: Bus.it.refused.emit(r)
+	var to := [slot]
+	if slot == "" and great(it) and Sheet.two_great():
+		if Input.is_key_pressed(KEY_SHIFT): to = ["offhand"]
+		else:
+			var n := after(it)
+			to = ["weapon"] if is_same(n[0], it) else ["offhand"]
+			if great(n[1]) and is_same(n[1], Sheet.gear.get("weapon")): to.append("offhand")      # the one out of his main hand lies in that place of the bag now
+	for s: String in to:
+		no = Sheet.wear(i, s)
+		if no:
+			Bus.it.refused.emit(no)
+			return
+
+static func swap() -> void:
+	var no := Sheet.swap_hands()
+	if no: Bus.it.refused.emit(no)
 
 static func unwear(slot: String) -> void:
 	var r: Variant = Sheet.unwear(slot)

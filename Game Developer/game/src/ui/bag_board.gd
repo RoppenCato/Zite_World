@@ -131,6 +131,7 @@ func _card(i: int) -> Dictionary:
 	if "shop" in Ui.shown: foot_ = "Right click sells it" if int(it.get("worth", 0)) > 0 else "Nobody buys that"
 	elif UiBagTools.is_bag(it): foot_ = "Right click hangs it on"
 	elif UiScrolls.is_scroll(it): foot_ = "Right click, then the piece; or draw it there"
+	elif UiBagTools.great(it) and Sheet.two_great() and UiBagTools.great(Sheet.gear.get("weapon", {})): foot_ = "Right click wears it, with Shift in the off hand"
 	elif it.get("slot", ""): foot_ = "Right click wears it"
 	elif UiBagTools.bar_id(it): foot_ = "Right click uses it; draw it to a bar"
 	return UiCard.price(UiCard.item(it, foot_), it, n)

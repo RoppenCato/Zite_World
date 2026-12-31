@@ -16,8 +16,11 @@ func _init() -> void:
 	_tables()
 	_items()
 	_words()
+	_damage()
+	_sums()
 	_bag()
 	_wear()
+	_two()
 	_learn()
 	_talents()
 	_growing()
@@ -30,6 +33,7 @@ func _init() -> void:
 	_dragon()
 	_shot()
 	_save()
+	_old_trees()
 	print("RULES: %d tried, %d faults" % [tried, faults])
 	quit(1 if faults else 0)
 
@@ -123,6 +127,73 @@ func _words() -> void:
 		var q := Rules.mob(m, 30)
 		want(q.hp > 0.0 and q.dmg > 0.0 and q.xp > 0, "%s has numbers" % m)
 
+## He says damage, not harm (Robin, 2026-12-31): in no text of the tables, in no sentence of src/rules, on no card. Names in the code stay as they are.
+func _damage() -> void:
+	var harm := RegEx.create_from_string("(?i)\\bharm(s|ed|ful|ing|less)?\\b")
+	for f: String in DirAccess.get_files_at("res://data"):
+		if f.ends_with(".json"): _no_harm(JSON.parse_string(FileAccess.get_file_as_string("res://data/" + f)), f, harm)
+	var said := RegEx.create_from_string("\"([^\"\\n]*)\"")
+	for f: String in DirAccess.get_files_at("res://src/rules"):
+		if not f.ends_with(".gd"): continue
+		for l: String in FileAccess.get_file_as_string("res://src/rules/" + f).split("\n"):
+			if l.strip_edges().begins_with("#"): continue
+			for m in said.search_all(l.get_slice("      #", 0)):
+				var w := m.get_string(1)
+				if " " in w.strip_edges(): want(harm.search(w) == null, "%s says harm: %s" % [f, w])
+	for c: String in ["warrior", "magician"]:
+		Sheet.make("Test", c, {})
+		Sheet.set_level(60)
+		for id: String in ["greatsword_05", "sword_05", "shield_05", "staff_05", "wand_05", "orb_05", "warrior_chest_05", "magician_chest_05"]:
+			for e: String in ["", "flaming", "frozen", "thundering"]:
+				var i := Items.make(id, "legendary", null, e if Items._is_weapon(id) else "")
+				var q := Items.card(i)
+				want(harm.search(str(q)) == null, "the card of %s says harm: %s" % [id, str(q)])
+				for k: String in Items._sc().kinds: want(harm.search(Items.scroll_said("scroll_%s_bold_3" % k, i)) == null, "a scroll on %s says harm" % id)
+
+func _no_harm(v: Variant, at: String, harm: RegEx) -> void:
+	if v is Dictionary:
+		for k: String in v: if not k.begins_with("_"): _no_harm(v[k], at + " " + k, harm)
+	elif v is Array: for q: Variant in v: _no_harm(q, at, harm)
+	elif v is String and (" " in v or not at.ends_with(" what")): want(harm.search(RegEx.create_from_string("\\{\\w+\\}").sub(v, "", true)) == null, "%s says harm: %s" % [at, v])
+
+## Every card can be reckoned after: the percents of the weapon damage on his page and what is added give the middle of what it says.
+func _sums() -> void:
+	var holes := RegEx.create_from_string("([\\d ]+)(?: to ([\\d ]+))?([^\\d(]*)\\(([\\d ]+) %( weapon damage| of your shield's armour)?(?: and ([\\d ]+) more)?\\)")
+	var n := 0
+	for c: String in ["warrior", "magician"]:
+		for l: int in [5, 20, 40, 60]:
+			for two: bool in [true, false]:
+				Sheet.make("Test", c, {})
+				Sheet.set_level(l)
+				Sheet.outfit(l, "uncommon", two)
+				Sheet.learn_all()
+				for id: String in Rules.abilities(c): if int(Rules.ability(id).ranks[0].level) <= l: Sheet.known[id] = Sheet._rank_now(Rules.ability(id))
+				var mean := Sheet.weapon_damage()
+				var S := Sheet.stats()
+				want(absf((float(S.weapon[0]) + float(S.weapon[1])) * 0.5 - mean) < 0.01, "his page says his weapon damage")
+				if c == "warrior": want(is_equal_approx(S.weapon[0], S.dps[0]) and is_equal_approx(S.weapon[1], S.dps[1]), "a warrior's weapon damage is the blow of the weapon in his hand")
+				else: want(absf(mean - S.power * 3.0) < 0.01, "hers is her power for three seconds")
+				for id: String in Sheet.known:
+					var w := Rules.words(id)
+					if "_is}" in str(Rules.ability(id).text): want(holes.search(w) != null, "%s says its percents: %s" % [id, w])
+					var from := mean
+					for m in holes.search_all(w):
+						var a := _int(m.get_string(1))
+						var b := _int(m.get_string(2)) if m.get_string(2) else a
+						if "shield's" in m.get_string(5): from = float(Sheet.gear.offhand.stats.armour if not two else Items.make("shield_%02d" % Items.tier_of(l)).stats.armour)
+						var sum := from * _int(m.get_string(4)) / 100.0 + _int(m.get_string(6))
+						n += 1
+						want(absf(sum - (a + b) * 0.5) <= from * 0.005 + 1.6, "%s at %d: %s; reckoned %.1f of %.1f" % [id, l, m.get_string(0), sum, from])
+	want(n > 200, "so many sums were tried: %d" % n)
+	Sheet.make("Test", "warrior", {})
+	Sheet.set_level(60)
+	Sheet.outfit(60, "common", true)
+	Sheet.known.w_bladestorm = 1
+	Sheet.stale()
+	var said_ := "%d %%" % int(Talents.rows().bladestorm.each[0])
+	want("(%s weapon damage" % said_ in Rules.words("w_bladestorm"), "the talent Bladestorm says the percent of its skill: %s, %s" % [said_, Rules.words("w_bladestorm")])
+static func _int(s: String) -> float: return float(s.replace(" ", ""))
+
 func _bag() -> void:
 	Sheet.make("Test", "warrior", {})
 	var had := Sheet.bag_free()
@@ -162,6 +233,121 @@ func _wear() -> void:
 	want(Rules.numbers("w_charge").uses == 2, "with the Tusk he charges twice")
 	want(Rules.hook("horseshoe").get("run", 0) == 35 and Rules.hook("gloop_guard").is_empty(), "hooks are those of what he wears")
 	want(Sheet.unwear("weapon") == "" and not Sheet.gear.has("weapon") and Sheet.stats().power > 0.0, "bare hands are allowed")
+
+## Two two-handed weapons (Warcrime).
+func _two() -> void:
+	Sheet.make("Test", "warrior", {})
+	Sheet.set_level(60)
+	var worn := func() -> String: return "%s %s" % [Sheet.gear.get("weapon", {}).get("id", "-"), Sheet.gear.get("offhand", {}).get("id", "-")]
+	var L := ["greatsword_12", "greataxe_12", "greatmace_12", "sword_12", "shield_12"]
+	Sheet.gear = {}
+	for id: String in L: Sheet.give(Items.make(id, "rare", null, "flaming" if id == "greataxe_12" else ""))
+	want(Sheet.wear(_place("greatsword_12")) == "" and not Sheet.two_great(), "one two-handed weapon")
+	want(Sheet.wear(_place("greataxe_12"), "offhand") != "" and worn.call() == "greatsword_12 -", "a second one is refused without Warcrime: %s" % Sheet.no_second())
+	var alone := Sheet.stats()
+	want(alone.off == [] and Rules.element("offhand").is_empty() and Rules.numbers("w_attack").get("off", {}).is_empty(), "and nothing swings in his other hand")
+	fill("berserker")
+	want(Sheet.two_great() and Sheet.points_free() >= 0, "the Berserker comes to Warcrime")
+	alone = Sheet.stats()
+	want(Sheet.wear(_place("greataxe_12"), "offhand") == "" and worn.call() == "greatsword_12 greataxe_12" and Sheet.second().id == "greataxe_12", "with it the axe goes into the other hand: %s" % worn.call())
+	var both := Sheet.stats()
+	want(both.off.size() == 3 and is_equal_approx(both.off[2], Sheet.gear.offhand.speed) and both.strength > alone.strength and both.hp > alone.hp, "it swings by its own speed and brings its numbers")
+	var share: float = float(Talents.rows().warcrime.each[0]) / 100.0
+	want(absf((both.off[0] + both.off[1]) / (both.weapon[0] + both.weapon[1]) - share * Sheet.gear.offhand.speed / Sheet.gear.weapon.speed) < 0.03, "for %d %% of a blow" % roundi(share * 100.0))
+	want(Rules.element("offhand").get("id", "") == "flaming" and Rules.element().is_empty() and Sheet.holds("axe", "offhand") and not Sheet.holds("axe"), "with its own element and kind")
+	want(is_equal_approx(Rules.rage_swing(false, "offhand") * 2.0 * Sheet.stats().dps[2] / both.off[2], Rules.rage_swing(false)), "and half the rage")
+	var N: Dictionary = Rules.numbers("w_attack")
+	want(N.off.min > 0.0 and N.off.every > 0.0 and N.off.max > N.off.min, "the numbers of his attack have the second swing")
+	var blow_: Dictionary = Rules.numbers("w_crushing_blow")
+	want(Sheet.swap_hands() == "" and worn.call() == "greataxe_12 greatsword_12" and not is_equal_approx(Rules.numbers("w_crushing_blow").min, blow_.min), "they change hands, and the skills follow the main hand")
+	want(Sheet.wear(_place("greatmace_12")) == "" and worn.call() == "greatmace_12 greatsword_12" and Sheet.count("greataxe_12") == 1, "a third one goes into the main hand, the second stays: %s" % worn.call())
+	want(Sheet.unwear("weapon") == "" and worn.call() == "greatsword_12 -" and Sheet.count("greatmace_12") == 1, "the main hand emptied: the other one's weapon is his weapon now")
+	want(Sheet.wear(_place("greatmace_12"), "offhand") == "" and Sheet.unwear("offhand") == "" and worn.call() == "greatsword_12 -", "and out of the other hand again")
+	Sheet.wear(_place("greatmace_12"), "offhand")
+	want(Sheet.wear(_place("sword_12")) == "" and worn.call() == "sword_12 -" and Sheet.count("greatsword_12") == 1 and Sheet.count("greatmace_12") == 1, "a sword for one hand sends both away: %s" % worn.call())
+	want(Sheet.wear(_place("greatmace_12"), "offhand") == Sheet.no_second() and Sheet.no_second() != "", "beside a sword for one hand no second great one: %s" % Sheet.no_second())
+	want(Sheet.wear(_place("greatsword_12")) == "" and Sheet.wear(_place("greatmace_12"), "offhand") == "" and Sheet.wear(_place("shield_12")) == "" and worn.call() == "- shield_12", "a shield sends both away: %s" % worn.call())
+	Sheet.wear(_place("greatsword_12"))
+	Sheet.wear(_place("greataxe_12"), "offhand")
+	want(worn.call() == "greatsword_12 greataxe_12", "both again")
+	# cards: against the weaker of the two
+	want(Items.card(Items.make("greatmace_12", "epic")).hand == ("weapon" if Items.score(Sheet.gear.weapon) <= Items.score(Sheet.gear.offhand) else "offhand"), "a card compares with the weaker one")
+	Sheet.gear.offhand = Items.make("greataxe_11", "common")
+	Sheet.stale()
+	var card := Items.card(Items.make("greatmace_12", "epic"))
+	want(card.hand == "offhand" and card.with == Items.title(Sheet.gear.offhand), "the weaker one is in the other hand")
+	var bag_: Array = Sheet.bag.duplicate()
+	Sheet.bag.fill({})      # what lies in his bag he does not lack
+	want(Loot.lags().has("offhand") and not Loot.lags().has("weapon"), "loot knows that he lacks the second one: %s" % str(Loot.lags()))
+	Sheet.gear.offhand = Items.make("greataxe_12", "rare", null, "flaming")
+	Sheet.stale()
+	want(not Loot.lags().has("offhand"), "and that he lacks it no more")
+	for i in bag_.size(): Sheet.bag[i] = bag_[i]
+	# a scroll on the second one
+	Sheet.give(Items.make("scroll_might_sure_6"))
+	var blow2: float = Sheet.stats().off[0]
+	want(Sheet.scroll(_place("scroll_might_sure_6"), {"gear": "offhand"}).get("took", false) and Sheet.stats().off[0] > blow2, "a scroll laid on the second one counts")
+	# saved and opened again
+	var was := var_to_str(Sheet._give())
+	Sheet.make("Other", "magician", {})
+	Sheet._take(str_to_var(was))
+	want(var_to_str(Sheet._give()) == was and worn.call() == "greatsword_12 greataxe_12" and Sheet.stats().off.size() == 3 and Sheet.news.is_empty(), "a save keeps both in his hands")
+	# the talent gone, the bag full: it stays, does nothing, is told once, and goes as soon as there is room
+	for i in Sheet.bag.size(): if Sheet.bag[i].is_empty(): Sheet.bag[i] = {"item": Items.make("sword_01"), "n": 1}
+	Sheet.reset_talents()
+	want(worn.call() == "greatsword_12 greataxe_12" and Sheet.second().is_empty() and Sheet.stats().off == [] and Sheet.news.size() == 1, "talent gone, bag full: it stays and does nothing (%s)" % str(Sheet.news))
+	want(Sheet.stats().strength < both.strength and Rules.element("offhand").is_empty() and not Sheet.holds("axe", "offhand"), "nothing at all")
+	Sheet.stale()
+	want(Sheet.news.size() == 1, "told once")
+	was = var_to_str(Sheet._give())
+	Sheet._take(str_to_var(was))
+	want(worn.call() == "greatsword_12 greataxe_12" and Sheet.stats().off == [] and Sheet.count("greataxe_12") == 0, "nor is it lost through a save")
+	Sheet.sell(_place("sword_01"))
+	want(worn.call() == "greatsword_12 -" and Sheet.count("greataxe_12") == 1, "with room again it goes into the bag: %s, %d" % [worn.call(), Sheet.count("greataxe_12")])
+	fill("berserker")
+	want(Sheet.wear(_place("greataxe_12"), "offhand") == "" and worn.call() == "greatsword_12 greataxe_12", "and with Warcrime back into his hand")
+	Sheet.sell(_place("sword_01"))
+	Sheet.reset_talents()
+	want(worn.call() == "greatsword_12 -" and Sheet.count("greataxe_12") == 1, "with room it goes at once")
+	# a magician never
+	Sheet.make("Test", "magician", {})
+	want(not Sheet.two_great() and Sheet.no_second() != "", "one staff is enough for her")
+
+## A save from before round 3 (2026-12-31), each tree full as it was then: what no longer stands comes back free, told once, and nothing else is touched.
+const OLD_TREES := {
+	"warlord": {"heavy_hand": 5, "deep_cuts": 3, "quick_study": 2, "bloodscent": 3, "long_stride": 2, "tactician": 3, "rolling_blows": 3, "opened_guard": 2, "mortal_wound": 1, "weapon_lore": 5, "ruin": 3, "merciless": 2, "gorestorm": 2, "executioner": 3, "red_harvest": 1},
+	"berserker": {"fury": 5, "quick_hands": 3, "thick_blood": 2, "bloodthirst": 3, "battle_trance": 3, "wild_swings": 2, "frenzy": 5, "whirl": 2, "blood_frenzy": 1, "pain_is_fuel": 3, "rampage": 3, "unstoppable": 2, "steel_tempest": 3, "savage": 2, "endless_rage": 1},
+	"guardian": {"toughness": 5, "shield_mastery": 3, "taunting_blows": 2, "thorns": 3, "steady": 3, "firm_grip": 2, "shield_slam": 1, "vitality": 5, "reprisal": 3, "living_wall": 2, "aftershock": 3, "second_skin": 2, "bulwark": 3, "colossus": 2, "aegis": 1},
+	"pyromancer": {"kindling": 5, "slow_burn": 3, "quick_spark": 2, "scorched_earth": 3, "ember_heart": 3, "singe": 2, "cinderstorm": 2, "pyre": 5, "combustion": 1, "hot_streak": 3, "backdraft": 3, "flameskin": 2, "conflagration": 3, "sunfire": 2, "heart_of_the_phoenix": 1},
+	"cryomancer": {"deep_cold": 5, "bitter_wind": 3, "thin_ice": 2, "shatter": 3, "hoarfrost": 3, "cold_blood": 2, "ice_barrier": 3, "icicles": 3, "ice_lance": 1, "permafrost": 2, "winters_reach": 2, "frozen_heart": 3, "avalanche": 3, "orbiter": 2, "absolute_zero": 1},
+	"stormweaver": {"charged_air": 5, "static_field": 3, "quicksilver": 2, "arc": 3, "conductor": 3, "grounded": 2, "surge": 5, "flashover": 2, "overload": 1, "high_voltage": 3, "storm_cell": 3, "live_wire": 2, "thunderhead": 3, "superconductor": 2, "eye_of_the_storm": 1},
+}
+func _old_trees() -> void:
+	for tr: String in OLD_TREES:
+		var cls: String = Data.table("talents")[tr].cls
+		Sheet.make("Old", cls, {})
+		Sheet.set_level(60)
+		Sheet.outfit(60, "rare")
+		Sheet.learn_all()
+		Sheet.give(Items.make("junk_slime_1"), 7)
+		var d := Sheet._give()
+		d.points = OLD_TREES[tr].duplicate()
+		for id: String in Rules.abilities(cls): if Rules.ability(id).has("talent") and Rules.ability(id).talent in d.points: d.known[id] = 1
+		Sheet._take(d)
+		var had := 0
+		for t: String in d.points: had += int(d.points[t])
+		var has := 0
+		for t: String in Sheet.points:
+			has += int(Sheet.points[t])
+			want(Talents.holds(t) and Sheet.points[t] == d.points[t], "%s: %s stands" % [tr, t])
+		want(had - has <= 5 and Sheet.points_free() == 59 - has, "%s: %d of %d came back free" % [tr, had - has, had])
+		want(Sheet.news.size() == (1 if had > has else 0), "%s: told once: %s" % [tr, str(Sheet.news)])
+		want(Sheet.count("junk_slime_1") == 7 and Sheet.gear.size() >= 7, "%s: his things are whole" % tr)
+		want(not Sheet.points.has("red_harvest") and not Sheet.points.has("endless_rage"), "%s: what is no more is gone" % tr)
+		for id: String in Sheet.known: want(not Rules.ability(id).has("talent") or Sheet.talent(Rules.ability(id).talent) > 0, "%s: %s belongs to a talent he has" % [tr, id])
+		var was := var_to_str(Sheet._give())
+		Sheet._take(str_to_var(was))
+		want(Sheet.news.is_empty() and var_to_str(Sheet._give()) == was, "%s: not told again" % tr)
 
 func _place(id: String) -> int:
 	for i in Sheet.BAG: if not Sheet.bag[i].is_empty() and Sheet.bag[i].item.id == id: return i

@@ -239,7 +239,7 @@ func _looks() -> void:
 	await _frames(3)
 	said = await _shift(_in_bag(_place("shield_07")), 1, "a shield, with a greatsword in his hands")
 	want(said and str(Sheet.gear.weapon.name) in said[0], "it is the greatsword that goes")
-	want(UiCard.item(Items.make("shield_07")).compare.any(func(l: Dictionary) -> bool: return l.stat == "Harm a second" and l.by < 0.0), "and the shield's card says what harm goes with it")
+	want(UiCard.item(Items.make("shield_07")).compare.any(func(l: Dictionary) -> bool: return l.stat == "Damage a second" and l.by < 0.0), "and the shield's card says what damage goes with it")
 	Ui.open("character")
 	await _frames(3)
 	var C: UiCells = _cells("character")[0]

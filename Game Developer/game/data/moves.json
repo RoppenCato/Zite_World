@@ -1,4 +1,4 @@
-{"_": "Which movement goes with what he does, and what is in his hands (src/body/moves.gd; owner Neil). `dive`: breath: so many seconds he can stay under water (hero.gd). `moves`: one movement: clip: the movement of his own file (Percy, AD); as long as his file has none of that name, track or pose: what stands in for it (deeds.gd, strokes.gd, stance.gd). dur: seconds, hit: the part of it at which it lands; lands: with his own movement so many seconds until it lands (`hits` says at which second of the file), pace: how fast he goes on after it (1.3). sweep: his blade draws its trail. root: he stands still for it. heavy: a wider trail and an effort in his face. `deeds`: ability (or swing) -> what he holds (sword axe mace greatsword greataxe greatmace; else 1h, 2h, staff, wand, bare; else any) -> a movement, or several that follow one another. His plain blows and what is like them are the survival game's (Robin, 2026-12-31): track only, no clip (strokes.gd, greats.gd). bend: how much he bends into it at what is low; falls: it comes down by itself, no more bend past the mark.",
+{"_": "Which movement goes with what he does, and what is in his hands (src/body/moves.gd; owner Neil). `dive`: breath: so many seconds he can stay under water (hero.gd). `moves`: one movement: clip: the movement of his own file (Percy, AD); as long as his file has none of that name, track or pose: what stands in for it (deeds.gd, strokes.gd, stance.gd). dur: seconds, hit: the part of it at which it lands; lands: with his own movement so many seconds until it lands (`hits` says at which second of the file), pace: how fast he goes on after it (1.3). sweep: his blade draws its trail. root: he stands still for it. heavy: a wider trail and an effort in his face. `deeds`: ability (or swing) -> what he holds (sword axe mace greatsword greataxe greatmace; else 1h, 2h, staff, wand, bare; else any; with a great weapon in each hand twin, else as 1h: `swing_off` is the left one's) -> a movement, or several that follow one another. His plain blows and what is like them are the survival game's (Robin, 2026-12-31): track only, no clip (strokes.gd, greats.gd). bend: how much he bends into it at what is low; falls: it comes down by itself, no more bend past the mark.",
 "moves": {
 	"cut1": {"track": "cut1", "dur": 0.42, "hit": 0.32, "sweep": true, "bend": 0.45, "falls": true},
 	"cut2": {"track": "cut2", "dur": 0.42, "hit": 0.33, "sweep": true, "bend": 1.3},
@@ -41,13 +41,14 @@
 },
 "hits": {"swing_1h_a": 0.30, "swing_1h_b": 0.32, "stab": 0.28, "shield_bash": 0.28, "swing_2h_a": 0.35, "swing_2h_b": 0.355, "ground_cleave": 0.49, "slam": 0.42, "slam_2h": 0.75, "cast_big": 0.85, "leap_land": 0.18, "shout": 0.38, "kneel_rise": 1.45, "drink": 0.62, "cast_throw_1h": 0.20, "cast_throw_staff": 0.20, "cast_up": 0.36, "cast_around": 0.30},
 "deeds": {
-	"swing": {"1h": ["cut1", "cut2", "cut3"], "axe": ["chop1", "cut2", "cut3"], "mace": ["chop1", "cut2", "cut3"], "greatsword": ["long1", "long2", "long3"], "2h": ["great1", "great2", "great3"], "staff": "flick2", "wand": "flick1", "bare": "fist"},
+	"swing": {"1h": ["cut1", "cut2", "cut3"], "axe": ["chop1", "cut2", "cut3"], "mace": ["chop1", "cut2", "cut3"], "greatsword": ["long1", "long2", "long3"], "2h": ["great1", "great2", "great3"], "twin": ["cut1", "cut2"], "staff": "flick2", "wand": "flick1", "bare": "fist"},
+	"swing_off": {"any": ["cut1", "cut2"]},
 	"w_crushing_blow": {"1h": "heavy", "greatsword": "long_heavy", "2h": "great_heavy", "bare": "fist"},
 	"w_open_wounds": {"1h": "cut2", "greatsword": "long2", "2h": "great2", "bare": "fist"},
 	"w_hamstring": {"1h": "cut1", "greatsword": "long1", "2h": "great1", "bare": "kick"},
 	"w_pommel": {"any": "pommel"},
-	"w_headsman": {"1h": "cut3", "2h": "two_fell", "bare": "fist"},
-	"w_armorbreaker": {"1h": "chop1", "greatsword": "long3", "2h": "great3", "bare": "fist"},
+	"w_headsman": {"1h": "cut3", "twin": "heavy", "2h": "two_fell", "bare": "fist"},
+	"w_armorbreaker": {"1h": "chop1", "twin": "cut1", "greatsword": "long3", "2h": "great3", "bare": "fist"},
 	"w_mortal_wound": {"1h": "stab", "greatsword": "long_heavy", "2h": "great_heavy", "bare": "fist"},
 	"w_blood_frenzy": {"1h": ["cut1", "cut2"], "greatsword": ["long1", "long2"], "2h": ["great1", "great2"], "bare": "fist"},
 	"w_shield_slam": {"any": "bash"},

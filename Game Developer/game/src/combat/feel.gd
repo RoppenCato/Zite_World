@@ -142,7 +142,7 @@ static func after(dt: float) -> void:
 		var from: float = o.get("sweep_from", o.hit * o.dur - 0.10)
 		var to: float = o.get("sweep_to", o.hit * o.dur + 0.11)
 		if o.t > from and o.t < to: on = o
-	it._draw(dt, on, h.blade(), 0.34 if h.is_("heavy") else 0.22)
+	it._draw(dt, on, h.blade("L" if o.get("off") else "R"), 0.34 if h.is_("heavy") else 0.22)
 	if _eye > 0.0:
 		var q := minf(_eye, real * 4.5)
 		_eye -= q

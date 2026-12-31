@@ -94,6 +94,8 @@ func _start(main: Main) -> void:
 	dark.color = Color(0.01, 0.015, 0.05, 0)
 	hold = _full(Control.new())
 	over_ = _full(Control.new())
+	hud.above.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	over_.add_child(hud.above)
 	tip = UiCard.new()
 	over_.add_child(tip)
 	curtain = _full(ColorRect.new())

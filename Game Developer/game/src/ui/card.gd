@@ -94,6 +94,7 @@ func _gap(h: float) -> void:
 
 func _line(words: String, colour: Color, f: Font, s: int) -> void:
 	if words == "": return
+	words = words.replace(" %", "\u00a0%")      # a number and its % stay on one line
 	var l := _label(words, colour, f, s)
 	if UiLook.wide(words, s, f) > WIDE or "\n" in words:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -173,8 +174,8 @@ static func worn(i: Dictionary) -> Array[Dictionary]:
 	if i.get("slot", "") == "" or i.cls and i.cls != Sheet.cls: return L
 	var S: Array = [i.slot]
 	if i.slot == "trinket": S = ["trinket1", "trinket2"]
-	elif i.slot == "weapon" and int(i.get("hands", 1)) == 2: S = ["weapon", "offhand"]
-	elif i.slot == "offhand" and int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2: S = ["weapon"]
+	elif UiBagTools.great(i) or i.slot == "weapon" and UiBagTools.pair(): S = ["weapon", "offhand"]
+	elif i.slot == "offhand" and UiBagTools.great(Sheet.gear.get("weapon", {})): S = ["weapon", "offhand"]
 	for s: String in S:
 		var o: Dictionary = Sheet.gear.get(s, {})
 		if is_same(o, i): return []
@@ -182,7 +183,8 @@ static func worn(i: Dictionary) -> Array[Dictionary]:
 		var q := price(item(o), o, 0)
 		q.over = "You wear"
 		q.foot = ""
-		q.compare = against(i, o) if i.slot == "trinket" else []      # else it stands on the card beside it
+		if UiBagTools.pair() and s in ["weapon", "offhand"]: q.over = "In your main hand" if s == "weapon" else "In your off hand"
+		q.compare = against(i, o) if i.slot == "trinket" or UiBagTools.great(i) and UiBagTools.pair() else []      # else it stands on the card beside it
 		q.beside = "If the new one takes its place"
 		L.append(q)
 	if L.is_empty(): L.append({"over": "You wear", "title": "Nothing there", "colour": UiLook.hue("dim")})
@@ -192,7 +194,9 @@ static func against(i: Dictionary, o: Dictionary) -> Array:
 	var L := []
 	var a := Items._sums(i)
 	var b := Items._sums(o)
-	for k: String in a.keys() + b.keys().filter(func(q: String) -> bool: return not a.has(q)):
+	var K := ["Weapon damage", "Damage a second"]
+	for k: String in a.keys() + b.keys(): if not k in K: K.append(k)
+	for k: String in K:
 		var by := snappedf(float(a.get(k, 0.0)) - float(b.get(k, 0.0)), 0.1)
 		if absf(by) >= 0.05: L.append({"stat": Items.NAMES.get(k, k), "by": by})
 	return L
@@ -226,7 +230,11 @@ static func item(i: Dictionary, foot := "", worth := -1) -> Dictionary:
 		q.lines[0] = first
 	q.worth = maxi(0, worth)      # Items.card says itself what it sells for
 	if i.get("slot", ""): q.item = i
-	if i.get("slot", "") == "offhand" and i.cls in ["", Sheet.cls] and int(Sheet.gear.get("weapon", {}).get("hands", 1)) == 2 and UiScrolls.place < 0: q.compare = against(i, Sheet.gear.weapon)      # what takes both hands goes for it
+	if i.get("slot", "") == "offhand" and i.cls in ["", Sheet.cls] and UiBagTools.great(Sheet.gear.get("weapon", {})) and UiScrolls.place < 0 and not UiBagTools.worn_now(i): q.compare = against(i, Sheet.gear.weapon)      # what takes both hands goes for it
+	if UiBagTools.great(i) and Sheet.two_great() and UiBagTools.great(Sheet.gear.get("weapon", {})):      # with Warcrime: against the weaker of the two, or a free hand
+		if UiBagTools.worn_now(i): q.compare = []
+		elif UiScrolls.place < 0: q.compare = against(i, UiBagTools.gives_way(i))
+		q.beside = "Instead of %s" % UiBagTools.gives_way(i).name if UiBagTools.pair() else "In your free hand"
 	return q
 
 ## What a material is good for: who makes something of it that his class can use, a quest, or nothing but coins.
@@ -269,7 +277,7 @@ static func ability(id: String, rank := 0, foot := "") -> Dictionary:
 	if foot == "" and a.get("kind", "") == "swing" and Sheet.level < 6: q.foot = "Right click a foe to begin; %s chooses the next" % Ui.key_of("next")
 	var l: Array = q.lines
 	var kind := str(a.get("kind", ""))
-	if kind == "passive": l.append({"l": "Always at work", "colour": "dim"})
+	if kind == "passive": l.append({"l": "Always at work", "r": "Wait %s" % _wait(float(n.get("cd", 0))) if float(n.get("cd", 0)) > 0.0 else "", "colour": "dim"})
 	else:
 		var cost := float(n.get("cost", 0))
 		var how := "Goes on by itself" if kind == "swing" else "At once"
@@ -282,17 +290,25 @@ static func ability(id: String, rank := 0, foot := "") -> Dictionary:
 		var may := "good" if Sheet.level >= int(ranks[0].get("level", 1)) else "bad"
 		l.append({"l": "Given by a talent" if a.has("talent") else "From level %d%s" % [int(ranks[0].get("level", 1)), "" if a.has("quest") else ", at a trainer"], "colour": may})
 		if a.has("quest"): l.append({"l": "From a quest: %s" % UiQuestTools.giver_of(id), "colour": may})      # as the spellbook says it
-	elif has and has < ranks.size() and rank == has: l.append({"l": "Next rank at level %d" % int(ranks[has].get("level", 1)), "colour": "accent" if Sheet.level >= int(ranks[has].get("level", 1)) else "dim"})
+	var left := back(id)
+	if left > 0.0: l.append({"l": "Ready in %s" % UiLook.lasts(left), "colour": "bad"})
+	if has and has < ranks.size() and rank == has: l.append({"l": "Next rank at level %d" % int(ranks[has].get("level", 1)), "colour": "accent" if Sheet.level >= int(ranks[has].get("level", 1)) else "dim"})
 	return q
 
-static func _wait(s: float) -> String: return "%s s" % num(s) if s < 120.0 else "%s min" % num(s / 60.0)
+## How long until it is there again, where he cannot see it on a key: what is always at work, and waits of minutes. Else 0.
+static func back(id: String) -> float:
+	if not Sheet.known.has(id) or Combat.hero == null: return 0.0
+	var left := float(Combat.ready(id).left)
+	return left if left >= 90.0 or Rules.ability(id).get("kind", "") == "passive" else 0.0
+
+static func _wait(s: float) -> String: return "%s s" % num(s) if s < 120.0 and s != 60.0 else "%s min" % num(s / 60.0)
 static func school(a: Dictionary) -> String: return {"physical": "Steel", "holy": "Light" if a.get("cls") == "warrior" else "Arcane"}.get(a.get("school"), str(a.get("school", "")).capitalize())
 
 static func aura(a: Dictionary) -> Dictionary:
 	var left := float(a.get("left", 0))
 	var name_ := str(a.get("name", ""))
 	if name_ == "": name_ = str(Rules.ability(str(a.get("id", ""))).get("name", str(a.get("id", "")).capitalize()))
-	return {"title": name_, "colour": UiLook.hue("bad" if a.get("bad", false) else "head"), "text": _brew(a.good) if a.get("good", "") else a.get("text", ""), "foot": "Right click: be rid of it" if a.get("good", "") else "", "sub": "%s left" % UiLook.time(left) + (" s" if left < 90.0 else "") if float(a.get("of", 0)) > 0.0 else "", "right": "x%d" % int(a.stacks) if int(a.get("stacks", 1)) > 1 else ""}
+	return {"title": name_, "colour": UiLook.hue("bad" if a.get("bad", false) else "head"), "text": _brew(a.good) if a.get("good", "") else a.get("text", ""), "foot": "Right click: be rid of it" if a.get("good", "") else "", "sub": "%s left" % UiLook.lasts(left) if float(a.get("of", 0)) > 0.0 else "", "right": "x%d" % int(a.stacks) if int(a.get("stacks", 1)) > 1 else ""}
 
 ## A talent with what it gives now and at the next point. t: its row in data/talents.json, tree: the tree's.
 static func talent(t: Dictionary, tree: Dictionary, missing := []) -> Dictionary:

@@ -11,7 +11,6 @@ static var _again := {}            ## when a thing that works by itself may do s
 static var _free := false          ## Battle Trance: the next Crushing Blow costs nothing
 static var _hot := 0               ## critical fire spells in a row
 static var _at_once := false       ## Hot Streak: the next Fireball needs no casting
-static var _balls := 0
 static var _ice := 0               ## icicles that wait beside him
 static var _ice_fx: Fx.Handle
 static var _skills := 0            ## that struck somebody: every so manyth roots (the silk spindle)
@@ -26,7 +25,9 @@ static var _still := 0.0
 static var _wisp := 0.0
 static var _used := 0              ## counts skills used, so that one that strikes ten is one skill
 static var _counted := {}
-static var _took := 0.0            ## rage of the last Headsman's Due
+static var _due := {}              ## Executioner: the main skill that has its gift, {"id", "w": percent of it that heals}. The harder blow comes with the aura (Rules.numbers)
+static var _due_heals := 0.0
+static var _stood := 0.0           ## seconds she has stood still
 static var _spark_fx: Fx.Handle
 
 static func let_go() -> void:
@@ -45,7 +46,6 @@ static func start() -> void:
 	_free = false
 	_hot = 0
 	_at_once = false
-	_balls = 0
 	_ice = 0
 	_ice_fx = null
 	_skills = 0
@@ -58,6 +58,9 @@ static func start() -> void:
 	_still = 0.0
 	_used = 0
 	_counted = {}
+	_due = {}
+	_due_heals = 0.0
+	_stood = 0.0
 	_spark_fx = null
 
 ## A talent or trinket he has, with its numbers, or {}.
@@ -68,10 +71,10 @@ static func on(id: String) -> Dictionary:
 	if not _has.has(id): _has[id] = Rules.hook(id)
 	return _has[id]
 
-static func _element() -> Dictionary:
+static func _element(hand := "weapon") -> Dictionary:
 	on("")
-	if not _has.has("?element"): _has["?element"] = Rules.element()
-	return _has["?element"]
+	if not _has.has("?" + hand): _has["?" + hand] = Rules.element(hand)
+	return _has["?" + hand]
 
 static func _luck(percent: float) -> bool: return Combat.dice.randf() * 100.0 < percent
 ## Not more often than once in so many seconds.
@@ -92,6 +95,14 @@ static func tick(dt: float) -> void:
 			Combat.heal(h, h, _leech, {"id": "leech", "quiet": true})
 			_leech = 0.0
 			_leech_t = 0.0
+	if _other: _other.stand()
+	if _due_heals > 0.0:
+		Combat.heal(h, h, _due_heals, {"id": "executioner"})
+		_due_heals = 0.0
+	_stood = 0.0 if Hero.it.moves() or not Hero.it.ground or Hero.it.swim or not Hero.it.dash.is_empty() else _stood + dt
+	if (not on("grounded").is_empty() and _stood >= float(on("grounded").still)) != h.has("grounded"):
+		if h.has("grounded"): Combat.lift(h, "grounded")
+		else: _give(on("grounded").aura.merged({"school": "thunder", "fx": Fx.play("grounded_aura", {"unit": h})}, true))
 	var A := on("acorn_root")
 	if A:
 		_still = 0.0 if Hero.it.moves() or not Hero.it.ground else _still + dt
@@ -116,7 +127,6 @@ static func costless(id: String) -> bool: return id == "w_crushing_blow" and _fr
 static func paid(id: String, cost: float) -> void:
 	if id == "w_crushing_blow": _free = false
 	if id == "m_fireball" and _at_once: _at_once = false; Sheet.stale()
-	if id == "w_headsman": _took = cost
 	if cost > 0.0 and me().power_kind == "rage": spent(cost)
 static func spent(rage: float) -> void:
 	var P := on("pearl")
@@ -125,6 +135,7 @@ static func spent(rage: float) -> void:
 static func moment(id: String, N: Dictionary) -> bool:
 	var to := Combat.target
 	var there := to != null and to.foe and not to.dead
+	if N.get("main", false) and me().has("executioner"): return true      # Executioner: whichever of the ten he takes
 	match id:
 		"w_headsman": return there and to.share() <= float(N.get("under", 0.25))
 		"w_crushing_blow": return _free
@@ -141,6 +152,10 @@ static func dodge_wait() -> float: return 1.0
 ## A skill begins to work, just before its deed.
 static func first(id: String, N: Dictionary, _to: Unit, at: Vector3) -> void:
 	_used += 1
+	if _due.get("id", "") == id: _due = {}
+	if N.get("main", false) and me().has("executioner"):      # it has the gift, all of its blows, and then it is gone
+		_due = {"id": id, "w": me().aura("executioner").heals}
+		Combat.lift(me(), "executioner")
 	_unlike[id] = _last != "" and _last != id
 	_last = id
 	_sure_id = ""
@@ -162,14 +177,13 @@ static func first(id: String, N: Dictionary, _to: Unit, at: Vector3) -> void:
 
 # ---------------------------------------------------------------- what he deals
 
-static func weigh(_src: Unit, dst: Unit, n: float, how: Dictionary) -> float:
+static func weigh(_src: Unit, _dst: Unit, n: float, how: Dictionary) -> float:
 	if how.get("proc") or how.dot: return n
 	if _unlike.get(how.id, false) and on("hollow_star"): n *= 1.0 + float(on("hollow_star").harm) / 100.0
-	if how.school == "physical" and on("weapon_lore") and Sheet.holds("mace") and _luck(float(on("weapon_lore").v)):
-		n *= 1.5
-		how.great = true
-		Combat.lay(dst, {"id": "dazed", "name": "Dazed", "of": 1.0, "stun": true, "bad": true, "src": me()})
 	return n
+
+## What he struck with: the weapon in his main hand, or the other's (how.off).
+static func _with(how: Dictionary, family: String) -> bool: return Sheet.holds(family, "offhand" if how.get("off") else "weapon")
 
 ## His harm has gone through, of any kind.
 static func gave(to: Unit, n: float, how: Dictionary, died: bool) -> void:
@@ -177,10 +191,14 @@ static func gave(to: Unit, n: float, how: Dictionary, died: bool) -> void:
 	var S := Combat.stats()
 	if S.leech > 0.0 and h.hp < h.hp_max: _leech += n * S.leech / 100.0
 	if died: _burnt = Rules.is_so(to, "burning")
+	if how.school == "frost" and n > 0.0: _cold_blood()
 	if how.dot:
 		if how.school == "fire" and on("ember_heart"): Combat.gain(h.power_max * float(on("ember_heart").v) / 100.0)
 		return
 	if how.get("proc"): return
+	if _due.get("id", "") == how.id: _due_heals += n * float(_due.w) / 100.0
+	if not died and n > 0.0 and how.school == "physical" and on("weapon_lore") and _with(how, "mace") and _luck(float(on("weapon_lore").v)):
+		Combat.lay(to, {"id": "dazed", "name": "Dazed", "icon": "weapon_lore", "of": float(on("weapon_lore").stun), "stun": true, "bad": true, "src": h})
 	var skill: bool = how.id != "swing" and how.id != "m_wand"
 	if how.crit: _crit(to, n, how)
 	elif how.school == "fire" and skill: _hot = 0
@@ -205,7 +223,7 @@ static func gave(to: Unit, n: float, how: Dictionary, died: bool) -> void:
 
 static func _crit(to: Unit, n: float, how: Dictionary) -> void:
 	var h := me()
-	if how.school == "physical" and on("weapon_lore") and Sheet.holds("axe"):
+	if how.school == "physical" and on("weapon_lore") and _with(how, "axe"):
 		Combat.lay(to, {"id": "deep_cut", "name": "Deep Cut", "icon": "weapon_lore", "of": 6.0, "tick": 2.0, "dot": n * float(on("weapon_lore").w) / 300.0, "bleed": true, "bad": true, "src": h})
 	if on("bloodthirst"): Combat.heal(h, h, h.hp_max * float(on("bloodthirst").v) / 100.0, {"id": "bloodthirst"})
 	if on("battle_trance") and _luck(float(on("battle_trance").v)): _free = true
@@ -223,7 +241,7 @@ static func _crit(to: Unit, n: float, how: Dictionary) -> void:
 
 ## The fire, frost or thunder on his weapon goes over with the blow.
 static func _burns(to: Unit, n: float, how: Dictionary) -> void:
-	var E := _element()
+	var E := _element("offhand" if how.get("off") else "weapon")
 	if E.is_empty() or int(how.get("among", 0)) > 3: return
 	match E.id:
 		"flaming":
@@ -245,9 +263,30 @@ static func _burns(to: Unit, n: float, how: Dictionary) -> void:
 
 static var _glow: Fx.Handle
 ## The weapon in his hand is another: it burns, frosts or sparks (weapon_flaming, weapon_frozen, weapon_thundering, along the weapon of the unit).
-static func glow(element: String) -> void:
-	if _glow: _glow.stop()
-	_glow = Fx.play("weapon_" + element, {"unit": Combat.hero, "school": {"flaming": "fire", "frozen": "frost", "thundering": "thunder"}.get(element, "holy")}) if element and Combat.hero else null
+## in the other: that of the great weapon in his left hand.
+static func glow(element: String, in_other := "") -> void:
+	for f: Fx.Handle in [_glow, _glow_l]: if f: f.stop()
+	_glow = _shines(element, me())
+	_glow_l = _shines(in_other, other())
+static func _shines(element: String, on_: Unit) -> Fx.Handle: return Fx.play("weapon_" + element, {"unit": on_, "school": {"flaming": "fire", "frozen": "frost", "thundering": "thunder"}.get(element, "holy")}) if element and Combat.hero else null
+
+static var _glow_l: Fx.Handle
+static var _other: Other
+## His left hand, as an effect that lies along the weapon of a unit asks for it.
+static func other() -> Unit:
+	if _other == null: _other = Other.new()
+	_other.stand()
+	return _other
+class Other extends Unit:
+	func stand() -> void:
+		var h := Combat.hero
+		if h == null: return
+		at = h.at
+		yaw = h.yaw
+		tall = h.tall
+		r = h.r
+		node = h.node
+	func spot(what: String) -> Vector3: return Hero.it.spot({"weapon": "tip_l", "tip": "tip_l", "hand_r": "hand_l", "hand": "hand_l"}.get(what, what)) if Hero.it else super(what)
 
 static func _freeze(to: Unit, secs: float, stun := false) -> void:
 	Combat.lay(to, {"id": "frozen_fast", "name": "Frozen", "icon": "m_frost_ring", "of": secs, "root": true, "stun": stun, "frozen": true, "school": "frost", "bad": true, "src": me(), "fx": Fx.play("m_frost_ring_aura", {"unit": to, "t": secs})})
@@ -265,14 +304,14 @@ static func swung(to: Unit, _n: float) -> void:
 			done.append(q)
 			_harm(q, float(S.dmg), "storm_swing", "thunder")
 
-static func felled(u: Unit, how: Dictionary) -> void:
-	var h := me()
-	var due: bool = how.id == "w_headsman"
-	if on("executioner"): Combat.gain(float(on("executioner").v) + (_took * float(on("executioner").w) / 100.0 if due else 0.0))
-	if due and on("red_harvest"):
-		Does.hurry("w_cyclone")
-		Does.hurry("w_skyfall")
-		Combat.heal(h, h, h.hp_max * float(on("red_harvest").v) / 100.0, {"id": "red_harvest"})
+static func _out(f: Fx.Handle) -> void: if f: f.stop()
+
+static func felled(u: Unit, _how: Dictionary) -> void:
+	var X := on("executioner")
+	if X and _once_in("executioner", float(X.every)):
+		var on_l := Fx.play("executioner_aura", {"unit": other()}) if Hero.it.twin else null
+		_give(X.aura.merged({"on_end": func(_u: Unit, _how: String) -> void: _out(on_l), "school": "physical", "heals": float(X.w), "fx": Fx.play("executioner_aura", {"unit": me()}),
+		"text": "Your next main ability does %s %% more damage and heals you for %s %% of it." % [Rules.num(float(X.v)), Rules.num(float(X.w))]}, true))
 	if _burnt and on("conflagration") and Combat.clock > float(_again.get("conflagration", 0.0)):
 		_again.conflagration = Combat.clock + 0.05
 		Fx.play("conflagration_area", {"at": u.at, "r": 8.0, "t": 0.7, "school": "fire"})
@@ -290,6 +329,7 @@ static func landed(id: String, _N: Dictionary, at: Vector3, _to: Unit = null) ->
 	if id in ["w_charge", "m_blink"] and on("horseshoe"): _run("horseshoe", "Lucky Horseshoe", "trk_horseshoe", float(on("horseshoe").run), float(on("horseshoe").of))
 	if id == "w_charge" and on("unstoppable"): _give({"id": "unstoppable", "name": "Unstoppable", "icon": "unstoppable", "of": float(on("unstoppable").v), "free": true})
 	if id == "m_blink":
+		_stood = 0.0
 		if on("quicksilver"): _run("quicksilver", "Quicksilver", "quicksilver", float(on("quicksilver").v), 3.0)
 		if on("flashover"):
 			Fx.play("flashover_area", {"at": at, "r": 6.0, "t": 0.5, "school": "thunder"})
@@ -312,14 +352,33 @@ static func discharged(n: int, to: Unit) -> void:
 	if full and on("thunderhead") and to and not to.dead: _harm(to, float(on("thunderhead").dmg), "thunderhead", "thunder")
 	if full and on("eye_of_the_storm"): Does.spark(roundi(n * float(on("eye_of_the_storm").v) / 100.0))
 
-## Every eighth Fireball: {} or its numbers.
-static func eighth() -> Dictionary:
+## Heart of the Phoenix: a Fireball has come to one who is badly hurt, and now and then a wild phoenix comes after it. It strikes that one as hard as a Fireball, until it has fallen, or she has. One at a time.
+static func wild(to: Unit) -> void:
 	var P := on("heart_of_the_phoenix")
-	if P.is_empty(): return {}
-	_balls += 1
-	if _balls < 8: return {}
-	_balls = 0
-	return P
+	if P.is_empty() or to.dead or to.share() * 100.0 >= float(P.w) or Called.has("wild_phoenix") or not _luck(float(P.v)): return
+	Called.add(Called.Wild.new(me().at + Vector3(0, 7.0, 0), to, float(P.every)))
+	Feel.gleam("wild_phoenix_cast", {"at": me().at, "to": to, "school": "fire", "level": Sheet.level}, 1.0)
+	Feel.sound("wild_phoenix_cast", to.at, 1.0, 1.0, "m_phoenix")
+
+## Static Overload: her thunder has leapt over to this one, and now and then the sky strikes it too, for so much of what the leap did (rolled: before its armour). It calls nothing further.
+static func overload(to: Unit, rolled: float) -> void:
+	var O := on("static_overload")
+	if O.is_empty() or to.dead or not _luck(float(O.v)): return
+	Combat.later(0.12, func() -> void:
+		if to.dead: return
+		Fx.play("static_overload_hit", {"at": to.at, "unit": to, "school": "thunder", "level": Sheet.level})
+		Feel.sound("static_overload_hit", to.at, 0.8, 1.0, "m_stormcaller_hit")
+		_harm(to, rolled * float(O.w) / 100.0, "static_overload", "thunder"))
+
+## Cold Blood: her frost gives her of her mana back; again and again anew, never twice over.
+static func _cold_blood() -> void:
+	var C := on("cold_blood")
+	if C.is_empty() or not _luck(float(C.chance)): return
+	var h := me()
+	var a := h.aura("cold_blood")
+	if a: a.left = a.of
+	else: _give(C.aura.merged({"school": "frost", "fx": Fx.play("cold_blood_aura", {"unit": h, "t": 0.0}),
+		"text": "%s %% of your mana comes back over %s s.%s" % [Rules.num(float(C.v)), Rules.num(float(C.of)), " Frozen Heart: %s %% more armour." % Rules.num(Talents.of("frozen_heart")) if Sheet.talent("frozen_heart") > 0 else ""]}, true))
 
 ## A Frostbolt has struck: icicles gather beside him. What waited there flies with this one.
 static func ice(id: String, to: Unit) -> void:
@@ -353,7 +412,7 @@ static func dodges() -> float: return 0.0
 static func shrugs(a: Dictionary) -> bool: return (me().is_("free") or me().is_("sealed")) and (a.get("slow") or a.get("root") or a.get("stun") or a.get("fear") or a.get("frog"))
 static func stands() -> bool: return me().is_("free") or me().is_("still")      ## nobody throws him
 static func taken(_src: Unit, n: float, _how: Dictionary) -> float: return n
-static func dodged() -> void: pass
+static func dodged() -> void: Combat.lift(me(), "w_second_wind")
 
 ## A blow has come to him, through or not.
 static func struck(src: Unit, n: float, how: Dictionary) -> void:
@@ -480,6 +539,14 @@ static func ready(id: String, o: Dictionary) -> Dictionary:
 
 ## Potions wait together; elixirs wait with each other, not with them ("shared" in data/goods.json).
 static func _key(id: String) -> String: return str(Data.table("goods").get(id.get_slice(":", 1), {}).get("use", {}).get("shared", "potion")) if id.begins_with("potion:") else id
+## The long ones, in seconds that are left: for the save (Does).
+static func waits() -> Dictionary:
+	var o := {}
+	for id: String in _waits: if float(_waits[id][1]) >= Does.LONG and float(_waits[id][0]) > Combat.clock: o[id] = [float(_waits[id][0]) - Combat.clock, _waits[id][1]]
+	return o
+static func take_waits(d: Dictionary) -> void:
+	_waits = {}
+	for id: String in d: _waits[id] = [Combat.clock + float(d[id][0]), float(d[id][1])]
 static func _wait(id: String, secs: float) -> void: if secs > 0.0: _waits[_key(id)] = [Combat.clock + secs, secs]
 
 static func use(id: String) -> bool:
@@ -501,6 +568,7 @@ static func use(id: String) -> bool:
 	if not r.can: return Does.no(r.why)
 	if r.left > 0.0: return Does.no("Not ready yet")
 	if not h.can_act(): return Does.no("You cannot do that now")
+	if k != "potion" and h.has("w_bladestorm"): return Does.no("Not while you spin")
 	match k:
 		"home":
 			if h.in_fight: return Does.no("Not in a fight")

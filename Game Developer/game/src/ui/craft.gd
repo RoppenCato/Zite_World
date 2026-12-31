@@ -160,7 +160,7 @@ func _row(q: Dictionary) -> void:
 
 func _place(i: Dictionary) -> String:
 	if UiBagTools.is_bag(i): return "%d places" % int(i.get("places", 0))
-	if i.slot == "weapon": return "Both hands" if int(i.get("hands", 1)) == 2 else "One hand"
+	if i.slot == "weapon": return "Two-handed" if int(i.get("hands", 1)) == 2 else "One-handed"
 	return str(Items.SLOTS.get(i.slot, ""))
 
 func _page() -> void:
@@ -229,9 +229,13 @@ func _dress(it: Dictionary) -> void:
 	var G := Sheet.gear.duplicate()
 	if it.get("slot", ""):
 		G[it.slot] = it
-		if it.slot == "offhand" and int(G.get("weapon", {}).get("hands", 1)) == 2: G.erase("weapon")
-		if it.slot == "weapon" and int(it.get("hands", 1)) == 2: G.erase("offhand")
-	_hero.show_look(Sheet.cls, Sheet.look, G.values())
+		if it.slot == "offhand" and UiBagTools.great(G.get("weapon", {})): G.erase("weapon")
+		if UiBagTools.great(it):      # with Warcrime there may be a second one beside it
+			var n := UiBagTools.after(it)
+			G.weapon = n[0]
+			G.offhand = n[1]
+			if n[1].is_empty(): G.erase("offhand")
+	_hero.show_look(Sheet.cls, Sheet.look, Sheet.SLOTS.filter(func(s: String) -> bool: return G.has(s)).map(func(s: String) -> Dictionary: return G[s]))      # the main hand before the other
 	_hero.shows(not _bags)
 	var e: Array = EYE.get(it.get("slot", ""), [4.7, 1.05])
 	_hero.far = e[0]

@@ -39,10 +39,10 @@ static func _still(p: Dictionary, o: Dictionary) -> Body.Pose:
 static func _kept(b: Dictionary) -> Dictionary:
 	b["kept"] = true
 	return b
-static var HELD := _kept(_with(board(0.34, -0.13, 0.10, 82), [0.75, -0.35, -0.75]))
-static var DRAWN := _kept(_with(board(0.34, -0.12, 0.03, 79), [0.70, -0.30, -0.85]))    ## and closer, as the blade comes round before it
-static var BYHIM := _kept(_with(board(0.37, -0.12, -0.05, 86), [0.70, -0.30, -0.85]))    ## quite by his side: the second cut begins low on the left, where it hung
-static var RAISED := _kept(_with(board(0.33, -0.04, 0.15, 80), [0.75, -0.40, -0.65]))   ## in the air
+static var HELD := _kept(_with(board(0.40, -0.06, 0.15, 83), [0.75, -0.35, -0.75]))
+static var DRAWN := _kept(_with(board(0.40, -0.08, 0.09, 81), [0.70, -0.30, -0.85]))    ## and closer, as the blade comes round before it
+static var BYHIM := _kept(_with(board(0.43, -0.10, 0.02, 87), [0.70, -0.30, -0.85]))    ## quite by his side: the second cut begins low on the left, where it hung
+static var RAISED := _kept(_with(board(0.38, -0.03, 0.18, 80), [0.75, -0.40, -0.65]))   ## in the air
 const WIDE := [0.15, 0.30, 4, 0]
 const BACKF := [-0.17, -0.26, -42, 0]
 

@@ -24,7 +24,7 @@ static func kind() -> String:
 static func of(id: String) -> Dictionary:
 	var T := Data.table("moves")
 	var D: Dictionary = T.deeds.get(id, {})
-	var n: Variant = D.get(kind(), D.get("any", ""))
+	var n: Variant = D.get(Hero.it.arms, D.get(kind(), D.get("any", "")))      # a greatsword goes otherwise than a great axe
 	if n is Array:
 		var i := int(_row.get(id, -1)) + 1
 		_row[id] = i
@@ -33,7 +33,7 @@ static func of(id: String) -> Dictionary:
 	return (T.moves[n] as Dictionary).merged({"n": n})
 
 static func _track(n: String) -> Body.Track:
-	return Deeds.TRACK.get(n, Strokes.TRACK.get(n, Stance.TRACK.get(n)))
+	return Deeds.TRACK.get(n, Greats.TRACK.get(n, Strokes.TRACK.get(n, Stance.TRACK.get(n))))
 
 ## o: "to" (Unit or place he turns to), "on", "done", "quick" (so many times as fast), and whatever `hero.act` takes.
 static func play(id: String, o := {}) -> float:
@@ -54,7 +54,7 @@ static func play(id: String, o := {}) -> float:
 		warp = met / long
 	h.finish()
 	gathered()
-	var a := {"dur": dur, "hit": at, "k": 34.0, "deed": id, "move": K.n, "blow": true, "aim": o.get("to"), "sweep": K.get("sweep", false), "heavy": K.get("heavy", false), "root": K.get("root", false), "ready": K.get("ready", 0.0), "full": true}
+	var a := {"dur": dur, "hit": at, "k": 34.0, "deed": id, "move": K.n, "blow": true, "aim": o.get("to"), "sweep": K.get("sweep", false), "heavy": K.get("heavy", false), "root": K.get("root", false), "ready": K.get("ready", 0.0), "full": true, "bend": K.get("bend", 1.0), "falls": K.get("falls", false)}
 	if own: a.merge({"own": true, "warp": warp, "air": K.has("air"), "ready": 0.004 if K.has("air") else 0.0}, true)
 	else: a.track = _track(str(K.track))
 	if K.n == "kick": a.kick = true
@@ -159,7 +159,10 @@ static func _at(h: Hero, o: Dictionary) -> void:
 	h.twist = clampf(angle_difference(h.yaw, atan2(at.x - h.at.x, at.z - h.at.z)), -1.25, 1.25) * w
 	if o.get("sweep") and to is Unit:
 		var low := maxf(0.0, h.at.y + 1.2 - at.y - tall * 0.6)
-		h.pitch = -minf(0.5, atan2(low, 1.2)) * w
+		if o.has("track"):      # the survival game's own way: more into a blow that comes from below, less into one that comes down by itself, whose point would go into the ground
+			var till: float = o.hit if o.get("falls") else 0.62
+			h.pitch = -minf(0.62, atan2(low * float(o.get("bend", 1.0)), 1.15)) * (minf(1.0, u / o.hit * 1.3) if u < o.hit else maxf(0.0, 1.0 - maxf(0.0, u - till) / (1.0 - till)))
+		else: h.pitch = -minf(0.5, atan2(low, 1.2)) * w
 
 ## His hands go round before him while a spell gathers, quicker toward its end; for the greatest he holds it up to the sky.
 static func _gathers(h: Hero, g: String, dt: float) -> void:

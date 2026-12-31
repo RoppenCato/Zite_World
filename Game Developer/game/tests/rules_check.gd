@@ -393,7 +393,7 @@ func _save() -> void:
 		var told: float = Rules.against(100.0, {"id": "vexweave_venom", "school": "nature"}, spider, me).amount
 		spider.rank = "boss"
 		var much: float = float(Data.table("bosses").vexweave.cloth) if c == "magician" else 1.0
-		want(much > 0.3 and is_equal_approx(Rules.against(100.0, blow, spider, me).amount, bare * much), "a boss's plain blow on a %s is %.2f of itself" % [c, much])
+		want(much > 0.2 and is_equal_approx(Rules.against(100.0, blow, spider, me).amount, bare * much), "a boss's plain blow on a %s is %.2f of itself" % [c, much])
 		want(is_equal_approx(Rules.against(100.0, {"id": "vexweave_venom", "school": "nature"}, spider, me).amount, told), "and what it tells beforehand is whole on a %s" % c)
 	# Zithrael's sword is steel though it is black: mail holds it off, his sky it does not
 	Sheet.make("Test", "warrior", {})

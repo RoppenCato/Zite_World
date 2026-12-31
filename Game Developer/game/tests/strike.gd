@@ -1,7 +1,8 @@
 extends Bot
-## ALL the hand in the fight, as Robin wants it (2026-12-30): mouse1 strikes, clicked or held, and nobody strikes by himself; the pointer that is hidden with mouse2 comes back on the same pixel, on a large screen
-## too, and the eye never leaps; mouse4 runs on by itself; under open boards he runs on; the dodge, its wait and its harmless moment; a charge begun in the air. Every press as from the computer.
-##     FLAGS=--headless T=600 MOST=580 sh tools/play.sh strike C:/folder [only=pointer,blows,whom,wand,runs,dodge,air]        Owner: Neil.
+## ALL the hand in the fight, as Robin wants it (2026-12-31): a right click on a foe begins his auto-attack, in reach at once, else as soon as he is there; a left click only chooses; it goes on with the next one and
+## ends as he lets go, falls or mounts; the wand goes off between spells and never in their way. Then the pointer that turns the eye and comes back on the same pixel, on a large screen too; both buttons, mouse4, open
+## boards; the dodge, its wait and its harmless moment; a charge begun in the air. Every press as from the computer.
+##     FLAGS=--headless T=900 MOST=880 sh tools/play.sh strike C:/folder [only=pointer,blows,comes,whom,ends,wand,talks,runs,dodge,air]        Owner: Neil.
 
 ## Remembers what the computer's pointer would have been told.
 class Tried extends Hands.Pointer:
@@ -15,6 +16,7 @@ class Tried extends Hands.Pointer:
 
 var blows := 0                    ## his own plain blows that began
 var harms := []                   ## [who, id, n]
+var said := []                    ## what he was refused
 var _eye := 0.0                   ## where the way is free from the place he starts at
 var ptr := Tried.new()
 
@@ -25,7 +27,8 @@ func play() -> void:
 	main.hands.pointer = ptr
 	_eye = main.view.yaw
 	Bus.it.hit.connect(func(s: Unit, d: Unit, n: float, how: Dictionary) -> void: if s == Combat.hero: harms.append([d, how.id, n]))
-	for n: String in ["pointer", "blows", "whom", "wand", "runs", "dodge", "air"]:
+	Bus.it.refused.connect(func(w: String) -> void: said.append(w))
+	for n: String in ["pointer", "blows", "comes", "whom", "ends", "wand", "talks", "runs", "dodge", "air"]:
 		if not Main.args.has("only") or n in str(Main.args.only).split(","): await call("_" + n)
 
 ## A frame at a time, counting the plain blows that begin.
@@ -101,17 +104,69 @@ func _pointer() -> void:
 		want(off == 0, "%d by %d (a unit is %.3f pixels): 60 times out and in, the arrow comes back on its pixel (%d not%s)" % [z.x, z.y, Ui.unit, off, "" if off == 0 else ", the last at %s" % ptr.px[-1]])
 		want(strayed == 0 and late == 0, "   the game too knows it there (%d not), and it is hidden with the press (%d late)" % [strayed, late])
 		want(leap < 0.0001 and lost < 0.0001, "   the eye does not leap as it is caught (%.4f), and the first three pixels turn it (%.4f lost)" % [leap, lost])
+	# the left one drawn turns the eye alone: it hides only then, and comes back to where it was pressed
+	for z: Vector2i in [Vector2i(3440, 1440), Vector2i(1600, 900)]:
+		get_window().size = z
+		for i in 4:
+			await get_tree().process_frame
+			Ui.step(0.0)
+		await step(3)
+		var off := 0
+		var early := 0
+		var turned := 9.0
+		for n in 40:
+			var px := Vector2i(randi_range(int(z.x * 0.25), int(z.x * 0.75)), randi_range(int(z.y * 0.15), int(z.y * 0.6)))
+			mouse(Vector2(px) / Ui.unit)
+			await step(4)
+			var hid := ptr.hid
+			var back := ptr.px.size()
+			var yaw: float = main.view.yaw
+			button(MOUSE_BUTTON_LEFT, true, Vector2(px) / Ui.unit)
+			_moves(Vector2(4, 0), Vector2(px) + Vector2(4, 0))
+			await step()
+			if ptr.hid != hid or not is_equal_approx(yaw, main.view.yaw): early += 1
+			for i in 8:
+				_moves(Vector2(30, 0), Vector2(z) * 0.5)
+				await step()
+			turned = minf(turned, absf(angle_difference(yaw, main.view.yaw)) / Ui.aimed(Vector2(240, 0)).x)
+			button(MOUSE_BUTTON_LEFT, false, Vector2(z) * 0.5 / Ui.unit)
+			_moves(Vector2(randf_range(-900, 900), 90), Vector2(z) * 0.5)
+			await step()
+			if ptr.hid != hid + 1 or ptr.px.size() != back + 1 or ptr.px[-1] != px or main.hands._hid: off += 1
+		want(off == 0 and early == 0, "%d by %d: 40 times mouse1 held and drawn: the arrow comes back to where it was pressed (%d not), and is not hidden before it is drawn (%d)" % [z.x, z.y, off, early])
+		want(turned > 0.8, "   and the eye turns with it (%.2f of the hand's way at least)" % turned)
 	# clicks one after the other, each somewhere else: each is where it was made
 	await step(4)
-	var wrong := 0
-	var got_ := ptr.caught
-	for n in 40:
-		var p := Vector2(randf_range(300, 1200), randf_range(200, 600)) / Ui.unit
-		main.hands.click_right = null
-		click(p, MOUSE_BUTTON_RIGHT)
-		if main.hands.click_right == null or (main.hands.click_right as Vector2).distance_to(p) > 0.6: wrong += 1
-		await step()
-	want(wrong == 0 and ptr.caught == got_, "40 clicks with mouse2, a frame apart: each lies where it was made (%d not), and the arrow is never caught" % wrong)
+	for b: MouseButton in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_LEFT]:
+		await step(4)
+		var wrong := 0
+		var got_ := ptr.caught
+		var what := "click_right" if b == MOUSE_BUTTON_RIGHT else "click"
+		for n in 40:
+			var p := Vector2(randf_range(300, 1200), randf_range(200, 600)) / Ui.unit
+			main.hands.once()
+			click(p, b)
+			var got: Variant = main.hands.get(what)
+			if got == null or (got as Vector2).distance_to(p) > 0.6: wrong += 1
+			await step()
+		want(wrong == 0 and ptr.caught == got_, "40 clicks with %s, a frame apart: each lies where it was made (%d not), and the arrow is never caught" % ["mouse2" if b == MOUSE_BUTTON_RIGHT else "mouse1", wrong])
+		# a quick hand draws a little as it clicks; a slow one holds it a while
+		var lost_ := 0
+		for q: Array in [[11, 0.10], [0, 0.35], [40, 0.10], [0, 0.6]]:
+			for n in 10:
+				var p := Vector2(randf_range(300, 1200), randf_range(200, 600)) / Ui.unit
+				mouse(p)
+				await step(4)
+				main.hands.once()
+				button(b, true, p)
+				if q[0]: _moves(Vector2(q[0], 0), p * Ui.unit + Vector2(q[0], 0))
+				Combat.choose(null)
+				await secs(q[1])
+				button(b, false, p)
+				var got: Variant = main.hands.get(what)
+				if (got != null and (got as Vector2).distance_to(p) < 0.6) != (q[0] < 20 and q[1] < 0.5): lost_ += 1
+				await step()
+		want(lost_ == 0, "   drawn 11 pixels in a tenth of a second, or held still for a third of one, it is a click; drawn 40, or held for 0.6 s, it is none (%d of 40 wrong)" % lost_)
 	# the wheel turns the eye alone, mouse1 does not
 	get_window().size = Vector2i(1600, 900)
 	for i in 4:
@@ -119,17 +174,9 @@ func _pointer() -> void:
 		Ui.step(0.0)
 	await step(4)
 	var y: float = main.view.yaw
-	var him := hero().yaw
 	mouse(_mid())
-	await step(4)
-	button(MOUSE_BUTTON_LEFT, true, _mid())
-	for i in 10:
-		mouse(_mid() + Vector2(i * 12, 0), MOUSE_BUTTON_MASK_LEFT)
-		await step()
-	want(is_equal_approx(y, main.view.yaw) and not main.hands._hid, "mouse1 held and drawn leaves the eye and the arrow alone")
-	button(MOUSE_BUTTON_LEFT, false, _mid())
-	await secs(1.5)
-	him = hero().yaw
+	await secs(1.0)
+	var him := hero().yaw
 	button(MOUSE_BUTTON_MIDDLE, true, _mid())
 	for i in 10:
 		_moves(Vector2(30, 0), _mid())
@@ -156,7 +203,7 @@ func _up(b: MouseButton) -> InputEventMouseButton:
 	e.window_id = get_window().get_window_id()
 	return e
 
-# ---------------------------------------------------------------- one blow a click, as many as the weapon gives when held
+# ---------------------------------------------------------------- his auto-attack
 
 func _anew(cls := "warrior", level := 20) -> void:
 	for b: int in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]: if Input.is_mouse_button_pressed(b): button(b, false, _mid())
@@ -173,6 +220,7 @@ func _anew(cls := "warrior", level := 20) -> void:
 	hero().yaw = _eye
 	await secs(3.0)
 	harms.clear()
+	said.clear()
 	blows = 0
 	Combat.hero.in_fight = false
 
@@ -183,100 +231,146 @@ func _blows() -> void:
 	var p := _on(d)
 	mouse(p)
 	await _for(0.2)
+	click(p)
+	await _for(4.0)
+	want(Combat.target == d and not Does.attacking and blows == 0 and harms.is_empty(), "a left click chooses him, and in 4 s nobody strikes (%d)" % blows)
+	button(MOUSE_BUTTON_LEFT, true, p)
+	await _for(3.0)
+	button(MOUSE_BUTTON_LEFT, false, p)
+	want(blows == 0 and Combat.target == d, "   nor held for 3 s")
+	Combat.aim_at(null)
 	var was := Does.row
-	button(MOUSE_BUTTON_LEFT, true, p)
+	click(p, MOUSE_BUTTON_RIGHT)
 	await step()
-	want(Combat.target == d and hero().one.has("deed") and Does.row > was, "a press on him chooses him and strikes in the same frame")
-	button(MOUSE_BUTTON_LEFT, false, p)
-	blows = 0
-	await _for(8.0)
-	want(blows == 0 and harms.size() == 1, "a click is one blow: %d harm, and in 8 s after it none more (%d)" % [harms.size(), blows])
+	want(Combat.target == d and Does.attacking and hero().one.has("deed") and Does.row > was, "a right click chooses him and strikes in the same frame")
+	want(Combat.ready("w_attack").on and Combat.ready("w_attack").left == 0.0 and not Combat.ready("w_attack").glow, "   its place on the bar says it is on, and counts nothing")
 	var every := Does.swing_of
-	harms.clear()
 	blows = 0
-	button(MOUSE_BUTTON_LEFT, true, p)
-	await _for(every * 4.0 + 0.3)
-	want(blows == 5, "held for %.1f s he strikes %d times, one each %.2f s: his weapon's own time" % [every * 4.0 + 0.3, blows, every])
-	button(MOUSE_BUTTON_LEFT, false, p)
-	blows = 0
-	await _for(every * 2.0)
-	want(blows == 0, "let go he stops at once")
-	# clicked like mad he is no quicker, and a click a little early is not lost
-	await _for(every)
+	await _for(every * 4.0 + 0.9)
+	want(blows == 4 and harms.size() == 5, "   and goes on: %d blows more in %.1f s, one each %.2f s: his weapon's own time" % [blows, every * 4.0 + 0.9, every])
+	# clicked like mad he is no quicker
 	blows = 0
 	for i in roundi(every * 3.0 / 0.2):
-		click(p)
+		click(p, MOUSE_BUTTON_RIGHT)
 		await _for(0.2)
-	want(blows in [3, 4], "clicked five times a second for %.1f s: %d blows, no more than the weapon gives" % [every * 3.0, blows])
-	await _for(every + 1.0)
-	click(p)
-	await _for(every - 0.35)
-	blows = 0
-	click(p)
-	await _for(0.2)
-	var early := blows
-	await _for(0.5)
-	want(early == 0 and blows == 1, "a click a third of a second too early is kept and struck when the weapon is ready")
-	# abilities do not begin it
-	await _for(every + 0.5)
+	want(blows in [2, 3, 4] and Does.attacking, "right clicked five times a second for %.1f s: %d blows, no more than the weapon gives" % [every * 3.0, blows])
+	# in a fight nothing beside him is let go
+	click(_mid())
+	await _for(every + 0.3)
+	want(Combat.target == d and Does.attacking, "a left click on nothing in a fight: he keeps him, and strikes on")
+	# abilities go in between, and it goes on
 	Combat.hero.power = Combat.hero.power_max
+	want(Combat.use("w_crushing_blow"), "an ability goes in between")
+	blows = 0
+	await _for(every * 2.0 + 0.8)
+	want(blows >= 2, "   and he strikes on after it (%d)" % blows)
+	# Esc
+	tap(KEY_ESCAPE)
+	await _for(0.2)
 	harms.clear()
 	blows = 0
-	want(Combat.use("w_crushing_blow"), "Crushing Blow")
-	await _for(6.0)
-	want(blows == 0 and harms.all(func(q: Array) -> bool: return q[1] != "swing"), "   an ability strikes, and no plain blow follows by itself (%d)" % blows)
-	# between abilities, held
-	button(MOUSE_BUTTON_LEFT, true, p)
-	await _for(0.5)
-	Combat.hero.power = Combat.hero.power_max
-	want(Combat.use("w_crushing_blow"), "held, an ability goes in between")
+	await _for(every * 2.0)
+	want(Combat.target == null and not Does.attacking and blows == 0 and not "menu" in Ui.shown, "Esc: he lets go of him, and strikes no more")
+	# the fight is over: a click on nothing lets go
+	Combat.aim_at(d)
+	await until(func() -> bool: return not Combat.hero.in_fight, 9.0)
+	click(_mid())
+	await step(2)
+	want(Combat.target == null, "out of a fight a left click on nothing lets go of whom he had")
+	# what begins it
+	for q: Array in [["w_crushing_blow", 2.0, true], ["w_war_cry", 2.0, false], ["w_cyclone", 2.0, true], ["w_charge", 15.0, true]]:
+		await _anew()
+		d = dummy(q[1], 20, {"hp_max": 900000.0})
+		Combat.aim_at(d)
+		await _for(0.4)
+		Combat.hero.power = Combat.hero.power_max
+		if not want(Combat.use(q[0]), "%s goes" % q[0]): say("   %s" % str(said))
+		await _for(5.0)
+		var plain := harms.filter(func(z: Array) -> bool: return z[1] == "swing").size()
+		want((plain > 0) == q[2] and Does.attacking == q[2], "   and %s (%d)" % ["his attack begins with it" if q[2] else "begins no attack", plain])
+	# the key and the bar
+	await _anew()
+	d = dummy(2.2, 20, {"hp_max": 900000.0})
+	act("attack")
+	await step(2)
+	want(Combat.target == d and Does.attacking, "F: at the nearest")
+	await _for(every * 2.0 + 0.3)
+	act("attack")
+	await step(2)
 	blows = 0
 	await _for(every * 2.0)
-	want(blows >= 1, "   and he strikes on after it (%d)" % blows)
-	button(MOUSE_BUTTON_LEFT, false, p)
+	want(not Does.attacking and Combat.target == d and blows == 0, "   F again: no more, and he keeps him")
+	want(Combat.use("w_attack") and Does.attacking and Combat.use("w_attack") and not Does.attacking, "   and so does its place on the bar")
+
+## Out of reach: it waits, says nothing, and begins as he comes there.
+func _comes() -> void:
+	for cls: String in ["warrior", "magician"]:
+		await _anew(cls)
+		var far := 15.0 if cls == "warrior" else 38.0
+		for i in 48:      # where nothing stands between
+			var y := _eye + i * TAU / 48.0
+			var free := range(4, int(far) + 4, 2).all(func(m: int) -> bool:
+				var q := hero().at + Vector3(sin(y), 0, cos(y)) * m
+				return absf(World.height(q.x, q.z) - hero().at.y) < 2.5 and World.clear(hero().at + Vector3(0, 0.7, 0), Vector3(q.x, World.height(q.x, q.z) + 0.7, q.z)) >= 1.0)
+			if not free: continue
+			main.view.yaw = y
+			hero().yaw = y
+			break
+		await _for(0.2)
+		var d := dummy(far, 20, {"hp_max": 900000.0})
+		main.view.yaw = atan2(d.at.x - hero().at.x, d.at.z - hero().at.z)
+		await _for(0.4)
+		var p := _on(d)
+		mouse(p)
+		await _for(0.2)
+		var a := hero().at
+		click(p, MOUSE_BUTTON_RIGHT)
+		await _for(3.0)
+		if Combat.target != d:      # so far off something may stand between
+			Combat.aim_at(d)
+			Combat.attack(true)
+			await _for(1.0)
+		want(Combat.target == d and Does.attacking and blows == 0 and said.is_empty(), "%s, right clicked at %.0f m: it is on, nobody strikes, nobody says a word (%s)" % [cls, far, str(said)])
+		want(a.distance_to(hero().at) < 0.3, "   and he does not go there by himself (%.1f m)" % a.distance_to(hero().at))
+		var r := float(Does.num("w_attack" if cls == "warrior" else "m_wand").range)
+		var there := -1.0
+		var struck := -1.0
+		var t := 0.0
+		hold("forward")
+		while t < 6.0 and struck < 0.0:
+			main.view.yaw = atan2(d.at.x - hero().at.x, d.at.z - hero().at.z)
+			await _for(F)
+			t += F
+			if there < 0.0 and d.far(Combat.hero) <= r: there = t
+			if blows > 0: struck = t
+		let("forward")
+		want(there > 0.0 and struck >= 0.0 and struck - there < 0.3, "   in reach (%.1f m) after %.2f s, the first blow %.2f s later" % [r, there, struck - there])
+		await _for(1.0)
+		want(harms.any(func(q: Array) -> bool: return q[0] == d), "   and it lands")
 
 # ---------------------------------------------------------------- whom
 
+func _beside(metres: float, side: float, o := {}) -> Unit:
+	var y: float = main.view.yaw + side
+	var q := hero().at + Vector3(sin(y), 0, cos(y)) * metres
+	return Combat.dummy(Vector3(q.x, World.floor_at(q.x, q.z, hero().at.y + 2.0), q.z), 20, {"hp_max": 900000.0}.merged(o, true))
+
 func _whom() -> void:
 	await _anew()
-	# nobody: at the air
-	mouse(_mid())
-	await _for(0.2)
-	button(MOUSE_BUTTON_LEFT, true, _mid())
-	await step()
-	want(hero().one.has("deed") and Combat.target == null, "nobody near: he strikes at the air, in the same frame")
-	blows = 0
-	await _for(3.0)
-	want(blows >= 2 and harms.is_empty(), "   held, again and again (%d in 3 s), and it harms nobody" % blows)
-	# somebody comes: he is struck soon, and is his target
-	var m := Trial.mob("goblin_scavenger", 1.8, 20)
-	m.hp_max = 90000.0
-	m.hp = m.hp_max
-	await _for(1.6)
-	want(Combat.target == m and harms.any(func(q: Array) -> bool: return q[0] == m), "somebody steps before him: struck within 1.6 s, and chosen")
-	button(MOUSE_BUTTON_LEFT, false, _mid())
-	# one chosen farther off: the blow waits until he is there
-	await _anew()
-	var d := dummy(9.0, 20, {"hp_max": 900000.0})
+	var d := _beside(2.0, 0.5)
+	var e := _beside(2.0, -0.5)
 	await _for(0.3)
-	Combat.aim_at(d)
-	main.view.yaw = atan2(d.at.x - hero().at.x, d.at.z - hero().at.z)
-	await _for(0.3)
-	var p := _on(d)
-	mouse(p)
-	await _for(0.1)
-	blows = 0
-	button(MOUSE_BUTTON_LEFT, true, p)
+	click(_on(d), MOUSE_BUTTON_RIGHT)
 	await _for(1.0)
-	want(blows == 0 and Combat.target == d, "one farther off, clicked and held: chosen, and no blow at the air")
-	hold("forward")
-	var t := 0.0
-	while harms.is_empty() and t < 4.0:
-		await _for(F)
-		t += F
-	let("forward")
-	want(not harms.is_empty() and d.far(Combat.hero) < 3.0, "   he runs there, and it is struck as he comes (after %.1f s)" % t)
-	button(MOUSE_BUTTON_LEFT, false, p)
+	want(Combat.target == d and harms.size() == 1 and harms[0][0] == d, "one of two is struck")
+	harms.clear()
+	act("next")
+	await _for(Does.swing_of * 2.0 + 0.4)
+	want(Combat.target == e and harms.size() >= 2 and harms.all(func(q: Array) -> bool: return q[0] == e), "Tab: it goes on with the next (%d)" % harms.size())
+	harms.clear()
+	click(_on(d))
+	await _for(Does.swing_of * 2.0 + 0.4)
+	want(Combat.target == d and harms.size() >= 2 and harms.all(func(q: Array) -> bool: return q[0] == d), "a left click on the other: with him (%d)" % harms.size())
 	# a chosen one has him face it
 	await _anew()
 	d = dummy(2.0, 20, {"hp_max": 900000.0})
@@ -284,111 +378,280 @@ func _whom() -> void:
 	Combat.aim_at(d)
 	await _for(0.7)
 	want(_off(d) < 0.15, "he turns to whom he has chosen (%.2f off)" % _off(d))
-	# mouse2 held, the eye looks past him: he strikes him all the same, and turns to him for it
+	# mouse2 held, the eye looks past him
 	main.view.yaw = wrapf(atan2(d.at.x - hero().at.x, d.at.z - hero().at.z) + 1.4, -PI, PI)
 	mouse(_mid())
 	button(MOUSE_BUTTON_RIGHT, true, _mid())
 	await _for(0.6)
 	want(_off(d) > 1.0, "mouse2 held he looks where the eye looks (%.2f off)" % _off(d))
-	var at := hero().at
 	harms.clear()
-	button(MOUSE_BUTTON_LEFT, true, _mid())
-	var least := 9.0
-	for i in 20:
+	Combat.attack(true)
+	await _for(0.5)
+	var most := 0.0
+	for i in roundi(Does.swing_of * 2.0 / F):
 		await _for(F)
-		least = minf(least, _off(d))
-	want(least < 0.4 and not harms.is_empty(), "   and with mouse1 he turns to him and strikes (%.2f off)" % least)
-	want(at.distance_to(hero().at) < 1.0 and main.hands.run == Vector2.ZERO, "   both buttons held: he does not run")
-	button(MOUSE_BUTTON_LEFT, false, _mid())
+		most = maxf(most, _off(d))
+	want(most < 0.4 and harms.size() >= 2, "   but at it, he faces whom he strikes, all the time (%.2f off, %d blows)" % [most, harms.size()])
 	button(MOUSE_BUTTON_RIGHT, false, _mid())
-	# a calm one beside a chosen one far off is left alone
+	# a calm one beside a chosen one far off is left alone, and so is one who fights him: he strikes whom he chose
 	await _anew()
-	var calm := dummy(2.0, 20, {"hp_max": 900000.0})
-	d = dummy(15.0, 20, {"hp_max": 900000.0})
+	var near := dummy(2.0, 20, {"hp_max": 900000.0})
+	d = _beside(15.0, 0.4)
 	Combat.aim_at(d)
 	Combat.attack(true)
-	await _for(3.0)
-	want(harms.is_empty() and Combat.target == d, "one far off is chosen: a calm one before him is not struck in its place")
-	calm.in_fight = true
-	await _for(0.1, func() -> void: calm.in_fight = true)
-	await _for(2.5, func() -> void: calm.in_fight = true)
-	want(harms.any(func(q: Array) -> bool: return q[0] == calm) and Combat.target == d, "   but one who fights him is, and his choice stays")
-	Combat.attack(false)
-	# F
+	await _for(3.0, func() -> void: near.in_fight = true)
+	want(harms.is_empty() and Combat.target == d and Does.attacking, "one far off is chosen: who stands before him is not struck in its place")
+	# stunned it only waits
 	await _anew()
-	d = dummy(2.2, 20, {"hp_max": 900000.0})
-	hold("attack")
+	d = dummy(2.0, 20, {"hp_max": 900000.0})
+	Combat.aim_at(d)
+	Combat.attack(true)
+	await _for(0.6)
+	Combat.lay(Combat.hero, {"id": "test_stun", "of": 4.0, "bad": true, "stun": true, "src": d})
+	blows = 0
+	await _for(3.8)
+	want(blows == 0 and Does.attacking, "stunned he does not strike, and it stays on")
+	await _for(0.6)
+	want(blows == 1, "   and he strikes as soon as he may")
+
+# ---------------------------------------------------------------- what ends it
+
+func _ends() -> void:
+	await _anew()
+	var one := Trial.mob("goblin_scavenger", 1.8, 14)
+	var two := Trial.mob("goblin_scavenger", 2.4, 14)
+	for m: Unit in [one, two]:
+		Minds.begin(m as Mob)
+		m.in_fight = true
+	await _for(0.2)
+	Combat.aim_at(one)
+	Combat.attack(true)
+	Combat.fell(one, Combat.hero, {"id": "swing"})
 	await step(2)
-	want(Combat.target == d, "F chooses the nearest")
-	await _for(Does.swing_of * 2.0 + 0.8)
-	want(harms.size() == 3, "   and strikes as long as it is held (%d)" % harms.size())
-	let("attack")
-	await _for(5.0)
-	want(harms.size() == 3, "   and no longer")
-	# somebody to speak to
+	want(Combat.target == two and Does.attacking, "his foe falls: it goes on with the next that fights him")
+	harms.clear()
+	await _for(3.0)
+	want(harms.any(func(q: Array) -> bool: return q[0] == two) or two.dead, "   and he is struck")
+	if not two.dead: Combat.fell(two, Combat.hero, {"id": "swing"})
+	await step(2)
+	want(Combat.target == null and not Does.attacking, "the last one falls: it ends")
+	# one who does not fight him is left alone
 	await _anew()
-	await _talks()
+	one = Trial.mob("goblin_scavenger", 1.8, 14)
+	var calm := dummy(3.0, 20, {"hp_max": 900000.0})
+	Combat.aim_at(one)
+	Combat.attack(true)
+	Combat.fell(one, Combat.hero, {"id": "swing"})
+	await _for(4.0)
+	want(not Does.attacking and Combat.target == null and harms.all(func(q: Array) -> bool: return q[0] != calm), "   and nobody is taken who did not fight him")
+	# a frog
+	await _anew("magician")
+	var d := dummy(14.0, 20, {"hp_max": 900000.0})
+	Combat.aim_at(d)
+	Combat.attack(true)
+	await _for(1.5)
+	Combat.lay(d, {"id": "test_frog", "of": 6.0, "bad": true, "frog": true, "src": Combat.hero})
+	await _for(1.5)      # what was in the air has come down
+	harms.clear()
+	await _for(3.0)
+	want(not Does.attacking and Combat.target == d and harms.is_empty(), "turned into a frog: her wand rests, and he stays chosen")
+	click(_on(d), MOUSE_BUTTON_RIGHT)
+	await _for(2.0)
+	want(not harms.is_empty(), "   until she right clicks it herself")
+	# he mounts; and strikes from the saddle only as he is there
+	await _anew()
+	d = _beside(16.0, 0.0)
+	Mounts.owned["mount_moonstag"] = true
+	Combat.aim_at(d)
+	Combat.attack(true)
+	await _for(0.3)
+	Folk.mount("mount_moonstag")
+	await until(func() -> bool: return Folk.riding() != "", 6.0)
+	await step(2)
+	want(Folk.riding() != "" and not Does.attacking, "he mounts: it ends")
+	click(_on(d), MOUSE_BUTTON_RIGHT)
+	await _for(1.0)
+	if Combat.target != d or not Does.attacking: say("   (the click from the saddle found %s)" % (Combat.target.name if Combat.target else "nobody"))
+	Combat.aim_at(d)
+	Combat.attack(true)
+	await _for(0.5)
+	want(Does.attacking and Folk.riding() != "", "   from the saddle it can be turned on, and he rides on")
+	hold("forward")
+	var t := 0.0
+	while harms.is_empty() and t < 5.0:
+		main.view.yaw = atan2(d.at.x - hero().at.x, d.at.z - hero().at.z)
+		await _for(F)
+		t += F
+	let("forward")
+	want(not harms.is_empty() and Folk.riding() == "", "   and as he is there he is down and strikes (%.1f s)" % t)
+	# he falls
+	await _anew()
+	d = dummy(2.0, 20, {"hp_max": 900000.0})
+	Combat.aim_at(d)
+	Combat.attack(true)
+	await _for(0.5)
+	Combat.fell(Combat.hero, d)
+	await step(2)
+	want(not Does.attacking, "he falls: it ends")
+	Combat.rise(hero().at)
+	await secs(3.0)
 
 func _off(u: Unit) -> float: return absf(angle_difference(hero().yaw, atan2(u.at.x - hero().at.x, u.at.z - hero().at.z)))
 
 func _talks() -> void:
+	await _anew()
 	var who := {}
 	for q: Dictionary in Folk.list: if q.get("at") is Vector3 and str(q.get("kind", "")) == "person" and (who.is_empty() or hero().at.distance_to(q.at) < hero().at.distance_to(who.at)): who = q
 	if not want(not who.is_empty(), "somebody stands about"): return
 	var a: Vector3 = who.at
 	await tp(a.x + 2.0, a.z + 2.0, a.x, a.z)
 	await secs(1.0)
-	var p := get_viewport().get_final_transform() * View.cam.unproject_position(who.at + Vector3(0, 1.2, 0)) / Ui.unit
-	want(not Does._person(p).is_empty(), "the arrow is on %s" % who.id)
-	mouse(p)
-	await step(4)
-	var was := Does.row
-	button(MOUSE_BUTTON_LEFT, true, p)
-	await _for(1.5)
-	want(Ui.panel != "" and Does.row == was, "mouse1 on somebody speaks to them ('%s') and strikes nobody, however long it is held" % Ui.panel)
-	button(MOUSE_BUTTON_LEFT, false, p)
-	Ui.close()
-	await secs(0.3)
+	for b: MouseButton in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		var p := get_viewport().get_final_transform() * View.cam.unproject_position(who.at + Vector3(0, 1.2, 0)) / Ui.unit
+		if not want(not Does._person(p).is_empty(), "the arrow is on %s" % who.id): continue
+		mouse(p)
+		await step(4)
+		click(p, b)
+		await _for(1.0)
+		want(Ui.panel != "" and not Does.attacking, "%s on somebody speaks to them ('%s')" % ["mouse1" if b == MOUSE_BUTTON_LEFT else "mouse2", Ui.panel])
+		Ui.close()
+		await secs(0.4)
 
 # ---------------------------------------------------------------- the magician's
 
+## Presses a spell again and again, as one does, for so many seconds; gives how many went off.
+func _spells(d: Unit, secs_: float) -> int:
+	var n := [0]
+	var on := func(_u: Unit, id: String) -> void: if id == "m_fireball": n[0] += 1
+	Bus.it.cast_done.connect(on)
+	for i in roundi(secs_ / F):
+		if i % 4 == 0 and Does.soon("m_fireball") <= Does.KEPT: Combat.use("m_fireball")
+		Combat.hero.power = Combat.hero.power_max
+		await _for(F)
+	Bus.it.cast_done.disconnect(on)
+	if d.dead: say("   it fell meanwhile")
+	return n[0]
+
 func _wand() -> void:
+	var paces := {}
+	for two: bool in [true, false]:
+		var what := "staff" if two else "wand"
+		await _anew("magician")
+		_be("magician", 20, two, "rare")
+		var d := dummy(16.0, 20, {"hp_max": 900000.0})
+		await _for(0.4)
+		click(_on(d), MOUSE_BUTTON_RIGHT)
+		var every := float(Does.num("m_wand").every)
+		await _for(every * 4.0 + 1.0)
+		paces[what] = [every, float(Does.num("m_wand").min)]
+		want(Combat.target == d and harms.size() in [4, 5] and harms.all(func(q: Array) -> bool: return q[1] == "m_wand"), "%s: right clicked at 16 m, %d bolts, one each %.2f s, %.0f harm at least" % [what, harms.size(), every, Does.num("m_wand").min])
+		# a spell pressed as it is due goes first
+		var late := 0
+		for n in 6:
+			await _for(randf_range(0.2, 1.5))
+			Does.swing_t = 99.0
+			Does.shared = [0.0, 1.3]
+			Combat.hero.power = Combat.hero.power_max
+			if not Combat.use("m_fireball") or Combat.hero.cast.get("id", "") != "m_fireball": late += 1
+			harms.clear()
+			var row := Does.row
+			while not Combat.hero.cast.is_empty(): await step()
+			if Does.row > row: late += 10
+			await _for(1.2)
+		want(late == 0, "   a spell pressed as the bolt is due begins in the same frame, and no bolt goes while she casts (%d)" % late)
+		harms.clear()
+		await _for(every + 1.5)
+		want(harms.any(func(q: Array) -> bool: return q[1] == "m_wand"), "   and between spells it goes on by itself")
+		# spell after spell: none lost to the wand
+		var with := await _spells(d, 14.0)
+		Combat.attack(false)
+		await _for(2.0)
+		var without := await _spells(d, 14.0)
+		want(with >= without, "   spell after spell for 14 s: %d with it on, %d without" % [with, without])
+	want(paces.staff[0] > paces.wand[0] and paces.staff[1] > paces.wand[1], "the wand is quick and weak, the staff slow and strong (%s)" % str(paces))
+	# a spell begins none
 	await _anew("magician")
 	var d := dummy(16.0, 20, {"hp_max": 900000.0})
-	main.view.yaw = atan2(d.at.x - hero().at.x, d.at.z - hero().at.z)
+	Combat.aim_at(d)
 	await _for(0.4)
-	mouse(_mid())
-	button(MOUSE_BUTTON_LEFT, true, _mid())
-	await _for(Does.num("m_wand").every * 3.0 + 1.2)
-	want(Combat.target == d and harms.size() in [3, 4], "the magician's mouse1 is her wand: held, %d bolts at who stands where she looks" % harms.size())
-	button(MOUSE_BUTTON_LEFT, false, _mid())
-	await _for(3.0)
-	harms.clear()
-	await _for(4.0)
-	want(harms.is_empty(), "   let go it stops")
-	want(Combat.use("m_fireball"), "   a Fireball")
+	want(Combat.use("m_fireball"), "a Fireball")
 	await _for(7.0)
-	want(harms.all(func(q: Array) -> bool: return q[1] != "m_wand"), "   and no bolt of the wand after it by itself")
-	button(MOUSE_BUTTON_LEFT, true, _mid())
-	await _for(0.6)
-	harms.clear()
-	want(Combat.use("m_fireball") or not Combat.hero.cast.is_empty() or not Does._next.is_empty(), "   held, she casts in between")
-	await _for(5.0)
-	want(harms.any(func(q: Array) -> bool: return q[1] == "m_fireball") and harms.any(func(q: Array) -> bool: return q[1] == "m_wand"), "   and both come (%s)" % str(harms.map(func(q: Array) -> String: return q[1])))
-	button(MOUSE_BUTTON_LEFT, false, _mid())
-	await _anew("magician")
-	button(MOUSE_BUTTON_LEFT, true, _mid())
-	await step(2)
-	want(hero().one.has("deed") and Combat.target == null, "   nobody there: a spark into the air")
-	await _for(3.0)
-	want(harms.is_empty(), "   that harms nobody")
-	button(MOUSE_BUTTON_LEFT, false, _mid())
+	want(not Does.attacking and harms.all(func(q: Array) -> bool: return q[1] != "m_wand"), "   and no bolt of the staff after it by itself")
+	# a place for a spell is set down with the press
+	Sheet.set_level(40)
+	Sheet.learn_all()
+	Combat.hero.power = Combat.hero.power_max
+	Combat.aim_at(null)
+	if want(Combat.use("m_blizzard") and Combat.aiming() == "m_blizzard", "she aims a Blizzard"):
+		var p := _on(d) + Vector2(0, 20)
+		mouse(p)
+		await step(2)
+		button(MOUSE_BUTTON_LEFT, true, p)
+		await step()
+		want(Combat.aiming() == "" and Combat.hero.cast.get("id", "") == "m_blizzard" and Combat.target == null, "   the press sets it down, and chooses nobody")
+		button(MOUSE_BUTTON_LEFT, false, p)
+		await step(2)
+		want(not Combat.hero.cast.is_empty() and Combat.target == null, "   nor does the letting go")
 
 # ---------------------------------------------------------------- he runs
 
 func _runs() -> void:
 	await _anew()
 	var a := hero().at
+	# both buttons: where the eye looks, whichever went down first
+	for L: Array in [[MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT], [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_LEFT]]:
+		await _anew()
+		var d := _beside(14.0, 0.8)
+		Combat.aim_at(d)
+		await step(2)
+		mouse(_mid())
+		await step(4)
+		a = hero().at
+		button(L[0], true, _mid())
+		await step(3)
+		button(L[1], true, _mid())
+		await step()
+		want(main.hands.run.y > 0.9, "both buttons: he runs in the same frame")
+		await secs(0.5)
+		_moves(Vector2(120, 0), _mid() * Ui.unit)
+		await secs(0.5)
+		var gone := hero().at - a
+		want(gone.length() > 3.5 and absf(angle_difference(hero().yaw, main.view.yaw)) < 0.1, "   %.1f m in a second, and he goes where the eye looks (%.2f off)" % [gone.length(), angle_difference(hero().yaw, main.view.yaw)])
+		button(L[0], false, _mid())
+		await secs(0.4)
+		var b := hero().at
+		await secs(0.4)
+		want(b.distance_to(hero().at) < 0.1, "   one let go he stands")
+		button(L[1], false, _mid())
+		await step(3)
+		want(Combat.target == d and not Does.attacking and not main.hands._hid, "   and it was no click on anybody")
+	# the left one alone drawn while he runs: the eye turns, and he keeps his way
+	for q: Array in [["forward", MOUSE_BUTTON_LEFT], ["autorun", MOUSE_BUTTON_LEFT], ["forward", MOUSE_BUTTON_MIDDLE]]:
+		await _anew()
+		mouse(_mid())
+		if q[0] == "autorun": act("autorun")
+		else: hold(q[0])
+		await secs(0.6)
+		var way := hero().way()
+		var eye: float = main.view.yaw
+		button(q[1], true, _mid())
+		var most := 0.0
+		for i in 14:
+			_moves(Vector2(28, 0), _mid() * Ui.unit)
+			await step()
+			most = maxf(most, absf(angle_difference(way, hero().way())))
+		button(q[1], false, _mid())
+		await secs(0.4)
+		most = maxf(most, absf(angle_difference(way, hero().way())))
+		want(absf(angle_difference(eye, main.view.yaw)) > 0.6 and most < 0.03, "%s, and %s drawn: the eye turns %.2f, his way %.3f" % [q[0], "mouse1" if q[1] == MOUSE_BUTTON_LEFT else "the wheel", absf(angle_difference(eye, main.view.yaw)), most])
+		button(MOUSE_BUTTON_RIGHT, true, _mid())
+		await secs(0.4)
+		want(absf(angle_difference(main.view.yaw, hero().way())) < 0.1, "   and with mouse2 he goes where the eye looks again")
+		button(MOUSE_BUTTON_RIGHT, false, _mid())
+		main.hands.autorun = false
+		if q[0] != "autorun": let(q[0])
+	await _anew()
+	a = hero().at
 	button(MOUSE_BUTTON_XBUTTON1, true, _mid())
 	button(MOUSE_BUTTON_XBUTTON1, false, _mid())
 	await secs(1.0)
@@ -514,11 +777,11 @@ func _dodge() -> void:
 	want(hero().dash.is_empty() and not hero().rush.is_empty(), "   and no dodge breaks that")
 	await _for(1.5)
 	want(harms.any(func(q: Array) -> bool: return q[1] == "w_charge"), "   it lands")
-	# held, he strikes on after it
+	# he strikes on after it
 	await _anew()
 	d = dummy(2.0, 20, {"hp_max": 900000.0})
 	Combat.aim_at(d)
-	hold("attack")
+	Combat.attack(true)
 	await _for(1.0)
 	act("dodge")
 	await _for(0.4)
@@ -528,8 +791,7 @@ func _dodge() -> void:
 	await _for(0.8)
 	let("forward")
 	await _for(Does.swing_of)
-	let("attack")
-	want(not harms.is_empty(), "mouse1 held through a dodge: he strikes on as he is back")
+	want(not harms.is_empty() and Does.attacking, "through a dodge it stays on: he strikes as he is back")
 
 # ---------------------------------------------------------------- a charge from the air
 

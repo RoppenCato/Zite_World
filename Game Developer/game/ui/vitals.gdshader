@@ -1,15 +1,14 @@
 shader_type canvas_item;
-// The bows round him (src/ui/vitals.gd): health and under it rage or mana at his left, his next strike at his right. Glass, a fine line of gold, and light in it. All in units of the glass. After the bows of Robin's survival game.
+// The bows beside him (src/ui/vitals.gd): health and under it rage or mana at his left. Glass, a fine line of gold, and light in it. All in units of the glass. After the bows of Robin's survival game.
 
 uniform vec2 box;              // how large this piece of the glass is; he stands in its middle
 uniform float r = 110.0;       // how far from him the bow of health runs
 uniform float reach = 70.0;    // half as long as it is
-uniform vec4 now;              // health, what was his before the blow, power, the strike: 0 to 1
-uniform vec4 seen;             // how much is seen of health, of power, of the strike; w: a beat of light on health
-uniform vec4 more;             // what shields him, of his health; how brightly the strike is ready; how low he is (0 to 1); w: time
+uniform vec4 now;              // health, what was his before the blow, power: 0 to 1
+uniform vec4 seen;             // how much is seen of health, of power; w: a beat of light on health
+uniform vec4 more;             // what shields him, of his health; z: how low he is (0 to 1); w: time
 uniform vec3 health : source_color = vec3(0.24, 0.80, 0.42);
 uniform vec3 power : source_color = vec3(0.94, 0.33, 0.23);
-uniform vec3 strike : source_color = vec3(1.0, 0.94, 0.75);
 
 float grain(vec2 p) {
 	vec2 i = floor(p);
@@ -63,9 +62,6 @@ void fragment() {
 		one.a *= seen.x;
 		two.a *= seen.y;
 		c = over(two, one);
-	} else {
-		c = bow(vec2(-atan(p.y, p.x) * r, far), 6.5, reach * 0.80, now.w, 0.0, 0.0, strike, more.y);
-		c.a *= seen.z;
 	}
 	COLOR = c;
 }

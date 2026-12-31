@@ -441,7 +441,7 @@ static func _takes_right(c: Control, p: Vector2) -> bool:
 
 # ---------------------------------------------------------------- keys
 
-static var words_for := {"forward": "Forward", "back": "Back", "left": "To the left", "right": "To the right", "jump": "Jump", "dodge": "Dodge", "use": "Use, talk", "next": "Next enemy", "attack": "Nearest enemy, attack", "autorun": "Run by itself", "mount": "Mount", "sit": "Sit", "home": "Homeward Charm"}
+static var words_for := {"forward": "Forward", "back": "Back", "left": "To the left", "right": "To the right", "jump": "Jump", "dodge": "Dodge", "use": "Use, talk", "next": "Next enemy", "attack": "Attack, on and off", "autorun": "Run by itself", "mount": "Mount", "sit": "Sit", "home": "Homeward Charm"}
 
 ## A key with Shift is its code with KEY_MASK_SHIFT.
 static func _action(n: String, key: int, words: String) -> void:

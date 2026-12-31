@@ -7,17 +7,7 @@ static func me() -> Unit: return Combat.hero
 
 # ---------------------------------------------------------------- the common parts
 
-## to null: into the air, the way she looks.
 static func spark(W: Dictionary, to: Unit) -> void:
-	if to == null:
-		var way: float = Main.it.view.yaw
-		var u := Vector3(sin(way), 0, cos(way))
-		Moves.play("swing", {"to": me().at + u * 10.0, "on": func() -> void:
-			var from := Hero.it.spot("tip")
-			var far := 14.0 * World.clear(from, from + u * 14.0)
-			Feel.sound("m_wand_cast", null, 0.5, 1.0, "spark")
-			Fx.play("m_wand_fly", {"from": from, "to": from + u * far, "t": far / float(W.get("speed", 24.0)), "level": Sheet.level, "school": W.school})})
-		return
 	Moves.play("swing", {"to": to, "on": func() -> void:
 		if to.dead: return
 		Feel.sound("m_wand_cast", null, 0.5, 1.0, "spark")
@@ -187,7 +177,6 @@ func m_overload(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 	Does.spark(Does.most)
 
 func m_crystal_tomb(N: Dictionary, _to: Unit, _at: Vector3) -> void:
-	Does.attacking = false
 	for a in me().auras.duplicate(): if a.get("bad") and (a.get("stun") or a.get("root") or a.get("slow") or a.has("dot")): Combat.lift(me(), a.id)
 	Warrior.own(N, {"sealed": true, "still": true, "fx": Fx.play("m_crystal_tomb_aura", {"unit": me(), "t": float(N.own[0].of), "level": N.level}),
 		"on_end": func(_u: Unit, _how: String) -> void:

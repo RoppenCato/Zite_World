@@ -266,13 +266,13 @@ static func ability(id: String, rank := 0, foot := "") -> Dictionary:
 	var ranks: Array = a.get("ranks", [])
 	var q := {"title": a.get("name", id), "colour": UiLook.legible(UiLook.hue(str(a.get("school", "physical"))), false), "right": "Rank %d" % rank if ranks.size() > 1 else "", "text": Rules.words(id, rank), "foot": foot, "sub": school(a), "lines": []}
 	if q.text == "": q.text = a.get("text", "")
-	if foot == "" and a.get("kind", "") == "swing" and Sheet.level < 6: q.foot = "Hold the left mouse button to strike; %s chooses a foe" % Ui.key_of("next")
+	if foot == "" and a.get("kind", "") == "swing" and Sheet.level < 6: q.foot = "Right click a foe to begin; %s chooses the next" % Ui.key_of("next")
 	var l: Array = q.lines
 	var kind := str(a.get("kind", ""))
 	if kind == "passive": l.append({"l": "Always at work", "colour": "dim"})
 	else:
 		var cost := float(n.get("cost", 0))
-		var how := "With the left mouse button" if kind == "swing" else "At once"
+		var how := "Goes on by itself" if kind == "swing" else "At once"
 		if kind == "channel": how = "Held for %s s" % num(float(n.get("cast", 0)) if float(n.get("cast", 0)) > 0.0 else float((a.get("goes", {}) as Dictionary).get("of", 0)))
 		elif float(n.get("cast", 0)) > 0.0: how = "%.1f s to cast" % float(n.cast)
 		var far := float(n.get("range", 0))

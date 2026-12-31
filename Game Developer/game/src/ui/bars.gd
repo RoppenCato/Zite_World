@@ -119,12 +119,6 @@ func _draw() -> void:
 		var w := (W - 6.0) * 0.5
 		_thin(Rect2(L, y, w, 16.0), U.hp, U.hp_max, UiLook.hue("health") if U.share() > 0.28 else Color("f0503c").lerp(Color("ff9a80"), 0.5 + 0.5 * sin(_t * 7.0)), U.shield)
 		if U.power_max > 0.0: _thin(Rect2(L + w + 6.0, y, w, 16.0), U.power, U.power_max, UiLook.hue(U.power_kind if U.power_kind else "mana"), 0.0)
-	var s := Combat.swing()
-	if _thin_() and s.get("on", false) and float(s.get("of", 0)) > 0.0:
-		var k := clampf(float(s.t) / float(s.of), 0.0, 1.0)
-		var r := Rect2(L, y - 11.0, W, 6.0)
-		UiLook.bar(self, r, k, UiLook.hue("swing"), 0.0, false)
-		UiLook.put(self, "spark", Vector2(r.position.x + W * k, r.get_center().y), 14.0, Color(1, 0.95, 0.8, 0.9))
 	_charges(L + W * 0.5, y - (25.0 if _thin_() else 1.0))
 	if _cast: _casting(L + W * 0.5, y - (53.0 if _thin_() else 26.0))      # one place, charges or none
 
@@ -140,6 +134,7 @@ func _place(i: int) -> void:
 	r = r.grow(-2.0 * p)
 	var q := {}
 	var glow := false
+	var goes := false
 	if id and i != _held:
 		var w := Combat.ready(raw(i))
 		var left := float(w.get("left", 0.0))
@@ -155,11 +150,13 @@ func _place(i: int) -> void:
 		if not w.get("near", true): q.tint = Color(1.0, 0.36, 0.32)
 		if not w.get("can", true) and left <= 0.0: q.dim = true
 		glow = w.get("glow", false) and left <= 0.0
+		goes = w.get("on", false)
 		var was: float = _ready.get(i, 0.0)
 		if was > 0.0 and left <= 0.0 and float(w.get("of", 0.0)) > 1.6: _flash[i] = 1.0
 		_ready[i] = left
 	else: _ready.erase(i)
 	if glow: UiBox.nine(get_canvas_item(), "cell_glow", r.grow(16.0 * PX / 56.0), Color(1.0, 0.82, 0.30, 0.75 + 0.25 * sin(_t * 6.0)))
+	elif goes: UiBox.nine(get_canvas_item(), "cell_glow", r.grow(12.0 * PX / 56.0), Color(UiLook.hue("head"), 0.42 + 0.08 * sin(_t * 1.6)))      # his attack goes on: a quiet light, no clock (Robin)
 	UiCells.draw_place(self, r, q, i == _over)
 	var k := Ui.key_of(("bar_%d" % (i + 1)) if i < 12 else ("bar2_%d" % (i - 11)))
 	var label := UiBars.short(k)

@@ -1,0 +1,195 @@
+diff --git a/Game Developer/game/src/combat/heard.gd b/Game Developer/game/src/combat/heard.gd
+--- a/Game Developer/game/src/combat/heard.gd
++++ b/Game Developer/game/src/combat/heard.gd
+@@ -85,11 +85,18 @@
+ const SWINGS := {"sword": ["swing_light", 0.07, 0.15], "axe": ["swing_blunt", 0.09, 0.15], "mace": ["swing_blunt", 0.09, 0.17], "greatsword": ["swing_heavy", 0.11, 0.19], "greataxe": ["swing_great", 0.17, 0.29], "greatmace": ["swing_great", 0.17, 0.32]}
+ ## What it says on a body; a sword and all else: strike_flesh.
+ const BITES := {"axe": "strike_flesh_axe", "mace": "strike_flesh_mace", "greatsword": "strike_flesh_heavy", "greataxe": "strike_flesh_heavy", "greatmace": "strike_flesh_maul"}
++## What strikes all round again and again: only its own short sound for each, not the whole blow of the weapon twice every half second (Melvin, SD, 2026-12-31: drop 18).
++const WHIRLS := ["w_bladestorm", "w_steelstorm"]
++## His other hand: the same sounds, softer and a little higher, so that the ear tells the two apart.
++const OFF := [0.6, 1.07]
+ static func swing(loud := 0.8, lands := 0.0, off := false) -> void:
+ 	var S: Array = SWINGS.get(Hero.it.arms_l if off else Hero.it.arms, SWINGS.sword)
+ 	var pitch := clampf(float(S[2]) / lands, 0.85, 1.12) if lands > 0.0 else 1.0
+ 	if lands > float(S[2]) * 1.2: loud *= 1.25      # the third of a row, with all of him behind it
+ 	var wait := lands - 0.035 - float(S[1]) / pitch      # a hair before the hit, or the hit hides it
++	if off:
++		loud *= OFF[0]
++		pitch *= OFF[1]
+ 	if wait < 0.02: play(S[0], null, loud, pitch, "swish")
+ 	else: Combat.later(wait, func() -> void: play(S[0], null, loud, pitch, "swish"))
+ 
+@@ -99,16 +106,20 @@
+ 	if id == "m_wand" and mine and Hero.it.grip == "staff": id = "m_staff"
+ 	var among := int(how.get("among", 0))
+ 	var loud := (1.0 if mine else 0.7) * (1.0 if among == 0 else 0.6)
+-	if how.school == "physical":
++	var whirls := id in WHIRLS and Snd.has(id + "_hit")
++	if whirls:      # one of a beat after the other, or the ear takes them for one
++		if among < 4: Combat.later(0.035 * among, func() -> void: play(id + "_hit", at, loud))
++	elif how.school == "physical":
+ 		if among < 2:
+ 			var m := met(u)
+-			play(BITES.get(Hero.it.arms_l if how.get("off") else Hero.it.arms, "strike_flesh") if m == "flesh" and mine else "strike_" + m, at, loud, 1.0, "hit")
+-			var own := id + "_hit" if Snd.has(id + "_hit") else id
++			if how.get("off"): loud *= OFF[0]
++			play(BITES.get(Hero.it.arms_l if how.get("off") else Hero.it.arms, "strike_flesh") if m == "flesh" and mine else "strike_" + m, at, loud, OFF[1] if how.get("off") else 1.0, "hit")
++			var own := id + "_foe" if Snd.has(id + "_foe") else id + "_hit" if Snd.has(id + "_hit") else id      # _foe: where _hit is the whole of it, once (Faultline)
+ 			if id != "swing" and Snd.has(own) and not how.get("heard"): play(own, at, loud)
+ 	elif among < 3:
+ 		var own := name_of(id + "_hit")
+ 		if Snd.has(own) and not (among > 0 and own == LIKE.get(id + "_hit", "")): play(own, at, loud)
+-	if how.crit and among < 2: play("crit", at, 0.85 * loud)
++	if how.crit and among < 2: play("crit", at, (0.45 if whirls else 0.85) * loud)
+ 
+ static func _hit(_src: Unit, dst: Unit, n: float, how: Dictionary) -> void:
+ 	var him := dst == Combat.hero
+diff --git a/Game Developer/game/src/combat/warrior.gd b/Game Developer/game/src/combat/warrior.gd
+--- a/Game Developer/game/src/combat/warrior.gd
++++ b/Game Developer/game/src/combat/warrior.gd
+@@ -100,10 +100,13 @@
+ 	shout(N)
+ func w_iron_skin(N: Dictionary, _to: Unit, _at: Vector3) -> void: shout(N, {"fx": Fx.play("w_iron_skin_aura", {"unit": me()})})
+ ## He walks, slower than anything else makes him, and breathes. Nothing takes that off him; Charge and the dodge end it, and the healing with it (Extras.dodged).
+-const BREATHES := 2.0              ## seconds a breath takes
++const BREATHES := 2.4              ## seconds a breath takes, as in his walk (breathe_walk, Percy, AD: in 0.96 s, out from 1.1)
+ func w_second_wind(N: Dictionary, _to: Unit, _at: Vector3) -> void:
+-	shout(N, {"text": "You get your breath back: you heal, and walk 60 % slower. Charge or a dodge ends it.", "fx": Fx.play("w_second_wind_aura", {"unit": me(), "t": float(N.own[0].of)}), "on_end": func(_u: Unit, _how: String) -> void: Combat.never("breath")})
+-	for i in roundi(float(N.own[0].of) / BREATHES): Combat.later(0.25 + i * BREATHES, func() -> void: Heard.play("w_second_wind_breath", null, 0.9, 1.0, "water_breath"), "breath")
++	var air := "w_second_wind_breath" + ("_f" if Heard.sex() == "f" else "")
++	shout(N, {"text": "You get your breath back: you heal, and walk 60 % slower. Charge or a dodge ends it.", "fx": Fx.play("w_second_wind_aura", {"unit": me(), "t": float(N.own[0].of)}), "on_end": func(_u: Unit, how: String) -> void:
++		Combat.never("breath")
++		if how != "over": Snd.cut(air, 0.15)})
++	for i in roundi(float(N.own[0].of) / BREATHES): Combat.later(0.05 + i * BREATHES, func() -> void: Heard.play(air, null, 1.0 - 0.12 * i, 1.0, "water_breath"), "breath")      # each calmer than the last
+ func w_aegis(N: Dictionary, _to: Unit, _at: Vector3) -> void: shout(N, {"fx": Fx.play("w_aegis_aura", {"unit": me(), "r": 1.9})})
+ 
+ ## He is there: over the ground, not through it. What stops him on the way takes the blow from him, not the rage.
+@@ -186,11 +189,17 @@
+ 	Feel.sound(id + "_cast", null, 1.0, 1.0, "shout_charge")
+ 	var loop := id + "_loop" if Snd.has(id + "_loop") else "w_steelstorm_loop"
+ 	Heard.on(loop)
++	var ticks := roundi(float(G.of) / float(G.every))
++	var beat := [0]      # one turn of the blade to each beat, loudest a hair before the blow; so with Snd.play, at its own pitch
++	if Snd.has(id + "_turn"): Snd.play(id + "_turn", 0.9)
+ 	own(N, {"of": float(G.of), "tick": float(G.every), "free": true, "spins": true, "text": text, "fx": fx,
+ 		"on_tick": func(_u: Unit, _a: Dictionary) -> void:
++			beat[0] += 1
++			if Snd.has(id + "_turn") and beat[0] < ticks: Snd.play(id + "_turn", 0.9)
+ 			for q in round_(M, 1.0, 0.0, 0.0, {"feel": feel}): Combat.throw(q, me().at, metres),
+ 		"on_end": func(_u: Unit, _how: String) -> void:
+ 			Heard.off(loop)
++			if Snd.has(id + "_end"): Heard.play(id + "_end")
+ 			Hero.it.whirls = minf(Hero.it.whirls, 0.05)})
+ 
+ func w_titan(N: Dictionary, _to: Unit, _at: Vector3) -> void:
+diff --git a/Game Developer/game/src/combat/extras.gd b/Game Developer/game/src/combat/extras.gd
+--- a/Game Developer/game/src/combat/extras.gd
++++ b/Game Developer/game/src/combat/extras.gd
+@@ -196,7 +196,10 @@
+ 		if how.school == "fire" and on("ember_heart"): Combat.gain(h.power_max * float(on("ember_heart").v) / 100.0)
+ 		return
+ 	if how.get("proc"): return
+-	if _due.get("id", "") == how.id: _due_heals += n * float(_due.w) / 100.0
++	if _due.get("id", "") == how.id:
++		_due_heals += n * float(_due.w) / 100.0
++		if not _due.has("heard"): Heard.play("executioner_blow", to.chest())      # once, however many it strikes
++		_due.heard = true
+ 	if not died and n > 0.0 and how.school == "physical" and on("weapon_lore") and _with(how, "mace") and _luck(float(on("weapon_lore").v)):
+ 		Combat.lay(to, {"id": "dazed", "name": "Dazed", "icon": "weapon_lore", "of": float(on("weapon_lore").stun), "stun": true, "bad": true, "src": h})
+ 	var skill: bool = how.id != "swing" and how.id != "m_wand"
+@@ -309,6 +312,7 @@
+ static func felled(u: Unit, _how: Dictionary) -> void:
+ 	var X := on("executioner")
+ 	if X and _once_in("executioner", float(X.every)):
++		Heard.play("executioner_ready")
+ 		var on_l := Fx.play("executioner_aura", {"unit": other()}) if Hero.it.twin else null
+ 		_give(X.aura.merged({"on_end": func(_u: Unit, _how: String) -> void: _out(on_l), "school": "physical", "heals": float(X.w), "fx": Fx.play("executioner_aura", {"unit": me()}),
+ 		"text": "Your next main ability does %s %% more damage and heals you for %s %% of it." % [Rules.num(float(X.v)), Rules.num(float(X.w))]}, true))
+@@ -376,8 +380,11 @@
+ 	if C.is_empty() or not _luck(float(C.chance)): return
+ 	var h := me()
+ 	var a := h.aura("cold_blood")
+-	if a: a.left = a.of
+-	else: _give(C.aura.merged({"school": "frost", "fx": Fx.play("cold_blood_aura", {"unit": h, "t": 0.0}),
++	if a:
++		a.left = a.of
++		return
++	Heard.play("cold_blood_on")
++	_give(C.aura.merged({"school": "frost", "fx": Fx.play("cold_blood_aura", {"unit": h, "t": 0.0}),
+ 		"text": "%s %% of your mana comes back over %s s.%s" % [Rules.num(float(C.v)), Rules.num(float(C.of)), " Frozen Heart: %s %% more armour." % Rules.num(Talents.of("frozen_heart")) if Sheet.talent("frozen_heart") > 0 else ""]}, true))
+ 
+ ## A Frostbolt has struck: icicles gather beside him. What waited there flies with this one.
+diff --git a/Game Developer/game/src/combat/called.gd b/Game Developer/game/src/combat/called.gd
+--- a/Game Developer/game/src/combat/called.gd
++++ b/Game Developer/game/src/combat/called.gd
+@@ -239,6 +239,7 @@
+ 		node.position = at
+ 		_a = atan2(from.x - to.at.x, from.z - to.at.z)
+ 		fx = Fx.play("wild_phoenix_aura", {"unit": self, "level": Sheet.level, "school": "fire"})
++		if Snd.has("wild_phoenix_loop"): hums("wild_phoenix_loop", to.at)
+ 	func chest() -> Vector3: return at
+ 	func head() -> Vector3: return at
+ 	func spot(_what: String) -> Vector3: return at
+@@ -275,6 +276,7 @@
+ 	func done() -> void:
+ 		super()
+ 		Fx.play("wild_phoenix_hit", {"at": at, "level": Sheet.level, "school": "fire"})      # and it goes up in its own fire
++		Heard.play("wild_phoenix_end", at)
+ 		node.queue_free()
+ 
+ # ---------------------------------------------------------------- the ring that shows where it will fall
+diff --git a/Game Developer/game/src/combat/dawnling.gd b/Game Developer/game/src/combat/dawnling.gd
+--- a/Game Developer/game/src/combat/dawnling.gd
++++ b/Game Developer/game/src/combat/dawnling.gd
+@@ -201,7 +201,9 @@
+ 	_from = at
+ 	match what:
+ 		"somersault": _sound("dawnling_happy")
+-		"loops": _sound("dawnling_wing", 0.6)
++		"loops":
++			_sound("dawnling_wing", 0.6)
++			if flames(): _sound("dawnling_sunfire_wing", 0.6)
+ 		"sleeps": _sound("dawnling_sleep", 0.5)
+ 		"chases":
+ 			_fly = Butterfly.new()
+@@ -214,6 +216,10 @@
+ 	_met = u
+ 	_scared = AFRAID
+ 	_begins("hides")
++
++func _burst(s: String) -> void:
++	_sound("dawnling_breath_" + s, 0.6)
++	if flames(): _sound("dawnling_sunfire_breath", 0.6)
+ 
+ func _sound(n: String, loud := 0.8, pitch := 1.0) -> void: if Snd.has(n): Snd.at(n, at, loud, pitch)
+ 
+@@ -444,6 +450,7 @@
+ 	fig.scale = Vector3.ONE * _size * (1.0 if own else LONG)
+ 	if flames() != (_fire != null):
+ 		if _fire: _fire.stop()
++		else: _sound("dawnling_sunfire_on")
+ 		_fire = Fx.play("dawnling_sunfire_aura", {"unit": self, "school": "fire", "level": Sheet.level}) if flames() else null
+ 	if _hue != breathes():      # it takes after him
+ 		_hue = breathes()
+@@ -531,7 +538,7 @@
+ 	_breathes = float(B.every)
+ 	if fig.has("breath"): fig.one("breath", 1.23 if own else 0.85)
+ 	var leaves := 0.57 if own else 0.22
+-	Combat.later(leaves - 0.1, func() -> void: if it == self: _sound("dawnling_breath_" + str(B.school), 0.6))
++	Combat.later(leaves - 0.1, func() -> void: if it == self: _burst(str(B.school)))
+ 	Combat.later(leaves, func() -> void:
+ 		if it != self or to.dead: return
+ 		Fx.play("dawnling_breath_" + str(B.school), {"from": spot("mouth"), "to": to, "t": 0.22, "school": B.school, "level": Sheet.level})
+diff --git a/Game Developer/game/src/hero.gd b/Game Developer/game/src/hero.gd
+--- a/Game Developer/game/src/hero.gd
++++ b/Game Developer/game/src/hero.gd
+@@ -760,7 +760,7 @@
+ func _whirls(dt: float) -> void:
+ 	if whirls > 0.0:
+ 		whirls -= dt
+-		_spin_v = toward(_spin_v, 14.5, 8.0, dt)
++		_spin_v = toward(_spin_v, TAU / 0.5 if Combat.hero.has("w_bladestorm") else 14.5, 8.0, dt)      # Bladestorm: one turn to each blow
+ 		_spun += _spin_v * dt
+ 		if whirls <= 0.0 or fig.has_clip("spin_loop") and not twin: _spun = fposmod(_spun, TAU)
+ 	elif _spun > 0.0:

@@ -338,22 +338,27 @@ static func _lose(u: Unit) -> void:
 static func _auras(u: Unit, dt: float) -> void:
 	if u.auras.is_empty() or u.dead: return
 	for a in u.auras.duplicate():
+		if not a in u.auras: continue
 		if a.has("tick"):
-			a.t -= dt
-			while a.t <= 0.0001 and not u.dead:
-				a.t += float(a.tick) / (1.0 + float(a.get("quick", 0.0)))
+			var every := float(a.tick) / (1.0 + float(a.get("quick", 0.0)))
+			a.t -= dt if a.of <= 0.0 else minf(dt, maxf(0.0, a.left))
+			while a.t <= 0.0001 and not u.dead and a in u.auras:
+				a.t += every
 				_beat(u, a)
-				if a.of > 0.0 and a.left - dt <= 0.0: break
+			if a.of > 0.0 and a.left <= dt and a.has("dot") and a.get("src") == hero and not u.dead and a in u.auras and a.t < every * 0.98: _bite(u, a, 1.0 - a.t / every)      # it ends between two bites: the last is a part of one
 		if u.dead: return
 		if a.of <= 0.0: continue
 		a.left -= dt
 		if a.left <= 0.0 and a in u.auras: _off(u, a, "over")
 
+## What burns or bleeds bites; part: so much of a bite.
+static func _bite(u: Unit, a: Dictionary, part := 1.0) -> void:
+	var B: Dictionary = Rules.bite(a, dice, part) if a.get("src") == hero else {"amount": float(a.dot) * int(a.get("stacks", 1)) * part, "crit": false}
+	harm(a.get("src"), u, B.amount, {"id": a.id, "school": a.school, "dot": true, "crit": B.crit, "bleed": a.get("bleed", false)})
+
 static func _beat(u: Unit, a: Dictionary) -> void:
 	var n := int(a.get("stacks", 1))
-	if a.has("dot"):
-		var B: Dictionary = Rules.bite(a, dice) if a.get("src") == hero else {"amount": float(a.dot) * n, "crit": false}
-		harm(a.get("src"), u, B.amount, {"id": a.id, "school": a.school, "dot": true, "crit": B.crit, "bleed": a.get("bleed", false)})
+	if a.has("dot"): _bite(u, a)
 	if a.has("heal_pct"): heal(a.get("src", u), u, u.hp_max * float(a.heal_pct) / 100.0, {"id": a.id, "dot": true, "school": a.school})
 	if a.has("hot"): heal(a.get("src", u), u, float(a.hot) * n, {"id": a.id, "dot": true})
 	if a.has("power"): gain(float(a.power) * n)

@@ -248,18 +248,21 @@ func stand(tree: String, level: int, good := false) -> void:
 	if level >= 20: Sheet.gear.trinket1 = Items.make("trk_old_medal")
 	if level >= 46: Sheet.gear.trinket1 = Items.make("trk_giants_belt_buckle")
 	spend(tree)
+	if Sheet.two_great() and not args.has("one"): Sheet.gear.offhand = Items.make(Sheet.gear.weapon.id, Sheet.gear.weapon.rarity)      # the word one: without it
 	Sheet.learn_all()
+	if args.has("without"): Sheet.known.erase(args.without)      # without=w_bladestorm: what a skill is worth to him
 	Sheet.stale()
 
 ## Points as a sensible player sets them: down his tree as deep as it lets him, in each row first what something below needs, then what is left of it, then the second tree.
+const BEST := ["quick_spark"]      ## what nobody would leave out: a fifth off every Fireball's casting
 func spend(tree: String) -> void:
 	for tr: String in [tree, SECOND[tree]]:
 		var L: Array = Data.table("talents")[tr].talents
 		var leads := {}
 		for q: Dictionary in L: if q.get("needs", "") != "": leads[q.needs] = true
 		var by_row := {}
-		for first: bool in [true, false]:
-			for q: Dictionary in L: if leads.has(q.id) == first: by_row.get_or_add(int(q.row), []).append(q)
+		for first: int in [0, 1, 2]:
+			for q: Dictionary in L: if (0 if q.id in BEST else 1 if leads.has(q.id) else 2) == first: by_row.get_or_add(int(q.row), []).append(q)
 		var again := true
 		while again and Sheet.points_free() > 0:
 			again = false
@@ -699,11 +702,12 @@ func _trees() -> void:
 			stand(tr, l, true)
 			var P: float = Sheet.stats().power
 			var a := _dps(tr, l, 1, 120.0) / P
-			var b := _dps(tr, l, 3, 25.0) / P
-			var c := _dps(tr, l, 5, 25.0) / P
+			var b := _dps(tr, l, 3, float(args.get("secs", "25"))) / P
+			var c := _dps(tr, l, 5, float(args.get("secs", "25"))) / P
 			one[tr] = a * P
 			many[tr] = (b + c) * P
 			row += "%4.2f %5.2f %5.2f %4.0fs   " % [a, b, c, _stands(l)]
+			if args.has("spell"): print("      %s %d: power %.1f, one %.0f, three %.0f, five %.0f" % [tr, l, P, a * P, b * P, c * P])
 		print(row)
 		if args.has("only"): continue
 		for cls: Array in [["warlord", "berserker"], ["pyromancer", "cryomancer", "stormweaver"]]:

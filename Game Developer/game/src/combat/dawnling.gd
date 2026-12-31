@@ -71,6 +71,7 @@ var _clip := ""
 var _size := BIG
 var _motes: MeshInstance3D
 var _hue := ""
+var _fire: Fx.Handle               ## the flames along its back
 
 # ---------------------------------------------------------------- from outside
 
@@ -99,6 +100,9 @@ static func _take(d: Dictionary) -> void:
 	school = str(d.get("school", "fire"))
 	if it: it._ends()
 
+## Sunfire (Robin, 2026-12-31: "Turns it into a flaming version of itself"): its breath is always fire, and whom it is at burns for as long as it is.
+static func flames() -> bool: return not Extras.on("sunfire").is_empty()
+static func breathes() -> String: return "fire" if flames() else school
 static func known() -> bool: return int(Sheet.known.get("m_dragon", 0)) > 0
 static func says_name() -> String: return named if named else "Dawnling"
 static func christen(n: String) -> void:
@@ -171,13 +175,15 @@ func _comes() -> void:
 
 func _glows() -> void:
 	_fades = 1.0
-	Fx.play("dawnling_come", {"at": at, "school": school, "level": Sheet.level})
+	Fx.play("dawnling_come", {"at": at, "school": breathes(), "level": Sheet.level})
 
 func _ends() -> void:
 	for b in _away: b.queue_free()
 	_away.clear()
 	if _fly: _fly.queue_free()
 	_fly = null
+	if _fire: _fire.stop()
+	_fire = null
 	if is_instance_valid(node): node.queue_free()
 	node = null
 	fig = null
@@ -436,10 +442,13 @@ func _shows(dt: float, look: float, down: bool) -> void:
 	fig.look(0.0, maxf(close, _fades), Color.WHITE)
 	_size = lerpf(_size, SMALL if does == "shoulder" else BIG, 1.0 - exp(-4.0 * dt))
 	fig.scale = Vector3.ONE * _size * (1.0 if own else LONG)
-	if _hue != school:      # it takes after him
-		_hue = school
+	if flames() != (_fire != null):
+		if _fire: _fire.stop()
+		_fire = Fx.play("dawnling_sunfire_aura", {"unit": self, "school": "fire", "level": Sheet.level}) if flames() else null
+	if _hue != breathes():      # it takes after him
+		_hue = breathes()
 		if _motes: _motes.queue_free()
-		_motes = Glow.motes(Color(str(HUES.get(school, "ffd98a"))), 0.38, 0.7, 7)
+		_motes = Glow.motes(Color(str(HUES.get(_hue, "ffd98a"))), 0.38, 0.7, 7)
 		node.add_child(_motes)
 		Glow.much(_motes, 0.8)
 	_motes.visible = _fades < 0.5 and does != "shoulder"
@@ -514,7 +523,7 @@ static func _may(u: Unit) -> bool: return u != null and u.foe and not u.dead and
 func _breath(dt: float, to: Unit) -> void:
 	_breathes -= dt
 	if _breathes > 0.0 or _t < 0.5: return
-	var B := Rules.dragon(school)
+	var B := Rules.dragon(breathes())
 	if B.is_empty(): return
 	if at.distance_to(to.chest()) > NEAR + to.r or World.clear(chest(), to.chest()) < 0.9:
 		_breathes = 0.2
@@ -532,7 +541,12 @@ func _breath(dt: float, to: Unit) -> void:
 func _burns(B: Dictionary, to: Unit) -> void:
 	if not _may(to): return
 	_strikes(B, to, 1.0)
-	for a: Dictionary in B.lays: if not to.dead: Combat.lay(to, a.merged({"src": _him()}))
+	for a: Dictionary in B.lays:      # Sunfire (Rules.dragon): it burns longer than one breath to the next, so it burns as long as he is at it, and takes more from all fire
+		if to.dead: continue
+		var o := a.merged({"src": _him()})
+		if a.id == "sunfire" and not to.has("sunfire"): o.fx = Fx.play("sunfire_burn_aura", {"unit": to, "school": "fire"})
+		if a.id == "sunfire": o.text = "Takes %s %% more damage from fire." % Rules.num(float(Extras.on("sunfire").get("v", 0.0)))
+		Combat.lay(to, o)
 	if B.jump.is_empty(): return
 	var done: Array[Unit] = [to]
 	for i in int(B.jump.n):
@@ -541,11 +555,13 @@ func _burns(B: Dictionary, to: Unit) -> void:
 		if q == null: return
 		done.append(q)
 		Fx.play("dawnling_breath_thunder", {"from": to.chest(), "to": q, "t": 0.12, "school": "thunder", "level": Sheet.level})
-		_strikes(B, q, float(B.jump.share))
+		Extras.overload(q, _strikes(B, q, float(B.jump.share)))
 
-func _strikes(B: Dictionary, to: Unit, much: float) -> void:
+## Gives how hard it was, before armour.
+func _strikes(B: Dictionary, to: Unit, much: float) -> float:
 	var S := Rules.strike(B, to, Combat.dice, "", 0.0, much)
 	Combat.harm(_him(), to, S.amount, {"id": "m_dragon", "school": S.school, "crit": S.crit, "spell": true, "proc": true, "still": true, "from": at})
+	return S.amount
 
 # ---------------------------------------------------------------- a butterfly, for it alone
 

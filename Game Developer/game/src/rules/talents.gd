@@ -21,6 +21,13 @@ static func rows() -> Dictionary:
 				_rows[t.id] = t
 	return _rows
 
+static var _whiles := {}
+## The auras on which some talent waits ("while"): when one of them comes or goes his numbers change.
+static func whiles() -> Dictionary:
+	if _whiles.is_empty():
+		for t: Dictionary in rows().values(): for q: Dictionary in [t] + t.get("mods", []): for a: String in q.get("while", []): _whiles[a] = true
+	return _whiles
+
 ## The ids of the trees of a class, in their order.
 static func ids(cls: String) -> Array: return Data.table("classes").get(cls, {}).get("trees", [])
 
@@ -72,5 +79,8 @@ static func words(id: String, points := -1) -> String:
 	var v := float(t.each[p - 1])
 	var w := float(t.also[p - 1]) if t.has("also") else 0.0
 	var f := {"v": Rules._short(v), "w": Rules._short(w)}
-	if t.has("per"): f.dmg = Rules.num((v if t.per == "v" else w) * float(Sheet.stats().power))
+	if t.has("per"):
+		var x: float = (v if t.per == "v" else w) * float(Sheet.stats().power)
+		f.dmg = Rules.num(x)
+		f["is"] = Rules.is_weapon(x)
 	return str(t.text).format(f)

@@ -39,12 +39,9 @@ static func _goes(N: Dictionary) -> Dictionary: return N.merged({"min": N.goes.m
 # ---------------------------------------------------------------- bolts
 
 func m_fireball(N: Dictionary, to: Unit, _at: Vector3) -> void:
-	var P := Extras.eighth()
 	bolt(N, to, func(u: Unit, _n: float, _crit: bool) -> void:
 		Extras.landed("m_fireball", N, u.at, u)
-		if P.is_empty(): return
-		Fx.play("heart_of_the_phoenix_area", {"at": u.at, "r": float(P.w), "t": 0.8, "school": "fire"})
-		for q in Combat.near(u.at, float(P.w)): if q != u: Does.hit(N, q, 1.0 + float(P.v) / 100.0, {"from": u.at, "among": 1}), {"k": 1.0 + float(P.get("v", 0.0)) / 100.0, "scale": 1.6 if P else 1.0})
+		Extras.wild(u))
 func m_frostbolt(N: Dictionary, to: Unit, _at: Vector3) -> void: bolt(N, to, func(u: Unit, _n: float, _crit: bool) -> void: Extras.ice("m_frostbolt", u))
 func m_ice_lance(N: Dictionary, to: Unit, _at: Vector3) -> void: bolt(N, to, func(u: Unit, _n: float, _crit: bool) -> void: Extras.ice("m_ice_lance", u))
 
@@ -60,7 +57,8 @@ func m_thunderbolt(N: Dictionary, to: Unit, _at: Vector3) -> void:
 			done.append(q)
 			Called.arc("m_thunderbolt", u, q)
 			Heard.play("m_thunderbolt_jump", q.at)
-			Does.hit(N, q, float(J.share), {"from": u.at, "among": 1}))
+			Does.hit(N, q, float(J.share), {"from": u.at, "among": 1})
+			Extras.overload(q, Does.rolled))
 
 ## The nearest within r that has not been struck yet.
 static func _next(at: Vector3, r: float, done: Array) -> Unit:
@@ -85,6 +83,7 @@ func _leaps(N: Dictionary, to: Unit, done: Array, k: float) -> void:
 	done.append(to)
 	var A: Dictionary = N.aoe
 	Does.hit(N, to, k, {"from": (done[-2] as Unit).at if done.size() > 1 else me().at, "feel": 0.04, "great": done.size() == 1})
+	if done.size() > 1: Extras.overload(to, Does.rolled)
 	Warrior.lays(N, to)
 	if N.get("charge_each", true) or done.size() == 1: Does.spark(int(N.get("charges", 1)))
 	if done.size() >= int(A.most): return

@@ -14,7 +14,10 @@ def tape(d, n):
     x = _raw(d, n); w = os.path.join(d, "water.f32")
     if n == "effects" and os.path.exists(w): y = _raw(d, "water"); k = min(len(x), len(y)); x = x[:k] + y[:k]
     return x
-def _raw(d, n): return np.fromfile(os.path.join(d, n + ".f32"), dtype=np.float32).reshape(-1, 2).astype(np.float64)
+def _raw(d, n):
+    x = np.fromfile(os.path.join(d, n + ".f32"), dtype=np.float32).reshape(-1, 2).astype(np.float64); p = os.path.join(d, "rate.txt"); r = float(open(p).read()) if os.path.exists(p) else SR      # beside a player the game mixes at 44100 (LIGHT=1)
+    if abs(r - SR) < 1: return x
+    m = int(round(len(x) * SR / r)); return np.stack([np.fft.irfft(np.fft.rfft(x[:, c]), m) * (m / len(x)) for c in range(2)], 1)
 
 
 def bands(x):

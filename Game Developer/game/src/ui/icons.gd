@@ -17,12 +17,12 @@ const SIGNS := {
 	"m_wand": "wand", "m_fireball": "flame", "m_frostbolt": "crystal", "m_thunderbolt": "bolt", "m_kindled_mind": "eye", "m_frost_ring": "snow", "m_blink": "step", "m_chain_lightning": "chain", "m_cinderbrand": "sun", "m_discharge": "burst", "m_frost_ward": "shield", "m_hush": "hush", "m_blizzard": "snow",
 	"m_wellspring": "drop", "m_wildfire": "burst", "m_meteor": "meteor", "m_crystal_tomb": "tomb", "m_ball_lightning": "orb", "m_stormcaller": "bolt", "m_glacier_orb": "orb", "m_phoenix": "bird", "m_time_warp": "glass", "m_cataclysm": "meteor", "m_combustion": "flame", "m_ice_lance": "crystal", "m_overload": "bolt",
 	"warlord": "greatsword", "berserker": "claw", "guardian": "shield", "pyromancer": "flame", "cryomancer": "snow", "stormweaver": "bolt", "cls_warrior": "sword", "cls_magician": "staff",
-	"heavy_hand": "greatmace", "deep_cuts": "wound", "quick_study": "book", "bloodscent": "drop", "long_stride": "run", "tactician": "horn", "rolling_blows": "whirl", "opened_guard": "broken", "mortal_wound": "skull", "weapon_lore": "axe", "ruin": "burst", "merciless": "greataxe", "gorestorm": "whirl", "executioner": "skull", "red_harvest": "greataxe",
-	"fury": "star", "quick_hands": "hands", "thick_blood": "drop", "bloodthirst": "heart", "battle_trance": "eye", "wild_swings": "slash", "frenzy": "claw", "whirl": "whirl", "blood_frenzy": "claw", "pain_is_fuel": "wound", "rampage": "sword", "unstoppable": "run", "steel_tempest": "whirl", "savage": "tooth", "endless_rage": "flame",
+	"heavy_hand": "greatmace", "deep_cuts": "wound", "quick_study": "book", "bloodscent": "drop", "long_stride": "run", "tactician": "horn", "rolling_blows": "whirl", "opened_guard": "broken", "mortal_wound": "skull", "weapon_lore": "axe", "ruin": "burst", "merciless": "greataxe", "gorestorm": "whirl", "executioner": "skull", "bladestorm": "whirl", "w_bladestorm": "whirl",
+	"fury": "star", "quick_hands": "hands", "thick_blood": "drop", "bloodthirst": "heart", "battle_trance": "eye", "wild_swings": "slash", "frenzy": "claw", "whirl": "whirl", "blood_frenzy": "claw", "pain_is_fuel": "wound", "rampage": "sword", "unstoppable": "run", "steel_tempest": "whirl", "savage": "tooth", "warcrime": "greatsword",
 	"toughness": "chest", "shield_mastery": "shield", "taunting_blows": "horn", "thorns": "leaf", "steady": "anvil", "firm_grip": "fist", "shield_slam": "shield", "vitality": "heart", "reprisal": "slash", "living_wall": "tomb", "aftershock": "crack", "second_skin": "chest", "bulwark": "shield", "colossus": "fist", "aegis": "shield",
 	"kindling": "flame", "slow_burn": "glass", "quick_spark": "wand", "scorched_earth": "crack", "ember_heart": "heart", "singe": "star", "cinderstorm": "sun", "pyre": "flame", "combustion": "burst", "hot_streak": "meteor", "backdraft": "whirl", "flameskin": "man", "conflagration": "skull", "sunfire": "sun", "heart_of_the_phoenix": "bird",
 	"deep_cold": "snow", "bitter_wind": "whirl", "thin_ice": "crack", "shatter": "broken", "hoarfrost": "snow", "cold_blood": "drop", "ice_barrier": "shield", "icicles": "crystal", "ice_lance": "crystal", "permafrost": "anvil", "winters_reach": "hands", "frozen_heart": "heart", "avalanche": "wave", "orbiter": "orb", "absolute_zero": "burst",
-	"charged_air": "bolt", "static_field": "web", "quicksilver": "step", "arc": "leap", "conductor": "chain", "grounded": "tree", "surge": "up", "flashover": "step", "overload": "bolt", "high_voltage": "star", "storm_cell": "crystal", "live_wire": "orb", "thunderhead": "burst", "superconductor": "chain", "eye_of_the_storm": "eye",
+	"charged_air": "bolt", "static_field": "web", "quicksilver": "step", "arc": "leap", "conductor": "chain", "grounded": "tree", "surge": "up", "flashover": "step", "overload": "bolt", "high_voltage": "star", "storm_cell": "crystal", "live_wire": "orb", "thunderhead": "burst", "superconductor": "chain", "eye_of_the_storm": "eye", "static_overload": "chain",
 	"trk_gloop_crown": "crown", "trk_bristle_tusk": "tooth", "trk_honey_jar": "jar", "trk_silk_spindle": "spindle", "trk_hollow_acorn": "acorn", "trk_stonefist_knuckle": "fist", "trk_prism_core": "crystal", "trk_stormfeather": "feather", "trk_stinger_vial": "potion", "trk_hourglass": "glass", "trk_murk_lantern": "lantern", "trk_hydra_tooth": "tooth",
 	"trk_jarls_horn": "horn", "trk_rime_mirror": "mirror", "trk_dread_compass": "compass", "trk_leviathan_pearl": "pearl", "trk_hollow_star": "star", "trk_night_scale": "leaf", "trk_zite_heart": "crystal", "trk_lucky_clover": "clover", "trk_ember_bottle": "potion", "trk_horseshoe": "horseshoe", "trk_thunder_drum": "drum", "trk_frozen_tear": "drop",
 	"trk_giants_belt_buckle": "belt", "trk_sprite_dust": "bag", "trk_old_medal": "medal", "trk_scarab_brooch": "trinket",
@@ -33,6 +33,9 @@ const WORDS := {"health": "potion", "mana": "potion", "potion": "potion", "food"
 	"book": "book", "crystal": "crystal", "shard": "crystal", "gem": "crystal", "pearl": "pearl", "ring": "trinket", "coin": "coin", "sword": "sword", "axe": "axe", "mace": "mace", "shield": "shield", "horn": "horn", "honey": "jar", "jar": "jar", "slime": "drop", "goo": "drop", "gel": "drop", "blood": "drop", "venom": "drop", "silk": "web", "web": "web", "wing": "bird", "herb": "leaf", "leaf": "leaf", "flower": "leaf",
 	"moss": "leaf", "root": "tree", "bark": "tree", "seed": "acorn", "stone": "crystal", "ore": "crystal", "ice": "snow", "frost": "snow", "fire": "flame", "ember": "flame", "candle": "flame", "lantern": "lantern", "sail": "wave", "sand": "glass", "cloth": "chest", "rag": "chest", "hood": "head", "mask": "head", "medal": "medal", "badge": "medal", "crown": "crown", "drum": "drum", "compass": "compass", "map": "map", "key": "home", "charm": "clover", "ghost": "ghost", "heart": "heart", "star": "star", "sting": "claw"}
 
+## Until Percy, AD's own is there another painted one stands in for it; his takes its place by lying there.
+const STANDS := {"bladestorm": "red_harvest", "w_bladestorm": "red_harvest", "warcrime": "endless_rage", "static_overload": "m_chain_lightning"}
+
 static func bare(id: String) -> String: return id.get_slice(":", 1) if ":" in id else id
 
 ## The painted picture, or null.
@@ -42,7 +45,9 @@ static func of(id: String) -> Texture2D:
 		var t: Texture2D = null
 		var f := "res://ui/icons/%s.png" % id
 		if id and ResourceLoader.exists(f): t = UiLook.smooth(f)
-		elif id: missing[id] = true
+		elif id:
+			missing[id] = true
+			if STANDS.has(id): t = UiLook.smooth("res://ui/icons/%s.png" % STANDS[id])
 		_pics[id] = t
 	return _pics[id]
 

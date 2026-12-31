@@ -2,6 +2,8 @@ extends Bot
 ## The sheet in the game itself: a new hero, his things and talents, written, another hero, opened again: he is who he was. And a new game after it knows nothing of him. Owner: Norm.
 ##   sh tools/run.sh bot=rules_saved
 
+const Plays := preload("res://tests/plays.gd")
+
 func play() -> void:
 	want(Save.parts.has("sheet"), "Save knows of the sheet before anybody makes a hero")
 	Ui.begin(1, "Kept", "magician", {"sex": "f"})
@@ -41,3 +43,40 @@ func play() -> void:
 	want(brews.call() == ["gills 50", "elixir 170"], "and her elixirs run on where they were: %s" % str(brews.call()))
 	Sheet.start()
 	want(plain.call() == was, "and stays so when a scene starts again")
+	# two great weapons through the bag and a real save; the talent gone with a full bag, saved, opened, room made
+	Ui.begin(3, "Twice", "warrior", {})
+	await secs(0.3)
+	Sheet.set_level(60)
+	Sheet.outfit(60, "rare")
+	want(Plays.points("berserker") >= 0 and Sheet.two_great(), "he comes to Warcrime")
+	Sheet.give(Items.make("greataxe_12", "epic", null, "flaming"))
+	var axe := func() -> int: return Sheet.bag.find_custom(func(q: Dictionary) -> bool: return q.get("item", {}).get("id", "") == "greataxe_12")
+	want(Sheet.wear(axe.call(), "offhand") == "" and Sheet.second().get("id", "") == "greataxe_12" and Sheet.stats().off.size() == 3, "the axe lies in his other hand")
+	var twice: String = plain.call()
+	want(Save.write(3), "it is written")
+	Ui.go_on(1)
+	await secs(0.3)
+	want(Sheet.name == "Kept" and Sheet.stats().off.is_empty(), "she has nothing of it")
+	Ui.go_on(3)
+	await secs(0.3)
+	want(plain.call() == twice and Sheet.second().get("id", "") == "greataxe_12", "opened again he holds both")
+	for i in Sheet.bag.size(): if Sheet.bag[i].is_empty(): Sheet.bag[i] = {"item": Items.make("sword_01"), "n": 1}
+	Sheet.reset_talents()
+	want(Sheet.gear.offhand.id == "greataxe_12" and Sheet.second().is_empty() and Sheet.stats().off.is_empty(), "the talent gone, the bag full: it stays and does nothing")
+	want(Save.write(3), "written so")
+	Ui.go_on(1)
+	await secs(0.3)
+	Ui.go_on(3)
+	await secs(0.3)
+	want(Sheet.gear.get("offhand", {}).get("id", "") == "greataxe_12" and axe.call() < 0, "and opened so: it is not lost")
+	Sheet.sell(0)
+	await secs(0.2)
+	want(not Sheet.gear.has("offhand") and axe.call() >= 0, "room for one: it goes into the bag")
+	# the worst of the old trees through a real save: his points come back free, told once
+	Sheet.points = {"heavy_hand": 5, "deep_cuts": 3, "quick_study": 2, "bloodscent": 3, "long_stride": 2, "tactician": 3, "rolling_blows": 3, "opened_guard": 2, "mortal_wound": 1, "weapon_lore": 5, "ruin": 3, "merciless": 2, "gorestorm": 2, "executioner": 3, "red_harvest": 1}
+	want(Save.write(3), "a hero with the old Red Harvest is written")
+	Ui.go_on(1)
+	await secs(0.3)
+	Ui.go_on(3)
+	await get_tree().process_frame
+	want(not Sheet.points.has("red_harvest") and Sheet.talent("executioner") == 3 and Sheet.points_free() == 20, "its point is his again, the rest stands (%d free)" % Sheet.points_free())

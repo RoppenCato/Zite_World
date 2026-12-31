@@ -218,6 +218,65 @@ class Friend extends Thing:
 		super()
 		node.queue_free()
 
+## The wild phoenix (Extras.wild): it circles over one foe and stoops at it every so often, for what a Fireball does, until that one has fallen or got away, or she has fallen.
+class Wild extends Thing:
+	const STOOP := 0.32                ## seconds down to it
+	var to: Unit
+	var every := 3.0
+	var t := 0.9
+	var high := 0.0
+	var _a := 0.0
+	var _stoop := -1.0
+	func _init(from: Vector3, to_: Unit, every_: float) -> void:
+		super()
+		id = "wild_phoenix"
+		to = to_
+		every = every_
+		at = from
+		tall = 1.0
+		node = Node3D.new()
+		Called.it.add_child(node)
+		node.position = at
+		_a = atan2(from.x - to.at.x, from.z - to.at.z)
+		fx = Fx.play("wild_phoenix_aura", {"unit": self, "level": Sheet.level, "school": "fire"})
+	func chest() -> Vector3: return at
+	func head() -> Vector3: return at
+	func spot(_what: String) -> Vector3: return at
+	func tick(dt: float) -> void:
+		var h := Combat.hero
+		if to.dead or h.dead or to.is_("gone") or to.far(h) > 60.0:
+			left = 0.0
+			return
+		left = 1.0
+		_a += dt * 1.5
+		var goal := to.at + Vector3(sin(_a), 0, cos(_a)) * (to.r + 1.9) + Vector3(0, to.tall + 1.5 + 0.25 * sin(_a * 2.3), 0)
+		var was := at
+		t -= dt
+		if t <= 0.0:
+			t += every
+			_stoop = 0.0
+			Fx.play("wild_phoenix_fly", {"from": at, "to": to, "t": STOOP, "level": Sheet.level, "school": "fire"})
+			Combat.later(STOOP, _strikes)
+		if _stoop >= 0.0:
+			_stoop += dt
+			goal = to.chest()
+			at = at.lerp(goal, 1.0 - exp(-11.0 * dt))
+			if _stoop > STOOP: _stoop = -1.0
+		else: at = at.lerp(goal, 1.0 - exp(-3.2 * dt))
+		var v := at - was
+		if Vector2(v.x, v.z).length() > 0.01: yaw = lerp_angle(yaw, atan2(v.x, v.z), 1.0 - exp(-9.0 * dt))
+		node.position = at
+		node.rotation.y = yaw
+	func _strikes() -> void:
+		if left <= 0.0 or to.dead: return
+		Fx.play("wild_phoenix_hit", {"at": to.chest(), "unit": to, "level": Sheet.level, "school": "fire"})
+		Heard.play("wild_phoenix_hit", to.at, 0.9, 1.0, "m_phoenix_attack")
+		Does.hit(Does.num("m_fireball").merged({"id": "wild_phoenix"}, true), to, 1.0, {"from": at, "still": true, "proc": true})
+	func done() -> void:
+		super()
+		Fx.play("wild_phoenix_hit", {"at": at, "level": Sheet.level, "school": "fire"})      # and it goes up in its own fire
+		node.queue_free()
+
 # ---------------------------------------------------------------- the ring that shows where it will fall
 
 static func ring(r: float, school: String) -> Ring:

@@ -76,6 +76,7 @@ var grown := 1.0                 ## how large he is, all together
 var grows := 1.0                 ## so large a skill makes him (grow)
 var build := 1.0                 ## and so large an elixir (Unit.times("size")); the eye goes with this one only
 var _swells := 1.0
+var _grew := [1.0, 0.0]          ## as large as he was when it began, and the seconds since
 static var BREATH := float(Data.table("moves").dive.breath)      ## seconds under water; the number is in data/moves.json
 const SINKS := 2.9               ## metres a second up or down by the keys; out of breath he rises a little faster
 var under := false               ## he has dived
@@ -298,7 +299,14 @@ func whirl(secs: float) -> void:
 	if whirls <= 0.0: _spin_v = 9.0
 	whirls = maxf(whirls, secs)
 
-func grow(to: float) -> void: grows = to
+## A skill makes him so large. He grows in three surges, or the light it comes with hides it all; and is himself again in one breath.
+const SURGES := 1.25               ## seconds the three take
+func grow(to: float) -> void:
+	grows = to
+	_grew = [_swells, 0.0]
+static func _surge(u: float) -> float:
+	var f := fmod(u * 3.0, 1.0) - 1.0
+	return (floorf(u * 3.0) + 1.0 + 2.7 * f * f * f + 1.7 * f * f) / 3.0
 
 func sit(on := true) -> void:
 	if on == _sits: return
@@ -553,7 +561,10 @@ func tick(dt: float) -> void:
 	alert = U.in_fight
 	var size := U.times("size")
 	if _swells != grows or build != size:
-		_swells = toward(_swells, grows, 7.0, dt) if absf(_swells - grows) > 0.002 else grows
+		if _swells != grows:
+			_grew[1] += dt
+			var u: float = _grew[1] / (SURGES if grows > _grew[0] else 0.35)
+			_swells = lerpf(_grew[0], grows, _surge(u) if grows > _grew[0] else smoothstep(0.0, 1.0, u)) if u < 1.0 else grows
 		build = toward(build, size, 3.5, dt) if absf(build - size) > 0.002 else size
 		grown = _swells * build
 		fig.size = grown
@@ -568,7 +579,7 @@ func tick(dt: float) -> void:
 	var fear := U.is_("fear")
 	var may := not down and U.can_move() and not U.is_("still")
 	if not may or not one.is_empty() and is_("root") and one.get("t", 0.0) < one.dur * (one.hit + 0.25): I.run = Vector2.ZERO
-	if not may or frog: I.jump = false
+	if not may or frog or U.has("w_bladestorm"): I.jump = false
 	var fwd := I.run.y
 	var side := I.run.x
 	var push := minf(1.0, I.run.length())
@@ -595,8 +606,17 @@ func tick(dt: float) -> void:
 	hill = toward(hill, clampf(rises, -1.6, 1.6), 9.0, dt)
 	sp *= 1.0 - 0.38 * smoothstep(0.85, STEEP, hill)      # the steepest he takes with shorter strides, not at a stop
 	w *= sp
+	var storm := U.has("w_bladestorm")
+	if storm:      # a heavy thing in motion: it comes round wide, about a second after he would have it
+		_heft = _heft.move_toward(w if stuck < 0.1 else Vector3.ZERO, HEFT * (1.0 if stuck < 0.1 else 4.0) * dt)
+		w = _heft
+		sp = w.length()
+	else: _heft = Vector3(v.x, 0, v.z)
 	var meant := w
 	# the dodge: a third of a second the way the keys point, or back from what he faces
+	if storm and I.dodge:
+		Does.no("Not while you spin")
+		I.dodge = false
 	if I.dodge: _keen = 0.25
 	if _keen > 0.0 and may and ground and not sea and dash.is_empty() and flight.is_empty() and rush.is_empty() and not mount:
 		if dash_wait > 0.0:
@@ -738,6 +758,8 @@ func _ahead(I: Hands, eye: float) -> float:
 	elif I.look and is_nan(_keeps): _keeps = eye + I.turn.x      # as it was before this frame's turn
 	_ran = I.run
 	return eye if is_nan(_keeps) else _keeps
+const HEFT := 7.0                  ## Bladestorm: metres a second he can change his way by in each second: a second and a half to turn right round
+var _heft := Vector3.ZERO
 var _keeps := NAN
 var _ran := Vector2.ZERO
 
@@ -1300,7 +1322,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	B.pitch = pitch
 	B.look = fixed.get("look") if F else null if down or swim else look
 	B.out = 4.0 + _dashed * 80.0 if _hopped and _dashed < 0.10 else 14.0 if acts else 10.0
-	B.puff = 1.8 if fast else 1.0
+	B.puff = 2.5 if Combat.hero.has("w_second_wind") else 1.8 if fast else 1.0
 	B.gait = gait
 	B.one_hand = not bears()
 	B.empty_l = B.one_hand and not in_hand.has("L") and reach.L == null and not F

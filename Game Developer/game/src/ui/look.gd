@@ -120,8 +120,13 @@ static func bar(c: CanvasItem, r: Rect2, k: float, colour: Color, was := 0.0, ri
 
 static func wide(s: String, size_: int, f: Font = null) -> float: return (f if f else text).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x
 
+static var hears := false      ## tests/words.gd listens: every line that is drawn is kept in `heard`, and what had to be cut short in `short`
+static var heard := {}
+static var short := {}
+
 ## One line. align 0 from the point to the right, 0.5 about it, 1 to its left. edge: a dark rim, so that it is read over anything.
 static func write(c: CanvasItem, s: String, at: Vector2, size_: int, colour := Color.WHITE, f: Font = null, align := 0.0, edge := 0.0) -> void:
+	if hears: heard[s] = true
 	if f == null: f = text
 	if align > 0.0: at.x -= wide(s, size_, f) * align
 	if edge > 0.0: c.draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, int(edge * 2.0), Color(hue("edge"), 0.88 * colour.a))
@@ -131,6 +136,7 @@ static func write(c: CanvasItem, s: String, at: Vector2, size_: int, colour := C
 static func write_in(c: CanvasItem, s: String, at: Vector2, room: float, size_: int, colour := Color.WHITE, f: Font = null, align := 0.0, edge := 0.0) -> void:
 	while size_ > 11 and wide(s, size_, f) > room: size_ -= 1
 	if wide(s, size_, f) > room:
+		if hears: short[s] = room
 		while s.length() > 3 and wide(s + "...", size_, f) > room: s = s.left(-1)
 		s += "..."
 	write(c, s, at, size_, colour, f, align, edge)
@@ -162,11 +168,16 @@ static func num(v: float) -> String:
 		i -= 3
 	return ("-" if v <= -0.5 else "") + s
 
-## Seconds as one reads them: 0.8  12  4 m  2 h
+## Seconds as one reads them on a key or under an aura, short: 0.8  12  4m  30m  2h
 static func time(s: float) -> String:
 	if s < 1.0: return "%.1f" % maxf(0.0, s)
 	if s < 90.0: return str(ceili(s) if s < 10.0 else roundi(s))
-	return "%d m" % roundi(s / 60.0) if s < 5400.0 else "%d h" % roundi(s / 3600.0)
+	return "%dm" % roundi(s / 60.0) if s < 5400.0 else "%dh" % roundi(s / 3600.0)
+
+## The same in a line of words: 12 s  4 min  2 h
+static func lasts(s: float) -> String:
+	if s < 90.0: return time(s) + " s"
+	return "%d min" % roundi(s / 60.0) if s < 5400.0 else "%d h" % roundi(s / 3600.0)
 
 ## A key of the keyboard with its middle at the point; gives how wide it is.
 static func key(c: CanvasItem, k: String, at: Vector2, a := 1.0, only_measure := false) -> float:

@@ -4,7 +4,7 @@ Owner of the code: Roland, GD (`game/src/snd.gd`, `game/src/score.gd`). Owner of
 
 ## How it works
 
-- **Any sound:** `Snd.play("take")` for his own and the boards', `Snd.at("hit", where)` for the world. The names, their takes and loudness: `game/sounds/index.json` (1089 sounds, 35 pieces of music, about 111 MB). A name without a sound is silent and is told of once.
+- **Any sound:** `Snd.play("take")` for his own and the boards', `Snd.at("hit", where)` for the world. The names, their takes and loudness: `game/sounds/index.json` (1153 sounds, 35 pieces of music, 133 MB). A name without a sound is silent and is told of once.
 - **What is heard because of where he is or what happens:** `score.gd`, with its numbers in `game/data/airs.json`: one row for each zone, one for hubs, one for Aurenhal and Hearthglade laid over the zone's.
   - `round`: birds, wind, water and so on, 0 to 1. `beds`: the zone's own long air, by day and by night. `now`: single sounds from somewhere round him, each with its pause.
 - **Music, in this order:** the title; a boss; the hub; the zone. A piece plays once, then a long quiet. A boss has its own song, or its zone's, or one of three; with a new act the song may change (`boss_<id>_<act>`).
@@ -13,6 +13,8 @@ Owner of the code: Roland, GD (`game/src/snd.gd`, `game/src/score.gd`). Owner of
 - **With his head under water** (Melvin, SD's numbers): his own bed `water_under`; everything else dulled to 700 Hz in a fifth of a second (`Effects`, `World`), the music at half. What belongs to the water (`WET` in `snd.gd`) has a bus of its own, `Water`, and is heard as it is. His heart every two seconds of the last six of his breath; the deep first breath when he was down for more than eight.
 - **A name that only finds its stand-in** is a fault in the test `sounds` (2026-12-30: Neil asked for `dive_in`, Melvin, SD had delivered `water_dive`, and nobody noticed). The table is `LIKE` in `combat/heard.gd`.
 - **The ending's song** plays once when King Zithrael falls, 150 seconds.
+- **His blows** (Melvin, SD, drop 17, 2026-12-31; nobody has heard them in the game): the swing and the hit go by what he holds (`Hero.arms`; `SWINGS`, `BITES` in `combat/heard.gd`). `Heard.swing(loud, lands)` is given the seconds that `Moves.play` returns, and waits so that the swing is loudest just before it lands. Struck himself: `struck_plate`, `struck_cloth`.
+- **A long fight must not tire:** small blows make him groan at most every 7 s, a foe cries at a plain blow every 4 to 7 s; at a hard one or a crit always.
 - **Small joys:** level, learning, coins, a find by its rarity, quests, waystones, rising again.
 - **His loudness:** four bars in the settings: all, effects, world, music (0.8, 0.8, 0.7, 0.35 to begin with; mine).
 

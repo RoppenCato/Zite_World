@@ -76,6 +76,7 @@ var _fade := 0.0
 var _lean := Vector2.ZERO
 var _late := 0.0
 var _hurt := 0.0
+var _cried := 0.0              ## seconds until a plain blow has it cry again; a hard one always does (Melvin, SD: his attack goes on by itself, and it cried at every one)
 var _glow: Fx.Handle
 var _aura: Fx.Handle
 var _mend: Fx.Handle
@@ -194,6 +195,7 @@ func tick(dt: float) -> void:
 	grudge -= dt
 	held -= dt
 	_hurt -= dt
+	_cried -= dt
 	for k: String in cd: cd[k] -= dt
 	go = Vector2.ZERO
 	if st == "down": _rises(dt)
@@ -517,7 +519,9 @@ func struck(src: Unit, amount: float, how: Dictionary) -> void:
 	if how.get("dot", false):
 		if st in ["calm", "wait"]: Minds.roused(self, src)      # nobody goes on sleeping while he burns (Cinderbrand leaps to the next one)
 		return
-	if d < 40.0 and _hurt <= 0.0: sound("hurt", 0.6, rng.randf_range(0.95, 1.08))
+	if d < 40.0 and _hurt <= 0.0 and (_cried <= 0.0 or how.get("crit", false) or hard > 0.16):
+		sound("hurt", 0.6, rng.randf_range(0.95, 1.08))
+		_cried = rng.randf_range(4.0, 7.0)
 	if src and (how.get("crit", false) or hard > 0.16) and not K.firm and move == null and _hurt <= 0.0:
 		var u := (at - src.at) * Vector3(1, 0, 1)
 		if u.length() > 0.05: vel += Vector2(u.normalized().x, u.normalized().z) * (4.0 if how.get("crit", false) else 2.5) / maxf(0.6, K.scale)

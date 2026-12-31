@@ -10,7 +10,7 @@ static func me() -> Unit: return Combat.hero
 static func spark(W: Dictionary, to: Unit) -> void:
 	Moves.play("swing", {"to": to, "on": func() -> void:
 		if to.dead: return
-		Feel.sound("m_wand_cast", null, 0.5, 1.0, "spark")
+		Feel.sound("m_staff" if Hero.it.grip == "staff" else "m_wand", null, 0.7, 1.0, "spark")
 		Called.bolt("m_wand", Hero.it.spot("tip"), to, float(W.get("speed", 24.0)), func() -> void:
 			var n := Does.hit(W, to, 1.0, {"id": "m_wand", "still": false})
 			Extras.swung(to, n), {"school": W.school})})

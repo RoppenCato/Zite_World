@@ -96,7 +96,7 @@ static func numbers(id: String, rank := 0) -> Dictionary:
 	var flat := float(T._flat)
 	var one: float = S.power * (1.0 - flat) + curve("par_power", float(R.level)) * flat      # what one second of his power is worth to it
 	var swing: bool = R.kind == "swing"
-	if swing: one = S.power * float(S.dps[2])
+	if swing: one = S.power * float(S.dps[2]) * (Sheet.shot() if R.cls == "magician" else 1.0)
 	var wide := 0.2 if swing else float(T._spread)
 	var haste: float = 1.0 + S.haste / 100.0
 	var mage: bool = R.cls == "magician"
@@ -429,6 +429,18 @@ static func dragon(school := "fire") -> Dictionary:
 		o.lays.append(a)
 	return o
 
+## What a plain blow, a spark or a spell cast over and over does a second, criticals not reckoned; the burn it keeps up is in it.
+static func a_second(id: String) -> float:
+	var n := numbers(id)
+	if n.is_empty(): return 0.0
+	var each: float = maxf(0.4, float(n.get("every", n.cast)))
+	return (float(n.min) + float(n.max)) * 0.5 / each + (float(n.dot.total) / maxf(float(n.dot["for"]), each) if n.has("dot") else 0.0)
+## The spell a magician casts over and over: of the three the one that does most a second with what she has.
+static func basic_spell() -> String:
+	var best := "m_fireball"
+	for id: String in ["m_frostbolt", "m_thunderbolt"]: if Sheet.known.has(id) and a_second(id) > a_second(best): best = id
+	return best
+
 # ---------------------------------------------------------------- words
 
 ## Its text with the numbers in it.
@@ -438,6 +450,10 @@ static func words(id: String, rank := 0) -> String:
 	var n := numbers(id, rank)
 	var f := {"dmg": span(n), "cost": num(n.cost), "gain": num(n.gain), "range": _short(n.range), "v": _short(float(n.get("v", 0.0)))}
 	if n.kind == "swing": f.speed = _short(n.every)
+	if id == "m_wand":
+		var basic := basic_spell()
+		f.basic = ability(basic).name
+		f.share = num(100.0 * a_second(id) / maxf(0.001, a_second(basic)))
 	else: f.speed = _short(float(n.get("speed", 0.0)))
 	if n.has("dot"):
 		f.dot = num(n.dot.total)

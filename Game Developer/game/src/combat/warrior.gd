@@ -12,8 +12,7 @@ static func him() -> Hero: return Hero.it
 
 static func swing(W: Dictionary, to: Unit) -> void:
 	var quick := clampf(2.4 / maxf(0.6, Does.swing_of), 0.85, 1.7) if Hero.it.grip != "2h" else clampf(3.2 / maxf(0.8, Does.swing_of), 0.85, 1.6)
-	Moves.play("swing", {"to": to, "quick": quick, "on": func() -> void: _swung(W, to)})
-	Heard.swing(0.7)
+	Heard.swing(0.7, Moves.play("swing", {"to": to, "quick": quick, "on": func() -> void: _swung(W, to)}))
 	_close(to)
 
 static func _swung(W: Dictionary, to: Unit) -> void:
@@ -38,13 +37,14 @@ static func blow(N: Dictionary, to: Unit, more := Callable(), o := {}) -> float:
 	var id: String = N.id
 	_close(to)
 	Feel.gleam(id + "_cast", {"unit": me(), "to": to, "level": N.level, "school": N.school}, 0.45)
-	Heard.swing(0.9)
-	return Moves.play(id, {"to": to, "on": func() -> void:
+	var lands := Moves.play(id, {"to": to, "on": func() -> void:
 		if not _there(to): return
 		var n := Does.hit(N, to, float(o.get("k", 1.0)), {"heavy": true, "from": me().at})
 		lays(N, to)
 		if PUSH.has(id): Combat.throw(to, me().at, PUSH[id])
 		if more.is_valid(): more.call(to, n)}.merged(o))
+	Heard.swing(0.9, lands)
+	return lands
 
 static func lays(N: Dictionary, to: Unit) -> void:
 	if to.dead: return
@@ -130,8 +130,7 @@ func w_cyclone(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 		if l: Feel.nudge(0.25))
 
 func w_earthshaker(N: Dictionary, _to: Unit, _at: Vector3) -> void:
-	Feel.sound("w_earthshaker_cast", null, 0.8, 1.0, "heavy")
-	Moves.play("w_earthshaker", {"on": func() -> void:
+	var lands := Moves.play("w_earthshaker", {"on": func() -> void:
 		var at := me().at
 		Fx.play("w_earthshaker_area", {"at": at, "r": float(N.aoe.r), "t": 0.9, "level": N.level})
 		Feel.sound("w_earthshaker_hit", at, 1.2, 1.0, "leap_slam")
@@ -140,6 +139,7 @@ func w_earthshaker(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 		Extras.landed("w_earthshaker", N, at)
 		Feel.hold(0.07)
 		Feel.nudge(0.22)})
+	Heard.swing(0.7, lands)
 
 ## Up, over them and down among them.
 func w_skyfall(N: Dictionary, _to: Unit, at: Vector3) -> void:
@@ -207,8 +207,7 @@ func w_faultline(N: Dictionary, _to: Unit, at: Vector3) -> void:
 	var h := me()
 	var way := atan2(at.x - h.at.x, at.z - h.at.z) if at.distance_to(h.at) > 0.3 else h.yaw
 	Hero.it.turn_to = way
-	Feel.sound("w_faultline_cast", null, 1.0, 1.0, "heavy")
-	Moves.play("w_faultline", {"on": func() -> void:
+	var lands := Moves.play("w_faultline", {"on": func() -> void:
 		Hero.it.turn_to = null
 		var from := h.at
 		var long := float(N.get("len", 18.0))
@@ -230,6 +229,7 @@ func w_faultline(N: Dictionary, _to: Unit, at: Vector3) -> void:
 				lays(N, q)
 				Combat.throw(q, q.at - u, 0.8, 6.4))
 		for j in range(0, int(long), 3): Combat.later(j / 42.0, func() -> void: Bits.cloud(from + u * (j + 1.0), 1.2))})
+	Heard.swing(0.8, lands)
 
 ## Three of old come out of the light and fight beside him.
 func w_ancestors(N: Dictionary, _to: Unit, _at: Vector3) -> void:

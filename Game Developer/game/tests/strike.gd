@@ -271,12 +271,19 @@ func _blows() -> void:
 	blows = 0
 	await _for(every * 2.0)
 	want(Combat.target == null and not Does.attacking and blows == 0 and not "menu" in Ui.shown, "Esc: he lets go of him, and strikes no more")
-	# the fight is over: a click on nothing lets go
-	Combat.aim_at(d)
+	# the fight is over: a click on nothing lets go, and one on somebody too far off to speak to is on nothing
 	await until(func() -> bool: return not Combat.hero.in_fight, 9.0)
-	click(_mid())
-	await step(2)
-	want(Combat.target == null, "out of a fight a left click on nothing lets go of whom he had")
+	Combat.aim_at(d)
+	var far := _mid()
+	for q: Dictionary in Folk.list:
+		if not q.get("at") is Vector3 or hero().at.distance_to(q.at) < 8.0 or View.cam.is_position_behind(q.at): continue
+		var px := get_viewport().get_final_transform() * View.cam.unproject_position(q.at + Vector3(0, 1.2, 0)) / Ui.unit
+		if Rect2(Vector2.ZERO, Ui.size()).has_point(px) and Does._person(px).get("id", "") == q.id and Does.under(px) == null: far = px
+	for at: Vector2 in [_mid(), far]:
+		Combat.aim_at(d)
+		click(at)
+		await step(2)
+		want(Combat.target == null, "out of a fight a left click on %s lets go of whom he had" % str(Does._person(at).get("id", "nothing")))
 	# what begins it
 	for q: Array in [["w_crushing_blow", 2.0, true], ["w_war_cry", 2.0, false], ["w_cyclone", 2.0, true], ["w_charge", 15.0, true]]:
 		await _anew()
@@ -506,7 +513,7 @@ func _off(u: Unit) -> float: return absf(angle_difference(hero().yaw, atan2(u.at
 func _talks() -> void:
 	await _anew()
 	var who := {}
-	for q: Dictionary in Folk.list: if q.get("at") is Vector3 and str(q.get("kind", "")) == "person" and (who.is_empty() or hero().at.distance_to(q.at) < hero().at.distance_to(who.at)): who = q
+	for q: Dictionary in Folk.list: if q.get("at") is Vector3 and str(q.get("kind", "")) == "person" and not Folk.people.get(q.id) is Passer and (who.is_empty() or hero().at.distance_to(q.at) < hero().at.distance_to(who.at)): who = q
 	if not want(not who.is_empty(), "somebody stands about"): return
 	var a: Vector3 = who.at
 	await tp(a.x + 2.0, a.z + 2.0, a.x, a.z)
@@ -525,6 +532,19 @@ func _talks() -> void:
 # ---------------------------------------------------------------- the magician's
 
 ## Presses a spell again and again, as one does, for so many seconds; gives how many went off.
+	# one who only passes by says a word over his head, and opens nothing
+	Ui.close()
+	for id: String in Folk.people:
+		if not Folk.people[id] is Passer: continue
+		var z: Passer = Folk.people[id]
+		if z.gone or z.d > 60.0: continue
+		await tp(z.at.x + 2.0, z.at.z + 2.0, z.at.x, z.at.z)
+		await step(3)
+		z.line = ""
+		Folk.speak(id)
+		want(z.line != "" and Ui.panel == "", "one who passes by says a word: '%s'" % z.line)
+		break
+
 func _spells(d: Unit, secs_: float) -> int:
 	var n := [0]
 	var on := func(_u: Unit, id: String) -> void: if id == "m_fireball": n[0] += 1

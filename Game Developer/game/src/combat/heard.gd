@@ -80,18 +80,29 @@ static func met(u: Unit) -> String:
 	if MADE.has(u.id): return MADE[u.id]
 	return str(RACES.get(u.race, "flesh"))
 
-## His blade goes through the air.
-static func swing(loud := 0.8, quick := 1.0) -> void: play("swing_heavy" if Hero.it.grip == "2h" else "swing_light", null, loud, quick, "swish")
+## His blade goes through the air. lands: seconds until it meets, as Moves.play gives them: its sound begins so that it is loudest just before, and a slower blow is lower.
+## What he holds (Hero.arms) -> its sound, when that is loudest, and when a plain blow with it lands (Melvin, SD, 2026-12-31: drop 17).
+const SWINGS := {"sword": ["swing_light", 0.07, 0.15], "axe": ["swing_blunt", 0.09, 0.15], "mace": ["swing_blunt", 0.09, 0.17], "greatsword": ["swing_heavy", 0.11, 0.19], "greataxe": ["swing_great", 0.17, 0.29], "greatmace": ["swing_great", 0.17, 0.32]}
+## What it says on a body; a sword and all else: strike_flesh.
+const BITES := {"axe": "strike_flesh_axe", "mace": "strike_flesh_mace", "greatsword": "strike_flesh_heavy", "greataxe": "strike_flesh_heavy", "greatmace": "strike_flesh_maul"}
+static func swing(loud := 0.8, lands := 0.0) -> void:
+	var S: Array = SWINGS.get(Hero.it.arms, SWINGS.sword)
+	var pitch := clampf(float(S[2]) / lands, 0.85, 1.12) if lands > 0.0 else 1.0
+	if lands > float(S[2]) * 1.2: loud *= 1.25      # the third of a row, with all of him behind it
+	var wait := lands - 0.035 - float(S[1]) / pitch      # a hair before the hit, or the hit hides it
+	if wait < 0.02: play(S[0], null, loud, pitch, "swish")
+	else: Combat.later(wait, func() -> void: play(S[0], null, loud, pitch, "swish"))
 
 ## A blow has met somebody (Feel.hit: not for burns). The ability's own sound, what the blade meets under it, and the crit on top.
 static func blow(u: Unit, how: Dictionary, at: Vector3, mine: bool) -> void:
 	var id := str(how.id)
+	if id == "m_wand" and mine and Hero.it.grip == "staff": id = "m_staff"
 	var among := int(how.get("among", 0))
 	var loud := (1.0 if mine else 0.7) * (1.0 if among == 0 else 0.6)
 	if how.school == "physical":
 		if among < 2:
 			var m := met(u)
-			play("strike_flesh_heavy" if m == "flesh" and mine and Hero.it.grip == "2h" else "strike_" + m, at, loud, 1.0, "hit")
+			play(BITES.get(Hero.it.arms, "strike_flesh") if m == "flesh" and mine else "strike_" + m, at, loud, 1.0, "hit")
 			var own := id + "_hit" if Snd.has(id + "_hit") else id
 			if id != "swing" and Snd.has(own) and not how.get("heard"): play(own, at, loud)
 	elif among < 3:
@@ -111,8 +122,8 @@ static func _hit(_src: Unit, dst: Unit, n: float, how: Dictionary) -> void:
 	if float(how.absorbed) > 0.0: play("ward_hit", dst.chest(), 0.8)
 	if not him: return
 	if float(how.blocked) > 0.0: play("shield_block", null, 0.9, 1.0, "block")
-	elif n > 0.0 and how.school == "physical": play("strike_" + met(dst), dst.chest(), 0.7)
-	if n > dst.hp_max * 0.05 and Combat.clock - _cry > 1.1 and not dst.dead:
+	elif n > 0.0 and how.school == "physical": play("struck_plate" if met(dst) == "armour" else "struck_cloth", dst.chest(), 0.7)
+	if n > dst.hp_max * 0.05 and Combat.clock - _cry > (1.1 if n > dst.hp_max * 0.12 else 7.0) and not dst.dead:      # a hard blow always, the many small ones now and then
 		_cry = Combat.clock
 		play("hero_%s_hurt" % sex(), null, 0.8)
 

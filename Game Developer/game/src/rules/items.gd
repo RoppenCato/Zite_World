@@ -185,7 +185,8 @@ static func card(item: Dictionary) -> Dictionary:
 	else: add.call(SLOTS[item.slot], {"warrior": "Plate", "magician": "Cloth"}.get(item.cls, "") if kind == "armour" else "", PALE)
 	if item.has("places"): add.call("%d places" % item.places)
 	if item.has("upto"): add.call(("For pieces up to level %d" if kind == "scroll" else "Works up to level %d") % item.upto, "", BAD if kind == "elixir" and Sheet.level > int(item.upto) else PALE)
-	if item.has("dmg"): add.call("%s to %s harm" % [Rules.num(item.dmg[0]), Rules.num(item.dmg[1])], "%.1f a second" % item.dps)
+	if item.has("dmg") and item.cls == "magician": add.call("+%.1f harm a second" % item.dps)      # her spells draw on it; what its sparks do stands on their own card
+	elif item.has("dmg"): add.call("%s to %s harm" % [Rules.num(item.dmg[0]), Rules.num(item.dmg[1])], "%.1f a second" % item.dps)
 	if item.has("spell"): add.call("+%.1f harm a second" % item.spell)
 	var S: Dictionary = item.stats
 	for k: String in ["armour", "main", "strength", "intellect", "stamina", "crit", "haste", "crit_harm", "leech", "guard", "luck", "run"]:
@@ -371,4 +372,5 @@ static func scroll_said(scroll_id: String, piece: Dictionary) -> String:
 	if part.size() != 4 or not _sc().kinds.has(part[1]) or not takes_scrolls(piece): return ""
 	if _sc().kinds[part[1]].on != ("weapon" if piece.slot == "weapon" else "armour"): return ""
 	var x := _gives(part[1], part[2], piece)
+	if _sc().kinds[part[1]].adds == "dps" and piece.cls == "magician": return "+%.1f harm a second" % (x / float(piece.speed))
 	return "+%d harm a blow" % int(x) if _sc().kinds[part[1]].adds == "dps" else said(_stat_of(part[1], piece), snappedf(x, 0.1))

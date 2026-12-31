@@ -1,4 +1,4 @@
-"""The icons of the talents, six trees. The seven that teach a skill use the skill's own icon (w_... m_...)."""
+"""The icons of the talents, six trees. The seven that teach a skill use the skill's own icon (w_... m_...). Robin's own round of 2026-12-31 is in round3.py."""
 from paint import *
 from abilities import METALWARM, METALCOLD, cracks, ground, rocks, burst, dome, orbglow, plasma, wing, firebird
 ICONS = {}
@@ -75,8 +75,6 @@ def _():
     p = P('#12020a', '#7a0a22', k=.75)
     for i in range(3): p.slash(0, 0, .98 - i * .22, 120 * i, 120 * i + 190, .30, '#e8122a', '#ffc0a8', .9, seed=i + 4)
     L = [(math.cos(math.radians(a)) * r, math.sin(math.radians(a)) * r, s, a - 60) for a, r, s in ((20, .72, .12), (80, .80, .10), (150, .70, .13), (215, .82, .10), (285, .74, .13), (335, .86, .09))]; p.drops(L, '#d80c20'); p.drops([(0, -.04, .30, 270)], '#e8122a', '#ffc0b0'); return p
-@icon('executioner')
-def _(): p = P('#180a04', '#b8701a', at=(0, .1), k=.8); p.obj('crossed_axes', 0, .06, 1.30, **METALWARM); p.obj('skull', 0, -.18, .82, key=('#fff0d8', .85), rl=('#ff8a3a', 1.5), rr=('#ffb05a', 1.4)); [p.glow(x, -.20, .10, '#ff3a12', 2.0) for x in (-.15, .13)]; return p
 @icon('red_harvest')
 def _():
     p = P('#140208', '#9a0c1e', at=(.1, .2), k=.8); p.over(disc(.18, .20, .62, .02), ramp(np.clip(.55 + Y * .4 + (fbm(X * 3, Y * 3, 5) - .5) * .5, 0, 1), [(0, '#8a0a1a'), (1, ('#ff5a4a', 1.2))])); p.glow(.18, .20, .95, '#ff2a2a', .5); h = [(.62, -1.05), (.30, -.30), (.02, .30), (-.10, .72)]; m = cover(stroke(smooth(h, 6), .058)[0]); p.shape(m, '#7a4a2a', shade='#2a1018', top='#d89a5a', bevel=.06, shadow=.7)
@@ -218,12 +216,6 @@ def _():
     p = P('#1a0404', '#a8280a', k=.75); p.flame(0, -.55, 1.0, 1.62, seed=14, k=1.0); p.obj('head_front', 0, -.22, 1.12, key=('#ff9a5a', .45), rl=('#ff8a1a', 2.2), rr=('#ffb03a', 2.2), amb=('#7a1a1a', .9), mono=.8, tint='#a83a2a'); n = ridge(X * 3.0, Y * 3.0, 21, 3); p.add(p.m * ss(.80, .96, n), '#ff7a14', 2.2); [p.glow(x, .12, .10, '#fff0a0', 2.8) for x in (-.13, .11)]; p.flame(0, .42, .42, .62, seed=5, k=1.0); return p
 @icon('conflagration')
 def _(): p = P('#260602', '#ff6a12', k=.8); burst(p, 0, 0, 1.15, 15, '#ff7a12', seed=7, inner=.5); [p.fire(disc(math.cos(a) * .42, math.sin(a) * .42, .26, .06), math.degrees(a), .6, 3.2, seed=i, core=.35) for i, a in enumerate(np.arange(7) / 7 * TAU)]; p.obj('skull', 0, -.02, .86, key=('#ffe0a8', .45), rl=('#ff6a1a', 1.8), rr=('#ff8a2a', 1.8), amb=('#5a1420', .8), low=('#ff8a2a', 1.0), sat=1.1); [p.glow(x, -.01, .11, '#ffe05a', 2.4) for x in (-.16, .14)]; return p
-@icon('sunfire')
-def _():
-    p = P('#2a0e02', '#ffb02a', k=.7); a = np.arctan2(Y, X); n = fbm(np.cos(a) * 3 + 5, np.sin(a) * 3 + 5, 4, 4); r = .62 + (n - .5) * .9 * 1.0; p.add(np.exp(-np.clip(RR - .5, 0, 9) / (.10 + n * .22)), '#ff8a1a', 1.2); q = []; [q.append((math.cos(t) * R, math.sin(t) * R)) for i in range(24) for t, R in [(TAU * i / 24 + (.12 if i % 2 else 0), (1.0 if i % 4 == 0 else .86) if i % 2 == 0 else .56)]]; m = poly(q); p.heat(m * (1.05 - RR * .55), FIRE, 1.2, 1.0); d = disc(0, 0, .52); g = ridge(X * 3.4, Y * 3.4, 8, 4); p.over(d, ramp(np.clip(.35 + g * .55 + (1 - RR / .52) * .3, 0, 1), [(0, '#e8420a'), (.5, ('#ffb02a', 1.4)), (1, ('#fff6c0', 2.0))])); p.add(np.exp(-((RR - .52) / .04) ** 2), '#ffe08a', 1.4); p.glow(0, 0, .8, '#ffa02a', .5); return p
-@icon('heart_of_the_phoenix')
-def _():
-    p = P('#200408', '#c8281a', k=.75); m = np.maximum(poly(wing(.12, -.06, 1.16, 1)), poly(wing(-.12, -.06, 1.16, -1))); p.add(blur(m, .09), '#ff5a12', .9); p.fire(m * .7, 90, .40, 4.4, seed=4, core=.4); d = dist(m); p.heat(m * (.46 + ss(0, .10, d) * .40 + (fbm(X * 7, Y * 7) - .5) * .3), FIRE, 1.15, .95); p.obj('heart', 0, -.22, .62, key=('#ffe8c8', .85), rl=('#ffc03a', 2.0), rr=('#ffc03a', 2.0), aura=('#ffb03a', 1.2, .07)); p.sparks(36, 'amber', 1.8, 0, .1, 1.2, tail=.06, vel=(0, 1)); return p
 # ================================================================ cryomancer
 @icon('deep_cold')
 def _(): p = P('#020a30', '#1a4ad8', k=.8); m = snowflake(0, 0, .88, .072); p.add(blur(m, .07), '#4ac8ff', 1.0); p.shape(m, '#a8ecff', shade='#2a6ae0', top='#ffffff', bevel=.05, relief=1.1, inner=('#ffffff', .8), rim='#ffffff', shadow=.6); p.glow(0, 0, .22, '#ffffff', 1.4); p.sparks(40, 'ice', 1.4); return p
@@ -251,8 +243,6 @@ def _():
     p = P('#0a2850', '#5aa8e0', at=(.4, .4), k=.8); far = np.zeros((N, N), F)
     for a, b, w in (((-1.0, -1.0), (.62, .72), .050), ((1.0, -1.0), (.34, .10), .036), ((-1.0, 1.0), (-.36, .22), .036)): far = np.maximum.reduce([far] + [cover(stroke(q, v)[0], .010) for q, v in fern(a, b, w, 2 if w > .04 else 1)])
     p.add(blur(far, .05), '#8ae0ff', .7); p.over(far, ramp(np.clip(.75 + (fbm(X * 6, Y * 6) - .5), 0, 1), [(0, '#9ae0ff'), (1, ('#ffffff', 1.5))])); p.flare(.62, .72, .5, '#ffffff', .8); p.sparks(50, 'white', 1.3); return p
-@icon('cold_blood')
-def _(): p = P('#02142a', '#1a6a9a', k=.7); p.obj('eye_', 0, 0, 1.36, key=('#ffffff', .9), rl=('#4ae0ff', 1.6), rr=('#4a9aff', 1.6), amb=('#6ac8ff', .9), tint=('#4ac8ff', 1.0), shadow=.8); m = np.clip(1 - poly(smooth([(-1.04, -.06), (-.40, .52), (.30, .54), (1.04, .10), (.30, -.50), (-.40, -.50)], 8, True)), 0, 1); s = ridge(X * 5, Y * 5, 7, 2); p.shape(m, '#1f4a78', shade='#04122a', top='#7ad0f0', bevel=.12, relief=1.2, tex=1.0, shadow=.8); p.glow(-.24, .26, .16, '#ffffff', 1.2); return p
 @icon('ice_barrier')
 def _(): p = P('#04183c', '#3a9ae8', at=(0, .4), k=.8); g = rng(6); p.shards([(x, -1.08 + abs(x) * .05, (1.70 - abs(x) * .55) * g.uniform(.9, 1.06), .19, 90 - x * 9) for x in (-.78, .78, -.46, .46, -.14, .20)], ('#0c44c0', '#5ac8ff', '#f4ffff')); p.shards([(x, -1.12, .82 * g.uniform(.85, 1.1), .15, 90 - x * 16) for x in (-.92, -.60, -.28, .04, .36, .66, .95)], ('#1a5ad8', '#9ae8ff', '#ffffff')); p.flare(-.14, .52, .5, '#ffffff', .8); return p
 @icon('icicles')
@@ -291,11 +281,6 @@ def _():
     return p
 @icon('conductor')
 def _(): p = P('#0a0822', '#4a3a9a', at=(0, .5), k=.8); p.bolt([(.70, 1.1), (.34, .80), (.42, .62), (0, .40)], .045, '#ffcf3a', '#fffce0', 1.1, .14, seed=7, branch=4); p.bolt([(-.66, 1.1), (-.30, .72), (0, .40)], .024, '#a88aff', '#ffffff', .9, .18, seed=3, branch=3); p.shape(poly([(-.055, .42), (.055, .42), (.11, -1.1), (-.11, -1.1)]), '#e08a3a', shade='#5a1f22', top='#ffe8b0', bevel=.07, gloss=1, shadow=.7); [p.shape(poly([(x * 1.0 - w, y - .05), (x - w * .8, y + .05), (x + w * .8, y + .05), (x + w, y - .05)]), '#ffb04a', shade='#7a2a1a', top='#fff0c0', bevel=.05) for x, y, w in ((0, .02, .22), (0, -.30, .30), (0, -.64, .38))]; p.shape(disc(0, .42, .15), '#ffd87a', shade='#a8501a', top='#ffffff', bevel=.15, gloss=1.2); burst(p, 0, .42, .44, 10, '#ffe06a', seed=4); return p
-@icon('grounded')
-def _():
-    p = P('#0c1420', '#4a4a9a', at=(0, .6), k=.75); m = ss(.02, -.02, Y - .06 - .03 * np.sin(X * 7)); n = fbm(X * 5, Y * 5, 6, 4); p.over(m, ramp(np.clip(n * .9 + (Y + 1) * .15 - .05, 0, 1), [(0, '#120a0e'), (.6, '#5a3a28'), (1, '#a8784a')])); p.over(m * ss(-.05, .03, Y - .02), '#4a9a3a', .9); goldbolt(p, .04, .56, .52, 6); g = rng(4)
-    for i, a in enumerate((205, 232, 258, 285, 310, 338)): t = math.radians(a); p.bolt([(0, .04), (math.cos(t) * .45, .02 + math.sin(t) * .5), (math.cos(t + .15) * .95, .02 + math.sin(t + .1) * 1.05)], .026, '#ffc02a', '#fffbe0', .8, .2, seed=i + 5, branch=3, fork=.4)
-    p.glow(0, .05, .30, '#fff0a0', 1.6, sy=.5); return p
 @icon('surge')
 def _():
     p = P('#160a34', '#7a3ae0', at=(0, 0), k=.8); p.speed(90, 20, '#c8a0ff', .7, w=(.008, .03), L=(.4, 1.0))

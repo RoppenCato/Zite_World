@@ -6,5 +6,7 @@ cd "$(dirname "$0")/../.." || exit 1
 me=$(pwd -W 2>/dev/null || pwd); s=$1; n=$2; shift 2; mkdir -p work/mix; film="$LOCALAPPDATA/Temp/zite_mix_$$.avi"; bot="../../../Sound Director/tools/mix/mixbot"
 # COPY=1: in the copy of the game under work/copy (robocopy it there first), so that nobody at work in the real one is in the way
 if [ -n "$COPY" ]; then cd "work/copy/Game Developer" || exit 1; bot=../../../../../tools/mix/mixbot; set -- "studio=$me" "$@"; else cd "../Game Developer" || exit 1; fi
-W=${W:-320} H=${H:-180} PLACES=3 T=${T:-720} L=40 FLAGS="--write-movie $film --fixed-fps 30" sh tools/run.sh "bot=$bot" scene=$s for=$n out="$me/work/mix" as=$TO most=${MOST:-700} "$@"
+# LIGHT=1: beside somebody who plays: no window, no film, nothing on the graphics card; in real time, a second of sound takes one
+if [ -n "$LIGHT" ]; then export LIGHT; how="--headless --max-fps 30"; else how="--write-movie $film --fixed-fps 30"; fi
+W=${W:-320} H=${H:-180} PLACES=3 T=${T:-720} L=40 FLAGS="$how" sh tools/run.sh "bot=$bot" scene=$s for=$n out="$me/work/mix" as=$TO most=${MOST:-700} "$@"
 rm -f "$film"

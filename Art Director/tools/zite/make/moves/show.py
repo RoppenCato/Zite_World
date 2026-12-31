@@ -5,6 +5,7 @@ from PIL import Image
 from hand import *
 import fights
 import folk
+import two
 A = [a for a in sys.argv[1:] if '=' not in a]; K = dict(a.split('=', 1) for a in sys.argv[1:] if '=' in a); src, out, names = A[0], A[1], A[2:]; tmp = tempfile.mkdtemp(); run = []; fs = []
 for i, a in enumerate(names):
     a, v = a.split(':') if ':' in a else (a, K.get('views', 'side,front')); a, t = a.split('@') if '@' in a else (a, ''); f = os.path.join(tmp, '%d.png' % i); fs.append(f); q = BOOK.get(a, {'wear': 'body'}); fr = ['from=' + t.split('-')[0], 'to=' + t.split('-')[1]] if t else []

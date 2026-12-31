@@ -152,22 +152,23 @@ def f(i, r): return mix((ground(1, r, .5, .8), 0, -5), (air_(.75, r, 250, 1800, 
 def f(i, r): return hall(mix((ground(i + 2, r, 1.7, 1.8), 0, 0), (iron(i, .6, .25), 0, -6), (flesh(i, 1.5), 0, -5), (blast(.6, r, 3500, 200, .2, .06), 0, -5)), .9, -14, 1800)
 
 
-@snd("w_second_wind", 1, -23, far=14, what="Second Wind: a deep breath, a slow drum, warmth")
-def f(i, r): return hall(mix((ref("menbreath_2", a=0, b=1.4), 0, -3), (brass(["D3", "F#3", "A3"], 1.5, r, .5), .15, -7), (strike(raw("bsb_0243")[:int(.8 * SR)], .5), .1, -3), (env(hum(1.8, r, ["D3", "A3"], 600, .1), (0, -24), (.5, 0), (1.8, -34)), 0, -8)), 1.0, -13)
+@snd("w_second_wind", 1, -25, far=14, what="Second Wind: a slow drum, warmth; the breath is w_second_wind_breath, his or hers (Robin, 2026-12-31: he walks slowly and breathes)")
+def f(i, r): return hall(mix((brass(["D3", "F#3", "A3"], 1.5, r, .5), .15, -7), (strike(raw("bsb_0243")[:int(.8 * SR)], .5), .1, -3), (env(hum(1.8, r, ["D3", "A3"], 600, .1), (0, -24), (.5, 0), (1.8, -34)), 0, -8)), 1.0, -13)
 
 
 @snd("w_armorbreaker", 3, -17, far=22, kind="hit", what="Armorbreaker: plates give way")
 def f(i, r): return mix((strike(ref("metal_sheet_%02d" % (1 + i) if "metal_sheet_%02d" % (1 + i) in W else "metal_hit_0%d" % (1 + i), r=.85), .25), 0, -2), (iron(i, .75, .12), 0, 0), (strike(ref("impactPunch_heavy_00%d" % i, r=.75), .08), 0, -2), (ref("metal_falling_01" if "metal_falling_01" in W else "metal_falling_1", r=1.3, a=0, b=.5), .08, -12), sec=.7)
 
 
-@snd("w_steelstorm_loop", 1, -19, far=30, loop=1, what="Storm of Steel: he whirls, 5 s; four blades a turn (loops, one turn is 0.45 s)")
+@snd("w_steelstorm_loop", 1, -24, far=30, loop=1, what="Storm of Steel: he whirls, 3 s of every 10; one turn is 0.433 s as he turns in the game; light and low, under the Bladestorm (loops, nine turns)")
 def f(i, r):
-    n = 8; s = .45 * n; y = np.zeros(int(s * SR)); 
+    d = .4333; n = 9; y = np.zeros(int(d * n * SR))
     for j in range(n):
-        p = mix((sw(("Axe Swing", "Katana Swing", "Seax Swing", "Axe Swing")[j % 4], j % 3, .75 + .05 * (j % 3)), 0, 0), (air_(.45, r, 300, 1500, 1.1, .5), 0, 0), sec=.6); q = (np.arange(len(p)) + int(.45 * j * SR)) % len(y); y[q] += p
+        p = mix((stroke([3, 9, 11, 14, 8, 10, 12, 9, 3][j], [350, 372, 335, 362, 385, 342, 358, 328, 378][j], .24, .14, .09, 100), 0, -1.2 * (j % 2)), (swish("swish_heavy", j, .24, [1.1, 1.18, 1.05][j % 3], .08), 0, -6), (air_(.5, r, 220, 760, 1.1, .5), 0, -5), sec=.6); q = (np.arange(len(p)) + int(d * j * SR)) % len(y); y[q] += p
     return y
-@snd("w_steelstorm", 1, -17, far=30, what="The storm begins: horn, first great swing")
-def f(i, r): return hall(mix((brass(["D3", "A3"], .8, r, .95), 0, -3), (air_(.6, r, 250, 1500, 1.2), 0, 0), (blade(1, .7, .6), .05, -8)), .8, -13)
+# Every 10 s now, for 3 s (Robin, 2026-12-31; it was 45): so no horn any more, that is the Bladestorm's, once a minute; three takes
+@snd("w_steelstorm", 3, -20, far=30, near=-20, what="The storm begins: a foot set, the first great swing")
+def f(i, r): return hall(mix((stroke([3, 9, 14][i], [330, 355, 310][i], .22, .16, .1, 90), 0, 0), (swish("swish_great", i, .22, [1.1, 1.2, 1.04][i], .1), 0, -3), (cloth_(i, .9), 0, -11), (blade(i, .8, .3), .2, -14)), .5, -17)
 
 
 @snd("w_iron_skin", 1, -18.5, far=22, kind="hit", what="Iron Skin: plates of iron shut round him")

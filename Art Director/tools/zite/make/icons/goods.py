@@ -126,6 +126,13 @@ def _():
     p.sparks(30, '#e8ffb0', 1.6); return p
 @icon('quest_green_wisp')
 def _(): p = P('#2a1a06', '#c89a2a', k=.65); p.glow(0, -.1, .9, '#4aff6a', .7); p.flame(0, -.80, .62, 1.62, [(0, '#021a08'), (.25, '#0c6a2a'), (.5, ('#2ae05a', 1.2)), (.75, ('#a8ff8a', 1.6)), (1, ('#ffffff', 2.2))], seed=5, k=1.05); [(p.over(disc(x, -.28, .075), '#04200c'), p.glow(x + .02, -.25, .03, '#ffffff', 1.5)) for x in (-.14, .14)]; p.sparks(36, '#b8ffa0', 1.7, 0, .2, 1.0); return p
+@icon('quest_star_light')
+def _():      # a bit of the star that fell on the wyrm's hill: warm at heart, violet at the edge, and it floats
+    p = P('#2a1a06', '#e8b03a', k=.72); p.rays(-.06, -.10, 14, '#fff0b0', .50, .2, 1.7); x, y = -.08, -.12
+    for d, w, k in ((0, .20, .9), (.13, .07, .7), (-.15, .09, .6)): q = cover(stroke(np.array([(x + .10 + d, y + .10 - d), (x + .62 + d * .8, y + .66 - d * .8), (1.15 + d * .6, 1.22 - d * .6)]), [w, w * .55, .005])[0], .05); p.add(blur(q, .03), '#9a4aff', .75 * k); p.add(blur(q * cover(stroke(np.array([(x, y), (1.2, 1.25)]), [.3, .3])[0], .05), .01), '#ffd0ff', .30 * k)      # the way it came
+    m = poly(smooth(star(5, .86, .50, x, y, 104), 8, True), .012); p.add(blur(m, .09), '#ffe08a', .55); p.add(blur(m, .04), '#c890ff', .8); r = np.hypot(X - x, Y - y); heart = np.exp(-(r / .34) ** 2)
+    p.shape(m, '#8a4cf0', shade='#2c0e96', top='#c89aff', bevel=.24, relief=1.7, gloss=.7, rim='#e8c8ff', shadow=.8, tex=.05); p.over(m * heart, '#ffb83a', .85); p.add(m * np.exp(-(r / .17) ** 2), '#fff0c0', 1.5)
+    p.shards([(-.94, .52, .22, .10, 60), (.74, -.90, .26, .12, 110), (-.86, -.82, .17, .08, 40)], ('#3a14a8', '#a868ff', '#ffe0a8'), 1.0); p.flare(x, y, .62, '#fff0c0', .8, a=14); p.flare(x - .20, y + .52, .22, '#ffffff', .9); p.sparks(26, '#ffe0ff', 1.5, 0, .1, 1.1); return p
 # ---- the second lot (2026-12-30): things_quest.py
 def zzz(p, x=.46, y=.44, col='#d8fff0'):
     for i, k in enumerate((.17, .12, .085)): u, v = x + i * .13, y + i * .19; p.glow(u, v, k * 1.6, col, .30); p.add(cover(stroke(np.array([(u - k * .5, v + k * .5), (u + k * .5, v + k * .5), (u - k * .5, v - k * .5), (u + k * .5, v - k * .5)]), k * .15)[0], .006), col, 1.6)

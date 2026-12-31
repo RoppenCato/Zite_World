@@ -10,12 +10,11 @@ static func him() -> Hero: return Hero.it
 
 # ---------------------------------------------------------------- the common parts of a blow
 
-## to null: at the air.
 static func swing(W: Dictionary, to: Unit) -> void:
 	var quick := clampf(2.4 / maxf(0.6, Does.swing_of), 0.85, 1.7) if Hero.it.grip != "2h" else clampf(3.2 / maxf(0.8, Does.swing_of), 0.85, 1.6)
-	Moves.play("swing", {"to": to, "quick": quick, "on": func() -> void: if to: _swung(W, to)})
-	Heard.swing(0.7 if to else 0.5)
-	if to: _close(to)
+	Moves.play("swing", {"to": to, "quick": quick, "on": func() -> void: _swung(W, to)})
+	Heard.swing(0.7)
+	_close(to)
 
 static func _swung(W: Dictionary, to: Unit) -> void:
 	if not _there(to): return

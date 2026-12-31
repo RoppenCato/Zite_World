@@ -5,7 +5,7 @@ Owner: Neil. Code `game/src/combat/`, `hero.gd hands.gd view.gd`, `src/body/`; t
 | File | What |
 | --- | --- |
 | `combat.gd` | everybody's: harm, heal, auras, falling, targets, who is near; what others may call stands at its head |
-| `does.gd` | his side: may he, waits, the press kept 0.4 s, casts and channels, his own swing, the ring under the mouse, clicks |
+| `does.gd` | his side: may he, waits, the press kept 0.4 s, casts and channels, his auto-attack, the ring under the mouse, clicks |
 | `warrior.gd magician.gd` | one function for each ability, by its own name; `<name>_beat` and `<name>_end` for a channel |
 | `called.gd` | bolts, ground that burns, ancestors, phoenix, ball lightning, orb, the ring |
 | `extras.gd` | talents, trinkets, weapon elements that change behaviour; potions, food, trinkets used |
@@ -18,18 +18,21 @@ Owner: Neil. Code `game/src/combat/`, `hero.gd hands.gd view.gd`, `src/body/`; t
 
 `Feel.flow` (how much of the time goes by in the world) -> the eye turned -> `Combat.tick` (what is due, his hands, cast, swing, called things, auras of everybody, mending) -> hero -> `Mobs.tick` -> `Folk.tick` -> Fx -> the eye placed. `Combat.hero.at yaw dead r tall` are right in every frame. `Combat.clock` stands while a board pauses the game; `Combat.later(secs, func)` goes by it.
 
-## The hand (`hands.gd`, `does.gd` `_hands _click _swing _whom`)
+## The hand (`hands.gd`, `does.gd` `_hands _click _swing _toggle`)
 
-- **Mouse1 strikes, clicked or held** (Robin, 2026-12-30); nobody strikes by himself, and an ability begins no plain blows. On the press, not on the letting go. One blow a click, held as many as the weapon gives (the swing timer stays; Roland, GD); a click up to 0.5 s early is kept (`EARLY`). His target if it is in reach, and he turns to it; else who stands before him (`FRONT` 1.25 rad to each side; the wand 0.32 of the way the eye looks), who becomes his target if he has none. With one chosen farther off he strikes only who already fights him, and his choice stays. Nobody: at the air, and 0.9 s later he may again (`AIR`). F the same at the nearest, as long as it is held.
-- Pressed on somebody to speak to, or on a thing that fell, it speaks or takes and no blow goes with it (`Hands.spent`). A click on the empty ground no longer lets the target go: Esc does.
-- A chosen foe has him face it while he stands; with mouse2 held he faces where the eye looks, and the foe only while he strikes.
-- **Mouse2** hides the pointer with the press and turns the eye from the first pixel; it comes back on the same pixel. `Hands.mouse` is as the glass counts, `Input.warp_mouse` wants the window's pixels: at 3440 by 1440 one is 1.6 of the other, and that was the arrow that leapt. A short press chooses, speaks, takes, and strikes nobody. The wheel held and drawn turns the eye alone. Both buttons: he steers and strikes.
+- **The auto-attack** (Robin, 2026-12-31): a **right click** on a foe chooses it and turns `Does.attacking` on. In reach the first blow falls in the same frame if the weapon is ready, then by its speed; out of reach it waits, without a word, and begins as he is there. He never walks there by himself, and strikes only whom he has chosen. A **left click** only chooses, Tab too; an attack that is on goes on with whomever he chooses next.
+- It goes on when his foe falls with the next that already fights him (`lost`, `NEXT`), else it ends. It ends as he lets go (Esc, no target), falls, dives or mounts, and as whom he has chosen becomes a frog (a blow would wake it). A dodge, a cast, a stun, a wall between only hold it up. From the saddle it may be turned on: he is down as he strikes.
+- A warrior's ability that harms turns it on (Charge first); a magician's spell does not. While she casts nothing goes off; between spells her wand or staff goes on after `LETS`, and a spell she presses begins in the same frame.
+- F, or its place on the bar, turns it on and off (`_toggle`; hammered on, less than 0.8 s between, it stays on); nobody chosen: the nearest within 12 m, the magician's 30. Nobody there: F takes what lies near.
+- A left click on nothing lets go of whom he had, never in a fight (mine). On people and what has fallen both buttons do the same; in a fight a living foe under the arrow goes before what lies there (mine).
+- A chosen foe has him face it while he stands; with mouse2 held he faces where the eye looks, and the foe as long as he is at it (`engaged`: on, and in reach).
+- **What a button is** is judged as it comes up: a click (`QUICK STILL`), or it has turned the eye. A spell's place alone is set down with the press. **Mouse2** hides the pointer with the press and turns the eye and him from the first pixel. **Mouse1** held and drawn, or the wheel, turns the eye alone: he keeps the way he runs, also afterwards, until he steers or takes another key (`Hero._ahead`, mine); it is hidden only once it is drawn. **Both** held: he runs where the eye looks. The pointer always comes back on the pixel of the press. `Hands.mouse` is as the glass counts, `Input.warp_mouse` wants the window's pixels: at 3440 by 1440 one is 1.6 of the other, and that was the arrow that leapt.
 - Mouse4 or R: he runs by himself. Under open boards he runs, steers and strikes on (`Hands.holds()`: a button that went down in the world is still held); only a board that pauses lets everything go, and a field one writes in takes the keys.
 - **The dodge is Q** (Robin): the way he runs, back if he stands, on the ground only. In its first 0.35 s a foe's blow goes by (told as a miss), and so do his curses and his shoves (`Hero.evades`, `Combat._evaded`); what burns already goes on. It breaks a cast, never a charge. Pressed up to 0.25 s early it is kept. `Hero.dodge_left()`: seconds until the next.
 - **A charge goes on through the air** (Robin): out of a jump he comes down on whom he charges; from high up he strikes when he is less than 1.5 m over him.
 - `Combat.choose(u)` is a choice by his own hand, and heard; `aim_at` is silent.
 - A mere click never has the pointer caught (`Hands._catch`): only what is held longer than `CLICK` or drawn farther than `SLACK`.
-- `Combat.attack(true)` is for tests: mouse1 held, until `attack(false)`. Test `strike` (`only=pointer,blows,whom,wand,runs,dodge,air`).
+- `Combat.attack(true)` turns it on at whom he has chosen, else at the nearest within 12 m; `attack(false)` off. Test `strike` (`only=pointer,blows,comes,whom,ends,wand,talks,runs,dodge,air`).
 
 ## For whoever strikes (Curt)
 
@@ -51,7 +54,7 @@ An effect that goes on until it is stopped (`_cast _aura _loop`) is either kept 
 
 ## For the glass (Glenn)
 
-`Combat.ready(id)` -> `{left, of, can, why, near, charges, glow}`; `swing()`; `charges()`; `aiming()` (the ability whose place he chooses; then a left click sets it down, a right click lets it be, a second press sets it at his target); `Combat.use(id)` for `"<ability>" "item:<trinket>" "potion:<id>" "food:<id>" "mount:<id>" "home"`. Why he may not: `Bus.refused(words)`. The bars' keys are the glass's (`bar_1` ...). The other keys and the mouse are `Hands`': names in `KEYS`.
+`Combat.ready(id)` -> `{left, of, can, why, near, charges, glow, on}` (`on`: his auto-attack, a quiet light on its place); `swing()` is for tests, nothing on the glass shows it (Robin, 2026-12-31); `charges()`; `aiming()` (the ability whose place he chooses; then a left click sets it down, a right click lets it be, a second press sets it at his target); `Combat.use(id)` for `"<ability>" "item:<trinket>" "potion:<id>" "food:<id>" "mount:<id>" "home"`. Why he may not: `Bus.refused(words)`. The bars' keys are the glass's (`bar_1` ...). The other keys and the mouse are `Hands`': names in `KEYS`.
 
 ## For the people (Dale)
 
@@ -113,13 +116,13 @@ Dived he does not fight ("Not under water": attack, abilities, trinkets; potions
 | --- | --- | --- |
 | run, back | `Hero.MOVE` | 5.4 (Robin), 3.9 |
 | the dodge | `Hero.MOVE.dash DASH_T DASH_WAIT EVADES` | 11.5 m/s falling off over 0.34 s (2.7 m); 3 s wait (Robin); harmless for 0.35 s |
-| mouse1 | `Does.EARLY AIR FRONT NARROW` | kept 0.5 s; at the air every 0.9 s; 1.25 rad before him, the wand 0.32 |
+| the auto-attack | `Does.LETS NEXT` | her wand lets 0.35 s go by after a spell; the next that fights him is taken within 8 m, by her within 28 |
 | the eye | `Save.settings.eye`, `FARTHEST` | 9 m, 19.5 |
 | its place | `View.SIDE HIGH pitch` | 0.12 and 0.10 m for each metre it is off; begins at 0.24 rad down |
 | his back to a wall | `View.LIFT THIN ELBOW LEAP` | 1.9 m, 1.4 m, 1.25 m, 10.5 m a second |
 | her charges | `Does.LEAK` | 6 s after the fight |
 | the held breath | `Feel.STOP` | swing 0.040, blow 0.065, critical 0.085, great 0.115 s |
-| a click | `Hands.CLICK SLACK` | under 0.24 s and 7 pixels |
+| a click | `Hands.CLICK QUICK STILL SLACK` | under 0.24 s and 14 pixels, or under 0.4 s and 7; held longer than 0.24 s or drawn farther than 7 the right one steers |
 | a press kept | `Does.KEPT` | 0.4 s |
 | struck while casting | `Does.PUSHED` | 0.35 s back, twice at the most |
 | fight over | `Combat.AWAY` | 5.5 s without a blow and nobody after him |

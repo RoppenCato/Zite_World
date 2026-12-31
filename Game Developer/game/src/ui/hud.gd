@@ -264,7 +264,7 @@ func _lesson() -> Array:
 	if Sheet.level > 3 or Ui.panel != "" or ask != "" or Combat.hero == null or Combat.hero.dead or Combat.hero.cast: return []
 	if not _did.has("dodge") and Main.it.hero.dash_wait <= 0.0 and _told_blow(): return [Ui.key_of("dodge"), "dodge out of the red"]
 	var foe := Combat.nearest(14.0)
-	if foe and not _did.has("strike"): return ["", "Hold the left mouse button to strike"]
+	if foe and not _did.has("strike"): return ["", "Right click a foe to attack it"]
 	if foe and not _did.has("next") and (Combat.target == null or Combat.target.dead or Combat.hero.in_fight and _near(14.0) > 1): return [Ui.key_of("next"), "chooses the next foe"]
 	if not _did.has("autorun") and _ran > 5.0 and not Combat.hero.in_fight and Sheet.level < 3: return [_button_of("autorun"), "keeps you running"]
 	return []

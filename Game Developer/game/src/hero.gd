@@ -588,7 +588,8 @@ func tick(dt: float) -> void:
 	var sp := base * float(one.get("slow", 1.0)) if moves else 0.0
 	if not sea and wet > 0.35 * grown: sp *= 1.0 - 0.45 * minf(1.0, (wet / grown - 0.35) / 0.8)
 	var w := Vector3.ZERO
-	if sp > 0.0: w = _afraid(U) if fear else (Vector3(sin(eye), 0, cos(eye)) * fwd + Vector3(-cos(eye), 0, sin(eye)) * side).normalized()
+	var way_ := _ahead(I, eye)
+	if sp > 0.0: w = _afraid(U) if fear else (Vector3(sin(way_), 0, cos(way_)) * fwd + Vector3(-cos(way_), 0, sin(way_)) * side).normalized()
 	if frog and sp > 0.0 and ground: v.y = 0.0
 	var rises := (World.height(at.x + w.x * PACE, at.z + w.z * PACE) - g0) / PACE if sp > 0.0 and ground and not dry and not sea else 0.0
 	hill = toward(hill, clampf(rises, -1.6, 1.6), 9.0, dt)
@@ -731,12 +732,21 @@ func _whirls(dt: float) -> void:
 		_spun += maxf(2.5, (TAU - _spun) * 9.0) * dt
 		if _spun >= TAU: _spun = 0.0
 
+## Where "forward" is: where the eye looks. But while only the eye is turned (the left button or the wheel) he keeps the way he runs, and goes on so afterwards until he steers or takes other keys.
+func _ahead(I: Hands, eye: float) -> float:
+	if I.steer or I.run == Vector2.ZERO or not I.look and not I.run.is_equal_approx(_ran): _keeps = NAN
+	elif I.look and is_nan(_keeps): _keeps = eye + I.turn.x      # as it was before this frame's turn
+	_ran = I.run
+	return eye if is_nan(_keeps) else _keeps
+var _keeps := NAN
+var _ran := Vector2.ZERO
+
 func _turn(dt: float, face: bool, w: Vector3, sp: float, eye: float) -> void:
 	var to := yaw
 	if turn_to != null and not one.is_empty(): to = turn_to
 	elif not rush.is_empty() or not flight.is_empty(): to = atan2(w.x, w.z) if w.length() > 0.5 and (not rush.is_empty() or flight.his) else yaw
 	elif not dash.is_empty(): to = eye if face else yaw if dash.back else atan2(w.x, w.z)
-	elif sp <= 0.0 and face_to != null and (is_("blow") or Does.attacking or not Combat.hero.cast.is_empty()): to = face_to      # he strikes and casts at whom he chose, wherever the eye looks
+	elif sp <= 0.0 and face_to != null and (is_("blow") or Does.engaged() or not Combat.hero.cast.is_empty()): to = face_to      # he strikes and casts at whom he chose, wherever the eye looks
 	elif face: to = eye
 	elif sp > 0.0: to = atan2(w.x, w.z)
 	elif face_to != null: to = face_to

@@ -358,7 +358,7 @@ static func wild(to: Unit) -> void:
 	if P.is_empty() or to.dead or to.share() * 100.0 >= float(P.w) or Called.has("wild_phoenix") or not _luck(float(P.v)): return
 	Called.add(Called.Wild.new(me().at + Vector3(0, 7.0, 0), to, float(P.every)))
 	Feel.gleam("wild_phoenix_cast", {"at": me().at, "to": to, "school": "fire", "level": Sheet.level}, 1.0)
-	Feel.sound("wild_phoenix_cast", to.at, 1.0, 1.0, "m_phoenix_go")
+	Feel.sound("wild_phoenix_cast", to.at, 1.0, 1.0, "m_phoenix")
 
 ## Static Overload: her thunder has leapt over to this one, and now and then the sky strikes it too, for so much of what the leap did (rolled: before its armour). It calls nothing further.
 static func overload(to: Unit, rolled: float) -> void:
@@ -568,6 +568,7 @@ static func use(id: String) -> bool:
 	if not r.can: return Does.no(r.why)
 	if r.left > 0.0: return Does.no("Not ready yet")
 	if not h.can_act(): return Does.no("You cannot do that now")
+	if k != "potion" and h.has("w_bladestorm"): return Does.no("Not while you spin")
 	match k:
 		"home":
 			if h.in_fight: return Does.no("Not in a fight")

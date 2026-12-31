@@ -195,6 +195,8 @@ func bladestorm() -> void:
 	for id: String in ["w_crushing_blow", "w_charge", "w_iron_skin", "w_bladestorm"]: Combat.use(id)
 	act("dodge")
 	act("jump")
+	Mounts.owned["mount_moonstag"] = true
+	want(not Combat.use("mount:mount_moonstag") and Folk.riding() == "", "   and no mount")
 	await secs(0.3)
 	want(not h.has("x") and not h.has("w_iron_skin") and h.has("w_bladestorm") and Hero.it.dash.is_empty() and Hero.it.ground, "   no other skill, no dodge, no jump, and nothing holds him")
 	hold("forward")

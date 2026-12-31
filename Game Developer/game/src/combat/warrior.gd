@@ -103,7 +103,7 @@ func w_iron_skin(N: Dictionary, _to: Unit, _at: Vector3) -> void: shout(N, {"fx"
 const BREATHES := 2.0              ## seconds a breath takes
 func w_second_wind(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 	shout(N, {"text": "You get your breath back: you heal, and walk 60 % slower. Charge or a dodge ends it.", "fx": Fx.play("w_second_wind_aura", {"unit": me(), "t": float(N.own[0].of)}), "on_end": func(_u: Unit, _how: String) -> void: Combat.never("breath")})
-	for i in roundi(float(N.own[0].of) / BREATHES): Combat.later(0.25 + i * BREATHES, func() -> void: Heard.play("w_second_wind_breath", null, 0.9, 1.0, "hero_gasp"), "breath")
+	for i in roundi(float(N.own[0].of) / BREATHES): Combat.later(0.25 + i * BREATHES, func() -> void: Heard.play("w_second_wind_breath", null, 0.9, 1.0, "water_breath"), "breath")
 func w_aegis(N: Dictionary, _to: Unit, _at: Vector3) -> void: shout(N, {"fx": Fx.play("w_aegis_aura", {"unit": me(), "r": 1.9})})
 
 ## He is there: over the ground, not through it. What stops him on the way takes the blow from him, not the rage.

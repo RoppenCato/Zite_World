@@ -44,10 +44,10 @@ static func _by_left(n: String) -> Body.Track:
 ## o: "to" (Unit or place he turns to), "on", "done", "quick" (so many times as fast), and whatever `hero.act` takes.
 static func play(id: String, o := {}) -> float:
 	var h := Hero.it
-	var K := of(id)
+	var K := of("swing_off" if o.get("off") else id)
 	var quick := float(o.get("quick", 1.0))
 	var clip := str(K.get("clip", ""))
-	var own: bool = clip != "" and h.fig.has_clip(clip) and not (o.get("off") and not K.has("off"))
+	var own: bool = clip != "" and h.fig.has_clip(clip) and (K.get("twin", false) or not h.twin or not K.get("sweep", false))      # the others have the left hand on the one haft: his second weapon would go through him
 	var dur := float(K.dur) / quick
 	var at := float(K.hit)
 	var warp := 0.0
@@ -60,7 +60,7 @@ static func play(id: String, o := {}) -> float:
 		warp = met / long
 	h.finish()
 	gathered()
-	var a := {"dur": dur, "hit": at, "k": 34.0, "deed": id, "move": K.n, "blow": true, "aim": o.get("to"), "sweep": K.get("sweep", false), "heavy": K.get("heavy", false), "root": K.get("root", false), "ready": K.get("ready", 0.0), "full": true, "bend": K.get("bend", 1.0), "falls": K.get("falls", false)}
+	var a := {"dur": dur, "hit": at, "k": 34.0, "deed": id, "move": K.n, "blow": true, "aim": o.get("to"), "sweep": K.get("sweep", false), "heavy": K.get("heavy", false), "root": K.get("root", false), "ready": K.get("ready", 0.0), "full": true, "bend": K.get("bend", 1.0), "falls": K.get("falls", false), "both": K.get("both", false)}
 	if own: a.merge({"own": true, "warp": warp, "air": K.has("air"), "ready": 0.004 if K.has("air") else 0.0}, true)
 	else: a.track = _by_left(str(K.track)) if o.get("off") else _track(str(K.track))
 	if K.n == "kick": a.kick = true
@@ -105,6 +105,7 @@ static var TWINRUN_L := across(TWINRUN)
 
 static func carry(h: Hero, dt: float) -> void:
 	h.pitch = 0.0
+	h.bowed = 0.0
 	h.twist = 0.0
 	h.stance = null
 	h.hold = {}
@@ -129,15 +130,11 @@ static func carry(h: Hero, dt: float) -> void:
 	if o.get("own"):
 		h.reach = {"R": null, "L": null}
 		return _at(h, o)
-	if h.whirls > 0.0 or h.spun() > 0.0 and h.fig.has_clip("spin_loop"):
-		if h.twin:
-			h.stance = Deeds.POSE.whirl_twin
-			return
-		if h.fig.has_clip("spin_loop"):
+	if h.whirls > 0.0 or h.spun() > 0.0:
+		if h.twin and not h.storms: h.stance = Deeds.POSE.whirl_twin
+		else:
 			h.reach = {"R": null, "L": null}
-			h.hold = {"name": "spin_loop", "at": h.spun() / TAU, "legs": true, "k": 26.0}
-			return
-		h.stance = Deeds.POSE.whirl2 if g == "2h" else Strokes.without(Deeds.POSE.whirl, "L") if h.bears() else Deeds.POSE.whirl
+			h.hold = {"name": "bladestorm_loop" if h.storms else "spin_loop", "at": h.spun() / TAU, "legs": true, "k": 26.0}
 		return
 	if not h.rush.is_empty():
 		if h.fig.has_clip("charge_run"):
@@ -155,20 +152,18 @@ static func carry(h: Hero, dt: float) -> void:
 		return
 	if spell: return _gathers(h, g, dt)
 	if o.is_empty() and h.ground and not dashing and h.mount == null and Combat.hero and Combat.hero.has("w_second_wind"):
-		var b: float = TAU * (Combat.hero.aura("w_second_wind").of - Combat.hero.aura("w_second_wind").left) / Warrior.BREATHES
-		if h.fig.has_clip("breathe_walk") and h.speed > 0.4:
+		var b: float = (Combat.hero.aura("w_second_wind").of - Combat.hero.aura("w_second_wind").left) / Warrior.BREATHES
+		if h.speed > 0.4 and not h.rearward:
 			h.reach = {"R": null, "L": null}
-			h.hold = {"name": "breathe_walk", "rate": h.speed / 2.16, "legs": true, "k": 9.0}
+			h.hold = {"name": "breathe_walk", "rate": h.speed / 2.16, "begins": fposmod(b, 1.0), "legs": true, "k": 9.0}      # his chest goes with the sound of it
 			return
-		h.pitch = -0.17 + 0.11 * sin(b - 1.2)      # until Percy, AD's movement is there: bowed over what he holds, his chest goes up and down
-	if h.twin and o.is_empty() and h.ground and not dashing and h.mount == null and h.speed > 2.0 and h.fig.has_clip("run_two_great"):
+		h.bowed = 0.22 + 0.10 * cos(TAU * b)
+	if h.twin and o.is_empty() and h.ground and not dashing and h.mount == null and h.clip == "run" and not h.rearward and not h.is_("root"):
 		h.reach = {"R": null, "L": null}
-		h.hold = {"name": "run_two_great", "rate": h.speed / float(Hero.MOVE.run), "legs": true, "k": 14.0}
+		h.hold = {"name": "run_two_great", "rate": h.speed / float(Hero.MOVE.run) / lerpf(1.0, h.grown, 0.75), "legs": true, "k": 14.0}
 	elif h.twin and o.is_empty() and h.alert and h.speed <= 0.4 and h.ground and not dashing and h.land < 0.1:
-		if h.fig.has_clip("ready_two_great"):
-			h.reach = {"R": null, "L": null}
-			h.hold = {"name": "ready_two_great", "full": true, "k": 9.0}
-		else: h.stance = Strokes.without(Strokes.POSE.readyBare, "RL")
+		h.reach = {"R": null, "L": null}
+		h.hold = {"name": "ready_two_great", "full": true, "k": 9.0}
 	elif not o.is_empty() and o.get("aim") != null: _at(h, o)
 	elif o.is_empty() and h.alert and h.speed <= 0.4 and h.ground and not dashing and h.land < 0.1 and h.fig.has_clip("ready_1h") and g != "bare":
 		h.reach = {"R": null, "L": null}

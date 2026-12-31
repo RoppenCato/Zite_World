@@ -196,7 +196,10 @@ static func gave(to: Unit, n: float, how: Dictionary, died: bool) -> void:
 		if how.school == "fire" and on("ember_heart"): Combat.gain(h.power_max * float(on("ember_heart").v) / 100.0)
 		return
 	if how.get("proc"): return
-	if _due.get("id", "") == how.id: _due_heals += n * float(_due.w) / 100.0
+	if _due.get("id", "") == how.id:
+		_due_heals += n * float(_due.w) / 100.0
+		if not _due.has("heard"): Heard.play("executioner_blow", to.chest())      # once, however many it strikes
+		_due.heard = true
 	if not died and n > 0.0 and how.school == "physical" and on("weapon_lore") and _with(how, "mace") and _luck(float(on("weapon_lore").v)):
 		Combat.lay(to, {"id": "dazed", "name": "Dazed", "icon": "weapon_lore", "of": float(on("weapon_lore").stun), "stun": true, "bad": true, "src": h})
 	var skill: bool = how.id != "swing" and how.id != "m_wand"
@@ -309,6 +312,7 @@ static func _out(f: Fx.Handle) -> void: if f: f.stop()
 static func felled(u: Unit, _how: Dictionary) -> void:
 	var X := on("executioner")
 	if X and _once_in("executioner", float(X.every)):
+		Heard.play("executioner_ready")
 		var on_l := Fx.play("executioner_aura", {"unit": other()}) if Hero.it.twin else null
 		_give(X.aura.merged({"on_end": func(_u: Unit, _how: String) -> void: _out(on_l), "school": "physical", "heals": float(X.w), "fx": Fx.play("executioner_aura", {"unit": me()}),
 		"text": "Your next main ability does %s %% more damage and heals you for %s %% of it." % [Rules.num(float(X.v)), Rules.num(float(X.w))]}, true))
@@ -376,8 +380,11 @@ static func _cold_blood() -> void:
 	if C.is_empty() or not _luck(float(C.chance)): return
 	var h := me()
 	var a := h.aura("cold_blood")
-	if a: a.left = a.of
-	else: _give(C.aura.merged({"school": "frost", "fx": Fx.play("cold_blood_aura", {"unit": h, "t": 0.0}),
+	if a:
+		a.left = a.of
+		return
+	Heard.play("cold_blood_on")
+	_give(C.aura.merged({"school": "frost", "fx": Fx.play("cold_blood_aura", {"unit": h, "t": 0.0}),
 		"text": "%s %% of your mana comes back over %s s.%s" % [Rules.num(float(C.v)), Rules.num(float(C.of)), " Frozen Heart: %s %% more armour." % Rules.num(Talents.of("frozen_heart")) if Sheet.talent("frozen_heart") > 0 else ""]}, true))
 
 ## A Frostbolt has struck: icicles gather beside him. What waited there flies with this one.

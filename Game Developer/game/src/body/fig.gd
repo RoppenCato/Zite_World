@@ -70,7 +70,7 @@ static func src(file: String) -> Src:
 		c.name = k
 		c.n = d.n
 		c.t = maxf(0.001, d.t)
-		c.loop = d.loop
+		c.loop = d.loop or k in ROUND
 		c.q = d.q
 		for i: int in d.p:
 			if i == s.root: c.p = d.p[i]
@@ -94,6 +94,9 @@ static func src(file: String) -> Src:
 		for i: int in [1, 5]: s.thigh.append(s.rest[i].basis.get_rotation_quaternion())
 	_src[file] = s
 	return s
+
+## Movements that go round and that the importer's list (models/import.gd) does not know yet: so nobody has to bring the models in again for them.
+const ROUND := ["ready_two_great", "run_two_great", "breathe_walk", "bladestorm_loop"]
 
 ## Where a thing lies in the fist, on the arm and on the body, set as he stands with his arms out: the thing's own length is y, its edge x.
 static func _hands(s: Src) -> void:

@@ -23,10 +23,8 @@ static var _eye := 0.0
 static var _since := 9.0
 static var _last := 0.0
 
-var strip := MeshInstance3D.new()
-var _mat := ShaderMaterial.new()
-var _way: Array = []              ## [near end, far end, age]
-var _of: Variant = null
+var _right := Trail.new()
+var _left := Trail.new()
 
 static func start(m: Node3D) -> void:
 	pause = 0.0
@@ -37,7 +35,7 @@ static func start(m: Node3D) -> void:
 	it = Feel.new()
 	it.name = "Feel"
 	m.add_child(it)
-	it._make()
+	for t: Trail in [it._right, it._left]: it.add_child(t.strip)
 
 ## How much of the time that goes by goes by in the world.
 static func flow(secs: float) -> float:
@@ -106,33 +104,6 @@ static func hit(src: Unit, dst: Unit, n: float, how: Dictionary, died: bool) -> 
 
 # ---------------------------------------------------------------- the sweep of his blade
 
-func _make() -> void:
-	var v := PackedVector3Array()
-	var ix := PackedInt32Array()
-	for i in N:
-		v.append(Vector3(i / (N - 1.0), 0, 0))
-		v.append(Vector3(i / (N - 1.0), 1, 0))
-		if i: ix.append_array([i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1])
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = v
-	a[Mesh.ARRAY_INDEX] = ix
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	_mat.shader = load("res://shaders/blade.gdshader")
-	_mat.render_priority = 10
-	strip.mesh = m
-	strip.material_override = _mat
-	strip.visible = false
-	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	strip.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4)
-	add_child(strip)
-
-## The colour a burning, frozen or thundering blade leaves behind it.
-static func hue(c: Color, lit: float) -> void:
-	it._mat.set_shader_parameter("hue", c)
-	it._mat.set_shader_parameter("lit", lit)
-
 ## After he has moved: the sweep is drawn while his blade cuts, and the eye's push goes home. on: the act whose blade is cutting now, or null.
 static func after(dt: float) -> void:
 	var h := Hero.it
@@ -142,28 +113,58 @@ static func after(dt: float) -> void:
 		var from: float = o.get("sweep_from", o.hit * o.dur - 0.10)
 		var to: float = o.get("sweep_to", o.hit * o.dur + 0.11)
 		if o.t > from and o.t < to: on = o
-	it._draw(dt, on, h.blade("L" if o.get("off") else "R"), 0.34 if h.is_("heavy") else 0.22)
+	var wide := 0.34 if h.is_("heavy") else 0.22
+	it._right.draw(dt, on if not o.get("off") else null, h.blade(), wide)
+	it._left.draw(dt, on if o.get("off") or o.get("both") else null, h.blade("L"), wide)
 	if _eye > 0.0:
 		var q := minf(_eye, real * 4.5)
 		_eye -= q
 		Main.it.view.got = maxf(1.2, Main.it.view.got - q)
 
-func _draw(dt: float, on: Variant, b: Array, wide: float) -> void:
-	for s: Array in _way: s[2] += dt
-	if on != null and dt > 0.0:
-		if not is_same(_of, on): _way.clear()
-		_of = on
-		_way.append([b[0].lerp(b[1], 0.38), b[1], 0.0])
-	while _way.size() and _way[0][2] > LIFE: _way.pop_front()
-	while _way.size() > N: _way.pop_front()
-	strip.visible = _way.size() > 2
-	if not strip.visible: return
-	var A := PackedVector4Array()
-	var B := PackedVector4Array()
-	for q: Array in _way:
-		A.append(Vector4(q[0].x, q[0].y, q[0].z, 1.0 - q[2] / LIFE))
-		B.append(Vector4(q[1].x, q[1].y, q[1].z, 0))
-	_mat.set_shader_parameter("wide", wide)
-	_mat.set_shader_parameter("uA", A)
-	_mat.set_shader_parameter("uB", B)
-	_mat.set_shader_parameter("uC", _way.size())
+## What a blade leaves in the air behind it, one for each hand.
+class Trail:
+	var strip := MeshInstance3D.new()
+	var _mat := ShaderMaterial.new()
+	var _way: Array = []              ## [near end, far end, age]
+	var _of: Variant = null
+
+	func _init() -> void:
+		var v := PackedVector3Array()
+		var ix := PackedInt32Array()
+		for i in N:
+			v.append(Vector3(i / (N - 1.0), 0, 0))
+			v.append(Vector3(i / (N - 1.0), 1, 0))
+			if i: ix.append_array([i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1])
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_INDEX] = ix
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		_mat.shader = load("res://shaders/blade.gdshader")
+		_mat.render_priority = 10
+		strip.mesh = m
+		strip.material_override = _mat
+		strip.visible = false
+		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		strip.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4)
+
+	func draw(dt: float, on: Variant, b: Array, wide: float) -> void:
+		for s: Array in _way: s[2] += dt
+		if on != null and dt > 0.0:
+			if not is_same(_of, on): _way.clear()
+			_of = on
+			_way.append([b[0].lerp(b[1], 0.38), b[1], 0.0])
+		while _way.size() and _way[0][2] > LIFE: _way.pop_front()
+		while _way.size() > N: _way.pop_front()
+		strip.visible = _way.size() > 2
+		if not strip.visible: return
+		var A := PackedVector4Array()
+		var B := PackedVector4Array()
+		for q: Array in _way:
+			A.append(Vector4(q[0].x, q[0].y, q[0].z, 1.0 - q[2] / LIFE))
+			B.append(Vector4(q[1].x, q[1].y, q[1].z, 0))
+		_mat.set_shader_parameter("wide", wide)
+		_mat.set_shader_parameter("uA", A)
+		_mat.set_shader_parameter("uB", B)
+		_mat.set_shader_parameter("uC", _way.size())

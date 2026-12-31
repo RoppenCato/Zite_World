@@ -300,7 +300,14 @@ func _blows() -> void:
 	blows = 0
 	await _for(every * 2.0)
 	want(not Does.attacking and Combat.target == d and blows == 0, "   F again: no more, and he keeps him")
-	want(Combat.use("w_attack") and Does.attacking and Combat.use("w_attack") and not Does.attacking, "   and so does its place on the bar")
+	await _for(1.0)
+	want(Combat.use("w_attack") and Does.attacking, "   its place on the bar: on")
+	for i in 4:
+		await _for(0.3)
+		Combat.use("w_attack")
+	want(Does.attacking, "   hammered on it stays on")
+	await _for(1.0)
+	want(Combat.use("w_attack") and not Does.attacking, "   a press by itself: off")
 
 ## Out of reach: it waits, says nothing, and begins as he comes there.
 func _comes() -> void:

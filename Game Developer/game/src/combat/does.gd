@@ -397,9 +397,14 @@ static func attack(on := true) -> void:
 		if u: Combat.aim_at(u)
 	attacking = on
 
-## Its key (key) or its place on the bar: on at whom he has chosen, else at the nearest; pressed again it is off.
+## Its key (key) or its place on the bar: on at whom he has chosen, else at the nearest; pressed again it is off, but not by one who hammers on it (HAMMERS seconds since the press before; Roland, GD).
+const HAMMERS := 0.8
+static var _pressed := -9.0
 static func _toggle(key := false) -> bool:
+	var since := Combat.clock - _pressed
+	_pressed = Combat.clock
 	if attacking:
+		if since >= 0.0 and since < HAMMERS: return true
 		attack(false)
 		return true
 	if not fights(Combat.target):

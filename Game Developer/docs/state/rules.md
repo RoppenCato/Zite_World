@@ -391,10 +391,10 @@ What he does a second, in seconds of his power; rare and uncommon things, all sk
 | Level | Warlord | Berserker | Guardian | Pyromancer | Cryomancer | Stormweaver |
 | --- | --- | --- | --- | --- | --- | --- |
 | 15 | 2.84, 3.66, 4.10 | 2.66, 3.09, 3.72 | 3.06, 3.62, 4.38 | 2.65, 3.39, 4.01 | 2.44, 2.89, 3.47 | 2.27, 4.91, 7.60 |
-| 25 | 3.25, 4.96, 6.43 | 3.88, 5.41, 7.31 | 3.41, 5.29, 7.23 | 3.21, 6.44, 9.70 | 3.11, 6.32, 10.42 | 2.55, 6.47, 11.79 |
-| 35 | 3.94, 9.91, 15.21 | 4.63, 6.33, 9.66 | 3.50, 6.16, 8.71 | 3.98, 9.16, 13.44 | 3.40, 7.93, 13.41 | 3.22, 9.03, 13.97 |
-| 45 | 4.73, 13.74, 21.97 | 5.65, 8.73, 13.27 | 4.12, 8.46, 12.92 | 4.86, 10.15, 15.08 | 4.59, 10.93, 17.82 | 4.61, 12.79, 19.01 |
-| 60 | 6.90, 17.78, 27.15 | 7.55, 12.68, 19.08 | 4.66, 11.48, 16.88 | 5.67, 18.25, 29.06 | 4.81, 15.01, 25.39 | 4.82, 17.71, 26.80 |
+| 25 | 3.25, 4.96, 6.43 | 3.88, 5.41, 7.31 | 3.41, 5.29, 7.23 | 3.21, 6.44, 9.70 | 3.11, 6.35, 10.46 | 2.55, 6.47, 11.79 |
+| 35 | 3.94, 9.91, 15.21 | 4.63, 6.33, 9.66 | 3.50, 6.16, 8.71 | 3.98, 9.16, 13.44 | 3.40, 7.97, 13.48 | 3.22, 9.03, 13.97 |
+| 45 | 4.73, 13.74, 21.97 | 5.65, 8.73, 13.27 | 4.12, 8.46, 12.92 | 4.86, 10.15, 15.08 | 4.59, 11.00, 17.93 | 4.61, 12.79, 19.01 |
+| 60 | 6.90, 17.78, 27.15 | 7.55, 12.68, 19.08 | 4.66, 11.48, 16.88 | 5.67, 18.25, 29.06 | 4.81, 15.07, 25.50 | 4.82, 17.71, 26.80 |
 
 Before round 3:
 
@@ -412,7 +412,7 @@ Before round 3:
 - **From 25 on, before the capstones, warriors do 9 to 10 % less on one foe** that lives long: Armorbreaker takes 10, 20, 30 % of its armour once (Robin), no longer in stacks. War Cry's percents (Robin) are on all damage instead of Strength.
 - **The Guardian is lower, as ever**: his shield.
 - **Magicians**: within a tenth of the mean of the three on one foe, but for the Pyromancer at 35 and 60 (12 %) and the Stormweaver at 25 (14 % under, and 8 % over among many). At 15 the Stormweaver does half as much again among many: Chain Lightning, as before.
-- Frost got more of what it lacked among many: Hoarfrost 15, 30, 45 %, Icicles 0.5, Absolute Zero 5.0, Blizzard 1.5, Ice Lance 1.96 (mine; Robin set none of these).
+- Frost got more of what it lacked among many, out of the skills and not out of the talents' percents: Blizzard 1.75 seconds of her power each second, Ice Lance 1.96, Icicles 0.5, Absolute Zero 5.0 (mine). Hoarfrost's 8, 16, 24 % are Robin's.
 - Words after `trees`: `spell` (what each skill does), `without=w_bladestorm`, `one` (no second weapon), `secs=60`.
 
 ## The tests and the balance bot

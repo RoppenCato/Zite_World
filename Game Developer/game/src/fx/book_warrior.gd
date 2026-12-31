@@ -250,15 +250,27 @@ func w_second_wind_cast(e: FxOne) -> void:
 func w_second_wind_aura(e: FxOne) -> void:
 	e.hold(0.5)
 	e.later(e.num("t", 6.0), e.stop)
+	# he breathes: BREATH seconds each, in for two fifths of it, out for the rest. In: light rises about him to his breast and gathers there; out: it goes from his mouth as a warm breath, and sinks
 	for i in 2:
 		var c: String = ["nature", "holy"][i]
-		e.trail(1, 0.16, 0.75, {"c": c, "f": func() -> Vector3:
-			var a := e.t * 4.2 + i * PI
-			return e.place("feet") + Vector3(sin(a) * 0.72, 0.25 + 1.6 * (0.5 - 0.5 * cos(e.t * 1.9 + i)), cos(a) * 0.72)})
-	e.swarm(20, 10, -1.6, {"on": "feet", "r0": 0.6, "r1": 0.8, "ball": 0.0, "rise": 2.2, "turn": 4.0, "s0": 0.15, "s1": 0.08, "spin": 3.0, "c": "nature", "add": 0.35})
-	e.swarm(12, 0, -1.4, {"on": "feet", "r0": 0.4, "r1": 0.6, "ball": 0.0, "rise": 2.0, "s0": 0.08, "s1": 0.03, "c": "holy"})
-	e.ground(0, 1.4, 0.0, {"on": "feet", "c": "nature", "a": 0.4})
-	e.lamp(5.0, 1.1, 0.0, {"on": "mid", "c": "nature"})
+		e.trail(1, 0.12, 0.95, {"c": c, "a": 0.85, "f": func() -> Vector3:
+			var a := e.t * TAU / BREATH + i * PI
+			var h := _breath(e.t)
+			return e.place("feet") + Vector3(sin(a) * (0.86 - 0.26 * h), 0.15 + 1.25 * h, cos(a) * (0.86 - 0.26 * h))})
+	var glow := e.flare(0, 0.8, 0.8, 0.0, {"on": "chest", "c": "holy", "a": 0.55})
+	e.each(func(_dt: float) -> void:
+		var h := _breath(e.t)
+		FxOne.put(glow, "F", Vector4(0, 0.45 + 0.75 * h, 0.8, 0.0)))
+	for i in ceili(e.num("t", 6.0) / BREATH):
+		e.later(BREATH * (i + 0.45), func() -> void: e.mist(6, 1.5, {"on": "head", "at": Vector3(0, -0.02, 0.22), "fix": true, "r0": 0.03, "r1": 0.75, "dir": Vector3(0, -0.10, 1), "tight": 0.86, "s0": 0.10, "s1": 0.42, "rise": 0.12, "spread": 0.45, "c": "silk", "a": 0.24}))
+	e.swarm(12, 10, -2.4, {"on": "feet", "r0": 0.6, "r1": 0.75, "ball": 0.0, "rise": 1.7, "turn": 1.8, "s0": 0.13, "s1": 0.07, "spin": 1.5, "c": "nature", "add": 0.35})
+	e.ground(0, 1.3, 0.0, {"on": "feet", "c": "nature", "a": 0.4})
+	e.lamp(5.0, 1.0, 0.0, {"on": "mid", "c": "nature"})
+## 0 breathed out, 1 full.
+const BREATH := 3.0
+func _breath(t: float) -> float:
+	var u := fmod(t, BREATH) / BREATH
+	return smoothstep(0.0, 0.4, u) * (1.0 - smoothstep(0.42, 1.0, u))
 
 func w_armorbreaker_cast(e: FxOne) -> void: _raise(e, "fire", 0.45)
 ## A shield of light over him goes to pieces.
@@ -297,8 +309,69 @@ func w_steelstorm_aura(e: FxOne) -> void:
 	e.puff(32, -0.9, "c4b494", {"on": "feet", "r0": r * 0.4, "r1": r * 0.95, "ball": 0.03, "turn": 3.0, "rise": 0.6, "s0": 0.4, "s1": 1.0, "a": 0.32})
 	e.swarm(32, 10, -1.3, {"on": "feet", "r0": r * 0.3, "r1": r * 0.8, "ball": 0.1, "turn": 6.0, "rise": 2.8, "s0": 0.16, "s1": 0.10, "spin": 6.0, "paint": "9aa85a", "add": 0.0})
 	e.swarm(48, 1, -0.6, {"on": "mid", "r0": r * 0.5, "r1": r * 0.95, "ball": 0.1, "tall": 1.4, "turn": 3.0, "s0": 0.06, "s1": 0.02, "stretch": 2.2, "c": "gold"})
-	e.lamp(r * 1.8, 1.8, 0.0, {"on": "mid"})
+	e.lamp(r * 1.8, 1.8, 0.0, {"on": "feet", "at": Vector3(0, 3.6, 0)})
 func w_steelstorm_hit(e: FxOne) -> void: w_cyclone_hit(e)
+
+## Bladestorm: what Storm of Steel is in strokes of a brush, this is in swords: three rounds of them fly about him, point ahead, the widest low, the narrowest over his head, so that he is seen in the middle. The ground is drawn in to him.
+## Its edge on the ground is gold, broken and empty: what is red and filled there is a warning. Red are only the swords.  {unit, r, t: or until stop()}
+func w_bladestorm_cast(e: FxOne) -> void:
+	e.k = 1.0
+	e.trail(1, 0.24, 0.32, {"on": "weapon"})
+	e.flare(1, 0.6, 0.2, 0.28, {"on": "weapon", "rays": 5.0, "near": 0.2, "c": "gold"})
+	e.puff(20, 0.65, "b89c78", {"on": "feet", "r0": 5.4, "r1": 0.9, "ease": -1.7, "ball": 0.03, "turn": 2.4, "s0": 0.5, "s1": 1.0, "a": 0.36})
+	e.swarm(32, 1, 0.55, {"on": "mid", "r0": 4.2, "r1": 0.3, "ease": -1.9, "ball": 0.2, "turn": 2.0, "s0": 0.07, "s1": 0.03, "stretch": 1.8, "c": "gold"})
+	e.lamp(8.0, 2.2, 0.5, {"on": "mid"})
+	e.later(0.5, e.stop)
+
+func w_bladestorm_aura(e: FxOne) -> void:
+	var r: float = e.num("r", 6.5)
+	e.k = 1.0
+	e.hold(0.5)
+	if e.num("t", 0.0) > 0.0: e.later(e.num("t", 8.0) + 0.2, e.stop)
+	e.blades(7, r * 0.80, 0.0, {"high": 0.75, "fast": 6.2, "lean": 0.40, "long": 3.0, "wide": 0.48, "band": 6.4, "bob": 0.20})
+	e.blades(6, r * 0.56, 0.0, {"high": 1.85, "fast": 7.6, "lean": 0.70, "long": 2.4, "wide": 0.40, "band": 5.0, "bob": 0.24})
+	e.blades(5, r * 0.34, 0.0, {"high": 3.1, "fast": 9.4, "lean": 0.9, "long": 1.8, "wide": 0.31, "band": 3.4, "bob": 0.18})
+	e.shell("horn", 3, Vector3(r * 0.62, 4.0, r * 0.62), 0.0, {"on": "feet", "flow": 3.0, "fine": 2.5, "twist": 2.0, "a": 0.24, "foot": 0.05, "top": 0.5, "s0": 0.4})
+	e.ground(13, r / 0.955, 0.0, {"on": "feet", "c": "gold", "turn": 3.4, "go": 0.4, "turns": false})
+	e.puff(32, -1.1, "b89c78", {"on": "feet", "r0": r * 1.12, "r1": r * 0.42, "ease": -1.5, "ball": 0.03, "turn": 2.2, "rise": 0.5, "s0": 0.45, "s1": 1.15, "a": 0.32})
+	e.swarm(32, 10, -1.5, {"on": "feet", "r0": r * 1.05, "r1": r * 0.35, "ease": -1.4, "ball": 0.05, "turn": 4.2, "rise": 2.6, "s0": 0.17, "s1": 0.10, "spin": 6.0, "paint": "9aa85a", "add": 0.0})
+	e.swarm(48, 1, -0.55, {"on": "mid", "r0": r * 0.55, "r1": r * 0.92, "ball": 0.12, "tall": 1.8, "turn": 3.2, "s0": 0.07, "s1": 0.02, "stretch": 2.4, "c": "gold"})
+	e.trail(1, 0.30, 0.30, {"on": "weapon"})
+	e.lamp(r * 1.7, 1.9, 0.0, {"on": "feet", "at": Vector3(0, 3.6, 0)})      # over him: within him it burned his head white
+	e.at_end(func() -> void: if e.unit and not e.gone: Fx.play("w_bladestorm_end", {"unit": e.unit, "r": r}))
+## The swords have flown out; the dust falls.
+func w_bladestorm_end(e: FxOne) -> void:
+	var r: float = e.num("r", 6.5)
+	e.k = 1.0
+	e.ground(2, r * 1.25, 0.55, {"on": "feet", "c": "gold", "fix": true, "a": 0.8})
+	e.puff(20, 1.1, "b89c78", {"on": "feet", "fix": true, "r0": r * 0.4, "r1": r * 1.15, "ball": 0.04, "turn": 1.0, "rise": 0.4, "s0": 0.6, "s1": 1.4, "a": 0.34})
+	e.swarm(20, 10, 1.3, {"on": "feet", "fix": true, "r0": r * 0.3, "r1": r * 1.0, "ball": 0.25, "rise": 1.2, "fall": 1.6, "s0": 0.17, "s1": 0.12, "spin": 4.0, "paint": "9aa85a", "add": 0.0})
+## Twenty of these a second when ten stand round him: little and quick.
+func w_bladestorm_hit(e: FxOne) -> void:
+	_cut(e, randf_range(-0.6, 0.6), 1.15, 0.22, {"a": 0.9})
+	var m := _made(e.unit)
+	e.swarm(12, 1, 0.34, {"r0": 0.05, "r1": 1.05, "s0": 0.06, "s1": 0.012, "stretch": 2.0, "fall": 5.0, "dir": Vector3(0, 0.35, 1), "tight": 0.4, "c": "gold"})
+	if m.size(): e.bits(6, m[0], 0.55, m[1], {"kinds": float(m[3]) if m.size() > 3 else 1.0, "r1": 1.0, "s0": 0.12, "s1": 0.08, "fall": 0.0 if m[0] in [0, 4, 5] else 8.0, "dir": Vector3(0, 0.6, 0.8), "tight": 0.35, "add": 0.35 if m[0] in [0, 1, 6, 12] else 0.0})
+
+## Executioner: a kill waits on his blade. A dark red gleam in the steel with a thin gold edge, until the next great blow takes it. Quiet: it may lie there for 20 seconds, again and again.
+func executioner_aura(e: FxOne) -> void:
+	e.k = 1.0
+	e.hold(0.35)
+	var round_it := e.beam(1, _along(e, 0.1), _along(e, 1.0), 0.40, 0.0, {"a": 0.55, "go": 0.3})
+	var body := e.beam(1, _along(e, 0.1), _along(e, 1.0), 0.22, 0.0, {"a": 0.60, "go": 0.3})
+	var edge := e.beam(1, _along(e, 0.1), _along(e, 1.05), 0.03, 0.0, {"a": 0.9, "go": 0.3, "c": "gold"})
+	e.each(func(_dt: float) -> void:
+		var b := 0.86 + 0.14 * sin(e.t * 2.4)      # slow, as a heart that waits
+		var p := _along(e, 0.14)
+		var q := _along(e, 1.05)
+		var eye := View.cam.global_position if View.cam and View.cam.is_inside_tree() else p + Vector3.UP
+		var to := (eye - (p + q) * 0.5).normalized() * 0.16      # before the steel, or the blade hides it
+		var side := (q - p).cross(to).normalized() * 0.085
+		e.span(round_it, p, q, 0.42 * b, 0.30 * b)
+		e.span(body, p + to, q + to, 0.24 * b, 0.16 * b)
+		e.span(edge, p + to + side, q + to + side * 0.4, 0.034, 0.014))
+	e.trail(1, 0.09, 0.20, {"on": "weapon", "a": 0.75})
+	e.emit(5.0, 0, {"f": func() -> Vector3: return _along(e, randf_range(0.25, 1.0)), "wide": 0.03, "wild": 0.05, "up": -0.12, "fall": 0.25, "life": 0.9, "s0": 0.055, "s1": 0.01, "add": 0.3})
 
 func w_iron_skin_cast(e: FxOne) -> void:
 	e.shell("gem", 0, Vector3(1.0, 1.35, 1.0), 0.6, {"on": "mid", "s0": 1.5, "s1": 0.8, "a": 0.7, "rim": 1.4})

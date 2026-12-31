@@ -594,12 +594,11 @@ static func _click(at: Vector2, right: bool) -> void:
 		if right and u.foe: attack()
 		return
 	var who := _person(at)
-	if who:
-		if Combat.hero.at.distance_to(who.at) < 5.0:
-			Snd.play("target_folk")
-			Folk.speak(who.id)
-		elif right: no("Too far away")
+	if who and Combat.hero.at.distance_to(who.at) < 5.0:
+		Snd.play("target_folk")
+		Folk.speak(who.id)
 		return
+	if who and right: return no("Too far away")      # the left button on one so far off is on nothing (Roland, GD: it did nothing at all)
 	if right:
 		var g: Variant = ground(at)
 		if g != null and Combat.hero.at.distance_to(g) < Drops.CLICK and _take(g, 1.2): return      # beside a body

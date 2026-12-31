@@ -24,12 +24,13 @@ var gcd := 0.0
 var busy := 0.0                     ## he steps aside, or runs
 var casting := {}
 var swing := 0.0
+var swing2 := 0.0                   ## the second great weapon's
+var phoenix := {}                   ## the wild one: {"f": whom it strikes, "next": until its next strike}
 var charges := 0
 var icicles := 0
 var streak := 0
 var instant := false
 var free_blow := false
-var fireballs := 0
 var going: Array[Dictionary] = []   ## what goes on by itself
 var moved := false
 var boss := false
@@ -117,6 +118,8 @@ func run(most := 60.0) -> Dictionary:
 	busy = 0.0
 	gcd = 0.0
 	swing = 0.0
+	swing2 = 0.0
+	phoenix = {}
 	casting = {}
 	moved = false
 	breath = 2.4
@@ -162,9 +165,12 @@ func step() -> void:
 	_trinkets()
 	_dead()
 	if foes.is_empty(): return
+	_wild()
+	_stand(mage)
 	gcd -= DT
 	busy -= DT
 	swing -= DT
+	swing2 -= DT
 	for f in foes: _foe(f)
 	if hero.hp <= 0.0 and not sure or foes.is_empty(): return
 	_save_himself(S)
@@ -262,7 +268,9 @@ func _dragon() -> void:
 	for o in foes:
 		if o == f or left <= 0 or absf(o.d - f.d) > float(B.jump.r): continue
 		left -= 1
+		var was := o.u.hp
 		_deal(o, Rules.strike(B, o.u, dice, "", 0.0, float(B.jump.share)), {"id": "m_dragon", "proc": true})
+		_overload(o, was)
 
 func _par(S: Dictionary) -> float: return par if par > 0.0 else float(S.power)
 
@@ -328,7 +336,10 @@ func _auras(u: Unit) -> void:
 							var h := Rules.hook("ember_heart")
 							if h: hero.power = minf(hero.power_max, hero.power + hero.power_max * h.v / 100.0)
 				if a.has("heal_pct"): _heal(hero.hp_max * float(a.heal_pct) / 100.0)
-		if a.left <= 0.0: gone = true
+		if a.left <= 0.0:
+			gone = true
+			var part: float = (float(a.tick) - float(a.next)) / float(a.tick) if a.has("dot") else 0.0      # the last bite of a burn may be a part of one
+			if part > 0.06 and _of(u): _deal(_of(u), Rules.bite(a, dice, part), {"id": a.id, "dot": true, "bleed": a.get("bleed", false)})
 	if gone:
 		if u == hero: for a in u.auras: if a.left <= 0.0 and a.has("shield"): hero.shield = 0.0
 		u.auras = u.auras.filter(func(a: Dictionary) -> bool: return a.left > 0.0)
@@ -366,7 +377,9 @@ func _dead() -> void:
 		var f := foes[i]
 		foes.remove_at(i)
 		var h := Rules.hook("executioner")
-		if h: hero.power = minf(100.0, hero.power + h.v)
+		if h and float(waits.get("executioner", 0.0)) <= clock:
+			waits["executioner"] = clock + float(h.every)
+			_lay(hero, h.aura)
 		h = Rules.hook("conflagration")
 		if h and Rules.is_so(f.u, "burning"): for o in foes: if o.d < 10.0: _deal(o, {"amount": f.u.hp_max * h.v / 100.0, "crit": false, "school": "fire"}, {"id": "conflagration"})
 
@@ -380,7 +393,35 @@ func _deal(f: Mob1, r: Dictionary, how: Dictionary) -> void:
 	by_skill[how.id] = float(by_skill.get(how.id, 0.0)) + a
 	var S := Sheet.stats()
 	if S.leech > 0.0: _heal(a * S.leech / 100.0)
+	if r.school == "frost" and Sheet.talent("cold_blood") > 0:
+		var h := Rules.hook("cold_blood")
+		if dice.randf() * 100.0 < float(h.chance): _lay(hero, h.aura)
 	if r.crit and not how.get("dot", false) and not how.get("proc", false): _critical(f, r, how, a)
+
+## The wild phoenix strikes its target for what a Fireball does, until it falls.
+func _wild() -> void:
+	if phoenix.is_empty(): return
+	if phoenix.f.u.hp <= 0.0 or not phoenix.f in foes:
+		phoenix = {}
+		return
+	phoenix.next -= DT
+	if phoenix.next > 0.0: return
+	phoenix.next += float(Rules.hook("heart_of_the_phoenix").every)
+	_deal(phoenix.f, Rules.strike(Rules.numbers("m_fireball"), phoenix.f.u, dice), {"id": "wild_phoenix", "proc": true})
+
+## Grounded: as long as she does not step aside.
+func _stand(mage: bool) -> void:
+	if not mage or Sheet.talent("grounded") <= 0: return
+	var on := not hero.aura("grounded").is_empty()
+	if busy > 0.0 and on:
+		hero.auras = hero.auras.filter(func(a: Dictionary) -> bool: return a.id != "grounded")
+		Sheet.stale()
+	elif busy <= -0.5 and not on: _lay(hero, Rules.hook("grounded").aura.merged({"of": 9999.0}, true))
+
+## A thunder spell has jumped to this one: a bolt from the sky besides, now and then.
+func _overload(f: Mob1, was: float) -> void:
+	var h := Rules.hook("static_overload")
+	if h and f.u.hp > 0.0 and dice.randf() * 100.0 < h.v: _proc(f, (was - f.u.hp) * h.w / 100.0, "static_overload", "thunder")
 
 func _critical(f: Mob1, r: Dictionary, how: Dictionary, a: float) -> void:
 	if does.has("venom"):
@@ -471,14 +512,13 @@ func _land(id: String, f: Mob1) -> void:
 			charges = Rules.charges_most()
 			Sheet.trial_charges = charges
 		"m_fireball":
-			fireballs += 1
 			var h := Rules.hook("heart_of_the_phoenix")
-			if h and fireballs % 8 == 0:
-				for o in foes: if absf(o.d - f.d) < h.w: _deal(o, Rules.strike(n, o.u, dice, "", 0.0, 1.0 + h.v / 100.0), {"id": "small_phoenix"})
-				hit = []
+			if h and phoenix.is_empty() and f.u.share() * 100.0 < h.w and dice.randf() * 100.0 < h.v: phoenix = {"f": f, "next": float(h.every) * 0.5}
+	var before := dealt
 	if float(n.max) > 0.0:
 		var share := 1.0
 		for o in hit:
+			var full := o.u.hp
 			for k in int(n.get("hits", 1)):
 				var r := Rules.strike(n, o.u, dice, "", add, share * _star(id))
 				var was := o.u.hp
@@ -489,7 +529,9 @@ func _land(id: String, f: Mob1) -> void:
 					for q in foes:
 						if q != o and left > 0 and absf(q.d - o.d) < n.jump.r:
 							left -= 1
+							var q0 := q.u.hp
 							_deal(q, Rules.strike(n, q.u, dice, "", 0.0, n.jump.share), {"id": id})
+							_overload(q, q0)
 				if n.school == "fire":
 					streak = streak + 1 if r.crit else 0
 					var h := Rules.hook("hot_streak")
@@ -497,6 +539,11 @@ func _land(id: String, f: Mob1) -> void:
 						streak = 0
 						if dice.randf() * 100.0 < h.v: instant = true
 			share *= float(n.get("aoe", {}).get("fall", 1.0))
+			if id == "m_chain_lightning" and o != f: _overload(o, full)
+	if n.main and not hero.aura("executioner").is_empty():      # used up by it
+		_heal((dealt - before) * float(Rules.hook("executioner").w) / 100.0)
+		hero.auras = hero.auras.filter(func(a: Dictionary) -> bool: return a.id != "executioner")
+		Sheet.stale()
 	for o in hit: for a: Dictionary in n.lays: if o.u.hp > 0.0: _lay(o.u, a)
 	if n.has("charges"):
 		var c := int(n.charges) * (hit.size() if n.get("charge_each", false) else 1)
@@ -524,11 +571,6 @@ func _land(id: String, f: Mob1) -> void:
 		"w_earthshaker":
 			var h := Rules.hook("aftershock")
 			if h: going.append({"id": "aftershock", "left": 5.0, "next": 1.0, "every": 1.0, "raw": h.dmg, "r": 7.0, "most": 10})
-		"w_headsman":
-			if f.u.hp <= 0.0 and Rules.hook("red_harvest"):
-				waits.erase("w_cyclone")
-				waits.erase("w_skyfall")
-				_heal(hero.hp_max * 0.1)
 		"w_shield_slam":
 			hero.auras = hero.auras.filter(func(a: Dictionary) -> bool: return a.id != "reprisal")
 			Sheet.stale()
@@ -581,7 +623,7 @@ func _save_himself(S: Dictionary) -> void:
 		drunk += 1
 		_heal(float(u.heal))
 	if Sheet.cls == "warrior" and hero.hp <= 0.0 and Sheet.known.has("w_unbroken") and float(waits.get("w_unbroken", 0.0)) <= clock:
-		waits["w_unbroken"] = clock + 180.0
+		waits["w_unbroken"] = clock + float(Rules.numbers("w_unbroken").cd)
 		hero.hp = hero.hp_max * 0.2
 
 # ---------------------------------------------------------------- the warrior's head
@@ -597,7 +639,15 @@ func _warrior(f: Mob1, S: Dictionary) -> void:
 		if f.d > reach: return
 	if busy > 0.0: return
 	var whirling := false
-	for a in hero.auras: if a.id == "w_steelstorm": whirling = true
+	for a in hero.auras: if a.id in ["w_steelstorm", "w_bladestorm"]: whirling = true
+	if swing2 <= 0.0 and not whirling and Sheet.second():
+		var n: Dictionary = Rules.numbers("w_attack").duplicate()
+		swing2 = n.off.every
+		var r := Rules.strike(n, f.u, dice, "off")
+		_deal(f, r, {"id": "swing2"})
+		hero.power = minf(100.0, hero.power + Rules.rage_swing(r.crit, "offhand"))
+		_mace(f, r)
+		_element(f, "offhand")
 	if swing <= 0.0 and not whirling:
 		var n := Rules.numbers("w_attack")
 		swing = n.every
@@ -625,8 +675,9 @@ func _warrior(f: Mob1, S: Dictionary) -> void:
 	var long: bool = f.u.hp > _par(S) * 12.0        # it will stand for a while yet
 	if big:
 		use("w_titan", f)
-		if use("w_worldbreaker", f) or use("w_ancestors", f) or use("w_steelstorm", f): return
+		if use("w_worldbreaker", f) or use("w_ancestors", f) or use("w_bladestorm", f): return
 	if Sheet.known.has("w_headsman") and f.u.share() < float(Rules.numbers("w_headsman").under) and use("w_headsman", f): return
+	if near >= 3 and long and (use("w_bladestorm", f) or use("w_steelstorm", f)): return
 	if near >= 3 and (use("w_cyclone", f) or use("w_skyfall", f) or use("w_faultline", f) or use("w_earthshaker", f)): return
 	if use("w_shield_slam", f) or rage < 80.0 and use("w_blood_frenzy", f) or use("w_mortal_wound", f): return
 	if long and not Rules.is_so(f.u, "bleeding") and use("w_open_wounds", f): return
@@ -634,7 +685,7 @@ func _warrior(f: Mob1, S: Dictionary) -> void:
 	if f.u.hp > _par(S) * 3.0 and use("w_skyfall", f): return
 	if boss and Sheet.known.has("w_armorbreaker"):
 		var a := f.u.aura("w_armorbreaker")
-		if (a.is_empty() or int(a.stacks) < 5 or float(a.left) < 4.0) and use("w_armorbreaker", f): return
+		if (a.is_empty() or float(a.left) < 3.0) and use("w_armorbreaker", f): return
 	if f.u.hp > _par(S) * 3.0 and rage > 40.0 and use("w_faultline", f): return
 	if rage > 75.0 and use("w_cyclone", f): return
 	use("w_crushing_blow", f)
@@ -642,11 +693,10 @@ func _warrior(f: Mob1, S: Dictionary) -> void:
 func _mace(f: Mob1, r: Dictionary) -> void:
 	var h := Rules.hook("weapon_lore")
 	if h and Sheet.holds("mace") and dice.randf() * 100.0 < h.v:
-		_deal(f, {"amount": r.amount * 0.5, "crit": false, "school": "physical"}, {"id": "weapon_lore"})
-		_lay(f.u, {"id": "dazed", "of": 1.0, "stun": true, "stacks": 1, "most": 1})
+		_lay(f.u, {"id": "dazed", "of": float(h.stun), "stun": true, "stacks": 1, "most": 1})
 
-func _element(f: Mob1) -> void:
-	var e := Rules.element()
+func _element(f: Mob1, hand := "weapon") -> void:
+	var e := Rules.element(hand)
 	if e.is_empty(): return
 	match e.id:
 		"flaming": _lay(f.u, {"id": "flaming", "of": e.of, "tick": e.tick, "dot": e.dot, "school": "fire", "stacks": 1, "most": 1})

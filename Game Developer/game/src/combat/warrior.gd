@@ -98,7 +98,11 @@ func w_war_cry(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 	Heard.play("hero_%s_cry" % Heard.sex(), null, 0.8)
 	shout(N)
 func w_iron_skin(N: Dictionary, _to: Unit, _at: Vector3) -> void: shout(N, {"fx": Fx.play("w_iron_skin_aura", {"unit": me()})})
-func w_second_wind(N: Dictionary, _to: Unit, _at: Vector3) -> void: shout(N, {"fx": Fx.play("w_second_wind_aura", {"unit": me()})})
+## He walks, slower than anything else makes him, and breathes. Nothing takes that off him; Charge and the dodge end it, and the healing with it (Extras.dodged).
+const BREATHES := 2.0              ## seconds a breath takes
+func w_second_wind(N: Dictionary, _to: Unit, _at: Vector3) -> void:
+	shout(N, {"slow": 0.6, "text": "He gets his breath back: he heals, and walks 60 % slower. Charge or a dodge ends it.", "fx": Fx.play("w_second_wind_aura", {"unit": me(), "t": float(N.own[0].of)}), "on_end": func(_u: Unit, _how: String) -> void: Combat.never("breath")})
+	for i in roundi(float(N.own[0].of) / BREATHES): Combat.later(0.25 + i * BREATHES, func() -> void: Heard.play("w_second_wind_breath", null, 0.9, 1.0, "hero_gasp"), "breath")
 func w_aegis(N: Dictionary, _to: Unit, _at: Vector3) -> void: shout(N, {"fx": Fx.play("w_aegis_aura", {"unit": me(), "r": 1.9})})
 
 ## He is there: over the ground, not through it. What stops him on the way takes the blow from him, not the rage.
@@ -106,6 +110,7 @@ func w_charge(N: Dictionary, to: Unit, _at: Vector3) -> void:
 	var fx := Fx.play("w_charge_aura", {"unit": me(), "to": to, "level": N.level})
 	Feel.gleam("w_charge_cast", {"at": me().at, "unit": me(), "to": to, "level": N.level}, 0.6)
 	Feel.sound("w_charge_cast", null, 1.0, 1.0, "shout_charge")
+	Combat.lift(me(), "w_second_wind")
 	Combat.lay(me(), {"id": "charging", "name": "Charge", "icon": "w_charge", "of": 2.6, "free": true, "hidden": true})
 	Hero.it.rush_to(to, float(N.get("speed", 22.0)), 0.75, func(there: bool) -> void:
 		fx.stop()
@@ -176,13 +181,13 @@ func w_steelstorm(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 			Heard.off("w_steelstorm_loop")
 			Hero.it.whirls = minf(Hero.it.whirls, 0.05)})
 
+const TITAN := 1.2
 func w_titan(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 	var G: Dictionary = N.goes
 	shout(N, {"wave": G, "fx": Fx.play("w_titan_aura", {"unit": me(), "t": float(G.of), "level": N.level}), "on_end": func(_u: Unit, _how: String) -> void:
 		Heard.play("w_titan_end")
 		Hero.it.grow(1.0)})
-	Hero.it.grow(1.45)
-	Feel.nudge(0.4)
+	Hero.it.grow(TITAN)      # the eye stays where it is, or nobody sees it (Robin, 2026-12-31: "visibly 20% in size")
 	for u in Combat.near(me().at, 6.0): Combat.throw(u, me().at, 1.5)
 
 ## While he is a giant every swing sends out a wave.

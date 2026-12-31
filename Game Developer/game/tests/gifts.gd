@@ -14,6 +14,7 @@ func play() -> void:
 	Bus.it.healed.connect(func(_s: Unit, q: Unit, n: float, how: Dictionary) -> void: if q == Combat.hero: healed.append([how.id, n]))
 	h = Combat.hero
 	Combat.dice.seed = 11
+	await skills_w()
 	await talents_w()
 	await talents_m()
 	await elements()
@@ -68,6 +69,79 @@ func does(id: String, wait_ := 1.6, on: Variant = null) -> void:
 		Does.attacking = false
 		await step()
 		t += F
+
+## What the skills themselves promise (docs/plans/round-3.md, 4).
+func skills_w() -> void:
+	await anew("warrior", {})
+	var H := Hero.it
+	await does("w_titan", 0.3)
+	var soon := H.grown
+	await secs(1.4)
+	want(is_equal_approx(H.grown, 1.2) and soon < 1.15 and is_equal_approx(H.fig.scale.y, H.grown), "Titan's Wrath: %.2f after 0.3 s, then %.2f times himself" % [soon, H.grown])
+	Combat.lift(h, "w_titan")
+	await secs(0.6)
+	want(H.grown == 1.0, "   and himself again afterwards")
+	await anew("warrior", {"far": 14.0})
+	h.hp = h.hp_max * 0.2
+	h.hp_max = h.hp_max
+	hold("forward")
+	await does("w_second_wind", 1.5)
+	var pace := Vector2(H.v.x, H.v.z).length()
+	Combat.lay(h, {"id": "unstoppable", "of": 5.0, "free": true})
+	await secs(0.2)
+	want(absf(pace - Hero.MOVE.run * 0.4) < 0.1 and Vector2(H.v.x, H.v.z).length() < pace + 0.1, "Second Wind: he walks %.2f m/s, and nothing takes that off" % pace)
+	await secs(4.6)
+	let("forward")
+	want(not h.has("w_second_wind") and absf(heals("w_second_wind") / h.hp_max - float(Does.num("w_second_wind").heal) / 100.0) < 0.01, "   it heals %.0f %%, all of it" % (heals("w_second_wind") / h.hp_max * 100.0))
+	for how: String in ["dodge", "charge"]:
+		await anew("warrior", {"far": 14.0})
+		h.hp = h.hp_max * 0.2
+		await does("w_second_wind", 1.5)
+		var had := heals("w_second_wind")
+		if how == "dodge": act("dodge")
+		else: await does("w_charge", 0.1)
+		await secs(1.5)
+		want(had > 0.0 and not h.has("w_second_wind") and h.pace() == 1.0 and heals("w_second_wind") == had, "   %s ends it, and the healing" % how)
+	await anew("warrior", {})
+	for i in 3: await does("w_armorbreaker", 0.8)
+	var A := d.aura("w_armorbreaker")
+	want(int(A.stacks) == 1 and float(A.armour) > 0.0 and absf(float(A.left) - 30.0) < 1.5, "Armorbreaker three times: once on it, %.0f %% of its armour" % (float(A.armour) * 100.0))
+	await anew("warrior", {})
+	clean()
+	Combat.lay(d, {"id": "x", "of": 5.0, "tick": 2.0, "dot": 1000.0, "bleed": true, "bad": true, "src": h})
+	var each := 0.0
+	await secs(3.0)
+	each = sum("x")
+	await secs(3.0)
+	want(did("x") == 3 and absf(sum("x") / each - 2.5) < 0.02, "A burn of 5 s that bites every 2: %d bites, %.2f of one" % [did("x"), sum("x") / each])
+	await anew("warrior", {})
+	await does("w_steelstorm", 1.2)
+	var beats := did("w_steelstorm")
+	want(h.has("w_steelstorm") and beats > 0 and Combat.ready("w_steelstorm").on, "Storm of Steel goes on")
+	Combat.use("w_steelstorm")
+	await secs(1.2)
+	want(not h.has("w_steelstorm") and did("w_steelstorm") == beats and H.whirls <= 0.0 and Does.wait_left("w_steelstorm") > 5.0, "   pressed again it ends")
+	await waits()
+
+## A wait of minutes stands through a save, a short one does not; another hero has none of it.
+func waits() -> void:
+	await anew("warrior", {"trinket": "trk_leviathan_pearl"})
+	Does.waits.clear()
+	Does.wait("w_unbroken", 1800.0)
+	Does.wait("w_worldbreaker", 300.0)
+	Does.wait("w_cyclone", 30.0)
+	await secs(2.0)
+	Save.write(3)
+	await secs(3.0)
+	Does.waits.clear()
+	Save.read(3)
+	await step(3)
+	want(absf(Does.wait_left("w_unbroken") - 1798.0) < 0.5 and absf(Does.wait_left("w_worldbreaker") - 298.0) < 0.5 and Does.wait_left("w_cyclone") == 0.0, "The waits after a load: Unbroken %.0f s, Worldbreaker %.0f, Cyclone Slash %.0f" % [Does.wait_left("w_unbroken"), Does.wait_left("w_worldbreaker"), Does.wait_left("w_cyclone")])
+	Combat.let_go()
+	want(Does.wait_left("w_unbroken") > 1700.0, "   and in another land")
+	Save.anew(2)
+	await step(3)
+	want(Does.waits.is_empty(), "   a new hero waits for nothing")
 
 func talents_w() -> void:
 	await anew("warrior", {"talents": ["weapon_lore"], "crit": 1, "weapon": Items.make("greataxe_10", "rare")})

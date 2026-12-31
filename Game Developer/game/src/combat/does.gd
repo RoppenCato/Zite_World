@@ -8,6 +8,8 @@ const KEPT := 0.4                  ## a press so much too early is kept and done
 const PUSHED := [0.35, 2]          ## struck while he casts, he loses so many seconds, at most so many times a cast
 const TURNED := 2.0                ## he strikes on the run only what lies less than this to either side of his way
 
+const LONG := 120.0                ## what waits two minutes or longer goes on waiting through a save and into another land; the time out of the game does not count
+const STOPS := ["w_steelstorm"]    ## pressed again they end (Robin, 2026-12-31: Bladestorm is the one that is "less controlled")
 const LETS := 0.35                 ## after a spell her wand lets so many seconds go by: the next spell comes first
 const NEXT := [8.0, 28.0]          ## his foe has fallen: so near him, or her, stands the next that is taken by itself
 
@@ -52,6 +54,19 @@ static func start() -> void:
 	_next = {}
 	_go = {}
 	deeds = {"w": Warrior.new(), "m": Magician.new()}
+	Save.keep("waits", func() -> Dictionary: return {"skills": _long(waits), "things": Extras.waits()}, _waits_back)
+
+## Of the waits those that are long, in seconds that are left.
+static func _long(W: Dictionary) -> Dictionary:
+	var o := {}
+	for id: String in W:
+		var l := (W[id][0] as Array).filter(func(t: float) -> bool: return t > Combat.clock)
+		if float(W[id][1]) >= LONG and l: o[id] = [l.map(func(t: float) -> float: return t - Combat.clock), W[id][1]]
+	return o
+static func _waits_back(d: Dictionary) -> void:
+	waits = {}
+	for id: String in d.get("skills", {}): waits[id] = [(d.skills[id][0] as Array).map(func(t: float) -> float: return Combat.clock + t), float(d.skills[id][1])]
+	Extras.take_waits(d.get("things", {}))
 
 ## He has dived: there he does not fight (Roland, GD). A chest is opened all the same ("free").
 static func _dived() -> void:
@@ -66,7 +81,7 @@ static func let_go() -> void:
 	drop_aim()
 	attacking = false
 	_next = {}
-	waits = {}
+	for id: String in waits.keys(): if float(waits[id][1]) < LONG: waits.erase(id)
 
 static func tick(dt: float) -> void:
 	var h := Combat.hero
@@ -207,7 +222,7 @@ static func ready(id: String) -> Dictionary:
 	var o := {"left": 0.0, "of": 0.0, "can": true, "why": "", "near": true, "charges": 0, "glow": false, "on": false}
 	if id == "": return o
 	if id.contains(":") or id == "home": return Extras.ready(id, o)
-	o.on = attacking and id in ["w_attack", "m_wand"]
+	o.on = attacking and id in ["w_attack", "m_wand"] or id in STOPS and Combat.hero.has(id)
 	var N := num(id)
 	o.left = wait_left(id)
 	o.of = float(waits[id][1]) if waits.has(id) else 0.0
@@ -233,6 +248,9 @@ static func use(id: String, where: Variant = null) -> bool:
 	var h := Combat.hero
 	if N.get("own") and h.is_("still") and h.has(id):      # out of the crystal again
 		Combat.lift(h, id)
+		return true
+	if id in STOPS and h.has(id):
+		if float(h.aura(id).of) - float(h.aura(id).left) > 0.4: Combat.lift(h, id)      # not by one who hammers on it
 		return true
 	var to: Unit = where if where is Unit else Combat.target
 	if N.aim == "foe" and (to == null or to.dead or not to.foe):      # nobody chosen: the nearest before him, if it is in reach

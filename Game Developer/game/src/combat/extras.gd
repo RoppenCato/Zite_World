@@ -353,7 +353,7 @@ static func dodges() -> float: return 0.0
 static func shrugs(a: Dictionary) -> bool: return (me().is_("free") or me().is_("sealed")) and (a.get("slow") or a.get("root") or a.get("stun") or a.get("fear") or a.get("frog"))
 static func stands() -> bool: return me().is_("free") or me().is_("still")      ## nobody throws him
 static func taken(_src: Unit, n: float, _how: Dictionary) -> float: return n
-static func dodged() -> void: pass
+static func dodged() -> void: Combat.lift(me(), "w_second_wind")
 
 ## A blow has come to him, through or not.
 static func struck(src: Unit, n: float, how: Dictionary) -> void:
@@ -480,6 +480,14 @@ static func ready(id: String, o: Dictionary) -> Dictionary:
 
 ## Potions wait together; elixirs wait with each other, not with them ("shared" in data/goods.json).
 static func _key(id: String) -> String: return str(Data.table("goods").get(id.get_slice(":", 1), {}).get("use", {}).get("shared", "potion")) if id.begins_with("potion:") else id
+## The long ones, in seconds that are left: for the save (Does).
+static func waits() -> Dictionary:
+	var o := {}
+	for id: String in _waits: if float(_waits[id][1]) >= Does.LONG and float(_waits[id][0]) > Combat.clock: o[id] = [float(_waits[id][0]) - Combat.clock, _waits[id][1]]
+	return o
+static func take_waits(d: Dictionary) -> void:
+	_waits = {}
+	for id: String in d: _waits[id] = [Combat.clock + float(d[id][0]), float(d[id][1])]
 static func _wait(id: String, secs: float) -> void: if secs > 0.0: _waits[_key(id)] = [Combat.clock + secs, secs]
 
 static func use(id: String) -> bool:

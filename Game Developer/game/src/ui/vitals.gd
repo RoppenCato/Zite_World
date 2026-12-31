@@ -1,7 +1,7 @@
 class_name UiVitals
 extends Control
 ## His health and his rage or mana beside him: two slim bows at his left that go with him over the glass (Robin, 2026-12-30: "You should have the health and rage bars like i have it in my Survival game, next to the
-## character"), their numbers at the foot, with the wait of his dodge; his next strike is a bow at his right. What is laid on him stands under them (UiFrames draws it, at `foot()`). Owner: Glenn.
+## character"), their numbers at the foot, with the wait of his dodge. What is laid on him stands under them (UiFrames draws it, at `foot()`). When he strikes next is shown nowhere (Robin, 2026-12-31). Owner: Glenn.
 ##
 ## Faint while he is whole and nobody is after him, full in a fight and for a while after something changed (mine). While a board covers him they are gone, and two thin bars over his bars say it (UiBars).
 
@@ -16,8 +16,6 @@ var here := 0.0                ## how much of them is there: 0 under a board
 var _bows := ColorRect.new()
 var _m := ShaderMaterial.new()
 var _a := 0.0                  ## how strongly they are seen
-var _strike := 0.0
-var _ready := 0.0              ## a flash as the next strike is ready
 var _calm := 9.0               ## how long nothing changed
 var _was := Vector2(-1, -1)
 var _lost := 0.0               ## what his health was before the blow
@@ -60,20 +58,13 @@ func tick(dt: float) -> void:
 	_a = move_toward(_a, 1.0 if up else FAINT, dt * (6.0 if up else 0.8))
 	var low := k < 0.28 and not u.dead
 	_beat = 0.5 + 0.5 * sin(_t * 6.0) if low else 0.0
-	var s := Combat.swing()
-	var on: bool = s.get("on", false) and float(s.get("of", 0.0)) > 0.0
-	var next := clampf(float(s.t) / float(s.of), 0.0, 1.0) if on else 0.0
-	if next >= 1.0: _ready = minf(1.0, _ready + dt * 9.0)
-	else: _ready = maxf(0.0, _ready - dt * 5.0)
-	_strike = move_toward(_strike, 1.0 if on else 0.0, dt * (9.0 if on else 3.0))
 	visible = here > 0.0
 	if not visible: return
-	_m.set_shader_parameter("now", Vector4(k, _lost, clampf(u.power / maxf(1.0, u.power_max), 0.0, 1.0), next))
-	_m.set_shader_parameter("seen", Vector4(_a * here, (_a * here) if u.power_max > 0.0 else 0.0, _strike * here, _beat * 0.6))
-	_m.set_shader_parameter("more", Vector4(clampf(u.shield / maxf(1.0, u.hp_max), 0.0, 1.0) if u.shield > 0.5 else 0.0, _ready, 1.0 if low else 0.0, fmod(_t, 600.0)))
+	_m.set_shader_parameter("now", Vector4(k, _lost, clampf(u.power / maxf(1.0, u.power_max), 0.0, 1.0), 0.0))
+	_m.set_shader_parameter("seen", Vector4(_a * here, (_a * here) if u.power_max > 0.0 else 0.0, 0.0, _beat * 0.6))
+	_m.set_shader_parameter("more", Vector4(clampf(u.shield / maxf(1.0, u.hp_max), 0.0, 1.0) if u.shield > 0.5 else 0.0, 0.0, 1.0 if low else 0.0, fmod(_t, 600.0)))
 	_m.set_shader_parameter("health", UiLook.hue("health"))
 	_m.set_shader_parameter("power", UiLook.hue(u.power_kind if u.power_kind else "mana"))
-	_m.set_shader_parameter("strike", UiLook.hue("swing"))
 	queue_redraw()
 
 ## Where he is on the glass. It goes with him softly; how near he is seen makes the bows larger or smaller, within reason; and they never go down into what stands over his bars.

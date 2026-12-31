@@ -94,6 +94,7 @@ static func aim_at(u: Unit) -> void:
 	if u == target: return
 	target = u
 	hero.target = u
+	if u == null: Does.attacking = false
 	Bus.it.target_changed.emit(u)
 
 ## Tab: the next enemy before him, the nearest first; when all have been chosen, from the first again.
@@ -110,7 +111,7 @@ static func next_target() -> void:
 	_tabbed.append(free[0])
 	choose(free[0])
 
-## F: the nearest enemy, wherever it stands, and he goes for it.
+## The nearest enemy, wherever it stands.
 static func nearest(r := 30.0) -> Unit:
 	var best: Unit = null
 	for u in near(hero.at, r): if best == null or u.far(hero) < best.far(hero): best = u
@@ -124,12 +125,12 @@ static func before(r: float, arc := 1.05) -> Array[Unit]:
 	l.sort_custom(func(a: Unit, b: Unit) -> bool: return a.far(hero) < b.far(hero))
 	return l
 
-static func attack(on := true) -> void: Does.attack(on)      ## he strikes from now on as if mouse1 were held, or stops
+static func attack(on := true) -> void: Does.attack(on)      ## his auto-attack: at whom he has chosen, else at the nearest within 12 m; or no more
 static func use(id: String, where: Variant = null) -> bool: return Does.use(id, where)      ## an ability, "item:<trinket id>", "potion:<id>", "mount:<id>", "home". Refuses with Bus.refused
-## How a thing on the bar stands: {"left", "of" (seconds of its wait), "can": bool, "why": "", "near": bool (in reach), "charges": 0, "glow": bool (it is his moment)}
+## How a thing on the bar stands: {"left", "of" (seconds of its wait), "can": bool, "why": "", "near": bool (in reach), "charges": 0, "glow": bool (it is his moment), "on": bool (his attack: it goes on)}
 static func ready(id: String) -> Dictionary: return Does.ready(id)
 static func cast_free(id: String, secs: float, done: Callable, o := {}) -> bool: return Does.cast_free(id, secs, done, o)      ## a cast that is no ability: the charm, a mount, a chest. o: name, icon, school, "blows": false (a blow does not break it)
-static func swing() -> Dictionary: return Does.swing_now()   ## his swing timer: {"t", "of", "on"}
+static func swing() -> Dictionary: return Does.swing_now()   ## his swing timer: {"t", "of", "on"}. For tests: nothing on the glass shows it (Robin, 2026-12-31)
 static func charges() -> int: return Does.charges            ## Static Charges (magician)
 static func aiming() -> String: return Does.aims.get("id", "")      ## the ability whose place he is choosing with the mouse, or ""
 ## He stands again, whole, at a place (Dale's waystone). Tells Bus.rose.
@@ -246,6 +247,7 @@ static func lay(dst: Unit, aura: Dictionary) -> void:
 	if a.has("shield"): dst.shield += float(a.shield)
 	dst.auras.append(a)
 	if a.get("bad") and a.get("src"): _began(a.src, dst)
+	if a.get("frog") and dst == target and dst != hero: Does.attacking = false      # a blow would wake it
 	if (a.get("stun") or a.get("silence") or a.get("frog") or a.get("fear")) and dst.cast: break_cast(dst, 0.0)
 	Bus.it.aura_on.emit(dst, a)
 

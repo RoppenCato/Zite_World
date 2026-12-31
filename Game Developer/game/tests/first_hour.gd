@@ -1104,7 +1104,7 @@ func _fights(first: Unit) -> void:
 		if danger and heeds and reacts > 0.2 and go_ != Vector3.ZERO and hero().dash_wait <= 0.0 and Trial.reds.any(func(r: Dictionary) -> bool: return not r.misses and r.until - Mobs.clock < 0.5): act("dodge")
 		pressed -= F
 		if pressed <= 0.0 and h.cast.is_empty() and (go_ == Vector3.ZERO or warrior):
-			if to.far(h) < (12.0 if warrior else 26.0): _strikes(true)      # he holds it, as one holds mouse1 (Robin, 2026-12-30: nobody strikes by himself any more)
+			if to.far(h) < (12.0 if warrior else 26.0): _strikes(true)
 			if h.share() < 0.35 and _drinks() >= 0:
 				_presses(_drinks())
 				pressed = 0.4
@@ -1133,7 +1133,7 @@ func _fights(first: Unit) -> void:
 	if t >= 89.0: note("a fight with %s has no end (%.0f%% left, %.0f m off)" % [to.name, to.share() * 100.0, to.far(h)])
 	elif played - began > 25.0: note("a fight of %.0f s with %s, he has %.0f%% left" % [played - began, to.name if to else "?", h.share() * 100.0])
 
-func _strikes(on: bool) -> void: if Input.is_action_pressed("attack") != on: hold("attack", on)
+func _strikes(on: bool) -> void: if Does.attacking != on: act("attack")      # F turns it on and off
 
 ## In a lair he stays in the lair: once outside, the boss goes home and is whole again.
 func _inside(b: Boss, p: Vector3) -> Vector3:

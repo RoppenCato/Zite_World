@@ -87,7 +87,7 @@ func _taught() -> void:
 	var a := Trial.mob("wild_boar", 9.0, 1)
 	var b := Trial.mob("wild_boar", 10.0, 1)
 	await secs(0.3)
-	want(H._lesson() == ["", "Hold the left mouse button to strike"], "a foe near: how to strike (%s)" % [H._lesson()])
+	want(H._lesson() == ["", "Right click a foe to attack it"], "a foe near: how to strike (%s)" % [H._lesson()])
 	await pic("taught_strike")
 	Combat.aim_at(a)
 	Does.attacking = true

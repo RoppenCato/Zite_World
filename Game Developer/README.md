@@ -12,9 +12,10 @@ Double-click **`Play.bat`**. It needs the free Godot program (4.8, godotengine.o
 | --- | --- |
 | **W A S D**, Space, **Q** | run, jump, dodge |
 | **Ctrl**, Space in the water | dive, come up: his breath lasts 12 seconds, with Gillwater far longer |
-| Mouse | the **left** button strikes: a click for one blow, held for as many as the weapon gives. Hold the **right** one and draw: turn him and the eye. The wheel: nearer, farther; held and drawn it turns the eye alone |
-| **Tab**, right click on an enemy | choose the next one, choose him: he turns to whom he has chosen |
-| Right click | on a person: talk. On the fallen: take what lies there (a left click too), from the moment it falls |
+| **Right click** on an enemy | choose it and attack it: in reach he strikes by himself, as often as his weapon lets him; out of reach he begins as soon as you are there. The magician does it with her wand or staff, from afar, between her spells |
+| **Left click**, **Tab** | only choose: that one, the next one. An attack that is on goes on with it. **F** turns it on and off |
+| Mouse | hold the **right** button and draw: turn him and the eye. The **left** one held and drawn, or the wheel: the eye alone. **Both** held: he runs. The wheel: nearer, farther |
+| Either click | on a person: talk. On the fallen: take what lies there, from the moment it falls |
 | **1 2 3 … 0 - =** | the skills on the bar; with Shift the second bar. Drag skills onto it from the spellbook |
 | **E** | talk, take, open |
 | **C P N L M J** | who he is, spellbook, talents, quests, map, the Book of Beasts |

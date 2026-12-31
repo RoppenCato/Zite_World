@@ -54,7 +54,7 @@
 	"fresh_shadow": {"name": "Fresh Shadow", "text": "Keep the lid on.", "glow": "#a080ff", "icon": "quest_fresh_shadow"},
 	"dragon_ember": {"name": "Dragon Ember", "text": "It hums a little, like a sleeping cat.", "looks": "crystal", "glow": "#ff9040", "icon": "quest_dragon_ember"},
 	"white_feather": {"name": "White Stone Feather", "text": "Heavier than it looks, and kinder.", "glow": "#f0f4ff", "icon": "quest_white_feather"},
-	"star_light": {"name": "Bit of Fallen Light", "text": "It is warm, and weighs nothing at all.", "looks": "wisp", "glow": "#c08aff", "icon": "quest_green_wisp"}
+	"star_light": {"name": "Bit of Fallen Light", "text": "It is warm, and weighs nothing at all.", "looks": "wisp", "glow": "#c08aff", "icon": "quest_star_light"}
 },
 "quests": {
 	"sb_awake": {"name": "Awake at Last", "zone": "sunblossom", "level": 1, "giver": "maela", "ender": "odrin", "after": [],

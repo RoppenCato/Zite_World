@@ -26,10 +26,17 @@ const LIKES := {
 	"stormweaver": ["eye_of_the_storm", "overload", "thunderhead", "storm_cell", "high_voltage", "surge", "charged_air", "conductor", "static_field", "arc", "static_overload", "grounded", "superconductor", "live_wire", "quicksilver", "flashover"],
 }
 
+## What she wants of the second tree before the rest of it: her own fire or thunder has nothing of more frost, but her ward holds half as much again.
+const BESIDE := {
+	"pyromancer": ["ice_barrier", "shatter", "bitter_wind", "thin_ice", "cold_blood"],
+	"cryomancer": ["kindling", "scorched_earth", "singe", "slow_burn"],
+	"stormweaver": ["kindling", "scorched_earth", "singe", "slow_burn"],
+}
+
 ## All points he has: down his own tree as he likes it, then the second one. How many are left: 0, or something is wrong. points=rows: as before 2026-12-31, always the deepest row that is open, to compare.
 static func points(t: String) -> int:
 	for tr: String in [t, SECOND[t]]:
-		var l: Array = LIKES[tr] if Main.args.get("points", "") != "rows" else _by_rows(tr)
+		var l: Array = _by_rows(tr) if Main.args.get("points", "") == "rows" else LIKES[tr] if tr == t else BESIDE.get(t, []) + LIKES[tr]
 		for q: Dictionary in Data.table("talents")[tr].talents: if not q.id in l: l = l + [q.id]
 		var again := true
 		while again and Sheet.points_free() > 0:

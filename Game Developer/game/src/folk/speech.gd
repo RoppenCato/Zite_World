@@ -141,7 +141,7 @@ static func _reads(who: String) -> void:
 	var on: String = Sheet.gear[w[1]].name
 	var o := Sheet.scroll(w[0], {"gear": w[1]})
 	if o.why: Bus.it.refused.emit(o.why)
-	show({"text": ("Hold still.\nThere! %s, and it stayed. Look at your %s." if o.took else "Hold still.\nOh. Pff. %s didn't stay. Your %s took no harm, only the place for it is gone.") % [what, on],
+	show({"text": ("Hold still.\nThere! %s, and it stayed. Look at your %s." if o.took else "Hold still.\nOh. Pff. %s didn't stay. Your %s is as good as before, only the place for it is gone.") % [what, on],
 		"choices": ([["Another one", _reads.bind(who), "craft"]] if _scroll_for(who) else []) + [["Something else", _talk.bind(who), ""], ["Thank you", bye, "bye"]]}, who)
 
 static func _board(who: String) -> void:

@@ -274,7 +274,7 @@ static func card_of(id: String, foot := "") -> Dictionary:
 static func charm(foot := "") -> Dictionary:
 	var c: Dictionary = Folk.charm()
 	var left := float(c.get("left", 0.0))
-	return {"title": "Homeward Charm  (%s)" % Ui.key_of("home"), "text": "Carries you home, to %s." % c.get("name", "the inn you are bound to"), "lines": [{"l": "Ready in %s" % UiLook.time(left), "colour": "bad"}] if left > 0.0 else [], "foot": foot}
+	return {"title": "Homeward Charm  (%s)" % Ui.key_of("home"), "text": "Carries you home, to %s." % c.get("name", "the inn you are bound to"), "lines": [{"l": "Ready in %s" % UiLook.lasts(left), "colour": "bad"}] if left > 0.0 else [], "foot": foot}
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:

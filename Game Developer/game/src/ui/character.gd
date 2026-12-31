@@ -56,7 +56,7 @@ func _row(slots: Array, columns: int) -> void:
 	c.use = func(i: int) -> void: UiBagTools.unwear(slots[i])
 	c.carry = "gear"
 	c.gives = func(i: int) -> Dictionary: return {"slot": slots[i], "item": Sheet.gear[slots[i]], "icon": UiBagTools.icon(Sheet.gear[slots[i]])}
-	c.takes = func(i: int, d: Dictionary) -> bool: return d.from == "bag" and (_fits(d.get("item", {}), slots[i]) or UiScrolls.is_scroll(d.get("item", {})) and Sheet.gear.has(slots[i]))
+	c.takes = func(i: int, d: Dictionary) -> bool: return d.from == "bag" and (_fits(d.get("item", {}), slots[i]) or slots[i] == "offhand" and UiBagTools.great(d.get("item", {})) or UiScrolls.is_scroll(d.get("item", {})) and Sheet.gear.has(slots[i]))
 	c.take = func(i: int, d: Dictionary) -> void:
 		if UiScrolls.is_scroll(d.item): UiScrolls.lay(int(d.i), {"gear": slots[i]}, c.glass_rect(i))
 		else: UiBagTools.wear(int(d.i), slots[i])
@@ -93,11 +93,12 @@ func fresh() -> void:
 		["Strength" if war else "Intellect", UiLook.num(float(S.get("strength" if war else "intellect", 0))), "Every blow and every skill grows with it." if war else "Every spell grows with it, and so does your mana."],
 		["Mana", UiLook.num(float(S.get("mana", 0))), "What your spells cost. It comes back by itself, faster out of battle."] if not war else ["Rage", "100", "Grows with every blow given and taken, and ebbs away when it is quiet."],
 		["Stamina", UiLook.num(float(S.get("stamina", 0))), "Gives you health."],
-		["Harm", "%s to %s" % [UiLook.num(float(S.dps[0])), UiLook.num(float(S.dps[1]))] if S.get("dps") is Array else "", "What one swing does. Speed: %.1f s." % (float(S.dps[2]) if S.get("dps") is Array and S.dps.size() > 2 else 2.0)],
+		["Weapon damage", _from_to(S.get("weapon", S.dps)), "What one blow with the weapon in your hand does, and what your skills take their percent of. You swing every %s s." % UiCard.num(float(S.dps[2])) if war else "What your spells take their percent of. Your staff gives it, or your wand and your orb."],
 		["Armour", UiLook.num(float(S.get("armour", 0))), "Holds off %d %% of a plain blow from one of your own level." % roundi(float(S.get("held", 0.0)) * 100.0)],
 		["Critical", "%.1f %%" % float(S.get("crit", 0)), "The chance that a blow or a spell strikes for %.1f times as much." % float(S.get("crit_mult", 2.0))],
 		["Haste", "%.1f %%" % float(S.get("haste", 0)), "You swing and cast so much faster, and wait so much less between."]]
-	for k: Array in [["leech", "Life drawn", "So much of the harm you do heals you."], ["guard", "Guard", "You take so much less of every blow."], ["luck", "Luck", "Better things fall for you so much more often."]]:
+	if S.get("off"): L.insert(5, ["Off hand", _from_to(S.off), "What a blow of your second weapon does. It swings by itself, every %s s." % UiCard.num(float(S.off[2]))])
+	for k: Array in [["leech", "Life drawn", "So much of the damage you do heals you."], ["guard", "Guard", "You take so much less of every blow."], ["luck", "Luck", "Better things fall for you so much more often."]]:
 		if float(S.get(k[0], 0.0)) > 0.0: L.append([k[1], "%.1f %%" % float(S[k[0]]), k[2]])
 	var g := GridContainer.new()
 	g.columns = 2
@@ -108,6 +109,8 @@ func fresh() -> void:
 		var r := UiStat.new(q[0], q[1], q[2])
 		g.add_child(r)
 	into = body
+
+static func _from_to(a: Array) -> String: return UiLook.num(float(a[0])) if roundi(a[0]) == roundi(a[1]) else "%s to %s" % [UiLook.num(float(a[0])), UiLook.num(float(a[1]))]
 
 class UiStat extends Control:
 	var words := ""
@@ -128,5 +131,5 @@ class UiStat extends Control:
 			Ui.it.tip.away(self))
 	func _draw() -> void:
 		if _on: draw_rect(Rect2(-6, 0, size.x + 12, size.y), Color(0.6, 0.7, 1.0, 0.12))
-		UiLook.write(self, words, Vector2(0, 17), 16, UiLook.hue("dim"))
+		UiLook.write_in(self, words, Vector2(0, 17), size.x - UiLook.wide(n, 16, UiLook.strong) - 8.0, 16, UiLook.hue("dim"))
 		UiLook.write(self, n, Vector2(size.x, 17), 16, UiLook.hue("text"), UiLook.strong, 1.0)

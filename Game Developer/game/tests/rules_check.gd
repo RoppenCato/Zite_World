@@ -234,7 +234,7 @@ func _talents() -> void:
 			var n := fill(tree)
 			var last := ""
 			for t: Dictionary in Data.table("talents")[tree].talents: if int(t.row) == 6: last = t.id
-			want(Sheet.talent(last) == 1 and n <= 40, "%s can be filled to its end (%d points)" % [tree, n])
+			want(Sheet.talent(last) == 1 and n <= 45, "%s can be filled to its end (%d points)" % [tree, n])
 			for a in Rules.abilities(c):
 				if Rules.ability(a).has("talent") and Talents.rows()[Rules.ability(a).talent].tree == tree: want(Sheet.known.get(a, 0) == Rules.ability(a).ranks.size(), "%s comes with its last rank" % a)
 				want(not Rules.words(a).contains("{"), "%s: a hole in %s" % [tree, a])

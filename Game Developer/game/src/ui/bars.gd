@@ -149,7 +149,7 @@ func _place(i: int) -> void:
 			q.counts = true
 		if not w.get("near", true): q.tint = Color(1.0, 0.36, 0.32)
 		if not w.get("can", true) and left <= 0.0: q.dim = true
-		glow = w.get("glow", false) and left <= 0.0
+		glow = shines(b, w)
 		goes = w.get("on", false)
 		var was: float = _ready.get(i, 0.0)
 		if was > 0.0 and left <= 0.0 and float(w.get("of", 0.0)) > 1.6: _flash[i] = 1.0
@@ -164,6 +164,13 @@ func _place(i: int) -> void:
 	if k.begins_with("Shift "): _shift(Vector2(r.end.x - 9.0 - UiLook.wide(label, 12, UiLook.strong), r.position.y + 8.5), 0.95 if q else 0.45)
 	UiLook.write(self, label, Vector2(r.end.x - 4.0, r.position.y + 13.0), 12, UiLook.hue("hud", 0.95 if q else 0.45), UiLook.strong, 1.0, 2.2)
 	if _flash.has(i): UiBox.nine(get_canvas_item(), "cell_on", r.grow(4.0 * (1.0 - _flash[i])), Color(1, 1, 1, _flash[i]))
+
+## A key glows when now is its moment and nothing but a step or a little rage or mana is in the way: not what he does not know, not a shield's blow without a shield, not Headsman's Due on a foe who is well.
+static func shines(id: String, w: Dictionary) -> bool:
+	if not w.get("glow", false) or float(w.get("left", 0.0)) > 0.0 or not w.get("can", true) and not str(w.get("why", "")).begins_with("Not enough"): return false
+	if w.get("can", true): return true
+	var N := Rules.numbers(id)      # too little rage is said before all else that is in the way
+	return (N.get("needs", "") != "shield" or Sheet.holds("shield")) and (not N.has("under") or Combat.target == null or Combat.target.share() <= float(N.under))
 
 ## The arrow that stands on the key itself.
 func _shift(at_: Vector2, a: float) -> void:

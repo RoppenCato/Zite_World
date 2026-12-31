@@ -6,7 +6,7 @@ func play() -> void:
 		out = ""
 		get_window().size = Vector2i(int(OS.get_environment("W")) if OS.get_environment("W") else 1600, int(OS.get_environment("H")) if OS.get_environment("H") else 900)
 		Ui.it.fit()
-	var only: PackedStringArray = Main.args.get("only", "near,taught,asks,rides,crowd,boss,level,together,fallen,rising").split(",", false)
+	var only: PackedStringArray = Main.args.get("only", "near,taught,asks,laid,rides,crowd,boss,level,together,fallen,rising").split(",", false)
 	Ui.close()
 	Save.began = true
 	Camps.on = false         # nobody but whom the test sets out
@@ -14,6 +14,7 @@ func play() -> void:
 	if "near" in only: await _near()
 	if "taught" in only: await _taught()
 	if "asks" in only: await _asks()
+	if "laid" in only: await _laid()
 	if "rides" in only: await _rides()
 	if "crowd" in only: await _crowd()
 	if "boss" in only:
@@ -72,6 +73,120 @@ func _near() -> void:
 		Ui.close()
 	Quests.log = []
 	Mobs.clear()
+
+const MAIN := ["w_crushing_blow", "w_cyclone", "w_mortal_wound", "w_headsman", "w_blood_frenzy", "w_shield_slam", "w_earthshaker", "w_skyfall", "w_faultline", "w_worldbreaker"]
+## What his talents and skills lay on him (round 3): each with its own painted picture, its name, words and time, Grounded without a number and outside of all; the ten keys glow while Executioner waits for one of them, and no other does.
+func _laid() -> void:
+	var H: UiHud = Ui.it.hud
+	Mobs.clear()
+	Sheet.make("Theoderic", "warrior", {})
+	Sheet.set_level(60)
+	Sheet.outfit(60, "epic", true)
+	Sheet.learn_all()
+	for t: String in ["warlord", "berserker"]: for q: Dictionary in Data.table("talents")[t].talents: for i in int(q.max): Sheet.put_talent(q.id)
+	for i in 24: Sheet.set_bar(i, "")
+	var K := MAIN + ["w_hamstring", "w_charge", "w_second_wind", "w_bladestorm"]
+	for i in K.size(): Sheet.set_bar(i, K[i])
+	await tp(-150, 1240)
+	var h := Combat.hero
+	h.hp = h.hp_max
+	H.hush()
+	await secs(5.0)
+	var a := Trial.mob("wild_boar", 3.0, 58)
+	var b := Trial.mob("wild_boar", 3.4, 60)
+	b.hp_max *= 40.0
+	b.hp = b.hp_max
+	for k: String in ["elixir_might_3", "elixir_gillwater"]: Combat.lay(h, Rules.use_of(k).aura)
+	Combat.aim_at(b)
+	_turn(b)
+	await secs(0.2)
+	want(_glows(K).is_empty(), "before it no key glows (%s)" % [_glows(K)])
+	Combat.harm(h, a, 1e6)
+	await _seen()
+	_told("executioner", true)
+	var on := MAIN.filter(func(k: String) -> bool: return Sheet.known.has(k) and not k in ["w_shield_slam", "w_headsman"])
+	want(_glows(K) == on, "the keys that Executioner waits for glow, and no other: %s; not a shield's blow without a shield, not Headsman's Due on one who is well" % [_glows(K)])
+	b.hp = b.hp_max * 0.2
+	want("w_headsman" in _glows(K), "that one glows when he is badly wounded")
+	b.hp = b.hp_max
+	await pic("laid_executioner")
+	await _hovers("executioner")
+	h.power = 100.0
+	Combat.use("w_crushing_blow")
+	await secs(1.2)
+	want(not h.has("executioner") and not "w_cyclone" in _glows(K), "one of them has used it, and they are dark again (%s)" % [_glows(K)])
+	h.hp = h.hp_max * 0.4
+	Combat.use("w_second_wind")
+	await _seen(0.6)
+	_told("w_second_wind", true)
+	await _hovers("w_second_wind")
+	Combat.lift(h, "w_second_wind")
+	Does.waits.clear()
+	Does.shared = [0.0, 0.0]
+	h.hp = h.hp_max
+	Combat.use("w_bladestorm")
+	await _seen(0.8)
+	_told("w_bladestorm", true)
+	await pic("laid_bladestorm")
+	_spot("w_bladestorm")[2].call(MOUSE_BUTTON_RIGHT)
+	want(h.has("w_bladestorm"), "a right click does not end it before its time")
+	Mobs.clear()
+	h.auras.clear()
+	Hero.it.finish()
+	Sheet.make("Elowen", "magician", {"sex": "f"})
+	Sheet.set_level(60)
+	Sheet.outfit(60, "epic", true)
+	Sheet.learn_all()
+	for t: String in ["cryomancer", "stormweaver"]: for q: Dictionary in Data.table("talents")[t].talents: if int(q.row) < 5: for i in int(q.max): Sheet.put_talent(q.id)
+	await tp(-150, 1240)
+	h = Combat.hero
+	await secs(1.0)
+	for k: String in ["elixir_might_3", "elixir_gillwater"]: Combat.lay(h, Rules.use_of(k).aura)
+	for i in 60: if not h.has("cold_blood"): Extras._cold_blood()
+	await _seen()
+	_told("cold_blood", true)
+	_told("grounded", false)
+	var X: Array = H.frames._spots.filter(func(s: Array) -> bool: return s[1].is_valid())
+	want(X[-1][1].call().title == "Grounded", "Grounded stands outside of all, so that nothing moves as it comes and goes (%s)" % [X.map(func(s: Array) -> String: return s[1].call().title)])
+	await pic("laid_magician")
+	await _hovers("grounded")
+	await _hovers("cold_blood")
+	hold("forward")
+	await _seen(0.5)
+	want(not h.has("grounded") and _spot("grounded").is_empty(), "she walks, and it is gone")
+	hold("forward", false)
+	h.auras.clear()
+
+## His row is drawn in a real frame, and time here is moved by hand.
+func _seen(s := 0.3) -> void:
+	await secs(s)
+	for i in 2: await get_tree().process_frame
+
+func _glows(of: Array) -> Array: return of.filter(func(k: String) -> bool: return UiBars.shines(k, Combat.ready(k)))
+
+## The place in his row where this one is drawn: [rect, card, what a click does]
+func _spot(id: String) -> Array:
+	var a := Combat.hero.aura(id)
+	for s: Array in Ui.it.hud.frames._spots: if a and s[1].is_valid() and s[1].call().title == a.name: return s
+	return []
+
+func _told(id: String, ends: bool) -> void:
+	var a := Combat.hero.aura(id)
+	if not want(not a.is_empty(), "%s lies on him" % id): return
+	var s := _spot(id)
+	if not want(not s.is_empty(), "   and is seen in his row"): return
+	var c: Dictionary = s[1].call()
+	want(Icons.of(str(a.icon)) != null and c.title != "" and str(c.text).length() > 12 and (c.sub != "") == ends, "   with a picture, a name, words%s: %s, %s, \"%s\"" % [" and its time" if ends else ", no time", c.title, c.sub, c.text])
+
+func _hovers(id: String) -> void:
+	var s := _spot(id)
+	if s.is_empty(): return
+	mouse((s[0] as Rect2).get_center())
+	await secs(0.2)
+	want(Ui.it.tip.visible, "   the card of %s comes on hovering" % id)
+	await pic("laid_card_" + id)
+	mouse(Vector2(800, 5))
+	await secs(0.1)
 
 ## The first steps, one at a time, each until he has done it: strike, the next foe, the dodge, running on.
 func _taught() -> void:

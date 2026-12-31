@@ -13,8 +13,8 @@ static func him() -> Hero: return Hero.it
 ## off: the great weapon in his other hand strikes (Warcrime), by its own numbers, with its own sound and its own fire.
 static func swing(W: Dictionary, to: Unit, off := false) -> void:
 	var of := Does.off_of if off else Does.swing_of
-	var quick := clampf(3.2 / maxf(0.8, of), 0.85, 1.6) if Hero.it.grip == "2h" else clampf(2.6 / maxf(0.6, of), 0.75, 1.5) if Hero.it.twin else clampf(2.4 / maxf(0.6, of), 0.85, 1.7)
-	Heard.swing(0.7, Moves.play("swing_off" if off else "swing", {"to": to, "quick": quick, "off": off, "on": func() -> void: _swung(W, to, off)}), off)
+	var quick := clampf(3.2 / maxf(0.8, of), 0.85, 1.6) if Hero.it.grip == "2h" or Hero.it.twin else clampf(2.4 / maxf(0.6, of), 0.85, 1.7)
+	Heard.swing(0.7, Moves.play("swing", {"to": to, "quick": quick, "off": off, "on": func() -> void: _swung(W, to, off)}), off)
 	_close(to)
 
 static func _swung(W: Dictionary, to: Unit, off: bool) -> void:
@@ -100,10 +100,13 @@ func w_war_cry(N: Dictionary, _to: Unit, _at: Vector3) -> void:
 	shout(N)
 func w_iron_skin(N: Dictionary, _to: Unit, _at: Vector3) -> void: shout(N, {"fx": Fx.play("w_iron_skin_aura", {"unit": me()})})
 ## He walks, slower than anything else makes him, and breathes. Nothing takes that off him; Charge and the dodge end it, and the healing with it (Extras.dodged).
-const BREATHES := 2.0              ## seconds a breath takes
+const BREATHES := 2.4              ## seconds a breath takes, as in his walk (breathe_walk, Percy, AD: in 0.96 s, out from 1.1)
 func w_second_wind(N: Dictionary, _to: Unit, _at: Vector3) -> void:
-	shout(N, {"text": "You get your breath back: you heal, and walk 60 % slower. Charge or a dodge ends it.", "fx": Fx.play("w_second_wind_aura", {"unit": me(), "t": float(N.own[0].of)}), "on_end": func(_u: Unit, _how: String) -> void: Combat.never("breath")})
-	for i in roundi(float(N.own[0].of) / BREATHES): Combat.later(0.25 + i * BREATHES, func() -> void: Heard.play("w_second_wind_breath", null, 0.9, 1.0, "water_breath"), "breath")
+	var air := "w_second_wind_breath" + ("_f" if Heard.sex() == "f" else "")
+	shout(N, {"text": "You get your breath back: you heal, and walk 60 % slower. Charge or a dodge ends it.", "fx": Fx.play("w_second_wind_aura", {"unit": me(), "t": float(N.own[0].of)}), "on_end": func(_u: Unit, how: String) -> void:
+		Combat.never("breath")
+		if how != "over": Snd.cut(air, 0.15)})
+	for i in roundi(float(N.own[0].of) / BREATHES): Combat.later(0.05 + i * BREATHES, func() -> void: Heard.play(air, null, 1.0 - 0.12 * i, 1.0, "water_breath"), "breath")      # each calmer than the last
 func w_aegis(N: Dictionary, _to: Unit, _at: Vector3) -> void: shout(N, {"fx": Fx.play("w_aegis_aura", {"unit": me(), "r": 1.9})})
 
 ## He is there: over the ground, not through it. What stops him on the way takes the blow from him, not the rage.
@@ -181,16 +184,22 @@ func _storms(N: Dictionary, feel: float, metres: float, text: String) -> void:
 	var M := N.merged({"min": G.min, "max": G.max, "aoe": {"r": G.r, "most": G.get("most", 15)}}, true)
 	for a in me().auras.duplicate(): if a.get("bad") and (a.get("root") or a.get("slow")): Combat.lift(me(), a.id)
 	Hero.it.finish()
-	Hero.it.whirl(float(G.of))
+	Hero.it.whirl(float(G.of), id == "w_bladestorm")
 	var fx := Fx.play(id + "_aura", {"unit": me(), "r": float(G.r) * _reach(), "t": float(G.of), "level": N.level})
 	Feel.sound(id + "_cast", null, 1.0, 1.0, "shout_charge")
 	var loop := id + "_loop" if Snd.has(id + "_loop") else "w_steelstorm_loop"
 	Heard.on(loop)
+	var ticks := roundi(float(G.of) / float(G.every))
+	var beat := [0]      # one turn of the blade to each beat, loudest a hair before the blow; so with Snd.play, at its own pitch
+	if Snd.has(id + "_turn"): Snd.play(id + "_turn", 0.9)
 	own(N, {"of": float(G.of), "tick": float(G.every), "free": true, "spins": true, "text": text, "fx": fx,
 		"on_tick": func(_u: Unit, _a: Dictionary) -> void:
+			beat[0] += 1
+			if Snd.has(id + "_turn") and beat[0] < ticks: Snd.play(id + "_turn", 0.9)
 			for q in round_(M, 1.0, 0.0, 0.0, {"feel": feel}): Combat.throw(q, me().at, metres),
 		"on_end": func(_u: Unit, _how: String) -> void:
 			Heard.off(loop)
+			if Snd.has(id + "_end"): Heard.play(id + "_end")
 			Hero.it.whirls = minf(Hero.it.whirls, 0.05)})
 
 func w_titan(N: Dictionary, _to: Unit, _at: Vector3) -> void:
@@ -293,10 +302,11 @@ func w_blood_frenzy(N: Dictionary, to: Unit, _at: Vector3) -> void:
 	for i in many:
 		Combat.later(i * every, func() -> void:
 			if to.dead or me().dead: return
-			Feel.sound("w_blood_frenzy_cast", null, 0.8, 1.0 + i * 0.05, "swish")
-			Moves.play("w_blood_frenzy", {"to": to, "quick": 2.4, "off": Hero.it.twin and i % 2 == 1, "on": func() -> void:
+			var left := Hero.it.twin and i % 2 == 1
+			if i == 0: Heard.play("w_blood_frenzy")      # his blood is up: once, and each blow only cuts and bites
+			Heard.swing(0.6, Moves.play("w_blood_frenzy", {"to": to, "quick": 2.4, "off": left, "on": func() -> void:
 				if not _there(to): return
-				var n := Does.hit(N, to, 1.0, {"feel": 0.03 if i < many - 1 else 0.07, "from": me().at})
-				if N.has("leech"): Combat.heal(me(), me(), n * float(N.leech), {"id": "w_blood_frenzy"})}))
+				var n := Does.hit(N, to, 1.0, {"feel": 0.03 if i < many - 1 else 0.07, "from": me().at, "heard": true})
+				if N.has("leech"): Combat.heal(me(), me(), n * float(N.leech), {"id": "w_blood_frenzy"})}), left))
 
 func w_unbroken(_N: Dictionary, _to: Unit, _at: Vector3) -> void: pass

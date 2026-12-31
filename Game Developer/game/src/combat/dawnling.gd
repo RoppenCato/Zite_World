@@ -201,7 +201,9 @@ func _begins(what: String) -> void:
 	_from = at
 	match what:
 		"somersault": _sound("dawnling_happy")
-		"loops": _sound("dawnling_wing", 0.6)
+		"loops":
+			_sound("dawnling_wing", 0.6)
+			if flames(): _sound("dawnling_sunfire_wing", 0.6)
 		"sleeps": _sound("dawnling_sleep", 0.5)
 		"chases":
 			_fly = Butterfly.new()
@@ -214,6 +216,10 @@ func _frightened(u: Unit) -> void:
 	_met = u
 	_scared = AFRAID
 	_begins("hides")
+
+func _burst(s: String) -> void:
+	_sound("dawnling_breath_" + s, 0.6)
+	if flames(): _sound("dawnling_sunfire_breath", 0.6)
 
 func _sound(n: String, loud := 0.8, pitch := 1.0) -> void: if Snd.has(n): Snd.at(n, at, loud, pitch)
 
@@ -444,6 +450,7 @@ func _shows(dt: float, look: float, down: bool) -> void:
 	fig.scale = Vector3.ONE * _size * (1.0 if own else LONG)
 	if flames() != (_fire != null):
 		if _fire: _fire.stop()
+		else: _sound("dawnling_sunfire_on")
 		_fire = Fx.play("dawnling_sunfire_aura", {"unit": self, "school": "fire", "level": Sheet.level}) if flames() else null
 	if _hue != breathes():      # it takes after him
 		_hue = breathes()
@@ -531,7 +538,7 @@ func _breath(dt: float, to: Unit) -> void:
 	_breathes = float(B.every)
 	if fig.has("breath"): fig.one("breath", 1.23 if own else 0.85)
 	var leaves := 0.57 if own else 0.22
-	Combat.later(leaves - 0.1, func() -> void: if it == self: _sound("dawnling_breath_" + str(B.school), 0.6))
+	Combat.later(leaves - 0.1, func() -> void: if it == self: _burst(str(B.school)))
 	Combat.later(leaves, func() -> void:
 		if it != self or to.dead: return
 		Fx.play("dawnling_breath_" + str(B.school), {"from": spot("mouth"), "to": to, "t": 0.22, "school": B.school, "level": Sheet.level})

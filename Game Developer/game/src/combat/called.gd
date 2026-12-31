@@ -239,6 +239,7 @@ class Wild extends Thing:
 		node.position = at
 		_a = atan2(from.x - to.at.x, from.z - to.at.z)
 		fx = Fx.play("wild_phoenix_aura", {"unit": self, "level": Sheet.level, "school": "fire"})
+		if Snd.has("wild_phoenix_loop"): hums("wild_phoenix_loop", to.at)
 	func chest() -> Vector3: return at
 	func head() -> Vector3: return at
 	func spot(_what: String) -> Vector3: return at
@@ -275,6 +276,7 @@ class Wild extends Thing:
 	func done() -> void:
 		super()
 		Fx.play("wild_phoenix_hit", {"at": at, "level": Sheet.level, "school": "fire"})      # and it goes up in its own fire
+		Heard.play("wild_phoenix_end", at)
 		node.queue_free()
 
 # ---------------------------------------------------------------- the ring that shows where it will fall

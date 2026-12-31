@@ -127,6 +127,7 @@ func skills_w() -> void:
 	await secs(1.2)
 	want(not h.has("w_steelstorm") and did("w_steelstorm") == beats and H.whirls <= 0.0 and Does.wait_left("w_steelstorm") > 5.0, "   pressed again it ends")
 	await waits()
+	await once()
 
 ## How hard an ability strikes on the average, its spread and its luck taken out: so many of them on whoever stands there.
 func _mean(id: String) -> float: return sum(id) / maxf(1.0, did(id))
@@ -233,7 +234,7 @@ func warcrime() -> void:
 	Combat.attack(true)
 	await secs(8.0)
 	want(not Hero.it.twin and Hero.it.held.has("back2") and not Hero.it.held.has("L") and hits.all(func(q: Array) -> bool: return not q[3].get("off", false)) and did("frozen") == 0, "Two great weapons without Warcrime: the second hangs on his back and does nothing")
-	await anew("warrior", {"weapon": one_, "second": two_, "talents": ["warcrime", "weapon_lore"]})
+	await anew("warrior", {"weapon": one_, "second": two_, "talents": ["warcrime", "weapon_lore", "bladestorm"]})
 	want(Hero.it.twin and Hero.it.held.has("L") and not Hero.it.held.has("back2") and Hero.it.arms_l == "greatmace", "Warcrime: one in each hand")
 	var W := Does.num("w_attack")
 	var rage := [0.0, 0.0]
@@ -262,6 +263,36 @@ func warcrime() -> void:
 	clean()
 	await does("w_crushing_blow", 0.9)
 	want(did("w_crushing_blow") == 1 and did("frozen") == 0 and d.has("flaming"), "   a skill is the right hand's (%d, %d, %s)" % [did("w_crushing_blow"), did("frozen"), d.has("flaming")])
+	want(Hero.it.held.L.get_parent() == Hero.it.fig.place("L"), "   the second in his hand")
+	await does("w_bladestorm", 1.0)
+	want(Hero.it.storms and Hero.it.held.L.get_parent() == Hero.it.fig.place("back2"), "   in the Bladestorm on his back: both hands swing the first")
+	while h.has("w_bladestorm"): await step()
+	await secs(1.0)
+	want(not Hero.it.storms and Hero.it.held.L.get_parent() == Hero.it.fig.place("L"), "   and then in his hand again")
+
+## A skill's whole sound is heard once a use, however many it strikes and however often (Melvin, SD, 2026-12-31: the horn of Storm of Steel blew at every beat).
+func once() -> void:
+	var bad: Array[String] = []
+	var n := 0
+	for cls: String in ["warrior", "magician"]:
+		for id: String in Rules.abilities(cls):
+			var N := Rules.numbers(id)
+			if N.is_empty() or N.kind in ["passive", "swing"]: continue
+			await anew(cls, {"two": id != "w_shield_slam", "far": 12.0 if id == "w_charge" else 2.4 if cls == "warrior" else 7.0})
+			if N.has("under"): d.hp = d.hp_max * 0.1
+			Does.charges = 3
+			Snd.heard.clear()
+			await does(id, 2.5 + minf(4.0, float((N.get("goes", {}) as Dictionary).get("of", 0.0))), d.at if N.aim in ["place", "line"] else null)
+			n += 1
+			var many := {}
+			for s: String in Snd.heard: many[s] = int(many.get(s, 0)) + 1
+			for s: String in many:
+				if many[s] > 2 and Snd.has(s) and s.get_slice("_", s.get_slice_count("_") - 1) not in ["hit", "foe", "turn", "attack"] and s.begins_with(cls[0] + "_") and _long(s) > 0.6: bad.append("%s: %s %d times, %.1f s" % [id, s, many[s], _long(s)])
+	want(bad.is_empty(), "%d skills, each with its whole sound once or twice a use %s" % [n, "; ".join(bad)])
+
+func _long(s: String) -> float:
+	var a := load(Snd.DIR + str(Snd.it.index.sounds[s].f[0])) as AudioStream
+	return a.get_length() if a else 0.0
 
 ## A wait of minutes stands through a save, a short one does not; another hero has none of it.
 func waits() -> void:

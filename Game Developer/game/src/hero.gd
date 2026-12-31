@@ -24,7 +24,7 @@ const SLIDES := 1.30             ## and where the land is steeper than this (52 
 const PACE := 0.8
 const LEDGE := 0.45
 ## Where in its round each of these begins, so that one passes into the other on the same foot.
-const GO := {"walk": 0.98, "jog": 0.95, "run": 0.94}
+const GO := {"walk": 0.98, "jog": 0.95, "run": 0.94, "run_two_great": 0.94}
 
 static var it: Hero
 
@@ -60,6 +60,7 @@ var reach := {"R": null, "L": null}   ## a hand led somewhere (Stance)
 var hold := {}                   ## a movement held by the body: {name, rate, at (a place in it), full (the legs too, when he stands), k}
 var twist := 0.0
 var pitch := 0.0
+var bowed := 0.0        ## how far his chest is bowed over what he does (Second Wind)
 var look: Variant = null         ## what he looks at, a place in the world
 var alert := false               ## something near means him harm
 var shove: Variant = null        ## what pushes him, metres a second
@@ -72,6 +73,8 @@ var _keen := 0.0                 ## a press on it a little too early, in the air
 var rush := {}                   ## he runs at somebody by himself: {to, speed, t, on, r}
 var flight := {}                 ## he is carried through the air or over the ground: {t, of, v, y0, y1, high, on, his}
 var whirls := 0.0                ## seconds he still spins
+var storms := false              ## and with both hands on one great weapon (bladestorm_loop); a second one is on his back meanwhile
+var rearward := false            ## his legs go backwards
 var grown := 1.0                 ## how large he is, all together
 var grows := 1.0                 ## so large a skill makes him (grow)
 var build := 1.0                 ## and so large an elixir (Unit.times("size")); the eye goes with this one only
@@ -95,6 +98,7 @@ var body: Body
 var grip := ""                   ## what is in his hands, as data/moves.json says it: 1h 2h staff wand, "" nothing
 var arms := ""                   ## and what it is, as the items say it: sword axe mace greatsword greataxe greatmace staff wand, "" nothing
 var _stowed := false             ## what he holds is on his back
+var _second := false             ## the one in his left hand is
 var _wields := 0.0               ## seconds he still keeps it in his hands in the water
 var in_hand := {}                ## what is where: "R", "L", "arm" (the shield)
 var held := {}                   ## and the thing itself
@@ -181,6 +185,7 @@ func _figure(file: String) -> void:
 	hang.between = true      # a cape is held off his legs, which run under it
 	hang.weight = 0.35
 	_stowed = false
+	_second = false
 	fig.position = at
 	fig.size = grown
 	fig.scale = Vector3.ONE * grown
@@ -298,8 +303,9 @@ func _fly(to: Vector3, secs: float, high: float, on: Callable, his: bool) -> voi
 ## He runs at somebody by himself, over the ground, until he is within r of them; then `on` is called with true, or with false when something stopped him.
 func rush_to(to: Unit, speed: float, r: float, on: Callable) -> void: rush = {"to": to, "speed": speed, "r": r, "t": 0.0, "on": on, "stuck": 0.0}
 
-func whirl(secs: float) -> void:
+func whirl(secs: float, great := false) -> void:
 	if whirls <= 0.0: _spin_v = 9.0
+	storms = great and (grip == "2h" or twin)
 	whirls = maxf(whirls, secs)
 
 ## A skill makes him so large. He grows in three surges, or the light it comes with hides it all; and is himself again in one breath.
@@ -470,6 +476,7 @@ func wield(w: Dictionary, o := {}) -> void:
 	_give("L", o if twin or o.get("kind") == "orb" and grip != "2h" and grip != "staff" else {})
 	_give("back2", o if great and not twin else {})      # he may no longer hold two, and his bag is full: it hangs on his back
 	_stowed = false
+	_second = false
 	fists()
 	Extras.glow(str(w.get("element", "")), str(o.get("element", "")) if twin else "")
 
@@ -524,12 +531,14 @@ static var _thins: ShaderMaterial      ## what he carries is drawn as any thing,
 ## Nobody swims with a sword in his fist: in the water what he holds hangs on his back, and the orb is put away, unless he fights there.
 func _stows() -> void:
 	var away := swim and not wields()
-	if _stowed == away: return
+	var second := away or storms and twin
+	if _stowed == away and _second == second: return
 	_stowed = away
-	for q: Array in [["R", "back"], ["arm", "shieldBack"], ["L", "back2" if twin else ""]]:
+	_second = second
+	for q: Array in [["R", "back", away], ["arm", "shieldBack", away], ["L", "back2" if twin else "", second]]:
 		var m: Node3D = held.get(q[0])
 		if m == null: continue
-		var to: Node3D = (fig.place(q[1]) if q[1] else null) if away else fig.place(q[0])
+		var to: Node3D = (fig.place(q[1]) if q[1] else null) if q[2] else fig.place(q[0])
 		m.visible = to != null
 		if to: m.reparent(to, false)
 	fists()
@@ -760,12 +769,13 @@ func spun() -> float: return _spun
 func _whirls(dt: float) -> void:
 	if whirls > 0.0:
 		whirls -= dt
-		_spin_v = toward(_spin_v, 14.5, 8.0, dt)
+		_spin_v = toward(_spin_v, TAU / 0.5 if Combat.hero.has("w_bladestorm") else 14.5, 8.0, dt)      # Bladestorm: one turn to each blow
 		_spun += _spin_v * dt
-		if whirls <= 0.0 or fig.has_clip("spin_loop") and not twin: _spun = fposmod(_spun, TAU)
+		if whirls <= 0.0 or not twin or storms: _spun = fposmod(_spun, TAU)
 	elif _spun > 0.0:
 		_spun += maxf(2.5, (TAU - _spun) * 9.0) * dt
 		if _spun >= TAU: _spun = 0.0
+	else: storms = false
 
 ## Where "forward" is: where the eye looks. But while only the eye is turned (the left button or the wheel) he keeps the way he runs, and goes on so afterwards until he steers or takes other keys.
 func _ahead(I: Hands, eye: float) -> float:
@@ -1031,7 +1041,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 		tilt += (toward(tilt, clampf(PI * 0.5 + atan2(-v.y, maxf(q, 0.05)) * 0.8, 0.25, 2.5) if v.length() > 0.5 else 0.12, 5.0, dt) - tilt) if below > 0.02 else 0.0
 	lean = toward(lean, clampf(turned * -0.035, -0.20, 0.20) if sp > RUNS and ground and not face else 0.0, 7.0, dt)
 	var hopping: bool = not dash.is_empty() and dash.hop
-	var a := yaw + off + (0.0 if fig.has_clip("spin_loop") and not twin else _spun)
+	var a := yaw + off + (_spun if twin and not storms else 0.0)      # the turning is in his movements spin_loop and bladestorm_loop
 	var y := drawn + (tilt * 0.77 - land * 0.05 - sink) * grown
 	if hopping: y += sin(PI * minf(1.0, dash.t / DASH_T)) * 0.15
 	var turn := Vector3(tilt, a, lean)
@@ -1060,6 +1070,7 @@ func _show(dt: float, I: Hands, face: bool, back: bool, fwd: float, side: float,
 	elif ground and not swim and dash.is_empty(): stuck = stuck + dt if got < sp * 0.25 else 0.0
 	speed = 0.0 if stuck > 0.12 else Vector2(v.x, v.z).length() if not ground or swim or not dash.is_empty() else sp if sp > 0.2 else 0.0
 	var way := -1.0 if rev else 1.0
+	rearward = rev
 	var r := 1.0
 	var k := 13.0
 	clip = "idle"
@@ -1116,6 +1127,9 @@ func _clips(dt: float, r: float, k: float, moving: bool) -> void:
 		kl = 10.0 + minf(20.0, dash.t * 260.0)
 		ku = kl
 	if not h.is_empty():
+		if h.has("begins") and fig.up.act(h.name).w < 0.01:      # it begins somewhere on its way
+			fig.up.act(h.name).t = h.begins * fig.span(h.name)
+			fig.low.act(h.name).t = fig.up.act(h.name).t
 		up = h.name
 		ru = h.get("rate", 1.0)
 		ku = h.get("k", 14.0)
@@ -1304,7 +1318,7 @@ func _pose(dt: float, o: Dictionary, acts: bool, tracked: bool, hopping: bool, r
 	var spread := 0.0
 	if hurts and tracked: spread = 1.1 * (1.0 - o.t / o.dur)
 	_wing = toward(_wing, spread, 40.0 if hurts else 14.0, maxf(dt, real) if hurts else dt)
-	_bow = toward(_bow, 0.0 if F or P != null and P.chest != 0.0 else _bend, 10.0, dt)
+	_bow = toward(_bow, 0.0 if F or P != null and P.chest != 0.0 else _bend + bowed, 10.0, dt)
 	_long = toward(_long, 1.19 if fast else 0.8 if backing and speed > 0.2 else 1.0, 6.0 if fast else 9.0, dt)
 	B.real = real
 	B.yaw = yaw

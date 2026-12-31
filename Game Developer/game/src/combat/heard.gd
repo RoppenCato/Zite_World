@@ -85,8 +85,8 @@ static func met(u: Unit) -> String:
 const SWINGS := {"sword": ["swing_light", 0.07, 0.15], "axe": ["swing_blunt", 0.09, 0.15], "mace": ["swing_blunt", 0.09, 0.17], "greatsword": ["swing_heavy", 0.11, 0.19], "greataxe": ["swing_great", 0.17, 0.29], "greatmace": ["swing_great", 0.17, 0.32]}
 ## What it says on a body; a sword and all else: strike_flesh.
 const BITES := {"axe": "strike_flesh_axe", "mace": "strike_flesh_mace", "greatsword": "strike_flesh_heavy", "greataxe": "strike_flesh_heavy", "greatmace": "strike_flesh_maul"}
-static func swing(loud := 0.8, lands := 0.0) -> void:
-	var S: Array = SWINGS.get(Hero.it.arms, SWINGS.sword)
+static func swing(loud := 0.8, lands := 0.0, off := false) -> void:
+	var S: Array = SWINGS.get(Hero.it.arms_l if off else Hero.it.arms, SWINGS.sword)
 	var pitch := clampf(float(S[2]) / lands, 0.85, 1.12) if lands > 0.0 else 1.0
 	if lands > float(S[2]) * 1.2: loud *= 1.25      # the third of a row, with all of him behind it
 	var wait := lands - 0.035 - float(S[1]) / pitch      # a hair before the hit, or the hit hides it
@@ -102,7 +102,7 @@ static func blow(u: Unit, how: Dictionary, at: Vector3, mine: bool) -> void:
 	if how.school == "physical":
 		if among < 2:
 			var m := met(u)
-			play(BITES.get(Hero.it.arms, "strike_flesh") if m == "flesh" and mine else "strike_" + m, at, loud, 1.0, "hit")
+			play(BITES.get(Hero.it.arms_l if how.get("off") else Hero.it.arms, "strike_flesh") if m == "flesh" and mine else "strike_" + m, at, loud, 1.0, "hit")
 			var own := id + "_hit" if Snd.has(id + "_hit") else id
 			if id != "swing" and Snd.has(own) and not how.get("heard"): play(own, at, loud)
 	elif among < 3:

@@ -44,8 +44,10 @@ func anew(cls: String, o := {}) -> void:
 		Sheet.points[id] = int(Talents.rows()[id].max)
 	if o.has("trinket"): Sheet.gear.trinket1 = Items.make(o.trinket)
 	if o.has("weapon"): Sheet.gear.weapon = o.weapon
+	if o.has("second"): Sheet.gear.offhand = o.second
 	Sheet.stale()
 	Bus.it.stats_changed.emit()
+	Hero.it.dress_sheet()
 	Extras.start()
 	Does.shared = [0.0, 1.3]
 	Combat.lay(h, {"id": "luck", "of": 0.0, "stats": {"crit": 300.0 * float(o.get("crit", -1))}, "hidden": true})
@@ -193,6 +195,8 @@ func bladestorm() -> void:
 	for id: String in ["w_crushing_blow", "w_charge", "w_iron_skin", "w_bladestorm"]: Combat.use(id)
 	act("dodge")
 	act("jump")
+	Mounts.owned["mount_moonstag"] = true
+	want(not Combat.use("mount:mount_moonstag") and Folk.riding() == "", "   and no mount")
 	await secs(0.3)
 	want(not h.has("x") and not h.has("w_iron_skin") and h.has("w_bladestorm") and Hero.it.dash.is_empty() and Hero.it.ground, "   no other skill, no dodge, no jump, and nothing holds him")
 	hold("forward")
@@ -220,6 +224,44 @@ func bladestorm() -> void:
 	await does("w_steelstorm", 4.0)
 	say("   Bladestorm %.1f times Storm of Steel" % (blade / sum("w_steelstorm")))
 	want(Does.num("w_steelstorm").goes.of == 3.0 and Does.num("w_steelstorm").cd == 10.0, "   that one lasts %.0f s and waits %.0f" % [Does.num("w_steelstorm").goes.of, Does.num("w_steelstorm").cd])
+
+## A great weapon in each hand: two swings, each by its own speed, with its own fire and family; and none without the talent.
+func warcrime() -> void:
+	var one_ := Items.make("greatsword_10", "rare", null, "flaming")
+	var two_ := Items.make("greatmace_10", "rare", null, "frozen")
+	await anew("warrior", {"weapon": one_, "second": two_})
+	Combat.attack(true)
+	await secs(8.0)
+	want(not Hero.it.twin and Hero.it.held.has("back2") and not Hero.it.held.has("L") and hits.all(func(q: Array) -> bool: return not q[3].get("off", false)) and did("frozen") == 0, "Two great weapons without Warcrime: the second hangs on his back and does nothing")
+	await anew("warrior", {"weapon": one_, "second": two_, "talents": ["warcrime", "weapon_lore"]})
+	want(Hero.it.twin and Hero.it.held.has("L") and not Hero.it.held.has("back2") and Hero.it.arms_l == "greatmace", "Warcrime: one in each hand")
+	var W := Does.num("w_attack")
+	var rage := [0.0, 0.0]
+	var began := Combat.clock
+	Combat.attack(true)
+	while Combat.clock < began + 60.0:
+		h.power = 0.0
+		var was := hits.size()
+		await step()
+		for q: Array in hits.slice(was): if q[0] == "swing" and h.power > 0.0: rage[1 if q[3].get("off", false) else 0] = maxf(rage[1 if q[3].get("off", false) else 0], h.power)
+	var R := hits.filter(func(q: Array) -> bool: return q[0] == "swing" and not q[3].get("off", false))
+	var L := hits.filter(func(q: Array) -> bool: return q[0] == "swing" and q[3].get("off", false))
+	want(absf(R.size() - 60.0 / float(W.every)) <= 1.5 and absf(L.size() - 60.0 / float(W.off.every)) <= 1.5, "   in a minute %d swings of the right, one every %.2f s, and %d of the left, one every %.2f" % [R.size(), W.every, L.size(), W.off.every])
+	var mean := func(l: Array) -> float: return l.reduce(func(a: float, q: Array) -> float: return a + q[3].raw, 0.0) / l.size()
+	var blow_l: float = (W.off.min + W.off.max) * 0.5
+	want(absf(mean.call(L) / blow_l - 1.0) < 0.08 and absf(mean.call(R) / ((W.min + W.max) * 0.5) - 1.0) < 0.08, "   the left does %.0f, the right %.0f" % [mean.call(L), mean.call(R)])
+	want(absf(rage[1] / rage[0] - 0.5 * float(two_.speed) / float(one_.speed)) < 0.06, "   the left gives %.1f rage, the right %.1f" % [rage[1], rage[0]])
+	want(did("flaming") > 0 and did("frozen") == L.size(), "   each has its own fire: aflame %d bites, frosted %d times" % [did("flaming"), did("frozen")])
+	Combat.attack(false)
+	await secs(1.0)
+	laid.clear()
+	for i in 400: Combat.harm(h, d, 10.0, {"id": "swing"})
+	var right := laid.filter(func(q: Array) -> bool: return q[0] == "dazed").size()
+	for i in 400: Combat.harm(h, d, 10.0, {"id": "swing", "off": true})
+	want(right == 0 and lay_on("dazed", d), "   and its own lore: the mace in the left stuns, the sword does not")
+	clean()
+	await does("w_crushing_blow", 0.9)
+	want(did("w_crushing_blow") == 1 and did("frozen") == 0 and d.has("flaming"), "   a skill is the right hand's (%d, %d, %s)" % [did("w_crushing_blow"), did("frozen"), d.has("flaming")])
 
 ## A wait of minutes stands through a save, a short one does not; another hero has none of it.
 func waits() -> void:
@@ -260,6 +302,7 @@ func talents_w() -> void:
 	want(lay_on("w_open_wounds", d), "Gorestorm: Cyclone Slash opens wounds")
 	await executioner()
 	await bladestorm()
+	await warcrime()
 	await anew("warrior", {"talents": ["bloodthirst", "frenzy", "battle_trance", "rampage"], "crit": 1})
 	for i in 5: await does("w_crushing_blow", 0.7)
 	want(heals("bloodthirst") > 0.0, "Bloodthirst heals")

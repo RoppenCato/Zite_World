@@ -103,7 +103,8 @@ Four tries are few: a row of 2 of 4 may be 1 or 3 the next time. "Magician, know
 
 - Warrior, the nine up to Sekhar: 19 % shorter to 11 % longer for one who knows them, 15 % shorter to 1 % longer for a newcomer. Wins as before.
 - Magician who knows them: the first five are quicker, King Gloop 118 s (was 149), Old Bristleback 96 (116), Honeymaw 127 (177), Vexweave 78 (122), Elderbark 63 (77). It is Quick Spark, Robin's own five points of 0.1 s: without it she is within 13 % of before. Gorrok to Mawgrim: 12 % shorter to 8 % longer. Zithrael 4 of 4 in 321 s (318).
-- Magician, new to them: the first six within 14 % of before; Skarn, Ankhamet, Hrimgar and Dreadmoor 22 to 29 % longer, most of those tries lost, as before.
+- Magician, new to them: the first six within 14 % of before. Skarn, Ankhamet, Hrimgar and Dreadmoor 22 to 29 % longer. Fewer wins at two: Mawgrim 0 of 4 (was 4 of 4), Skarn 0 of 4 (2 of 4). Look there first if she falls too often. From Isolde on she still had the test's poorer points of the second tree.
+- Ordinary mobs, fifteen fights an area: he 8.6 to 15.1 s and 27 to 38 % of his health a fight at 5, 6, 25 and 26; she 13.6 s and 19 % at 5, 9.8 s and 37 % at 6. Nobody fell.
 - Not measured: the warrior from Ankhamet on, and Hrimgar to Nyxaroth for a magician who knows them.
 
 From level 20 on every boss has more health by its level and strikes 1.1 times as hard: `boss_more` in `curves.json`, with a number of its own for nine of them, over the row and the `feet_` numbers. It grows angry after 480 s, below level 20 after 420, the King after 600.

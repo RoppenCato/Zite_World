@@ -14,7 +14,7 @@ const RARITY := ["common", "uncommon", "rare", "epic", "legendary"]
 const COLOURS := {"common": Color("e8e6df"), "uncommon": Color("5fd35f"), "rare": Color("4aa3ff"), "epic": Color("b45cff"), "legendary": Color("ff9a2e")}
 const JUNK := Color("9d9a92")
 const ELEMENTS := ["flaming", "frozen", "thundering"]
-const NAMES := {"strength": "Strength", "intellect": "Intellect", "stamina": "Stamina", "armour": "Armour", "crit": "% Critical", "haste": "% Haste", "crit_harm": "% Critical harm", "leech": "% of harm heals you", "guard": "% less harm taken", "luck": "% more coins", "run": "% Running speed"}
+const NAMES := {"strength": "Strength", "intellect": "Intellect", "stamina": "Stamina", "armour": "Armour", "crit": "% Critical", "haste": "% Haste", "crit_harm": "% Critical damage", "leech": "% of damage heals you", "guard": "% less damage taken", "luck": "% more coins", "run": "% Running speed"}
 const SLOTS := {"head": "Head", "shoulders": "Shoulders", "chest": "Chest", "hands": "Hands", "legs": "Legs", "feet": "Feet", "weapon": "Weapon", "offhand": "Off hand", "trinket": "Trinket"}
 
 static func _g() -> Dictionary: return Data.table("items").gear
@@ -174,7 +174,7 @@ const PALE := Color("b9b3a4")
 const GOOD := Color("7fe07a")
 const BAD := Color("ff6b5a")
 
-## What the card shows: {"title", "colour", "lines": [{"l", "r", "colour"}], "text", "compare": [{"stat", "by"}]}. compare: against what he wears in that place ("with": its name), only for a piece of his class.
+## What the card shows: {"title", "colour", "lines": [{"l", "r", "colour"}], "text", "compare": [{"stat", "by"}]}. compare: against what he wears in that place ("with": its name, "hand": which place: of two great weapons the weaker), only for a piece of his class.
 static func card(item: Dictionary) -> Dictionary:
 	if item.is_empty(): return {}
 	var L: Array[Dictionary] = []
@@ -185,9 +185,9 @@ static func card(item: Dictionary) -> Dictionary:
 	else: add.call(SLOTS[item.slot], {"warrior": "Plate", "magician": "Cloth"}.get(item.cls, "") if kind == "armour" else "", PALE)
 	if item.has("places"): add.call("%d places" % item.places)
 	if item.has("upto"): add.call(("For pieces up to level %d" if kind == "scroll" else "Works up to level %d") % item.upto, "", BAD if kind == "elixir" and Sheet.level > int(item.upto) else PALE)
-	if item.has("dmg") and item.cls == "magician": add.call("+%.1f harm a second" % item.dps)      # her spells draw on it; what its sparks do stands on their own card
-	elif item.has("dmg"): add.call("%s to %s harm" % [Rules.num(item.dmg[0]), Rules.num(item.dmg[1])], "%.1f a second" % item.dps)
-	if item.has("spell"): add.call("+%.1f harm a second" % item.spell)
+	if item.has("dmg") and item.cls == "magician": add.call("+%s weapon damage" % _tenth(_weapon(item)))      # her spells draw on it; what its sparks do stands on their own card
+	elif item.has("dmg"): add.call("%s to %s damage" % [Rules.num(item.dmg[0]), Rules.num(item.dmg[1])], "%.1f a second" % item.dps)
+	if item.has("spell"): add.call("+%s weapon damage" % _tenth(_weapon(item)))
 	var S: Dictionary = item.stats
 	for k: String in ["armour", "main", "strength", "intellect", "stamina", "crit", "haste", "crit_harm", "leech", "guard", "luck", "run"]:
 		if S.has(k): add.call(said(k, S[k]), "", Color.WHITE if k in ["armour", "main", "strength", "intellect", "stamina"] else GOOD)
@@ -206,6 +206,12 @@ static func card(item: Dictionary) -> Dictionary:
 	if takes_scrolls(item): o.scrolls = scrolls(item)
 	if item.slot and (item.cls == "" or item.cls == Sheet.cls): _compare(o, item)
 	return o
+
+## What a piece brings to his weapon damage (Sheet.stats().weapon): a warrior's weapon its mean blow, her staff, wand or orb its power for three seconds.
+static func _weapon(item: Dictionary) -> float:
+	if item.cls == "magician": return (float(item.get("dps", 0.0)) + float(item.get("spell", 0.0))) * float(Data.table("classes").magician.blow.one)
+	return float(item.get("dps", 0.0)) * float(item.get("speed", 0.0))
+static func _tenth(x: float) -> String: return Rules._short(snappedf(x, 0.1)) if x < 10.0 else Rules.num(x)
 
 ## "For the smith and the tailor": who makes something out of it.
 static func _for_whom(material: String) -> String:
@@ -233,8 +239,10 @@ static func _trinket_words(id: String) -> String:
 		d.merge(q)
 		if q.has("own"): d.merge(q.own)
 		if q.has("per"):
-			d.dmg = Rules.num(float(q.per) * float(Sheet.stats().power))
+			var x := float(q.per) * float(Sheet.stats().power)
+			d.dmg = Rules.num(x)
 			d.dot = d.dmg
+			d["is"] = Rules.is_weapon(x)
 		for k: String in ["chance", "share"]: if q.has(k): d[k] = float(q[k]) * 100.0
 	for k: String in d: if d[k] is float: d[k] = Rules._short(d[k])
 	return str(t.text).format(d)
@@ -242,13 +250,15 @@ static func _trinket_words(id: String) -> String:
 static func _compare(o: Dictionary, item: Dictionary) -> void:
 	var slot: String = item.slot
 	if slot == "trinket": slot = "trinket1"
+	if Sheet._great(item) and Sheet.second() and score(Sheet.second()) < score(Sheet.gear.weapon): slot = "offhand"      # of two great weapons the weaker one
+	o.hand = slot
 	var old: Dictionary = Sheet.gear.get(slot, {})
 	if not old.is_empty() and old.id == item.id and old.get("seed", 0) == item.get("seed", 0) and old.rarity == item.rarity and str(old.get("scrolls", "")) == str(item.get("scrolls", "")): return
 	var new_one := _sums(item)
 	var was := _sums(old)
-	if item.get("hands", 1) == 2 and Sheet.gear.has("offhand"): for k: String in _sums(Sheet.gear.offhand): was[k] = float(was.get(k, 0.0)) + float(_sums(Sheet.gear.offhand)[k])
+	if item.get("hands", 1) == 2 and Sheet.gear.has("offhand") and Sheet.second().is_empty(): for k: String in _sums(Sheet.gear.offhand): was[k] = float(was.get(k, 0.0)) + float(_sums(Sheet.gear.offhand)[k])
 	o["with"] = old.get("name", "")
-	for k: String in ["Harm a second", "strength", "intellect", "stamina", "armour", "crit", "haste", "crit_harm", "leech", "guard", "luck", "run"]:
+	for k: String in ["Weapon damage", "Damage a second", "strength", "intellect", "stamina", "armour", "crit", "haste", "crit_harm", "leech", "guard", "luck", "run"]:
 		var by := float(new_one.get(k, 0.0)) - float(was.get(k, 0.0))
 		if absf(by) >= 0.05: o.compare.append({"stat": NAMES.get(k, k), "by": snappedf(by, 0.1)})
 
@@ -256,15 +266,16 @@ static func _sums(item: Dictionary) -> Dictionary:
 	var o := {}
 	if item.is_empty(): return o
 	for k: String in item.stats: o[("strength" if Sheet.cls == "warrior" else "intellect") if k == "main" else k] = float(item.stats[k])
-	if item.has("dps"): o["Harm a second"] = float(item.dps)
-	if item.has("spell"): o["Harm a second"] = float(item.spell)
+	if item.has("dps") or item.has("spell"): o["Weapon damage"] = _weapon(item)
+	if item.has("dps") and item.cls == "warrior": o["Damage a second"] = float(item.dps)
 	return o
 
 ## One number for how good a piece is to its class: to sort, to choose, for a small arrow in the bag. Not shown.
 static func score(item: Dictionary) -> float:
 	if item.is_empty() or item.slot == "": return 0.0
 	var s := 0.0
-	var W := {"main": 0.1, "strength": 0.1, "intellect": 0.1, "stamina": 0.05, "armour": 0.02}
+	var one := float(Data.table("classes").power_each)
+	var W := {"main": one, "strength": one, "intellect": one, "stamina": 0.05, "armour": 0.02}
 	var p := Rules.curve("par_power", float(item.level)) / Rules.his_harm()
 	for k: String in item.stats: s += float(item.stats[k]) * (float(W[k]) if W.has(k) else p * (0.01 if k != "crit_harm" else 0.002))
 	return s + (float(item.get("dps", 0.0)) + float(item.get("spell", 0.0))) / Rules.his_harm()
@@ -335,7 +346,7 @@ static func picture(K: Dictionary, id: String) -> String:
 	var n: String = K.icon.get(Sheet.cls, "") if K.get("icon") is Dictionary else str(K.get("icon", id))
 	return n if not K.has("or") or ResourceLoader.exists("res://ui/icons/%s.png" % n) else str(K["or"])
 
-## What one scroll gives that piece: reckoned from the piece's own tier, so that a large scroll on a small piece is no trick. Whole points, never fewer than its `least`; on a weapon so many harm a blow; critical chance and haste in percent.
+## What one scroll gives that piece: reckoned from the piece's own tier, so that a large scroll on a small piece is no trick. Whole points, never fewer than its `least`; on a weapon so much damage a blow; critical chance and haste in percent.
 static func _gives(kind: String, strength: String, item: Dictionary) -> float:
 	var K: Dictionary = _sc().kinds[kind]
 	var H: Dictionary = _sc().strengths[strength]
@@ -365,12 +376,12 @@ static func _scrolled(o: Dictionary, q: Dictionary) -> void:
 		var stat := _stat_of(k, o)
 		o.stats[stat] = snappedf(float(o.stats.get(stat, 0.0)) + x, 0.1) if stat in ["crit", "haste"] else int(o.stats.get(stat, 0)) + int(x)
 
-## "+3 Strength", "+2 harm a blow": what this scroll gives that piece if it takes. A Clean Page: "One place free again".
+## "+3 Strength", "+2 damage a blow": what this scroll gives that piece if it takes. A Clean Page: "One place free again".
 static func scroll_said(scroll_id: String, piece: Dictionary) -> String:
 	if scroll_id == "scroll_clean": return "One place free again"
 	var part := scroll_id.split("_")
 	if part.size() != 4 or not _sc().kinds.has(part[1]) or not takes_scrolls(piece): return ""
 	if _sc().kinds[part[1]].on != ("weapon" if piece.slot == "weapon" else "armour"): return ""
 	var x := _gives(part[1], part[2], piece)
-	if _sc().kinds[part[1]].adds == "dps" and piece.cls == "magician": return "+%.1f harm a second" % (x / float(piece.speed))
-	return "+%d harm a blow" % int(x) if _sc().kinds[part[1]].adds == "dps" else said(_stat_of(part[1], piece), snappedf(x, 0.1))
+	if _sc().kinds[part[1]].adds == "dps" and piece.cls == "magician": return "+%s weapon damage" % _tenth(x / float(piece.speed) * float(Data.table("classes").magician.blow.one))
+	return "+%d damage a blow" % int(x) if _sc().kinds[part[1]].adds == "dps" else said(_stat_of(part[1], piece), snappedf(x, 0.1))

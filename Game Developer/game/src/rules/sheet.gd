@@ -2,6 +2,8 @@ class_name Sheet
 extends RefCounted
 ## Who the hero is: name, class, look, level, talents, what he knows, wears and carries. This is what is saved. Owner: Norm. Whatever changes here is told through Bus.
 ## What others may call is written here first, and stays.
+## Two great weapons (Warcrime): everybody asks two_great(), never the talent. second(): the one in his other hand, {} when there is none or it does nothing. wear(place) puts a weapon into the main hand and leaves the second where it is; wear(place, "offhand") into the other; swap_hands().
+## news: what he shall be told once (his trees have changed, a hand that could not be emptied): whoever shows it takes it out of the list.
 ## Experience comes by itself out of Bus.felled. Coins and pieces come from whoever lays them down (Loot.roll: gain_coins, give).
 
 const SLOTS := ["head", "shoulders", "chest", "hands", "legs", "feet", "weapon", "offhand", "trinket1", "trinket2"]
@@ -25,6 +27,7 @@ static var known := {}                       ## ability id -> rank
 static var points := {}                      ## talent id -> points
 static var bar: Array = _blank(BAR, "")      ## 24 places: "" or an ability id, "item:<id>", "potion:<id>", "mount:<id>"
 static var promise := {}                     ## what Loot owes him: "dry" kills without a piece, a trinket's id: 1 owed, 2 had
+static var news: Array[String] = []          ## to be told once: read and emptied by the glass
 static var stamp := 0                        ## goes up with every change that touches his numbers
 
 static var _began := false
@@ -36,6 +39,8 @@ static func start() -> void:
 	if not Bus.it.aura_on.is_connected(_aura): Bus.it.aura_on.connect(_aura)
 	if not Bus.it.aura_off.is_connected(_aura): Bus.it.aura_off.connect(_aura)
 	for q: Signal in [Bus.it.fight_began, Bus.it.fight_ended]: if not q.is_connected(_calm): q.connect(_calm)
+	if not Bus.it.lost.is_connected(_room_again): Bus.it.lost.connect(_room_again)
+	if not Bus.it.bags_changed.is_connected(_let_go): Bus.it.bags_changed.connect(_let_go)
 	if _began and Save.parts.has("sheet"): return
 	_began = true
 	_empty()
@@ -63,6 +68,8 @@ static func _empty() -> void:
 	points = {}
 	bar = _blank(BAR, "")
 	promise = {}
+	news.clear()
+	_stays = false
 	stamp += 1
 
 ## A new hero of level 1 with his first things.
@@ -102,7 +109,7 @@ static func _changed() -> void:
 	Bus.it.stats_changed.emit()
 
 static func _aura(u: Unit, a: Dictionary) -> void:
-	if u != null and u == Combat.hero and (a.has("stats") or a.has("mods") or a.has("shield")): _changed()
+	if u != null and u == Combat.hero and (a.has("stats") or a.has("mods") or a.has("shield") or a.get("id", "") in Talents.whiles()): _changed()
 
 ## Some elixirs help only out of battle ("calm" in their aura).
 static func _calm() -> void: if auras().any(func(a: Dictionary) -> bool: return a.get("calm", false)): _changed()
@@ -118,7 +125,8 @@ static var _stats_at := -1
 static var _charges := 0
 static var trial_charges := -1               ## the balance bot's own count of Static Charges; -1: Combat's
 ## {"hp", "mana", "strength", "intellect", "stamina", "crit", "haste" (percent), "armour", "dps": [least, most, seconds] of one swing, "run": times his pace} and
-## "power" (harm a second out of weapon and Strength or Intellect: every skill is reckoned from it), "crit_mult", "leech", "guard", "guard_spell", "luck" (percent), "block": {"chance" percent, "share"}, "held": the share of a plain blow his armour takes off at his level,
+## "weapon": [least, most]: his WEAPON DAMAGE, which every skill's percents are taken of (of the middle: weapon_damage()): a warrior's is the blow of the weapon in his hand, hers the power of staff, or wand and orb, for three seconds; "off": {} or [least, most, seconds] of the swing of a second great weapon,
+## "power" (harm a second out of weapon and Strength or Intellect: what talents and trinkets with `per` are reckoned from), "crit_mult", "leech", "guard", "guard_spell", "luck" (percent), "block": {"chance" percent, "share"}, "held": the share of a plain blow his armour takes off at his level,
 ## "swing_haste", "rage_swing", "rage_taken", "ebb" (percent, warriors), "regen": {"fight", "calm", "calm_after", "mana_fight", "mana_calm"} (shares a second), "reach" (metres more).
 static func stats() -> Dictionary:
 	var ch := 0
@@ -136,6 +144,7 @@ static func stats() -> Dictionary:
 	var speed := 2.0
 	for slot: String in gear:
 		var i: Dictionary = gear[slot]
+		if slot == "offhand" and _great(i) and second().is_empty(): continue      # it does nothing in his hand
 		for k: String in i.stats: s[C.main if k == "main" else k] += float(i.stats[k])
 		if slot == "weapon":
 			dps = i.dps
@@ -157,6 +166,13 @@ static func stats() -> Dictionary:
 	o.run = 1.0 + s.run / 100.0
 	var part := shot() if cls == "magician" else 1.0
 	o.dps = [o.power * speed * 0.8 * part, o.power * speed * 1.2 * part, speed]
+	var blow: float = o.power * (speed if cls == "warrior" else float(C.blow.one))
+	o.weapon = [blow * 0.8, blow * 1.2] if cls == "warrior" else [blow, blow]
+	var two := second()
+	o.off = []
+	if two:
+		var x: float = (o.power - dps + float(two.dps)) * float(two.speed) * Talents.of("warcrime") / 100.0
+		o.off = [x * 0.8, x * 1.2, float(two.speed)]
 	o.held = 1.0 - Rules.share_through(s.armour, level)
 	var shield: bool = gear.get("offhand", {}).get("kind", "") == "shield"
 	o.block = {"chance": 10.0 + s.block if shield else 0.0, "share": 0.4}
@@ -172,9 +188,24 @@ static func shot() -> float:
 	var K: Dictionary = Data.table("items").gear.kinds
 	return float(K.get(gear.get("weapon", {}).get("kind", "wand"), K.wand).get("shot", 0.35))
 
-## What he holds: "two_hands", "shield", or a weapon by its family: "sword" is the greatsword too.
-static func holds(what: String) -> bool:
-	var w: Dictionary = gear.get("weapon", {})
+## The middle of his weapon damage: what the percents on the cards are taken of.
+static func weapon_damage() -> float:
+	var w: Array = stats().weapon
+	return (float(w[0]) + float(w[1])) * 0.5
+## So many seconds of his power lie in a blow of the hands he fights with, one or two (classes.json, blow).
+static func blow() -> float: return float(Data.table("classes")[cls].blow["two" if int(gear.get("weapon", {}).get("hands", 1)) == 2 else "one"])
+
+## May he hold two two-handed weapons at once?
+static func two_great() -> bool: return cls == "warrior" and talent("warcrime") > 0
+static func _great(i: Dictionary) -> bool: return i.get("slot", "") == "weapon" and int(i.get("hands", 1)) == 2
+## The two-handed weapon in his other hand; {}: there is none, or it does nothing, for he may not hold two.
+static func second() -> Dictionary:
+	var o: Dictionary = gear.get("offhand", {})
+	return o if _great(o) and two_great() and _great(gear.get("weapon", {})) else {}
+
+## What he holds: "two_hands", "shield", or a weapon by its family: "sword" is the greatsword too. hand "offhand": the second great weapon instead of the first.
+static func holds(what: String, hand := "weapon") -> bool:
+	var w: Dictionary = gear.get("weapon", {}) if hand == "weapon" else second()
 	match what:
 		"two_hands": return int(w.get("hands", 1)) == 2
 		"shield": return gear.get("offhand", {}).get("kind", "") == "shield"
@@ -452,7 +483,7 @@ static func why_not(item: Dictionary) -> String:
 	if item.get("kind", "") == "elixir" and int(item.get("upto", Rules.MAX_LEVEL)) < level: return "Works only up to level %d" % item.upto
 	return ""
 
-## From a place in the bag; gives why not, or "". slot: only for a trinket ("trinket2").
+## From a place in the bag; gives why not, or "". slot: for a trinket ("trinket2"), or "offhand" for a second two-handed weapon. Without a slot a weapon goes into the main hand.
 static func wear(place: int, slot := "") -> String:
 	if place < 0 or place >= bag.size() or bag[place].is_empty(): return "Nothing there"
 	var item: Dictionary = bag[place].item
@@ -463,10 +494,14 @@ static func wear(place: int, slot := "") -> String:
 	if where == "trinket":
 		if wears(item.id): return "You wear that already"
 		where = slot if slot in ["trinket1", "trinket2"] else ("trinket1" if not gear.has("trinket1") else "trinket2" if not gear.has("trinket2") else "trinket1")
+	elif slot == "offhand" and _great(item):
+		no = no_second()
+		if no: return no
+		if gear.has("weapon"): where = "offhand"
 	elif slot and slot != where: return "That does not go there"
 	var off := ""
-	if where == "weapon" and int(item.hands) == 2 and gear.has("offhand"): off = "offhand"
-	if where == "offhand" and gear.has("weapon") and int(gear.weapon.hands) == 2: off = "weapon"
+	if where == "weapon" and gear.has("offhand") and _great(item) != _great(gear.offhand) or where == "weapon" and _great(gear.get("offhand", {})) and not two_great(): off = "offhand"
+	if where == "offhand" and not _great(item) and _great(gear.get("weapon", {})): off = "weapon"
 	if off and gear.has(where) and bag_free() < 1: return "Your bag is full"
 	bag[place] = {"item": gear[where], "n": 1} if gear.has(where) else {}
 	if off:
@@ -476,26 +511,68 @@ static func wear(place: int, slot := "") -> String:
 	if off: Bus.it.worn.emit(off, {})
 	Bus.it.worn.emit(where, item)
 	_changed()
+	_let_go()
 	return ""
+
+## Why a two-handed weapon cannot go into his other hand, or "".
+static func no_second() -> String:
+	if not two_great(): return "Two such weapons at once: only with the talent Warcrime"
+	if gear.has("weapon") and not _great(gear.weapon): return "Only beside another two-handed weapon"
+	return ""
+
+## The two great weapons change hands.
+static func swap_hands() -> String:
+	if second().is_empty(): return "Nothing to change"
+	var w: Dictionary = gear.weapon
+	gear.weapon = gear.offhand
+	gear.offhand = w
+	for h: String in ["weapon", "offhand"]: Bus.it.worn.emit(h, gear[h])
+	_changed()
+	return ""
+
+static var _stays := false      ## a second great weapon that he may no longer hold, and no room for it: he has been told
+## The talent is gone: the second weapon goes into the bag. With a full bag it stays in his hand and does nothing, until there is room.
+static func _let_go() -> void:
+	if not _great(gear.get("offhand", {})) or two_great():
+		_stays = false
+		return
+	var name_: String = gear.offhand.name
+	if bag_free() < 1:
+		if not _stays: news.append("Your bag is full: %s stays in your other hand, but does nothing until there is room for it" % name_)
+		_stays = true
+		return
+	_stays = false
+	_lay_in(gear.offhand, 1)
+	gear.erase("offhand")
+	Bus.it.worn.emit("offhand", {})
+	Bus.it.got.emit({}, 0)
+	_changed()
+static func _room_again(_item: Dictionary, _n: int) -> void: _let_go()
 
 static func unwear(slot: String) -> String:
 	if not gear.has(slot): return "Nothing there"
 	if bag_free() < 1: return "Your bag is full"
 	_lay_in(gear[slot], 1)
 	gear.erase(slot)
-	Bus.it.worn.emit(slot, {})
+	if slot == "weapon" and _great(gear.get("offhand", {})):      # what was in the other hand is his weapon now
+		gear.weapon = gear.offhand
+		gear.erase("offhand")
+		Bus.it.worn.emit("offhand", {})
+	Bus.it.worn.emit(slot, gear.get(slot, {}))
 	_changed()
 	return ""
 
 static func wears(id: String) -> bool: return gear.values().any(func(i: Dictionary) -> bool: return i.get("id", "") == id)
 
-## A whole suit at once (the play word `gear 40 epic`, and the bot): everything of his class he can wear at a level. two_hands: greatsword or staff, else sword and shield, wand and orb.
-static func outfit(at_level: int, rarity := "common", two_hands := true, element := "") -> void:
+## A whole suit at once (the play word `gear 40 epic`, and the bot): everything of his class he can wear at a level. two_hands: greatsword or staff, else sword and shield, wand and orb. second: a greatsword in the other hand too, if he may.
+static func outfit(at_level: int, rarity := "common", two_hands := true, element := "", second_too := true) -> void:
 	var t := Items.tier_of(at_level)
 	for s: String in ["head", "shoulders", "chest", "hands", "legs", "feet"]: gear[s] = Items.make("%s_%s_%02d" % [cls, s, t], rarity)
 	var w := ("greatsword" if two_hands else "sword") if cls == "warrior" else ("staff" if two_hands else "wand")
 	gear.weapon = Items.make("%s_%02d" % [w, t], rarity, null, element)
-	if two_hands: gear.erase("offhand")
+	if two_hands:
+		gear.erase("offhand")
+		if second_too and two_great(): gear.offhand = Items.make("%s_%02d" % [w, t], rarity, null, element)
 	else: gear.offhand = Items.make("%s_%02d" % ["shield" if cls == "warrior" else "orb", t], rarity)
 	for s: String in SLOTS: if gear.has(s) or s == "offhand": Bus.it.worn.emit(s, gear.get(s, {}))
 	_changed()
@@ -626,6 +703,7 @@ static func reset_talents() -> void:
 static func _talents() -> void:
 	_given_skills()
 	stamp += 1
+	_let_go()
 	Bus.it.talents_changed.emit()
 	Bus.it.stats_changed.emit()
 
@@ -681,6 +759,7 @@ static func _take(d: Dictionary) -> void:
 	known = (d.get("known", {}) as Dictionary).duplicate()
 	for id: String in known.keys(): if Rules.ability(id).is_empty(): known.erase(id)
 	points = (d.get("points", {}) as Dictionary).duplicate()
+	var had := points.duplicate()
 	for t: String in points.keys(): if not Talents.rows().has(t) or int(points[t]) > int(Talents.rows()[t].max): points.erase(t)      # a talent that is no more gives its points back
 	if points_free() < 0: points = {}
 	var again := true
@@ -690,10 +769,14 @@ static func _take(d: Dictionary) -> void:
 			if not Talents.holds(t):
 				points.erase(t)
 				again = true
+	var back := 0
+	for t: String in had: back += int(had[t]) - int(points.get(t, 0))
+	if back > 0: news.append("The talent trees have changed: %s yours again to spend" % ("one point is" if back == 1 else "%d points are" % back))
 	var b: Array = d.get("bar", [])
 	for i in mini(BAR, b.size()): bar[i] = b[i]
 	promise = (d.get("promise", {}) as Dictionary).duplicate()
 	_given_skills()
+	_let_go()
 	_new_hero()
 	Bus.it.talents_changed.emit()
 	Bus.it.bar_changed.emit()

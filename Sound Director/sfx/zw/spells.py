@@ -37,24 +37,31 @@ def chime_up(L, gap=.06, fall=.5, kind=GLASS, r=None, rise=1.5): return mix(*[(g
 
 # ---------------------------------------------------------------- Spark, Fireball, Frostbolt, Thunderbolt
 
-@snd("m_wand", 4, -25.5, far=14, what="Spark: the small bolt that goes by itself; a flick and two small glasses")
-def f(i, r): return mix((whoosh(.16, r, (0, 900), (.05, 2600), (.16, 1400), wide=.9, up=.2), 0, -5), (glass(["D6", "F#6", "A6", "E6"][i], .35, r, .1), .012, -4), (glass(["A6", "D7", "D7", "B6"][i], .3, r, .07), .03, -9), (arcs(.12, r, 10), 0, -12))
+# They go by themselves between her spells, the wand every 1.8 s, the staff every 3 (Robin, 2026-12-31): eight takes, small, round and an octave lower than at first, so that they lie under the spells and the ear has rest
+def pip(n, r, fall, soft=3200): return lowpass(glass(n, fall * 2.2 + .08, r, fall, TINE), soft)
+@snd("m_wand", 8, -28.5, far=14, spread=.03, what="Spark from a wand: a flick of the wrist and one small round light")
+def f(i, r): return mix((stroke_(i, 900, .035, r), 0, -4), (pip(["D6", "A5", "E6", "B5", "F#6", "A5", "D6", "E6"][i], r, .085), .022, -3), (pip(["A6", "E6", "B6", "F#6", "A6", "D6", "F#6", "B6"][i], r, .05), .04, -12), sec=.3)
+@snd("m_staff", 8, -27, far=16, spread=.03, what="Spark from a staff: slower and rounder, wood and a low light")
+def f(i, r): return mix((stroke_(i, 420, .06, r), 0, -1), (strike(lowpass(ref("impactWood_medium_00%d" % (i % 5), r=.8), 1500), .04), .03, -13), (pip(["D5", "A4", "E5", "F#5", "B4", "A4", "D5", "F#5"][i], r, .15, 2200), .045, -2), (pip(["A5", "E5", "B5", "D6", "F#5", "D5", "F#5", "A5"][i], r, .1, 2600), .06, -10), sec=.45)
+def stroke_(i, hz, top, r): return whoosh(top * 4, r, (0, hz * .7), (top, hz * 1.25), (top * 4, hz * .7), wide=1.3, pink=1.0, up=.25)
 
 
-@snd("m_wand_hit", 4, -23.5, far=14, kind="hit", what="Spark strikes: a small bright tick with a soft body")
-def f(i, r): return mix((strike(band(ref("impactPunch_heavy_00%d" % i, r=1.5), 200, 5000), .04), 0, -2), (glass(["A6", "B6", "F#6", "D7"][i], .4, r, .11), 0, -6), (arcs(.12, r, 14, when=lambda u: u ** 2), 0, -8), (blast(.12, r, 7000, 600, .04, .02), 0, -5))
+@snd("m_wand_hit", 8, -26, far=14, kind="hit", spread=.04, what="Spark strikes: a small soft tick of light")
+def f(i, r): return mix((strike(band(ref("impactPunch_heavy_00%d" % (i % 5), r=[1.5, 1.4, 1.6, 1.45, 1.55, 1.35, 1.65, 1.5][i]), 200, 3200), .035), 0, 0), (pip(["A5", "E6", "D6", "F#5", "B5", "D6", "A5", "E6"][i], r, .07), 0, -8), (blast(.1, r, 3600, 500, .03, .02), 0, -9), sec=.24)
+@snd("m_staff_hit", 8, -24.5, far=16, kind="hit", spread=.04, what="The staff's spark strikes: a push with a little more behind it")
+def f(i, r): return mix((strike(band(ref("impactPunch_heavy_00%d" % (i % 5), r=[1.1, 1.0, 1.15, 1.05, .95, 1.12, 1.02, .98][i]), 130, 2600), .055), 0, 0), (pip(["D5", "A5", "F#5", "E5", "B4", "D5", "A4", "E5"][i], r, .11, 2400), 0, -8), (blast(.16, r, 2800, 350, .05, .03), 0, -8), sec=.34)
 
 
-@snd("m_fireball_cast", 2, -27, far=14, what="Fireball gathers: fire is drawn into the hands, breathes faster and brighter; holds 2.2 s")
+@snd("m_fireball_cast", 4, -27, far=14, what="Fireball gathers: fire is drawn into the hands, breathes faster and brighter; holds 2.2 s")
 def f(i, r):
     s = 2.3; return mix((env(fire(s, i, r), (0, -22), (.25, -8), (1.6, -2), (2.05, 0), (s, -14)), 0, 0), (env(breath(s, r, 170, 1500), (0, -24), (.3, -6), (1.9, 0), (s, -16)), 0, -3), (env(whoosh(s, r, (0, 260), (1.2, 500), (2.0, 1500), (s, 1900), wide=1.1, amp=((0, -30), (1, -12), (2.0, 0), (s, -20))), (0, 0), (s, 0)), 0, -5), (env(hum(s, r, ["D3", "A3", "D4"], 700, .35, 0, 7), (0, -30), (.5, -6), (2, 0), (s, -20)), 0, -9), (crackle(s, r, 34, when=np.sqrt), 0, -12))
 
 
-@snd("m_fireball_fly", 2, -27, far=18, loop=1, what="Fireball on its way: a rushing flame (loops)")
+@snd("m_fireball_fly", 3, -27, far=18, loop=1, near=-26, what="Fireball on its way: a rushing flame (loops)")
 def f(i, r): x = mix((fire(1.9, i, r, 90, 7000), 0, 0), (breath(1.9, r, 210, 1700), 0, 0)); return loop(x[:int(1.8 * SR)], .3)
 
 
-@snd("m_fireball_go", 3, -23, far=16, what="Fireball leaves the hand: a whoof")
+@snd("m_fireball_go", 5, -23, far=16, what="Fireball leaves the hand: a whoof")
 def f(i, r): return mix((whoosh(.45, r, (0, 300), (.09, 1300), (.45, 400), wide=1.4, pink=.9, up=.2), 0, 0), (blast(.3, r, 3500, 250, .1, .05), .02, -4), (env(fire(.5, i, r), (0, -10), (.06, 0), (.5, -30)), 0, -5))
 
 
@@ -66,17 +73,17 @@ def f(i, r): return burst(i, r, .75, 1.0)
 def f(i, r): return mix((env(fire(.4, i, r, 250), (0, -20), (.05, 0), (.4, -30)), 0, 0), (crackle(.25, r, 7), 0, -7), (whoosh(.3, r, (0, 500), (.1, 1200), (.3, 600), up=.3), 0, -5))
 
 
-@snd("m_frostbolt_cast", 2, -28, far=14, what="Frostbolt gathers: frost creeps over glass, small bells close in; holds 2 s")
+@snd("m_frostbolt_cast", 4, -28, far=14, what="Frostbolt gathers: frost creeps over glass, small bells close in; holds 2 s")
 def f(i, r):
     s = 2.1; sing = norm(sum(modes(BD.hz(BD.midi(n)), s, r, [(1, 0), (2.0, -20)], 30, .003) for n in ("A5", "E6", "B5")), 0)
     return mix((env(sing, (0, -30), (.5, -8), (1.8, 0), (s, -16)), 0, -8), (twinkle(s - .3, r, COLD, 26, when=np.sqrt, fall=.22), 0, -3), (env(arcs(s, r, 150, 2500, 10000, np.sqrt, 14), (0, -10), (s, 0)), 0, -9), (whoosh(s, r, (0, 900), (1.8, 3200), (s, 3600), wide=1.0, amp=((0, -24), (.4, -10), (1.8, 0), (s, -18))), 0, -7), (env(hum(s, r, ["A3", "E4"], 900, .2, 0, 4), (0, -30), (.6, -6), (s, -8)), 0, -14))
 
 
-@snd("m_frostbolt_fly", 2, -29, far=18, loop=1, what="Frostbolt on its way: cold air and a thin ring (loops)")
+@snd("m_frostbolt_fly", 3, -29, far=18, loop=1, near=-28, what="Frostbolt on its way: cold air and a thin ring (loops)")
 def f(i, r): s = 2.2; return loop(mix((whoosh(s, r, (0, 2400), (1, 2900), (s, 2400), wide=.8, amp=((0, 0), (s, 0))), 0, -2), (twinkle(s - .7, r, COLD, 26, fall=.16), 0, -3), (hum(s, r, ["E5", "B5"], 3000, .4, 0, 9), 0, -16))[:int(1.5 * SR)], .3)
 
 
-@snd("m_frostbolt_go", 3, -24, far=16, what="Frostbolt leaves the hand: a whip of cold air")
+@snd("m_frostbolt_go", 5, -24, far=16, what="Frostbolt leaves the hand: a whip of cold air")
 def f(i, r): return mix((whoosh(.32, r, (0, 1200), (.07, 4200), (.32, 1800), wide=.9, up=.2), 0, 0), (chime_up([["E6", "B6"], ["F#6", "C#7"], ["A6", "E7"]][i], .03, .14, r=r), .02, -7), (arcs(.2, r, 16, 3000, 11000), 0, -10))
 
 
@@ -84,13 +91,13 @@ def f(i, r): return mix((whoosh(.32, r, (0, 1200), (.07, 4200), (.32, 1800), wid
 def f(i, r): return crack_ice(i, r, .5, 1.0)
 
 
-@snd("m_thunderbolt_cast", 2, -27.5, far=14, what="Thunderbolt gathers: a hum that climbs, sparks that gather; holds 2 s")
+@snd("m_thunderbolt_cast", 4, -27.5, far=14, what="Thunderbolt gathers: a hum that climbs, sparks that gather; holds 2 s")
 def f(i, r):
     s = 2.1; t = T(s); ph = 2 * np.pi * np.cumsum(73.4 * 2 ** (t / s * 1.0)) / SR; w = sum(np.sin(k * ph) / k ** .8 * (1 if k * 146 < 7000 else 0) for k in range(1, 30)); w = lowpass(norm(w, 0) * (.6 + .4 * np.sign(np.sin(2 * np.pi * (18 + 14 * t) * t))), 2600)
     return mix((env(w, (0, -30), (.4, -9), (1.8, 0), (s, -18)), 0, -6), (env(arcs(s, r, 170, 1300, 9000, np.sqrt, 14), (0, -8), (s, 0)), 0, -2), (whoosh(s, r, (0, 500), (1.8, 2600), (s, 2800), wide=1.1, amp=((0, -26), (1, -10), (1.9, 0), (s, -14))), 0, -7), (twinkle(s - .3, r, ["D6", "A6", "E7"], 9, when=np.sqrt, fall=.15), 0, -13))
 
 
-@snd("m_thunderbolt_go", 3, -22, far=18, kind="hit", what="Thunderbolt leaves the hand: a snap and a rip through the air")
+@snd("m_thunderbolt_go", 5, -22, far=18, kind="hit", what="Thunderbolt leaves the hand: a snap and a rip through the air")
 def f(i, r): return lowpass(mix((zap(.22, r, 3600, 320, .45, .06), 0, 0), (arcs(.3, r, 34, 1200, 6500, lambda u: u ** 1.5), 0, -5), (whoosh(.3, r, (0, 2400), (.3, 600), wide=1.2, up=.1), 0, -2), (boom(.15, 260, 110, .05), 0, -7)), 7500)
 
 

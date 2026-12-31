@@ -19,38 +19,65 @@ def ground(i, r, sec=1.0, size=1.0): return mix((highpass(strike(ref("impactMini
 
 # ---------------------------------------------------------------- swings and what they meet
 
-# He strikes with mouse1, held or clicked, and often into the air (Robin, 2026-12-30): eight takes, the first five as they were
-@snd("swing_light", 8, -25, far=14, what="A light blade through the air (dagger, wand, sword in one hand)")
-def f(i, r): return mix((sw(["Seax Swing", "Dagger Swing", "swing_e", "Seax Swing", "swing_f", "Sabre Swing", "Dagger Swing", "Sabre Swing"][i], [0, 0, 0, 1, 0, 0, 1, 1][i], [1.05, 1.05, 1.05, 1.05, 1.05, 1.0, .97, 1.08][i]), 0, 0), (air_(.24, r, 500, 2100, .8), 0, -5))
+# His plain blow goes on by itself every 2 to 3.6 s (Robin, 2026-12-31) and is the survival game's: so its swings are what he liked there (Baldr's craft/sound.md): a low "whoom" that rises to the blow and is gone, no noise
+# through a narrow filter. All from one recording of a man with a sabre, 17 clean strokes of it, each with a tone of its own; tuned to the weapon as Skargard's were (seax 590, axe 380, club 310, great axe 245 Hz), and Skargard's own swish under each.
+STROKES = [(19.078, 1070), (8.404, 1152), (18.778, 915), (13.766, 570), (11.494, 995), (10.874, 1042), (18.418, 1060), (4.614, 1050), (13.350, 727), (14.150, 557), (7.976, 717), (17.504, 585), (5.466, 722), (3.020, 937), (2.676, 535), (.974, 912), (19.960, 1000)][:16]
+def stroke(k, hz, top, rise=.05, gone=.05, lo=110):
+    """The k-th stroke of the blade, its tone brought to hz, loudest at second `top`: up 38 dB in the last `rise` seconds, down 20 dB `gone` after."""
+    t, own = STROKES[k % 16]; q = hz / own; x = raw("Sabre Swing"); y = highpass(rate(x[int((t - .16) * SR):int((t + .2) * SR)], q), lo, 3); e = frames(weighted(y), .012, .002); m = int((int(e.argmax()) * .002 + .006) * SR); n = int(top * SR)
+    y = y[m - n:] if m >= n else np.pad(y, (n - m, 0)); y = y[:int((top + gone * 4) * SR)]; return norm(fade(env(y, (0, -46), (max(.001, top - rise), -30), (top - rise * .35, -5), (top, 0), (top + gone * .4, -3), (top + gone, -20), (top + gone * 4, -50)), .004, .03), 0)
+def swish(name, i, top, r_=1.0, gone=.05):
+    """Skargard's own swing (Baldr's library, world/fight), loudest at the same moment."""
+    y = raw("lib:fight/%s:%d" % (name, i)); y = rate(y, r_) if r_ != 1 else y; e = frames(weighted(y), .012, .002); m = int((int(e.argmax()) * .002 + .006) * SR); n = int(top * SR); y = y[m - n:] if m >= n else np.pad(y, (n - m, 0)); return norm(fade(env(y[:int((top + gone * 4) * SR)], (0, -30), (top * .5, -6), (top, 0), (top + gone, -12), (top + gone * 4, -46)), .004, .03), 0)
+def edge(k, top, r_=1.0): return stroke([0, 1, 5, 6, 7, 13, 4, 15][k % 8], 1500 * r_, top, .035, .03, 700)      # what a thin blade adds: a whisper over the whoom
 
 
-@snd("swing_heavy", 8, -23, far=18, what="Two hands: a slower, lower swing that rises to the blow")
-def f(i, r): return mix((sw(["Axe Swing", "Axe Swing", "swing_f", "Axe Swing", "swing_e", "Axe Swing", "Sabre Swing", "Seax Swing"][i], [0, 1, 0, 2, 0, 3, 2, 3][i], [.8, .75, .66, .72, .68, .77, .66, .64][i]), 0, -1), (air_(.42, r, 220, 950, 1.0, .6), 0, 0))
+@snd("swing_light", 8, -25, far=14, spread=.04, what="A sword in one hand: a short low whoom that rises to the blow, a whisper of edge; loudest at 0.09 s")
+def f(i, r): return mix((stroke([3, 9, 11, 14, 8, 10, 12, 2][i], [540, 590, 515, 565, 610, 530, 575, 500][i], .09), 0, 0), (swish("swish", i, .09, [1, 1.05, .96, 1.02, 1.08, .94, .98, 1.04][i]), 0, -5), (edge(i, .09, [1, 1.08, .95, 1.04, .9, 1.1, .97, 1.02][i]), 0, -11))
+@snd("swing_blunt", 8, -24.5, far=14, spread=.04, what="An axe or a mace in one hand: a head on a haft, rounder and lower; loudest at 0.10 s")
+def f(i, r): return mix((stroke([14, 3, 9, 11, 12, 8, 10, 2][i], [370, 345, 395, 330, 380, 355, 405, 340][i], .10, .06, .055), 0, 0), (swish("swish_heavy", i, .10, [1.2, 1.12, 1.25, 1.08, 1.18, 1.15, 1.28, 1.1][i], .055), 0, -5), (stroke([9, 14, 3, 8, 10, 11, 2, 12][i], [640, 590, 680, 560, 650, 610, 700, 580][i], .10, .05, .04), 0, -9))
+@snd("swing_heavy", 8, -23, far=18, spread=.04, what="A greatsword: long and low with a broad edge; loudest at 0.14 s")
+def f(i, r): return mix((stroke([11, 9, 3, 14, 10, 12, 8, 13][i], [355, 330, 380, 345, 315, 365, 340, 390][i], .14, .08, .07), 0, 0), (swish("swish_heavy", i, .14, [1, .95, 1.06, .98, .92, 1.03, .96, 1.08][i], .07), 0, -5), (stroke([3, 14, 11, 9, 8, 10, 12, 2][i], [620, 580, 660, 600, 550, 640, 590, 680][i], .14, .06, .055), 0, -6), (edge(i + 3, .14, [.85, .9, .8, .88, .82, .92, .86, .8][i]), 0, -14))
+@snd("swing_great", 8, -22.5, far=20, spread=.04, what="A great axe or a great mace: all of him behind it, slow, deep, the haft in his hands; loudest at 0.20 s")
+def f(i, r): return mix((stroke([3, 9, 14, 11, 3, 14, 9, 11][i], [245, 262, 232, 252, 226, 268, 238, 256][i], .20, .12, .10, 80), 0, 0), (swish("swish_great", i, .20, [1, 1.05, .95, 1.02, .92, 1.08, .97, 1.04][i], .10), 0, -5), (stroke([14, 11, 9, 3, 12, 10, 8, 14][i], [470, 500, 445, 485, 430, 510, 455, 490][i], .20, .10, .08), 0, -5), (strike(ref("beltHandle%d" % (1 + i % 2), r=.75, lo=150, hi=2200), .06), .02, -21))
 
 
-@snd("strike_flesh", 6, -19.5, far=18, kind="hit", what="Steel meets hide or skin: slap, weight, a little wet")
-def f(i, r): return mix((flesh(i), 0, 0), (blade(i, 1.2, .06), 0, -11))
-@snd("strike_flesh_heavy", 4, -17.5, far=20, kind="hit", what="The same, from two hands")
-def f(i, r): return mix((flesh(i + 6, 1.35, -7), 0, 0), (boom(.25, 150, 55, .07), 0, -4), (blade(i, .8, .08), 0, -12))
-@snd("strike_wood", 4, -20, far=18, kind="hit", what="Steel meets wood: treants, shields of bark, chests")
+# What the blade says on a body: the hits of Skargard, whose blows these are (Baldr's library, world/fight; "The new music and sounds are great", Robin, 2026-12-28). The slap leads; mine of 2026-12-30 were two thirds under 250 Hz: a bump
+def lands_(name, i, r_, weight=-13, big=1.0): return mix((raw("lib:fight/%s:%d" % (name, i)) if r_ == 1 else rate(raw("lib:fight/%s:%d" % (name, i)), r_), 0, 0), (strike(ref("impactPunch_heavy_00%d" % (i % 5), r=1.1 / big), .05 * big), 0, weight), (strike(ref("slap_%02d" % (1 + i * 3 % 19), r=[1, .9, 1.1][i % 3]), .03), .001, -9), sec=.4)
+@snd("strike_flesh", 10, -19.5, far=18, near=-17, round=1.5, kind="hit", what="A sword meets hide or skin: a sharp slap, a little weight")
+def f(i, r): return mix((lands_("hit", i, 1 if i < 6 else [.94, 1.06, .91, 1.09][i - 6]), 0, 0), (blade(i, 1.2, .06), 0, -13))
+@snd("strike_flesh_axe", 10, -19, far=18, near=-16.5, round=1.5, kind="hit", what="An axe in one hand bites")
+def f(i, r): return mix((lands_("hit_axe", i, 1 if i < 5 else [.93, 1.07, .95, 1.05, .9][i - 5], -17), 0, 0), (blade(i, .95, .05), 0, -14))
+@snd("strike_flesh_mace", 10, -19, far=18, near=-16.5, round=1.5, kind="hit", what="A mace in one hand lands: blunt, bone under it")
+def f(i, r): return mix((lands_("hit_mace", i, 1 if i < 5 else [.92, 1.06, .94, 1.04, .9][i - 5], -14, 1.1), 0, 0), (strike(ref("impactWood_medium_00%d" % (i % 5), r=1.2), .04), 0, -9))
+@snd("strike_flesh_heavy", 10, -17.5, far=20, near=-16, round=1.5, kind="hit", what="A greatsword or a great axe: the same slap, twice the body")
+def f(i, r): return mix((lands_("hit_great", i, 1 if i < 5 else [.93, 1.06, .95, 1.04, .9][i - 5], -17, 1.3), 0, 0), (boom(.2, 150, 60, .06), 0, -18), (blade(i, .8, .08), 0, -14))
+@snd("strike_flesh_maul", 10, -17.5, far=20, near=-16, round=1.5, kind="hit", what="A great mace lands: the heaviest, dull iron, all of it at once")
+def f(i, r): return mix((lands_("hit_maul", i, 1 if i < 5 else [.93, 1.06, .95, 1.04, .9][i - 5], -15, 1.4), 0, 0), (lands_("hit_mace", i + 2, .82, -20), 0, -2), (boom(.22, 140, 52, .07), 0, -15))
+# What he takes himself, every two seconds of a fight: not the sound of what he gives, so that the ear knows whose blow it was; duller and softer
+@snd("struck_plate", 10, -21.5, far=16, near=-21, kind="hit", what="He is struck, in plate: a dull knock, the plates give, straps")
+def f(i, r): return mix((lowpass(raw("lib:fight/hit_padded:%d" % i), 1800), 0, -3), (strike(band(ref("impactMetal_medium_00%d" % (i % 5), r=[.72, .8, .66, .76, .7, .84, .62, .78, .74, .68][i]), 200, 2400), .045), 0, 0), (strike(ref("impactPunch_heavy_00%d" % ((i + 2) % 5), r=1.0, lo=120), .06), 0, -5), (strike(ref("beltHandle%d" % (1 + i % 2), r=[1, .9, 1.1][i % 3], lo=300, hi=3000), .05), .02, -12), sec=.35)
+@snd("struck_cloth", 10, -22, far=16, near=-21, kind="hit", what="He is struck, in cloth: a soft thud, breath out of the robe")
+def f(i, r): return mix((lowpass(rate(raw("lib:fight/hurt:%d" % i), 1 if i < 5 else [.93, 1.06, .96, 1.04, .9][i - 5]), 2200), 0, 0), (cloth_(i, 1.1), 0, -10), sec=.32)
+@snd("strike_wood", 4, -20, far=18, near=-17.5, round=1.5, kind="hit", what="Steel meets wood: treants, shields of bark, chests")
 def f(i, r): return mix((ref("ax_hit_log_%02d" % (1 + i) if "ax_hit_log_%02d" % (1 + i) in W else "wood_hit_0%d" % (1 + i)), 0, 0), (strike(ref("impactWood_heavy_00%d" % i), .08), 0, -2), (blade(i, 1.1, .05), 0, -13), sec=.4)
-@snd("strike_stone", 4, -20, far=20, kind="hit", what="Steel meets stone: golems, crystal; a hard tick, grit and a ring")
+@snd("strike_stone", 4, -20, far=20, near=-17.5, kind="hit", what="Steel meets stone: golems, crystal; a hard tick, grit and a ring")
 def f(i, r): return mix((strike(ref("impactMining_00%d" % i, r=1.05, lo=170), .09), 0, 0), (blade(i, 1.0, .16), 0, -5), (bit("bsb_1022", i, r=1.2, lo=600), .015, -12), sec=.5)
-@snd("strike_armour", 5, -19, far=20, kind="hit", what="Steel meets plate: a hard clank with weight behind")
+@snd("strike_armour", 5, -19, far=20, near=-17.5, kind="hit", what="Steel meets plate: a hard clank with weight behind")
 def f(i, r): return mix((iron(i, .9, .16), 0, 0), (blade(i, .85, .22), 0, -4), (strike(ref("impactPunch_heavy_00%d" % i, r=.9), .07), 0, -3), sec=.55)
-@snd("strike_slime", 5, -20, far=18, kind="hit", what="Steel meets slime: a slap on jelly, and it wobbles")
+@snd("strike_slime", 5, -20, far=18, near=-17.5, round=1.5, kind="hit", what="Steel meets slime: a slap on jelly, and it wobbles")
 def f(i, r): return mix((ref("squish_0%d" % (2 + i), r=.95), 0, 0), (ref("slap_%02d" % (2 + i), r=.8), 0, -2), (thud(i, .8, .1), 0, -4), sec=.45)
-@snd("strike_bone", 4, -20, far=18, kind="hit", what="Steel meets bone: dry, cracking")
+@snd("strike_bone", 4, -20, far=18, near=-17.5, kind="hit", what="Steel meets bone: dry, cracking")
 def f(i, r): return mix((bit("crack0%d" % (1 + i), 0, r=1.15, most=.4), 0, 0), (strike(ref("impactWood_medium_00%d" % i, r=1.5), .05), 0, -2), (strike(ref("impactPunch_heavy_00%d" % i, r=1.1), .05), 0, -5), sec=.4)
-@snd("strike_ghost", 4, -21, far=18, kind="hit", what="Steel meets what is hardly there: a breath, a glass, cold")
+@snd("strike_ghost", 4, -21, far=18, near=-18.5, kind="hit", what="Steel meets what is hardly there: a breath, a glass, cold")
 def f(i, r): return mix((strike(ref("impactPunch_heavy_00%d" % i, r=.8, hi=1500), .07), 0, 0), (glass(["A5", "E6", "D6", "F#6"][i], .8, r, .25), 0, -5), (whoosh(.5, r, (0, 1400), (.5, 400), up=.05), 0, -4))
 
 
-@snd("crit", 4, -15.5, far=26, kind="hit", what="A great blow: goes on top of the strike; a deep punch, a bright edge")
-def f(i, r): return mix((flesh(i + 3, 1.5, -10), 0, 0), (boom(.35, 170, 48, .1), 0, -1), (iron(i, .8, .12), 0, -6), (blade(i, .9, .25), 0, -8), (blast(.2, r, 7000, 800, .06, .03), 0, -6), sec=.6)
+@snd("crit", 4, -15.5, far=26, near=-15, round=1.5, kind="hit", what="A great blow: goes on top of the strike; a deep punch, a bright edge")
+def f(i, r): return mix((raw("lib:fight/hit_great:%d" % (i + 1)), 0, 0), (raw("lib:fight/hit:%d" % (i + 2)), 0, -3), (boom(.35, 170, 48, .1), 0, -13), (iron(i, .8, .12), 0, -7), (blade(i, .9, .25), 0, -9), (blast(.2, r, 7000, 800, .06, .03), 0, -8), sec=.6)
 
 
-@snd("miss", 6, -30, far=12, what="It goes past: the end of the swing, dull, a real blade and hardly any noise")
+@snd("miss", 6, -30, far=12, near=-29, what="It goes past: the end of the swing, dull, a real blade and hardly any noise")
 def f(i, r): return mix((highpass(lowpass(sw(["Seax Swing", "Axe Swing", "Dagger Swing", "Sabre Swing", "Axe Swing", "Spear Swing"][i], [2, 2, 2, 2, 4, 2][i], [.9, .85, .85, .88, .8, .82][i]), 2600), 220), 0, 0), (air_(.3, r, 300, 1000, .8, .35), 0, -9))
 @snd("dodge", 3, -26, far=12, what="Out of the way: cloth and a foot")
 def f(i, r): return mix((air_(.28, r, 350, 1100, .9, .35), 0, 0), (ref("cloth%d" % (1 + i), lo=300), .02, -3), (strike(ref("footstep_grass_00%d" % i), .08), .16, -6), sec=.4)
@@ -61,7 +88,7 @@ def cloth_(i, r_=1.0): return ref("cloth%d" % (1 + i % 4), r=r_, lo=180, hi=5500
 def f(i, r): return roll_(i, r)
 @snd("dodge_roll_plate", 6, -27, spread=.05, what="The same in plate: small irons settle with him")
 def f(i, r): return mix((roll_(i, r), 0, 0), *[(strike(ref("impactMetal_light_00%d" % ((i + k) % 5), r=[.95, 1.1, .85][k], lo=500, hi=5000), .05), [.06, .2, .3][k] + r.uniform(0, .02), [-15, -12, -10][k]) for k in range(3)], sec=.55)
-@snd("shield_block", 4, -18, far=20, kind="hit", what="The shield takes it: wood, iron rim, weight in the arm")
+@snd("shield_block", 4, -18, far=20, near=-18, kind="hit", what="The shield takes it: wood, iron rim, weight in the arm")
 def f(i, r): return mix((strike(ref("impactWood_heavy_00%d" % i, r=.85), .12), 0, 0), (iron(i, .8, .14), 0, -3), (strike(ref("impactPunch_heavy_00%d" % i, r=.8), .08), 0, -3), sec=.5)
 @snd("parry_ring", 3, -18.5, far=20, kind="hit", what="Turned aside: blade on blade, a ring")
 def f(i, r): return mix((bit("swordsword_%d" % (2 + i), 0, lo=300, most=.7), 0, 0), (blade(i, 1.0, .35), 0, -3), sec=.8)

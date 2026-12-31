@@ -16,6 +16,8 @@ func _init() -> void:
 	_tables()
 	_items()
 	_words()
+	_damage()
+	_sums()
 	_bag()
 	_wear()
 	_learn()
@@ -122,6 +124,66 @@ func _words() -> void:
 		if m.begins_with("_"): continue
 		var q := Rules.mob(m, 30)
 		want(q.hp > 0.0 and q.dmg > 0.0 and q.xp > 0, "%s has numbers" % m)
+
+## He says damage, not harm (Robin, 2026-12-31): in no text of the tables, in no sentence of src/rules, on no card. Names in the code stay as they are.
+func _damage() -> void:
+	var harm := RegEx.create_from_string("(?i)\\bharm(s|ed|ful|ing|less)?\\b")
+	for f: String in DirAccess.get_files_at("res://data"):
+		if f.ends_with(".json"): _no_harm(JSON.parse_string(FileAccess.get_file_as_string("res://data/" + f)), f, harm)
+	var said := RegEx.create_from_string("\"([^\"\\n]*)\"")
+	for f: String in DirAccess.get_files_at("res://src/rules"):
+		if not f.ends_with(".gd"): continue
+		for l: String in FileAccess.get_file_as_string("res://src/rules/" + f).split("\n"):
+			if l.strip_edges().begins_with("#"): continue
+			for m in said.search_all(l.get_slice("      #", 0)):
+				var w := m.get_string(1)
+				if " " in w.strip_edges(): want(harm.search(w) == null, "%s says harm: %s" % [f, w])
+	for c: String in ["warrior", "magician"]:
+		Sheet.make("Test", c, {})
+		Sheet.set_level(60)
+		for id: String in ["greatsword_05", "sword_05", "shield_05", "staff_05", "wand_05", "orb_05", "warrior_chest_05", "magician_chest_05"]:
+			for e: String in ["", "flaming", "frozen", "thundering"]:
+				var i := Items.make(id, "legendary", null, e if Items._is_weapon(id) else "")
+				var q := Items.card(i)
+				want(harm.search(str(q)) == null, "the card of %s says harm: %s" % [id, str(q)])
+				for k: String in Items._sc().kinds: want(harm.search(Items.scroll_said("scroll_%s_bold_3" % k, i)) == null, "a scroll on %s says harm" % id)
+
+func _no_harm(v: Variant, at: String, harm: RegEx) -> void:
+	if v is Dictionary:
+		for k: String in v: if not k.begins_with("_"): _no_harm(v[k], at + " " + k, harm)
+	elif v is Array: for q: Variant in v: _no_harm(q, at, harm)
+	elif v is String and (" " in v or not at.ends_with(" what")): want(harm.search(RegEx.create_from_string("\\{\\w+\\}").sub(v, "", true)) == null, "%s says harm: %s" % [at, v])
+
+## Every card can be reckoned after: the percents of the weapon damage on his page and what is added give the middle of what it says.
+func _sums() -> void:
+	var holes := RegEx.create_from_string("([\\d ]+)(?: to ([\\d ]+))?([^\\d(]*)\\(([\\d ]+) %( weapon damage| of your shield's armour)?(?: and ([\\d ]+) more)?\\)")
+	var n := 0
+	for c: String in ["warrior", "magician"]:
+		for l: int in [5, 20, 40, 60]:
+			for two: bool in [true, false]:
+				Sheet.make("Test", c, {})
+				Sheet.set_level(l)
+				Sheet.outfit(l, "uncommon", two)
+				Sheet.learn_all()
+				for id: String in Rules.abilities(c): if int(Rules.ability(id).ranks[0].level) <= l: Sheet.known[id] = Sheet._rank_now(Rules.ability(id))
+				var mean := Sheet.weapon_damage()
+				var S := Sheet.stats()
+				want(absf((float(S.weapon[0]) + float(S.weapon[1])) * 0.5 - mean) < 0.01, "his page says his weapon damage")
+				if c == "warrior": want(is_equal_approx(S.weapon[0], S.dps[0]) and is_equal_approx(S.weapon[1], S.dps[1]), "a warrior's weapon damage is the blow of the weapon in his hand")
+				else: want(absf(mean - S.power * 3.0) < 0.01, "hers is her power for three seconds")
+				for id: String in Sheet.known:
+					var w := Rules.words(id)
+					if "_is}" in str(Rules.ability(id).text): want(holes.search(w) != null, "%s says its percents: %s" % [id, w])
+					var from := mean
+					for m in holes.search_all(w):
+						var a := _int(m.get_string(1))
+						var b := _int(m.get_string(2)) if m.get_string(2) else a
+						if "shield's" in m.get_string(5): from = float(Sheet.gear.offhand.stats.armour if not two else Items.make("shield_%02d" % Items.tier_of(l)).stats.armour)
+						var sum := from * _int(m.get_string(4)) / 100.0 + _int(m.get_string(6))
+						n += 1
+						want(absf(sum - (a + b) * 0.5) <= from * 0.005 + 1.6, "%s at %d: %s; reckoned %.1f of %.1f" % [id, l, m.get_string(0), sum, from])
+	want(n > 200, "so many sums were tried: %d" % n)
+static func _int(s: String) -> float: return float(s.replace(" ", ""))
 
 func _bag() -> void:
 	Sheet.make("Test", "warrior", {})

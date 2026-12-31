@@ -502,7 +502,7 @@ static func words(id: String, rank := 0) -> String:
 		var basic := basic_spell()
 		f.basic = ability(basic).name
 		f.share = num(100.0 * a_second(id) / maxf(0.001, a_second(basic)))
-	else: f.speed = _short(float(n.get("speed", 0.0)))
+	elif n.has("speed"): f.speed = _short(float(n.speed))
 	if n.has("dot"):
 		f.dot = num(n.dot.total)
 		f.dot_for = _short(n.dot["for"])

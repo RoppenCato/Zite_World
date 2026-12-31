@@ -111,6 +111,16 @@
  },
  "gap": [
   [
+   "dawnling_sunfire_on",
+   5.0,
+   "it takes fire once, not again and again"
+  ],
+  [
+   "static_full",
+   1.5,
+   "with five charges it rang at every leap of the lightning, 13 times for 4 casts"
+  ],
+  [
    "(@boss)_hurt",
    2.5,
    "Skarn cried out 40 times a minute"

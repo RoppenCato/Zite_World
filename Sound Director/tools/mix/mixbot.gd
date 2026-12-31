@@ -39,6 +39,7 @@ func _scene(s: String, long: float) -> void:
 	DirAccess.make_dir_recursive_absolute(to)
 	for b: String in PARTS: tape[b] = FileAccess.open(to.path_join(b.to_lower() + ".f32"), FileAccess.WRITE)
 	list = FileAccess.open(to.path_join("list.txt"), FileAccess.WRITE)
+	FileAccess.open(to.path_join("rate.txt"), FileAccess.WRITE).store_string(str(AudioServer.get_mix_rate()))
 	_most = 0
 	_beds_at = 0.0
 	_heard = {}
@@ -700,3 +701,142 @@ func _road(a: String, b: String) -> Array:
 		if r.id == a + "-" + b: return r.pts.map(func(p: Array) -> Array: return [p[0], p[2]])
 	say("!! no road %s-%s" % [a, b])
 	return []
+
+## A ring of beasts that do not fall round a level 60 with a great weapon.
+func _ring(k: String, many: int) -> Array:
+	World.at_hour(12.0)
+	World.set_weather("clear", true)
+	Trial.area("windmill_fields")
+	Mobs.peace = true
+	Camps.on = false
+	Mobs.clear()
+	_be("warrior", 60, Hero.GRIPS[k] == "2h", "epic")
+	Sheet.gear.weapon = Items.make("%s_%02d" % [k, Items.tier_of(60)], "epic")
+	Bus.it.worn.emit("weapon", Sheet.gear.weapon)
+	for id in Rules.abilities("warrior"): Sheet.known[id] = Rules.ability(id).ranks.size()
+	Sheet.stale()
+	keep = true
+	await secs(1.0)
+	var l := []
+	for i in many:
+		var a := TAU * i / many
+		var p := hero().at + Vector3(sin(a), 0, cos(a)) * (2.4 + 0.5 * (i % 2))
+		l.append(Combat.dummy(Vector3(p.x, World.floor_at(p.x, p.z, hero().at.y + 2.0), p.z), 60, {"hp_max": 9.0e8, "id": "wild_boar", "race": "beast"}))
+	await secs(0.5)
+	return l
+
+func _does(id: String, at: Variant = null) -> void:
+	Combat.hero.power = Combat.hero.power_max
+	Does.waits.erase(id)
+	if not Combat.use(id, at): say("!! %s: %s" % [id, Combat.ready(id).why])
+
+## The skills whose blows had no sound of their own: Storm of Steel, Faultline, then a giant who strikes.
+func _storms(s: float) -> void:
+	var l: Array = await _ring("greataxe", 6)
+	Combat.aim_at(l[0])
+	roll()
+	await secs(1.0)
+	_does("w_steelstorm")
+	await secs(7.0)
+	_does("w_faultline", hero().at + Vector3(0, 0, 12))
+	await secs(3.0)
+	_does("w_titan")
+	Combat.attack(true)
+	while t < s: await step()
+	Combat.attack(false)
+	for d: Unit in l: d.gone()
+	Mobs.peace = false
+
+## Talents given and worn (from Neil's tests/gifts.gd), for drop 18. two: a weapon for each hand.
+func _gifted(cls: String, talents: Array, two: Array = []) -> void:
+	for id: String in Rules.abilities(cls): Sheet.known[id] = maxi(1, int(Sheet.known.get(id, 0)))
+	for id: String in talents: Sheet.points[id] = int(Talents.rows()[id].max)
+	if two:
+		Sheet.gear.weapon = Items.make(two[0], "rare")
+		Sheet.gear.offhand = Items.make(two[1], "rare")
+	Sheet.stale()
+	Bus.it.stats_changed.emit()
+	Hero.it.dress_sheet()
+	Extras.start()
+	await secs(0.5)
+
+## Robin's new warrior, by his own skills: the Bladestorm among six, Second Wind as he and as she (walking), a kill and the great blow after it, twice. mine=1
+func _bladestorm(s: float) -> void:
+	var l: Array = await _ring("greataxe", 6)
+	await _gifted("warrior", ["executioner"])
+	Combat.aim_at(l[0])
+	roll()
+	await secs(1.0)
+	_does("w_bladestorm")
+	await secs(11.0)
+	for sex: String in ["m", "f"]:
+		_as(sex)
+		_does("w_second_wind")
+		await secs(8.0)
+	_as("m")
+	for i in 2:
+		var p := hero().at + Vector3(sin(main.view.yaw), 0, cos(main.view.yaw)) * 2.2
+		var weak := Combat.dummy(Vector3(p.x, World.floor_at(p.x, p.z, hero().at.y + 2.0), p.z), 60, {"hp_max": 10.0, "id": "wild_boar", "race": "beast"})
+		weak.set("mortal", true)
+		Combat.harm(Combat.hero, weak, 99.0, {"id": "swing"})
+		if not Combat.hero.has("executioner"): say("!! no Executioner after a kill")
+		await secs(2.0)
+		_does("w_crushing_blow", null)
+		await secs(4.0)
+	while t < s:
+		Does.attacking = false
+		await step()
+	for d: Unit in l: d.gone()
+	Mobs.peace = false
+
+func _as(sex: String) -> void:
+	Sheet.look.sex = sex
+	Combat.lift(Combat.hero, "w_second_wind")
+
+## Two great weapons by Warcrime: a great axe and a great mace, his plain attack alone. mine=1
+func _twohands(s: float) -> void:
+	var l: Array = await _ring("greataxe", 1)
+	await _gifted("warrior", ["warcrime"], ["greataxe_10", "greatmace_10"])
+	if not Hero.it.twin: say("!! not one in each hand")
+	Combat.aim_at(l[0])
+	roll()
+	Combat.attack(true)
+	while t < s: await step()
+	Combat.attack(false)
+	for d: Unit in l: d.gone()
+	Mobs.peace = false
+
+## Her new talents by themselves: Fireballs at one who is badly hurt until a wild phoenix comes and hunts it, chain lightning among five with bolts of Static Overload, Frostbolts for Cold Blood, the Dawnling in flames beside her. mine=1
+func _wildfire(s: float) -> void:
+	World.at_hour(12.0)
+	World.set_weather("clear", true)
+	magician(60, true, "epic")
+	Trial.area("windmill_fields")
+	Mobs.peace = true
+	Camps.on = false
+	Mobs.clear()
+	await _gifted("magician", ["heart_of_the_phoenix", "static_overload", "cold_blood", "sunfire"])
+	keep = true
+	Dawnling.school = "frost"
+	Dawnling.out = false
+	var l := []
+	for i in 5:
+		var p := hero().at + Vector3(sin(main.view.yaw + (i - 2) * 0.22), 0, cos(main.view.yaw + (i - 2) * 0.22)) * 12.0
+		l.append(Combat.dummy(Vector3(p.x, World.floor_at(p.x, p.z, hero().at.y + 2.0), p.z), 60, {"hp_max": 9.0e8, "id": "wild_boar", "race": "beast"}))
+	l[2].hp = l[2].hp_max * 0.28
+	l[2].set("mortal", true)
+	Combat.aim_at(l[2])
+	await secs(0.5)
+	roll()
+	Dawnling.calls()
+	await secs(4.0)
+	Combat.harm(Combat.hero, l[2], 1.0, {"id": "swing"})
+	var next := 0.5
+	while t < s:
+		if Combat.hero.cast.is_empty() and t >= next:
+			_does("m_fireball" if t < s * 0.45 else "m_chain_lightning" if t < s * 0.62 else "m_frostbolt")
+			next = t + 0.3
+		if t > s * 0.45 and Called.has("wild_phoenix"): Called.clear("wild_phoenix")
+		await step()
+	for d: Unit in l: d.gone()
+	Mobs.peace = false

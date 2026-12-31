@@ -26,3 +26,6 @@ His words are quoted as he wrote them. The rules drawn from them stand under the
 - 2026-12-31 (mine): when somebody asks whether a sound tires the ear, count every sound of a long fight. The one asked about is seldom the one that tires.
 - 2026-12-31 (mine): what he gives and what he takes must not sound alike, or the ear cannot tell whose blow it was.
 - 2026-12-31 (mine): a whoosh is timed back from the landing, and ends a hair before it: at the same moment the hit hides it.
+- 2026-12-31 (mine): a skill's sound without a `_hit` beside it is played whole for whoever it strikes. Whatever strikes again and again gets a `_hit` in the same delivery.
+- 2026-12-31 (mine): before a sound is made for code that is being written, read that code in the builder's folder: how often is it asked for, one at a time or whole, under which name.
+- 2026-12-31 (mine): a loop begins anywhere, so nothing in it can meet a beat. What must meet the beat is a single sound, played at the beat.

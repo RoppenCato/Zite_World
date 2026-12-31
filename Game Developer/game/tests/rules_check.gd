@@ -28,6 +28,7 @@ func _init() -> void:
 	_book()
 	_brews()
 	_dragon()
+	_shot()
 	_save()
 	print("RULES: %d tried, %d faults" % [tried, faults])
 	quit(1 if faults else 0)
@@ -353,6 +354,28 @@ func _loot() -> void:
 		want(trinket, "%s leaves its trinket by the second time" % b)
 	for m: String in Data.table("mobs"):
 		if Data.table("mobs")[m] is Dictionary and Data.table("mobs")[m].get("rank", "") == "rare": want(Loot.roll(m, 20, "rare", dice).items.any(func(q: Dictionary) -> bool: return q.rarity in ["rare", "epic", "legendary"]), "%s leaves something rare" % m)
+
+## A magician's own attack (Robin, 2026-12-31): the wand quick and light, the staff slow and heavy, both far below her spells.
+func _shot() -> void:
+	for l: int in [5, 20, 40, 60]:
+		Sheet.make("Test", "magician", {})
+		Sheet.set_level(l)
+		Sheet.learn_all()
+		var o := {}
+		for staff: bool in [true, false]:
+			Sheet.outfit(l, "common", staff)
+			var n := Rules.numbers("m_wand")
+			var basic := Rules.basic_spell()
+			var q := {"one": (float(n.min) + float(n.max)) * 0.5, "every": n.every, "sec": Rules.a_second("m_wand"), "spell": Rules.a_second(basic), "basic": basic}
+			o["staff" if staff else "wand"] = q
+			q.share = q.sec / q.spell
+			if "shot" in OS.get_cmdline_user_args(): print("SHOT %d %s: %.1f every %.2f s, %.2f a second; %s %.2f a second: %.1f %%   | %s" % [l, "staff" if staff else "wand", q.one, q.every, q.sec, basic, q.spell, q.share * 100.0, Rules.words("m_wand")])
+			want(q.share >= 0.15 and q.share <= 0.2, "level %d, %s: her own attack is %.1f %% of %s, meant 15 to 20" % [l, "staff" if staff else "wand", q.share * 100.0, basic])
+			want(not Rules.words("m_wand").contains("{"), "the card of her attack has all its numbers")
+			want(absf((float(Sheet.stats().dps[0]) + float(Sheet.stats().dps[1])) * 0.5 - q.one) < 0.02 * q.one + 0.01, "the character sheet says the same harm as the card")
+		want(o.staff.one / o.wand.one >= 2.0 and o.staff.one / o.wand.one <= 2.5, "level %d: one of the staff is %.2f of the wand's, meant 2 to 2.5" % [l, o.staff.one / o.wand.one])
+		want(o.staff.sec > o.wand.sec and o.staff.sec < o.wand.sec * 1.35, "level %d: the staff does a little more a second (%.2f)" % [l, o.staff.sec / o.wand.sec])
+		want(o.wand.every < o.staff.every, "the wand is the quicker one")
 
 func _save() -> void:
 	# a boss's plain blow on a magician (cloth in bosses.json): only that blow, only on her, only of a boss
